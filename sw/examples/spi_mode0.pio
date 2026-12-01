@@ -1,0 +1,13 @@
+; SPI master, mode 0 (CPOL=0, CPHA=0), full duplex. Two instructions and four
+; state machine cycles per bit: SCK = f_clk / (4 * divider).
+;
+;   OUT pin 0  = MOSI      IN pin 0 = MISO      side-set pin 0 = SCK
+;   Both shift registers shift left (MSB first) with autopull and autopush at
+;   8 bits. Push a byte left-justified (byte << 24); read the byte from the
+;   low 8 bits of the RX word.
+
+.program spi_mode0
+.side_set 1
+
+    out pins, 1   side 0 [1]  ; drive MOSI, SCK low
+    in pins, 1    side 1 [1]  ; sample MISO on the rising edge

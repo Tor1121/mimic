@@ -1,0 +1,7 @@
+; Square wave on SET pin 0 with a 50% duty cycle: period = 2 cycles using wrap.
+.program square
+    set pindirs, 1
+.wrap_target
+    set pins, 1
+    set pins, 0
+.wrap

@@ -1,0 +1,23 @@
+; UART receiver, 8N1, 8x oversampling: set the clock divider to
+; f_clk / (8 * baud).
+;
+;   IN pin 0 and the JMP pin are both mapped to the RX pin.
+;   IN shifts right; the byte arrives in bits 31..24 of the FIFO word.
+;
+; A frame with a bad stop bit raises IRQ flag 4 and is dropped; the machine
+; then waits for the line to return to idle before looking for a start bit.
+
+.program uart_rx
+
+start:
+    wait 0 pin 0        ; wait for the start bit
+    set x, 7    [10]    ; skip it and land in the middle of data bit 0
+bitloop:
+    in pins, 1          ; sample
+    jmp x-- bitloop [6] ; 8 cycles per bit
+    jmp pin good_stop   ; stop bit must be high
+    irq 4 rel           ; framing error
+    wait 1 pin 0        ; wait for idle
+    jmp start
+good_stop:
+    push                ; deliver the byte

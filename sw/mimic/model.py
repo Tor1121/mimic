@@ -1,0 +1,788 @@
+"""Cycle-accurate reference model of the Mimic core.
+
+One call to `Mimic.step()` is one rising edge of the system clock. The model is
+written in the same shape as the hardware: every state machine first computes
+its outputs from the state as it stands at the start of the cycle (`_eval`),
+then all state is committed together. The RTL in src/ is verified against this
+model in lockstep: after every clock the two must agree on every register.
+
+Semantics follow the RP2040 datasheet's description of PIO. The places where
+the datasheet leaves room for interpretation are listed in docs/isa.md under
+"Defined behaviour".
+"""
+
+from collections import deque
+from dataclasses import dataclass, field
+
+from . import isa
+from . import regs as R
+from .isa import MASK32, rotl32, rotr32, bitrev32
+
+
+def _bits(value, lsb, width):
+    return (value >> lsb) & ((1 << width) - 1)
+
+
+def _mask(n):
+    return (1 << n) - 1
+
+
+class FifoPair:
+    """TX and RX FIFO of one state machine, sharing 2*depth entries of storage."""
+
+    def __init__(self, depth):
+        self.depth = depth
+        self.tx = deque()
+        self.rx = deque()
+        self.join_tx = False
+        self.join_rx = False
+
+    @property
+    def tx_depth(self):
+        return 0 if self.join_rx else (2 * self.depth if self.join_tx else self.depth)
+
+    @property
+    def rx_depth(self):
+        return 0 if self.join_tx else (2 * self.depth if self.join_rx else self.depth)
+
+    tx_empty = property(lambda s: len(s.tx) == 0)
+    tx_full = property(lambda s: len(s.tx) >= s.tx_depth)
+    rx_empty = property(lambda s: len(s.rx) == 0)
+    rx_full = property(lambda s: len(s.rx) >= s.rx_depth)
+
+    def flush(self):
+        self.tx.clear()
+        self.rx.clear()
+
+
+@dataclass
+class SM:
+    """State and configuration of one state machine."""
+    index: int
+    # architectural state
+    pc: int = 0
+    x: int = 0
+    y: int = 0
+    isr: int = 0
+    osr: int = 0
+    isr_cnt: int = 0
+    osr_cnt: int = 32
+    delay: int = 0
+    exec_valid: bool = False
+    exec_instr: int = 0
+    forced: bool = False        # exec_instr came from the host and runs regardless of the divider
+    phase: bool = False         # first half of a two-phase instruction already done
+    wdt_cnt: int = 0
+    # clock divider
+    div_cnt: int = 0
+    div_frac: int = 0
+    # configuration registers
+    clkdiv: int = R.CLKDIV_RESET
+    execctrl: int = R.EXECCTRL_RESET
+    shiftctrl: int = R.SHIFTCTRL_RESET
+    pinctrl: int = R.PINCTRL_RESET
+    extctrl: int = R.EXTCTRL_RESET
+
+    # ---- decoded configuration ------------------------------------------
+    status_n = property(lambda s: _bits(s.execctrl, 0, 4))
+    status_sel = property(lambda s: _bits(s.execctrl, 4, 1))
+    wrap_bottom = property(lambda s: _bits(s.execctrl, 7, 5))
+    wrap_top = property(lambda s: _bits(s.execctrl, 12, 5))
+    jmp_pin = property(lambda s: _bits(s.execctrl, 24, 5))
+    side_pindir = property(lambda s: _bits(s.execctrl, 29, 1))
+    side_en = property(lambda s: _bits(s.execctrl, 30, 1))
+    autopush = property(lambda s: _bits(s.shiftctrl, 16, 1))
+    autopull = property(lambda s: _bits(s.shiftctrl, 17, 1))
+    in_shiftdir = property(lambda s: _bits(s.shiftctrl, 18, 1))
+    out_shiftdir = property(lambda s: _bits(s.shiftctrl, 19, 1))
+    push_thresh = property(lambda s: _bits(s.shiftctrl, 20, 5) or 32)
+    pull_thresh = property(lambda s: _bits(s.shiftctrl, 25, 5) or 32)
+    out_base = property(lambda s: _bits(s.pinctrl, 0, 5))
+    set_base = property(lambda s: _bits(s.pinctrl, 5, 5))
+    sideset_base = property(lambda s: _bits(s.pinctrl, 10, 5))
+    in_base = property(lambda s: _bits(s.pinctrl, 15, 5))
+    out_count = property(lambda s: min(_bits(s.pinctrl, 20, 6), 32))
+    set_count = property(lambda s: min(_bits(s.pinctrl, 26, 3), 5))
+    sideset_count = property(lambda s: min(_bits(s.pinctrl, 29, 3), 5))
+    prog_base = property(lambda s: _bits(s.extctrl, 0, 6))
+    hostw = property(lambda s: _bits(s.extctrl, 8, 2))
+    wdt_en = property(lambda s: _bits(s.extctrl, 16, 1))
+    wdt_vec = property(lambda s: _bits(s.extctrl, 17, 5))
+    wdt_log2 = property(lambda s: min(_bits(s.extctrl, 24, 5), 23))
+    div_int = property(lambda s: _bits(s.clkdiv, 16, 16))
+    div_fracval = property(lambda s: _bits(s.clkdiv, 8, 8))
+
+
+@dataclass
+class _Effects:
+    """What one state machine wants to do this cycle."""
+    nxt: dict = field(default_factory=dict)   # next values of architectural state
+    pins_val: int = 0
+    pins_mask: int = 0
+    dirs_val: int = 0
+    dirs_mask: int = 0
+    irq_set: int = 0
+    irq_clr: int = 0
+    push: bool = False
+    push_data: int = 0
+    pop: bool = False
+    txstall: bool = False
+    rxstall: bool = False
+    wdt_fire: bool = False
+    evaluated: bool = False     # an instruction was evaluated this cycle
+    stalled: bool = False
+    instr: int = 0
+
+
+class Mimic:
+    """The whole core: state machines, instruction memory, FIFOs, pins, IRQ flags."""
+
+    def __init__(self, n_sm=4, fifo_depth=4, imem_size=64):
+        self.n_sm = n_sm
+        self.fifo_depth = fifo_depth
+        self.imem_size = imem_size
+        self.reset()
+
+    # ------------------------------------------------------------------ reset
+    def reset(self):
+        self.sm = [SM(i) for i in range(self.n_sm)]
+        self.fifo = [FifoPair(self.fifo_depth) for _ in range(self.n_sm)]
+        self.imem = [0] * self.imem_size
+        self.imem_ptr = 0
+        self.sm_enable = 0
+        self.irq = 0
+        self.fdebug = 0
+        self.inte = 0
+        self.syscfg = 0
+        self.sync_bypass = 0
+        self.pad_out = 0            # 16 output latches
+        self.pad_oe = 0             # 8 output enables (bidirectional pads only)
+        self.sync0 = 0
+        self.sync1 = 0
+        self.cycle = 0
+        self.last = [None] * self.n_sm   # last _Effects per machine, for tracing
+
+    # ------------------------------------------------------------ pin vector
+    def _pad_inputs(self, pads_in):
+        """Value at the input of the synchronisers."""
+        if self.syscfg & 1:
+            # internal loopback: every pad reads what the chip drives; a
+            # bidirectional pad that is not driven reads 1, like a pulled-up wire
+            lo = (self.pad_out & self.pad_oe) | (~self.pad_oe & 0xFF)
+            return (self.pad_out & 0xFF00) | lo
+        return pads_in & 0xFFFF
+
+    def pin_vector(self, pads_in):
+        """The 32-bit pin vector the state machines see this cycle."""
+        raw = self._pad_inputs(pads_in)
+        phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
+        return phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
+
+    # -------------------------------------------------------------- one cycle
+    def step(self, pads_in=0, bus=None):
+        """Advance one clock.
+
+        pads_in: 16-bit value at the pads ({ui_in[7:0], uio_in[7:0]}).
+        bus:     None, ("w", addr, data) or ("r", addr).
+        Returns the bus read data for a read, else None.
+        """
+        raw = self._pad_inputs(pads_in)
+        pins = self.pin_vector(pads_in)
+        irq_now = self.irq
+
+        # 1. every state machine evaluates against start-of-cycle state
+        effects = []
+        for sm in self.sm:
+            f = self.fifo[sm.index]
+            tick = sm.div_cnt == 0
+            enabled = bool((self.sm_enable >> sm.index) & 1)
+            effects.append(self._eval(sm, f, pins, irq_now, tick, enabled))
+        self.last = effects
+
+        # 2. host bus access, also against start-of-cycle state
+        rdata = None
+        host = {}
+        if bus is not None:
+            if bus[0] == "r":
+                rdata = self._bus_read(bus[1], host, pins)
+            else:
+                self._bus_write(bus[1], bus[2] & MASK32, host)
+
+        # 3. commit ------------------------------------------------------
+        # pads: higher-numbered state machines win
+        for e in effects:
+            self.pad_out = ((self.pad_out & ~e.pins_mask) | (e.pins_val & e.pins_mask)) & 0xFFFF
+            self.pad_oe = ((self.pad_oe & ~e.dirs_mask) | (e.dirs_val & e.dirs_mask)) & 0xFF
+
+        # IRQ flags: a set wins over a clear in the same cycle
+        irq_set = host.get("irq_force", 0)
+        irq_clr = host.get("irq_clear", 0)
+        for e in effects:
+            irq_set |= e.irq_set
+            irq_clr |= e.irq_clr
+        self.irq = ((self.irq & ~irq_clr) | irq_set) & 0xFF
+
+        # sticky debug flags (a set wins over a host clear)
+        self.fdebug &= ~host.get("fdebug_clear", 0)
+        self.fdebug |= host.get("fdebug_set", 0)
+        for i, e in enumerate(effects):
+            if e.txstall:
+                self.fdebug |= 1 << (R.FDEBUG_TXSTALL_LSB + i)
+            if e.rxstall:
+                self.fdebug |= 1 << (R.FDEBUG_RXSTALL_LSB + i)
+            if e.wdt_fire:
+                self.fdebug |= 1 << (R.FDEBUG_WDT_LSB + i)
+
+        # FIFOs
+        for i, e in enumerate(effects):
+            f = self.fifo[i]
+            if e.pop:
+                f.tx.popleft()
+            if host.get("rx_pop") == i:
+                f.rx.popleft()
+            if e.push:
+                f.rx.append(e.push_data)
+            if host.get("tx_push", (None,))[0] == i:
+                f.tx.append(host["tx_push"][1])
+
+        # state machine registers
+        restart = host.get("sm_restart", 0)
+        div_restart = host.get("clkdiv_restart", 0)
+        for i, (sm, e) in enumerate(zip(self.sm, effects)):
+            for k, v in e.nxt.items():
+                setattr(sm, k, v)
+            # clock divider: free running
+            if sm.div_cnt == 0:
+                total = sm.div_frac + sm.div_fracval
+                sm.div_frac = total & 0xFF
+                sm.div_cnt = (sm.div_int - 1 + (total >> 8)) & 0xFFFF
+            else:
+                sm.div_cnt -= 1
+            if (div_restart >> i) & 1:
+                sm.div_cnt = 0
+                sm.div_frac = 0
+            if (restart >> i) & 1:
+                sm.isr = 0
+                sm.isr_cnt = 0
+                sm.osr_cnt = 32
+                sm.delay = 0
+                sm.phase = False
+                sm.exec_valid = False
+                sm.forced = False
+                sm.wdt_cnt = 0
+            forced = host.get("force_instr")
+            if forced is not None and forced[0] == i:
+                sm.exec_instr = forced[1]
+                sm.exec_valid = True
+                sm.forced = True
+                sm.phase = False
+                sm.delay = 0
+                sm.wdt_cnt = 0
+            for name in ("clkdiv", "execctrl", "pinctrl", "extctrl"):
+                w = host.get((name, i))
+                if w is not None:
+                    setattr(sm, name, w)
+            w = host.get(("shiftctrl", i))
+            if w is not None:
+                f = self.fifo[i]
+                jt, jr = bool(w >> 30 & 1), bool(w >> 31 & 1)
+                if (jt, jr) != (f.join_tx, f.join_rx):
+                    f.flush()
+                f.join_tx, f.join_rx = jt, jr
+                sm.shiftctrl = w
+
+        # global registers
+        if "sm_enable" in host:
+            self.sm_enable = host["sm_enable"]
+        if "inte" in host:
+            self.inte = host["inte"]
+        if "syscfg" in host:
+            self.syscfg = host["syscfg"]
+        if "sync_bypass" in host:
+            self.sync_bypass = host["sync_bypass"]
+        if "imem_write" in host:
+            self.imem[self.imem_ptr] = host["imem_write"]
+        if "imem_ptr" in host:
+            self.imem_ptr = host["imem_ptr"]
+        elif host.get("imem_inc"):
+            self.imem_ptr = (self.imem_ptr + 1) % self.imem_size
+
+        # input synchronisers
+        self.sync1 = self.sync0
+        self.sync0 = raw
+        self.cycle += 1
+        return rdata
+
+    # ------------------------------------------------- state machine: 1 cycle
+    def _eval(self, sm, fifo, pins, irq, tick, enabled):
+        e = _Effects()
+        active = sm.forced or (enabled and tick)
+        if not active:
+            return e
+
+        osr, osr_cnt = sm.osr, sm.osr_cnt
+        osr_written = False
+
+        if not sm.forced and sm.delay > 0:
+            e.nxt["delay"] = sm.delay - 1
+        else:
+            instr = sm.exec_instr if sm.exec_valid else \
+                self.imem[(sm.prog_base + sm.pc) % self.imem_size]
+            e.evaluated = True
+            e.instr = instr
+            r = self._execute(sm, fifo, pins, irq, instr, e)
+            osr, osr_cnt, osr_written = r
+
+        # background autopull (datasheet 3.5.4.2): whenever the OSR is empty at
+        # the end of an active cycle and the instruction did not load it itself
+        if sm.autopull and not osr_written and osr_cnt >= sm.pull_thresh \
+                and not fifo.tx_empty and not e.pop:
+            osr = fifo.tx[0]
+            osr_cnt = 0
+            e.pop = True
+        if osr != sm.osr:
+            e.nxt["osr"] = osr
+        if osr_cnt != sm.osr_cnt:
+            e.nxt["osr_cnt"] = osr_cnt
+        return e
+
+    def _execute(self, sm, fifo, pins, irq, instr, e):
+        """Evaluate one instruction. Fills `e`; returns (osr, osr_cnt, osr_written)."""
+        op = instr >> 13
+        ds = (instr >> 8) & 0x1F
+        arg = instr & 0xFF
+        idx = arg & 0x1F
+        hi = arg >> 5
+        nxt = e.nxt
+
+        x, y, isr, osr = sm.x, sm.y, sm.isr, sm.osr
+        isr_cnt, osr_cnt = sm.isr_cnt, sm.osr_cnt
+        osr_written = False
+        stall = False
+        phase_next = False
+        wait_stall = False      # stalled on WAIT or IRQ wait: counts for the watchdog
+        jump = None
+        exec_new = None
+        w_pins = w_dirs = None  # (data, base, count)
+
+        in_pins = rotr32(pins, sm.in_base)
+
+        if op == isa.OP_JMP:
+            if hi == isa.JMP_ALWAYS:
+                take = True
+            elif hi == isa.JMP_NOT_X:
+                take = x == 0
+            elif hi == isa.JMP_X_DEC:
+                take = x != 0
+                x = (x - 1) & MASK32
+            elif hi == isa.JMP_NOT_Y:
+                take = y == 0
+            elif hi == isa.JMP_Y_DEC:
+                take = y != 0
+                y = (y - 1) & MASK32
+            elif hi == isa.JMP_X_NE_Y:
+                take = x != y
+            elif hi == isa.JMP_PIN:
+                take = bool((pins >> sm.jmp_pin) & 1)
+            else:
+                take = osr_cnt < sm.pull_thresh
+            if take:
+                jump = idx
+
+        elif op == isa.OP_WAIT:
+            pol = arg >> 7
+            src = (arg >> 5) & 3
+            if src == isa.WAIT_IRQ:
+                n = isa.irq_index(idx, sm.index)
+                level = (irq >> n) & 1
+                if level == pol and pol:
+                    e.irq_clr |= 1 << n
+            else:
+                if src == isa.WAIT_GPIO:
+                    n = idx
+                elif src == isa.WAIT_PIN:
+                    n = (idx + sm.in_base) & 31
+                else:
+                    n = (sm.jmp_pin + (idx & 3)) & 31
+                level = (pins >> n) & 1
+            stall = wait_stall = level != pol
+
+        elif op == isa.OP_IN:
+            if sm.phase:
+                # the shift already happened; waiting for room in the RX FIFO
+                if fifo.rx_full:
+                    stall = phase_next = True
+                    e.rxstall = True
+                else:
+                    e.push, e.push_data = True, isr
+                    isr, isr_cnt = 0, 0
+            else:
+                n = idx or 32
+                src = (in_pins, x, y, 0, 0, self._status(sm, fifo), isr, osr)[hi]
+                data = src & _mask(n)
+                if sm.in_shiftdir:
+                    isr = ((isr >> n) | (data << (32 - n))) & MASK32
+                else:
+                    isr = ((isr << n) | data) & MASK32
+                isr_cnt = min(32, isr_cnt + n)
+                if sm.autopush and isr_cnt >= sm.push_thresh:
+                    if fifo.rx_full:
+                        stall = phase_next = True
+                        e.rxstall = True
+                    else:
+                        e.push, e.push_data = True, isr
+                        isr, isr_cnt = 0, 0
+
+        elif op == isa.OP_OUT:
+            n = idx or 32
+            if sm.autopull and osr_cnt >= sm.pull_thresh:
+                stall = True
+                e.txstall = fifo.tx_empty
+            else:
+                if sm.out_shiftdir:
+                    data = osr & _mask(n)
+                    osr = osr >> n
+                else:
+                    data = (osr >> (32 - n)) & _mask(n)
+                    osr = (osr << n) & MASK32
+                osr_cnt = min(32, osr_cnt + n)
+                if hi == isa.OUT_PINS:
+                    w_pins = (data, sm.out_base, sm.out_count)
+                elif hi == isa.OUT_X:
+                    x = data
+                elif hi == isa.OUT_Y:
+                    y = data
+                elif hi == isa.OUT_PINDIRS:
+                    w_dirs = (data, sm.out_base, sm.out_count)
+                elif hi == isa.OUT_PC:
+                    jump = data & 0x1F
+                elif hi == isa.OUT_ISR:
+                    isr, isr_cnt = data, n
+                elif hi == isa.OUT_EXEC:
+                    exec_new = data & 0xFFFF
+
+        elif op == isa.OP_PUSHPULL:
+            if idx:
+                pass                                   # reserved encoding: no-op
+            elif arg & 0x80:                           # PULL
+                ifempty, block = arg & 0x40, arg & 0x20
+                if (ifempty or sm.autopull) and osr_cnt < sm.pull_thresh:
+                    pass
+                elif fifo.tx_empty:
+                    e.txstall = True
+                    if block:
+                        stall = True
+                    else:
+                        osr, osr_cnt, osr_written = x, 0, True
+                else:
+                    osr, osr_cnt, osr_written = fifo.tx[0], 0, True
+                    e.pop = True
+            else:                                      # PUSH
+                iffull, block = arg & 0x40, arg & 0x20
+                if iffull and isr_cnt < sm.push_thresh:
+                    pass
+                elif fifo.rx_full:
+                    e.rxstall = True
+                    if block:
+                        stall = True
+                    else:
+                        isr, isr_cnt = 0, 0
+                else:
+                    e.push, e.push_data = True, isr
+                    isr, isr_cnt = 0, 0
+
+        elif op == isa.OP_MOV:
+            mop = (arg >> 3) & 3
+            val = (in_pins, x, y, 0, 0, self._status(sm, fifo), isr, osr)[arg & 7]
+            if mop == isa.MOV_OP_INVERT:
+                val = ~val & MASK32
+            elif mop == isa.MOV_OP_REVERSE:
+                val = bitrev32(val)
+            if hi == isa.MOVD_PINS:
+                w_pins = (val, sm.out_base, sm.out_count)
+            elif hi == isa.MOVD_X:
+                x = val
+            elif hi == isa.MOVD_Y:
+                y = val
+            elif hi == isa.MOVD_PINDIRS:
+                w_dirs = (val, sm.out_base, sm.out_count)
+            elif hi == isa.MOVD_EXEC:
+                exec_new = val & 0xFFFF
+            elif hi == isa.MOVD_PC:
+                jump = val & 0x1F
+            elif hi == isa.MOVD_ISR:
+                isr, isr_cnt = val, 0
+            else:
+                osr, osr_cnt, osr_written = val, 0, True
+
+        elif op == isa.OP_IRQ:
+            if arg & 0x80:
+                pass                                   # reserved encoding: no-op
+            else:
+                n = isa.irq_index(idx, sm.index)
+                if arg & 0x40:
+                    e.irq_clr |= 1 << n
+                elif sm.phase:
+                    # flag already raised by us; wait for someone to clear it
+                    if (irq >> n) & 1:
+                        stall = phase_next = wait_stall = True
+                else:
+                    e.irq_set |= 1 << n
+                    if arg & 0x20:
+                        stall = phase_next = wait_stall = True
+
+        else:                                          # SET
+            if hi == isa.SET_PINS:
+                w_pins = (idx, sm.set_base, sm.set_count)
+            elif hi == isa.SET_X:
+                x = idx
+            elif hi == isa.SET_Y:
+                y = idx
+            elif hi == isa.SET_PINDIRS:
+                w_dirs = (idx, sm.set_base, sm.set_count)
+
+        # ---- pin writes of the instruction, then side-set on top -----------
+        if w_pins is not None and not stall:
+            data, base, count = w_pins
+            e.pins_mask = rotl32(_mask(count), base)
+            e.pins_val = rotl32(data & _mask(count), base)
+        if w_dirs is not None and not stall:
+            data, base, count = w_dirs
+            e.dirs_mask = rotl32(_mask(count), base)
+            e.dirs_val = rotl32(data & _mask(count), base)
+
+        ss_count = sm.sideset_count
+        delay_bits = 5 - ss_count
+        delay = ds & _mask(delay_bits)
+        if ss_count:
+            field_ = ds >> delay_bits
+            data_bits = ss_count - 1 if sm.side_en else ss_count
+            if (not sm.side_en) or (ds & 0x10):
+                m = rotl32(_mask(data_bits), sm.sideset_base)
+                v = rotl32(field_ & _mask(data_bits), sm.sideset_base)
+                if sm.side_pindir:
+                    e.dirs_val = (e.dirs_val & ~m) | v
+                    e.dirs_mask |= m
+                else:
+                    e.pins_val = (e.pins_val & ~m) | v
+                    e.pins_mask |= m
+
+        # ---- commit of architectural state -----------------------------------
+        e.stalled = stall
+        if x != sm.x:
+            nxt["x"] = x
+        if y != sm.y:
+            nxt["y"] = y
+        if isr != sm.isr:
+            nxt["isr"] = isr
+        if isr_cnt != sm.isr_cnt:
+            nxt["isr_cnt"] = isr_cnt
+
+        if stall:
+            if wait_stall and sm.wdt_en and (sm.wdt_cnt >> sm.wdt_log2) & 1:
+                # stall watchdog: abandon the instruction and take the vector
+                e.wdt_fire = True
+                nxt.update(pc=sm.wdt_vec, phase=False, exec_valid=False,
+                           forced=False, wdt_cnt=0)
+            else:
+                nxt["phase"] = phase_next
+                if wait_stall:
+                    nxt["wdt_cnt"] = min(sm.wdt_cnt + 1, 0xFFFFFF)
+                else:
+                    nxt["wdt_cnt"] = 0
+        else:
+            nxt["phase"] = False
+            nxt["wdt_cnt"] = 0
+            was_exec = sm.exec_valid
+            if exec_new is not None:
+                nxt["exec_valid"] = True
+                nxt["exec_instr"] = exec_new
+            else:
+                nxt["exec_valid"] = False
+            nxt["forced"] = False
+            # delay is ignored on EXEC instructions and on host-forced ones
+            nxt["delay"] = 0 if (exec_new is not None or sm.forced) else delay
+            if jump is not None:
+                nxt["pc"] = jump
+            elif not was_exec:
+                nxt["pc"] = sm.wrap_bottom if sm.pc == sm.wrap_top else (sm.pc + 1) & 0x1F
+        return osr, osr_cnt, osr_written
+
+    @staticmethod
+    def _status(sm, fifo):
+        level = len(fifo.rx) if sm.status_sel else len(fifo.tx)
+        return MASK32 if level < sm.status_n else 0
+
+    # ----------------------------------------------------------------- host bus
+    def _sm_of(self, addr):
+        if addr < R.SM_BASE:
+            return None, None
+        i, off = divmod(addr - R.SM_BASE, R.SM_STRIDE)
+        if i >= self.n_sm:
+            return None, None
+        return i, off
+
+    def intr(self):
+        v = 0
+        for i, f in enumerate(self.fifo):
+            v |= (not f.rx_empty) << i
+            v |= (not f.tx_full) << (4 + i)
+        v |= (self.irq & 0xF) << 8
+        v |= ((self.fdebug >> R.FDEBUG_WDT_LSB) & 0xF) << 12
+        return v
+
+    def host_irq(self):
+        """Level of the host interrupt output."""
+        return bool(self.intr() & self.inte)
+
+    def _bus_read(self, addr, host, pins):
+        i, off = self._sm_of(addr)
+        if i is not None:
+            sm, f = self.sm[i], self.fifo[i]
+            if off == R.SM_CLKDIV:
+                return sm.clkdiv
+            if off == R.SM_EXECCTRL:
+                return sm.execctrl | (int(sm.forced) << 31)
+            if off == R.SM_SHIFTCTRL:
+                return sm.shiftctrl
+            if off == R.SM_ADDR:
+                return sm.pc
+            if off == R.SM_INSTR:
+                return sm.exec_instr if sm.exec_valid else \
+                    self.imem[(sm.prog_base + sm.pc) % self.imem_size]
+            if off == R.SM_PINCTRL:
+                return sm.pinctrl
+            if off == R.SM_RXF:
+                if f.rx_empty:
+                    host["fdebug_set"] = 1 << (R.FDEBUG_RXUNDER_LSB + i)
+                    return 0
+                host["rx_pop"] = i
+                return f.rx[0]
+            if off == R.SM_EXTCTRL:
+                return sm.extctrl
+            if off == R.SM_DBG_X:
+                return sm.x
+            if off == R.SM_DBG_Y:
+                return sm.y
+            if off == R.SM_DBG_ISR:
+                return sm.isr
+            if off == R.SM_DBG_OSR:
+                return sm.osr
+            if off == R.SM_DBG_STATE:
+                return (sm.isr_cnt | (sm.osr_cnt << 8) | (sm.delay << 16)
+                        | (int(sm.exec_valid) << 25) | (int(sm.phase) << 26)
+                        | (int(sm.forced) << 27))
+            return 0
+        if addr == R.CTRL:
+            return self.sm_enable
+        if addr == R.FSTAT:
+            v = 0
+            for k, f in enumerate(self.fifo):
+                v |= f.rx_full << (R.FSTAT_RXFULL_LSB + k)
+                v |= f.rx_empty << (R.FSTAT_RXEMPTY_LSB + k)
+                v |= f.tx_full << (R.FSTAT_TXFULL_LSB + k)
+                v |= f.tx_empty << (R.FSTAT_TXEMPTY_LSB + k)
+            return v
+        if addr == R.FDEBUG:
+            return self.fdebug
+        if addr == R.FLEVEL:
+            v = 0
+            for k, f in enumerate(self.fifo):
+                v |= min(len(f.tx), 15) << (8 * k)
+                v |= min(len(f.rx), 15) << (8 * k + 4)
+            return v
+        if addr == R.IRQ:
+            return self.irq
+        if addr == R.INPUT_SYNC_BYPASS:
+            return self.sync_bypass
+        if addr == R.DBG_PADOUT:
+            return self.pad_out
+        if addr == R.DBG_PADOE:
+            return self.pad_oe
+        if addr == R.DBG_CFGINFO:
+            return (R.VERSION << 24) | (self.imem_size << 16) | (self.n_sm << 8) | self.fifo_depth
+        if addr == R.INTR:
+            return self.intr()
+        if addr == R.INTE:
+            return self.inte
+        if addr == R.SYSCFG:
+            return self.syscfg
+        if addr == R.PINS:
+            return pins
+        if addr == R.ID:
+            return R.ID_VALUE
+        if addr == R.IMEM_PTR:
+            return self.imem_ptr
+        if addr == R.IMEM_DATA:
+            host["imem_inc"] = True
+            return self.imem[self.imem_ptr]
+        return 0
+
+    def _bus_write(self, addr, data, host):
+        i, off = self._sm_of(addr)
+        if i is not None:
+            f = self.fifo[i]
+            if off == R.SM_CLKDIV:
+                host[("clkdiv", i)] = data & R.CLKDIV_WMASK
+            elif off == R.SM_EXECCTRL:
+                host[("execctrl", i)] = data & R.EXECCTRL_WMASK
+            elif off == R.SM_SHIFTCTRL:
+                host[("shiftctrl", i)] = data & R.SHIFTCTRL_WMASK
+            elif off == R.SM_INSTR:
+                host["force_instr"] = (i, data & 0xFFFF)
+            elif off == R.SM_PINCTRL:
+                host[("pinctrl", i)] = data
+            elif off == R.SM_TXF:
+                if f.tx_full:
+                    host["fdebug_set"] = 1 << (R.FDEBUG_TXOVER_LSB + i)
+                else:
+                    host["tx_push"] = (i, data)
+            elif off == R.SM_EXTCTRL:
+                host[("extctrl", i)] = data & R.EXTCTRL_WMASK
+            return
+        mask = _mask(self.n_sm)
+        if addr == R.CTRL:
+            host["sm_enable"] = data & mask
+            host["sm_restart"] = (data >> R.CTRL_SM_RESTART_LSB) & mask
+            host["clkdiv_restart"] = (data >> R.CTRL_CLKDIV_RESTART_LSB) & mask
+        elif addr == R.FDEBUG:
+            host["fdebug_clear"] = data
+        elif addr == R.IRQ:
+            host["irq_clear"] = data & 0xFF
+        elif addr == R.IRQ_FORCE:
+            host["irq_force"] = data & 0xFF
+        elif addr == R.INPUT_SYNC_BYPASS:
+            host["sync_bypass"] = data & 0xFFFF
+        elif addr == R.INTE:
+            host["inte"] = data & R.INTE_WMASK
+        elif addr == R.SYSCFG:
+            host["syscfg"] = data & R.SYSCFG_WMASK
+        elif addr == R.IMEM_PTR:
+            host["imem_ptr"] = data % self.imem_size
+        elif addr == R.IMEM_DATA:
+            host["imem_write"] = data & 0xFFFF
+            host["imem_inc"] = True
+
+    # ------------------------------------------------- conveniences for tests
+    def write(self, addr, data, pads_in=0):
+        self.step(pads_in, ("w", addr, data))
+
+    def read(self, addr, pads_in=0):
+        return self.step(pads_in, ("r", addr))
+
+    def snapshot(self):
+        """All architectural state, for lockstep comparison against the RTL."""
+        d = {"irq": self.irq, "pad_out": self.pad_out, "pad_oe": self.pad_oe,
+             "fdebug": self.fdebug, "sm_enable": self.sm_enable,
+             "imem_ptr": self.imem_ptr}
+        for sm in self.sm:
+            i = sm.index
+            f = self.fifo[i]
+            for k in ("pc", "x", "y", "isr", "osr", "isr_cnt", "osr_cnt", "delay",
+                      "exec_instr", "wdt_cnt", "div_cnt", "div_frac"):
+                d[f"sm{i}.{k}"] = getattr(sm, k)
+            for k in ("exec_valid", "forced", "phase"):
+                d[f"sm{i}.{k}"] = int(getattr(sm, k))
+            d[f"sm{i}.tx"] = list(f.tx)
+            d[f"sm{i}.rx"] = list(f.rx)
+        return d

@@ -1,0 +1,17 @@
+; UART transmitter, 8N1. One bit takes 8 state machine cycles, so set the clock
+; divider to f_clk / (8 * baud).
+;
+;   OUT pin 0 and side-set pin 0 are both mapped to the TX pin.
+;   OUT shifts right (LSB first), no autopull.
+;
+; The stop bit is driven by the PULL: when there is nothing to send the machine
+; stalls there with the line high, which is exactly a UART's idle state.
+
+.program uart_tx
+.side_set 1 opt
+
+    pull       side 1 [7]  ; stop bit / idle: line high, wait for a byte
+    set x, 7   side 0 [7]  ; start bit: line low for 8 cycles, 8 bits to send
+bitloop:
+    out pins, 1            ; one data bit ...
+    jmp x-- bitloop   [6]  ; ... held for 8 cycles in total

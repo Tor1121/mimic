@@ -1,0 +1,259 @@
+"""Host-side driver: what software talking to a Mimic chip calls.
+
+`Host` only needs an object with `write(addr, data)` and `read(addr)`. The same
+code therefore drives the Python model (`ModelBus` below), the RTL in
+simulation, and the real chip over SPI. The method names follow the pico-sdk
+PIO API where an equivalent exists, so PIO init code ports almost line by line.
+"""
+
+from . import isa
+from . import regs as R
+
+
+class SMConfig:
+    """Configuration of one state machine (the pico-sdk `pio_sm_config`)."""
+
+    def __init__(self):
+        self.clkdiv = R.CLKDIV_RESET
+        self.execctrl = R.EXECCTRL_RESET
+        self.shiftctrl = R.SHIFTCTRL_RESET
+        self.pinctrl = R.PINCTRL_RESET & ~(7 << R.PINCTRL_SET_COUNT_LSB)
+        self.extctrl = R.EXTCTRL_RESET
+
+    @classmethod
+    def for_program(cls, prog, base=0):
+        """Default config of an assembled program: wrap, side-set, window base."""
+        c = cls()
+        c.set_wrap(prog.wrap_target, prog.wrap)
+        c.set_sideset(prog.sideset_size, prog.sideset_opt, prog.sideset_pindirs)
+        c.set_prog_base(base)
+        return c
+
+    def _field(self, reg, lsb, width, value):
+        mask = ((1 << width) - 1) << lsb
+        if not 0 <= value < (1 << width):
+            raise ValueError(f"value {value} does not fit in {width} bits")
+        setattr(self, reg, (getattr(self, reg) & ~mask) | (value << lsb))
+        return self
+
+    def set_out_pins(self, base, count):
+        self._field("pinctrl", R.PINCTRL_OUT_BASE_LSB, 5, base)
+        return self._field("pinctrl", R.PINCTRL_OUT_COUNT_LSB, 6, count)
+
+    def set_set_pins(self, base, count):
+        self._field("pinctrl", R.PINCTRL_SET_BASE_LSB, 5, base)
+        return self._field("pinctrl", R.PINCTRL_SET_COUNT_LSB, 3, count)
+
+    def set_in_pins(self, base):
+        return self._field("pinctrl", R.PINCTRL_IN_BASE_LSB, 5, base)
+
+    def set_sideset_pins(self, base):
+        return self._field("pinctrl", R.PINCTRL_SIDESET_BASE_LSB, 5, base)
+
+    def set_sideset(self, bit_count, optional=False, pindirs=False):
+        """bit_count includes the enable bit when `optional` is set."""
+        self._field("pinctrl", R.PINCTRL_SIDESET_COUNT_LSB, 3, bit_count)
+        self._field("execctrl", R.EXECCTRL_SIDE_EN_LSB, 1, int(optional))
+        return self._field("execctrl", R.EXECCTRL_SIDE_PINDIR_LSB, 1, int(pindirs))
+
+    def set_jmp_pin(self, pin):
+        return self._field("execctrl", R.EXECCTRL_JMP_PIN_LSB, 5, pin)
+
+    def set_wrap(self, wrap_target, wrap):
+        self._field("execctrl", R.EXECCTRL_WRAP_BOTTOM_LSB, 5, wrap_target)
+        return self._field("execctrl", R.EXECCTRL_WRAP_TOP_LSB, 5, wrap)
+
+    def set_in_shift(self, shift_right, autopush, push_threshold):
+        self._field("shiftctrl", R.SHIFTCTRL_IN_SHIFTDIR_LSB, 1, int(shift_right))
+        self._field("shiftctrl", R.SHIFTCTRL_AUTOPUSH_LSB, 1, int(autopush))
+        return self._field("shiftctrl", R.SHIFTCTRL_PUSH_THRESH_LSB, 5, push_threshold & 0x1F)
+
+    def set_out_shift(self, shift_right, autopull, pull_threshold):
+        self._field("shiftctrl", R.SHIFTCTRL_OUT_SHIFTDIR_LSB, 1, int(shift_right))
+        self._field("shiftctrl", R.SHIFTCTRL_AUTOPULL_LSB, 1, int(autopull))
+        return self._field("shiftctrl", R.SHIFTCTRL_PULL_THRESH_LSB, 5, pull_threshold & 0x1F)
+
+    def set_fifo_join(self, mode):
+        """mode: 'none', 'tx' (8-deep TX, no RX) or 'rx' (8-deep RX, no TX)."""
+        self._field("shiftctrl", R.SHIFTCTRL_FJOIN_TX_LSB, 1, int(mode == "tx"))
+        return self._field("shiftctrl", R.SHIFTCTRL_FJOIN_RX_LSB, 1, int(mode == "rx"))
+
+    def set_mov_status(self, rx, n):
+        self._field("execctrl", R.EXECCTRL_STATUS_SEL_LSB, 1, int(rx))
+        return self._field("execctrl", R.EXECCTRL_STATUS_N_LSB, 4, n)
+
+    def set_clkdiv_int_frac(self, div_int, div_frac=0):
+        if not (0 <= div_int <= 0xFFFF and 0 <= div_frac <= 0xFF):
+            raise ValueError("clock divider out of range")
+        self.clkdiv = (div_int << 16) | (div_frac << 8)
+        return self
+
+    def set_clkdiv(self, div):
+        """Divider as a real number, 1.0 <= div <= 65536.0, in steps of 1/256."""
+        fixed = round(div * 256)
+        if not 256 <= fixed <= 65536 * 256:
+            raise ValueError("clock divider must be between 1 and 65536")
+        return self.set_clkdiv_int_frac((fixed >> 8) & 0xFFFF, fixed & 0xFF)
+
+    # ---- Mimic extensions ---------------------------------------------------
+    def set_prog_base(self, base):
+        return self._field("extctrl", R.EXTCTRL_PROG_BASE_LSB, 6, base)
+
+    def set_host_width(self, bits):
+        """How many bits the host moves per FIFO word over SPI: 8, 16 or 32."""
+        return self._field("extctrl", R.EXTCTRL_HOSTW_LSB, 2, {32: 0, 8: 1, 16: 2}[bits])
+
+    def set_watchdog(self, vector, log2_ticks):
+        """Jump to `vector` after 2**log2_ticks ticks stalled on a WAIT or IRQ wait."""
+        self._field("extctrl", R.EXTCTRL_WDT_EN_LSB, 1, 1)
+        self._field("extctrl", R.EXTCTRL_WDT_VEC_LSB, 5, vector)
+        return self._field("extctrl", R.EXTCTRL_WDT_LOG2_LSB, 5, log2_ticks)
+
+
+class Host:
+    def __init__(self, bus, n_sm=4):
+        self.bus = bus
+        self.n_sm = n_sm
+        self._enable = 0
+
+    # ---- programs ---------------------------------------------------------
+    def load_program(self, prog, base=0):
+        """Write a program into instruction memory at `base`. No relocation is
+        needed: each state machine addresses memory relative to its own window."""
+        words = prog.instructions if hasattr(prog, "instructions") else list(prog)
+        self.bus.write(R.IMEM_PTR, base)
+        for w in words:
+            self.bus.write(R.IMEM_DATA, w)
+        return base
+
+    # ---- state machine set-up ----------------------------------------------
+    def sm_set_config(self, sm, cfg):
+        self.bus.write(R.sm_reg(sm, R.SM_CLKDIV), cfg.clkdiv)
+        self.bus.write(R.sm_reg(sm, R.SM_EXECCTRL), cfg.execctrl)
+        self.bus.write(R.sm_reg(sm, R.SM_SHIFTCTRL), cfg.shiftctrl)
+        self.bus.write(R.sm_reg(sm, R.SM_PINCTRL), cfg.pinctrl)
+        self.bus.write(R.sm_reg(sm, R.SM_EXTCTRL), cfg.extctrl)
+
+    def sm_init(self, sm, cfg, initial_pc=0):
+        """Reset a state machine to a known state with a configuration."""
+        self.set_enabled(1 << sm, False)
+        self.sm_set_config(sm, cfg)
+        self.sm_clear_fifos(sm, cfg.shiftctrl)
+        self.bus.write(R.FDEBUG, 0x11111111 << sm)
+        self.sm_restart(1 << sm)
+        self.clkdiv_restart(1 << sm)
+        self.sm_exec(sm, isa.encode_jmp(isa.JMP_ALWAYS, initial_pc))
+
+    def sm_clear_fifos(self, sm, shiftctrl=None):
+        addr = R.sm_reg(sm, R.SM_SHIFTCTRL)
+        if shiftctrl is None:
+            shiftctrl = self.bus.read(addr)
+        self.bus.write(addr, shiftctrl ^ (1 << R.SHIFTCTRL_FJOIN_RX_LSB))
+        self.bus.write(addr, shiftctrl)
+
+    def set_enabled(self, mask, enabled=True):
+        self._enable = (self._enable | mask) if enabled else (self._enable & ~mask)
+        self.bus.write(R.CTRL, self._enable)
+
+    def enable_in_sync(self, mask):
+        """Enable several machines on the same clock edge with aligned dividers."""
+        self._enable |= mask
+        self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_CLKDIV_RESTART_LSB))
+
+    def sm_restart(self, mask):
+        self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_SM_RESTART_LSB))
+
+    def clkdiv_restart(self, mask):
+        self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_CLKDIV_RESTART_LSB))
+
+    def sm_exec(self, sm, instr):
+        self.bus.write(R.sm_reg(sm, R.SM_INSTR), instr)
+
+    def sm_exec_stalled(self, sm):
+        return bool(self.bus.read(R.sm_reg(sm, R.SM_EXECCTRL)) >> 31)
+
+    def sm_set_pins(self, sm, values, mask, dirs=False):
+        """Set pin levels (or directions) with exec'd SET instructions, five pins
+        at a time, the way the pico-sdk does it."""
+        addr = R.sm_reg(sm, R.SM_PINCTRL)
+        saved = self.bus.read(addr)
+        dest = isa.SET_PINDIRS if dirs else isa.SET_PINS
+        pin = 0
+        while mask >> pin:
+            if not (mask >> pin) & 1:
+                pin += 1
+                continue
+            count = 0
+            while count < 5 and (mask >> (pin + count)) & 1:
+                count += 1
+            self.bus.write(addr, (count << R.PINCTRL_SET_COUNT_LSB)
+                           | (pin << R.PINCTRL_SET_BASE_LSB))
+            self.sm_exec(sm, isa.encode_set(dest, (values >> pin) & ((1 << count) - 1)))
+            pin += count
+        self.bus.write(addr, saved)
+
+    def sm_set_pindirs(self, sm, dirs, mask):
+        self.sm_set_pins(sm, dirs, mask, dirs=True)
+
+    # ---- data -----------------------------------------------------------------
+    def put(self, sm, word):
+        self.bus.write(R.sm_reg(sm, R.SM_TXF), word)
+
+    def get(self, sm):
+        return self.bus.read(R.sm_reg(sm, R.SM_RXF))
+
+    def fstat(self):
+        return self.bus.read(R.FSTAT)
+
+    def tx_full(self, sm):
+        return bool((self.fstat() >> (R.FSTAT_TXFULL_LSB + sm)) & 1)
+
+    def tx_empty(self, sm):
+        return bool((self.fstat() >> (R.FSTAT_TXEMPTY_LSB + sm)) & 1)
+
+    def rx_empty(self, sm):
+        return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
+
+    def rx_level(self, sm):
+        return (self.bus.read(R.FLEVEL) >> (8 * sm + 4)) & 0xF
+
+    def put_blocking(self, sm, word, timeout=1_000_000):
+        for _ in range(timeout):
+            if not self.tx_full(sm):
+                return self.put(sm, word)
+        raise TimeoutError("TX FIFO stayed full")
+
+    def get_blocking(self, sm, timeout=1_000_000):
+        for _ in range(timeout):
+            if not self.rx_empty(sm):
+                return self.get(sm)
+        raise TimeoutError("RX FIFO stayed empty")
+
+
+class ModelBus:
+    """Connects `Host` to the Python model. Every bus access costs one clock.
+
+    `pads` is a callable returning the 16-bit pad input value for the coming
+    cycle; `trace`, if given, receives (cycle, pad_out, pad_oe) after each cycle.
+    """
+
+    def __init__(self, model, pads=None, trace=None):
+        self.model = model
+        self.pads = pads or (lambda: 0)
+        self.trace = trace
+
+    def _step(self, bus):
+        r = self.model.step(self.pads(), bus)
+        if self.trace is not None:
+            self.trace(self.model.cycle, self.model.pad_out, self.model.pad_oe)
+        return r
+
+    def write(self, addr, data):
+        self._step(("w", addr, data))
+
+    def read(self, addr):
+        return self._step(("r", addr))
+
+    def idle(self, cycles=1):
+        for _ in range(cycles):
+            self._step(None)

@@ -1,0 +1,15 @@
+[project]
+name = "mimic"
+version = "0.1.0"
+description = "Assembler, reference model and host library for the Mimic protocol-emulator ASIC"
+requires-python = ">=3.9"
+license = {text = "Apache-2.0"}
+
+[project.scripts]
+mimic-asm = "mimic.asm:main"
+
+[tool.setuptools]
+packages = ["mimic"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

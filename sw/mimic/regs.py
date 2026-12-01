@@ -1,0 +1,158 @@
+"""Register map of the Mimic core: one source of truth for the model, the
+host library and the RTL (src/mimic_regs.vh is generated from this file).
+
+Registers are 32 bits wide and addressed by a 7-bit word address. Bit-field
+layouts of the registers that exist on the RP2040 PIO are identical to the
+RP2040's, so configuration words computed for a PIO state machine can be
+written here unchanged.
+"""
+
+# ---- global registers -----------------------------------------------------
+CTRL = 0x00               # [3:0] SM_ENABLE  [7:4] SM_RESTART(sc)  [11:8] CLKDIV_RESTART(sc)
+FSTAT = 0x01              # [27:24] TXEMPTY [19:16] TXFULL [11:8] RXEMPTY [3:0] RXFULL
+FDEBUG = 0x02             # w1c: [31:28] WDT [27:24] TXSTALL [19:16] TXOVER [11:8] RXUNDER [3:0] RXSTALL
+FLEVEL = 0x03             # 4 bits per FIFO: {RX3,TX3,RX2,TX2,RX1,TX1,RX0,TX0}
+IRQ = 0x04                # [7:0] flags, write 1 to clear
+IRQ_FORCE = 0x05          # [7:0] write 1 to set
+INPUT_SYNC_BYPASS = 0x06  # [15:0] per pad
+DBG_PADOUT = 0x07         # [15:0] pad output latches
+DBG_PADOE = 0x08          # [7:0] pad output enables
+DBG_CFGINFO = 0x09        # [31:24] VERSION [22:16] IMEM_SIZE [11:8] SM_COUNT [5:0] FIFO_DEPTH
+INTR = 0x0A               # raw: [15:12] WDT [11:8] SM IRQ flags 3..0 [7:4] TXNFULL [3:0] RXNEMPTY
+INTE = 0x0B               # enable mask for the host interrupt pin
+SYSCFG = 0x0C             # [1] IRQ_PIN_EN  [0] LOOPBACK
+PINS = 0x0D               # [31:0] pin vector as the state machines see it
+ID = 0x0E                 # constant 0x4D494D43 ("MIMC")
+IMEM_PTR = 0x0F           # [5:0] instruction memory pointer
+IMEM_DATA = 0x10          # [15:0] instruction at IMEM_PTR; pointer post-increments
+
+ID_VALUE = 0x4D494D43
+VERSION = 0x01
+
+# ---- per state machine block ----------------------------------------------
+SM_BASE = 0x20
+SM_STRIDE = 0x10
+SM_CLKDIV = 0x0           # [31:16] INT [15:8] FRAC
+SM_EXECCTRL = 0x1         # RP2040 layout
+SM_SHIFTCTRL = 0x2        # RP2040 layout
+SM_ADDR = 0x3             # [4:0] program counter (read only)
+SM_INSTR = 0x4            # read: current instruction; write: execute immediately
+SM_PINCTRL = 0x5          # RP2040 layout
+SM_TXF = 0x6              # write: push TX FIFO
+SM_RXF = 0x7              # read: pop RX FIFO
+SM_EXTCTRL = 0x8          # extensions, see below
+SM_DBG_X = 0x9
+SM_DBG_Y = 0xA
+SM_DBG_ISR = 0xB
+SM_DBG_OSR = 0xC
+SM_DBG_STATE = 0xD        # [27] FORCED [26] PHASE [25] EXEC_VALID [20:16] DELAY [13:8] OSR_CNT [5:0] ISR_CNT
+
+
+def sm_reg(sm, offset):
+    return SM_BASE + SM_STRIDE * sm + offset
+
+
+# ---- CTRL -----------------------------------------------------------------
+CTRL_SM_ENABLE_LSB = 0
+CTRL_SM_RESTART_LSB = 4
+CTRL_CLKDIV_RESTART_LSB = 8
+
+# ---- FSTAT / FDEBUG nibble positions -------------------------------------
+FSTAT_RXFULL_LSB = 0
+FSTAT_RXEMPTY_LSB = 8
+FSTAT_TXFULL_LSB = 16
+FSTAT_TXEMPTY_LSB = 24
+FDEBUG_RXSTALL_LSB = 0
+FDEBUG_RXUNDER_LSB = 8
+FDEBUG_TXOVER_LSB = 16
+FDEBUG_TXSTALL_LSB = 24
+FDEBUG_WDT_LSB = 28
+
+# ---- SMx_EXECCTRL (RP2040) -------------------------------------------------
+EXECCTRL_STATUS_N_LSB = 0          # [3:0]
+EXECCTRL_STATUS_SEL_LSB = 4        # 0: TX level < N, 1: RX level < N
+EXECCTRL_WRAP_BOTTOM_LSB = 7       # [11:7]
+EXECCTRL_WRAP_TOP_LSB = 12         # [16:12]
+EXECCTRL_OUT_STICKY_LSB = 17       # not implemented (reads 0, no effect)
+EXECCTRL_INLINE_OUT_EN_LSB = 18    # not implemented
+EXECCTRL_OUT_EN_SEL_LSB = 19       # not implemented
+EXECCTRL_JMP_PIN_LSB = 24          # [28:24]
+EXECCTRL_SIDE_PINDIR_LSB = 29
+EXECCTRL_SIDE_EN_LSB = 30
+EXECCTRL_EXEC_STALLED_LSB = 31     # read only
+EXECCTRL_RESET = 0x0001F000
+EXECCTRL_WMASK = 0x7F01FF9F        # implemented, writable bits
+
+# ---- SMx_SHIFTCTRL (RP2040) ------------------------------------------------
+SHIFTCTRL_AUTOPUSH_LSB = 16
+SHIFTCTRL_AUTOPULL_LSB = 17
+SHIFTCTRL_IN_SHIFTDIR_LSB = 18     # 1: shift right
+SHIFTCTRL_OUT_SHIFTDIR_LSB = 19    # 1: shift right
+SHIFTCTRL_PUSH_THRESH_LSB = 20     # [24:20], 0 means 32
+SHIFTCTRL_PULL_THRESH_LSB = 25     # [29:25], 0 means 32
+SHIFTCTRL_FJOIN_TX_LSB = 30
+SHIFTCTRL_FJOIN_RX_LSB = 31
+SHIFTCTRL_RESET = 0x000C0000
+SHIFTCTRL_WMASK = 0xFFFF0000
+
+# ---- SMx_PINCTRL (RP2040) --------------------------------------------------
+PINCTRL_OUT_BASE_LSB = 0           # [4:0]
+PINCTRL_SET_BASE_LSB = 5           # [9:5]
+PINCTRL_SIDESET_BASE_LSB = 10      # [14:10]
+PINCTRL_IN_BASE_LSB = 15           # [19:15]
+PINCTRL_OUT_COUNT_LSB = 20         # [25:20]
+PINCTRL_SET_COUNT_LSB = 26         # [28:26]
+PINCTRL_SIDESET_COUNT_LSB = 29     # [31:29]
+PINCTRL_RESET = 0x14000000
+
+CLKDIV_RESET = 0x00010000
+CLKDIV_WMASK = 0xFFFFFF00
+
+# ---- SMx_EXTCTRL (Mimic extensions) ---------------------------------------
+EXTCTRL_PROG_BASE_LSB = 0          # [5:0] start of this machine's 32-word program window
+EXTCTRL_HOSTW_LSB = 8              # [9:8] host FIFO access width: 0=32 bit, 1=8 bit, 2=16 bit
+EXTCTRL_WDT_EN_LSB = 16            # stall watchdog enable
+EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
+EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
+EXTCTRL_RESET = 0x00000000
+EXTCTRL_WMASK = 0x1F3F033F
+
+SYSCFG_LOOPBACK_LSB = 0
+SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10
+SYSCFG_WMASK = 0x00000003
+
+INTE_WMASK = 0x0000FFFF
+
+# Number of bytes the host interface transfers per access (default 4).
+BYTE_WIDTH = {IMEM_DATA: 2}
+
+# ---- pin vector -------------------------------------------------------------
+N_PADS = 16        # pins 0..7 = uio[7:0] (bidirectional), 8..15 = ui_in (in) / uo_out (out)
+N_OE = 8           # only the bidirectional pads have an output enable
+VPIN_IRQ_LSB = 16  # pins 16..23 read the eight IRQ flags; 24..31 read 0 (reserved)
+
+
+def verilog_header():
+    """Text of src/mimic_regs.vh."""
+    lines = ["// Generated by `python -m mimic.regs`; do not edit by hand.",
+             "// Register map, shared with the Python model (sw/mimic/regs.py).", ""]
+    for name, value in globals().items():
+        if not name.isupper() or not isinstance(value, int):
+            continue
+        if name.endswith("_LSB") or name in ("N_PADS", "N_OE"):
+            lines.append(f"localparam integer {name} = {value};")
+        elif name.startswith("SM_") and name not in ("SM_BASE", "SM_STRIDE"):
+            lines.append(f"localparam [3:0]  A_{name} = 4'h{value:X};")
+        elif name in ("SM_BASE", "SM_STRIDE"):
+            lines.append(f"localparam [6:0]  A_{name} = 7'h{value:02X};")
+        elif name.endswith(("_RESET", "_WMASK", "_VALUE")):
+            lines.append(f"localparam [31:0] {name} = 32'h{value:08X};")
+        elif name == "VERSION":
+            lines.append(f"localparam [7:0]  {name} = 8'h{value:02X};")
+        else:
+            lines.append(f"localparam [6:0]  A_{name} = 7'h{value:02X};")
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    print(verilog_header(), end="")
