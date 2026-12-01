@@ -1,0 +1,19 @@
+; JTAG master.
+;
+; One loop iteration is one TCK cycle. It takes two bits from the OSR, drives
+; them on TDI and TMS while TCK is low, and samples TDO just before TCK rises.
+;
+; Pins: out_base = TDI, the next pin up = TMS (out_count 2); in_base = TDO;
+; side-set = TCK. Shift right, autopull at 32 (16 TCK cycles per TX word),
+; autopush at 16 (one RX word per TX word, TDO bits in 31..16, first in bit 16).
+; TCK = clock / (2 * divider).
+;
+; Everything above the wire (TAP state walking, IR and DR scans) is done by the
+; host, which packs {TMS, TDI} pairs: see sw/mimic/drivers/jtag.py.
+
+.program jtag
+.side_set 1
+.wrap_target
+    out pins, 2     side 0
+    in pins, 1      side 1
+.wrap

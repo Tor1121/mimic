@@ -1,0 +1,29 @@
+; PS/2 device-to-host receiver (keyboard, mouse).
+;
+; The device drives both lines: data on `pin 0`, clock on `pin 1` (the next
+; pin up). Each frame is a start bit (0), 8 data bits LSB first, odd parity
+; and a stop bit (1), valid while the clock is low.
+;
+; Configure: in_base = data pin, shift right, autopush at 10. Each RX word is
+; then {stop, parity, data[7:0]} in bits 31..22.
+;
+; A PS/2 device may abandon a frame (it does so when the host inhibits it, and
+; cables get pulled). Plain PIO would stay out of step by however many bits
+; were lost, for ever. Point the stall watchdog at `resync` with a timeout
+; longer than one bit: a frame that stops in the middle is then dropped and
+; the receiver is ready for the next start bit. While the bus is idle the
+; watchdog fires harmlessly into the same instruction.
+
+.program ps2_rx
+public resync:
+    mov isr, null           ; forget a partial frame
+.wrap_target
+    wait 0 pin 1            ; start bit: its value is not stored
+    wait 1 pin 1
+    set x, 9                ; 8 data bits, parity, stop
+bitloop:
+    wait 0 pin 1 [1]        ; clock fell: let the data line settle
+    in pins, 1
+    wait 1 pin 1
+    jmp x-- bitloop
+.wrap
