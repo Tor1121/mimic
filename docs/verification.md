@@ -17,7 +17,7 @@ recorded at the bottom; rerun with the `make` target shown.
 ### 1. Assembler (`make sw`)
 
 `sw/tests/test_asm_vs_pioasm.py` assembles every `.pio` file in the official
-pico-examples tree (24 files, 40+ programs) and our own examples with both
+pico-examples tree (24 files, 34 programs) and our own examples with both
 `pioasm` and `mimic-asm` and requires identical instruction words, wrap
 points, origin, side-set settings and public symbols.
 
@@ -81,9 +81,10 @@ models.
 
 | Date | Target | Result |
 | --- | --- | --- |
-| 2026-12-01 | assembler vs pioasm | 28 files identical |
+| 2026-12-01 | assembler vs pioasm | 28 files (24 official with 34 programs, 4 ours) identical |
 | 2026-12-01 | model tests | 6 passed |
 | 2026-12-01 | lockstep, 40 seeds x 5000 cycles | 203,505 cycles, 0 mismatches, no coverage holes |
+| 2026-12-01 | everything above, from a clean clone | lint 0 warnings; 34 software tests; lockstep 81,756 cycles; chip 5/5; gate level 5/5 |
 | 2026-12-01 | mutation check | 3 of 4 mutants killed, 1 equivalent |
 | 2026-12-01 | whole chip, RTL | 5 passed |
 | 2026-12-01 | whole chip, Yosys gate level | 5 passed |
