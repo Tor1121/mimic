@@ -6,13 +6,13 @@
         +----------Local Count, excluding submodules.
         |        +-Local Area, excluding submodules.
         |        | 
-    32379        - wires
-    36222        - wire bits
+    32612        - wires
+    36455        - wire bits
       232        - public wires
      4075        - public wire bits
         8        - ports
        43        - port bits
-    35888 5.12E+05 cells
+    36121 5.14E+05 cells
       481 6.11E+03   sg13cmos5l_a21o_1
      4362 3.96E+04   sg13cmos5l_a21oi_1
       792 1.15E+04   sg13cmos5l_a221oi_1
@@ -38,9 +38,11 @@
       326 2.96E+03   sg13cmos5l_or2_1
        83 1.05E+03   sg13cmos5l_or3_1
        61  885.427   sg13cmos5l_or4_1
+        1    7.258   sg13cmos5l_tiehi
+      232 1.68E+03   sg13cmos5l_tielo
       547 7.94E+03   sg13cmos5l_xnor2_1
       192 2.79E+03   sg13cmos5l_xor2_1
 
-   Chip area for module '\tt_um_tor1121_mimic': 512217.291600
-     of which used for sequential elements: 182483.280000 (35.63%)
+   Chip area for module '\tt_um_tor1121_mimic': 513908.312400
+     of which used for sequential elements: 182483.280000 (35.51%)
 

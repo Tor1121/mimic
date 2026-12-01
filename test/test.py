@@ -20,7 +20,9 @@ except ImportError:                  # cocotb 2.1 and later
 
 from mimic import regs as R
 from mimic.asm import assemble_one
+from mimic.drivers.jtag import JtagMaster
 from mimic.host import Host, SMConfig
+from mimic.peers import Tap
 
 EXAMPLES = pathlib.Path(__file__).resolve().parents[1] / "sw" / "examples"
 CLK_NS = 20                      # 50 MHz
@@ -297,4 +299,31 @@ async def narrow_fifo_words(dut):
                 assert bus.read(R.sm_reg(0, R.SM_DBG_ISR)) == (word << (32 - bits) if top else word)
                 host.sm_exec(0, 0x8020)          # push
                 assert host.get(0) == word
+    await bridge(body)()
+
+
+@cocotb.test()
+async def jtag_through_the_pins(dut):
+    """A second protocol end to end: the JTAG program is loaded over SPI and
+    reads the IDCODE of a TAP model wired to uio[3:0]."""
+    spi, bus, host = await start(dut)
+    tap = Tap(0x4BA00477)
+    tdi, tms, tdo, tck = 0, 1, 2, 3
+
+    async def wire():
+        while True:
+            await RisingEdge(dut.clk)
+            out = int(dut.uio_out.value) & int(dut.uio_oe.value)
+            tap.step(out >> tck & 1, out >> tms & 1, out >> tdi & 1)
+            dut.uio_in.value = tap.tdo << tdo
+    cocotb.start_soon(wire())
+
+    def body():
+        jtag = JtagMaster(host, 0, example("jtag"), tdi, tdo, tck, clkdiv=4)
+        jtag.reset()
+        assert tap.state == "RTI"
+        assert jtag.shift_dr(0, 32) == 0x4BA00477
+        assert jtag.shift_ir(Tap.USER, 4) == 0b0101
+        assert jtag.shift_dr(0xC3, 8) == 0x00
+        assert tap.user == 0xC3
     await bridge(body)()

@@ -2,6 +2,7 @@
 device model that knows the protocol and not the program."""
 from mimic import regs as R
 from mimic.drivers.jtag import JtagMaster
+from mimic.peers import Tap
 
 from util import Bench, example, start
 
@@ -86,53 +87,6 @@ def test_ps2_abandoned_frame_with_and_without_watchdog():
 
 # ------------------------------------------------------------------- JTAG
 TDI, TMS, TDO, TCK = 0, 1, 2, 3        # pads 0..3; TDO is driven by the model below
-
-
-class Tap:
-    """An IEEE 1149.1 TAP: 4-bit IR, IDCODE, BYPASS and one 8-bit user register."""
-    IDCODE, USER, BYPASS = 0b0001, 0b0010, 0b1111
-    NEXT = {  # state: (next if TMS=0, next if TMS=1)
-        "TLR": ("RTI", "TLR"), "RTI": ("RTI", "SelDR"),
-        "SelDR": ("CapDR", "SelIR"), "CapDR": ("ShDR", "Ex1DR"), "ShDR": ("ShDR", "Ex1DR"),
-        "Ex1DR": ("PauDR", "UpdDR"), "PauDR": ("PauDR", "Ex2DR"), "Ex2DR": ("ShDR", "UpdDR"),
-        "UpdDR": ("RTI", "SelDR"),
-        "SelIR": ("CapIR", "TLR"), "CapIR": ("ShIR", "Ex1IR"), "ShIR": ("ShIR", "Ex1IR"),
-        "Ex1IR": ("PauIR", "UpdIR"), "PauIR": ("PauIR", "Ex2IR"), "Ex2IR": ("ShIR", "UpdIR"),
-        "UpdIR": ("RTI", "SelDR"),
-    }
-
-    def __init__(self, idcode):
-        self.idcode = idcode
-        self.state = "ShDR"                 # an arbitrary state: the master must reset us
-        self.ir = self.BYPASS
-        self.user = 0
-        self.sr, self.len = 0, 1
-        self.tdo = 0
-        self.tck = 0
-
-    def step(self, tck, tms, tdi):
-        if tck and not self.tck:
-            self._rise(tms, tdi)
-        elif self.tck and not tck:
-            self.tdo = self.sr & 1          # TDO changes on the falling edge
-        self.tck = tck
-
-    def _rise(self, tms, tdi):
-        s = self.state
-        if s == "CapIR":
-            self.sr, self.len = 0b0101, 4
-        elif s == "CapDR":
-            self.sr, self.len = {self.IDCODE: (self.idcode, 32),
-                                 self.USER: (self.user, 8)}.get(self.ir, (0, 1))
-        elif s in ("ShIR", "ShDR"):
-            self.sr = (self.sr >> 1) | (tdi << (self.len - 1))
-        elif s == "UpdIR":
-            self.ir = self.sr
-        elif s == "UpdDR" and self.ir == self.USER:
-            self.user = self.sr
-        self.state = self.NEXT[s][tms]
-        if self.state == "TLR":
-            self.ir = self.IDCODE
 
 
 def jtag_bench():

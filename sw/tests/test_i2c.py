@@ -3,8 +3,8 @@ slave model, with the bus decoded independently, and the stall watchdog
 turning a hung bus into an ordinary error."""
 from mimic import regs as R
 from mimic.drivers.i2c import I2CMaster
+from mimic.peers import I2CSlave, decode_i2c
 
-from i2c_models import I2CSlave, decode_i2c
 from util import Bench, official
 
 SDA, SCL = 2, 3
