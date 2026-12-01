@@ -134,6 +134,9 @@ class Stimulus:
             ops.append(("w", R.SYSCFG, self.rng.getrandbits(2)))
         if self.rng.random() < 0.5:
             ops.append(("w", R.INPUT_SYNC_BYPASS, self.rng.getrandbits(16)))
+        if self.rng.random() < 0.3:
+            for reg in (R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV):
+                ops.append(("w", reg, self.rng.getrandbits(16) & self.rng.getrandbits(16)))
         ops.append(("w", R.INTE, self.rng.getrandbits(16)))
         mask = (1 << self.n_sm) - 1
         ops.append(("w", R.CTRL, mask | (mask << 8)))
@@ -174,7 +177,8 @@ class Stimulus:
                 bus = ("w", r.choice([R.IMEM_PTR, R.IMEM_DATA, R.IMEM_DATA]),
                        self.instr() if r.random() < 0.7 else r.getrandbits(32))
             elif k < 0.85:
-                bus = ("w", r.choice([R.SYSCFG, R.INPUT_SYNC_BYPASS, R.INTE]), r.getrandbits(32))
+                bus = ("w", r.choice([R.SYSCFG, R.INPUT_SYNC_BYPASS, R.INTE, R.PAD_OUT_INV,
+                                      R.PAD_OE_INV, R.PAD_IN_INV]), r.getrandbits(32))
             elif k < 0.93:
                 bus = ("r", r.randrange(128))
             else:

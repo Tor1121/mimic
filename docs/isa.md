@@ -51,7 +51,7 @@ the top bits are side-set data (the first of them an enable bit if
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
 | `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | not implemented (bits read 0) |
 | `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented; execute as no-ops |
-| Instruction written to `SMx_INSTR` | | runs on the next clock regardless of the divider; its delay field is ignored |
+| Instruction written to `SMx_INSTR` | executes immediately | executes on the next clock, whether or not the machine is enabled and whatever the divider; its delay then counts in ticks as usual |
 
 Reserved encodings execute as no-ops and take one tick.
 
@@ -77,7 +77,8 @@ reference model (`sw/mimic/model.py`) is the precise statement.
    set.
 6. **Delay** applies after the instruction completes, including after a stall,
    and whether or not a JMP is taken. It is ignored on `out exec` / `mov exec`
-   (the executed instruction's own delay applies).
+   (the executed instruction's own delay applies). An instruction written by
+   the host keeps its delay: the official Manchester receiver relies on it.
 7. **Counts above the limits** (`OUT_COUNT` > 32, `SET_COUNT` or
    `SIDESET_COUNT` > 5) are clamped.
 8. **Both FIFO join bits set:** both FIFOs have depth zero.

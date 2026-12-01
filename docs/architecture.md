@@ -40,7 +40,8 @@ things a remote host cannot do for it:
 | Notices a machine is stuck (slave never released the clock, start bit never came) and resets it | Stall watchdog: after 2^N ticks stuck on a WAIT the machine jumps to a recovery address by itself. Built. |
 | Reads X, Y, shift registers by injecting instructions; single-steps for debug | Registers are readable directly; any instruction can be injected. Built. |
 | Wires TX to RX on the board to test | Internal loopback, including open-drain behaviour. Built. |
-| Feeds FIFOs with DMA, one bus cycle per word | Streamed SPI transactions with 1, 2 or 4 bytes per FIFO word. Built. |
+| Feeds FIFOs with DMA, one bus cycle per word; writes bytes and half-words that the bus repeats across the 32-bit word | Streamed SPI transactions with 1, 2 or 4 bytes per FIFO word, repeated the same way; narrow reads from either end of the word. Built. |
+| Inverts a pad's level or output enable in the GPIO override muxes (open-drain I2C, SPI clock polarity, inverted UART) | Per-pad invert of level, output enable and input. Built. |
 | Computes CRCs, bit-stuffs, NRZI/Manchester encodes | Planned: CRC unit and line coder controlled through virtual pins (section 7). |
 | Combines pins in software (SE0 = both lines low) | Planned: small lookup tables on the pins (section 7). |
 | Captures traces with DMA into RAM | Planned: edge capture with timestamps (section 7). |
@@ -156,6 +157,13 @@ The state machines see a 32-bit pin vector:
 Pins 8 to 10 as inputs are the host SPI lines, pin 11 as an output is replaced
 by HOST_MISO, and pin 10 as an output can be replaced by the host interrupt.
 
+**Overrides.** Each pad has three invert bits (`PAD_OUT_INV`, `PAD_OE_INV`,
+`PAD_IN_INV`), the part of the RP2040's GPIO override muxes that PIO programs
+actually depend on. The official I2C program writes 1 to a pin's direction to
+release the line and 0 to pull it low, and relies on the output enable being
+inverted outside PIO; the official SPI program gets clock polarity the same
+way. Without these three registers those programs would have to be rewritten.
+
 Inputs pass through a two-flop synchroniser, with a per-pin bypass for signals
 that are synchronous to the chip's own clock (an SPI slave's MISO, for
 example). Reading IRQ flags as pins means `jmp pin` and `wait` can test a flag
@@ -182,7 +190,12 @@ and RX-not-empty for each machine), so polling costs one byte.
 
 - Words are 4 bytes, except the instruction memory port (2) and the FIFOs,
   whose width is set per machine to 4, 1 or 2 bytes. A UART byte stream then
-  costs one SPI byte per data byte.
+  costs one SPI byte per data byte. A narrow word written to a TX FIFO is
+  repeated to fill 32 bits, which is what the RP2040's bus does with a byte or
+  half-word write and what the official drivers rely on: the data is at the
+  top for a program that shifts left and at the bottom for one that shifts
+  right. A narrow read takes the bottom of the RX word or, per machine, the
+  top.
 - A read has no side effect until the host clocks the first bit of the word.
   An aborted or over-long read never loses FIFO data.
 
@@ -201,7 +214,10 @@ Measured with Yosys against the IHP SG13CMOS5L typical library
 | FIFO pair, each of 4 | 1,660 | 26,400 |
 | Instruction memory, registers, pin merge, bus read mux | 9,150 | 167,700 |
 | Core, blocks synthesized separately | 37,200 | 528,000 |
-| **Whole chip, flattened, with the SPI interface** | **36,300** | **508,800** |
+| **Whole chip, flattened, with the SPI interface** | **35,900** | **512,200** |
+
+(The per-block rows were measured before the pad overrides were added; the
+whole-chip row is current.)
 
 The 8x4 Tiny Tapeout block is 1724 x 711 um = 1.225 mm^2, so the cells fill
 about 42% of it before clock tree and buffering. The template's default target

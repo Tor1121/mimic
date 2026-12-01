@@ -26,6 +26,29 @@ How the work was checked, so that it does not rest on the AI's say-so:
 What has **not** been independently checked yet is listed in
 `docs/verification.md` under "Not done yet".
 
+## 2026-12-01: second session
+
+Tool: the same. Arsenii created the GitHub repository and asked the AI to keep
+going. The AI:
+
+- built the comparison with rp2040js (`verif/oracle/`) and worked through
+  every disagreement against the datasheet (`docs/verification.md` lists
+  them);
+- changed two rules in the model and RTL as a result of that reading (PULL
+  under autopull; the delay of a host-written instruction);
+- added the pad invert overrides and the narrow FIFO word behaviour after the
+  official I2C and SPI drivers turned out to depend on them;
+- wrote the tests that run the official pico-examples programs, the I2C slave
+  model and decoder, and the Python port of `pio_i2c.c`;
+- wrote, but could not run, the MicroPython script for checking the open
+  datasheet questions on a real Pico.
+
+Commits made by the AI are authored as "Claude" in the git history.
+
+Additional checks that do not rest on the AI's say-so: the programs under
+test are Raspberry Pi's own, unmodified; the second opinion on instruction
+semantics is an emulator written by other people.
+
 Arsenii's role so far: project direction and scope, the decision to build on
 PIO compatibility, review. To be updated as he takes over the RTL and the
 physical flow after finals.

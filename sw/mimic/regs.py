@@ -25,6 +25,9 @@ PINS = 0x0D               # [31:0] pin vector as the state machines see it
 ID = 0x0E                 # constant 0x4D494D43 ("MIMC")
 IMEM_PTR = 0x0F           # [5:0] instruction memory pointer
 IMEM_DATA = 0x10          # [15:0] instruction at IMEM_PTR; pointer post-increments
+PAD_OUT_INV = 0x11        # [15:0] invert the level driven on a pad
+PAD_OE_INV = 0x12         # [7:0] invert the output enable of a bidirectional pad
+PAD_IN_INV = 0x13         # [15:0] invert what the state machines read from a pad
 
 ID_VALUE = 0x4D494D43
 VERSION = 0x01
@@ -111,11 +114,12 @@ CLKDIV_WMASK = 0xFFFFFF00
 # ---- SMx_EXTCTRL (Mimic extensions) ---------------------------------------
 EXTCTRL_PROG_BASE_LSB = 0          # [5:0] start of this machine's 32-word program window
 EXTCTRL_HOSTW_LSB = 8              # [9:8] host FIFO access width: 0=32 bit, 1=8 bit, 2=16 bit
+EXTCTRL_HOSTRX_TOP_LSB = 10        # narrow host reads take the top bytes of the RX word
 EXTCTRL_WDT_EN_LSB = 16            # stall watchdog enable
 EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
 EXTCTRL_RESET = 0x00000000
-EXTCTRL_WMASK = 0x1F3F033F
+EXTCTRL_WMASK = 0x1F3F073F
 
 SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10

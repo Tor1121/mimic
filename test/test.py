@@ -238,6 +238,7 @@ async def uart_loopback_two_machines(dut):
         host.sm_set_pindirs(0, 1 << 4, 1 << 4)
         c = SMConfig.for_program(rx, 8)
         c.set_in_pins(4).set_jmp_pin(4).set_in_shift(True, False, 32).set_clkdiv_int_frac(2)
+        c.set_host_width(8, rx_top=True)                 # the byte is at the top of the word
         host.sm_init(1, c)
         host.enable_in_sync(0b11)
         got = []
@@ -246,7 +247,7 @@ async def uart_loopback_two_machines(dut):
             bus.idle(4 * 10 * 16 + 100)
             bus._xfer(bytes([R.FSTAT]))                  # one byte: just fetch the status
             assert spi.status & 0x02                     # machine 1 has data
-            got += [w >> 24 for w in bus.read_stream(R.sm_reg(1, R.SM_RXF), 4)]
+            got += bus.read_stream(R.sm_reg(1, R.SM_RXF), 4)       # 4 bytes on the wire
         assert got == data
         assert bus.read(R.IRQ) == 0                      # no framing errors
         assert bus.read(R.FDEBUG) & 0x00FFFF0F == 0      # no overflow / underflow
@@ -272,4 +273,28 @@ async def reads_have_no_side_effect_until_clocked(dut):
         assert host.get(0) == 0x11111111
         assert host.get(0) == 0x22222222
         assert host.rx_level(0) == 0
+    await bridge(body)()
+
+
+@cocotb.test()
+async def narrow_fifo_words(dut):
+    """A 16-bit or 8-bit word written to TX fills the 32-bit word by repetition,
+    so it is at the right end for either shift direction; narrow reads take the
+    low or the top bytes."""
+    spi, bus, host = await start(dut)
+
+    def body():
+        for bits, word, full in ((16, 0xBEEF, 0xBEEFBEEF), (8, 0xA7, 0xA7A7A7A7)):
+            for top in (False, True):
+                c = SMConfig()
+                c.set_host_width(bits, rx_top=top)
+                c.set_in_shift(top, False, 32)   # shifting right puts new bits at the top
+                host.sm_init(0, c)
+                host.put(0, word)
+                host.sm_exec(0, 0x80A0)          # pull
+                assert bus.read(R.sm_reg(0, R.SM_DBG_OSR)) == full
+                host.sm_exec(0, 0x40E0 | bits)   # in osr, <bits>: the other end of ISR stays 0
+                assert bus.read(R.sm_reg(0, R.SM_DBG_ISR)) == (word << (32 - bits) if top else word)
+                host.sm_exec(0, 0x8020)          # push
+                assert host.get(0) == word
     await bridge(body)()

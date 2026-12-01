@@ -19,7 +19,7 @@ module tb_core;
     wire [7:0]  pads_oe;
     wire        host_irq, irq_pin_en;
     wire [7:0]  fifo_status;
-    wire [2*N-1:0] hostw;
+    wire [3*N-1:0] hostw;
 
     mimic_core #(.N_SM(N)) dut (
         .clk(clk), .rst_n(rst_n),

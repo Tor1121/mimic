@@ -33,7 +33,7 @@ module mimic_core #(
     output wire        host_irq,
     output wire        irq_pin_en,
     output wire [7:0]  fifo_status,  // {TX not full [3:0], RX not empty [3:0]}
-    output wire [2*N_SM-1:0] hostw   // per machine: host FIFO access width code
+    output wire [3*N_SM-1:0] hostw   // per machine: {read top bytes, FIFO access width code}
 );
     `include "mimic_regs.vh"
 
@@ -46,6 +46,8 @@ module mimic_core #(
     reg [15:0]     inte;
     reg [1:0]      syscfg;
     reg [15:0]     sync_bypass;
+    reg [15:0]     out_inv, in_inv;   // pad overrides
+    reg [7:0]      oe_inv;
     reg [15:0]     pad_out;
     reg [7:0]      pad_oe;
     reg [15:0]     sync0, sync1;
@@ -64,8 +66,10 @@ module mimic_core #(
     wire        loopback = syscfg[SYSCFG_LOOPBACK_LSB];
     // in loopback every pad reads what the chip drives; an undriven
     // bidirectional pad reads 1, like a wire with a pull-up
-    wire [15:0] raw_in = loopback ? {pad_out[15:8], (pad_out[7:0] & pad_oe) | ~pad_oe}
-                                  : pads_in;
+    wire [15:0] drv_out = pad_out ^ out_inv;
+    wire [7:0]  drv_oe  = pad_oe ^ oe_inv;
+    wire [15:0] raw_in = (loopback ? {drv_out[15:8], (drv_out[7:0] & drv_oe) | ~drv_oe}
+                                   : pads_in) ^ in_inv;
     wire [15:0] phys   = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
     wire [31:0] pins   = {8'd0, irq, phys};
 
@@ -126,7 +130,7 @@ module mimic_core #(
             wire [IMEM_LOG2-1:0] iaddr = r_extctrl[IMEM_LOG2-1:0]
                                          + {{(IMEM_LOG2-5){1'b0}}, pc};
             wire [15:0] mem_instr = imem[iaddr];
-            assign hostw[2*g +: 2] = r_extctrl[EXTCTRL_HOSTW_LSB +: 2];
+            assign hostw[3*g +: 3] = r_extctrl[EXTCTRL_HOSTW_LSB +: 3];
 
             mimic_fifo #(.DEPTH_LOG2(FIFO_LOG2)) u_fifo (
                 .clk(clk), .rst_n(rst_n), .flush(flush),
@@ -230,8 +234,8 @@ module mimic_core #(
     assign host_irq    = |(intr & inte);
     assign irq_pin_en  = syscfg[SYSCFG_IRQ_PIN_EN_LSB];
     assign fifo_status = intr[7:0];
-    assign pads_out    = pad_out;
-    assign pads_oe     = pad_oe;
+    assign pads_out    = drv_out;
+    assign pads_oe     = drv_oe;
 
     wire imem_data_sel = ~sel_sm && bus_addr == A_IMEM_DATA;
 
@@ -244,6 +248,7 @@ module mimic_core #(
             dbg_rxstall <= 0;  dbg_rxunder <= 0;  dbg_txover <= 0;
             dbg_txstall <= 0;  dbg_wdt <= 0;
             inte <= 16'd0;  syscfg <= 2'd0;  sync_bypass <= 16'd0;
+            out_inv <= 16'd0;  oe_inv <= 8'd0;  in_inv <= 16'd0;
             pad_out <= 16'd0;  pad_oe <= 8'd0;
             sync0 <= 16'd0;  sync1 <= 16'd0;
             imem_ptr <= 0;
@@ -270,6 +275,9 @@ module mimic_core #(
                     A_INPUT_SYNC_BYPASS: sync_bypass <= bus_wdata[15:0];
                     A_INTE:              inte <= bus_wdata[15:0] & INTE_WMASK[15:0];
                     A_SYSCFG:            syscfg <= bus_wdata[1:0] & SYSCFG_WMASK[1:0];
+                    A_PAD_OUT_INV:       out_inv <= bus_wdata[15:0];
+                    A_PAD_OE_INV:        oe_inv <= bus_wdata[7:0];
+                    A_PAD_IN_INV:        in_inv <= bus_wdata[15:0];
                     A_IMEM_PTR:          imem_ptr <= bus_wdata[IMEM_LOG2-1:0];
                     A_IMEM_DATA: begin
                         imem[imem_ptr] <= bus_wdata[15:0];
@@ -329,6 +337,9 @@ module mimic_core #(
                 A_INTR:              bus_rdata = {16'd0, intr};
                 A_INTE:              bus_rdata = {16'd0, inte};
                 A_SYSCFG:            bus_rdata = {30'd0, syscfg};
+                A_PAD_OUT_INV:       bus_rdata = {16'd0, out_inv};
+                A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
+                A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
                 A_PINS:              bus_rdata = pins;
                 A_ID:                bus_rdata = ID_VALUE;
                 A_IMEM_PTR:          bus_rdata[IMEM_LOG2-1:0] = imem_ptr;

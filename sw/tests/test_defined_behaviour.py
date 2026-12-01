@@ -4,25 +4,7 @@ These pin down what the model does in the corners the RP2040 datasheet leaves
 open. The RTL inherits them through the lockstep test.
 """
 from mimic import regs as R
-from mimic.asm import assemble_one
-from mimic.host import SMConfig
-
-from util import Bench
-
-
-def start(b, source, sm=0, base=0, tx=(), enable=True, **cfg):
-    """Load `source`, configure with pico-sdk-style keyword settings, preload TX."""
-    prog = assemble_one(source)
-    b.host.load_program(prog, base)
-    c = SMConfig.for_program(prog, base)
-    for name, args in cfg.items():
-        getattr(c, "set_" + name)(*args)
-    b.host.sm_init(sm, c)
-    for word in tx:
-        b.host.put(sm, word)
-    if enable:
-        b.host.set_enabled(1 << sm)
-    return prog
+from util import Bench, start
 
 
 def test_rule1_in_autopush_with_rx_full_samples_once():

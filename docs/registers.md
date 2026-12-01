@@ -26,6 +26,9 @@ RP2040 PIO are identical to the RP2040's.
 | 0x0E | `ID` | constant 0x4D494D43 ("MIMC") |
 | 0x0F | `IMEM_PTR` | [5:0] instruction memory pointer |
 | 0x10 | `IMEM_DATA` | [15:0] instruction at IMEM_PTR; pointer post-increments |
+| 0x11 | `PAD_OUT_INV` | [15:0] invert the level driven on a pad |
+| 0x12 | `PAD_OE_INV` | [7:0] invert the output enable of a bidirectional pad |
+| 0x13 | `PAD_IN_INV` | [15:0] invert what the state machines read from a pad |
 
 ## Per state machine
 
@@ -51,7 +54,8 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | Bits | Field | Meaning |
 | --- | --- | --- |
 | 5:0 | `PROG_BASE` | Start of this machine's 32-word program window in the 64-word memory |
-| 9:8 | `HOSTW` | Bytes the host moves per FIFO word: 0 = four, 1 = one, 2 = two |
+| 9:8 | `HOSTW` | Bytes the host moves per FIFO word: 0 = four, 1 = one, 2 = two. A narrow word written to TX is repeated to fill 32 bits (as a narrow bus write is on the RP2040), so it is at the right end for either shift direction |
+| 10 | `HOSTRX_TOP` | Narrow reads of RX return the top bytes of the word instead of the low ones (for programs that shift right) |
 | 16 | `WDT_EN` | Enable the stall watchdog |
 | 21:17 | `WDT_VEC` | Program counter loaded when the watchdog fires |
 | 28:24 | `WDT_LOG2` | Timeout is 2^N ticks stalled on a WAIT or IRQ wait (N up to 23) |

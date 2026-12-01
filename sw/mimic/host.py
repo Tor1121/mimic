@@ -99,8 +99,14 @@ class SMConfig:
     def set_prog_base(self, base):
         return self._field("extctrl", R.EXTCTRL_PROG_BASE_LSB, 6, base)
 
-    def set_host_width(self, bits):
-        """How many bits the host moves per FIFO word over SPI: 8, 16 or 32."""
+    def set_host_width(self, bits, rx_top=False):
+        """Bytes the host moves per FIFO word over SPI: 32, 16 or 8 bits.
+
+        A narrow word written to TX is repeated to fill 32 bits, so it is at
+        the right end whichever way the program shifts. A narrow read of RX
+        takes the low bytes, or the top ones with `rx_top` (where data ends up
+        when the program shifts right)."""
+        self._field("extctrl", R.EXTCTRL_HOSTRX_TOP_LSB, 1, int(rx_top))
         return self._field("extctrl", R.EXTCTRL_HOSTW_LSB, 2, {32: 0, 8: 1, 16: 2}[bits])
 
     def set_watchdog(self, vector, log2_ticks):
@@ -245,14 +251,35 @@ class ModelBus:
     def _step(self, bus):
         r = self.model.step(self.pads(), bus)
         if self.trace is not None:
-            self.trace(self.model.cycle, self.model.pad_out, self.model.pad_oe)
+            self.trace(self.model.cycle, self.model.pads_out, self.model.pads_oe)
         return r
 
+    def _narrow(self, addr):
+        """(bytes per word, read top bytes) if `addr` is a FIFO whose host width
+        is narrow, as the SPI interface of the chip treats it; else None."""
+        if addr >= R.SM_BASE:
+            i, off = divmod(addr - R.SM_BASE, R.SM_STRIDE)
+            if i < self.model.n_sm and off in (R.SM_TXF, R.SM_RXF):
+                n = {1: 1, 2: 2}.get(self.model.sm[i].hostw)
+                if n:
+                    return n, bool(self.model.sm[i].extctrl >> R.EXTCTRL_HOSTRX_TOP_LSB & 1)
+        return None
+
     def write(self, addr, data):
+        narrow = self._narrow(addr)
+        if narrow:                       # a narrow word is repeated to fill 32 bits
+            n = narrow[0]
+            data = int.from_bytes((data & ((1 << 8 * n) - 1)).to_bytes(n, "little") * (4 // n),
+                                  "little")
         self._step(("w", addr, data))
 
     def read(self, addr):
-        return self._step(("r", addr))
+        value = self._step(("r", addr))
+        narrow = self._narrow(addr)
+        if narrow:
+            n, top = narrow
+            value = (value >> (32 - 8 * n) if top else value) & ((1 << 8 * n) - 1)
+        return value
 
     def idle(self, cycles=1):
         for _ in range(cycles):

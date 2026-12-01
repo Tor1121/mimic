@@ -9,10 +9,10 @@ recorded at the bottom; rerun with the `make` target shown.
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: 28 files, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, and does it do what `isa.md` says in the corners? | Partly: waveforms are decoded by separate decoders | 15 tests |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 36 tests |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 203,505 cycles clean; mutation-checked |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 5 tests, RTL and gate level |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 6 tests, RTL and gate level |
 | 6. Formal properties, protocol decoders from sigrok | Do invariants hold for all inputs? Do other people's decoders accept our waveforms? | Yes | Not started |
 
 ### 1. Assembler (`make sw`)
@@ -29,6 +29,21 @@ before the RTL. `test_model_programs.py` runs complete programs: UART transmit
 (waveform decoded independently), UART transmit to receive across two machines
 through the loopback, SPI loopback, the same binary at three window bases
 including one that wraps, the stall watchdog, and the joined 8-deep FIFO.
+
+`test_official_examples.py` takes programs from the official pico-examples
+tree as `pioasm` would emit them, configures the machine the way each
+example's C init function does, and checks the pins with a checker that knows
+the protocol and not the program: addition, squarewave, blink, pwm, ws2812
+(decoded by pulse width), uart_tx into uart_rx on two machines, spi_cpha0 and
+spi_cpha1 (bytes recovered from SCK and MOSI), manchester and differential
+manchester transmitter into receiver, clocked_input, apa102_mini, and
+quadrature_encoder running in a window at address 32 although its jump table
+needs address 0 on an RP2040. 15 of the 34 official programs so far.
+
+`test_i2c.py` runs the official I2C master, driven by a line-for-line port of
+its C driver, against an I2C slave model, with every transaction also decoded
+from the SCL and SDA waveforms: write, read back, a missing slave, a bus scan,
+and a slave that holds the clock low forever, with and without the watchdog.
 
 `test_defined_behaviour.py` has one directed test for each numbered rule under
 "Defined behaviour" in [isa.md](isa.md): the corners the datasheet leaves
@@ -134,13 +149,18 @@ models.
 ## Not done yet
 
 - The few rules that rest on our reading of the datasheet (PULL under
-  autopull, IN with autopush and a full FIFO) checked on a real RP2040: a
-  Raspberry Pi Pico running four-line PIO programs settles each one.
+  autopull, background refill, IN with autopush and a full FIFO) checked on a
+  real RP2040. `verif/silicon/pio_corner_cases.py` is a MicroPython script
+  that asks a Pico each question and prints where it differs from the model.
+  It has been written but not yet run on hardware.
+- The other 19 official example programs (IR, one-wire, HUB75, ST7789 and the
+  rest).
 - Formal properties with SymbiYosys (FIFO pointers, program counter stays in
   its window, at most one write per pad per cycle after merge, watchdog
   terminates).
 - sigrok protocol decoders as oracles for UART, SPI and I2C waveforms.
-- I2C and the remaining protocol programs.
+- Protocols beyond the official examples: JTAG, SWD, PS/2, CAN and USB
+  framing.
 - Static timing analysis, place and route, DRC, LVS: nothing physical has run.
   The gate-level netlist here is Yosys output, not the sign-off netlist.
 - The lockstep test covers the core at the register bus, not through SPI.
@@ -161,3 +181,7 @@ models.
 | 2026-12-01 | model vs rp2040js, 34 official example programs x 100 random configurations | 613,667 instructions compared, 0 unexplained differences |
 | 2026-12-01 | mutation check of the rp2040js comparison | 3 of 3 planted model bugs reported |
 | 2026-12-01 | model tests incl. defined-behaviour rules | 15 passed |
+| 2026-12-01 | delay of host-written instructions honoured; pad overrides; narrow FIFO words: lint, lockstep 40 x 5000 | 0 warnings; 203,529 cycles, 0 mismatches, no coverage holes |
+| 2026-12-01 | software tests (28 assembler, 36 model incl. 16 official-example and 5 I2C) | 64 passed |
+| 2026-12-01 | whole chip, RTL and Yosys gate level | 6 passed, 6 passed |
+| 2026-12-01 | model vs rp2040js after the changes, seed 21, 5,000 programs | 570,094 instructions, 0 unexplained differences |

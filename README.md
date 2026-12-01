@@ -17,7 +17,13 @@ See [STATUS.md](STATUS.md).
 - 64-word program memory with a 32-word window per machine: no relocation,
   one full program per machine.
 - Stall watchdog: a program stuck on a dead bus recovers by itself.
-- Internal loopback, directly readable registers, streamed SPI host interface.
+- Per-pad invert of level, output enable and input (open-drain buses, clock
+  polarity), internal loopback, directly readable registers, streamed SPI host
+  interface with 8, 16 or 32-bit FIFO words.
+
+Runs the official pico-examples programs as `pioasm` emits them: UART, SPI
+(both phases), I2C master, WS2812, Manchester and differential Manchester,
+quadrature decoder, PWM and more, each with a test (`sw/tests/`).
 
 Read [docs/architecture.md](docs/architecture.md) for the design and the
 reasons, [docs/isa.md](docs/isa.md) for the instruction set,
@@ -28,9 +34,10 @@ reasons, [docs/isa.md](docs/isa.md) for the instruction set,
 
 ```
 src/        RTL (Verilog): state machine, FIFOs, core, SPI, Tiny Tapeout top
-sw/mimic/   assembler, cycle-accurate reference model, host library
+sw/mimic/   assembler, cycle-accurate reference model, host library, drivers
 sw/examples/  protocol programs (.pio)
-sw/tests/   assembler-vs-pioasm and model tests (pytest)
+sw/tests/   assembler vs pioasm, model tests, official examples, I2C (pytest)
+verif/oracle/    model vs rp2040js on random and official programs
 verif/lockstep/  RTL vs model, every register, every clock (cocotb)
 test/       whole-chip tests through the pins; also run at gate level
 flow/       synthesis scripts and area reports
@@ -42,7 +49,8 @@ docs/       architecture, ISA, registers, verification, AI usage
 ```
 tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
 source ~/mimic-tools/env.sh
-make sw                       # assembler vs pioasm, model tests
+make sw                       # assembler vs pioasm, model tests, official examples
+make oracle                   # model vs rp2040js (needs node)
 make lockstep                 # RTL vs model   (SEEDS=40 CYCLES=5000 for a long run)
 make chip                     # whole chip over SPI
 make gl                       # same tests on a gate-level netlist
@@ -72,5 +80,7 @@ simulation or the chip.
 
 Apache-2.0. The example programs follow the well-known PIO idioms published in
 the Raspberry Pi pico-examples (BSD-3-Clause); they were written for this
-project, and the pico-examples themselves are used only as an assembler test
-corpus and are not redistributed here.
+project. The pico-examples themselves are read from a pinned checkout by the
+tests (as an assembler corpus and as programs to run) and are not
+redistributed here. `sw/mimic/drivers/i2c.py` is a port of pico-examples'
+`pio_i2c.c` and carries its notice.

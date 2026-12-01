@@ -6,43 +6,41 @@
         +----------Local Count, excluding submodules.
         |        +-Local Area, excluding submodules.
         |        | 
-    32872        - wires
-    36667        - wire bits
-      228        - public wires
-     4023        - public wire bits
+    32379        - wires
+    36222        - wire bits
+      232        - public wires
+     4075        - public wire bits
         8        - ports
        43        - port bits
-    36319 5.09E+05 cells
-      445 5.65E+03   sg13cmos5l_a21o_1
-     4259 3.86E+04   sg13cmos5l_a21oi_1
-      868 1.26E+04   sg13cmos5l_a221oi_1
-     5119 5.55E+04   sg13cmos5l_a22oi_1
-      828 7.51E+03   sg13cmos5l_and2_1
-      301 3.82E+03   sg13cmos5l_and3_1
-      115 1.67E+03   sg13cmos5l_and4_1
+    35888 5.12E+05 cells
+      481 6.11E+03   sg13cmos5l_a21o_1
+     4362 3.96E+04   sg13cmos5l_a21oi_1
+      792 1.15E+04   sg13cmos5l_a221oi_1
+     4958 5.38E+04   sg13cmos5l_a22oi_1
+      817 7.41E+03   sg13cmos5l_and2_1
+      245 3.11E+03   sg13cmos5l_and3_1
+      126 1.83E+03   sg13cmos5l_and4_1
         1    7.258   sg13cmos5l_buf_1
-     3681  1.8E+05   sg13cmos5l_dfrbpq_1
-     1255 6.83E+03   sg13cmos5l_inv_1
-     1546 2.81E+04   sg13cmos5l_mux2_1
-      407 1.55E+04   sg13cmos5l_mux4_1
-     3530 2.56E+04   sg13cmos5l_nand2_1
-      975   8845.2   sg13cmos5l_nand2b_1
-      854 7.75E+03   sg13cmos5l_nand3_1
-       74  939.859   sg13cmos5l_nand3b_1
-      859 9.35E+03   sg13cmos5l_nand4_1
-     3572 2.59E+04   sg13cmos5l_nor2_1
-      839 7.61E+03   sg13cmos5l_nor2b_1
-      837 7.59E+03   sg13cmos5l_nor3_1
-      520 5.66E+03   sg13cmos5l_nor4_1
-     3984 3.61E+04   sg13cmos5l_o21ai_1
-      357 3.24E+03   sg13cmos5l_or2_1
-      103 1.31E+03   sg13cmos5l_or3_1
-       44  638.669   sg13cmos5l_or4_1
-        1    7.258   sg13cmos5l_tiehi
-      236 1.71E+03   sg13cmos5l_tielo
-      520 7.55E+03   sg13cmos5l_xnor2_1
-      189 2.74E+03   sg13cmos5l_xor2_1
+     3725 1.82E+05   sg13cmos5l_dfrbpq_1
+     1197  6515.51   sg13cmos5l_inv_1
+     2088 3.79E+04   sg13cmos5l_mux2_1
+      391 1.49E+04   sg13cmos5l_mux4_1
+     2936 2.13E+04   sg13cmos5l_nand2_1
+     1097 9.95E+03   sg13cmos5l_nand2b_1
+      849  7.7E+03   sg13cmos5l_nand3_1
+       82 1.04E+03   sg13cmos5l_nand3b_1
+      923    1E+04   sg13cmos5l_nand4_1
+     3678 2.67E+04   sg13cmos5l_nor2_1
+      874 7.93E+03   sg13cmos5l_nor2b_1
+      836 7.58E+03   sg13cmos5l_nor3_1
+      516 5.62E+03   sg13cmos5l_nor4_1
+     3705 3.36E+04   sg13cmos5l_o21ai_1
+      326 2.96E+03   sg13cmos5l_or2_1
+       83 1.05E+03   sg13cmos5l_or3_1
+       61  885.427   sg13cmos5l_or4_1
+      547 7.94E+03   sg13cmos5l_xnor2_1
+      192 2.79E+03   sg13cmos5l_xor2_1
 
-   Chip area for module '\tt_um_tor1121_mimic': 508783.804200
-     of which used for sequential elements: 180327.772800 (35.44%)
+   Chip area for module '\tt_um_tor1121_mimic': 512217.291600
+     of which used for sequential elements: 182483.280000 (35.63%)
 

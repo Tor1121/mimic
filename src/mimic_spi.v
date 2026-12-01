@@ -39,7 +39,7 @@ module mimic_spi #(
     input  wire [31:0] bus_rdata,
 
     input  wire [7:0]        fifo_status,
-    input  wire [2*N_SM-1:0] hostw
+    input  wire [3*N_SM-1:0] hostw
 );
     `include "mimic_regs.vh"
 
@@ -70,9 +70,14 @@ module mimic_spi #(
     wire [2:0] sm_index = sm_rel[6:4];
     wire       is_fifo  = (addr >= A_SM_BASE) && (sm_index < N_SM)
                           && (sm_rel[3:0] == A_SM_TXF || sm_rel[3:0] == A_SM_RXF);
-    wire [1:0] hw       = hostw[2*sm_index[1:0] +: 2];
+    wire [1:0] hw       = hostw[3*sm_index[1:0] +: 2];
+    wire       rx_top   = hostw[3*sm_index[1:0] + 2];
     wire [1:0] wcode    = is_fifo ? hw : (addr == A_IMEM_DATA) ? 2'd2 : 2'd0;
     wire [1:0] last_byte = (wcode == 2'd1) ? 2'd0 : (wcode == 2'd2) ? 2'd1 : 2'd3;
+    // A narrow read of a FIFO takes the low bytes of the word, or the top ones
+    // when HOSTRX_TOP is set (data shifted in from the left ends up there).
+    wire [1:0] rd_first = (is_fifo && rx_top) ? ~last_byte : 2'd0;
+    wire [1:0] rd_byte  = rd_first + bytecnt;
 
     wire [7:0] rx_byte  = {shift_in, mosi_q};
     wire       byte_end = sck_rise && (bitcnt == 3'd7);
@@ -121,9 +126,13 @@ module mimic_spi #(
                         load_read <= ~rx_byte[7];
                     end else begin
                         if (rw) begin
+                            // A word narrower than 32 bits is repeated to fill
+                            // the register, as a narrow bus write is on the
+                            // RP2040: the data is then at whichever end the
+                            // program shifts out of.
                             case (bytecnt)
-                                2'd0: bus_wdata <= {24'd0, rx_byte};
-                                2'd1: bus_wdata[15:8]  <= rx_byte;
+                                2'd0: bus_wdata <= {4{rx_byte}};
+                                2'd1: begin bus_wdata[15:8] <= rx_byte;  bus_wdata[31:24] <= rx_byte; end
                                 2'd2: bus_wdata[23:16] <= rx_byte;
                                 2'd3: bus_wdata[31:24] <= rx_byte;
                             endcase
@@ -137,7 +146,7 @@ module mimic_spi #(
 
                 if (sck_fall) begin
                     if (bitcnt == 3'd0)        // a byte boundary: load the next byte
-                        tx_shift <= (is_cmd || rw) ? 8'd0 : rword[8*bytecnt +: 8];
+                        tx_shift <= (is_cmd || rw) ? 8'd0 : rword[8*rd_byte +: 8];
                     else
                         tx_shift <= {tx_shift[6:0], 1'b0};
                 end

@@ -468,8 +468,9 @@ module mimic_sm #(
                     if (exec_new)
                         exec_instr <= exec_new_instr;
                     forced <= 1'b0;
-                    // delay is ignored on EXEC instructions and host-forced ones
-                    delay <= (exec_new | forced) ? 5'd0 : delay_field;
+                    // the delay of an instruction that EXECs another is ignored;
+                    // the executed instruction's own delay applies
+                    delay <= exec_new ? 5'd0 : delay_field;
                     if (jump)
                         pc <= jump_addr;
                     else if (!exec_valid)

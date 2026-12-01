@@ -9,7 +9,7 @@ license = {text = "Apache-2.0"}
 mimic-asm = "mimic.asm:main"
 
 [tool.setuptools]
-packages = ["mimic"]
+packages = ["mimic", "mimic.drivers"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

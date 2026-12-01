@@ -155,6 +155,9 @@ class Mimic:
         self.inte = 0
         self.syscfg = 0
         self.sync_bypass = 0
+        self.out_inv = 0            # pad overrides: invert level, enable, input
+        self.oe_inv = 0
+        self.in_inv = 0
         self.pad_out = 0            # 16 output latches
         self.pad_oe = 0             # 8 output enables (bidirectional pads only)
         self.sync0 = 0
@@ -168,9 +171,22 @@ class Mimic:
         if self.syscfg & 1:
             # internal loopback: every pad reads what the chip drives; a
             # bidirectional pad that is not driven reads 1, like a pulled-up wire
-            lo = (self.pad_out & self.pad_oe) | (~self.pad_oe & 0xFF)
-            return (self.pad_out & 0xFF00) | lo
-        return pads_in & 0xFFFF
+            out, oe = self.pads_out, self.pads_oe
+            lo = (out & oe) | (~oe & 0xFF)
+            value = (out & 0xFF00) | lo
+        else:
+            value = pads_in & 0xFFFF
+        return value ^ self.in_inv
+
+    @property
+    def pads_out(self):
+        """Levels at the 16 output pads (the latches through the invert override)."""
+        return self.pad_out ^ self.out_inv
+
+    @property
+    def pads_oe(self):
+        """Output enables of the 8 bidirectional pads, through the override."""
+        return self.pad_oe ^ self.oe_inv
 
     def pin_vector(self, pads_in):
         """The 32-bit pin vector the state machines see this cycle."""
@@ -298,6 +314,9 @@ class Mimic:
             self.inte = host["inte"]
         if "syscfg" in host:
             self.syscfg = host["syscfg"]
+        for name in ("out_inv", "oe_inv", "in_inv"):
+            if name in host:
+                setattr(self, name, host[name])
         if "sync_bypass" in host:
             self.sync_bypass = host["sync_bypass"]
         if "imem_write" in host:
@@ -600,8 +619,10 @@ class Mimic:
             else:
                 nxt["exec_valid"] = False
             nxt["forced"] = False
-            # delay is ignored on EXEC instructions and on host-forced ones
-            nxt["delay"] = 0 if (exec_new is not None or sm.forced) else delay
+            # the delay of an instruction that EXECs another is ignored; the
+            # executed instruction's own delay applies, and so does the delay
+            # of an instruction written by the host
+            nxt["delay"] = 0 if exec_new is not None else delay
             if jump is not None:
                 nxt["pc"] = jump
             elif not was_exec:
@@ -707,6 +728,12 @@ class Mimic:
             return self.inte
         if addr == R.SYSCFG:
             return self.syscfg
+        if addr == R.PAD_OUT_INV:
+            return self.out_inv
+        if addr == R.PAD_OE_INV:
+            return self.oe_inv
+        if addr == R.PAD_IN_INV:
+            return self.in_inv
         if addr == R.PINS:
             return pins
         if addr == R.ID:
@@ -757,6 +784,12 @@ class Mimic:
             host["inte"] = data & R.INTE_WMASK
         elif addr == R.SYSCFG:
             host["syscfg"] = data & R.SYSCFG_WMASK
+        elif addr == R.PAD_OUT_INV:
+            host["out_inv"] = data & 0xFFFF
+        elif addr == R.PAD_OE_INV:
+            host["oe_inv"] = data & 0xFF
+        elif addr == R.PAD_IN_INV:
+            host["in_inv"] = data & 0xFFFF
         elif addr == R.IMEM_PTR:
             host["imem_ptr"] = data % self.imem_size
         elif addr == R.IMEM_DATA:
@@ -772,7 +805,7 @@ class Mimic:
 
     def snapshot(self):
         """All architectural state, for lockstep comparison against the RTL."""
-        d = {"irq": self.irq, "pad_out": self.pad_out, "pad_oe": self.pad_oe,
+        d = {"irq": self.irq, "pad_out": self.pads_out, "pad_oe": self.pads_oe,
              "fdebug": self.fdebug, "sm_enable": self.sm_enable,
              "imem_ptr": self.imem_ptr}
         for sm in self.sm:

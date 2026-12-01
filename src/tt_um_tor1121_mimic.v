@@ -48,7 +48,7 @@ module tt_um_tor1121_mimic (
     wire [7:0]  pads_oe;
     wire        host_irq, irq_pin_en, miso;
     wire [7:0]  fifo_status;
-    wire [2*N_SM-1:0] hostw;
+    wire [3*N_SM-1:0] hostw;
 
     mimic_spi #(.N_SM(N_SM)) u_spi (
         .clk(clk), .rst_n(rst_ni),
