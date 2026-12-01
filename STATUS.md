@@ -11,7 +11,7 @@ Last updated: 2026-12-01 (end of session 2). Deadline: 2027-01-18.
 | RTL | 4 machines, FIFOs, windowed memory, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, top level |
 | Is the model PIO? | Compared with rp2040js on 100,000 random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean over 200k random cycles; whole-chip tests pass in RTL and on a Yosys gate-level netlist; FIFO proven formally |
-| Protocols demonstrated | From the official examples, unmodified: UART TX and RX, SPI (both phases), I2C master, WS2812, Manchester, differential Manchester, quadrature decoder, PWM, APA102, clocked input (15 of 34 programs) |
+| Protocols demonstrated | From the official examples, unmodified: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoder, PWM, APA102, ST7789 serial, clocked input (26 of 34 programs). Our own: JTAG master, PS/2 receiver |
 | Area | 512,200 um^2 of cells in a 1,225,000 um^2 block (42%) |
 | Physical | **First Tiny Tapeout build started on GitHub; result not known yet.** No timing numbers |
 | Extensions beyond PIO | Built: program windows, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
@@ -61,8 +61,9 @@ output enable; what is k-induction and what did the FIFO proof need to assume.
    If congestion is a problem: share shifters, 32-word memory, or density
    settings, in that order.
 2. **Silicon check** (item 2 above) and any model change it forces.
-3. **More protocols:** the other 19 official programs (IR NEC, one-wire,
-   ST7789, HUB75, logic analyser); then our own: JTAG, SWD, PS/2.
+3. **More protocols:** the other 8 official programs (IR NEC, one-wire,
+   HUB75, apa102_rgb555, sub-step quadrature); then our own: SWD, CAN and USB
+   framing (these need the extensions).
 4. **Extensions:** virtual output pins, pin LUTs, CRC unit, line coder, then
    USB low-speed and CAN framing on top of them; timer and edge capture.
 5. **Formal:** SPI interface, pad merge, watchdog bound.

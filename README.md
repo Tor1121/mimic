@@ -26,9 +26,10 @@ route run is in progress. See [STATUS.md](STATUS.md).
   polarity), internal loopback, directly readable registers, streamed SPI host
   interface with 8, 16 or 32-bit FIFO words.
 
-Runs the official pico-examples programs as `pioasm` emits them: UART, SPI
-(both phases), I2C master, WS2812, Manchester and differential Manchester,
-quadrature decoder, PWM and more, each with a test (`sw/tests/`).
+Runs the official pico-examples programs as `pioasm` emits them: UART, SPI,
+I2C master, WS2812, Manchester and differential Manchester, quadrature
+decoder, PWM and more (26 of the 34 so far), each with a test in `sw/tests/`.
+Programs written for this project: JTAG master, PS/2 receiver.
 
 Read [docs/architecture.md](docs/architecture.md) for the design and the
 reasons, [docs/isa.md](docs/isa.md) for the instruction set,

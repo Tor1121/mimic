@@ -9,7 +9,7 @@ recorded at the bottom; rerun with the `make` target shown.
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: 28 files, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 39 tests |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 47 tests |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 203,505 cycles clean; mutation-checked |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 7 tests, RTL and gate level |
@@ -33,12 +33,16 @@ including one that wraps, the stall watchdog, and the joined 8-deep FIFO.
 `test_official_examples.py` takes programs from the official pico-examples
 tree as `pioasm` would emit them, configures the machine the way each
 example's C init function does, and checks the pins with a checker that knows
-the protocol and not the program: addition, squarewave, blink, pwm, ws2812
-(decoded by pulse width), uart_tx into uart_rx on two machines, spi_cpha0 and
-spi_cpha1 (bytes recovered from SCK and MOSI), manchester and differential
-manchester transmitter into receiver, clocked_input, apa102_mini, and
-quadrature_encoder running in a window at address 32 although its jump table
-needs address 0 on an RP2040. 15 of the 34 official programs so far.
+the protocol and not the program: addition, hello, blink, the three
+squarewaves, pwm, ws2812 and ws2812_parallel (decoded by pulse width), uart_tx
+into uart_rx and uart_rx_mini on two machines, the four SPI programs (bytes
+recovered from SCK and MOSI, chip select framing each byte), st7789_lcd,
+manchester and differential manchester transmitter into receiver,
+clocked_input, apa102_mini, and quadrature_encoder running in a window at
+address 32 although its jump table needs address 0 on an RP2040. With the two
+I2C programs below that is 26 of the 34 official programs. Not yet run: the
+three IR programs, one-wire, the two HUB75 programs, apa102_rgb555 and the
+sub-step quadrature decoder.
 
 `test_i2c.py` runs the official I2C master, driven by a line-for-line port of
 its C driver, against an I2C slave model, with every transaction also decoded
@@ -185,8 +189,8 @@ only in the cycle after a flush.
   real RP2040. `verif/silicon/pio_corner_cases.py` is a MicroPython script
   that asks a Pico each question and prints where it differs from the model.
   It has been written but not yet run on hardware.
-- The other 19 official example programs (IR, one-wire, HUB75, ST7789 and the
-  rest).
+- The other 8 official example programs (IR, one-wire, HUB75, apa102_rgb555,
+  sub-step quadrature).
 - Formal properties for the rest: the SPI interface (a read never has a side
   effect before its first bit is clocked), the pad merge, the watchdog
   (always fires within its bound).
@@ -218,7 +222,7 @@ only in the cycle after a flush.
 | 2026-12-01 | software tests (28 assembler, 36 model incl. 16 official-example and 5 I2C) | 64 passed |
 | 2026-12-01 | whole chip, RTL and Yosys gate level | 6 passed, 6 passed |
 | 2026-12-01 | model vs rp2040js after the changes, seed 21, 5,000 programs | 570,094 instructions, 0 unexplained differences |
-| 2026-12-01 | software tests (30 assembler, 39 model) | 69 passed |
+| 2026-12-01 | software tests (30 assembler, 47 model) | 77 passed |
 | 2026-12-01 | whole chip incl. JTAG, RTL and Yosys gate level | 7 passed, 7 passed |
 | 2026-12-01 | `verify` workflow on GitHub's runners (clean machine) | 64 software tests, 1,199,922 instructions vs rp2040js, lockstep 101,765 cycles: all clean |
 | 2026-12-01 | formal, FIFO pair | proof by k-induction passed; 4 of 4 covers reached; 3 of 3 planted bugs fail the proof |
