@@ -28,13 +28,13 @@ if [ ! -d pdk/ihp-sg13cmos5l ]; then
 fi
 
 if [ ! -x pico-sdk/tools/pioasm/build/pioasm ]; then
-  git clone --depth 1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-sdk
+  git clone --depth 1 --branch 2.3.1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-sdk
   git -C pico-sdk sparse-checkout set tools/pioasm
   cmake -S pico-sdk/tools/pioasm -B pico-sdk/tools/pioasm/build -DPIOASM_VERSION_STRING=ref
   make -C pico-sdk/tools/pioasm/build -j"$(nproc)"
 fi
 if [ ! -d pico-examples/pio ]; then
-  git clone --depth 1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-examples
+  git clone --depth 1 --branch sdk-2.3.1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-examples
   git -C pico-examples sparse-checkout set pio
 fi
 
