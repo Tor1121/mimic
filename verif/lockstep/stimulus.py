@@ -1,0 +1,182 @@
+"""Constrained-random stimulus for lockstep verification.
+
+Produces random configurations, random programs (including reserved and
+nonsensical encodings: both sides must agree on those too) and, cycle by cycle,
+random pad values and host bus traffic. Pure Python with no simulator
+dependency, so the same stream can drive the model alone, the RTL, or a
+gate-level netlist.
+"""
+
+import random
+
+from mimic import isa
+from mimic import regs as R
+
+N_SM = 4
+IMEM = 64
+
+
+class Stimulus:
+    def __init__(self, seed, n_sm=N_SM, imem=IMEM, profile=None):
+        self.rng = random.Random(seed)
+        self.n_sm = n_sm
+        self.imem = imem
+        self.pads = 0
+        # each seed leans a different way so the whole run covers more ground
+        r = self.rng
+        self.p_bus = r.choice([0.15, 0.3, 0.5, 0.8])
+        self.p_pad = r.choice([0.02, 0.1, 0.4])
+        self.fast_clk = r.random() < 0.8
+        self.profile = profile or r.choice(["mixed", "mixed", "fifo", "irq", "exec"])
+
+    # ----------------------------------------------------------- instructions
+    def instr(self):
+        r = self.rng
+        if r.random() < 0.1:
+            return r.getrandbits(16)                    # anything at all
+        op = r.choice([0, 0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 7])
+        if self.profile == "fifo":
+            op = r.choice([2, 3, 4, 4, 5, 0, 7])
+        elif self.profile == "irq":
+            op = r.choice([6, 6, 1, 1, 0, 7, 5])
+        elif self.profile == "exec":
+            op = r.choice([3, 5, 7, 0, 4, 2])
+        ds = r.choice([0, 0, 0, 0, 1, 2, r.getrandbits(5), r.getrandbits(5)])
+        arg = r.getrandbits(8)
+        if op == isa.OP_WAIT and r.random() < 0.6:
+            # prefer waits that something can satisfy
+            src = r.choice([0, 0, 1, 2, 2, 3])
+            idx = r.randrange(24) if src != 2 else r.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x10, 0x11, 0x16])
+            arg = (r.getrandbits(1) << 7) | (src << 5) | idx
+        elif op in (isa.OP_IN, isa.OP_OUT) and r.random() < 0.7:
+            arg = (r.getrandbits(3) << 5) | r.choice([1, 1, 2, 4, 8, 16, 0, r.getrandbits(5)])
+        elif op == isa.OP_PUSHPULL and r.random() < 0.9:
+            arg &= 0xE0
+        elif op == isa.OP_IRQ and r.random() < 0.9:
+            arg &= 0x7F
+        elif op == isa.OP_MOV and self.profile == "exec" and r.random() < 0.3:
+            arg = (r.choice([4, 5]) << 5) | (arg & 0x1F)
+        return isa.encode(op, arg, ds)
+
+    def program(self):
+        return [self.instr() for _ in range(self.imem)]
+
+    # ----------------------------------------------------------- configuration
+    def shiftctrl(self):
+        r = self.rng
+        th = lambda: r.choice([0, 1, 2, 5, 8, 16, 31, r.getrandbits(5)])
+        v = (r.getrandbits(1) << 16) | (r.getrandbits(1) << 17) | (r.getrandbits(1) << 18) \
+            | (r.getrandbits(1) << 19) | (th() << 20) | (th() << 25)
+        j = r.random()
+        if j < 0.08:
+            v |= 1 << 30
+        elif j < 0.16:
+            v |= 1 << 31
+        elif j < 0.18:
+            v |= 3 << 30
+        return v
+
+    def pinctrl(self):
+        r = self.rng
+        base = lambda: r.choice([r.randrange(16), r.randrange(16), r.getrandbits(5)])
+        out_count = r.choice([0, 1, 2, 4, 8, 16, 32, r.getrandbits(6)])
+        return base() | (base() << 5) | (base() << 10) | (base() << 15) | (out_count << 20) \
+            | (r.choice([0, 1, 2, 5, r.getrandbits(3)]) << 26) \
+            | (r.choice([0, 0, 1, 2, 3, r.getrandbits(3)]) << 29)
+
+    def execctrl(self):
+        r = self.rng
+        lo, hi = sorted((r.getrandbits(5), r.getrandbits(5)))
+        if r.random() < 0.1:
+            lo, hi = hi, lo
+        return r.getrandbits(4) | (r.getrandbits(1) << 4) | (lo << 7) | (hi << 12) \
+            | (r.choice([r.randrange(24), r.getrandbits(5)]) << 24) \
+            | (r.getrandbits(1) << 29) | (r.getrandbits(1) << 30) \
+            | (r.getrandbits(7) << 17)        # unimplemented bits: must read as 0
+
+    def clkdiv(self):
+        r = self.rng
+        if self.fast_clk:
+            i = r.choice([1, 1, 1, 1, 2, 3])
+        else:
+            i = r.choice([1, 2, 3, 5, 9, 0 if r.random() < 0.05 else 4])
+        f = r.choice([0, 0, r.getrandbits(8)]) if i else 0
+        return (i << 16) | (f << 8) | r.getrandbits(8)   # low byte must read as 0
+
+    def extctrl(self):
+        r = self.rng
+        v = r.getrandbits(6) | (r.getrandbits(2) << 8)
+        if r.random() < 0.4:
+            v |= (1 << 16) | (r.getrandbits(5) << 17) | (r.choice([0, 1, 2, 3, 4, 6, 9, 31]) << 24)
+        else:
+            v |= (r.getrandbits(5) << 17) | (r.getrandbits(5) << 24)
+        return v | (r.getrandbits(2) << 22)               # unimplemented bits
+
+    def config_write(self):
+        r = self.rng
+        sm = r.randrange(self.n_sm)
+        off, gen = r.choice([(R.SM_CLKDIV, self.clkdiv), (R.SM_EXECCTRL, self.execctrl),
+                             (R.SM_SHIFTCTRL, self.shiftctrl), (R.SM_PINCTRL, self.pinctrl),
+                             (R.SM_EXTCTRL, self.extctrl)])
+        return ("w", R.sm_reg(sm, off), gen())
+
+    def setup(self):
+        """Bus operations that load a random program and configuration."""
+        ops = [("w", R.IMEM_PTR, 0)]
+        ops += [("w", R.IMEM_DATA, w) for w in self.program()]
+        for sm in range(self.n_sm):
+            ops.append(("w", R.sm_reg(sm, R.SM_CLKDIV), self.clkdiv()))
+            ops.append(("w", R.sm_reg(sm, R.SM_EXECCTRL), self.execctrl()))
+            ops.append(("w", R.sm_reg(sm, R.SM_SHIFTCTRL), self.shiftctrl()))
+            ops.append(("w", R.sm_reg(sm, R.SM_PINCTRL), self.pinctrl()))
+            ops.append(("w", R.sm_reg(sm, R.SM_EXTCTRL), self.extctrl()))
+        if self.rng.random() < 0.3:
+            ops.append(("w", R.SYSCFG, self.rng.getrandbits(2)))
+        if self.rng.random() < 0.5:
+            ops.append(("w", R.INPUT_SYNC_BYPASS, self.rng.getrandbits(16)))
+        ops.append(("w", R.INTE, self.rng.getrandbits(16)))
+        mask = (1 << self.n_sm) - 1
+        ops.append(("w", R.CTRL, mask | (mask << 8)))
+        return ops
+
+    # ------------------------------------------------------------- per cycle
+    def cycle(self):
+        """Returns (pads_in, bus_op or None, peek_addr)."""
+        r = self.rng
+        if r.random() < self.p_pad:
+            self.pads ^= r.getrandbits(16) & r.getrandbits(16)
+        bus = None
+        if r.random() < self.p_bus:
+            k = r.random()
+            sm = r.randrange(self.n_sm)
+            if k < 0.25:
+                bus = ("w", R.sm_reg(sm, R.SM_TXF),
+                       r.choice([r.getrandbits(32), r.getrandbits(32), self.instr(), 0, 0xFFFFFFFF]))
+            elif k < 0.50:
+                bus = ("r", R.sm_reg(sm, R.SM_RXF))
+            elif k < 0.58:
+                bus = ("w", R.sm_reg(sm, R.SM_INSTR), self.instr())
+            elif k < 0.63:
+                mask = (1 << self.n_sm) - 1
+                en = mask if r.random() < 0.7 else r.getrandbits(self.n_sm)
+                rst = r.getrandbits(self.n_sm) if r.random() < 0.4 else 0
+                drst = r.getrandbits(self.n_sm) if r.random() < 0.3 else 0
+                bus = ("w", R.CTRL, en | (rst << 4) | (drst << 8))
+            elif k < 0.68:
+                bus = ("w", R.IRQ_FORCE, 1 << r.randrange(8) if r.random() < 0.8 else r.getrandbits(8))
+            elif k < 0.73:
+                bus = ("w", R.IRQ, 1 << r.randrange(8) if r.random() < 0.8 else r.getrandbits(8))
+            elif k < 0.75:
+                bus = ("w", R.FDEBUG, r.getrandbits(32))
+            elif k < 0.80:
+                bus = self.config_write()
+            elif k < 0.83:
+                bus = ("w", r.choice([R.IMEM_PTR, R.IMEM_DATA, R.IMEM_DATA]),
+                       self.instr() if r.random() < 0.7 else r.getrandbits(32))
+            elif k < 0.85:
+                bus = ("w", r.choice([R.SYSCFG, R.INPUT_SYNC_BYPASS, R.INTE]), r.getrandbits(32))
+            elif k < 0.93:
+                bus = ("r", r.randrange(128))
+            else:
+                bus = ("w", r.randrange(128), r.getrandbits(32))
+        return self.pads, bus, r.randrange(128)

@@ -1,0 +1,510 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// mimic_sm: one programmable-I/O state machine.
+//
+// Executes one PIO-compatible instruction per enabled clock tick. Everything
+// the machine does in a cycle is computed combinationally from the state at
+// the start of that cycle (the big always @* block below), then committed at
+// the clock edge. The structure follows sw/mimic/model.py (_eval/_execute)
+// line for line; the two are compared register by register after every clock
+// in verif/lockstep.
+
+`default_nettype none
+
+module mimic_sm #(
+    parameter [1:0] SM_ID = 2'd0
+) (
+    input  wire        clk,
+    input  wire        rst_n,
+
+    // control from the register block (single-cycle strobes)
+    input  wire        en,
+    input  wire        restart,
+    input  wire        clkdiv_restart,
+    input  wire        force_valid,
+    input  wire [15:0] force_instr,
+
+    // configuration registers (RP2040 layouts; EXTCTRL is Mimic-specific)
+    input  wire [31:0] cfg_clkdiv,
+    input  wire [31:0] cfg_execctrl,
+    input  wire [31:0] cfg_shiftctrl,
+    input  wire [31:0] cfg_pinctrl,
+    input  wire [31:0] cfg_extctrl,
+
+    // instruction memory (address is relative to this machine's window)
+    output wire [4:0]  pc_o,
+    input  wire [15:0] mem_instr,
+
+    // environment
+    input  wire [31:0] pins,
+    input  wire [7:0]  irq,
+
+    // FIFOs
+    input  wire        tx_empty,
+    input  wire [31:0] tx_data,
+    input  wire [3:0]  tx_level,
+    output wire        tx_pop,
+    input  wire        rx_full,
+    input  wire [3:0]  rx_level,
+    output wire        rx_push,
+    output wire [31:0] rx_data,
+
+    // effects on shared state
+    output wire [31:0] pins_val,
+    output wire [31:0] pins_mask,
+    output wire [31:0] dirs_val,
+    output wire [31:0] dirs_mask,
+    output reg  [7:0]  irq_set,
+    output reg  [7:0]  irq_clr,
+    output wire        txstall,
+    output wire        rxstall,
+    output wire        wdt_fire,
+
+    // visibility for the host debug registers
+    output wire [15:0] cur_instr,
+    output wire        exec_stalled,
+    output wire [31:0] dbg_x,
+    output wire [31:0] dbg_y,
+    output wire [31:0] dbg_isr,
+    output wire [31:0] dbg_osr,
+    output wire [31:0] dbg_state
+);
+
+    // ---------------------------------------------------------------- state
+    reg [4:0]  pc;
+    reg [31:0] x, y, isr, osr;
+    reg [5:0]  isr_cnt, osr_cnt;     // 0..32
+    reg [4:0]  delay;
+    reg        exec_valid;
+    reg [15:0] exec_instr;
+    reg        forced;               // exec_instr was written by the host
+    reg        phase;                // first half of a two-phase instruction is done
+    reg [23:0] wdt_cnt;
+    reg [15:0] div_cnt;
+    reg [7:0]  div_frac;
+
+    // -------------------------------------------------------- configuration
+    wire [3:0] status_n     = cfg_execctrl[3:0];
+    wire       status_sel   = cfg_execctrl[4];
+    wire [4:0] wrap_bottom  = cfg_execctrl[11:7];
+    wire [4:0] wrap_top     = cfg_execctrl[16:12];
+    wire [4:0] jmp_pin      = cfg_execctrl[28:24];
+    wire       side_pindir  = cfg_execctrl[29];
+    wire       side_en      = cfg_execctrl[30];
+
+    wire       autopush     = cfg_shiftctrl[16];
+    wire       autopull     = cfg_shiftctrl[17];
+    wire       in_shiftdir  = cfg_shiftctrl[18];
+    wire       out_shiftdir = cfg_shiftctrl[19];
+    wire [5:0] push_thresh  = (cfg_shiftctrl[24:20] == 5'd0) ? 6'd32 : {1'b0, cfg_shiftctrl[24:20]};
+    wire [5:0] pull_thresh  = (cfg_shiftctrl[29:25] == 5'd0) ? 6'd32 : {1'b0, cfg_shiftctrl[29:25]};
+
+    wire [4:0] out_base     = cfg_pinctrl[4:0];
+    wire [4:0] set_base     = cfg_pinctrl[9:5];
+    wire [4:0] sideset_base = cfg_pinctrl[14:10];
+    wire [4:0] in_base      = cfg_pinctrl[19:15];
+    wire [5:0] out_count    = (cfg_pinctrl[25:20] > 6'd32) ? 6'd32 : cfg_pinctrl[25:20];
+    wire [2:0] set_count    = (cfg_pinctrl[28:26] > 3'd5) ? 3'd5 : cfg_pinctrl[28:26];
+    wire [2:0] ss_count     = (cfg_pinctrl[31:29] > 3'd5) ? 3'd5 : cfg_pinctrl[31:29];
+
+    wire       wdt_en       = cfg_extctrl[16];
+    wire [4:0] wdt_vec      = cfg_extctrl[21:17];
+    wire [4:0] wdt_log2     = (cfg_extctrl[28:24] > 5'd23) ? 5'd23 : cfg_extctrl[28:24];
+
+    wire [15:0] div_int     = cfg_clkdiv[31:16];
+    wire [7:0]  div_fracval = cfg_clkdiv[15:8];
+
+    // ------------------------------------------------------------- helpers
+    function [31:0] rotl32(input [31:0] v, input [4:0] n);
+        rotl32 = (v << n) | (v >> (6'd32 - {1'b0, n}));
+    endfunction
+
+    function [31:0] rotr32(input [31:0] v, input [4:0] n);
+        rotr32 = (v >> n) | (v << (6'd32 - {1'b0, n}));
+    endfunction
+
+    function [31:0] ones(input [5:0] n);       // n low bits set, n = 0..32
+        reg [32:0] t;
+        begin
+            t = (33'd1 << n) - 33'd1;
+            ones = t[31:0];
+        end
+    endfunction
+
+    function [31:0] bitrev(input [31:0] v);
+        integer k;
+        begin
+            for (k = 0; k < 32; k = k + 1)
+                bitrev[k] = v[31 - k];
+        end
+    endfunction
+
+    function [5:0] sat32(input [6:0] v);
+        sat32 = (v > 7'd32) ? 6'd32 : v[5:0];
+    endfunction
+
+    // ------------------------------------------------- what runs this cycle
+    wire tick     = (div_cnt == 16'd0);
+    wire active   = forced | (en & tick);
+    wire do_delay = active & ~forced & (delay != 5'd0);
+    wire evaluate = active & ~do_delay;
+
+    wire [15:0] instr = exec_valid ? exec_instr : mem_instr;
+    wire [2:0]  op  = instr[15:13];
+    wire [4:0]  ds  = instr[12:8];
+    wire [7:0]  arg = instr[7:0];
+    wire [4:0]  idx = arg[4:0];
+    wire [2:0]  hi  = arg[7:5];
+
+    localparam [2:0] OP_JMP = 3'd0, OP_WAIT = 3'd1, OP_IN = 3'd2, OP_OUT = 3'd3,
+                     OP_PUSHPULL = 3'd4, OP_MOV = 3'd5, OP_IRQ = 3'd6, OP_SET = 3'd7;
+
+    // ----------------------------------------------------------- datapath
+    wire [5:0]  n       = (idx == 5'd0) ? 6'd32 : {1'b0, idx};   // bit count
+    wire [31:0] mask_n  = ones(n);
+    wire [31:0] in_pins = rotr32(pins, in_base);
+    wire [3:0]  level   = status_sel ? rx_level : tx_level;
+    wire [31:0] status  = (level < status_n) ? 32'hFFFF_FFFF : 32'd0;
+
+    // IN and MOV share one source multiplexer
+    wire [2:0]  src_sel = (op == OP_MOV) ? arg[2:0] : hi;
+    reg  [31:0] src_val;
+    always @* begin
+        case (src_sel)
+            3'd0:    src_val = in_pins;
+            3'd1:    src_val = x;
+            3'd2:    src_val = y;
+            3'd5:    src_val = status;
+            3'd6:    src_val = isr;
+            3'd7:    src_val = osr;
+            default: src_val = 32'd0;       // NULL and reserved
+        endcase
+    end
+
+    wire [31:0] mov_val = (arg[4:3] == 2'd1) ? ~src_val :
+                          (arg[4:3] == 2'd2) ? bitrev(src_val) : src_val;
+
+    wire [31:0] in_data = src_val & mask_n;
+    wire [31:0] isr_shifted = in_shiftdir ? ((isr >> n) | (in_data << (6'd32 - n)))
+                                          : ((isr << n) | in_data);
+    wire [5:0]  isr_cnt_inc = sat32({1'b0, isr_cnt} + {1'b0, n});
+
+    wire [31:0] out_data = out_shiftdir ? (osr & mask_n)
+                                        : ((osr >> (6'd32 - n)) & mask_n);
+    wire [31:0] osr_shifted = out_shiftdir ? (osr >> n) : (osr << n);
+    wire [5:0]  osr_cnt_inc = sat32({1'b0, osr_cnt} + {1'b0, n});
+
+    // IRQ index: 'rel' adds the machine number to the two LSBs, modulo 4
+    wire [1:0] irq_rel = idx[1:0] + SM_ID;
+    wire [2:0] irqn    = idx[4] ? {idx[2], irq_rel} : idx[2:0];
+
+    wire [4:0] wait_pin_idx    = idx + in_base;
+    wire [4:0] wait_jmppin_idx = jmp_pin + {3'd0, idx[1:0]};
+
+    // ------------------------------------------------ instruction execution
+    reg [31:0] x_n, y_n, isr_n, osr_e;
+    reg [5:0]  isr_cnt_n, osr_cnt_e;
+    reg        osr_written, stall, phase_n, wait_stall;
+    reg        jump, exec_new, take, lvl;
+    reg [4:0]  jump_addr;
+    reg [15:0] exec_new_instr;
+    reg        wp, wd, w_setmap;          // pin write: levels / directions / SET mapping
+    reg [31:0] w_data;
+    reg        push, pop_instr;
+    reg [31:0] push_data;
+    reg        txstall_r, rxstall_r;
+
+    always @* begin
+        x_n = x;  y_n = y;  isr_n = isr;  isr_cnt_n = isr_cnt;
+        osr_e = osr;  osr_cnt_e = osr_cnt;  osr_written = 1'b0;
+        stall = 1'b0;  phase_n = 1'b0;  wait_stall = 1'b0;
+        jump = 1'b0;  jump_addr = 5'd0;  take = 1'b0;  lvl = 1'b0;
+        exec_new = 1'b0;  exec_new_instr = 16'd0;
+        wp = 1'b0;  wd = 1'b0;  w_setmap = 1'b0;  w_data = 32'd0;
+        push = 1'b0;  push_data = isr;  pop_instr = 1'b0;
+        irq_set = 8'd0;  irq_clr = 8'd0;
+        txstall_r = 1'b0;  rxstall_r = 1'b0;
+
+        if (evaluate) begin
+            case (op)
+            OP_JMP: begin
+                case (hi)
+                    3'd0: take = 1'b1;
+                    3'd1: take = (x == 32'd0);
+                    3'd2: begin take = (x != 32'd0); x_n = x - 32'd1; end
+                    3'd3: take = (y == 32'd0);
+                    3'd4: begin take = (y != 32'd0); y_n = y - 32'd1; end
+                    3'd5: take = (x != y);
+                    3'd6: take = pins[jmp_pin];
+                    3'd7: take = (osr_cnt < pull_thresh);
+                endcase
+                jump = take;
+                jump_addr = idx;
+            end
+
+            OP_WAIT: begin
+                case (arg[6:5])
+                    2'd0: lvl = pins[idx];
+                    2'd1: lvl = pins[wait_pin_idx];
+                    2'd2: lvl = irq[irqn];
+                    2'd3: lvl = pins[wait_jmppin_idx];
+                endcase
+                stall = (lvl != arg[7]);
+                wait_stall = stall;
+                // WAIT 1 IRQ clears the flag when it sees it
+                if (arg[6:5] == 2'd2 && lvl && arg[7])
+                    irq_clr[irqn] = 1'b1;
+            end
+
+            OP_IN: begin
+                if (phase) begin
+                    // already shifted; waiting for room in the RX FIFO
+                    if (rx_full) begin
+                        stall = 1'b1;  phase_n = 1'b1;  rxstall_r = 1'b1;
+                    end else begin
+                        push = 1'b1;  push_data = isr;
+                        isr_n = 32'd0;  isr_cnt_n = 6'd0;
+                    end
+                end else begin
+                    isr_n = isr_shifted;
+                    isr_cnt_n = isr_cnt_inc;
+                    if (autopush && isr_cnt_inc >= push_thresh) begin
+                        if (rx_full) begin
+                            stall = 1'b1;  phase_n = 1'b1;  rxstall_r = 1'b1;
+                        end else begin
+                            push = 1'b1;  push_data = isr_shifted;
+                            isr_n = 32'd0;  isr_cnt_n = 6'd0;
+                        end
+                    end
+                end
+            end
+
+            OP_OUT: begin
+                if (autopull && osr_cnt >= pull_thresh) begin
+                    stall = 1'b1;
+                    txstall_r = tx_empty;
+                end else begin
+                    osr_e = osr_shifted;
+                    osr_cnt_e = osr_cnt_inc;
+                    case (hi)
+                        3'd0: begin wp = 1'b1; w_data = out_data; end
+                        3'd1: x_n = out_data;
+                        3'd2: y_n = out_data;
+                        3'd3: ;
+                        3'd4: begin wd = 1'b1; w_data = out_data; end
+                        3'd5: begin jump = 1'b1; jump_addr = out_data[4:0]; end
+                        3'd6: begin isr_n = out_data; isr_cnt_n = n; end
+                        3'd7: begin exec_new = 1'b1; exec_new_instr = out_data[15:0]; end
+                    endcase
+                end
+            end
+
+            OP_PUSHPULL: begin
+                if (idx != 5'd0) begin
+                    // reserved encoding: no-op
+                end else if (arg[7]) begin                       // PULL
+                    if ((arg[6] | autopull) && osr_cnt < pull_thresh) begin
+                        // nothing to do
+                    end else if (tx_empty) begin
+                        txstall_r = 1'b1;
+                        if (arg[5]) begin
+                            stall = 1'b1;
+                        end else begin
+                            osr_e = x;  osr_cnt_e = 6'd0;  osr_written = 1'b1;
+                        end
+                    end else begin
+                        osr_e = tx_data;  osr_cnt_e = 6'd0;  osr_written = 1'b1;
+                        pop_instr = 1'b1;
+                    end
+                end else begin                                   // PUSH
+                    if (arg[6] && isr_cnt < push_thresh) begin
+                        // nothing to do
+                    end else if (rx_full) begin
+                        rxstall_r = 1'b1;
+                        if (arg[5]) begin
+                            stall = 1'b1;
+                        end else begin
+                            isr_n = 32'd0;  isr_cnt_n = 6'd0;
+                        end
+                    end else begin
+                        push = 1'b1;  push_data = isr;
+                        isr_n = 32'd0;  isr_cnt_n = 6'd0;
+                    end
+                end
+            end
+
+            OP_MOV: begin
+                case (hi)
+                    3'd0: begin wp = 1'b1; w_data = mov_val; end
+                    3'd1: x_n = mov_val;
+                    3'd2: y_n = mov_val;
+                    3'd3: begin wd = 1'b1; w_data = mov_val; end
+                    3'd4: begin exec_new = 1'b1; exec_new_instr = mov_val[15:0]; end
+                    3'd5: begin jump = 1'b1; jump_addr = mov_val[4:0]; end
+                    3'd6: begin isr_n = mov_val; isr_cnt_n = 6'd0; end
+                    3'd7: begin osr_e = mov_val; osr_cnt_e = 6'd0; osr_written = 1'b1; end
+                endcase
+            end
+
+            OP_IRQ: begin
+                if (arg[7]) begin
+                    // reserved encoding: no-op
+                end else if (arg[6]) begin
+                    irq_clr[irqn] = 1'b1;
+                end else if (phase) begin
+                    // flag was raised on the first cycle; wait until it is cleared
+                    if (irq[irqn]) begin
+                        stall = 1'b1;  phase_n = 1'b1;  wait_stall = 1'b1;
+                    end
+                end else begin
+                    irq_set[irqn] = 1'b1;
+                    if (arg[5]) begin
+                        stall = 1'b1;  phase_n = 1'b1;  wait_stall = 1'b1;
+                    end
+                end
+            end
+
+            OP_SET: begin
+                w_setmap = 1'b1;
+                w_data = {27'd0, idx};
+                case (hi)
+                    3'd0: wp = 1'b1;
+                    3'd1: x_n = {27'd0, idx};
+                    3'd2: y_n = {27'd0, idx};
+                    3'd4: wd = 1'b1;
+                    default: ;
+                endcase
+            end
+            endcase
+        end
+    end
+
+    // -------------------------------------------- pin writes and side-set
+    wire [4:0]  w_base  = w_setmap ? set_base : out_base;
+    wire [5:0]  w_count = w_setmap ? {3'd0, set_count} : out_count;
+    wire [31:0] w_mask32 = rotl32(ones(w_count), w_base);
+    wire [31:0] w_val32  = rotl32(w_data & ones(w_count), w_base);
+    wire        w_ok     = ~stall;
+
+    wire [2:0]  delay_bits = 3'd5 - ss_count;
+    wire [31:0] delay_mask = ones({3'd0, delay_bits});
+    wire [4:0]  delay_field = ds & delay_mask[4:0];
+    wire [4:0]  ss_field = ds >> delay_bits;
+    wire [2:0]  ss_data_bits = side_en ? (ss_count - 3'd1) : ss_count;
+    wire        ss_active = evaluate & (ss_count != 3'd0) & (~side_en | ds[4]);
+    wire [31:0] ss_ones  = ones({3'd0, ss_data_bits});
+    wire [31:0] ss_mask32 = ss_active ? rotl32(ss_ones, sideset_base) : 32'd0;
+    wire [31:0] ss_val32  = rotl32({27'd0, ss_field} & ss_ones, sideset_base);
+
+    wire [31:0] ip_mask = (wp & w_ok) ? w_mask32 : 32'd0;
+    wire [31:0] id_mask = (wd & w_ok) ? w_mask32 : 32'd0;
+    wire [31:0] ss_pins = side_pindir ? 32'd0 : ss_mask32;
+    wire [31:0] ss_dirs = side_pindir ? ss_mask32 : 32'd0;
+
+    assign pins_mask = ip_mask | ss_pins;
+    assign pins_val  = (w_val32 & ip_mask & ~ss_pins) | (ss_val32 & ss_pins);
+    assign dirs_mask = id_mask | ss_dirs;
+    assign dirs_val  = (w_val32 & id_mask & ~ss_dirs) | (ss_val32 & ss_dirs);
+
+    // ------------------------------------------------ background autopull
+    wire refill = active & autopull & ~osr_written & (osr_cnt_e >= pull_thresh)
+                  & ~tx_empty & ~pop_instr;
+    wire [31:0] osr_final     = refill ? tx_data : osr_e;
+    wire [5:0]  osr_cnt_final = refill ? 6'd0 : osr_cnt_e;
+
+    assign tx_pop  = pop_instr | refill;
+    assign rx_push = push;
+    assign rx_data = push_data;
+    assign txstall = txstall_r;
+    assign rxstall = rxstall_r;
+
+    // ------------------------------------------------------ stall watchdog
+    assign wdt_fire = evaluate & stall & wait_stall & wdt_en & wdt_cnt[wdt_log2];
+
+    // ------------------------------------------------------- state update
+    wire [8:0] frac_sum = {1'b0, div_frac} + {1'b0, div_fracval};
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            pc <= 5'd0;  x <= 32'd0;  y <= 32'd0;  isr <= 32'd0;  osr <= 32'd0;
+            isr_cnt <= 6'd0;  osr_cnt <= 6'd32;  delay <= 5'd0;
+            exec_valid <= 1'b0;  exec_instr <= 16'd0;  forced <= 1'b0;  phase <= 1'b0;
+            wdt_cnt <= 24'd0;  div_cnt <= 16'd0;  div_frac <= 8'd0;
+        end else begin
+            // free-running fractional clock divider
+            if (tick) begin
+                div_frac <= frac_sum[7:0];
+                div_cnt  <= div_int - 16'd1 + {15'd0, frac_sum[8]};
+            end else begin
+                div_cnt <= div_cnt - 16'd1;
+            end
+            if (clkdiv_restart) begin
+                div_cnt <= 16'd0;
+                div_frac <= 8'd0;
+            end
+
+            if (do_delay)
+                delay <= delay - 5'd1;
+
+            if (evaluate) begin
+                x <= x_n;  y <= y_n;  isr <= isr_n;  isr_cnt <= isr_cnt_n;
+                if (stall) begin
+                    if (wdt_fire) begin
+                        pc <= wdt_vec;
+                        phase <= 1'b0;  exec_valid <= 1'b0;  forced <= 1'b0;
+                        wdt_cnt <= 24'd0;
+                    end else begin
+                        phase <= phase_n;
+                        if (!wait_stall)
+                            wdt_cnt <= 24'd0;
+                        else if (wdt_cnt != 24'hFFFFFF)
+                            wdt_cnt <= wdt_cnt + 24'd1;
+                    end
+                end else begin
+                    phase <= 1'b0;
+                    wdt_cnt <= 24'd0;
+                    exec_valid <= exec_new;
+                    if (exec_new)
+                        exec_instr <= exec_new_instr;
+                    forced <= 1'b0;
+                    // delay is ignored on EXEC instructions and host-forced ones
+                    delay <= (exec_new | forced) ? 5'd0 : delay_field;
+                    if (jump)
+                        pc <= jump_addr;
+                    else if (!exec_valid)
+                        pc <= (pc == wrap_top) ? wrap_bottom : pc + 5'd1;
+                end
+            end
+
+            if (active) begin
+                osr <= osr_final;
+                osr_cnt <= osr_cnt_final;
+            end
+
+            if (restart) begin
+                isr <= 32'd0;  isr_cnt <= 6'd0;  osr_cnt <= 6'd32;  delay <= 5'd0;
+                phase <= 1'b0;  exec_valid <= 1'b0;  forced <= 1'b0;  wdt_cnt <= 24'd0;
+            end
+
+            if (force_valid) begin
+                exec_instr <= force_instr;
+                exec_valid <= 1'b1;  forced <= 1'b1;
+                phase <= 1'b0;  delay <= 5'd0;  wdt_cnt <= 24'd0;
+            end
+        end
+    end
+
+    // ------------------------------------------------------------ outputs
+    assign pc_o         = pc;
+    assign cur_instr    = instr;
+    assign exec_stalled = forced;
+    assign dbg_x        = x;
+    assign dbg_y        = y;
+    assign dbg_isr      = isr;
+    assign dbg_osr      = osr;
+    assign dbg_state    = {4'd0, forced, phase, exec_valid, 4'd0, delay,
+                           2'd0, osr_cnt, 2'd0, isr_cnt};
+
+endmodule
+
+`default_nettype wire

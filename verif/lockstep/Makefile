@@ -1,0 +1,20 @@
+# Lockstep verification: RTL vs the Python reference model, every clock.
+#   make                 run all lockstep tests
+#   make SEEDS=50 CYCLES=20000    longer random run
+#   make DUMP=1          also write tb_core.fst
+SIM ?= icarus
+TOPLEVEL_LANG ?= verilog
+ROOT := $(abspath $(CURDIR)/../..)
+VERILOG_SOURCES := $(CURDIR)/tb_core.v $(ROOT)/src/mimic_core.v $(ROOT)/src/mimic_sm.v $(ROOT)/src/mimic_fifo.v
+COMPILE_ARGS += -I$(ROOT)/src -g2005
+ifeq ($(DUMP),1)
+COMPILE_ARGS += -DDUMP
+WAVES = 1
+endif
+TOPLEVEL := tb_core
+COCOTB_TEST_MODULES := test_lockstep
+MODULE := test_lockstep
+export PYTHONPATH := $(ROOT)/sw:$(CURDIR):$(PYTHONPATH)
+export SEEDS ?= 20
+export CYCLES ?= 4000
+include $(shell cocotb-config --makefiles)/Makefile.sim

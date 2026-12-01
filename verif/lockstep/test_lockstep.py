@@ -1,0 +1,245 @@
+"""Lockstep verification of mimic_core against the Python reference model.
+
+Both are driven with the same inputs. After every clock edge every
+architectural register in the RTL (program counters, scratch and shift
+registers, counters, FIFO contents, IRQ flags, pad latches, sticky flags, ...)
+must equal the model's. The combinational read data of the register bus is
+compared on every cycle too, for a random address.
+
+    make                          # default: 20 seeds x 4000 cycles
+    make SEEDS=200 CYCLES=20000   # long run
+"""
+
+import collections
+import os
+
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import FallingEdge, RisingEdge, Timer
+
+from mimic import regs as R
+from mimic.isa import OP_NAMES
+from mimic.model import Mimic
+from stimulus import Stimulus
+
+N = 4
+SEEDS = int(os.environ.get("SEEDS", "20"))
+CYCLES = int(os.environ.get("CYCLES", "4000"))
+SEED0 = int(os.environ.get("SEED0", "1"))
+
+
+def u(sig):
+    return int(sig.value)
+
+
+def slices(value, width, count=N):
+    mask = (1 << width) - 1
+    return [(value >> (width * i)) & mask for i in range(count)]
+
+
+def rtl_snapshot(dut, model):
+    """Read the RTL state in the same shape as Mimic.snapshot()."""
+    d = {"irq": u(dut.v_irq), "pad_out": u(dut.pads_out), "pad_oe": u(dut.pads_oe),
+         "fdebug": u(dut.v_fdebug), "sm_enable": u(dut.v_sm_enable),
+         "imem_ptr": u(dut.v_imem_ptr)}
+    fields = {"pc": (dut.v_pc, 5), "x": (dut.v_x, 32), "y": (dut.v_y, 32),
+              "isr": (dut.v_isr, 32), "osr": (dut.v_osr, 32),
+              "isr_cnt": (dut.v_isr_cnt, 6), "osr_cnt": (dut.v_osr_cnt, 6),
+              "delay": (dut.v_delay, 5), "exec_instr": (dut.v_exec_instr, 16),
+              "wdt_cnt": (dut.v_wdt_cnt, 24), "div_cnt": (dut.v_div_cnt, 16),
+              "div_frac": (dut.v_div_frac, 8), "exec_valid": (dut.v_exec_valid, 1),
+              "forced": (dut.v_forced, 1), "phase": (dut.v_phase, 1)}
+    for name, (sig, width) in fields.items():
+        for i, v in enumerate(slices(u(sig), width)):
+            d[f"sm{i}.{name}"] = v
+    mem = slices(u(dut.v_fifo_mem), 32, 8 * N)
+    tx_rd, rx_rd = slices(u(dut.v_tx_rd), 3), slices(u(dut.v_rx_rd), 3)
+    tx_cnt, rx_cnt = slices(u(dut.v_tx_cnt), 4), slices(u(dut.v_rx_cnt), 4)
+    for i in range(N):
+        f = model.fifo[i]                   # join bits (compared via the config readback)
+        tx_wrap = 7 if f.join_tx else 3
+        rx_wrap = 7 if f.join_rx else 3
+        rx_base = 0 if f.join_rx else 4
+        d[f"sm{i}.tx"] = [mem[8 * i + ((tx_rd[i] + k) & tx_wrap)] for k in range(tx_cnt[i])]
+        d[f"sm{i}.rx"] = [mem[8 * i + ((rx_base + ((rx_rd[i] + k) & rx_wrap)) & 7)]
+                          for k in range(rx_cnt[i])]
+    return d
+
+
+class Lockstep:
+    """Drives the RTL and the model with identical inputs and compares them."""
+
+    def __init__(self, dut):
+        self.dut = dut
+        self.model = Mimic()
+        self.cycles = 0
+        self.history = []       # recent (cycle, pads, bus) for failure reports
+        self.coverage = collections.Counter()
+
+    async def reset(self):
+        dut = self.dut
+        dut.rst_n.value = 0
+        dut.bus_we.value = 0
+        dut.bus_re.value = 0
+        dut.bus_addr.value = 0
+        dut.bus_wdata.value = 0
+        dut.pads_in.value = 0
+        for _ in range(3):
+            await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+        dut.rst_n.value = 1
+        self.model.reset()
+        self.history.clear()
+
+    async def step(self, pads=0, bus=None, peek=None):
+        """One clock. Returns the bus read data for a read."""
+        dut, model = self.dut, self.model
+        await FallingEdge(dut.clk)
+        dut.pads_in.value = pads
+        dut.bus_we.value = int(bus is not None and bus[0] == "w")
+        dut.bus_re.value = int(bus is not None and bus[0] == "r")
+        if bus is not None:
+            dut.bus_addr.value = bus[1]
+            dut.bus_wdata.value = bus[2] if bus[0] == "w" else 0
+        elif peek is not None:
+            dut.bus_addr.value = peek
+        await Timer(1, unit="ns")
+        got = u(dut.bus_rdata)
+        addr = bus[1] if bus is not None else peek
+        if addr is not None:
+            want = model._bus_read(addr, {}, model.pin_vector(pads))
+            assert got == want, self.report(f"bus_rdata[0x{addr:02x}]: rtl={got:#x} model={want:#x}",
+                                            pads, bus)
+        irq_rtl, irq_model = u(dut.host_irq), int(model.host_irq())
+        assert irq_rtl == irq_model, self.report(f"host_irq rtl={irq_rtl} model={irq_model}", pads, bus)
+
+        model.step(pads, bus)
+        self.cover(bus)
+        self.history.append((self.cycles, pads, bus))
+        del self.history[:-12]
+        await RisingEdge(dut.clk)
+        await Timer(1, unit="ns")
+        self.cycles += 1
+
+        rtl = rtl_snapshot(dut, model)
+        ref = model.snapshot()
+        if rtl != ref:
+            diff = [f"{k}: rtl={rtl[k]!r} model={ref[k]!r}" for k in ref if rtl[k] != ref[k]]
+            raise AssertionError(self.report("state mismatch\n    " + "\n    ".join(diff), pads, bus))
+        return got
+
+    def cover(self, bus):
+        """Functional coverage: count what the model did this cycle."""
+        c = self.coverage
+        for e in self.model.last:
+            if e is None or not e.evaluated:
+                continue
+            op = e.instr >> 13
+            name = OP_NAMES[op]
+            if op == 4:
+                name = "pull" if e.instr & 0x80 else "push"
+            c[name] += 1
+            if e.stalled:
+                c[name + ".stall"] += 1
+            if op == 0:
+                c[f"jmp.cond{(e.instr >> 5) & 7}"] += 1
+            if op == 1:
+                c[f"wait.src{(e.instr >> 5) & 3}"] += 1
+            if op == 3:
+                c[f"out.dst{(e.instr >> 5) & 7}"] += 1
+            if op == 5:
+                c[f"mov.dst{(e.instr >> 5) & 7}"] += 1
+            if e.push:
+                c["rx_push"] += 1
+            if e.pop:
+                c["tx_pop"] += 1
+                if not (op == 4 and e.instr & 0x80):
+                    c["autopull_refill"] += 1
+            if e.wdt_fire:
+                c["wdt_fire"] += 1
+            if e.pins_mask:
+                c["pin_write"] += 1
+            if e.dirs_mask:
+                c["dir_write"] += 1
+            if e.irq_set:
+                c["irq_set"] += 1
+            if e.irq_clr:
+                c["irq_clr"] += 1
+            if "exec_instr" in e.nxt:
+                c["exec"] += 1
+        for sm in self.model.sm:
+            if sm.phase:
+                c["phase_cycles"] += 1
+            if sm.forced:
+                c["forced_pending"] += 1
+        if bus is not None:
+            c["bus_" + bus[0]] += 1
+
+    def report(self, what, pads, bus):
+        lines = [f"cycle {self.cycles}: {what}", "  last inputs (cycle, pads, bus):"]
+        lines += [f"    {h}" for h in self.history]
+        lines.append(f"    now: pads={pads:#06x} bus={bus}")
+        for i, e in enumerate(self.model.last):
+            if e is not None and e.evaluated:
+                from mimic.isa import disassemble
+                lines.append(f"  sm{i} last evaluated {e.instr:04x} ({disassemble(e.instr)})"
+                             f"{' STALL' if e.stalled else ''}")
+        return "\n".join(lines)
+
+    # Host-library bus interface, so directed tests reuse the model test code
+    async def write(self, addr, data):
+        await self.step(self.pads_now(), ("w", addr, data))
+
+    async def read(self, addr):
+        return await self.step(self.pads_now(), ("r", addr))
+
+    def pads_now(self):
+        return 0
+
+
+async def start(dut):
+    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    ls = Lockstep(dut)
+    await ls.reset()
+    return ls
+
+
+@cocotb.test()
+async def reset_state(dut):
+    """Every register comes out of reset equal to the model's reset state."""
+    ls = await start(dut)
+    for addr in range(128):
+        await ls.step(0, None, peek=addr)
+
+
+@cocotb.test()
+async def random_lockstep(dut):
+    """Random programs, configurations, pad activity and host traffic."""
+    ls = await start(dut)
+    total = 0
+    for seed in range(SEED0, SEED0 + SEEDS):
+        await ls.reset()
+        stim = Stimulus(seed)
+        try:
+            for op in stim.setup():
+                await ls.step(0, op)
+            for _ in range(CYCLES):
+                pads, bus, peek = stim.cycle()
+                await ls.step(pads, bus, peek)
+        except AssertionError as e:
+            raise AssertionError(f"seed {seed} ({stim.profile}): {e}") from None
+        total += ls.cycles
+        ls.cycles = 0
+    dut._log.info(f"lockstep clean: {SEEDS} seeds, {total} cycles compared")
+    cov = ls.coverage
+    width = max(len(k) for k in cov)
+    lines = [f"  {k:<{width}} {cov[k]:>8}" for k in sorted(cov)]
+    dut._log.info("functional coverage (events seen):\n" + "\n".join(lines))
+    expected = (["jmp", "wait", "in", "out", "push", "pull", "mov", "irq", "set",
+                 "in.stall", "out.stall", "push.stall", "pull.stall", "wait.stall", "irq.stall",
+                 "rx_push", "tx_pop", "autopull_refill", "wdt_fire", "exec", "pin_write",
+                 "dir_write", "irq_set", "irq_clr", "phase_cycles", "forced_pending"]
+                + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]
+                + [f"out.dst{i}" for i in range(8)] + [f"mov.dst{i}" for i in range(8)])
+    holes = [k for k in expected if cov[k] == 0]
+    assert not holes or SEEDS < 10, f"coverage holes: {holes}"

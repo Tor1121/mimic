@@ -1,0 +1,85 @@
+// Testbench shell for lockstep verification of mimic_core against the Python
+// reference model. It only instantiates the core and flattens the internal
+// state into wide vectors that the cocotb test can read in one go.
+`default_nettype none
+`timescale 1ns / 1ps
+
+module tb_core;
+    localparam N = 4;
+
+    reg         clk = 1'b0;
+    reg         rst_n = 1'b0;
+    reg  [6:0]  bus_addr = 7'd0;
+    reg         bus_we = 1'b0;
+    reg         bus_re = 1'b0;
+    reg  [31:0] bus_wdata = 32'd0;
+    wire [31:0] bus_rdata;
+    reg  [15:0] pads_in = 16'd0;
+    wire [15:0] pads_out;
+    wire [7:0]  pads_oe;
+    wire        host_irq, irq_pin_en;
+    wire [7:0]  fifo_status;
+    wire [2*N-1:0] hostw;
+
+    mimic_core #(.N_SM(N)) dut (
+        .clk(clk), .rst_n(rst_n),
+        .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
+        .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
+        .pads_in(pads_in), .pads_out(pads_out), .pads_oe(pads_oe),
+        .host_irq(host_irq), .irq_pin_en(irq_pin_en),
+        .fifo_status(fifo_status), .hostw(hostw)
+    );
+
+    wire [7:0]   v_irq       = dut.irq;
+    wire [N-1:0] v_sm_enable = dut.sm_enable;
+    wire [5:0]   v_imem_ptr  = dut.imem_ptr;
+    wire [31:0]  v_fdebug;
+    assign v_fdebug = {dut.dbg_wdt, dut.dbg_txstall, 4'd0, dut.dbg_txover,
+                       4'd0, dut.dbg_rxunder, 4'd0, dut.dbg_rxstall};
+
+    wire [N*5-1:0]   v_pc, v_delay;
+    wire [N*32-1:0]  v_x, v_y, v_isr, v_osr;
+    wire [N*6-1:0]   v_isr_cnt, v_osr_cnt;
+    wire [N*16-1:0]  v_exec_instr, v_div_cnt;
+    wire [N*24-1:0]  v_wdt_cnt;
+    wire [N*8-1:0]   v_div_frac;
+    wire [N-1:0]     v_exec_valid, v_forced, v_phase;
+    wire [N*256-1:0] v_fifo_mem;
+    wire [N*3-1:0]   v_tx_rd, v_rx_rd;
+    wire [N*4-1:0]   v_tx_cnt, v_rx_cnt;
+
+    genvar g, k;
+    generate
+        for (g = 0; g < N; g = g + 1) begin : v
+            assign v_pc[5*g +: 5]           = dut.g_sm[g].u_sm.pc;
+            assign v_delay[5*g +: 5]        = dut.g_sm[g].u_sm.delay;
+            assign v_x[32*g +: 32]          = dut.g_sm[g].u_sm.x;
+            assign v_y[32*g +: 32]          = dut.g_sm[g].u_sm.y;
+            assign v_isr[32*g +: 32]        = dut.g_sm[g].u_sm.isr;
+            assign v_osr[32*g +: 32]        = dut.g_sm[g].u_sm.osr;
+            assign v_isr_cnt[6*g +: 6]      = dut.g_sm[g].u_sm.isr_cnt;
+            assign v_osr_cnt[6*g +: 6]      = dut.g_sm[g].u_sm.osr_cnt;
+            assign v_exec_instr[16*g +: 16] = dut.g_sm[g].u_sm.exec_instr;
+            assign v_div_cnt[16*g +: 16]    = dut.g_sm[g].u_sm.div_cnt;
+            assign v_div_frac[8*g +: 8]     = dut.g_sm[g].u_sm.div_frac;
+            assign v_wdt_cnt[24*g +: 24]    = dut.g_sm[g].u_sm.wdt_cnt;
+            assign v_exec_valid[g]          = dut.g_sm[g].u_sm.exec_valid;
+            assign v_forced[g]              = dut.g_sm[g].u_sm.forced;
+            assign v_phase[g]               = dut.g_sm[g].u_sm.phase;
+            assign v_tx_rd[3*g +: 3]        = dut.g_sm[g].u_fifo.tx_rd;
+            assign v_rx_rd[3*g +: 3]        = dut.g_sm[g].u_fifo.rx_rd;
+            assign v_tx_cnt[4*g +: 4]       = dut.g_sm[g].u_fifo.tx_cnt;
+            assign v_rx_cnt[4*g +: 4]       = dut.g_sm[g].u_fifo.rx_cnt;
+            for (k = 0; k < 8; k = k + 1) begin : m
+                assign v_fifo_mem[(8*g + k)*32 +: 32] = dut.g_sm[g].u_fifo.mem[k];
+            end
+        end
+    endgenerate
+
+`ifdef DUMP
+    initial begin
+        $dumpfile("tb_core.fst");
+        $dumpvars(0, tb_core);
+    end
+`endif
+endmodule

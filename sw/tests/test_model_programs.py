@@ -78,6 +78,10 @@ def test_spi_loopback():
     c.set_out_pins(0, 1).set_in_pins(0).set_sideset_pins(1)
     b.host.sm_init(0, c)
     b.host.sm_set_pindirs(0, 0b11, 0b11)
+    # At 4 cycles per bit the two-flop input synchroniser is too slow for the
+    # sample point; MISO is synchronous to our own SCK, so bypass it (the
+    # pico-sdk SPI example does the same).
+    b.bus.write(R.INPUT_SYNC_BYPASS, 1 << 0)
     b.host.set_enabled(1)
     sent = [0x12, 0x80, 0x01, 0xFE, 0x5A]
     got = []
