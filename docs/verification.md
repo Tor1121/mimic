@@ -9,10 +9,10 @@ recorded at the bottom; rerun with the `make` target shown.
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: 28 files, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 36 tests |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 39 tests |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 203,505 cycles clean; mutation-checked |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 6 tests, RTL and gate level |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 7 tests, RTL and gate level |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair proven; the rest not started |
 
 ### 1. Assembler (`make sw`)
@@ -44,6 +44,13 @@ needs address 0 on an RP2040. 15 of the 34 official programs so far.
 its C driver, against an I2C slave model, with every transaction also decoded
 from the SCL and SDA waveforms: write, read back, a missing slave, a bus scan,
 and a slave that holds the clock low forever, with and without the watchdog.
+
+`test_own_protocols.py` covers the programs written for this project
+(`sw/examples`): a PS/2 receiver against a PS/2 device model, including a
+frame abandoned half way, received with and without the watchdog (without it
+every later frame is garbled); and a JTAG master against a model of an IEEE
+1149.1 TAP that starts in an arbitrary state (reset, IDCODE, instruction and
+data register scans, BYPASS). The device models are in `sw/mimic/peers.py`.
 
 `test_defined_behaviour.py` has one directed test for each numbered rule under
 "Defined behaviour" in [isa.md](isa.md): the corners the datasheet leaves
@@ -142,7 +149,9 @@ is right; that is what layers 1, 2 and 3 are for.
 library that drives the model. Tests: identity and reset values, instruction
 memory round trip in one streamed transaction, UART transmit decoded from
 `uo_out[4]`, UART loopback across two machines with 8-bit FIFO streaming, and
-that an abandoned read pops nothing. `make gl` synthesizes the chip with Yosys
+that an abandoned read pops nothing; 8 and 16-bit FIFO words in both
+directions; and JTAG end to end (program loaded over SPI, the TAP model wired
+to `uio[3:0]`, IDCODE read back through the FIFOs). `make gl` synthesizes the chip with Yosys
 to IHP cells and reruns the same tests on the netlist with the foundry's cell
 models.
 
@@ -209,4 +218,7 @@ only in the cycle after a flush.
 | 2026-12-01 | software tests (28 assembler, 36 model incl. 16 official-example and 5 I2C) | 64 passed |
 | 2026-12-01 | whole chip, RTL and Yosys gate level | 6 passed, 6 passed |
 | 2026-12-01 | model vs rp2040js after the changes, seed 21, 5,000 programs | 570,094 instructions, 0 unexplained differences |
+| 2026-12-01 | software tests (30 assembler, 39 model) | 69 passed |
+| 2026-12-01 | whole chip incl. JTAG, RTL and Yosys gate level | 7 passed, 7 passed |
+| 2026-12-01 | `verify` workflow on GitHub's runners (clean machine) | 64 software tests, 1,199,922 instructions vs rp2040js, lockstep 101,765 cycles: all clean |
 | 2026-12-01 | formal, FIFO pair | proof by k-induction passed; 4 of 4 covers reached; 3 of 3 planted bugs fail the proof |
