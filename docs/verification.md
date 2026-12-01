@@ -13,7 +13,7 @@ recorded at the bottom; rerun with the `make` target shown.
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 203,505 cycles clean; mutation-checked |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 6 tests, RTL and gate level |
-| 6. Formal properties, protocol decoders from sigrok | Do invariants hold for all inputs? Do other people's decoders accept our waveforms? | Yes | Not started |
+| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair proven; the rest not started |
 
 ### 1. Assembler (`make sw`)
 
@@ -146,6 +146,29 @@ that an abandoned read pops nothing. `make gl` synthesizes the chip with Yosys
 to IHP cells and reruns the same tests on the netlist with the foundry's cell
 models.
 
+### 6. Formal (`make formal`)
+
+`src/mimic_fifo.v` carries its properties in an `ifdef FORMAL` block and
+`verif/formal/fifo.sby` proves them by k-induction with SymbiYosys and Yices,
+for every possible sequence of pushes, pops, flushes and join changes:
+
+1. neither FIFO ever holds more than its depth, and a FIFO whose storage was
+   joined to the other holds nothing;
+2. the pointers stay inside the region their FIFO owns and agree with the count;
+3. the two FIFOs never write the same word of the shared storage;
+4. an arbitrary word pushed into either FIFO is still intact in the slot the
+   read pointer will reach after exactly the words that were in front of it
+   (order and integrity, whatever the other FIFO does in the meantime);
+5. the empty flags agree with the counts.
+
+Four cover statements show the interesting states are reachable (both FIFOs
+full, a joined FIFO holding eight words, a tracked word reaching the head).
+Three planted bugs (RX region placed on top of TX, an off-by-one in `full`,
+a read pointer that does not wrap) each make the proof fail.
+
+The only assumption is the one `mimic_core` guarantees: the join bits change
+only in the cycle after a flush.
+
 ## Not done yet
 
 - The few rules that rest on our reading of the datasheet (PULL under
@@ -155,10 +178,11 @@ models.
   It has been written but not yet run on hardware.
 - The other 19 official example programs (IR, one-wire, HUB75, ST7789 and the
   rest).
-- Formal properties with SymbiYosys (FIFO pointers, program counter stays in
-  its window, at most one write per pad per cycle after merge, watchdog
-  terminates).
-- sigrok protocol decoders as oracles for UART, SPI and I2C waveforms.
+- Formal properties for the rest: the SPI interface (a read never has a side
+  effect before its first bit is clocked), the pad merge, the watchdog
+  (always fires within its bound).
+- sigrok protocol decoders as oracles for UART, SPI and I2C waveforms (the
+  decoders used now were written for this project).
 - Protocols beyond the official examples: JTAG, SWD, PS/2, CAN and USB
   framing.
 - Static timing analysis, place and route, DRC, LVS: nothing physical has run.
@@ -185,3 +209,4 @@ models.
 | 2026-12-01 | software tests (28 assembler, 36 model incl. 16 official-example and 5 I2C) | 64 passed |
 | 2026-12-01 | whole chip, RTL and Yosys gate level | 6 passed, 6 passed |
 | 2026-12-01 | model vs rp2040js after the changes, seed 21, 5,000 programs | 570,094 instructions, 0 unexplained differences |
+| 2026-12-01 | formal, FIFO pair | proof by k-induction passed; 4 of 4 covers reached; 3 of 3 planted bugs fail the proof |

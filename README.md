@@ -1,5 +1,9 @@
 # Mimic
 
+[![gds](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml)
+[![test](https://github.com/Tor1121/mimic/actions/workflows/test.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/test.yaml)
+[![verify](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml)
+
 A protocol emulator ASIC for Tiny Tapeout (IHP SG13CMOS5L, 8x4 tiles): four
 programmable I/O state machines that run unmodified RP2040 PIO programs, built
 for a chip that has no CPU next to it.
@@ -7,8 +11,9 @@ for a chip that has no CPU next to it.
 Entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
 
 **Status (2026-12-01):** RTL complete for the core feature set and verified in
-simulation, including on a Yosys gate-level netlist. Not yet placed and routed.
-See [STATUS.md](STATUS.md).
+simulation, including on a Yosys gate-level netlist, against an independent
+PIO emulator and with the official PIO example programs. The first place and
+route run is in progress. See [STATUS.md](STATUS.md).
 
 ## What it is
 
@@ -51,6 +56,7 @@ tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
 source ~/mimic-tools/env.sh
 make sw                       # assembler vs pioasm, model tests, official examples
 make oracle                   # model vs rp2040js (needs node)
+make formal                   # FIFO proof by induction
 make lockstep                 # RTL vs model   (SEEDS=40 CYCLES=5000 for a long run)
 make chip                     # whole chip over SPI
 make gl                       # same tests on a gate-level netlist

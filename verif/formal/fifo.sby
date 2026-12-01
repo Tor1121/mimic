@@ -1,0 +1,22 @@
+# mimic_fifo: proof by k-induction, plus reachability of the interesting states.
+#   sby -f fifo.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 12
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -DFORMAL mimic_fifo.v
+prep -top mimic_fifo
+async2sync
+
+[files]
+../../src/mimic_fifo.v
