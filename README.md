@@ -1,0 +1,76 @@
+# Mimic
+
+A protocol emulator ASIC for Tiny Tapeout (IHP SG13CMOS5L, 8x4 tiles): four
+programmable I/O state machines that run unmodified RP2040 PIO programs, built
+for a chip that has no CPU next to it.
+
+Entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
+
+**Status (2026-12-01):** RTL complete for the core feature set and verified in
+simulation, including on a Yosys gate-level netlist. Not yet placed and routed.
+See [STATUS.md](STATUS.md).
+
+## What it is
+
+- Binary-compatible with PIO: assemble with the standard `pioasm`.
+- 4 state machines, 32-bit registers, 4+4 word FIFOs, fractional clock dividers.
+- 64-word program memory with a 32-word window per machine: no relocation,
+  one full program per machine.
+- Stall watchdog: a program stuck on a dead bus recovers by itself.
+- Internal loopback, directly readable registers, streamed SPI host interface.
+
+Read [docs/architecture.md](docs/architecture.md) for the design and the
+reasons, [docs/isa.md](docs/isa.md) for the instruction set,
+[docs/registers.md](docs/registers.md) for the register map and
+[docs/verification.md](docs/verification.md) for what has been verified and how.
+
+## Layout
+
+```
+src/        RTL (Verilog): state machine, FIFOs, core, SPI, Tiny Tapeout top
+sw/mimic/   assembler, cycle-accurate reference model, host library
+sw/examples/  protocol programs (.pio)
+sw/tests/   assembler-vs-pioasm and model tests (pytest)
+verif/lockstep/  RTL vs model, every register, every clock (cocotb)
+test/       whole-chip tests through the pins; also run at gate level
+flow/       synthesis scripts and area reports
+docs/       architecture, ISA, registers, verification, AI usage
+```
+
+## Running it
+
+```
+tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
+source ~/mimic-tools/env.sh
+make sw                       # assembler vs pioasm, model tests
+make lockstep                 # RTL vs model   (SEEDS=40 CYCLES=5000 for a long run)
+make chip                     # whole chip over SPI
+make gl                       # same tests on a gate-level netlist
+make synth                    # area report
+```
+
+## Example
+
+```python
+from mimic.asm import assemble_one
+from mimic.host import Host, SMConfig
+
+prog = assemble_one(open("sw/examples/uart_tx.pio").read())
+host.load_program(prog, base=0)
+cfg = SMConfig.for_program(prog, base=0)
+cfg.set_out_shift(True, False, 32).set_out_pins(12, 1).set_sideset_pins(12)
+cfg.set_clkdiv(50e6 / (8 * 115200))
+host.sm_init(0, cfg)
+host.set_enabled(1)
+host.put(0, ord("A"))
+```
+
+`host` is the same object whether it talks to the Python model, the RTL in
+simulation or the chip.
+
+## License
+
+Apache-2.0. The example programs follow the well-known PIO idioms published in
+the Raspberry Pi pico-examples (BSD-3-Clause); they were written for this
+project, and the pico-examples themselves are used only as an assembler test
+corpus and are not redistributed here.

@@ -1,0 +1,31 @@
+# Mimic: top-level convenience targets. `source <tools>/env.sh` first
+# (see tools/setup_env.sh).
+.PHONY: all sw lockstep chip gl synth regs lint clean
+
+all: regs lint sw lockstep chip
+
+regs:            ## regenerate src/mimic_regs.vh from sw/mimic/regs.py
+	cd sw && python3 -m mimic.regs > ../src/mimic_regs.vh
+
+lint:            ## Verilator lint of the whole chip
+	cd src && verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDPARAM -Wno-UNUSEDSIGNAL \
+	    --top-module tt_um_tor1121_mimic tt_um_tor1121_mimic.v mimic_spi.v mimic_core.v mimic_sm.v mimic_fifo.v
+
+sw:              ## assembler (vs pioasm) and reference-model tests
+	cd sw && python3 -m pytest -q tests
+
+lockstep:        ## RTL vs model, every register, every clock (SEEDS=, CYCLES=)
+	$(MAKE) -C verif/lockstep
+
+chip:            ## whole-chip tests through the pins (SPI host)
+	$(MAKE) -C test
+
+synth:           ## Yosys area estimate against the IHP cell library
+	flow/synth.sh mimic_core core
+
+gl:              ## gate-level: Yosys netlist + IHP cell models, same pin-level tests
+	flow/gl_netlist.sh
+	flow/gl_sim.sh
+
+clean:
+	rm -rf test/sim_build verif/lockstep/sim_build test/results.xml verif/lockstep/results.xml

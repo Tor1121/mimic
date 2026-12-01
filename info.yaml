@@ -1,0 +1,55 @@
+# Tiny Tapeout project information
+project:
+  title:        "Mimic: a PIO-compatible protocol emulator"
+  author:       "Arsenii Toradze"
+  discord:      ""
+  description:  "Four programmable I/O state machines that run unmodified RP2040 PIO programs, with a 64-word windowed program memory, a stall watchdog and an SPI host interface"
+  language:     "Verilog"
+  clock_hz:     50000000
+
+  # How many tiles your design occupies? A single tile is about 202x155 uM.
+  tiles: "8x4"
+
+  top_module:  "tt_um_tor1121_mimic"
+
+  source_files:
+    - "tt_um_tor1121_mimic.v"
+    - "mimic_spi.v"
+    - "mimic_core.v"
+    - "mimic_sm.v"
+    - "mimic_fifo.v"
+
+# The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+pinout:
+  # Inputs
+  ui[0]: "HOST_CSN (SPI chip select, active low)"
+  ui[1]: "HOST_SCK (SPI clock)"
+  ui[2]: "HOST_MOSI"
+  ui[3]: "GPIO11 in (UART RX by convention)"
+  ui[4]: "GPIO12 in"
+  ui[5]: "GPIO13 in"
+  ui[6]: "GPIO14 in"
+  ui[7]: "GPIO15 in"
+
+  # Outputs
+  uo[0]: "GPIO8 out"
+  uo[1]: "GPIO9 out"
+  uo[2]: "GPIO10 out / HOST_IRQ"
+  uo[3]: "HOST_MISO"
+  uo[4]: "GPIO12 out (UART TX by convention)"
+  uo[5]: "GPIO13 out"
+  uo[6]: "GPIO14 out"
+  uo[7]: "GPIO15 out"
+
+  # Bidirectional pins
+  uio[0]: "GPIO0"
+  uio[1]: "GPIO1"
+  uio[2]: "GPIO2"
+  uio[3]: "GPIO3"
+  uio[4]: "GPIO4"
+  uio[5]: "GPIO5"
+  uio[6]: "GPIO6"
+  uio[7]: "GPIO7"
+
+# Do not change!
+yaml_version: 6

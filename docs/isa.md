@@ -1,0 +1,82 @@
+# Instruction set
+
+Sixteen-bit instructions, binary-compatible with the RP2040 PIO. Assemble with
+the unmodified `pioasm` or with `mimic-asm` (`sw/mimic/asm.py`), which is
+checked word for word against `pioasm`.
+
+```
+ 15 14 13 | 12 11 10  9  8 |  7  6  5  4  3  2  1  0
+  opcode  | delay/side-set |        argument
+```
+
+The 5-bit delay/side-set field is split per machine by `PINCTRL.SIDESET_COUNT`:
+the top bits are side-set data (the first of them an enable bit if
+`EXECCTRL.SIDE_EN`), the rest is the number of idle ticks after the instruction.
+
+| Opcode | Instruction | Argument | What it does |
+| --- | --- | --- | --- |
+| 000 | `jmp cond, addr` | cond[7:5] addr[4:0] | Jump if: always, `!x`, `x--`, `!y`, `y--`, `x!=y`, `pin`, `!osre`. The `--` forms decrement whether or not they jump. |
+| 001 | `wait pol src idx` | pol[7] src[6:5] idx[4:0] | Stall until a pin or IRQ flag equals `pol`. Sources: `gpio` (absolute pin), `pin` (relative to IN base), `irq`, `jmppin` (JMP pin + 0..3). `wait 1 irq` clears the flag when it sees it. |
+| 010 | `in src, n` | src[7:5] n[4:0] | Shift n bits (1..32) from `pins`, `x`, `y`, `null`, `status`, `isr` or `osr` into the ISR. |
+| 011 | `out dst, n` | dst[7:5] n[4:0] | Shift n bits out of the OSR to `pins`, `x`, `y`, `null`, `pindirs`, `pc`, `isr` or `exec`. |
+| 100 | `push [iffull] [block\|noblock]` | 0, iffull[6], block[5] | ISR to RX FIFO, clear ISR. |
+| 100 | `pull [ifempty] [block\|noblock]` | 1, ifempty[6], block[5] | TX FIFO to OSR. |
+| 101 | `mov dst, [!\|::]src` | dst[7:5] op[4:3] src[2:0] | Copy, optionally inverted or bit-reversed. Destinations: `pins`, `x`, `y`, `pindirs`, `exec`, `pc`, `isr`, `osr`. |
+| 110 | `irq [set\|wait\|clear] n [rel]` | clr[6] wait[5] idx[4:0] | Set or clear a flag; `wait` stalls until it is cleared again. `rel` adds the machine number to the two low bits. |
+| 111 | `set dst, value` | dst[7:5] value[4:0] | Write a 5-bit constant to `pins`, `x`, `y` or `pindirs`. |
+
+`nop` is `mov y, y`.
+
+## What a tick does
+
+1. If the delay counter is non-zero: count it down. Nothing else happens.
+2. Otherwise evaluate the instruction at the program counter (or a pending
+   EXEC'd instruction). Side-set is applied on every tick the instruction is
+   evaluated, including ticks on which it stalls.
+3. If it stalls, the program counter does not move and it is evaluated again
+   on the next tick. If it completes, the delay counter is loaded and the
+   program counter advances (to the jump target, to `WRAP_BOTTOM` if it was at
+   `WRAP_TOP`, else by one).
+4. With autopull enabled, an empty OSR is refilled from the TX FIFO at the end
+   of any tick, including delay and stalled ticks.
+
+## Differences from the RP2040
+
+| | RP2040 PIO | Mimic |
+| --- | --- | --- |
+| Instruction memory | 32 words shared | 64 words; each machine sees a 32-word window at `EXTCTRL.PROG_BASE` |
+| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24..31 read 0 |
+| `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported |
+| Stall watchdog | none | `EXTCTRL.WDT_*` |
+| Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
+| `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | not implemented (bits read 0) |
+| `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented; execute as no-ops |
+| Instruction written to `SMx_INSTR` | | runs on the next clock regardless of the divider; its delay field is ignored |
+
+Reserved encodings execute as no-ops and take one tick.
+
+## Defined behaviour
+
+The RP2040 datasheet leaves a few corners open. This is what Mimic does; the
+reference model (`sw/mimic/model.py`) is the precise statement.
+
+1. **IN with autopush, RX FIFO full.** The shift happens on the first tick
+   (pins are sampled then). The machine then stalls until there is room, pushes
+   and clears the ISR. It does not sample again.
+2. **OUT with autopull, OSR empty.** The OUT stalls for at least one tick while
+   the refill happens, as in the datasheet's pseudocode.
+3. **PULL with autopull enabled** is a no-op unless the OSR is empty (shift
+   count at or above the threshold); it behaves as `pull ifempty`.
+4. **Non-blocking PUSH to a full FIFO** drops the data, clears the ISR and
+   sets `FDEBUG.RXSTALL`. **Non-blocking PULL from an empty FIFO** copies X to
+   the OSR.
+5. **IRQ flags:** a set and a clear of the same flag in the same cycle leave it
+   set.
+6. **Delay** applies after the instruction completes, including after a stall,
+   and whether or not a JMP is taken. It is ignored on `out exec` / `mov exec`
+   (the executed instruction's own delay applies).
+7. **Counts above the limits** (`OUT_COUNT` > 32, `SET_COUNT` or
+   `SIDESET_COUNT` > 5) are clamped.
+8. **Both FIFO join bits set:** both FIFOs have depth zero.
+9. **Watchdog timing:** the vector is taken on the tick after 2^N consecutive
+   stalled ticks, if the instruction would stall again on that tick.
