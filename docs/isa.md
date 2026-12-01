@@ -65,8 +65,11 @@ reference model (`sw/mimic/model.py`) is the precise statement.
    and clears the ISR. It does not sample again.
 2. **OUT with autopull, OSR empty.** The OUT stalls for at least one tick while
    the refill happens, as in the datasheet's pseudocode.
-3. **PULL with autopull enabled** is a no-op unless the OSR is empty (shift
-   count at or above the threshold); it behaves as `pull ifempty`.
+3. **PULL with autopull enabled** is a no-op while the OSR is full (nothing
+   shifted out since it was loaded), so a `pull` after the automatic refill
+   does not throw the fresh word away. This is the datasheet's "barrier", and
+   it is why pico-sdk drains a FIFO with `out null, 32` instead of `pull` when
+   autopull is on. A partly used OSR is replaced, as without autopull.
 4. **Non-blocking PUSH to a full FIFO** drops the data, clears the ISR and
    sets `FDEBUG.RXSTALL`. **Non-blocking PULL from an empty FIFO** copies X to
    the OSR.

@@ -1,6 +1,6 @@
 # Verification
 
-The plan has five layers. This file records what each layer checks, what has
+The plan has six layers. This file records what each layer checks, what has
 actually been run, and what is still missing. Numbers are from the runs
 recorded at the bottom; rerun with the `make` target shown.
 
@@ -9,10 +9,11 @@ recorded at the bottom; rerun with the `make` target shown.
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: 28 files, identical output |
-| 2. Reference model tests | Does the model run real programs correctly? | Partly: waveforms are decoded by separate decoders | 6 tests |
-| 3. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 203,505 cycles clean; mutation-checked |
-| 4. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 5 tests, RTL and gate level |
-| 5. Model vs an independent PIO emulator, formal properties, protocol decoders from sigrok | Is the model PIO? Do invariants hold for all inputs? | Yes | Not started |
+| 2. Reference model tests | Does the model run real programs correctly, and does it do what `isa.md` says in the corners? | Partly: waveforms are decoded by separate decoders | 15 tests |
+| 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
+| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 203,505 cycles clean; mutation-checked |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 5 tests, RTL and gate level |
+| 6. Formal properties, protocol decoders from sigrok | Do invariants hold for all inputs? Do other people's decoders accept our waveforms? | Yes | Not started |
 
 ### 1. Assembler (`make sw`)
 
@@ -24,12 +25,78 @@ points, origin, side-set settings and public symbols.
 ### 2. Reference model (`make sw`)
 
 `sw/mimic/model.py` is a cycle-accurate model of the whole core, written
-before the RTL. Tests run complete programs: UART transmit (waveform decoded
-independently), UART transmit to receive across two machines through the
-loopback, SPI loopback, the same binary at three window bases including one
-that wraps, the stall watchdog, and the joined 8-deep FIFO.
+before the RTL. `test_model_programs.py` runs complete programs: UART transmit
+(waveform decoded independently), UART transmit to receive across two machines
+through the loopback, SPI loopback, the same binary at three window bases
+including one that wraps, the stall watchdog, and the joined 8-deep FIFO.
 
-### 3. Lockstep (`make lockstep`)
+`test_defined_behaviour.py` has one directed test for each numbered rule under
+"Defined behaviour" in [isa.md](isa.md): the corners the datasheet leaves
+open, where a silent change would break programs that rely on them.
+
+### 3. Model against rp2040js (`make oracle`)
+
+Layer 4 proves the RTL is the model. It cannot say whether the model is PIO.
+For that the model is compared with [rp2040js](https://github.com/wokwi/rp2040js),
+the RP2040 emulator behind Wokwi, whose PIO was written by other people from
+the same datasheet. A misreading would have to be shared by both to get
+through.
+
+`verif/oracle/differential.py` runs one state machine on a random program in
+both. rp2040js is not cycle accurate, so the comparison is per instruction:
+after every completed instruction the two must agree on PC, X, Y, ISR, OSR,
+both shift counters, how many TX words have been consumed, the IRQ flags, the
+pin and direction latches, and every word pushed to RX. Programs, pin mapping,
+thresholds, shift directions, wrap, side-set, the TX data and the pad activity
+are random; `--examples` runs the official pico-examples programs instead,
+with their own wrap and side-set settings and everything else random. The
+environment (when data arrives, when a waited-for pin changes) follows one
+fixed policy, implemented once in JavaScript and once in Python.
+
+**What it found.** No error in the Mimic model. It found ten kinds of
+disagreement, and each was settled by going back to the datasheet:
+
+| Difference | Who follows the datasheet |
+| --- | --- |
+| `push iffull` / `pull ifempty` are only honoured by rp2040js when autopush / autopull is on | Mimic. The datasheet attaches no such condition |
+| `pull` with autopull on and the OSR full: rp2040js pulls and loses the word | Mimic: "PULL is a no-op when the OSR is full". pico-sdk drains a FIFO with `out null, 32` for this reason |
+| Background autopull: Mimic refills an empty OSR at once, rp2040js at the next OUT | Mimic (datasheet 3.5.4.2). Only visible to a program that reads the OSR in between, which the datasheet calls undefined |
+| `out x, 32` leaves the OSR unchanged in rp2040js | Mimic: a shift by 32 leaves zero |
+| A value given to EXEC with bits above 15 set runs nothing in rp2040js | Mimic: an instruction is 16 bits |
+| `out pc` that had to wait for data: rp2040js also steps the PC; `out exec` that had to wait runs one instruction late | Mimic |
+| `out pins` that had to wait for data, with side-set on the same pins: the OUT wins in rp2040js | Mimic: side-set has priority |
+| A WAIT on pin 30 or 31 never completes in rp2040js | Neither is wrong: the RP2040 has 30 pins, Mimic's pin space is 32 |
+| `mov pindirs`, `wait jmppin` | PIO version 1 (RP2350); rp2040js models version 0 |
+| EXEC of an instruction that EXECs itself: rp2040js overflows its stack | Mimic runs it, one per cycle |
+
+While reading rp2040js for this test, one rule in the model was re-read and
+changed before the first run: PULL with autopull on used to be a no-op
+whenever the OSR was not empty. It is now a no-op only when the OSR is full,
+so a `pull` in the middle of a word still discards the rest of it, as it does
+without autopull. This is our reading of one sentence in the datasheet and is
+the first thing to check on real RP2040 hardware (see "Not done yet").
+
+**How the differences are handled.** Two are corrected inside the emulator
+wrapper and counted (the 32-bit OUT and the 16-bit EXEC). For the others, the
+run is compared up to the instruction that would hit the difference and then
+stopped, and the reason is counted. The summary prints how every run ended,
+so the filter cannot hide anything: in the recorded run 56% of the random
+programs ran their full 200 instructions, 42% were cut short by a known
+difference after being compared up to that point, and the rest ended in a
+state neither side can leave (starved of data or waiting on a pin that reads
+a constant), which must and does happen at the same instruction in both.
+
+**Is the checker alive?** Three bugs planted in the model (bit reversal made
+the identity, relative IRQ numbers ignoring the machine number, the IN pin
+rotation off by one) were each reported within 400 cases.
+
+Honest limits: per instruction, not per cycle, so delay counts, the one-cycle
+latency of flags and pins between machines and stall timing are not checked
+here (the directed tests and real programs cover those). One state machine at
+a time. And it is a comparison with another reading of the datasheet, not with
+silicon.
+
+### 4. Lockstep (`make lockstep`)
 
 The RTL core and the model receive identical inputs every clock: random
 instruction memory (including reserved encodings and pure noise), random
@@ -52,9 +119,9 @@ autopull condition) survived, which showed that term to be redundant: it is
 implied by another term in the same expression.
 
 Honest limit: this proves RTL = model. It says nothing about whether the model
-is right; that is what layers 1, 2 and 5 are for.
+is right; that is what layers 1, 2 and 3 are for.
 
-### 4. Whole chip (`make chip`, `make gl`)
+### 5. Whole chip (`make chip`, `make gl`)
 
 `test/test.py` drives the pins only: a Python SPI master running the same host
 library that drives the model. Tests: identity and reset values, instruction
@@ -66,8 +133,9 @@ models.
 
 ## Not done yet
 
-- Differential testing of the model against an independent PIO emulator
-  (rp2040js is the candidate) on deterministic programs.
+- The few rules that rest on our reading of the datasheet (PULL under
+  autopull, IN with autopush and a full FIFO) checked on a real RP2040: a
+  Raspberry Pi Pico running four-line PIO programs settles each one.
 - Formal properties with SymbiYosys (FIFO pointers, program counter stays in
   its window, at most one write per pad per cycle after merge, watchdog
   terminates).
@@ -88,3 +156,8 @@ models.
 | 2026-12-01 | mutation check | 3 of 4 mutants killed, 1 equivalent |
 | 2026-12-01 | whole chip, RTL | 5 passed |
 | 2026-12-01 | whole chip, Yosys gate level | 5 passed |
+| 2026-12-01 | PULL rule changed; lockstep, 40 seeds x 5000 cycles | 203,505 cycles, 0 mismatches, no coverage holes |
+| 2026-12-01 | model vs rp2040js 1.4.3, seeds 11 to 14, 25,000 random programs each | 11,810,835 instructions compared, 0 unexplained differences |
+| 2026-12-01 | model vs rp2040js, 34 official example programs x 100 random configurations | 613,667 instructions compared, 0 unexplained differences |
+| 2026-12-01 | mutation check of the rp2040js comparison | 3 of 3 planted model bugs reported |
+| 2026-12-01 | model tests incl. defined-behaviour rules | 15 passed |

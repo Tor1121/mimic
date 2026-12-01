@@ -21,3 +21,4 @@ flow/reports/*.v
 flow/reports/*.log
 flow/reports/*.ys
 verif/lockstep/*.fst
+node_modules/

@@ -1,6 +1,6 @@
 # Mimic: top-level convenience targets. `source <tools>/env.sh` first
 # (see tools/setup_env.sh).
-.PHONY: all sw lockstep chip gl synth regs lint clean
+.PHONY: all sw oracle lockstep chip gl synth regs lint clean
 
 all: regs lint sw lockstep chip
 
@@ -13,6 +13,10 @@ lint:            ## Verilator lint of the whole chip
 
 sw:              ## assembler (vs pioasm) and reference-model tests
 	cd sw && python3 -m pytest -q tests
+
+oracle:          ## reference model vs rp2040js on random programs (CASES=, SEED=); needs node
+	cd verif/oracle && npm install --no-audit --no-fund --silent && \
+	    python3 differential.py --cases $(or $(CASES),3000) --seed $(or $(SEED),1)
 
 lockstep:        ## RTL vs model, every register, every clock (SEEDS=, CYCLES=)
 	$(MAKE) -C verif/lockstep

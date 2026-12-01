@@ -466,8 +466,8 @@ class Mimic:
                 pass                                   # reserved encoding: no-op
             elif arg & 0x80:                           # PULL
                 ifempty, block = arg & 0x40, arg & 0x20
-                if (ifempty or sm.autopull) and osr_cnt < sm.pull_thresh:
-                    pass
+                if (ifempty and osr_cnt < sm.pull_thresh) or (sm.autopull and osr_cnt == 0):
+                    pass                               # not empty / autopull barrier
                 elif fifo.tx_empty:
                     e.txstall = True
                     if block:

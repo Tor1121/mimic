@@ -303,8 +303,9 @@ module mimic_sm #(
                 if (idx != 5'd0) begin
                     // reserved encoding: no-op
                 end else if (arg[7]) begin                       // PULL
-                    if ((arg[6] | autopull) && osr_cnt < pull_thresh) begin
-                        // nothing to do
+                    if ((arg[6] && osr_cnt < pull_thresh) || (autopull && osr_cnt == 6'd0)) begin
+                        // ifempty and not empty, or autopull and the OSR is untouched
+                        // (the barrier of the RP2040 datasheet): nothing to do
                     end else if (tx_empty) begin
                         txstall_r = 1'b1;
                         if (arg[5]) begin

@@ -1,0 +1,8 @@
+{
+  "name": "mimic-oracle",
+  "private": true,
+  "description": "rp2040js as a second opinion on PIO instruction semantics",
+  "dependencies": {
+    "rp2040js": "1.4.3"
+  }
+}
