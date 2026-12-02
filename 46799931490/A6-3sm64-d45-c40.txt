@@ -1,0 +1,20 @@
+no steps yet
+3.1.0.dev4: Pulling from librelane/librelane
+4a494bc6d969: Pulling fs layer
+7e60b6bce75e: Pulling fs layer
+7e60b6bce75e: Verifying Checksum
+7e60b6bce75e: Download complete
+4a494bc6d969: Verifying Checksum
+4a494bc6d969: Download complete
+4a494bc6d969: Pull complete
+7e60b6bce75e: Pull complete
+Digest: sha256:af2405f5d48d8fe14d406ecce913811177a95e365e3b625859677307cace2469
+Status: Downloaded newer image for ghcr.io/librelane/librelane:3.1.0.dev4
+ghcr.io/librelane/librelane:3.1.0.dev4
+[03:06:54] WARNING  DISPLAY environment variable not set. GUI    container.py:53
+                    features will not be available.                             
+[03:06:54] INFO     Running containerized command:              container.py:285
+Usage: python -m librelane [OPTIONS] [CONFIG_FILES]...
+Try 'python -m librelane --help' for help.
+
+Error: Invalid value for '--force-run-dir': Directory 'runs/wokwi' does not exist.
