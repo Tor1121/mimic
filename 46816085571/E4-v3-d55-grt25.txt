@@ -41,7 +41,8 @@
  40 openroad-checkantennas                 done            +   6.1 min
  41 odb-diodesonports                      done            +   6.1 min
  42 openroad-repairantennas                done            +   6.9 min
- 43 openroad-stamidpnr-3                   RUNNING/FAILED  +   7.0 min
+ 43 openroad-stamidpnr-3                   done            +   7.1 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +   7.1 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -68,19 +69,22 @@ Total           745862        399903           53.62%             0 /  0 /  0
 [INFO GRT-0022] Global adjustment: 25%
 [INFO GRT-0018] Total wirelength: 3774592 um
 
+## Detailed routing
+violations per iteration: (none yet)
+
 ## Metrics
 antenna__violating__nets                                     0
-clock__skew__worst_setup                                     0.347888
+clock__skew__worst_setup                                     0.383584
 design__instance__area                                       522787
 design__instance__area__stdcell                              522787
 design__instance__count                                      38156
 design__instance__count__stdcell                             38156
 design__instance__utilization                                0.432709
 design__instance__utilization__stdcell                       0.432709
-design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          161
+design__max_cap_violation__count                             1
+design__max_fanout_violation__count                          192
 design__max_slew_violation__count                            0
-power__total                                                 0.00371645
+power__total                                                 0.00374207
 route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -42.82649733840675
@@ -90,10 +94,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.168138
+timing__hold__ws                                             0.174934
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.168138
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.174934
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1780
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
@@ -106,42 +110,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -9.989310994461208
 timing__setup__wns__corner:nom_slow_1p08V_125C               -70.4588336507276
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            25.4024
+timing__setup__ws                                            23.4805
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -9.989310994461208
 timing__setup__ws__corner:nom_slow_1p08V_125C                -70.4588336507276
-timing__setup__ws__corner:nom_typ_1p20V_25C                  25.4024
-timing__setup_r2r__ws                                        30.508
+timing__setup__ws__corner:nom_typ_1p20V_25C                  23.4805
+timing__setup_r2r__ws                                        29.9301
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -9.989311
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -70.458832
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.508
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              29.9301
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2222
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[05:26:27] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/43-openroad-stamidpnr-3/openroad-st             
-                    amidpnr-3.log'…                                             
-Reading timing models for corner nom_typ_1p20V_25C…                             
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
-25C.lib'…                                                                       
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
-b'…                                                                             
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/42-openroad-repairantennas/1-openroad-
-diodeinsertion/tt_um_tor1121_mimic.odb'…                                        
-Reading design constraints file at                                              
-'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-[INFO] Using clock clk…                                                         
-[INFO] Setting output delay to: 8.0                                             
-[INFO] Setting input delay to: 8.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%
+[INFO DRT-0036] Metal3 guide region query size = 58643.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 3562.                          
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 427.86   
+(MB), peak = 427.46 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0185] Post process initialize RPin region query.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 108076 vertical wires in 5 frboxes and 170435         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 44644 vertical wires in 5 frboxes and 29346 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:26, elapsed time = 00:00:10, memory = 1060.99  
+(MB), peak = 1060.70 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1060.99  
+(MB), peak = 1060.70 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:01:19, memory = 1216.22 (MB).
