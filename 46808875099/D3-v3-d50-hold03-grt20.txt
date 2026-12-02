@@ -70,12 +70,12 @@ Total           805568        387530           48.11%             0 /  0 /  0
 [INFO GRT-0018] Total wirelength: 3630384 um
 
 ## Detailed routing
-violations per iteration: 52496 35989 36363 6452 2162 961 592 219 210 188 33 8 8 0 10080 3507 3079 1071 515 208 162 73
-current iteration: 100% with 73 violations
-elapsed per report: 00:03:58 00:02:31 00:01:55 00:04:32 00:01:54 00:01:41 00:01:28 00:00:40
-Viol/Layer      Metal2 Metal3
-Metal Spacing       15      0
-Short               53      5
+violations per iteration: 52496 35989 36363 6452 2162 961 592 219 210 188 33 8 8 0 10080 3507 3079 1071 515 208 162 73 63 57 25 16 16
+current iteration: 50% with 16 violations
+elapsed per report: 00:01:41 00:01:28 00:00:40 00:05:58 00:02:40 00:00:30 00:00:03 00:00:03
+Viol/Layer      Metal2
+Metal Spacing       11
+Short                5
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,16 +129,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 861684 um.                                  
-Total wire length on LAYER Metal3 = 1537740 um.                                 
-Total wire length on LAYER Metal4 = 445465 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 334108.                                                  
-Up-via summary (total 334108):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
   Metal1    133455                                                              
   Metal2    154562                                                              
   Metal3     46091                                                              
@@ -153,4 +143,14 @@ Up-via summary (total 334108):
     Completing 20% with 16 violations.                                          
     elapsed time = 00:00:27, memory = 2464.55 (MB).                             
     Completing 30% with 16 violations.                                          
-    elapsed time = 00:00:53, memory = 2463.98 (MB).
+    elapsed time = 00:00:53, memory = 2463.98 (MB).                             
+    Completing 40% with 16 violations.                                          
+    elapsed time = 00:01:10, memory = 2409.30 (MB).                             
+    Completing 50% with 16 violations.                                          
+    elapsed time = 00:02:28, memory = 2438.39 (MB).                             
+    Completing 60% with 16 violations.                                          
+    elapsed time = 00:03:12, memory = 2461.47 (MB).                             
+    Completing 70% with 1 violations.                                           
+    elapsed time = 00:04:22, memory = 2476.86 (MB).                             
+    Completing 80% with 1 violations.                                           
+    elapsed time = 00:04:45, memory = 2458.37 (MB).
