@@ -341,7 +341,7 @@ uncertainty and 5% derating):
 | typical, 1.20 V, 25 C | 20.9 ns (47 MHz) | 17.4 ns (57 MHz) |
 | fast, 1.32 V, -40 C | 16.4 ns | 13.8 ns |
 
-The slow-corner figure moves with the placement: 30.6 to 33.5 ns across the
+The slow-corner figure moves with the placement: 30.6 to 34.2 ns across the
 four-machine builds, 33.3 ns for row 10.
 
 **Hold.** The first sign-off run used row 12's settings. It routed, passed
@@ -350,7 +350,26 @@ path missed hold by 23 ps in the fast corner. The cause was the hold margin,
 lowered from the template's 0.1 ns to 0.03 to save delay cells: 7,000 um^2
 saved, and no slack left for what routing does to a short path. The builds
 with the margin at 0.1 (rows 10 and 14) have 87 ps and 108 ps of hold slack
-after routing and no violations. `src/config.json` is row 10. The path starts at a program counter and
+after routing and no violations. `src/config.json` is row 10.
+
+**Sign-off.** With the margin back at 0.1, five four-machine builds went
+through the whole flow, and all five passed routing, Magic DRC, LVS and
+timing in every corner:
+
+| Build | Cells after hold fixing | Slow-corner path | Hold slack, fast corner | Antenna nets left |
+| --- | --- | --- | --- | --- |
+| density 50, six antenna rounds (`main`, the `gds` workflow) | 527,800 | passes at 40 ns | positive | 0 |
+| density 50, three antenna rounds | 527,800 | 33.3 ns | 87 ps | 1 |
+| density 55 | 527,400 | 32.8 ns | 62 ps | 0 |
+| density 50, hold margin 0.15 | 537,800 | 32.2 ns | 170 ps | 0 |
+| density 50, timing repair after global routing | 527,800 | 34.2 ns | 72 ps | 0 |
+
+(The `gds` workflow's log truncates its timing table; the second row is the
+same build up to antenna repair and is where the figures in this section
+come from.) A full build takes a little over four hours on GitHub's runners,
+70 minutes of it Magic DRC. Every build also reports 550 to 760 slew and 80
+to 120 capacitance warnings, which repairing the design after global routing
+made worse, not better; they are not yet explained. The path starts at a program counter and
 runs through the instruction fetch, decode, the source multiplexer, the
 shared rotator and the FIFO decision. `CLOCK_PERIOD` is set to 40 ns (25 MHz),
 which every corner meets. Relaxing the clock from 20 ns to 40 ns
