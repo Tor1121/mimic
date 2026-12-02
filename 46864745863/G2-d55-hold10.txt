@@ -62,7 +62,15 @@
  61 odb-checkdesignantennaproperties       done            + 183.9 min
  62 magic-drc                              done            + 258.1 min
  63 checker-magicdrc                       done            + 258.1 min
- 64 magic-spiceextraction                  RUNNING/FAILED  + 258.1 min
+ 64 magic-spiceextraction                  done            + 259.0 min
+ 65 checker-illegaloverlap                 done            + 259.0 min
+ 66 netgen-lvs                             done            + 259.3 min
+ 67 checker-lvs                            done            + 259.3 min
+ 68 checker-setupviolations                done            + 259.3 min
+ 69 checker-holdviolations                 done            + 259.3 min
+ 70 checker-maxslewviolations              done            + 259.3 min
+ 71 checker-maxcapviolations               done            + 259.3 min
+ 72 misc-reportmanufacturability           done            + 259.3 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -108,6 +116,7 @@ design__instance__count                                      112418
 design__instance__count__stdcell                             38595
 design__instance__utilization                                0.438026
 design__instance__utilization__stdcell                       0.438026
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             86
 design__max_fanout_violation__count                          217
 design__max_slew_violation__count                            590
@@ -154,28 +163,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef.       
-This action cannot be undone.                                                   
-LEF read, Line 6473 (Message): Unknown keyword "ANTENNAMAXCUTCAR" in LEF file;  
-ignoring.                                                                       
-LEF read: Processed 7927 lines.                                                 
-> lef read                                                                      
-/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e60
-08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef                  
-Reading LEF data from file                                                      
-/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e60
-08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef.                 
-This action cannot be undone.                                                   
-LEF read: Processed 3056 lines.                                                 
-> def read                                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def -noblockage                                                         
-Reading DEF data from file                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def.                                                                    
-This action cannot be undone.                                                   
-  Processed 3 vias total.                                                       
-  Processed 1 non-default rules total.                                          
-  Processed 112418 subcell instances total.                                     
-  Processed 45 pins total.                                                      
-  Processed 2 special nets total.
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[15:09:38] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[15:09:38] WARNING  [OpenROAD.IRDropReport] 'VSRC_LOC_FILES' was not flow.py:701
+                    given a value, which may make the results of IR             
+                    drop analysis inaccurate. If you are not                    
+                    integrating a top-level chip for manufacture,               
+                    you may ignore this warning, otherwise, see the             
+                    documentation for 'VSRC_LOC_FILES'.                         
+[15:09:38] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:701
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[15:09:38] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:701
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[15:09:38] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.
