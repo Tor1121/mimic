@@ -9,9 +9,9 @@ recorded at the bottom; rerun with the `make` target shown.
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: 28 files, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 47 tests |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 51 tests |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
-| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 203,505 cycles clean; mutation-checked |
+| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 218,290 cycles clean, with flip-flop storage and again with the foundry's latch cell model; mutation-checked |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 7 tests, RTL and gate level |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair proven; the rest not started |
 
@@ -209,6 +209,11 @@ only in the cycle after a flush.
 | 2026-12-01 | assembler vs pioasm | 28 files (24 official with 34 programs, 4 ours) identical |
 | 2026-12-01 | model tests | 6 passed |
 | 2026-12-01 | lockstep, 40 seeds x 5000 cycles | 203,505 cycles, 0 mismatches, no coverage holes |
+| 2026-12-02 | after the storage redesign: lockstep, 40 seeds x 5000 cycles, flip-flop storage | 218,290 cycles, 0 mismatches |
+| 2026-12-02 | the same with the IHP latch cell model (`STORAGE=latch`) | 218,290 cycles, 0 mismatches |
+| 2026-12-02 | model vs rp2040js, 100,000 random programs (seed 1) | 11,801,645 instructions, no unexplained difference |
+| 2026-12-02 | model vs rp2040js, official examples, 2,000 cases | 358,829 instructions, no unexplained difference |
+| 2026-12-02 | software tests; whole chip, RTL and gate level with latch cells; FIFO proof | 81 passed; 7/7 and 7/7; proven |
 | 2026-12-01 | everything above, from a clean clone | lint 0 warnings; 34 software tests; lockstep 81,756 cycles; chip 5/5; gate level 5/5 |
 | 2026-12-01 | mutation check | 3 of 4 mutants killed, 1 equivalent |
 | 2026-12-01 | whole chip, RTL | 5 passed |

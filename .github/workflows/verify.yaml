@@ -37,7 +37,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Install iverilog
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+        # 13.0, as the Tiny Tapeout gate-level test uses: the IHP cell models
+        # need the delayed signals of timing checks, which 12 does not drive
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'

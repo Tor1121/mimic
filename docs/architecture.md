@@ -282,7 +282,7 @@ need more tracks than they have.
 | 7 | One memory per machine (latches), shared rotators; 4 machines | density 50 | 557,000 | 79%, 5,400 | stopped early, superseded |
 | 8 | as 7 with the memories in flip-flops | density 55 | 679,000 | 83%, 7,400 | |
 | 9 | as 7, 3 machines | density 45 | 423,000 | 63%, 0 | clean in half an hour |
-| 10 | Configuration in latches too (the design described here); 4 machines | density 50 | 528,000 | 87%, 4,700 | 419 after 5 passes, still running |
+| 10 | Configuration in latches too (the design described here); 4 machines | density 50 | 528,000 | 87%, 4,700 | clean after 9 passes |
 | 11 | same | density 45, hold margin 0.03 | 520,700 | 88%, 5,900 | still running |
 | 12 | **same** | **density 55, hold margin 0.03** | **520,600 (43%)** | **83%, 1,377** | **clean after 10 passes** |
 | 13 | same | density 60, hold margin 0.03 | | 73%, 4,200 | still running |
@@ -332,20 +332,19 @@ why, not for deciding whether a build will pass.)
 
 ### Speed
 
-Static timing after routing, three-machine build (row 14), 40 ns clock
-constraint, with the flow's 0.25 ns uncertainty and 5% derating:
+Static timing after routing (40 ns clock constraint, with the flow's 0.25 ns
+uncertainty and 5% derating):
 
-| Corner | Longest path |
-| --- | --- |
-| slow, 1.08 V, 125 C | 27.8 ns (36 MHz) |
-| typical, 1.20 V, 25 C | 17.4 ns (57 MHz) |
-| fast, 1.32 V, -40 C | 13.8 ns |
+| Corner | Four machines (row 12) | Three machines (row 14) |
+| --- | --- | --- |
+| slow, 1.08 V, 125 C | 30.6 ns (32 MHz) | 27.8 ns (36 MHz) |
+| typical, 1.20 V, 25 C | 20.9 ns (47 MHz) | 17.4 ns (57 MHz) |
+| fast, 1.32 V, -40 C | 16.4 ns | 13.8 ns |
 
 No hold violations in any corner. The path starts at a program counter and
 runs through the instruction fetch, decode, the source multiplexer, the
 shared rotator and the FIFO decision. `CLOCK_PERIOD` is set to 40 ns (25 MHz),
-which every corner meets; the four-machine build's own figures are in
-`STATUS.md` once its run completes. Relaxing the clock from 20 ns to 40 ns
+which every corner meets. Relaxing the clock from 20 ns to 40 ns
 did not change the area: the buffers added after the clock tree are for
 hold, not for speed.
 

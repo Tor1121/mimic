@@ -14,7 +14,7 @@ Last updated: 2026-12-02 (end of session 3). Deadline: 2027-01-18.
 | Protocols demonstrated | From the official examples, unmodified: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoder, PWM, APA102, ST7789 serial, clocked input (26 of 34 programs). Our own: JTAG master, PS/2 receiver |
 | Area | 435,000 um^2 synthesized (was 512,000 with half the program memory); 520,600 um^2, 43% of the block, after the flow's buffers |
 | Physical | **Routes.** Four machines, density 55: detailed routing clean in the experiment build (`docs/architecture.md`, section 6, row 12). The same settings are now in `src/config.json`; the full `gds` run on `main` (DRC, precheck, gate-level test) was started at the end of the session and had not finished |
-| Timing | Three-machine build, after routing: 27.8 ns slow corner, 17.4 ns typical, no hold violations. Clock constraint 40 ns (25 MHz). Four-machine figures: from the `gds` run |
+| Timing | Four machines, after routing (experiment build): 30.6 ns in the slow corner (32 MHz), 20.9 ns typical (47 MHz), no hold violations. Clock constraint 40 ns (25 MHz) |
 | Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
 
 ## Check first
@@ -26,9 +26,9 @@ Last updated: 2026-12-02 (end of session 3). Deadline: 2027-01-18.
    (it is the same input as experiment D6, so it should), the fallback that
    routes with a wide margin is three machines: `MIMIC_N_SM=3` in
    `VERILOG_DEFINES` and density 42.
-2. **Timing of the four-machine build**: read `timing__setup__ws` per corner
-   from the run (`flow/explore_report.py runs/wokwi` prints it) and put the
-   numbers in `docs/architecture.md`, section 6.
+2. The experiment build reported **one antenna violation** after repair. If
+   the `gds` run or the precheck objects, raise the flow's antenna repair
+   settings (more repair iterations, diodes on ports) and rerun.
 3. Delete the experiment branches and the status branch when no longer
    wanted: `exp/*`, `ci/explore-status`.
 
@@ -94,14 +94,15 @@ assume.
 1. **Close the physical build** (see "Check first"): DRC, precheck, gate-level
    test, timing numbers into the docs. Then look at the slew and
    capacitance warnings (93 and 11 in an earlier three-machine build).
-2. **Margin.** The four-machine build routes at one density out of four tried
-   without trouble; the others were still converging. Cheap area that is
+2. **Margin.** The four-machine build routed at both densities that were
+   run to the end (50 and 55), but the global router reports overflow at
+   every setting. Cheap area that is
    left: the FIFOs (a quarter of the placed design; the TX side could be
    latches, the 8-deep joined mode costs two 8-to-1 read multiplexers per
    machine), the per-machine read-back multiplexer, and a daisy-chained read
    bus. `flow/local/` shows that most wires crossing the block belong to one
    machine's own datapath.
-3. **Speed.** 36 MHz worst case is the fetch, decode, rotate, FIFO-decision
+3. **Speed.** 32 MHz worst case is the fetch, decode, rotate, FIFO-decision
    loop. Fetching the next instruction from both possible addresses in
    parallel with execution would take the memory multiplexer out of it.
 4. **Silicon check** (item 2 above) and any model change it forces.
@@ -122,8 +123,8 @@ assume.
 
 - The full flow has not yet finished on the four-machine design: DRC,
   precheck and the gate-level test on the flow's own netlist are unconfirmed.
-- Routing margin is thin (global routing reports 1,377 overflowing cells that
-  the detailed router then resolves), and the result moved a lot between
+- Routing margin is thin: global routing reports 1,377 overflowing cells
+  that the detailed router then resolves, and that count moved a lot between
   neighbouring density settings. A change to the RTL may need the density
   tried again.
 - Nothing checks statically that a latch enable cannot glitch. It holds by
