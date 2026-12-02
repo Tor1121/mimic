@@ -58,7 +58,7 @@ module tt_um_tor1121_mimic (
         .fifo_status(fifo_status), .hostw(hostw)
     );
 
-    mimic_core #(.N_SM(N_SM)) u_core (
+    mimic_core #(.N_SM(N_SM), .IMEM_LOG2(6)) u_core (
         .clk(clk), .rst_n(rst_ni),
         .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
