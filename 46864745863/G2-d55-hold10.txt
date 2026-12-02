@@ -1,0 +1,47 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.9 min
+  7 checker-yosysunmappedcells             done            +   1.9 min
+  8 checker-yosyssynthchecks               done            +   1.9 min
+  9 checker-netlistassignstatements        done            +   1.9 min
+ 10 openroad-checksdcfiles                 done            +   1.9 min
+ 11 openroad-checkmacroinstances           done            +   1.9 min
+ 12 openroad-staprepnr                     RUNNING/FAILED  +   1.9 min
+
+## Area
+synthesis: 438,999 um^2
+
+## Metrics
+design__instance__area                                       438998.616
+design__instance__count                                      29782
+
+## Tail of the flow log
+                    fallback SDC for OpenROAD PnR steps.                        
+[10:52:13] WARNING  'SIGNOFF_SDC_FILE' is not defined. Using     openroad.py:188
+                    generic fallback SDC for OpenROAD PnR steps.                
+──────────────────────────── Check Macro Instances ─────────────────────────────
+[10:52:13] VERBOSE  Running 'OpenROAD.CheckMacroInstances' at       step.py:1138
+                    'runs/wokwi/11-openroad-checkmacroinstances'…               
+[10:52:13] INFO     No macros found, skipping instance check…    openroad.py:704
+─────────────────────── Static Timing Analysis (Pre-PnR) ───────────────────────
+[10:52:13] VERBOSE  Running 'OpenROAD.STAPrePNR' at                 step.py:1138
+                    'runs/wokwi/12-openroad-staprepnr'…                         
+[10:52:13] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:759
+                    timing corner…                                              
+[10:52:13] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:759
+                    timing corner…                                              
+[10:52:13] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:759
+                    timing corner…                                              
+[10:52:13] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/12-openroad-staprepnr/nom_fast_1p32             
+                    V_m40C/sta.log'…                                            
+[10:52:13] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/12-openroad-staprepnr/nom_slow_1p08             
+                    V_125C/sta.log'…                                            
+[10:52:13] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/12-openroad-staprepnr/nom_typ_1p20V             
+                    _25C/sta.log'…
