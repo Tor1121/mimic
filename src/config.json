@@ -20,6 +20,10 @@
   "//": "without buffering; OpenROAD repairs fanout and timing after placement, where it knows the wires.",
   "SYNTH_STRATEGY": "AREA 0",
 
+  "//": "MIMIC_IHP_CELLS - host-written state in the library's latch cell instead of flip-flops",
+  "//": "(src/mimic_cfg.v). Without it the design is the same at every clock edge, and a quarter larger.",
+  "VERILOG_DEFINES": ["MIMIC_IHP_CELLS"],
+
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
   "CLOCK_PERIOD": 20,

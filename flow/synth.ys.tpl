@@ -1,6 +1,7 @@
 # Quick synthesis for area and gate-count estimates (not the sign-off flow;
 # that is LibreLane via the Tiny Tapeout GitHub action).
-read_verilog -I@SRC@ @CHPARAM_DEFS@ @FILES@
+read_liberty -lib @LIB@
+read_verilog -DMIMIC_IHP_CELLS -I@SRC@ @CHPARAM_DEFS@ @FILES@
 chparam @CHPARAMS@ @TOP@
 hierarchy -check -top @TOP@
 synth -top @TOP@ @FLATTEN@

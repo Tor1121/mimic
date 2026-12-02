@@ -151,8 +151,10 @@ class Mimic:
         self.imem = [[0] * self.imem_size for _ in range(self.n_sm)]
         self.imem_ptr = 0
         self.imem_mask = (1 << self.n_sm) - 1
-        self.iw_stage = 0          # 0 idle, 1 set-up, 2 writing, 3 hold
-        self.iw_addr = self.iw_data = self.iw_mask = 0
+        # write sequencer (see regs.is_sequenced)
+        self.sw_stage = 0          # 0 idle, 1 set-up, 2 writing
+        self.sw_addr = self.sw_data = 0
+        self.iw_addr = self.iw_mask = 0
         self.sm_enable = 0
         self.irq = 0
         self.fdebug = 0
@@ -225,8 +227,14 @@ class Mimic:
         if bus is not None:
             if bus[0] == "r":
                 rdata = self._bus_read(bus[1], host, pins)
-            else:
+            elif not R.is_sequenced(bus[1], self.n_sm):
                 self._bus_write(bus[1], bus[2] & MASK32, host)
+        # a sequenced write lands the clock after its set-up clock ...
+        if self.sw_stage == 1:
+            self._bus_write(self.sw_addr, self.sw_data, host)
+        # ... and a new one is taken unless one is in those two clocks
+        sw_accept = bus is not None and bus[0] == "w" and R.is_sequenced(bus[1], self.n_sm) \
+            and self.sw_stage == 0
 
         # 3. commit ------------------------------------------------------
         # pads: higher-numbered state machines win
@@ -328,16 +336,16 @@ class Mimic:
         # memory takes them, so the memory can be built from latches. A write
         # arriving in the two clocks after another is ignored (the SPI
         # interface cannot produce one).
-        accept = "imem_write" in host and self.iw_stage in (0, 3)
-        if self.iw_stage == 1:
+        if "imem_write" in host:
             for i in range(self.n_sm):
                 if self.iw_mask >> i & 1:
-                    self.imem[i][self.iw_addr] = self.iw_data
-        self.iw_stage = (0, 2, 3, 0)[self.iw_stage]
-        if accept:
-            self.iw_addr, self.iw_data, self.iw_mask = self.imem_ptr, host["imem_write"], self.imem_mask
-            self.iw_stage = 1
-            self.imem_ptr = (self.imem_ptr + 1) % self.imem_size
+                    self.imem[i][self.iw_addr] = host["imem_write"]
+        self.sw_stage = (0, 2, 0)[self.sw_stage]
+        if sw_accept:
+            self.sw_addr, self.sw_data, self.sw_stage = bus[1], bus[2] & MASK32, 1
+            if bus[1] == R.IMEM_DATA:
+                self.iw_addr, self.iw_mask = self.imem_ptr, self.imem_mask
+                self.imem_ptr = (self.imem_ptr + 1) % self.imem_size
         if "imem_ptr" in host:
             self.imem_ptr, self.imem_mask = host["imem_ptr"]
 
@@ -811,6 +819,9 @@ class Mimic:
     # ------------------------------------------------- conveniences for tests
     def write(self, addr, data, pads_in=0):
         self.step(pads_in, ("w", addr, data))
+        if R.is_sequenced(addr, self.n_sm):         # give the sequencer its two clocks
+            self.step(pads_in)
+            self.step(pads_in)
 
     def read(self, addr, pads_in=0):
         return self.step(pads_in, ("r", addr))

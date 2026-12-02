@@ -284,7 +284,7 @@ class ModelBus:
             data = int.from_bytes((data & ((1 << 8 * n) - 1)).to_bytes(n, "little") * (4 // n),
                                   "little")
         self._step(("w", addr, data))
-        if addr == R.IMEM_DATA:          # the memory takes a word over two more clocks;
+        if R.is_sequenced(addr):         # the register takes the word over two more clocks;
             self._step(None)             # consecutive SPI words are much further apart
             self._step(None)
 

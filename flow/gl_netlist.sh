@@ -9,7 +9,8 @@ LIB="${PDK_LIB:?set PDK_LIB to sg13cmos5l_stdcell_typ_1p20V_25C.lib}"
 OUT="$ROOT/flow/reports"
 LATCHMAP="$(dirname "$(dirname "$(dirname "$(dirname "$LIB")")")")/libs.tech/librelane/sg13cmos5l_stdcell/latch_map.v"
 cat > "$OUT/chip_gl.ys" <<YS
-read_verilog -I$ROOT/src $(ls "$ROOT"/src/*.v | tr '\n' ' ')
+read_liberty -lib $LIB
+read_verilog -DMIMIC_IHP_CELLS -I$ROOT/src $(ls "$ROOT"/src/*.v | tr '\n' ' ')
 synth -top tt_um_tor1121_mimic -flatten
 opt -purge
 dfflibmap -liberty $LIB

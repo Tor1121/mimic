@@ -130,6 +130,19 @@ SYSCFG_WMASK = 0x00000003
 
 INTE_WMASK = 0x0000FFFF
 
+def is_sequenced(addr, n_sm=4):
+    """True for registers kept in latches behind the write sequencer: the
+    per-machine configuration, the pad and interrupt configuration, and the
+    instruction memories. A write to one of them takes effect two clocks after
+    the bus write instead of one, and one arriving within two clocks of
+    another is ignored. (Over SPI, writes are at least sixteen clocks apart.)"""
+    if addr >= SM_BASE:
+        i, off = divmod(addr - SM_BASE, SM_STRIDE)
+        return i < n_sm and off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
+    return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
+                    IMEM_DATA)
+
+
 # Number of bytes the host interface transfers per access (default 4).
 BYTE_WIDTH = {IMEM_DATA: 2}
 

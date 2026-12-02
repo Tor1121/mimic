@@ -239,12 +239,10 @@ def run_mimic(c):
     sm, fifo = m.sm[k], m.fifo[k]
 
     def w(addr, data):
-        m.step(0, ("w", addr, data))
+        m.write(addr, data)
     w(R.IMEM_PTR, (1 << k) << R.IMEM_PTR_MASK_LSB)
     for word in c["prog"]:
         w(R.IMEM_DATA, word)
-        m.step(0)
-        m.step(0)
     w(R.sm_reg(k, R.SM_CLKDIV), 1 << 16)
     w(R.sm_reg(k, R.SM_EXECCTRL), c["execctrl"])
     w(R.sm_reg(k, R.SM_SHIFTCTRL), c["shiftctrl"])
