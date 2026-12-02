@@ -230,7 +230,11 @@ module mimic_core #(
     wire fdebug_wr = wr_glob && bus_addr == A_FDEBUG;
 
     // --------------------------------------------------------------- status
-    wire [15:0] intr = {dbg_wdt, irq[3:0], ~tx_full, ~rx_empty};
+    // four bits per field whatever N_SM is; machines that do not exist read 0
+    wire [N_SM+3:0] wdt_w  = {4'd0, dbg_wdt};
+    wire [N_SM+3:0] txnf_w = {4'd0, ~tx_full};
+    wire [N_SM+3:0] rxne_w = {4'd0, ~rx_empty};
+    wire [15:0] intr = {wdt_w[3:0], irq[3:0], txnf_w[3:0], rxne_w[3:0]};
     assign host_irq    = |(intr & inte);
     assign irq_pin_en  = syscfg[SYSCFG_IRQ_PIN_EN_LSB];
     assign fifo_status = intr[7:0];
