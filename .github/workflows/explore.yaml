@@ -96,6 +96,7 @@ jobs:
       - name: Run the flow, publishing a report every few minutes
         run: |
           TO="${{ inputs.to }}"
+          mkdir -p runs/wokwi
           python -m librelane --docker-no-tty --dockerized --pdk $PDK \
               --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar \
               src/config_merged.json ${TO:+--to $TO} > flow.log 2>&1 &
