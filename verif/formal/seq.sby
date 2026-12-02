@@ -1,0 +1,23 @@
+# mimic_seq: the write sequencer holds everything a latch sees still while
+# the latch is open and for a clock on either side. Proof by k-induction.
+#   sby -f seq.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 6
+cover: mode cover
+cover: depth 12
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -DFORMAL mimic_seq.v
+prep -top mimic_seq
+async2sync
+
+[files]
+../../src/mimic_seq.v

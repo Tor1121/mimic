@@ -270,8 +270,14 @@ from elsewhere) are each reported.
 
 What it does not show is that the address and data registers hold still
 while `sw_go` is high and for a clock on either side. That is a property of
-twenty lines of RTL in `mimic_core`, exercised by lockstep with the real
-latch model; a formal proof of it is on the list.
+the sequencer, `src/mimic_seq.v`, and it is proven by induction
+(`verif/formal/seq.sby`, part of `make formal`): nothing a latch sees moves
+at the edge that opens it or at the edge that closes it; the enable is one
+clock long and always follows a set-up clock; a set-up clock carries exactly
+the write that was accepted. A sequencer that accepts a write during
+`sw_go` fails the proof. Together: the proof says the inputs are still, the
+netlist check says the enable is a clean function of them, and lockstep
+with the cell model says the chip then behaves like the model.
 
 ## Recorded runs
 

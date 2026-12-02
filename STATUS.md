@@ -111,8 +111,8 @@ assume.
 6. **Extensions:** virtual output pins, pin LUTs, CRC unit, line coder; timer
    and edge capture. Each costs area the block does not have to spare: decide
    after item 2.
-7. **Formal:** the write sequencer (no latch enable while its data moves),
-   SPI interface, pad merge, watchdog bound.
+7. **Formal:** SPI interface, pad merge, watchdog bound (the FIFO pair and
+   the write sequencer are proven).
 8. **On the board:** MicroPython driver for the demo board's RP2 (the host
    library is written to port directly); FPGA prototype if a board is at hand.
 9. **Write-up** for the submission; this is weighted heavily by the judges.
@@ -124,10 +124,6 @@ assume.
   that the detailed router then resolves, and that count moved a lot between
   neighbouring density settings. A change to the RTL may need the density
   tried again.
-- The latch enables are checked structurally on the netlist
-  (`verif/netlist/check_latches.py`, also a job in the `gds` workflow), but
-  that the sequencer holds address and data still around `sw_go` rests on
-  lockstep, not on a proof.
 - Static timing treats the latches as transparent and reports a path from
   the sequencer's data register through a latch into the datapath. It is a
   false path (the data is still by then) and it has not been excluded, so

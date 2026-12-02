@@ -58,16 +58,16 @@ module mimic_core #(
     // address still for three clocks: sw_setup, then sw_go, during which the
     // addressed latch is open, then one more. A write arriving during the
     // first two is ignored; over SPI, writes are at least 16 clocks apart.
-    reg            sw_setup, sw_go;
-    reg [6:0]      sw_addr;
-    reg [31:0]     sw_data;
+    wire           sw_setup, sw_go, sw_accept;
+    wire [6:0]     sw_addr;
+    wire [31:0]    sw_data;
 
     // Instruction memory: one 32-word memory per machine. The host writes a
     // word to any set of them at once (imem_mask).
     reg [4:0]      imem_ptr;
     reg [N_SM-1:0] imem_mask;
-    reg [4:0]      iw_addr;
-    reg [N_SM-1:0] iw_mask;
+    wire [4:0]     iw_addr;
+    wire [N_SM-1:0] iw_mask;
 
     // --------------------------------------------------------- address decode
     wire [6:0]  sm_rel   = bus_addr - A_SM_BASE;
@@ -282,7 +282,15 @@ module mimic_core #(
                                bus_addr == A_SYSCFG || bus_addr == A_PAD_OUT_INV ||
                                bus_addr == A_PAD_OE_INV || bus_addr == A_PAD_IN_INV ||
                                bus_addr == A_IMEM_DATA);
-    wire sw_accept = bus_we && sw_target && !sw_setup && !sw_go;
+    wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
+    mimic_seq #(.N_SM(N_SM)) u_seq (
+        .clk(clk), .rst_n(rst_n),
+        .req(bus_we && sw_target), .req_imem(sw_req_imem),
+        .req_addr(bus_addr), .req_data(bus_wdata),
+        .imem_ptr(imem_ptr), .imem_mask(imem_mask),
+        .accept(sw_accept),
+        .sw_setup(sw_setup), .sw_go(sw_go), .sw_addr(sw_addr), .sw_data(sw_data),
+        .iw_addr(iw_addr), .iw_mask(iw_mask));
     wire sw_glob_setup = sw_setup & ~sw_sel_sm;
     wire sw_glob_go    = sw_go & ~sw_sel_sm;
 
@@ -320,9 +328,6 @@ module mimic_core #(
             sync0 <= 16'd0;  sync1 <= 16'd0;
             imem_ptr <= 5'd0;
             imem_mask <= {N_SM{1'b1}};
-            sw_setup <= 1'b0;  sw_go <= 1'b0;
-            sw_addr <= 7'd0;  sw_data <= 32'd0;
-            iw_addr <= 5'd0;  iw_mask <= {N_SM{1'b0}};
         end else begin
             sync0 <= raw_in;
             sync1 <= sync0;
@@ -349,17 +354,8 @@ module mimic_core #(
                 endcase
             end
 
-            sw_setup <= sw_accept;
-            sw_go    <= sw_setup;
-            if (sw_accept) begin
-                sw_addr <= bus_addr;
-                sw_data <= bus_wdata;
-                if (!sel_sm && bus_addr == A_IMEM_DATA) begin
-                    iw_addr  <= imem_ptr;
-                    iw_mask  <= imem_mask;
-                    imem_ptr <= imem_ptr + 1'b1;
-                end
-            end
+            if (sw_accept && sw_req_imem)
+                imem_ptr <= imem_ptr + 1'b1;
 
         end
     end
