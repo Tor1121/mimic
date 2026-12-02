@@ -1,0 +1,148 @@
+name: explore
+
+# Physical-design experiments, several at once, without waiting for a full
+# build to learn the answer.  Started by hand:
+#
+#   gh workflow run explore.yaml -f cases='[
+#     {"name": "d45",  "config": {"PL_TARGET_DENSITY_PCT": 45}},
+#     {"name": "3sm",  "ref": "exp/sm3", "config": {"CLOCK_PERIOD": 40}}]'
+#
+# Each case is the same flow the `gds` workflow runs (same LibreLane version,
+# same PDK, same Tiny Tapeout configuration), with the given keys laid over
+# src/config.json and, optionally, another branch checked out.  The flow runs
+# in the background and a report (flow/explore_report.py) is uploaded as an
+# artifact at three checkpoints, so `gh run download` shows congestion after
+# about 20 minutes and the detailed router's trend soon after.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: 'JSON list of {name, ref?, config?}'
+        required: true
+      to:
+        description: 'Last step to run (empty: the whole flow)'
+        default: ''
+      minutes:
+        description: 'Give up after this many minutes'
+        default: '150'
+
+jobs:
+  case:
+    name: ${{ matrix.case.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+    env:
+      PDK: ihp-sg13cmos5l
+      LIBRELANE_VERSION: 3.1.0.dev4
+      LIMIT_MIN: ${{ inputs.minutes }}
+    steps:
+      - name: Check out the design
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.case.ref || github.ref }}
+          submodules: recursive
+
+      - name: Check out the report script
+        uses: actions/checkout@v6
+        with:
+          path: _wf
+          sparse-checkout: flow
+
+      - name: Check out tt-support-tools
+        uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: main
+          path: tt
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install the tools
+        run: |
+          pip install -r tt/requirements.txt
+          ./tt/tt_tool.py --create-user-config --pdk $PDK
+          pip install librelane==$LIBRELANE_VERSION
+
+      - name: Lay the case over the configuration
+        env:
+          CASE_CONFIG: ${{ toJSON(matrix.case.config) }}
+        run: |
+          python - <<'EOF'
+          import json, os
+          over = json.loads(os.environ.get("CASE_CONFIG") or "null") or {}
+          with open("src/config_merged.json") as f:
+              cfg = json.load(f)
+          cfg.update(over)
+          with open("src/config_merged.json", "w") as f:
+              json.dump(cfg, f, indent=2)
+          print(json.dumps(over, indent=2))
+          EOF
+
+      - name: Start the flow
+        run: |
+          TO="${{ inputs.to }}"
+          nohup python -m librelane --docker-no-tty --dockerized --pdk $PDK \
+              --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar \
+              src/config_merged.json ${TO:+--to $TO} > flow.log 2>&1 &
+          echo $! > flow.pid
+          date +%s > flow.start
+
+      - name: Wait for global routing
+        run: |
+          while kill -0 $(cat flow.pid) 2>/dev/null \
+                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt 45 ] \
+                && ! ls -d runs/wokwi/*-openroad-detailedrouting >/dev/null 2>&1; do sleep 15; done
+          python _wf/flow/explore_report.py runs/wokwi flow.log | tee report.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.case.name }}-1-global-route
+          path: report.txt
+
+      - name: Wait for the detailed router's first iterations
+        run: |
+          while kill -0 $(cat flow.pid) 2>/dev/null \
+                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt 70 ] \
+                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt $LIMIT_MIN ]; do sleep 15; done
+          python _wf/flow/explore_report.py runs/wokwi flow.log | tee report.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.case.name }}-2-detail-route
+          path: report.txt
+
+      - name: Wait for the end
+        run: |
+          while kill -0 $(cat flow.pid) 2>/dev/null \
+                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt $LIMIT_MIN ]; do sleep 15; done
+          if kill -0 $(cat flow.pid) 2>/dev/null; then
+            echo "gave up after $LIMIT_MIN minutes" | tee -a flow.log
+            docker ps -q | xargs -r docker kill
+            kill $(cat flow.pid) 2>/dev/null || true
+          fi
+          python _wf/flow/explore_report.py runs/wokwi flow.log | tee report.txt
+          { echo '```'; cat report.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.case.name }}-3-final
+          path: |
+            report.txt
+            flow.log
+            src/config_merged.json
+            runs/wokwi/**/*.log
+            runs/wokwi/**/*.rpt
+            runs/wokwi/**/state_out.json
+            runs/wokwi/final/metrics.json
+            runs/wokwi/final/gds/*
+            runs/wokwi/final/pnl/*
+            runs/wokwi/final/nl/*
