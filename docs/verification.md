@@ -133,6 +133,17 @@ difference after being compared up to that point, and the rest ended in a
 state neither side can leave (starved of data or waiting on a pin that reads
 a constant), which must and does happen at the same instruction in both.
 
+**Programs by other people.** A second corpus, fetched at pinned commits by
+`tools/fetch_third_party.sh`: the Raspberry Pi Debug Probe's SWD and baud
+detection programs, Pico-PIO-USB's USB transmitter and receivers, and from
+pico-extras I2S, PWM audio, S/PDIF, the SD card interface and the video
+timing and scanline programs. 22 programs in 11 files. The assembler's output
+is identical to `pioasm`'s on all of them, and 500,226 instructions over
+3,000 random set-ups compare with rp2040js without an unexplained
+difference. (One file in pico-extras, `control.pio`, is left out: `pioasm`
+itself rejects it.) These are compared instruction by instruction; none of
+them is yet run against a model of its protocol.
+
 **Is the checker alive?** Three bugs planted in the model (bit reversal made
 the identity, relative IRQ numbers ignoring the machine number, the IN pin
 rotation off by one) were each reported within 400 cases.
@@ -254,6 +265,7 @@ latch model; a formal proof of it is on the list.
 | 2026-12-02 | model vs rp2040js, official examples, 2,000 cases | 358,829 instructions, no unexplained difference |
 | 2026-12-02 | software tests; whole chip, RTL and gate level with latch cells; FIFO proof | 81 passed; 7/7 and 7/7; proven |
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
+| 2026-12-02 | third-party corpus (22 programs): assembler vs pioasm; model vs rp2040js, 3,000 cases | identical; 500,226 instructions, no unexplained difference |
 | 2026-12-01 | everything above, from a clean clone | lint 0 warnings; 34 software tests; lockstep 81,756 cycles; chip 5/5; gate level 5/5 |
 | 2026-12-01 | mutation check | 3 of 4 mutants killed, 1 equivalent |
 | 2026-12-01 | whole chip, RTL | 5 passed |

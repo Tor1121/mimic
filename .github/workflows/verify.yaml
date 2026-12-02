@@ -31,6 +31,11 @@ jobs:
         run: make oracle CASES=10000 SEED=1
       - name: Model vs rp2040js, official example programs
         run: cd verif/oracle && python differential.py --examples "$PIO_EXAMPLES" --cases 3400
+      - name: Programs by other people (debug probe SWD, Pico-PIO-USB, pico-extras), pinned
+        run: |
+          tools/fetch_third_party.sh "$HOME/third"
+          (cd sw && PIO_EXAMPLES="$HOME/third" python -m pytest -q tests/test_asm_vs_pioasm.py)
+          cd verif/oracle && python differential.py --examples "$HOME/third" --cases 3000
 
   lockstep:
     runs-on: ubuntu-24.04
