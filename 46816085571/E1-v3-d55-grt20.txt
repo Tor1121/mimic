@@ -33,7 +33,16 @@
  32 openroad-repairdesignpostgpl           done            +   2.4 min
  33 odb-manualglobalplacement              done            +   2.4 min
  34 openroad-detailedplacement             done            +   2.5 min
- 35 openroad-cts                           RUNNING/FAILED  +   2.7 min
+ 35 openroad-cts                           done            +   2.7 min
+ 36 openroad-stamidpnr-1                   done            +   2.9 min
+ 37 openroad-resizertimingpostcts          done            +   3.6 min
+ 38 openroad-stamidpnr-2                   done            +   3.8 min
+ 39 openroad-globalrouting                 done            +   4.9 min
+ 40 openroad-checkantennas                 done            +   5.0 min
+ 41 odb-diodesonports                      done            +   5.0 min
+ 42 openroad-repairantennas                done            +   5.6 min
+ 43 openroad-stamidpnr-3                   done            +   5.8 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +   5.8 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -47,79 +56,96 @@ synthesis: 438,999 um^2
      [INFO GPL-1012] Total routability artificial inflation: 44784.19 (+8.99%)
  32 openroad-repairdesignpostgpl             35424 cells      480,137 um^2
  34 openroad-detailedplacement               35424 cells      480,137 um^2
+ 35 openroad-cts                             35768 cells      486,871 um^2
+ 37 openroad-resizertimingpostcts            37915 cells      521,930 um^2
+ 39 openroad-globalrouting                   37915 cells      521,930 um^2
+ 42 openroad-repairantennas                  38190 cells      523,427 um^2
+
+## Global routing
+Metal2          253445        141526           55.84%             0 /  0 /  0
+Metal3          303221        193791           63.91%             1 /  0 / 11
+Metal4          248902         48312           19.41%             0 /  0 /  0
+Total           805568        383629           47.62%             1 /  0 / 11
+[INFO GRT-0022] Global adjustment: 20%
+[INFO GRT-0018] Total wirelength: 3641140 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
-clock__skew__worst_setup                                     2.39267
-design__instance__area                                       480137
-design__instance__area__stdcell                              480137
-design__instance__count                                      35424
-design__instance__count__stdcell                             35424
-design__instance__utilization                                0.397408
-design__instance__utilization__stdcell                       0.397408
-design__max_cap_violation__count                             185
-design__max_fanout_violation__count                          1059
-design__max_slew_violation__count                            15664
-power__total                                                 0.00944715
-timing__hold__tns                                            -2227.03
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     0.392034
+design__instance__area                                       523427
+design__instance__area__stdcell                              523427
+design__instance__count                                      38190
+design__instance__count__stdcell                             38190
+design__instance__utilization                                0.433239
+design__instance__utilization__stdcell                       0.433239
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          203
+design__max_slew_violation__count                            5
+power__total                                                 0.00374699
+route__antenna_violation__count                              0
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -42.82649733840675
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -2227.03
-timing__hold__wns                                            -1.67246
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -1.67246
-timing__hold__ws                                             -1.67246
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.164901
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -1.67246
-timing__hold_vio__count                                      2216
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.164901
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1780
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            2216
-timing__setup__tns                                           -114150
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
+timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -22196.24974734099
 timing__setup__tns__corner:nom_slow_1p08V_125C               -156559.53472416897
-timing__setup__tns__corner:nom_typ_1p20V_25C                 -114150
-timing__setup__wns                                           -53.5792
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -9.989310994461208
 timing__setup__wns__corner:nom_slow_1p08V_125C               -70.4588336507276
-timing__setup__wns__corner:nom_typ_1p20V_25C                 -53.5792
-timing__setup__ws                                            -53.5792
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            24.2834
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -9.989310994461208
 timing__setup__ws__corner:nom_slow_1p08V_125C                -70.4588336507276
-timing__setup__ws__corner:nom_typ_1p20V_25C                  -53.5792
-timing__setup_r2r__ws                                        -53.5792
+timing__setup__ws__corner:nom_typ_1p20V_25C                  24.2834
+timing__setup_r2r__ws                                        30.5884
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -9.989311
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -70.458832
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -53.5792
-timing__setup_vio__count                                     2222
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.5884
+timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2222
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
-timing__setup_vio__count__corner:nom_typ_1p20V_25C           2222
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DPL-0021] HPWL before          2208277.8 u                                
-[INFO DPL-0022] HPWL after           2191562.0 u                                
-[INFO DPL-0023] HPWL delta               -0.8 %                                 
-Setting global connections for newly added cells…                               
-[INFO] Setting global connections...                                            
-[INFO ODB-0403] 0 connections made, 0 conflicts skipped.                        
-Updating metrics…                                                               
-Cell type report:                       Count       Area                        
-  Buffer                                    2      14.52                        
-  Clock buffer                            249    5894.99                        
-  Timing Repair Buffer                   5642   41045.36                        
-  Inverter                               1146    6237.91                        
-  Clock inverter                           95     838.25                        
-  Sequential cell                        4778  178460.76                        
-  Multi-Input combinational cell        23856  254378.88                        
-  Total                                 35768  486870.65                        
-Writing OpenROAD database to                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/35-openroad-cts/tt_um_tor1121_mimic.od
-b'…                                                                             
-Writing netlist to                                                              
-'/home/runner/work/mimic/mimic/runs/wokwi/35-openroad-cts/tt_um_tor1121_mimic.nl
-.v'…                                                                            
-Writing powered netlist to                                                      
-'/home/runner/work/mimic/mimic/runs/wokwi/35-openroad-cts/tt_um_tor1121_mimic.pn
-l.v'…
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0033] GatPoly shape region query size = 0.                            
+[INFO DRT-0033] Cont shape region query size = 0.                               
+[INFO DRT-0033] Metal1 shape region query size = 953595.                        
+[INFO DRT-0033] Via1 shape region query size = 32725.                           
+[INFO DRT-0033] Metal2 shape region query size = 13090.                         
+[INFO DRT-0033] Via2 shape region query size = 32725.                           
+[INFO DRT-0033] Metal3 shape region query size = 13090.                         
+[INFO DRT-0033] Via3 shape region query size = 32725.                           
+[INFO DRT-0033] Metal4 shape region query size = 6728.                          
+[INFO DRT-0033] TopVia1 shape region query size = 0.                            
+[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 385 pins.                                            
+[INFO DRT-0081]   Complete 70 unique inst patterns.                             
+[INFO DRT-0082]   Complete 10000 groups.
