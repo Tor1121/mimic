@@ -62,7 +62,17 @@
  61 klayout-render                         done            + 158.2 min
  62 magic-writelef                         done            + 160.0 min
  63 odb-checkdesignantennaproperties       done            + 160.0 min
- 64 magic-drc                              RUNNING/FAILED  + 160.0 min
+ 64 magic-drc                              done            + 223.8 min
+ 65 checker-magicdrc                       done            + 223.8 min
+ 66 magic-spiceextraction                  done            + 224.8 min
+ 67 checker-illegaloverlap                 done            + 224.8 min
+ 68 netgen-lvs                             done            + 225.1 min
+ 69 checker-lvs                            done            + 225.1 min
+ 70 checker-setupviolations                done            + 225.1 min
+ 71 checker-holdviolations                 done            + 225.1 min
+ 72 checker-maxslewviolations              done            + 225.1 min
+ 73 checker-maxcapviolations               done            + 225.1 min
+ 74 misc-reportmanufacturability           done            + 225.1 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -110,9 +120,11 @@ design__instance__count                                      112358
 design__instance__count__stdcell                             38305
 design__instance__utilization                                0.434783
 design__instance__utilization__stdcell                       0.434783
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             113
 design__max_fanout_violation__count                          201
 design__max_slew_violation__count                            822
+magic__drc_error__count                                      0
 power__total                                                 0.003979031927883625
 route__antenna_violation__count                              0
 route__drc_errors                                            0
@@ -155,28 +167,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-    380000 uses                                                                 
-    385000 uses                                                                 
-    390000 uses                                                                 
-    395000 uses                                                                 
-    400000 uses                                                                 
-    405000 uses                                                                 
-    410000 uses                                                                 
-    415000 uses                                                                 
-    420000 uses                                                                 
-    425000 uses                                                                 
-    430000 uses                                                                 
-    435000 uses                                                                 
-    440000 uses                                                                 
-    445000 uses                                                                 
-    450000 uses                                                                 
-    455000 uses                                                                 
-    460000 uses                                                                 
-    465000 uses                                                                 
-    470000 uses                                                                 
-    475000 uses                                                                 
-    480000 uses                                                                 
-[INFO] Loading tt_um_tor1121_mimic                                              
-                                                                                
-DRC style is now "drc(full)"                                                    
-Loading DRC CIF style.
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[11:21:17] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[11:21:17] WARNING  [OpenROAD.IRDropReport] 'VSRC_LOC_FILES' was not flow.py:701
+                    given a value, which may make the results of IR             
+                    drop analysis inaccurate. If you are not                    
+                    integrating a top-level chip for manufacture,               
+                    you may ignore this warning, otherwise, see the             
+                    documentation for 'VSRC_LOC_FILES'.                         
+[11:21:17] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:701
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[11:21:17] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:701
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[11:21:17] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.
