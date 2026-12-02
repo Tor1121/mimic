@@ -58,7 +58,9 @@
  57 magic-streamout                        done            +  71.5 min
  58 klayout-streamout                      done            +  71.5 min
  59 klayout-render                         done            +  71.6 min
- 60 magic-writelef                         RUNNING/FAILED  +  71.6 min
+ 60 magic-writelef                         done            +  73.3 min
+ 61 odb-checkdesignantennaproperties       done            +  73.3 min
+ 62 magic-drc                              RUNNING/FAILED  +  73.3 min
 
 ## Area
 synthesis: 334,976 um^2
@@ -148,28 +150,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Reading "sg13cmos5l_or2_2".                                                     
-Reading "sg13cmos5l_or3_1".                                                     
-Reading "sg13cmos5l_or3_2".                                                     
-Reading "sg13cmos5l_or4_1".                                                     
-Reading "sg13cmos5l_or4_2".                                                     
-Reading "sg13cmos5l_sdfbbp_1".                                                  
-Reading "sg13cmos5l_sdfrbp_1".                                                  
-Reading "sg13cmos5l_sdfrbp_2".                                                  
-Reading "sg13cmos5l_sdfrbpq_1".                                                 
-Reading "sg13cmos5l_sdfrbpq_2".                                                 
-Reading "sg13cmos5l_sighold".                                                   
-Reading "sg13cmos5l_slgcp_1".                                                   
-Reading "sg13cmos5l_tiehi".                                                     
-Reading "sg13cmos5l_tielo".                                                     
-Reading "sg13cmos5l_xnor2_1".                                                   
-Reading "sg13cmos5l_xor2_1".                                                    
-> gds read                                                                      
-/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e60
-08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/gds/sg13cmos5l_io.gds                  
-Warning: Calma reading is not undoable!  I hope that's OK.                      
-Library written using GDS-II Release 5.0                                        
-Library name: sg13cmos5l_io                                                     
-Reading "sg13cmos5l_Corner".                                                    
-Reading "sg13cmos5l_Filler1000".                                                
-Reading "sg13cmos5l_Filler10000".
+    260000 uses                                                                 
+    265000 uses                                                                 
+    270000 uses                                                                 
+    275000 uses                                                                 
+    280000 uses                                                                 
+    285000 uses                                                                 
+    290000 uses                                                                 
+    295000 uses                                                                 
+    300000 uses                                                                 
+    305000 uses                                                                 
+    310000 uses                                                                 
+    315000 uses                                                                 
+    320000 uses                                                                 
+    325000 uses                                                                 
+    330000 uses                                                                 
+    335000 uses                                                                 
+    340000 uses                                                                 
+    345000 uses                                                                 
+    350000 uses                                                                 
+    355000 uses                                                                 
+    360000 uses                                                                 
+    365000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
