@@ -131,8 +131,8 @@ def test_rule5_irq_set_wins_over_clear_in_the_same_cycle():
         done:
             jmp done
     """
-    start(b, setter, sm=0, base=0, enable=False)
-    start(b, clearer, sm=1, base=8, enable=False)
+    start(b, setter, sm=0, enable=False)
+    start(b, clearer, sm=1, enable=False)
     b.host.enable_in_sync(0b11)                 # both execute on the same clock
     b.run(4)
     assert b.bus.read(R.IRQ) & 1

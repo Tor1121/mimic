@@ -13,7 +13,7 @@ from mimic import isa
 from mimic import regs as R
 
 N_SM = 4
-IMEM = 64
+IMEM = 32
 
 
 class Stimulus:
@@ -122,8 +122,13 @@ class Stimulus:
 
     def setup(self):
         """Bus operations that load a random program and configuration."""
-        ops = [("w", R.IMEM_PTR, 0)]
-        ops += [("w", R.IMEM_DATA, w) for w in self.program()]
+        # a different random program in each machine's memory; a memory write
+        # needs two clocks before the next one, as it has over SPI
+        ops = []
+        for sm in range(self.n_sm):
+            ops.append(("w", R.IMEM_PTR, (1 << sm) << R.IMEM_PTR_MASK_LSB))
+            for w in self.program():
+                ops += [("w", R.IMEM_DATA, w), ("r", R.ID), ("r", R.ID)]
         for sm in range(self.n_sm):
             ops.append(("w", R.sm_reg(sm, R.SM_CLKDIV), self.clkdiv()))
             ops.append(("w", R.sm_reg(sm, R.SM_EXECCTRL), self.execctrl()))

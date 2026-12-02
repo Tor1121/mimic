@@ -27,7 +27,14 @@ module tt_um_tor1121_mimic (
     input  wire       clk,
     input  wire       rst_n
 );
-    localparam N_SM = 4;
+    // overridable from the build for size experiments (see .github/workflows/explore.yaml)
+`ifndef MIMIC_N_SM
+`define MIMIC_N_SM 4
+`endif
+`ifndef MIMIC_IMEM_LATCH
+`define MIMIC_IMEM_LATCH 1
+`endif
+    localparam N_SM = `MIMIC_N_SM;
 
     // reset: asserted asynchronously, released on a clock edge
     reg rst_meta, rst_ni;
@@ -58,7 +65,7 @@ module tt_um_tor1121_mimic (
         .fifo_status(fifo_status), .hostw(hostw)
     );
 
-    mimic_core #(.N_SM(N_SM)) u_core (
+    mimic_core #(.N_SM(N_SM), .IMEM_LATCH(`MIMIC_IMEM_LATCH)) u_core (
         .clk(clk), .rst_n(rst_ni),
         .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),

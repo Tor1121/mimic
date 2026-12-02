@@ -32,7 +32,7 @@ module tb_core;
 
     wire [7:0]   v_irq       = dut.irq;
     wire [N-1:0] v_sm_enable = dut.sm_enable;
-    wire [5:0]   v_imem_ptr  = dut.imem_ptr;
+    wire [11:0]  v_imem_ptr  = {dut.imem_mask, 3'd0, dut.imem_ptr};
     wire [31:0]  v_fdebug;
     assign v_fdebug = {dut.dbg_wdt, dut.dbg_txstall, 4'd0, dut.dbg_txover,
                        4'd0, dut.dbg_rxunder, 4'd0, dut.dbg_rxstall};

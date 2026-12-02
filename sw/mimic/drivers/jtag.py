@@ -7,11 +7,11 @@ from ..host import SMConfig
 
 
 class JtagMaster:
-    def __init__(self, host, sm, prog, pin_tdi, pin_tdo, pin_tck, base=0, clkdiv=1):
+    def __init__(self, host, sm, prog, pin_tdi, pin_tdo, pin_tck, clkdiv=1):
         """TMS is the pin after TDI."""
         self.host, self.sm = host, sm
-        host.load_program(prog, base)
-        c = SMConfig.for_program(prog, base)
+        host.load_program(prog, sm)
+        c = SMConfig.for_program(prog)
         c.set_out_pins(pin_tdi, 2).set_in_pins(pin_tdo).set_sideset_pins(pin_tck)
         c.set_out_shift(True, True, 32).set_in_shift(True, True, 16)
         c.set_clkdiv(clkdiv)

@@ -115,19 +115,47 @@ module mimic_sm #(
     wire [7:0]  div_fracval = cfg_clkdiv[15:8];
 
     // ------------------------------------------------------------- helpers
-    function [31:0] rotl32(input [31:0] v, input [4:0] n);
-        rotl32 = (v << n) | (v >> (6'd32 - {1'b0, n}));
+    // Rotations are written out as five stages of 2:1 selection, a barrel
+    // rotator. The obvious (v << n) | (v >> (32 - n)) costs two shifters.
+    function [31:0] rotl32(input [31:0] v, input [4:0] a);
+        reg [31:0] t;
+        begin
+            t = a[0] ? {v[30:0], v[31]}    : v;
+            t = a[1] ? {t[29:0], t[31:30]} : t;
+            t = a[2] ? {t[27:0], t[31:28]} : t;
+            t = a[3] ? {t[23:0], t[31:24]} : t;
+            t = a[4] ? {t[15:0], t[31:16]} : t;
+            rotl32 = t;
+        end
     endfunction
 
-    function [31:0] rotr32(input [31:0] v, input [4:0] n);
-        rotr32 = (v >> n) | (v << (6'd32 - {1'b0, n}));
+    function [31:0] rotr32(input [31:0] v, input [4:0] a);
+        reg [31:0] t;
+        begin
+            t = a[0] ? {v[0], v[31:1]}     : v;
+            t = a[1] ? {t[1:0], t[31:2]}   : t;
+            t = a[2] ? {t[3:0], t[31:4]}   : t;
+            t = a[3] ? {t[7:0], t[31:8]}   : t;
+            t = a[4] ? {t[15:0], t[31:16]} : t;
+            rotr32 = t;
+        end
     endfunction
 
     function [31:0] ones(input [5:0] n);       // n low bits set, n = 0..32
-        reg [32:0] t;
+        reg [5:0] k;
         begin
-            t = (33'd1 << n) - 33'd1;
-            ones = t[31:0];
+            for (k = 6'd0; k < 6'd32; k = k + 6'd1)
+                ones[k[4:0]] = (n > k);
+        end
+    endfunction
+
+    // a run of `count` ones starting at bit `base`, wrapping past bit 31
+    function [31:0] run32(input [4:0] base, input [5:0] count);
+        reg [6:0] e;
+        begin
+            e = {2'd0, base} + {1'b0, count};                   // 0..63
+            run32 = (ones(e[5] ? 6'd32 : e[5:0]) & ~ones({1'b0, base}))
+                    | ones(e[5] ? {1'b0, e[4:0]} : 6'd0);
         end
     endfunction
 
@@ -184,22 +212,41 @@ module mimic_sm #(
     wire [31:0] mov_val = (arg[4:3] == 2'd1) ? ~src_val :
                           (arg[4:3] == 2'd2) ? bitrev(src_val) : src_val;
 
-    wire [31:0] in_data = src_val & mask_n;
-    wire [31:0] isr_shifted = in_shiftdir ? ((isr >> n) | (in_data << (6'd32 - n)))
-                                          : ((isr << n) | in_data);
+    // One rotator serves IN and OUT, in both directions. A shift left by n
+    // is a rotation left by n with the bottom n bits replaced; a shift right
+    // is a rotation right by n (left by 32 - n) with the top n bits replaced.
+    //   IN  left:  rotate the ISR, then put the data in the bottom n bits
+    //   IN  right: put the data in the bottom n bits of the ISR, then rotate:
+    //              they arrive at the top
+    //   OUT left:  rotate the OSR: the n bits leaving are now at the bottom
+    //   OUT right: the n bits leaving are at the bottom already; rotate and
+    //              clear the top n
+    wire        is_in    = (op == OP_IN);
+    wire        sh_right = is_in ? in_shiftdir : out_shiftdir;
+    wire [31:0] in_merge = (isr & ~mask_n) | (src_val & mask_n);
+    wire [31:0] sh_in    = !is_in ? osr : in_shiftdir ? in_merge : isr;
+    wire [4:0]  sh_amt   = sh_right ? (5'd0 - idx) : idx;
+    wire [31:0] sh_out   = rotl32(sh_in, sh_amt);
+
+    wire [31:0] isr_shifted = in_shiftdir ? sh_out
+                                          : ((sh_out & ~mask_n) | (src_val & mask_n));
     wire [5:0]  isr_cnt_inc = sat32({1'b0, isr_cnt} + {1'b0, n});
 
-    wire [31:0] out_data = out_shiftdir ? (osr & mask_n)
-                                        : ((osr >> (6'd32 - n)) & mask_n);
-    wire [31:0] osr_shifted = out_shiftdir ? (osr >> n) : (osr << n);
+    wire [31:0] out_data    = (out_shiftdir ? osr : sh_out) & mask_n;
+    wire [31:0] osr_shifted = sh_out & ~(out_shiftdir ? bitrev(mask_n) : mask_n);
     wire [5:0]  osr_cnt_inc = sat32({1'b0, osr_cnt} + {1'b0, n});
 
     // IRQ index: 'rel' adds the machine number to the two LSBs, modulo 4
     wire [1:0] irq_rel = idx[1:0] + SM_ID;
     wire [2:0] irqn    = idx[4] ? {idx[2], irq_rel} : idx[2:0];
 
+    // JMP PIN and the three pin forms of WAIT look at one pin: one selector
     wire [4:0] wait_pin_idx    = idx + in_base;
     wire [4:0] wait_jmppin_idx = jmp_pin + {3'd0, idx[1:0]};
+    wire [4:0] pin_idx = (op == OP_JMP)      ? jmp_pin :
+                         (arg[6:5] == 2'd0)  ? idx :
+                         (arg[6:5] == 2'd1)  ? wait_pin_idx : wait_jmppin_idx;
+    wire       pin_bit = pins[pin_idx];
 
     // ------------------------------------------------ instruction execution
     reg [31:0] x_n, y_n, isr_n, osr_e;
@@ -235,7 +282,7 @@ module mimic_sm #(
                     3'd3: take = (y == 32'd0);
                     3'd4: begin take = (y != 32'd0); y_n = y - 32'd1; end
                     3'd5: take = (x != y);
-                    3'd6: take = pins[jmp_pin];
+                    3'd6: take = pin_bit;
                     3'd7: take = (osr_cnt < pull_thresh);
                 endcase
                 jump = take;
@@ -244,10 +291,8 @@ module mimic_sm #(
 
             OP_WAIT: begin
                 case (arg[6:5])
-                    2'd0: lvl = pins[idx];
-                    2'd1: lvl = pins[wait_pin_idx];
-                    2'd2: lvl = irq[irqn];
-                    2'd3: lvl = pins[wait_jmppin_idx];
+                    2'd2:    lvl = irq[irqn];
+                    default: lvl = pin_bit;
                 endcase
                 stall = (lvl != arg[7]);
                 wait_stall = stall;
@@ -383,7 +428,7 @@ module mimic_sm #(
     // -------------------------------------------- pin writes and side-set
     wire [4:0]  w_base  = w_setmap ? set_base : out_base;
     wire [5:0]  w_count = w_setmap ? {3'd0, set_count} : out_count;
-    wire [31:0] w_mask32 = rotl32(ones(w_count), w_base);
+    wire [31:0] w_mask32 = run32(w_base, w_count);
     wire [31:0] w_val32  = rotl32(w_data & ones(w_count), w_base);
     wire        w_ok     = ~stall;
 
@@ -394,7 +439,7 @@ module mimic_sm #(
     wire [2:0]  ss_data_bits = side_en ? (ss_count - 3'd1) : ss_count;
     wire        ss_active = evaluate & (ss_count != 3'd0) & (~side_en | ds[4]);
     wire [31:0] ss_ones  = ones({3'd0, ss_data_bits});
-    wire [31:0] ss_mask32 = ss_active ? rotl32(ss_ones, sideset_base) : 32'd0;
+    wire [31:0] ss_mask32 = ss_active ? run32(sideset_base, {3'd0, ss_data_bits}) : 32'd0;
     wire [31:0] ss_val32  = rotl32({27'd0, ss_field} & ss_ones, sideset_base);
 
     wire [31:0] ip_mask = (wp & w_ok) ? w_mask32 : 32'd0;

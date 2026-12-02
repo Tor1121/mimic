@@ -25,16 +25,16 @@ def official(path, name):
     return assemble((pathlib.Path(OFFICIAL) / path).read_text())[name]
 
 
-def start(b, prog, sm=0, base=0, tx=(), enable=True, pc=None, **cfg):
+def start(b, prog, sm=0, tx=(), enable=True, pc=None, **cfg):
     """Load a program (source text or assembled), configure the machine with
     pico-sdk-style settings given as keywords (in_pins=(4,), out_shift=(True,
     True, 8), ...), preload TX and enable."""
     if isinstance(prog, str):
         prog = assemble_one(prog)
     if prog.origin >= 0:
-        assert prog.origin == 0, "a fixed origin other than 0 would need the window moved"
-    b.host.load_program(prog, base)
-    c = SMConfig.for_program(prog, base)
+        assert prog.origin == 0, "a fixed origin other than 0 is not supported here"
+    b.host.load_program(prog, sm)
+    c = SMConfig.for_program(prog)
     for name, args in cfg.items():
         getattr(c, "set_" + name)(*args)
     b.host.sm_init(sm, c, initial_pc=prog.public.get("start", 0) if pc is None else pc)

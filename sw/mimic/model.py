@@ -104,7 +104,6 @@ class SM:
     out_count = property(lambda s: min(_bits(s.pinctrl, 20, 6), 32))
     set_count = property(lambda s: min(_bits(s.pinctrl, 26, 3), 5))
     sideset_count = property(lambda s: min(_bits(s.pinctrl, 29, 3), 5))
-    prog_base = property(lambda s: _bits(s.extctrl, 0, 6))
     hostw = property(lambda s: _bits(s.extctrl, 8, 2))
     wdt_en = property(lambda s: _bits(s.extctrl, 16, 1))
     wdt_vec = property(lambda s: _bits(s.extctrl, 17, 5))
@@ -137,7 +136,7 @@ class _Effects:
 class Mimic:
     """The whole core: state machines, instruction memory, FIFOs, pins, IRQ flags."""
 
-    def __init__(self, n_sm=4, fifo_depth=4, imem_size=64):
+    def __init__(self, n_sm=4, fifo_depth=4, imem_size=32):
         self.n_sm = n_sm
         self.fifo_depth = fifo_depth
         self.imem_size = imem_size
@@ -147,8 +146,13 @@ class Mimic:
     def reset(self):
         self.sm = [SM(i) for i in range(self.n_sm)]
         self.fifo = [FifoPair(self.fifo_depth) for _ in range(self.n_sm)]
-        self.imem = [0] * self.imem_size
+        # one instruction memory per machine; a host write goes to every
+        # memory selected by imem_mask, two clocks after the bus write
+        self.imem = [[0] * self.imem_size for _ in range(self.n_sm)]
         self.imem_ptr = 0
+        self.imem_mask = (1 << self.n_sm) - 1
+        self.iw_stage = 0          # 0 idle, 1 set-up, 2 writing, 3 hold
+        self.iw_addr = self.iw_data = self.iw_mask = 0
         self.sm_enable = 0
         self.irq = 0
         self.fdebug = 0
@@ -319,12 +323,23 @@ class Mimic:
                 setattr(self, name, host[name])
         if "sync_bypass" in host:
             self.sync_bypass = host["sync_bypass"]
-        if "imem_write" in host:
-            self.imem[self.imem_ptr] = host["imem_write"]
-        if "imem_ptr" in host:
-            self.imem_ptr = host["imem_ptr"]
-        elif host.get("imem_inc"):
+        # instruction-memory write sequencer: the word and its address are
+        # held still for a clock before and after the clock in which the
+        # memory takes them, so the memory can be built from latches. A write
+        # arriving in the two clocks after another is ignored (the SPI
+        # interface cannot produce one).
+        accept = "imem_write" in host and self.iw_stage in (0, 3)
+        if self.iw_stage == 1:
+            for i in range(self.n_sm):
+                if self.iw_mask >> i & 1:
+                    self.imem[i][self.iw_addr] = self.iw_data
+        self.iw_stage = (0, 2, 3, 0)[self.iw_stage]
+        if accept:
+            self.iw_addr, self.iw_data, self.iw_mask = self.imem_ptr, host["imem_write"], self.imem_mask
+            self.iw_stage = 1
             self.imem_ptr = (self.imem_ptr + 1) % self.imem_size
+        if "imem_ptr" in host:
+            self.imem_ptr, self.imem_mask = host["imem_ptr"]
 
         # input synchronisers
         self.sync1 = self.sync0
@@ -346,7 +361,7 @@ class Mimic:
             e.nxt["delay"] = sm.delay - 1
         else:
             instr = sm.exec_instr if sm.exec_valid else \
-                self.imem[(sm.prog_base + sm.pc) % self.imem_size]
+                self.imem[sm.index][sm.pc]
             e.evaluated = True
             e.instr = instr
             r = self._execute(sm, fifo, pins, irq, instr, e)
@@ -670,7 +685,7 @@ class Mimic:
                 return sm.pc
             if off == R.SM_INSTR:
                 return sm.exec_instr if sm.exec_valid else \
-                    self.imem[(sm.prog_base + sm.pc) % self.imem_size]
+                    self.imem[sm.index][sm.pc]
             if off == R.SM_PINCTRL:
                 return sm.pinctrl
             if off == R.SM_RXF:
@@ -739,10 +754,7 @@ class Mimic:
         if addr == R.ID:
             return R.ID_VALUE
         if addr == R.IMEM_PTR:
-            return self.imem_ptr
-        if addr == R.IMEM_DATA:
-            host["imem_inc"] = True
-            return self.imem[self.imem_ptr]
+            return self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB)
         return 0
 
     def _bus_write(self, addr, data, host):
@@ -791,10 +803,10 @@ class Mimic:
         elif addr == R.PAD_IN_INV:
             host["in_inv"] = data & 0xFFFF
         elif addr == R.IMEM_PTR:
-            host["imem_ptr"] = data % self.imem_size
+            host["imem_ptr"] = (data % self.imem_size,
+                                (data >> R.IMEM_PTR_MASK_LSB) & ((1 << self.n_sm) - 1))
         elif addr == R.IMEM_DATA:
             host["imem_write"] = data & 0xFFFF
-            host["imem_inc"] = True
 
     # ------------------------------------------------- conveniences for tests
     def write(self, addr, data, pads_in=0):
@@ -807,7 +819,7 @@ class Mimic:
         """All architectural state, for lockstep comparison against the RTL."""
         d = {"irq": self.irq, "pad_out": self.pads_out, "pad_oe": self.pads_oe,
              "fdebug": self.fdebug, "sm_enable": self.sm_enable,
-             "imem_ptr": self.imem_ptr}
+             "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB)}
         for sm in self.sm:
             i = sm.index
             f = self.fifo[i]

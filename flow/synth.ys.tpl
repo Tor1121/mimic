@@ -6,6 +6,8 @@ hierarchy -check -top @TOP@
 synth -top @TOP@ @FLATTEN@
 opt -purge
 dfflibmap -liberty @LIB@
+techmap -map @LATCHMAP@
+simplemap
 abc -liberty @LIB@
 opt_clean -purge
 tee -o @OUT@.stat stat -liberty @LIB@

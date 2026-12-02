@@ -21,12 +21,11 @@ class SMConfig:
         self.extctrl = R.EXTCTRL_RESET
 
     @classmethod
-    def for_program(cls, prog, base=0):
-        """Default config of an assembled program: wrap, side-set, window base."""
+    def for_program(cls, prog):
+        """Default config of an assembled program: wrap and side-set."""
         c = cls()
         c.set_wrap(prog.wrap_target, prog.wrap)
         c.set_sideset(prog.sideset_size, prog.sideset_opt, prog.sideset_pindirs)
-        c.set_prog_base(base)
         return c
 
     def _field(self, reg, lsb, width, value):
@@ -96,9 +95,6 @@ class SMConfig:
         return self.set_clkdiv_int_frac((fixed >> 8) & 0xFFFF, fixed & 0xFF)
 
     # ---- Mimic extensions ---------------------------------------------------
-    def set_prog_base(self, base):
-        return self._field("extctrl", R.EXTCTRL_PROG_BASE_LSB, 6, base)
-
     def set_host_width(self, bits, rx_top=False):
         """Bytes the host moves per FIFO word over SPI: 32, 16 or 8 bits.
 
@@ -123,14 +119,30 @@ class Host:
         self._enable = 0
 
     # ---- programs ---------------------------------------------------------
-    def load_program(self, prog, base=0):
-        """Write a program into instruction memory at `base`. No relocation is
-        needed: each state machine addresses memory relative to its own window."""
+    def load_program(self, prog, sm=None, offset=0):
+        """Write a program into the instruction memory of machine `sm` (a
+        number, several, or None for all of them, which is how PIO's single
+        shared memory looks). Each machine has 32 words of its own."""
         words = prog.instructions if hasattr(prog, "instructions") else list(prog)
-        self.bus.write(R.IMEM_PTR, base)
+        if offset + len(words) > R.IMEM_WORDS:
+            raise ValueError(f"{len(words)} instructions at {offset} do not fit in {R.IMEM_WORDS} words")
+        sms = range(self.n_sm) if sm is None else [sm] if isinstance(sm, int) else sm
+        mask = sum(1 << i for i in sms)
+        self.bus.write(R.IMEM_PTR, (mask << R.IMEM_PTR_MASK_LSB) | offset)
         for w in words:
             self.bus.write(R.IMEM_DATA, w)
-        return base
+        return offset
+
+    def read_program(self, sm, count, offset=0):
+        """Read back `count` instructions from a machine's memory. The memory
+        has no read port of its own: this points the (stopped) machine's
+        program counter at each word and reads the instruction it fetches."""
+        out = []
+        for a in range(offset, offset + count):
+            self.bus.write(R.sm_reg(sm, R.SM_INSTR), a)          # jmp a
+            self.bus.read(R.sm_reg(sm, R.SM_ADDR))               # the jump takes a clock
+            out.append(self.bus.read(R.sm_reg(sm, R.SM_INSTR)))
+        return out
 
     # ---- state machine set-up ----------------------------------------------
     def sm_set_config(self, sm, cfg):
@@ -272,6 +284,9 @@ class ModelBus:
             data = int.from_bytes((data & ((1 << 8 * n) - 1)).to_bytes(n, "little") * (4 // n),
                                   "little")
         self._step(("w", addr, data))
+        if addr == R.IMEM_DATA:          # the memory takes a word over two more clocks;
+            self._step(None)             # consecutive SPI words are much further apart
+            self._step(None)
 
     def read(self, addr):
         value = self._step(("r", addr))

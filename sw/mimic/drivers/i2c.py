@@ -16,7 +16,7 @@ SC0_SD0, SC0_SD1, SC1_SD0, SC1_SD1 = range(4)      # order of set_scl_sda's inst
 
 
 class I2CMaster:
-    def __init__(self, host, sm, i2c_prog, set_scl_sda_prog, pin_sda, base=0, clkdiv=1,
+    def __init__(self, host, sm, i2c_prog, set_scl_sda_prog, pin_sda, clkdiv=1,
                  watchdog_log2=None):
         """`i2c_prog` and `set_scl_sda_prog` are the two programs of i2c.pio,
         assembled. SCL is the pin after SDA. One bit takes 32 ticks.
@@ -28,8 +28,8 @@ class I2CMaster:
         pin_scl = pin_sda + 1
         both = (1 << pin_sda) | (1 << pin_scl)
 
-        host.load_program(i2c_prog, base)
-        c = SMConfig.for_program(i2c_prog, base)
+        host.load_program(i2c_prog, sm)
+        c = SMConfig.for_program(i2c_prog)
         c.set_out_pins(pin_sda, 1).set_set_pins(pin_sda, 1).set_in_pins(pin_sda)
         c.set_sideset_pins(pin_scl).set_jmp_pin(pin_sda)
         c.set_out_shift(False, True, 16).set_in_shift(False, True, 8)

@@ -15,7 +15,7 @@
 module mimic_core #(
     parameter N_SM       = 4,
     parameter FIFO_LOG2  = 2,        // 4-deep TX and RX FIFOs
-    parameter IMEM_LOG2  = 6         // 64 instruction words
+    parameter IMEM_LATCH = 1         // instruction memory from latches (1) or flip-flops (0)
 ) (
     input  wire        clk,
     input  wire        rst_n,
@@ -37,7 +37,7 @@ module mimic_core #(
 );
     `include "mimic_regs.vh"
 
-    localparam IMEM_SIZE = 1 << IMEM_LOG2;
+    localparam IMEM_SIZE = 32;       // instruction words per machine
 
     // ------------------------------------------------------ global registers
     reg [N_SM-1:0] sm_enable;
@@ -51,8 +51,19 @@ module mimic_core #(
     reg [15:0]     pad_out;
     reg [7:0]      pad_oe;
     reg [15:0]     sync0, sync1;
-    reg [IMEM_LOG2-1:0] imem_ptr;
-    reg [15:0]     imem [0:IMEM_SIZE-1];
+    // Instruction memory: one 32-word memory per machine. The host writes a
+    // word to any set of them at once (imem_mask). A write passes through a
+    // small sequencer so that the word, its address and the machine mask are
+    // held still for a whole clock before and after the clock in which the
+    // memory takes them (iw_go). That is what lets the storage be latches:
+    // the enable of a latch is a decode of signals that do not move, gated by
+    // one flip-flop output that rises and falls once.
+    reg [4:0]      imem_ptr;
+    reg [N_SM-1:0] imem_mask;
+    reg            iw_setup, iw_go;
+    reg [4:0]      iw_addr;
+    reg [15:0]     iw_data;
+    reg [N_SM-1:0] iw_mask;
 
     // --------------------------------------------------------- address decode
     wire [6:0]  sm_rel   = bus_addr - A_SM_BASE;
@@ -126,10 +137,32 @@ module mimic_core #(
                 end
             end
 
-            // each machine sees a 32-word window of instruction memory
-            wire [IMEM_LOG2-1:0] iaddr = r_extctrl[IMEM_LOG2-1:0]
-                                         + {{(IMEM_LOG2-5){1'b0}}, pc};
-            wire [15:0] mem_instr = imem[iaddr];
+            // this machine's instruction memory
+            wire [16*IMEM_SIZE-1:0] mem;
+            genvar w;
+            for (w = 0; w < IMEM_SIZE; w = w + 1) begin : g_word
+                reg [15:0] q;
+                if (IMEM_LATCH) begin : g_latch
+                    wire gate = iw_go & iw_mask[g] & (iw_addr == w);
+                    /* verilator lint_off LATCH */
+                    always @* begin
+                        if (!rst_n)
+                            q = 16'd0;
+                        else if (gate)
+                            q = iw_data;
+                    end
+                    /* verilator lint_on LATCH */
+                end else begin : g_flop
+                    always @(posedge clk or negedge rst_n) begin
+                        if (!rst_n)
+                            q <= 16'd0;
+                        else if (iw_setup && iw_mask[g] && iw_addr == w)
+                            q <= iw_data;
+                    end
+                end
+                assign mem[16*w +: 16] = q;
+            end
+            wire [15:0] mem_instr = mem[16*pc +: 16];
             assign hostw[3*g +: 3] = r_extctrl[EXTCTRL_HOSTW_LSB +: 3];
 
             mimic_fifo #(.DEPTH_LOG2(FIFO_LOG2)) u_fifo (
@@ -241,10 +274,10 @@ module mimic_core #(
     assign pads_out    = drv_out;
     assign pads_oe     = drv_oe;
 
-    wire imem_data_sel = ~sel_sm && bus_addr == A_IMEM_DATA;
+    // a write is taken unless the sequencer is in the two clocks after one
+    wire iw_accept = wr_glob && bus_addr == A_IMEM_DATA && !iw_setup && !iw_go;
 
     // ------------------------------------------------------------- registers
-    integer j;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             sm_enable <= {N_SM{1'b0}};
@@ -255,9 +288,10 @@ module mimic_core #(
             out_inv <= 16'd0;  oe_inv <= 8'd0;  in_inv <= 16'd0;
             pad_out <= 16'd0;  pad_oe <= 8'd0;
             sync0 <= 16'd0;  sync1 <= 16'd0;
-            imem_ptr <= 0;
-            for (j = 0; j < IMEM_SIZE; j = j + 1)
-                imem[j] <= 16'd0;
+            imem_ptr <= 5'd0;
+            imem_mask <= {N_SM{1'b1}};
+            iw_setup <= 1'b0;  iw_go <= 1'b0;
+            iw_addr <= 5'd0;  iw_data <= 16'd0;  iw_mask <= {N_SM{1'b0}};
         end else begin
             sync0 <= raw_in;
             sync1 <= sync0;
@@ -282,16 +316,22 @@ module mimic_core #(
                     A_PAD_OUT_INV:       out_inv <= bus_wdata[15:0];
                     A_PAD_OE_INV:        oe_inv <= bus_wdata[7:0];
                     A_PAD_IN_INV:        in_inv <= bus_wdata[15:0];
-                    A_IMEM_PTR:          imem_ptr <= bus_wdata[IMEM_LOG2-1:0];
-                    A_IMEM_DATA: begin
-                        imem[imem_ptr] <= bus_wdata[15:0];
-                        imem_ptr <= imem_ptr + 1'b1;
+                    A_IMEM_PTR: begin
+                        imem_ptr  <= bus_wdata[4:0];
+                        imem_mask <= bus_wdata[IMEM_PTR_MASK_LSB +: N_SM];
                     end
                     default: ;
                 endcase
             end
-            if (bus_re && imem_data_sel)
+
+            iw_setup <= iw_accept;
+            iw_go    <= iw_setup;
+            if (iw_accept) begin
+                iw_addr  <= imem_ptr;
+                iw_data  <= bus_wdata[15:0];
+                iw_mask  <= imem_mask;
                 imem_ptr <= imem_ptr + 1'b1;
+            end
 
         end
     end
@@ -346,8 +386,10 @@ module mimic_core #(
                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
                 A_PINS:              bus_rdata = pins;
                 A_ID:                bus_rdata = ID_VALUE;
-                A_IMEM_PTR:          bus_rdata[IMEM_LOG2-1:0] = imem_ptr;
-                A_IMEM_DATA:         bus_rdata = {16'd0, imem[imem_ptr]};
+                A_IMEM_PTR: begin
+                    bus_rdata[4:0] = imem_ptr;
+                    bus_rdata[IMEM_PTR_MASK_LSB +: N_SM] = imem_mask;
+                end
                 default:             bus_rdata = 32'd0;
             endcase
         end

@@ -1,250 +1,250 @@
 
-10. Printing statistics.
-
-=== $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010 ===
-
-        +----------Local Count, excluding submodules.
-        |        +-Local Area, excluding submodules.
-        |        | 
-     5019        - wires
-     5701        - wire bits
-       44        - public wires
-      707        - public wire bits
-       40        - ports
-      643        - port bits
-     5408 6.38E+04 cells
-      159 2.02E+03   sg13cmos5l_a21o_1
-      681 6.18E+03   sg13cmos5l_a21oi_1
-      189 2.74E+03   sg13cmos5l_a221oi_1
-      267  2.9E+03   sg13cmos5l_a22oi_1
-      183 1.66E+03   sg13cmos5l_and2_1
-       36  457.229   sg13cmos5l_and3_1
-       13  188.698   sg13cmos5l_and4_1
-      217 1.06E+04   sg13cmos5l_dfrbpq_1
-      298 1.62E+03   sg13cmos5l_inv_1
-      313 5.68E+03   sg13cmos5l_mux2_1
-      108 4.12E+03   sg13cmos5l_mux4_1
-      775  5624.64   sg13cmos5l_nand2_1
-      142 1.29E+03   sg13cmos5l_nand2b_1
-      169 1.53E+03   sg13cmos5l_nand3_1
-       16  203.213   sg13cmos5l_nand3b_1
-       47  511.661   sg13cmos5l_nand4_1
-      538  3.9E+03   sg13cmos5l_nor2_1
-      106  961.632   sg13cmos5l_nor2b_1
-      206 1.87E+03   sg13cmos5l_nor3_1
-       29  315.706   sg13cmos5l_nor4_1
-      635  5760.72   sg13cmos5l_o21ai_1
-       80   725.76   sg13cmos5l_or2_1
-       26  330.221   sg13cmos5l_or3_1
-       17  246.758   sg13cmos5l_or4_1
-      123  1785.37   sg13cmos5l_xnor2_1
-       35  508.032   sg13cmos5l_xor2_1
-
-   Chip area for module '$paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010': 63758.809800
-     of which used for sequential elements: 10630.569600 (16.67%)
-
-=== $paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010 ===
-
-        +----------Local Count, excluding submodules.
-        |        +-Local Area, excluding submodules.
-        |        | 
-     1341        - wires
-     1737        - wire bits
-       33        - public wires
-      423        - public wire bits
-       19        - ports
-      149        - port bits
-     1658 2.64E+04 cells
-        3   38.102   sg13cmos5l_a21o_1
-      151 1.37E+03   sg13cmos5l_a21oi_1
-       51  740.275   sg13cmos5l_a221oi_1
-      438 4.75E+03   sg13cmos5l_a22oi_1
-       50    453.6   sg13cmos5l_and2_1
-        2   25.402   sg13cmos5l_and3_1
-        2    29.03   sg13cmos5l_and4_1
-      276 1.35E+04   sg13cmos5l_dfrbpq_1
-      163  887.242   sg13cmos5l_inv_1
-       18  326.592   sg13cmos5l_mux2_1
-      198 1.44E+03   sg13cmos5l_nand2_1
-       10    90.72   sg13cmos5l_nand2b_1
-       77  698.544   sg13cmos5l_nand3_1
-       31  337.478   sg13cmos5l_nand4_1
-       42  304.819   sg13cmos5l_nor2_1
-        9   81.648   sg13cmos5l_nor2b_1
-       65   589.68   sg13cmos5l_nor3_1
-        5   54.432   sg13cmos5l_nor4_1
-       45   408.24   sg13cmos5l_o21ai_1
-        8   72.576   sg13cmos5l_or2_1
-        2   25.402   sg13cmos5l_or3_1
-        6   87.091   sg13cmos5l_xnor2_1
-        6   87.091   sg13cmos5l_xor2_1
-
-   Chip area for module '$paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010': 26417.437200
-     of which used for sequential elements: 13520.908800 (51.18%)
+14. Printing statistics.
 
 === $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000011 ===
 
         +----------Local Count, excluding submodules.
         |        +-Local Area, excluding submodules.
         |        | 
-     5015        - wires
-     5697        - wire bits
+     3762        - wires
+     4444        - wire bits
        44        - public wires
       707        - public wire bits
        40        - ports
       643        - port bits
-     5404 6.39E+04 cells
-      132 1.68E+03   sg13cmos5l_a21o_1
-      660  5987.52   sg13cmos5l_a21oi_1
-      213 3.09E+03   sg13cmos5l_a221oi_1
-      235 2.55E+03   sg13cmos5l_a22oi_1
-      179 1.62E+03   sg13cmos5l_and2_1
-       37   469.93   sg13cmos5l_and3_1
-       10  145.152   sg13cmos5l_and4_1
+     4151 5.69E+04 cells
+      159 2.02E+03   sg13cmos5l_a21o_1
+      417 3.78E+03   sg13cmos5l_a21oi_1
+      114 1.65E+03   sg13cmos5l_a221oi_1
+      220 2.39E+03   sg13cmos5l_a22oi_1
+      161 1.46E+03   sg13cmos5l_and2_1
+       45  571.536   sg13cmos5l_and3_1
+       21  304.819   sg13cmos5l_and4_1
       217 1.06E+04   sg13cmos5l_dfrbpq_1
-      294  1.6E+03   sg13cmos5l_inv_1
-      312 5.66E+03   sg13cmos5l_mux2_1
-      111 4.23E+03   sg13cmos5l_mux4_1
-      705 5.12E+03   sg13cmos5l_nand2_1
-      157 1.42E+03   sg13cmos5l_nand2b_1
-      174 1.58E+03   sg13cmos5l_nand3_1
-       19  241.315   sg13cmos5l_nand3b_1
-       48  522.547   sg13cmos5l_nand4_1
-      589 4.27E+03   sg13cmos5l_nor2_1
-      124 1.12E+03   sg13cmos5l_nor2b_1
-      189 1.71E+03   sg13cmos5l_nor3_1
-       49  533.434   sg13cmos5l_nor4_1
-      665  6032.88   sg13cmos5l_o21ai_1
-       86  780.192   sg13cmos5l_or2_1
-       21  266.717   sg13cmos5l_or3_1
-       17  246.758   sg13cmos5l_or4_1
-      136 1.97E+03   sg13cmos5l_xnor2_1
-       25   362.88   sg13cmos5l_xor2_1
+      222  1208.39   sg13cmos5l_inv_1
+      199 3.61E+03   sg13cmos5l_mux2_1
+      265 1.01E+04   sg13cmos5l_mux4_1
+      510  3.7E+03   sg13cmos5l_nand2_1
+       92  834.624   sg13cmos5l_nand2b_1
+      139 1.26E+03   sg13cmos5l_nand3_1
+       38   482.63   sg13cmos5l_nand3b_1
+      152 1.65E+03   sg13cmos5l_nand4_1
+      340 2.47E+03   sg13cmos5l_nor2_1
+       55   498.96   sg13cmos5l_nor2b_1
+      107  970.704   sg13cmos5l_nor3_1
+       57  620.525   sg13cmos5l_nor4_1
+      349 3.17E+03   sg13cmos5l_o21ai_1
+       73  662.256   sg13cmos5l_or2_1
+       26  330.221   sg13cmos5l_or3_1
+       14  203.213   sg13cmos5l_or4_1
+      127  1843.43   sg13cmos5l_xnor2_1
+       32  464.486   sg13cmos5l_xor2_1
 
-   Chip area for module '$paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000011': 63859.811400
-     of which used for sequential elements: 10630.569600 (16.65%)
+   Chip area for module '$paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000011': 56889.453600
+     of which used for sequential elements: 10630.569600 (18.69%)
 
 === $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000000 ===
 
         +----------Local Count, excluding submodules.
         |        +-Local Area, excluding submodules.
         |        | 
-     4890        - wires
-     5572        - wire bits
+     3676        - wires
+     4358        - wire bits
        44        - public wires
       707        - public wire bits
        40        - ports
       643        - port bits
-     5279 6.31E+04 cells
-      122 1.55E+03   sg13cmos5l_a21o_1
-      649 5.89E+03   sg13cmos5l_a21oi_1
-      242 3.51E+03   sg13cmos5l_a221oi_1
-      238 2.58E+03   sg13cmos5l_a22oi_1
-      159 1.44E+03   sg13cmos5l_and2_1
-       35  444.528   sg13cmos5l_and3_1
-        7  101.606   sg13cmos5l_and4_1
+     4065 5.58E+04 cells
+      167 2.12E+03   sg13cmos5l_a21o_1
+      388 3.52E+03   sg13cmos5l_a21oi_1
+      136 1.97E+03   sg13cmos5l_a221oi_1
+      232 2.52E+03   sg13cmos5l_a22oi_1
+      179 1.62E+03   sg13cmos5l_and2_1
+       33  419.126   sg13cmos5l_and3_1
+       11  159.667   sg13cmos5l_and4_1
       217 1.06E+04   sg13cmos5l_dfrbpq_1
-      287 1.56E+03   sg13cmos5l_inv_1
-      259  4.7E+03   sg13cmos5l_mux2_1
-      135 5.14E+03   sg13cmos5l_mux4_1
-      694 5.04E+03   sg13cmos5l_nand2_1
-      170  1542.24   sg13cmos5l_nand2b_1
-      160  1451.52   sg13cmos5l_nand3_1
-       12   152.41   sg13cmos5l_nand3b_1
-       43  468.115   sg13cmos5l_nand4_1
-      562 4.08E+03   sg13cmos5l_nor2_1
-      117 1.06E+03   sg13cmos5l_nor2b_1
-      176  1.6E+03   sg13cmos5l_nor3_1
-       53  576.979   sg13cmos5l_nor4_1
-      674 6.11E+03   sg13cmos5l_o21ai_1
-       80   725.76   sg13cmos5l_or2_1
-       18  228.614   sg13cmos5l_or3_1
-       19  275.789   sg13cmos5l_or4_1
-      125   1814.4   sg13cmos5l_xnor2_1
-       26  377.395   sg13cmos5l_xor2_1
+      198 1.08E+03   sg13cmos5l_inv_1
+      192 3.48E+03   sg13cmos5l_mux2_1
+      256 9.75E+03   sg13cmos5l_mux4_1
+      471  3418.33   sg13cmos5l_nand2_1
+       98  889.056   sg13cmos5l_nand2b_1
+      137 1.24E+03   sg13cmos5l_nand3_1
+       25   317.52   sg13cmos5l_nand3b_1
+      105 1.14E+03   sg13cmos5l_nand4_1
+      347 2.52E+03   sg13cmos5l_nor2_1
+       76  689.472   sg13cmos5l_nor2b_1
+      108  979.776   sg13cmos5l_nor3_1
+       40  435.456   sg13cmos5l_nor4_1
+      400   3628.8   sg13cmos5l_o21ai_1
+       67  607.824   sg13cmos5l_or2_1
+       11  139.709   sg13cmos5l_or3_1
+       13  188.698   sg13cmos5l_or4_1
+      126 1.83E+03   sg13cmos5l_xnor2_1
+       32  464.486   sg13cmos5l_xor2_1
 
-   Chip area for module '$paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000000': 63057.733200
-     of which used for sequential elements: 10630.569600 (16.86%)
+   Chip area for module '$paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000000': 55773.144000
+     of which used for sequential elements: 10630.569600 (19.06%)
 
 === $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000001 ===
 
         +----------Local Count, excluding submodules.
         |        +-Local Area, excluding submodules.
         |        | 
-     4962        - wires
-     5644        - wire bits
+     3715        - wires
+     4397        - wire bits
        44        - public wires
       707        - public wire bits
        40        - ports
       643        - port bits
-     5351 6.41E+04 cells
-      115 1.46E+03   sg13cmos5l_a21o_1
-      638 5.79E+03   sg13cmos5l_a21oi_1
-      210 3.05E+03   sg13cmos5l_a221oi_1
-      235 2.55E+03   sg13cmos5l_a22oi_1
-      170  1542.24   sg13cmos5l_and2_1
-       38   482.63   sg13cmos5l_and3_1
-       12  174.182   sg13cmos5l_and4_1
+     4104  5.6E+04 cells
+      177 2.25E+03   sg13cmos5l_a21o_1
+      431 3.91E+03   sg13cmos5l_a21oi_1
+      128 1.86E+03   sg13cmos5l_a221oi_1
+      215 2.33E+03   sg13cmos5l_a22oi_1
+      135  1224.72   sg13cmos5l_and2_1
+       45  571.536   sg13cmos5l_and3_1
+        5   72.576   sg13cmos5l_and4_1
       217 1.06E+04   sg13cmos5l_dfrbpq_1
-      334 1.82E+03   sg13cmos5l_inv_1
-      258 4.68E+03   sg13cmos5l_mux2_1
-      160  6.1E+03   sg13cmos5l_mux4_1
-      773 5.61E+03   sg13cmos5l_nand2_1
-      125     1134   sg13cmos5l_nand2b_1
-      169 1.53E+03   sg13cmos5l_nand3_1
-       12   152.41   sg13cmos5l_nand3b_1
-       46  500.774   sg13cmos5l_nand4_1
-      509 3.69E+03   sg13cmos5l_nor2_1
-      112 1.02E+03   sg13cmos5l_nor2b_1
-      181 1.64E+03   sg13cmos5l_nor3_1
-       45  489.888   sg13cmos5l_nor4_1
-      739  6.7E+03   sg13cmos5l_o21ai_1
-       57  517.104   sg13cmos5l_or2_1
+      236 1.28E+03   sg13cmos5l_inv_1
+      182  3.3E+03   sg13cmos5l_mux2_1
+      255 9.72E+03   sg13cmos5l_mux4_1
+      442 3.21E+03   sg13cmos5l_nand2_1
+       98  889.056   sg13cmos5l_nand2b_1
+      134 1.22E+03   sg13cmos5l_nand3_1
+       37   469.93   sg13cmos5l_nand3b_1
+      131 1.43E+03   sg13cmos5l_nand4_1
+      348 2.53E+03   sg13cmos5l_nor2_1
+       77  698.544   sg13cmos5l_nor2b_1
+      116 1.05E+03   sg13cmos5l_nor3_1
+       53  576.979   sg13cmos5l_nor4_1
+      381 3.46E+03   sg13cmos5l_o21ai_1
+       73  662.256   sg13cmos5l_or2_1
        25   317.52   sg13cmos5l_or3_1
-       16  232.243   sg13cmos5l_or4_1
-      132 1.92E+03   sg13cmos5l_xnor2_1
-       23   333.85   sg13cmos5l_xor2_1
+       14  203.213   sg13cmos5l_or4_1
+      111 1.61E+03   sg13cmos5l_xnor2_1
+       38  551.578   sg13cmos5l_xor2_1
 
-   Chip area for module '$paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000001': 64064.838600
-     of which used for sequential elements: 10630.569600 (16.59%)
+   Chip area for module '$paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000001': 56015.101800
+     of which used for sequential elements: 10630.569600 (18.98%)
+
+=== $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010 ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     3509        - wires
+     4191        - wire bits
+       44        - public wires
+      707        - public wire bits
+       40        - ports
+      643        - port bits
+     3898 5.32E+04 cells
+      134  1.7E+03   sg13cmos5l_a21o_1
+      325   2948.4   sg13cmos5l_a21oi_1
+      155 2.25E+03   sg13cmos5l_a221oi_1
+      226 2.45E+03   sg13cmos5l_a22oi_1
+      118 1.07E+03   sg13cmos5l_and2_1
+       34  431.827   sg13cmos5l_and3_1
+       48   696.73   sg13cmos5l_and4_1
+      217 1.06E+04   sg13cmos5l_dfrbpq_1
+      219 1.19E+03   sg13cmos5l_inv_1
+      235  4263.84   sg13cmos5l_mux2_1
+      208 7.93E+03   sg13cmos5l_mux4_1
+      418 3.03E+03   sg13cmos5l_nand2_1
+       83  752.976   sg13cmos5l_nand2b_1
+      109  988.848   sg13cmos5l_nand3_1
+       15  190.512   sg13cmos5l_nand3b_1
+       51  555.206   sg13cmos5l_nand4_1
+      375   2721.6   sg13cmos5l_nor2_1
+       75    680.4   sg13cmos5l_nor2b_1
+      175   1587.6   sg13cmos5l_nor3_1
+       55  598.752   sg13cmos5l_nor4_1
+      407 3.69E+03   sg13cmos5l_o21ai_1
+       46  417.312   sg13cmos5l_or2_1
+        6   76.205   sg13cmos5l_or3_1
+        8  116.122   sg13cmos5l_or4_1
+      129 1.87E+03   sg13cmos5l_xnor2_1
+       27   391.91   sg13cmos5l_xor2_1
+
+   Chip area for module '$paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010': 53238.654000
+     of which used for sequential elements: 10630.569600 (19.97%)
+
+=== $paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010 ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     1250        - wires
+     1646        - wire bits
+       33        - public wires
+      423        - public wire bits
+       19        - ports
+      149        - port bits
+     1567 2.59E+04 cells
+        2   25.402   sg13cmos5l_a21o_1
+       76  689.472   sg13cmos5l_a21oi_1
+      130 1.89E+03   sg13cmos5l_a221oi_1
+      384 4.17E+03   sg13cmos5l_a22oi_1
+       66  598.752   sg13cmos5l_and2_1
+        3   38.102   sg13cmos5l_and3_1
+        2    29.03   sg13cmos5l_and4_1
+      276 1.35E+04   sg13cmos5l_dfrbpq_1
+      145  789.264   sg13cmos5l_inv_1
+      114  827.366   sg13cmos5l_nand2_1
+       12  108.864   sg13cmos5l_nand2b_1
+       61  553.392   sg13cmos5l_nand3_1
+       15  163.296   sg13cmos5l_nand4_1
+       48  348.365   sg13cmos5l_nor2_1
+       25    226.8   sg13cmos5l_nor2b_1
+      117 1.06E+03   sg13cmos5l_nor3_1
+        4   43.546   sg13cmos5l_nor4_1
+       64  580.608   sg13cmos5l_o21ai_1
+        9   81.648   sg13cmos5l_or2_1
+        1   12.701   sg13cmos5l_or3_1
+        8  116.122   sg13cmos5l_xnor2_1
+        5   72.576   sg13cmos5l_xor2_1
+
+   Chip area for module '$paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010': 25940.476800
+     of which used for sequential elements: 13520.908800 (52.12%)
 
 === mimic_core ===
 
         +----------Local Count, excluding submodules.
         |        +-Local Area, excluding submodules.
         |        | 
-     7585        - wires
-    11177        - wire bits
-      218        - public wires
-     3788        - public wire bits
+     4188        - wires
+     8839        - wire bits
+      293        - public wires
+     4907        - public wire bits
        14        - ports
-      133        - port bits
-     9154 1.68E+05 cells
-       21  266.717   sg13cmos5l_a21o_1
-      248 2.25E+03   sg13cmos5l_a21oi_1
-       99 1.44E+03   sg13cmos5l_a221oi_1
-     3084 3.35E+04   sg13cmos5l_a22oi_1
-      110   997.92   sg13cmos5l_and2_1
-       17  215.914   sg13cmos5l_and3_1
-       23   333.85   sg13cmos5l_and4_1
-     1604 7.86E+04   sg13cmos5l_dfrbpq_1
-      111  604.195   sg13cmos5l_inv_1
-     1473 2.67E+04   sg13cmos5l_mux2_1
-      373 2.71E+03   sg13cmos5l_nand2_1
-       44  399.168   sg13cmos5l_nand2b_1
-      221    2E+03   sg13cmos5l_nand3_1
-        6   76.205   sg13cmos5l_nand3b_1
-      747 8.13E+03   sg13cmos5l_nand4_1
-      221  1603.93   sg13cmos5l_nor2_1
-       22  199.584   sg13cmos5l_nor2b_1
-       67  607.824   sg13cmos5l_nor3_1
-      375   4082.4   sg13cmos5l_nor4_1
-      216 1.96E+03   sg13cmos5l_o21ai_1
-       10    90.72   sg13cmos5l_or2_1
-        2   25.402   sg13cmos5l_or3_1
+      137        - port bits
+     6792 1.49E+05 cells
+       29  368.323   sg13cmos5l_a21o_1
+      473 4.29E+03   sg13cmos5l_a21oi_1
+      152  2206.31   sg13cmos5l_a221oi_1
+      521 5.65E+03   sg13cmos5l_a22oi_1
+       96  870.912   sg13cmos5l_and2_1
+       47  596.938   sg13cmos5l_and3_1
+       83  1.2E+03   sg13cmos5l_and4_1
+      630 3.09E+04   sg13cmos5l_dfrbpq_1
+     2048 5.95E+04   sg13cmos5l_dllrq_1
+      177  963.446   sg13cmos5l_inv_1
+      636 1.15E+04   sg13cmos5l_mux2_1
+      479 1.83E+04   sg13cmos5l_mux4_1
+      337 2.45E+03   sg13cmos5l_nand2_1
+      103  934.416   sg13cmos5l_nand2b_1
+      106  961.632   sg13cmos5l_nand3_1
+        5   63.504   sg13cmos5l_nand3b_1
+       70  762.048   sg13cmos5l_nand4_1
+      199 1.44E+03   sg13cmos5l_nor2_1
+       31  281.232   sg13cmos5l_nor2b_1
+       77  698.544   sg13cmos5l_nor3_1
+       26  283.046   sg13cmos5l_nor4_1
+      407 3.69E+03   sg13cmos5l_o21ai_1
+        8   72.576   sg13cmos5l_or2_1
         2    29.03   sg13cmos5l_or4_1
-       33  479.002   sg13cmos5l_xnor2_1
-       25   362.88   sg13cmos5l_xor2_1
+       11  159.667   sg13cmos5l_xnor2_1
+       39  566.093   sg13cmos5l_xor2_1
         8        - submodules
         4        -   $paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010
         1        -   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000000
@@ -252,67 +252,68 @@
         1        -   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010
         1        -   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000011
 
-   Chip area for module '\mimic_core': 167626.519200
-     of which used for sequential elements: 78578.035200 (46.88%)
+   Chip area for module '\mimic_core': 148655.871000
+     of which used for sequential elements: 30862.944000 (20.76%)
 
 === design hierarchy ===
 
         +----------Count including submodules.
         |        +-Area including submodules.
         |        | 
-    37228 5.28E+05 mimic_core
-     1658 2.64E+04 $paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010
-     5279 6.31E+04 $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000000
-     5351 6.41E+04 $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000001
-     5408 6.38E+04 $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010
-     5404 6.39E+04 $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000011
+    29278 4.74E+05 mimic_core
+     1567 2.59E+04 $paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010
+     4065 5.58E+04 $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000000
+     4104  5.6E+04 $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000001
+     3898 5.32E+04 $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010
+     4151 5.69E+04 $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000011
 
         +----------Count including submodules.
         |        +-Area including submodules.
         |        | 
-    32835        - wires
-    40739        - wire bits
-      526        - public wires
-     8308        - public wire bits
+    23850        - wires
+    32813        - wire bits
+      601        - public wires
+     9427        - public wire bits
       250        - ports
-     3301        - port bits
+     3305        - port bits
         -        - memories
         -        - memory bits
         -        - processes
-    37228 5.28E+05 cells
-      561 7.13E+03   sg13cmos5l_a21o_1
-     3480 3.16E+04   sg13cmos5l_a21oi_1
-     1157 1.68E+04   sg13cmos5l_a221oi_1
-     5811  6.3E+04   sg13cmos5l_a22oi_1
-     1001 9.08E+03   sg13cmos5l_and2_1
-      171 2.17E+03   sg13cmos5l_and3_1
-       73  1059.61   sg13cmos5l_and4_1
-     3576 1.75E+05   sg13cmos5l_dfrbpq_1
-     1976 1.08E+04   sg13cmos5l_inv_1
-     2687 4.88E+04   sg13cmos5l_mux2_1
-      514 1.96E+04   sg13cmos5l_mux4_1
-     4112 2.98E+04   sg13cmos5l_nand2_1
-      678 6.15E+03   sg13cmos5l_nand2b_1
-     1201 1.09E+04   sg13cmos5l_nand3_1
-       65  825.552   sg13cmos5l_nand3b_1
-     1055 1.15E+04   sg13cmos5l_nand4_1
-     2587 1.88E+04   sg13cmos5l_nor2_1
-      517 4.69E+03   sg13cmos5l_nor2b_1
-     1079 9.79E+03   sg13cmos5l_nor3_1
-      571 6.22E+03   sg13cmos5l_nor4_1
-     3109 2.82E+04   sg13cmos5l_o21ai_1
-      345  3129.84   sg13cmos5l_or2_1
-      100  1270.08   sg13cmos5l_or3_1
-       71 1.03E+03   sg13cmos5l_or4_1
-      573  8317.21   sg13cmos5l_xnor2_1
-      158 2.29E+03   sg13cmos5l_xor2_1
-        8  3.6E+05 submodules
-        4 1.06E+05   $paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010
-        1 6.31E+04   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000000
-        1 6.41E+04   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000001
-        1 6.38E+04   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010
-        1 6.39E+04   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000011
+    29278 4.74E+05 cells
+      674 8.56E+03   sg13cmos5l_a21o_1
+     2338 2.12E+04   sg13cmos5l_a21oi_1
+     1205 1.75E+04   sg13cmos5l_a221oi_1
+     2950  3.2E+04   sg13cmos5l_a22oi_1
+      953 8.65E+03   sg13cmos5l_and2_1
+      216 2.74E+03   sg13cmos5l_and3_1
+      176 2.55E+03   sg13cmos5l_and4_1
+     2602 1.27E+05   sg13cmos5l_dfrbpq_1
+     2048 5.95E+04   sg13cmos5l_dllrq_1
+     1632 8.88E+03   sg13cmos5l_inv_1
+     1444 2.62E+04   sg13cmos5l_mux2_1
+     1463 5.57E+04   sg13cmos5l_mux4_1
+     2634 1.91E+04   sg13cmos5l_nand2_1
+      522 4.74E+03   sg13cmos5l_nand2b_1
+      869 7.88E+03   sg13cmos5l_nand3_1
+      120 1.52E+03   sg13cmos5l_nand3b_1
+      569 6.19E+03   sg13cmos5l_nand4_1
+     1801 1.31E+04   sg13cmos5l_nor2_1
+      414 3.76E+03   sg13cmos5l_nor2b_1
+     1051 9.53E+03   sg13cmos5l_nor3_1
+      247 2.69E+03   sg13cmos5l_nor4_1
+     2200  19958.4   sg13cmos5l_o21ai_1
+      303 2.75E+03   sg13cmos5l_or2_1
+       72  914.458   sg13cmos5l_or3_1
+       51  740.275   sg13cmos5l_or4_1
+      536 7.78E+03   sg13cmos5l_xnor2_1
+      188 2.73E+03   sg13cmos5l_xor2_1
+        8 3.26E+05 submodules
+        4 1.04E+05   $paramod\mimic_fifo\DEPTH_LOG2=s32'00000000000000000000000000000010
+        1 5.58E+04   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000000
+        1  5.6E+04   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000001
+        1 5.32E+04   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000010
+        1 5.69E+04   $paramod\mimic_sm\SM_ID=s32'00000000000000000000000000000011
 
-   Chip area for top module '\mimic_core': 528037.461000
-     of which used for sequential elements: 175183.948800 (33.18%)
+   Chip area for top module '\mimic_core': 474334.131600
+     of which used for sequential elements: 127468.857600 (26.87%)
 
