@@ -42,7 +42,23 @@
  41 odb-diodesonports                      done            +   5.5 min
  42 openroad-repairantennas                done            +   6.4 min
  43 openroad-stamidpnr-3                   done            +   6.7 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  63.9 min
+ 44 openroad-detailedrouting               done            +  68.2 min
+ 45 odb-removeroutingobstructions          done            +  68.2 min
+ 46 openroad-checkantennas-1               done            +  68.3 min
+ 47 checker-trdrc                          done            +  68.3 min
+ 48 odb-reportdisconnectedpins             done            +  68.3 min
+ 49 checker-disconnectedpins               done            +  68.3 min
+ 50 odb-reportwirelength                   done            +  68.3 min
+ 51 checker-wirelength                     done            +  68.3 min
+ 52 openroad-fillinsertion                 done            +  68.4 min
+ 53 odb-cellfrequencytables                done            +  68.4 min
+ 54 openroad-rcx                           done            +  68.6 min
+ 55 openroad-stapostpnr                    done            +  69.4 min
+ 56 openroad-irdropreport                  done            +  70.7 min
+ 57 magic-streamout                        done            +  71.5 min
+ 58 klayout-streamout                      done            +  71.5 min
+ 59 klayout-render                         done            +  71.6 min
+ 60 magic-writelef                         RUNNING/FAILED  +  71.6 min
 
 ## Area
 synthesis: 334,976 um^2
@@ -60,6 +76,8 @@ synthesis: 334,976 um^2
  37 openroad-resizertimingpostcts            29006 cells      403,314 um^2
  39 openroad-globalrouting                   29006 cells      403,314 um^2
  42 openroad-repairantennas                  29207 cells      404,408 um^2
+ 44 openroad-detailedrouting                 29329 cells      405,072 um^2
+ 54 openroad-rcx                            107144 cells    1,208,173 um^2
 
 ## Global routing
 Metal2          212423        115886           54.55%             0 /  0 /  0
@@ -70,86 +88,88 @@ Total           681091        318400           46.75%             0 /  0 /  0
 [INFO GRT-0018] Total wirelength: 2961835 um
 
 ## Detailed routing
-violations per iteration: 25855 15733 14291 692 10 0 4889 977 717 45 3 0 581 66 35 4 4 0
+violations per iteration: 25855 15733 14291 692 10 0 4889 977 717 45 3 0 581 66 35 4 4 0 86 9 6 0
 current iteration: 100% with 0 violations
-elapsed per report: 00:01:07 00:01:02 00:00:05 00:00:15 00:00:12 00:00:16 00:02:59 00:01:57
-Viol/Layer      Metal3
-Short                4
+elapsed per report: 00:00:00 00:00:09 00:00:00 00:01:02 00:01:01 00:00:01 00:00:00 00:02:06
+Viol/Layer      Metal2 Metal3
+Short                3      3
 
 ## Metrics
 antenna__violating__nets                                     0
-clock__skew__worst_setup                                     0.357048
-design__instance__area                                       404408
-design__instance__area__stdcell                              404408
-design__instance__count                                      29207
-design__instance__count__stdcell                             29207
-design__instance__utilization                                0.334727
-design__instance__utilization__stdcell                       0.334727
-design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          153
-design__max_slew_violation__count                            0
-power__total                                                 0.00293018
+clock__skew__worst_setup                                     0.3903340816606805
+design__instance__area                                       1208170
+design__instance__area__stdcell                              405072
+design__instance__count                                      107144
+design__instance__count__stdcell                             29329
+design__instance__utilization                                0.335277
+design__instance__utilization__stdcell                       0.335277
+design__max_cap_violation__count                             8
+design__max_fanout_violation__count                          168
+design__max_slew_violation__count                            70
+power__total                                                 0.003112758742645383
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            2333169
 timing__hold__tns                                            0
-timing__hold__tns__corner:nom_fast_1p32V_m40C                -30.791913890211596
+timing__hold__tns__corner:nom_fast_1p32V_m40C                0
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
 timing__hold__tns__corner:nom_typ_1p20V_25C                  0
 timing__hold__wns                                            0
-timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_fast_1p32V_m40C                0
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.283906
-timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
-timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.283906
+timing__hold__ws                                             0.10811579715292179
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 0.10811579715292179
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.6074408925571646
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.2875566532947701
 timing__hold_vio__count                                      0
-timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1236
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          0
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
 timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               0
-timing__setup__tns__corner:nom_slow_1p08V_125C               -77470.44802185452
+timing__setup__tns__corner:nom_slow_1p08V_125C               0
 timing__setup__tns__corner:nom_typ_1p20V_25C                 0
 timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               0
-timing__setup__wns__corner:nom_slow_1p08V_125C               -45.014787838039325
+timing__setup__wns__corner:nom_slow_1p08V_125C               0
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            25.3741
-timing__setup__ws__corner:nom_fast_1p32V_m40C                1.4919159663287112
-timing__setup__ws__corner:nom_slow_1p08V_125C                -45.014787838039325
-timing__setup__ws__corner:nom_typ_1p20V_25C                  25.3741
-timing__setup_r2r__ws                                        28.7247
-timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            1.491916
-timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -45.01479
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              28.7247
+timing__setup__ws                                            12.226929148562167
+timing__setup__ws__corner:nom_fast_1p32V_m40C                26.163937534854064
+timing__setup__ws__corner:nom_slow_1p08V_125C                12.226929148562167
+timing__setup__ws__corner:nom_typ_1p20V_25C                  22.554488692877776
+timing__setup_r2r__ws                                        12.226929
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            29.986311
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            12.226929
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              22.554489
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         0
-timing__setup_vio__count__corner:nom_slow_1p08V_125C         1721
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 243196.                                                  
-Up-via summary (total 243196):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    101769                                                              
-  Metal2    119286                                                              
-  Metal3     22141                                                              
-  Metal4         0                                                              
-------------------                                                              
-        243196                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 1st optimization iteration.                               
-    Completing 10% with 86 violations.                                          
-    elapsed time = 00:00:05, memory = 1917.25 (MB).                             
-    Completing 20% with 86 violations.                                          
-    elapsed time = 00:00:10, memory = 1917.25 (MB).                             
-    Completing 30% with 59 violations.                                          
-    elapsed time = 00:00:15, memory = 1917.25 (MB).                             
-    Completing 40% with 59 violations.                                          
-    elapsed time = 00:00:22, memory = 1917.25 (MB).                             
-    Completing 50% with 59 violations.                                          
-    elapsed time = 00:00:29, memory = 1917.25 (MB).
+Reading "sg13cmos5l_or2_2".                                                     
+Reading "sg13cmos5l_or3_1".                                                     
+Reading "sg13cmos5l_or3_2".                                                     
+Reading "sg13cmos5l_or4_1".                                                     
+Reading "sg13cmos5l_or4_2".                                                     
+Reading "sg13cmos5l_sdfbbp_1".                                                  
+Reading "sg13cmos5l_sdfrbp_1".                                                  
+Reading "sg13cmos5l_sdfrbp_2".                                                  
+Reading "sg13cmos5l_sdfrbpq_1".                                                 
+Reading "sg13cmos5l_sdfrbpq_2".                                                 
+Reading "sg13cmos5l_sighold".                                                   
+Reading "sg13cmos5l_slgcp_1".                                                   
+Reading "sg13cmos5l_tiehi".                                                     
+Reading "sg13cmos5l_tielo".                                                     
+Reading "sg13cmos5l_xnor2_1".                                                   
+Reading "sg13cmos5l_xor2_1".                                                    
+> gds read                                                                      
+/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e60
+08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/gds/sg13cmos5l_io.gds                  
+Warning: Calma reading is not undoable!  I hope that's OK.                      
+Library written using GDS-II Release 5.0                                        
+Library name: sg13cmos5l_io                                                     
+Reading "sg13cmos5l_Corner".                                                    
+Reading "sg13cmos5l_Filler1000".                                                
+Reading "sg13cmos5l_Filler10000".
