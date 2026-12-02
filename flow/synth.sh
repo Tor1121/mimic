@@ -13,6 +13,7 @@ PARAMS="$*"
 sed -e "s|@SRC@|$ROOT/src|" -e "s|@FILES@|$FILES|" -e "s|@TOP@|$TOP|g" \
     -e "s|@LIB@|$LIB|g" -e "s|@OUT@|$OUT|" -e "s|@FLATTEN@|${FLATTEN-}|" \
     -e "s|@CHPARAM_DEFS@||" \
+    -e "s|@LATCHMAP@|$(dirname "$(dirname "$(dirname "$(dirname "$LIB")")")")/libs.tech/librelane/sg13cmos5l_stdcell/latch_map.v|" \
     -e "s|^chparam @CHPARAMS@.*|$( [ -n "$PARAMS" ] && echo "chparam $PARAMS $TOP" || echo "# default parameters")|" \
     "$ROOT/flow/synth.ys.tpl" > "$OUT.ys"
 yosys -q -l "$OUT.log" "$OUT.ys"

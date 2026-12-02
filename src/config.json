@@ -13,19 +13,27 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "//": "Mimic: the placer packs the cells to this density and leaves the rest of the block empty;",
+  "//": "buffers added afterwards (fanout, clock tree, hold) then raise the local density by a fifth.",
+  "//": "With one horizontal routing layer that matters more than anything else in this file:",
+  "//": "see docs/architecture.md, section 6, for the experiments behind this value.",
+  "PL_TARGET_DENSITY_PCT": 55,
 
   "//": "SYNTH_STRATEGY - the flow default here (DELAY 4) buffers every net for fanout inside ABC,",
   "//": "which more than doubled this design (1.22 mm^2 of cells, 101% of the block). AREA 0 maps",
   "//": "without buffering; OpenROAD repairs fanout and timing after placement, where it knows the wires.",
   "SYNTH_STRATEGY": "AREA 0",
 
+  "//": "MIMIC_IHP_CELLS - host-written state in the library's latch cell instead of flip-flops",
+  "//": "(src/mimic_cfg.v). Without it the design is the same at every clock edge, and a quarter larger.",
+  "VERILOG_DEFINES": ["MIMIC_IHP_CELLS"],
+
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
-  "CLOCK_PERIOD": 20,
+  "CLOCK_PERIOD": 40,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",

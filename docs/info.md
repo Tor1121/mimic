@@ -6,7 +6,7 @@ sections.
 ## How it works
 
 Mimic is a protocol emulator. It contains four small state machines that each
-execute one instruction per clock from a 64-word program memory. The
+execute one instruction per clock from a 32-word program memory of its own. The
 instructions read pins, write pins, shift bits and wait, with exact cycle
 timing, so a serial protocol (UART, SPI, I2C, ...) is a program of a few
 instructions that is loaded after power-up rather than fixed logic.
@@ -14,8 +14,7 @@ instructions that is loaded after power-up rather than fixed logic.
 The instruction set is binary-compatible with the RP2040's PIO: programs
 assembled with the standard `pioasm` run unchanged. Each state machine has two
 32-bit scratch registers, 32-bit input and output shift registers, a 4-word TX
-and a 4-word RX FIFO, a fractional clock divider, and its own 32-word window
-into program memory. A stall watchdog lets a program recover by itself when a
+and a 4-word RX FIFO and a fractional clock divider. A stall watchdog lets a program recover by itself when a
 bus stops responding.
 
 A host (the RP2 on the demo board) loads programs and exchanges data through an

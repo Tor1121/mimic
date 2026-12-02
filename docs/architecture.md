@@ -36,7 +36,7 @@ things a remote host cannot do for it:
 
 | The CPU next to PIO does this | Mimic |
 | --- | --- |
-| Relocates jump targets when loading a program; only one program per block can sit at address 0 | Each machine addresses a 32-word *window* of a 64-word memory. Programs are loaded as assembled, anywhere. Built. |
+| Relocates jump targets when loading a program; only one program per block can sit at address 0 | Each machine has its own 32-word program memory. Programs are loaded as assembled, at address 0. Built. |
 | Notices a machine is stuck (slave never released the clock, start bit never came) and resets it | Stall watchdog: after 2^N ticks stuck on a WAIT the machine jumps to a recovery address by itself. Built. |
 | Reads X, Y, shift registers by injecting instructions; single-steps for debug | Registers are readable directly; any instruction can be injected. Built. |
 | Wires TX to RX on the board to test | Internal loopback, including open-drain behaviour. Built. |
@@ -59,9 +59,9 @@ numbers 16 to 31, never through new opcodes, so `pioasm` stays the assembler.
   HOST_MISO <----|            +-----------+            |                      |
                  |                                     v                      |
                  |   +------------------------- mimic_core ----------------+  |
-                 |   |  instruction memory 64 x 16   global registers      |  |
-                 |   |      |      |      |      |    (CTRL, IRQ, FDEBUG)  |  |
-                 |   |   window  window window window                      |  |
+                 |   |  four program memories,       global registers      |  |
+                 |   |  32 x 16 each                  (CTRL, IRQ, FDEBUG)  |  |
+                 |   |    mem     mem    mem    mem                        |  |
                  |   |      v      v      v      v                         |  |
                  |   |   +-----+ +-----+ +-----+ +-----+   each: PC, X, Y, |  |
                  |   |   | SM0 | | SM1 | | SM2 | | SM3 |   ISR, OSR, clock |  |
@@ -93,7 +93,7 @@ fractional divider (16.8 bits, the RP2040 layout) fires. Each machine has:
 - a 5-bit delay counter.
 
 The instruction set is in [isa.md](isa.md). The hardware evaluates an
-instruction entirely combinationally in one cycle: fetch from the window,
+instruction entirely combinationally in one cycle: fetch from its program memory,
 decode, read sources (pins, registers, FIFO head), shift, decide whether the
 instruction stalls, and produce the next state plus requests on shared state
 (pin writes, IRQ flag sets and clears, FIFO push and pop). Nothing is
@@ -117,19 +117,54 @@ has been raised, now wait for someone to clear it).
   the start of the cycle. A flag raised in cycle t is visible to the others in
   cycle t+1; a pin written in cycle t is on the pad in t+1.
 
-### Program windows
+### Program memories
 
-Instruction memory holds 64 words. Machine *k* fetches from address
-`(PROG_BASE[k] + pc) mod 64`. Because every jump target is relative to the
-window, a program assembled at origin 0 runs at any base with no relocation,
-two machines can share one program by pointing at the same base, and programs
-that use computed jumps (`mov pc, x`, jump tables at origin 0) are no longer
-limited to one per chip. The RP2040 has 32 words for four machines; real
-multi-machine protocols (USB with separate transmit and receive programs) do
-not fit in that.
+Each machine fetches from a 32-word memory of its own. A program assembled at
+origin 0 is loaded at address 0 of the machine that runs it, so there is no
+relocation, programs that use computed jumps (`mov pc, x`, jump tables at
+origin 0) are not limited to one per chip, and a program can use all 32 words
+whatever the other machines run. The RP2040 has 32 words for four machines;
+real multi-machine protocols (USB with separate transmit and receive programs)
+do not fit in that. A load is addressed to any set of machines at once, so
+running one program on all four costs one load, as it does on PIO.
 
-Cost, measured by synthesizing both variants: 512 extra flip-flops and wider
-read multiplexers, 50,200 um^2, or 4.1% of the die.
+The first design had one 64-word memory with a movable 32-word window per
+machine. It did the same job on paper and was unroutable in practice: every
+bit of the memory had to reach four 64-to-1 multiplexers spread over the
+block (section 6). Four memories with one reader each hold twice as much and
+route.
+
+### Host-written state lives in latches
+
+Half of the chip's state never changes while a program runs: the program
+memories (2048 bits) and the configuration registers (about 500). In this
+cell library a flip-flop that holds its value costs 49 um^2, an 18 um^2
+multiplexer to feed its output back to its input, and in practice a 16 um^2
+delay cell, because that feedback path is shorter than the hold margin the
+flow requires. A latch costs 27 um^2.
+
+All of that state is therefore kept in latches (`src/mimic_cfg.v`), and every
+write to it goes through one sequencer in `mimic_core`: the word and its
+address are captured into flip-flops and held still for three clocks; during
+the middle one a single flip-flop output (`sw_go`) opens the addressed latch.
+The data does not move while a latch is open or closing, and a latch enable
+is `sw_go` ANDed with a decode of signals that are not moving, so it rises
+once and falls once. Nothing depends on clock skew or on delays being
+matched. The cost is that these writes land one clock later than a flip-flop
+would take them, and need two clocks each, which the SPI interface (at least
+sixteen clocks per word) cannot notice. The reference model has the same
+sequencer, so lockstep checks it clock by clock, with the real cell model
+(`make -C verif/lockstep STORAGE=latch`).
+
+The latch is the library's resettable latch instantiated by name. An inferred
+latch with a reset turns into a plain latch with the reset multiplexed into
+both data and enable; for a bit that resets to 1 those two then change
+together when reset is released, and which one wins is a race. A gate-level
+simulation of the first attempt caught exactly that (`EXECCTRL` read 0 after
+reset instead of `0x1F000`). With the reset on the cell's own pin there is
+nothing to race; bits that reset to 1 are stored inverted. Builds that do not
+name the cell library (FPGA, plain RTL simulation) use flip-flops loaded by
+the same sequencer, which behave identically at every clock edge.
 
 ### Stall watchdog
 
@@ -210,50 +245,109 @@ Synthesis estimates, Yosys against the IHP SG13CMOS5L typical library
 
 | Block | Cells | Area (um^2) |
 | --- | --- | --- |
-| State machine, each of 4 | 5,350 | 63,700 |
+| State machine, each of 4 | 4,100 | 55,700 |
 | FIFO pair, each of 4 | 1,660 | 26,400 |
-| Instruction memory, registers, pin merge, bus read mux | 9,150 | 167,700 |
-| **Whole chip, flattened, with the SPI interface** | **35,900** | **512,200** |
+| Program memories (4 x 32 words), configuration, sequencer, pin merge, bus read mux | 6,800 | 129,000 |
+| **Whole chip, flattened, with the SPI interface** | **28,700** | **435,100** |
 
-(The per-block rows were measured before the pad overrides were added; the
-whole-chip row is current.) About 3,700 flip-flops. Most of the logic in a
-state machine is shifters: the shift registers take any shift of 1 to 32 bits
-in either direction in one cycle, and pin mapping is a rotation.
+2,120 flip-flops and 2,554 latches. Most of the logic in a state machine is
+its 32-bit datapath: the shift registers take any shift of 1 to 32 bits in
+either direction in one cycle, and pin mapping is a rotation.
 
-### What the real flow said (2026-12-01)
+### The block
 
-The 8x4 Tiny Tapeout block is 1724 x 711 um, 1.21 mm^2 of core. Three builds
-with the Tiny Tapeout action (LibreLane, OpenROAD), none of them finished:
+The 8x4 Tiny Tapeout block is 1724 x 711 um, 1.21 mm^2 of core. This process
+gives a Tiny Tapeout design three signal layers: Metal2 and Metal4 run
+vertically, and **Metal3 is the only horizontal layer**, in a block two and a
+half times wider than it is tall. A standard-cell row is nine Metal3 tracks
+high. Everything below follows from that: the design was never too big in
+cell area, it needed more horizontal wire than there is.
 
-| Build | Result |
+### What was tried, in order
+
+All builds are the Tiny Tapeout flow (LibreLane 3.1, OpenROAD) on GitHub's
+runners; the later ones through `.github/workflows/explore.yaml`, which runs
+several configurations side by side and publishes a report while each is
+still running. "Overflow" is the global router's count of routing cells that
+need more tracks than they have.
+
+| # | Design | Flow settings | Cells after hold fixing | Metal3 use, overflow | Detailed routing |
+| --- | --- | --- | --- | --- | --- |
+| 1 | First design: 4 machines, one 64-word memory with four read ports | defaults | 1.22 mm^2 (101%) | did not place | |
+| 2 | same | `SYNTH_STRATEGY` AREA 0 | 630,000 (52%) | 117% | stopped at 46,600 violations |
+| 3 | same, 2 machines | density 60 | 382,000 | 55%, 3,899 | stuck at 11,000 after 9 passes |
+| 4 | same, 3 machines, 32 words | density 60 | 441,000 | 61%, 2,107 | clean after two hours |
+| 5 | as 3 | density 35 | 380,000 | 69%, 59 | converging quickly when stopped |
+| 6 | as 4 | density 40 | 441,000 | 77%, 116 | clean in under an hour |
+| 7 | One memory per machine (latches), shared rotators; 4 machines | density 50 | 557,000 | 79%, 5,400 | stopped early, superseded |
+| 8 | as 7 with the memories in flip-flops | density 55 | 679,000 | 83%, 7,400 | |
+| 9 | as 7, 3 machines | density 45 | 423,000 | 63%, 0 | clean in half an hour |
+| 10 | Configuration in latches too (the design described here); 4 machines | density 50 | 528,000 | 87%, 4,700 | 419 after 5 passes, still running |
+| 11 | same | density 45, hold margin 0.03 | 520,700 | 88%, 5,900 | still running |
+| 12 | **same** | **density 55, hold margin 0.03** | **520,600 (43%)** | **83%, 1,377** | **clean after 10 passes** |
+| 13 | same | density 60, hold margin 0.03 | | 73%, 4,200 | still running |
+| 14 | same, 3 machines | density 42 | 403,000 | 66%, 0 | clean after 6 passes |
+
+What these say:
+
+- **Rows 3 to 6: the placement density setting was the first mistake.**
+  `PL_TARGET_DENSITY_PCT` is not a limit the design stays under; the placer
+  packs the cells to that density and leaves the rest of the block empty. At
+  the default of 60, a design that fills a quarter of the block is routed as
+  if the block were full. Two machines failed at 60 and were nearly free of
+  overflow at 35.
+- **The density the router sees is a fifth higher than the one asked for.**
+  After placement the flow adds buffers for fanout (about 5,600 cells), a
+  clock tree, and delay cells for hold (2,000 to 2,500: almost every flip-flop
+  that feeds itself through an enable multiplexer gets one, because that loop
+  is shorter than the 0.25 ns of clock uncertainty the flow requires). They
+  are dropped into the region the placer chose and it is not spread again.
+  A lower density setting is not always better either, and the result is
+  noisy (rows 10 to 13: overflow 4,700, 5,900, 1,377 and 4,200 at 50, 45, 55
+  and 60): below what the netlist needs, the placer's congestion-driven mode
+  inflates cells and the wires get longer.
+- **Rows 7 and 8: storage that the host writes belongs in latches.** A
+  flip-flop that holds its value costs a flip-flop, a multiplexer and a hold
+  buffer: 83 um^2 a bit. A latch is 27. The same design with its program
+  memories in flip-flops is 122,000 um^2 larger after hold fixing.
+- **Rows 2 and 7: the shape of the memory mattered more than its size.** A
+  64-word memory read by four machines sends every one of its 1,024 bits to
+  four multiplexer trees spread over the block. Four 32-word memories, each
+  next to its only reader, hold twice as much and use less wire.
+- Reducing the global router's safety margin (`GRT_ADJUSTMENT` 0.2 instead of
+  0.3) makes its report look perfect (no overflow) without making the
+  detailed router's job easier: at density 55 that build began detailed
+  routing with 57,500 violations against 48,900. Left at the default.
+
+The local scripts in `flow/local/` (OpenROAD on the Yosys netlist, six minutes
+per run) show where the remaining congestion is. About 1,100 nets cross any
+vertical line drawn through the placed design, against roughly 1,180 Metal3
+tracks at the router's margin. Two thirds of them are the internal wiring of
+whichever machine the line passes through, not buses between machines: a
+32-bit datapath placed as a cloud is wide in the one direction this process
+is short of. That is the limit on this block, and it is why row 12 has little
+room to spare. (The local tool is an older OpenROAD without the power grid,
+and it does not reproduce the flow's numbers: it is for finding out where and
+why, not for deciding whether a build will pass.)
+
+### Speed
+
+Static timing after routing, three-machine build (row 14), 40 ns clock
+constraint, with the flow's 0.25 ns uncertainty and 5% derating:
+
+| Corner | Longest path |
 | --- | --- |
-| Flow defaults (`SYNTH_STRATEGY` DELAY 4) | ABC inserted 37,000 buffers for fanout: 1.22 mm^2 of cells, 101% of the core. Global placement failed in the second build; in the first it scraped through and global routing ran for 40 minutes without converging |
-| `SYNTH_STRATEGY` AREA 0 | 551,000 um^2 after synthesis, 630,000 um^2 (46,400 cells, 52% of the core) after the flow's own timing and fanout repair. Placed, clock tree built. **Global routing took 50 minutes and ended over capacity; detailed routing was stopped with 46,600 violations a third of the way through its first pass** |
+| slow, 1.08 V, 125 C | 27.8 ns (36 MHz) |
+| typical, 1.20 V, 25 C | 17.4 ns (57 MHz) |
+| fast, 1.32 V, -40 C | 13.8 ns |
 
-The reason is in the routing report of the last build:
-
-| Layer | Direction | Capacity after the flow's 30% margin | Demand | Use |
-| --- | --- | --- | --- | --- |
-| Metal2 | vertical | 212,400 | 191,700 | 90% |
-| Metal3 | horizontal | 259,900 | 302,900 | **117%** |
-| Metal4 | vertical | 208,700 | 105,200 | 50% |
-
-This process gives a Tiny Tapeout design three signal layers, and only one of
-them runs horizontally, in a block that is two and a half times wider than it
-is tall. The design is not too big in cell area; it needs more horizontal
-wire than Metal3 has. The estimate in the first version of this document
-("42% should route") was wrong because it counted cells, not wires.
-
-So the chip as described above does not fit this block yet. Something has to
-give: fewer state machines, the 32-word memory, shared shifters (they are the
-most wire-hungry logic), or a combination. `STATUS.md` records which
-configurations have been tried and what they did.
-
-No timing result exists yet: static timing needs a routed design. Before
-wires, the longest path is 11.7 ns in the typical corner with area-oriented
-mapping (it starts at a program counter and runs through the 64:1 instruction
-fetch, decode, a shifter and the FIFO decision). Clock target: 50 MHz, not
-yet demonstrated.
+No hold violations in any corner. The path starts at a program counter and
+runs through the instruction fetch, decode, the source multiplexer, the
+shared rotator and the FIFO decision. `CLOCK_PERIOD` is set to 40 ns (25 MHz),
+which every corner meets; the four-machine build's own figures are in
+`STATUS.md` once its run completes. Relaxing the clock from 20 ns to 40 ns
+did not change the area: the buffers added after the clock tree are for
+hold, not for speed.
 
 ## 7. Planned extensions
 

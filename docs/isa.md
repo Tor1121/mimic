@@ -44,7 +44,7 @@ the top bits are side-set data (the first of them an enable bit if
 
 | | RP2040 PIO | Mimic |
 | --- | --- | --- |
-| Instruction memory | 32 words shared | 64 words; each machine sees a 32-word window at `EXTCTRL.PROG_BASE` |
+| Instruction memory | 32 words shared by four machines | 32 words for each machine; a load can go to several machines at once |
 | Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24..31 read 0 |
 | `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported |
 | Stall watchdog | none | `EXTCTRL.WDT_*` |

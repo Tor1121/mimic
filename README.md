@@ -10,19 +10,22 @@ for a chip that has no CPU next to it.
 
 Entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
 
-**Status (2026-12-01):** RTL complete for the core feature set and verified in
-simulation, including on a Yosys gate-level netlist, against an independent
-PIO emulator and with the official PIO example programs. **It does not route
-in the 8x4 block yet**: the process has one horizontal signal layer and the
-design needs 17% more of it than there is. Smaller configurations are being
-tried. See [STATUS.md](STATUS.md).
+**Status (2026-12-02):** RTL complete for the core feature set and verified in
+simulation, including on a gate-level netlist with the foundry's cell models,
+against an independent PIO emulator and with the official PIO example
+programs. The four-machine design places and routes in the 8x4 block
+(detailed routing clean in an experiment build); the full sign-off run with
+DRC and the Tiny Tapeout precheck is in progress. Getting there took a
+redesign of the storage around what this process can route, described in
+[docs/architecture.md](docs/architecture.md), section 6.
+See [STATUS.md](STATUS.md).
 
 ## What it is
 
 - Binary-compatible with PIO: assemble with the standard `pioasm`.
 - 4 state machines, 32-bit registers, 4+4 word FIFOs, fractional clock dividers.
-- 64-word program memory with a 32-word window per machine: no relocation,
-  one full program per machine.
+- A 32-word program memory for each machine (PIO has 32 words for all four):
+  no relocation, one full program per machine, one load can go to several.
 - Stall watchdog: a program stuck on a dead bus recovers by itself.
 - Per-pad invert of level, output enable and input (open-drain buses, clock
   polarity), internal loopback, directly readable registers, streamed SPI host

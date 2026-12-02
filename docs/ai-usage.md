@@ -43,6 +43,27 @@ going. The AI:
 - wrote, but could not run, the MicroPython script for checking the open
   datasheet questions on a real Pico.
 
+## Session 3 (2026-12-02): making it route
+
+Tool: the same, working unattended; Arsenii approved running a prebuilt
+OpenROAD in the AI's workspace. The AI:
+
+- diagnosed why the design did not route (placement density, post-placement
+  buffers, one horizontal layer) by running some thirty builds through a
+  workflow it wrote for the purpose (`.github/workflows/explore.yaml`) and a
+  local OpenROAD script (`flow/local/`);
+- redesigned the storage: one program memory per machine, all host-written
+  state in the library's latch cell behind a write sequencer, shared rotators
+  in the state machine; changed the model, host library, tests and documents
+  to match;
+- found, through the gate-level simulation, that its first latch version had
+  a race at reset release, and replaced inferred latches with the cell;
+- cancelled one build that had in fact finished routing, by misreading a
+  slow run as a stuck one (recorded here because the log shows it).
+
+The table in `docs/architecture.md`, section 6, is the record of those
+builds; its numbers are from the build logs.
+
 Commits made by the AI are authored as "Claude" in the git history.
 
 Additional checks that do not rest on the AI's say-so: the programs under

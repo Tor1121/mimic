@@ -135,7 +135,7 @@ def gen_case(r, ident, max_instr):
                              gen_instr(r, cfg), 0, 0xFFFFFFFF, r.getrandbits(8)])
     sched = sorted({r.randrange(max_instr): r.getrandbits(16)
                     for _ in range(r.choice([0, 0, 2, 8, max_instr // 4]))}.items())
-    return {"id": ident, "sm": r.randrange(4), "prog": prog, "prog_base": r.getrandbits(6),
+    return {"id": ident, "sm": r.randrange(4), "prog": prog,
             "execctrl": execctrl, "shiftctrl": shiftctrl, "pinctrl": pinctrl,
             "preload": r.choice([0, 0, 1, 2, 4]), "stream": [word() for _ in range(48)],
             "pads0": r.getrandbits(16), "pad_sched": [list(p) for p in sched],
@@ -239,15 +239,14 @@ def run_mimic(c):
     sm, fifo = m.sm[k], m.fifo[k]
 
     def w(addr, data):
-        m.step(0, ("w", addr, data))
-    w(R.IMEM_PTR, c["prog_base"])
+        m.write(addr, data)
+    w(R.IMEM_PTR, (1 << k) << R.IMEM_PTR_MASK_LSB)
     for word in c["prog"]:
         w(R.IMEM_DATA, word)
     w(R.sm_reg(k, R.SM_CLKDIV), 1 << 16)
     w(R.sm_reg(k, R.SM_EXECCTRL), c["execctrl"])
     w(R.sm_reg(k, R.SM_SHIFTCTRL), c["shiftctrl"])
     w(R.sm_reg(k, R.SM_PINCTRL), c["pinctrl"])
-    w(R.sm_reg(k, R.SM_EXTCTRL), c["prog_base"])
     w(R.INPUT_SYNC_BYPASS, 0xFFFF)
     stream = c["stream"]
     si = pushed = 0
@@ -274,7 +273,7 @@ def run_mimic(c):
         tx_was_empty = fifo.tx_empty
         tx_level = len(fifo.tx)
         pre = (sm.autopull, sm.autopush, sm.osr_cnt, sm.isr_cnt)
-        instr_next = sm.exec_instr if sm.exec_valid else m.imem[(sm.prog_base + sm.pc) % 64]
+        instr_next = sm.exec_instr if sm.exec_valid else m.imem[k][sm.pc]
         will_eval = sm.delay == 0
         if will_eval:
             cls = known_difference(instr_next, sm, tx_level, fresh)

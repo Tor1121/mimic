@@ -46,3 +46,13 @@ jobs:
         run: |
           make lockstep SEEDS=20 CYCLES=5000
           python -m cocotb_tools.check_results verif/lockstep/results.xml
+      - name: The same with host-written state in the IHP latch cell, as on the chip
+        run: |
+          # cell models at the PDK version the Tiny Tapeout flow builds with
+          PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+          mkdir -p cells
+          for f in sg13cmos5l_stdcell.v sg13cmos5l_udp.v; do
+            curl -fsSL -o cells/$f $PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/$f
+          done
+          make -C verif/lockstep STORAGE=latch PDK_CELLS=$PWD/cells SEEDS=20 CYCLES=5000
+          python -m cocotb_tools.check_results verif/lockstep/results.xml

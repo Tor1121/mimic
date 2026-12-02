@@ -1,20 +1,36 @@
 # Status and handoff
 
-Last updated: 2026-12-01 (end of session 2). Deadline: 2027-01-18.
+Last updated: 2026-12-02 (end of session 3). Deadline: 2027-01-18.
 
 ## Where it stands
 
 | Area | State |
 | --- | --- |
-| Architecture and ISA | Decided and documented: PIO-compatible core plus what a chip with no CPU next to it needs |
-| Toolchain | Assembler identical to `pioasm` on the official examples; reference model; host library; I2C driver |
-| RTL | 4 machines, FIFOs, windowed memory, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, top level |
-| Is the model PIO? | Compared with rp2040js on 100,000 random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
-| Is the RTL the model? | Lockstep clean over 200k random cycles; whole-chip tests pass in RTL and on a Yosys gate-level netlist; FIFO proven formally |
+| Architecture and ISA | PIO-compatible core plus what a chip with no CPU next to it needs. Redesigned this session around what the block can route: one 32-word program memory per machine, all host-written state in latches |
+| Toolchain | Assembler identical to `pioasm` on the official examples; reference model; host library; I2C and JTAG drivers |
+| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words |
+| Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
+| Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
 | Protocols demonstrated | From the official examples, unmodified: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoder, PWM, APA102, ST7789 serial, clocked input (26 of 34 programs). Our own: JTAG master, PS/2 receiver |
-| Area | 512,200 um^2 of cells in a 1,225,000 um^2 block (42%) |
-| Physical | **Does not route yet.** Cells fill 52% of the block, but the one horizontal signal layer is 17% over capacity (`docs/architecture.md`, section 6). No timing numbers. A sweep of smaller configurations is running on `exp/*` branches |
-| Extensions beyond PIO | Built: program windows, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
+| Area | 435,000 um^2 synthesized (was 512,000 with half the program memory); 520,600 um^2, 43% of the block, after the flow's buffers |
+| Physical | **Routes.** Four machines, density 55: detailed routing clean in the experiment build (`docs/architecture.md`, section 6, row 12). The same settings are now in `src/config.json`; the full `gds` run on `main` (DRC, precheck, gate-level test) was started at the end of the session and had not finished |
+| Timing | Three-machine build, after routing: 27.8 ns slow corner, 17.4 ns typical, no hold violations. Clock constraint 40 ns (25 MHz). Four-machine figures: from the `gds` run |
+| Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
+
+## Check first
+
+1. **The `gds` run on `main`** (`gh run list -R Tor1121/mimic --workflow gds`).
+   It is the first full run of the design that routed: look at the Magic DRC
+   count, the precheck job and the gate-level test. Magic DRC alone takes
+   more than half an hour on this block. If routing does not converge there
+   (it is the same input as experiment D6, so it should), the fallback that
+   routes with a wide margin is three machines: `MIMIC_N_SM=3` in
+   `VERILOG_DEFINES` and density 42.
+2. **Timing of the four-machine build**: read `timing__setup__ws` per corner
+   from the run (`flow/explore_report.py runs/wokwi` prints it) and put the
+   numbers in `docs/architecture.md`, section 6.
+3. Delete the experiment branches and the status branch when no longer
+   wanted: `exp/*`, `ci/explore-status`.
 
 ## Things only you can do
 
@@ -30,74 +46,103 @@ Last updated: 2026-12-01 (end of session 2). Deadline: 2027-01-18.
 4. Read `docs/ai-usage.md` and keep it true. The competition requires the
    write-up to say how AI was used.
 
+## How to iterate on the physical design
+
+- **On GitHub, several at once:** `gh workflow run explore.yaml -f cases='[...]'`
+  (the header of `.github/workflows/explore.yaml` has an example). Each case
+  is the real flow with keys laid over `src/config.json`; a report appears on
+  the `ci/explore-status` branch every few minutes while it runs
+  (`git fetch origin ci/explore-status && git show FETCH_HEAD:<run id>/<name>.txt`).
+  About 13 jobs run at once; global routing is done after 20 minutes, detailed
+  routing takes 30 to 90.
+- **Locally, in six minutes:** `flow/local/run.sh <name> <density>` places and
+  globally routes the Yosys netlist with OpenROAD, and `flow/local/map.py`
+  draws where the overflow is and which block sits there. Good for "where and
+  why"; its numbers are not the flow's.
+- Every push to any branch starts a full `gds` run; cancel the ones you do
+  not need.
+
 ## Suggested reading order (to own the design)
 
-1. `docs/architecture.md`: the whole design and the reasons, 15 minutes.
+1. `docs/architecture.md`: the whole design and the reasons. Section 6 is the
+   physical-design story and the most useful thing to be able to tell.
 2. RP2040 datasheet, chapter 3 (PIO). Mimic's core is that chapter.
 3. `sw/mimic/model.py`, `_execute()`: about 200 lines that define what every
    instruction does. If you understand this function you understand the chip.
 4. `src/mimic_sm.v`: the same function as hardware. Compare the two side by
    side; they are written in the same order on purpose.
-5. `verif/lockstep/test_lockstep.py`: how the two are held together.
-6. `sw/tests/test_official_examples.py` and `test_i2c.py`: what running
+5. `src/mimic_cfg.v` and the write sequencer in `src/mimic_core.v`: why a
+   latch is safe here, in forty lines.
+6. `verif/lockstep/test_lockstep.py`: how model and RTL are held together.
+7. `sw/tests/test_official_examples.py` and `test_i2c.py`: what running
    someone else's PIO program on this chip looks like.
-7. `docs/verification.md`, the table of differences from rp2040js: each row is
+8. `docs/verification.md`, the table of differences from rp2040js: each row is
    a small story about reading a datasheet carefully.
-8. Run `make lockstep DUMP=1`, open the waveform, follow one UART byte.
 
 Questions worth being able to answer in an interview, all answered in the docs:
-why is nothing pipelined; why does a set beat a clear on IRQ flags; what does
-the `phase` bit do; why does side-set fire on a stalled instruction; what did
-the 64-word memory cost and why was it worth it; what does lockstep not prove
-and what covers that gap; why does the official I2C program need an inverted
-output enable; what is k-induction and what did the FIFO proof need to assume.
+why did a design at 52% utilization not route; why does lowering the placement
+density help, and why not always; what does a held flip-flop really cost in
+this library and why does it need a hold buffer; why is a latch safe behind
+the write sequencer and what goes wrong with an inferred latch that resets to
+1; why four small memories beat one large one; why is nothing pipelined; why
+does a set beat a clear on IRQ flags; what does lockstep not prove and what
+covers that gap; what is k-induction and what did the FIFO proof need to
+assume.
 
 ## Next steps, in order
 
-1. **Make it route.** This is now the main problem and it decides what the
-   chip is. Read the results of the experiment builds on the `exp/*` branches
-   (`gh run list -R Tor1121/mimic`): three state machines, 32-word memory,
-   both, two machines, and the full design with a smaller routing margin.
-   A build that routes finishes in well under an hour; one that does not
-   hangs in global routing and has to be cancelled, after which its log shows
-   the congestion table. Then choose the largest configuration that routes
-   with margin, restructure the RTL for wire (shared shifters first), and only
-   then look at timing. The model, the tests and the documents take the
-   machine count and memory size as parameters or constants in one place
-   (`N_SM` in the top level, `IMEM_LOG2` in the core, `Mimic(n_sm=, imem_size=)`).
-   Each push to any branch starts a build; cancel superseded ones.
-2. **Silicon check** (item 2 above) and any model change it forces.
-3. **More protocols:** the other 8 official programs (IR NEC, one-wire,
+1. **Close the physical build** (see "Check first"): DRC, precheck, gate-level
+   test, timing numbers into the docs. Then look at the slew and
+   capacitance warnings (93 and 11 in an earlier three-machine build).
+2. **Margin.** The four-machine build routes at one density out of four tried
+   without trouble; the others were still converging. Cheap area that is
+   left: the FIFOs (a quarter of the placed design; the TX side could be
+   latches, the 8-deep joined mode costs two 8-to-1 read multiplexers per
+   machine), the per-machine read-back multiplexer, and a daisy-chained read
+   bus. `flow/local/` shows that most wires crossing the block belong to one
+   machine's own datapath.
+3. **Speed.** 36 MHz worst case is the fetch, decode, rotate, FIFO-decision
+   loop. Fetching the next instruction from both possible addresses in
+   parallel with execution would take the memory multiplexer out of it.
+4. **Silicon check** (item 2 above) and any model change it forces.
+5. **More protocols:** the other 8 official programs (IR NEC, one-wire,
    HUB75, apa102_rgb555, sub-step quadrature); then our own: SWD, CAN and USB
    framing (these need the extensions).
-4. **Extensions:** virtual output pins, pin LUTs, CRC unit, line coder, then
-   USB low-speed and CAN framing on top of them; timer and edge capture.
-5. **Formal:** SPI interface, pad merge, watchdog bound.
-6. **On the board:** MicroPython driver for the demo board's RP2 (the host
+6. **Extensions:** virtual output pins, pin LUTs, CRC unit, line coder; timer
+   and edge capture. Each costs area the block does not have to spare: decide
+   after item 2.
+7. **Formal:** the write sequencer (no latch enable while its data moves),
+   SPI interface, pad merge, watchdog bound.
+8. **On the board:** MicroPython driver for the demo board's RP2 (the host
    library is written to port directly); FPGA prototype if a board is at hand.
-7. **Write-up** for the submission; this is weighted heavily by the judges.
+9. **Write-up** for the submission; this is weighted heavily by the judges.
    Most of its raw material is already in `docs/`.
 
 ## Known gaps and risks
 
-- **The design as built does not route in the 8x4 block.** Three signal
-  layers, one of them horizontal, in a wide block. Until a configuration
-  routes there is no chip, whatever the simulations say.
-- No static timing analysis result yet. The state machine is a long
-  combinational path (11.7 ns before wires, typical corner); 50 MHz at the
-  slow corner is not guaranteed.
-- The build runs on GitHub's two-core runners with no way to watch it: a
-  failing build can sit for hours. A local OpenROAD would make this loop ten
-  times faster; installing one in the cloud workspace was not possible in
-  session 1 and was not retried.
-- "PIO-compatible" now rests on three things: identical encodings (pioasm),
-  agreement with an independent emulator except where the datasheet backs
-  Mimic, and official programs behaving correctly. It does not yet rest on
-  silicon. Two rules were changed this session after re-reading the datasheet
-  (PULL under autopull; delay of a host-written instruction). The first is
-  in the silicon check; the second rests on the official Manchester example
-  using it.
+- The full flow has not yet finished on the four-machine design: DRC,
+  precheck and the gate-level test on the flow's own netlist are unconfirmed.
+- Routing margin is thin (global routing reports 1,377 overflowing cells that
+  the detailed router then resolves), and the result moved a lot between
+  neighbouring density settings. A change to the RTL may need the density
+  tried again.
+- Nothing checks statically that a latch enable cannot glitch. It holds by
+  construction (one moving input, ANDed with a decode of still ones) and the
+  gate-level simulation agrees, but a script that walks the final netlist and
+  confirms each latch enable is a single AND tree from `sw_go` would be better.
+- Static timing treats the latches as transparent and reports a path from
+  the sequencer's data register through a latch into the datapath. It is a
+  false path (the data is still by then) and it has not been excluded, so
+  reported slack is pessimistic if that path is the worst one.
+- "PIO-compatible" rests on identical encodings (pioasm), agreement with an
+  independent emulator except where the datasheet backs Mimic, and official
+  programs behaving correctly. It does not yet rest on silicon.
+- Writes to configuration and program memory land one clock later than they
+  did, and need two clocks each. Invisible over SPI; visible to anyone who
+  drives the core's bus directly.
+- Program memory cannot be read back directly (only through the machine).
 - `OUT_STICKY` / `INLINE_OUT_EN` are not implemented.
-- Parameters other than 4 machines and 4-word FIFOs are not tested.
-- The SPI interface has no model of its own; it is covered by the six
+- The chip-level RTL tests run the flip-flop build; the latch build is
+  covered by lockstep with the cell model and by the gate-level tests.
+- The SPI interface has no model of its own; it is covered by the seven
   whole-chip tests only.

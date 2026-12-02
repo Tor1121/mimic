@@ -116,14 +116,14 @@ def test_ws2812():
 @pytest.mark.parametrize("receiver", ["uart_rx", "uart_rx_mini"])
 def test_uart_tx_to_uart_rx(receiver):
     """The official transmitter and the official receivers, each in its own
-    window, joined by the internal loopback."""
+    memory, joined by the internal loopback."""
     b = loopback_bench()
     mini = receiver == "uart_rx_mini"
-    start(b, official("uart_tx/uart_tx.pio", "uart_tx"), sm=0, base=0, enable=False,
+    start(b, official("uart_tx/uart_tx.pio", "uart_tx"), sm=0, enable=False,
           out_shift=(True, False, 32), out_pins=(PIN, 1), sideset_pins=(PIN,),
           fifo_join=("tx",), clkdiv_int_frac=(2,))
     drive(b, 0, {PIN: 1})
-    start(b, official("uart_rx/uart_rx.pio", receiver), sm=1, base=16, enable=False,
+    start(b, official("uart_rx/uart_rx.pio", receiver), sm=1, enable=False,
           in_pins=(PIN,), jmp_pin=(PIN,), in_shift=(True, mini, 8 if mini else 32),
           fifo_join=("rx",), clkdiv_int_frac=(2,))
     b.host.enable_in_sync(0b11)
@@ -201,11 +201,11 @@ def test_manchester_tx_to_rx():
     b = loopback_bench()
     words = [0, 0x0FF0A55A, 0x12345678, 0xFFFFFFFF, 0x80000001]
     start(b, official("manchester_encoding/manchester_encoding.pio", "manchester_tx"),
-          sm=0, base=0, enable=False, sideset_pins=(PIN,), out_shift=(True, True, 32),
+          sm=0, enable=False, sideset_pins=(PIN,), out_shift=(True, True, 32),
           fifo_join=("tx",), tx=words)
     drive(b, 0, {PIN: 0})
     start(b, official("manchester_encoding/manchester_encoding.pio", "manchester_rx"),
-          sm=1, base=16, enable=False, in_pins=(PIN,), jmp_pin=(PIN,),
+          sm=1, enable=False, in_pins=(PIN,), jmp_pin=(PIN,),
           in_shift=(True, True, 32), fifo_join=("rx",))
     b.host.sm_exec(1, isa.encode_set(isa.SET_X, 1))
     b.host.sm_exec(1, isa.encode_set(isa.SET_Y, 0))
@@ -221,10 +221,10 @@ def test_differential_manchester_tx_to_rx():
     b = loopback_bench()
     words = [0x0FF0A55A, 0x12345678, 0x00000000, 0xFFFFFFFF]
     path = "differential_manchester/differential_manchester.pio"
-    start(b, official(path, "differential_manchester_tx"), sm=0, base=0, enable=False,
+    start(b, official(path, "differential_manchester_tx"), sm=0, enable=False,
           sideset_pins=(PIN,), out_shift=(True, True, 32), fifo_join=("tx",), tx=words)
     drive(b, 0, {PIN: 0})
-    start(b, official(path, "differential_manchester_rx"), sm=1, base=16, enable=False,
+    start(b, official(path, "differential_manchester_rx"), sm=1, enable=False,
           in_pins=(PIN,), jmp_pin=(PIN,), in_shift=(True, True, 32), fifo_join=("rx",))
     b.host.sm_exec(1, isa.encode_set(isa.SET_X, 1))
     b.host.sm_exec(1, isa.encode_set(isa.SET_Y, 0))
@@ -235,17 +235,18 @@ def test_differential_manchester_tx_to_rx():
     assert [b.host.get(1) for _ in words] == words
 
 
-def test_quadrature_encoder_at_a_window_base():
-    """quadrature_encoder.pio must be loaded at address 0 on an RP2040: it is a
-    jump table indexed by the pin history. Here it runs in a window at 32 while
-    another program has address 0, with no change to the binary."""
+def test_quadrature_encoder_beside_another_program():
+    """quadrature_encoder.pio must be loaded at address 0: it is a jump table
+    indexed by the pin history, and it fills 32 words. On an RP2040 nothing
+    else then fits in the block; here another machine runs its own program,
+    also at address 0."""
     b = Bench()
     b.bus.write(R.INPUT_SYNC_BYPASS, 0xFFFF)
-    start(b, official("squarewave/squarewave.pio", "squarewave"), sm=1, base=0,
+    start(b, official("squarewave/squarewave.pio", "squarewave"), sm=1,
           set_pins=(7, 1))
     a_pin = 2                                           # A on pad 2, B on pad 3
     start(b, official("quadrature_encoder/quadrature_encoder.pio", "quadrature_encoder"),
-          sm=0, base=32, in_pins=(a_pin,), jmp_pin=(a_pin,), in_shift=(False, False, 32))
+          sm=0, in_pins=(a_pin,), jmp_pin=(a_pin,), in_shift=(False, False, 32))
     gray = [0b00, 0b10, 0b11, 0b01]                     # {B, A}: B leads when counting up
     position, expect = 0, 0
     for step in [+1] * 23 + [-1] * 9 + [+1] * 2 + [-1] * 40:

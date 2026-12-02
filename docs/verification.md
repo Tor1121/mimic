@@ -27,7 +27,7 @@ points, origin, side-set settings and public symbols.
 `sw/mimic/model.py` is a cycle-accurate model of the whole core, written
 before the RTL. `test_model_programs.py` runs complete programs: UART transmit
 (waveform decoded independently), UART transmit to receive across two machines
-through the loopback, SPI loopback, the same binary at three window bases
+through the loopback, SPI loopback, a different program in each machine's memory, one load to all four, read-back
 including one that wraps, the stall watchdog, and the joined 8-deep FIFO.
 
 `test_official_examples.py` takes programs from the official pico-examples
@@ -38,8 +38,8 @@ squarewaves, pwm, ws2812 and ws2812_parallel (decoded by pulse width), uart_tx
 into uart_rx and uart_rx_mini on two machines, the four SPI programs (bytes
 recovered from SCK and MOSI, chip select framing each byte), st7789_lcd,
 manchester and differential manchester transmitter into receiver,
-clocked_input, apa102_mini, and quadrature_encoder running in a window at
-address 32 although its jump table needs address 0 on an RP2040. With the two
+clocked_input, apa102_mini, and quadrature_encoder, which fills all 32 words
+and must sit at address 0, beside another machine's program. With the two
 I2C programs below that is 26 of the 34 official programs. Not yet run: the
 three IR programs, one-wire, the two HUB75 programs, apa102_rgb555 and the
 sub-step quadrature decoder.

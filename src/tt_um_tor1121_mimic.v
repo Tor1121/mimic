@@ -27,7 +27,19 @@ module tt_um_tor1121_mimic (
     input  wire       clk,
     input  wire       rst_n
 );
-    localparam N_SM = 4;
+    // overridable from the build for size experiments (see .github/workflows/explore.yaml)
+`ifndef MIMIC_N_SM
+`define MIMIC_N_SM 4
+`endif
+// Host-written state is kept in latches when the build names the cell
+// library (the chip), in flip-flops otherwise (FPGA, plain simulation). The
+// two behave identically; see mimic_cfg.v.
+`ifdef MIMIC_IHP_CELLS
+    localparam LATCH = 1;
+`else
+    localparam LATCH = 0;
+`endif
+    localparam N_SM = `MIMIC_N_SM;
 
     // reset: asserted asynchronously, released on a clock edge
     reg rst_meta, rst_ni;
@@ -58,7 +70,7 @@ module tt_um_tor1121_mimic (
         .fifo_status(fifo_status), .hostw(hostw)
     );
 
-    mimic_core #(.N_SM(N_SM)) u_core (
+    mimic_core #(.N_SM(N_SM), .LATCH(LATCH)) u_core (
         .clk(clk), .rst_n(rst_ni),
         .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),

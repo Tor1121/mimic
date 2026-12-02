@@ -18,14 +18,14 @@ RP2040 PIO are identical to the RP2040's.
 | 0x06 | `INPUT_SYNC_BYPASS` | [15:0] per pad |
 | 0x07 | `DBG_PADOUT` | [15:0] pad output latches |
 | 0x08 | `DBG_PADOE` | [7:0] pad output enables |
-| 0x09 | `DBG_CFGINFO` | [31:24] VERSION [22:16] IMEM_SIZE [11:8] SM_COUNT [5:0] FIFO_DEPTH |
+| 0x09 | `DBG_CFGINFO` | [31:24] VERSION [22:16] instruction words per machine [11:8] SM_COUNT [5:0] FIFO_DEPTH |
 | 0x0A | `INTR` | raw: [15:12] WDT [11:8] SM IRQ flags 3..0 [7:4] TXNFULL [3:0] RXNEMPTY |
 | 0x0B | `INTE` | enable mask for the host interrupt pin |
 | 0x0C | `SYSCFG` | [1] IRQ_PIN_EN  [0] LOOPBACK |
 | 0x0D | `PINS` | [31:0] pin vector as the state machines see it |
 | 0x0E | `ID` | constant 0x4D494D43 ("MIMC") |
-| 0x0F | `IMEM_PTR` | [5:0] instruction memory pointer |
-| 0x10 | `IMEM_DATA` | [15:0] instruction at IMEM_PTR; pointer post-increments |
+| 0x0F | `IMEM_PTR` | [11:8] which machines' memories the next writes go to, one bit each (all set after reset); [4:0] word address |
+| 0x10 | `IMEM_DATA` | [15:0] write only: the instruction goes to address `IMEM_PTR[4:0]` of every selected memory; the address then increments, wrapping at 32 |
 | 0x11 | `PAD_OUT_INV` | [15:0] invert the level driven on a pad |
 | 0x12 | `PAD_OE_INV` | [7:0] invert the output enable of a bidirectional pad |
 | 0x13 | `PAD_IN_INV` | [15:0] invert what the state machines read from a pad |
@@ -53,12 +53,33 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 
 | Bits | Field | Meaning |
 | --- | --- | --- |
-| 5:0 | `PROG_BASE` | Start of this machine's 32-word program window in the 64-word memory |
 | 9:8 | `HOSTW` | Bytes the host moves per FIFO word: 0 = four, 1 = one, 2 = two. A narrow word written to TX is repeated to fill 32 bits (as a narrow bus write is on the RP2040), so it is at the right end for either shift direction |
 | 10 | `HOSTRX_TOP` | Narrow reads of RX return the top bytes of the word instead of the low ones (for programs that shift right) |
 | 16 | `WDT_EN` | Enable the stall watchdog |
 | 21:17 | `WDT_VEC` | Program counter loaded when the watchdog fires |
 | 28:24 | `WDT_LOG2` | Timeout is 2^N ticks stalled on a WAIT or IRQ wait (N up to 23) |
+
+### Program memories
+
+Each machine has its own 32 instruction words. `IMEM_PTR[11:8]` selects which
+memories a write goes to, so one stream of `IMEM_DATA` words loads the same
+program into any set of machines. With all four selected (the reset state) the
+chip looks like PIO's single shared memory.
+
+The memories have no read port. To read a word back, stop the machine, write
+`jmp n` to its `SMx_INSTR` and read `SMx_INSTR`: it returns the instruction
+at the program counter. `Host.read_program()` does this.
+
+### Sequenced writes
+
+The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
+`SMx_PINCTRL`, `SMx_EXTCTRL`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
+`PAD_*_INV`) and `IMEM_DATA` are held in latches, written through a small
+sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
+after the bus write instead of one, and one that arrives within two clocks of
+another is ignored. Over SPI neither can be observed: consecutive words are at
+least sixteen clocks apart. `CTRL`, `IRQ`, `IRQ_FORCE`, `FDEBUG`, `IMEM_PTR`,
+`SMx_INSTR` and the FIFOs are ordinary registers and act on the next clock.
 
 ### SPI framing
 

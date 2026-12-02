@@ -131,8 +131,8 @@ def test_rule5_irq_set_wins_over_clear_in_the_same_cycle():
         done:
             jmp done
     """
-    start(b, setter, sm=0, base=0, enable=False)
-    start(b, clearer, sm=1, base=8, enable=False)
+    start(b, setter, sm=0, enable=False)
+    start(b, clearer, sm=1, enable=False)
     b.host.enable_in_sync(0b11)                 # both execute on the same clock
     b.run(4)
     assert b.bus.read(R.IRQ) & 1
@@ -174,3 +174,24 @@ def test_rule7_set_count_above_five_is_clamped():
     b.host.set_enabled(1)
     b.run(6)
     assert b.model.pad_out & 0xFF == 0xE0       # five pins cleared, not seven
+
+
+def test_configuration_writes_go_through_the_sequencer():
+    """Configuration registers are latches behind a write sequencer: a write
+    is visible two clocks after the bus write, and one arriving in the two
+    clocks after another is ignored. Ordinary registers act on the next clock."""
+    b = Bench()
+    m = b.model
+    pinctrl = R.sm_reg(0, R.SM_PINCTRL)
+    m.step(0, ("w", pinctrl, 0x1234))
+    assert m.step(0, ("r", pinctrl)) == R.PINCTRL_RESET        # one clock later: not yet
+    assert m.step(0, ("r", pinctrl)) == 0x1234                 # two clocks later
+    m.step(0, ("w", pinctrl, 0x1111))
+    m.step(0, ("w", R.sm_reg(1, R.SM_PINCTRL), 0x2222))        # too soon: ignored
+    m.step(0, ("w", R.INTE, 0x00FF))                           # too soon: ignored
+    m.step(0, ("w", R.SYSCFG, 1))                              # taken
+    m.step(0, ("w", R.IRQ_FORCE, 0x80))                        # not sequenced: next clock
+    assert m.irq == 0x80
+    m.step(0)
+    assert m.sm[0].pinctrl == 0x1111 and m.sm[1].pinctrl == R.PINCTRL_RESET
+    assert m.inte == 0 and m.syscfg == 1

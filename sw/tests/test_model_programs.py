@@ -1,4 +1,6 @@
 """End-to-end checks of the reference model with real programs."""
+import pytest
+
 from mimic import isa
 from mimic import regs as R
 from mimic.asm import assemble_one
@@ -10,10 +12,10 @@ TX_PIN = 4
 RX_PIN = 4
 
 
-def setup_uart_tx(b, sm=0, base=0, div=3):
+def setup_uart_tx(b, sm=0, div=3):
     prog = example("uart_tx")
-    b.host.load_program(prog, base)
-    c = SMConfig.for_program(prog, base)
+    b.host.load_program(prog, sm)
+    c = SMConfig.for_program(prog)
     c.set_out_shift(True, False, 32).set_out_pins(TX_PIN, 1).set_sideset_pins(TX_PIN)
     c.set_clkdiv_int_frac(div)
     b.host.sm_init(sm, c)
@@ -22,10 +24,10 @@ def setup_uart_tx(b, sm=0, base=0, div=3):
     return prog
 
 
-def setup_uart_rx(b, sm=1, base=8, div=3):
+def setup_uart_rx(b, sm=1, div=3):
     prog = example("uart_rx")
-    b.host.load_program(prog, base)
-    c = SMConfig.for_program(prog, base)
+    b.host.load_program(prog, sm)
+    c = SMConfig.for_program(prog)
     c.set_in_pins(RX_PIN).set_jmp_pin(RX_PIN).set_in_shift(True, False, 32)
     c.set_clkdiv_int_frac(div)
     b.host.sm_init(sm, c)
@@ -46,12 +48,12 @@ def test_uart_tx_waveform():
 
 
 def test_uart_loopback_tx_to_rx():
-    """TX on SM0 and RX on SM1, each in its own program window, wired
+    """TX on SM0 and RX on SM1, each with its own program, wired
     together by the internal loopback."""
     b = Bench()
     b.bus.write(R.SYSCFG, 1)
-    setup_uart_tx(b, sm=0, base=0)
-    setup_uart_rx(b, sm=1, base=8)
+    setup_uart_tx(b, sm=0)
+    setup_uart_rx(b, sm=1)
     b.host.enable_in_sync(0b11)
     sent = list(range(0, 256, 7))
     got = []
@@ -95,32 +97,73 @@ def test_spi_loopback():
     assert rises == 8 * len(sent)
 
 
-def test_program_windows_need_no_relocation():
-    """The same binary runs at any window base, including one that wraps
-    around the end of instruction memory."""
-    src = """
-    .program count
-        set x, 3
-    again:
-        mov isr, x
-        push
-        jmp x-- again
-    halt:
-        jmp halt
-    """
-    prog = assemble_one(src)
-    for base in (0, 17, 62):
-        b = Bench()
-        b.host.load_program(prog, base % 64)
-        if base == 62:                       # wraps: write the tail at 0
-            b.bus.write(R.IMEM_PTR, 62)
-            for w in prog.instructions:
-                b.bus.write(R.IMEM_DATA, w)
-        c = SMConfig.for_program(prog, base)
-        b.host.sm_init(0, c)
-        b.host.set_enabled(1)
-        b.run(40)
-        assert [b.host.get(0) for _ in range(4)] == [3, 2, 1, 0]
+COUNT = """
+.program count
+    set x, {n}
+again:
+    mov isr, x
+    push
+    jmp x-- again
+halt:
+    jmp halt
+"""
+
+
+def test_each_machine_has_its_own_program_memory():
+    """Four different programs, all at address 0, one per machine."""
+    b = Bench()
+    for sm in range(4):
+        prog = assemble_one(COUNT.format(n=sm + 2))
+        b.host.load_program(prog, sm)
+        b.host.sm_init(sm, SMConfig.for_program(prog))
+    b.host.set_enabled(0b1111)
+    b.run(60)
+    for sm in range(4):
+        assert [b.host.get(sm) for _ in range(sm + 3)] == list(range(sm + 2, -1, -1))
+
+
+def test_one_load_can_go_to_every_machine():
+    """With all machines selected (the state after reset) a program is written
+    once and every machine runs it: PIO's single shared memory."""
+    b = Bench()
+    prog = assemble_one(COUNT.format(n=3))
+    assert b.bus.read(R.IMEM_PTR) >> R.IMEM_PTR_MASK_LSB == 0b1111
+    for w in prog.instructions:                  # no IMEM_PTR write at all
+        b.bus.write(R.IMEM_DATA, w)
+    for sm in range(4):
+        b.host.sm_init(sm, SMConfig.for_program(prog))
+    b.host.set_enabled(0b1111)
+    b.run(40)
+    for sm in range(4):
+        assert [b.host.get(sm) for _ in range(4)] == [3, 2, 1, 0]
+
+
+def test_a_program_can_be_read_back_through_its_machine():
+    b = Bench()
+    words = [(i * 0x1357 + 0x2468) & 0xFFFF for i in range(32)]
+    b.host.load_program(words, [1, 2])
+    assert b.host.read_program(1, 32) == words
+    assert b.host.read_program(2, 32) == words
+    assert b.host.read_program(0, 32) == [0] * 32            # untouched: jmp 0 everywhere
+    b.bus.write(R.IMEM_PTR, (1 << 0) << R.IMEM_PTR_MASK_LSB | 30)
+    for _ in range(3):                                       # the address wraps at 32
+        b.bus.write(R.IMEM_DATA, 0xA042)
+    assert b.host.read_program(0, 32) == [0xA042] + [0] * 29 + [0xA042] * 2
+    with pytest.raises(ValueError):
+        b.host.load_program([0] * 3, 0, offset=30)
+
+
+def test_memory_write_too_soon_after_another_is_ignored():
+    """The write sequencer needs two clocks per word. SPI words are at least
+    sixteen clocks apart; on the raw bus a write in the next two clocks is
+    dropped whole, address increment included."""
+    b = Bench()
+    b.model.step(0, ("w", R.IMEM_PTR, 0x100))
+    for w in (0xA021, 0xA022, 0xA023, 0xA024):               # back to back
+        b.model.step(0, ("w", R.IMEM_DATA, w))
+    assert b.model.imem_ptr == 2
+    b.run(4)
+    assert b.model.imem[0][:3] == [0xA021, 0xA024, 0]
 
 
 def test_stall_watchdog_vectors_out_of_a_dead_wait():

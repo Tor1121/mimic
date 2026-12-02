@@ -23,3 +23,7 @@ flow/reports/*.ys
 verif/lockstep/*.fst
 node_modules/
 verif/formal/*/
+flow/local/*/
+flow/local/*.log
+flow/local/*.sum
+verif/lockstep/sim_build*/

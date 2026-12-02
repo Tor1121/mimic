@@ -15,7 +15,7 @@
 module mimic_core #(
     parameter N_SM       = 4,
     parameter FIFO_LOG2  = 2,        // 4-deep TX and RX FIFOs
-    parameter IMEM_LOG2  = 6         // 64 instruction words
+    parameter LATCH      = 1         // host-written state in latches (1) or flip-flops (0)
 ) (
     input  wire        clk,
     input  wire        rst_n,
@@ -37,22 +37,37 @@ module mimic_core #(
 );
     `include "mimic_regs.vh"
 
-    localparam IMEM_SIZE = 1 << IMEM_LOG2;
+    localparam IMEM_SIZE = 32;       // instruction words per machine
 
     // ------------------------------------------------------ global registers
     reg [N_SM-1:0] sm_enable;
     reg [7:0]      irq;
     reg [N_SM-1:0] dbg_rxstall, dbg_rxunder, dbg_txover, dbg_txstall, dbg_wdt;
-    reg [15:0]     inte;
-    reg [1:0]      syscfg;
-    reg [15:0]     sync_bypass;
-    reg [15:0]     out_inv, in_inv;   // pad overrides
-    reg [7:0]      oe_inv;
+    wire [15:0]    inte;
+    wire [1:0]     syscfg;
+    wire [15:0]    sync_bypass;
+    wire [15:0]    out_inv, in_inv;   // pad overrides
+    wire [7:0]     oe_inv;
     reg [15:0]     pad_out;
     reg [7:0]      pad_oe;
     reg [15:0]     sync0, sync1;
-    reg [IMEM_LOG2-1:0] imem_ptr;
-    reg [15:0]     imem [0:IMEM_SIZE-1];
+    // ------------------------------------------------------ write sequencer
+    // State that only the host writes (the configuration registers and the
+    // instruction memories) is kept in latches, see mimic_cfg.v. A write to
+    // any of it passes through this sequencer, which holds the word and its
+    // address still for three clocks: sw_setup, then sw_go, during which the
+    // addressed latch is open, then one more. A write arriving during the
+    // first two is ignored; over SPI, writes are at least 16 clocks apart.
+    reg            sw_setup, sw_go;
+    reg [6:0]      sw_addr;
+    reg [31:0]     sw_data;
+
+    // Instruction memory: one 32-word memory per machine. The host writes a
+    // word to any set of them at once (imem_mask).
+    reg [4:0]      imem_ptr;
+    reg [N_SM-1:0] imem_mask;
+    reg [4:0]      iw_addr;
+    reg [N_SM-1:0] iw_mask;
 
     // --------------------------------------------------------- address decode
     wire [6:0]  sm_rel   = bus_addr - A_SM_BASE;
@@ -61,6 +76,13 @@ module mimic_core #(
     wire        sel_sm   = (bus_addr >= A_SM_BASE) && (sm_index < N_SM);
     wire        wr       = bus_we;
     wire        wr_glob  = bus_we & ~sel_sm;
+
+    // the same decode of the sequencer's address
+    wire [6:0]  sw_rel    = sw_addr - A_SM_BASE;
+    wire [2:0]  sw_index  = sw_rel[6:4];
+    wire [3:0]  sw_off    = sw_rel[3:0];
+    wire        sw_sel_sm = (sw_addr >= A_SM_BASE) && (sw_index < N_SM);
+    wire        sw_imem   = (sw_addr == A_IMEM_DATA);
 
     // ----------------------------------------------------------- pin vector
     wire        loopback = syscfg[SYSCFG_LOOPBACK_LSB];
@@ -92,14 +114,16 @@ module mimic_core #(
     generate
         for (g = 0; g < N_SM; g = g + 1) begin : g_sm
             // configuration registers of this machine
-            reg [31:0] r_clkdiv, r_execctrl, r_shiftctrl, r_pinctrl, r_extctrl;
+            wire [31:0] r_clkdiv, r_execctrl, r_shiftctrl, r_pinctrl, r_extctrl;
 
             wire        mine      = sel_sm && (sm_index == g);
+            wire        sw_mine   = sw_sel_sm && (sw_index == g);
             wire        force_v   = wr && mine && (sm_off == A_SM_INSTR);
             wire        host_push = wr && mine && (sm_off == A_SM_TXF);
             wire        host_pop  = bus_re && mine && (sm_off == A_SM_RXF);
-            wire        flush     = wr && mine && (sm_off == A_SM_SHIFTCTRL)
-                                    && (bus_wdata[31:30] != r_shiftctrl[31:30]);
+            // a change of the FIFO join bits empties both FIFOs as it lands
+            wire        flush     = sw_setup && sw_mine && (sw_off == A_SM_SHIFTCTRL)
+                                    && (sw_data[31:30] != r_shiftctrl[31:30]);
             wire        sm_pop, sm_push, exec_stalled;
             wire [31:0] sm_push_data, tx_rdata, rx_rdata;
             wire [31:0] pv, pm, dv, dm, d_x, d_y, d_isr, d_osr, d_state;
@@ -107,29 +131,37 @@ module mimic_core #(
             wire [4:0]  pc;
             wire [3:0]  txl, rxl;
 
-            always @(posedge clk or negedge rst_n) begin
-                if (!rst_n) begin
-                    r_clkdiv    <= CLKDIV_RESET;
-                    r_execctrl  <= EXECCTRL_RESET;
-                    r_shiftctrl <= SHIFTCTRL_RESET;
-                    r_pinctrl   <= PINCTRL_RESET;
-                    r_extctrl   <= EXTCTRL_RESET;
-                end else if (wr && mine) begin
-                    case (sm_off)
-                        A_SM_CLKDIV:    r_clkdiv    <= bus_wdata & CLKDIV_WMASK;
-                        A_SM_EXECCTRL:  r_execctrl  <= bus_wdata & EXECCTRL_WMASK;
-                        A_SM_SHIFTCTRL: r_shiftctrl <= bus_wdata & SHIFTCTRL_WMASK;
-                        A_SM_PINCTRL:   r_pinctrl   <= bus_wdata;
-                        A_SM_EXTCTRL:   r_extctrl   <= bus_wdata & EXTCTRL_WMASK;
-                        default: ;
-                    endcase
-                end
-            end
+            mimic_cfg #(.RESET(CLKDIV_RESET), .MASK(CLKDIV_WMASK), .LATCH(LATCH)) u_clkdiv (
+                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_clkdiv),
+                .setup(sw_setup & sw_mine & (sw_off == A_SM_CLKDIV)),
+                .go(sw_go & sw_mine & (sw_off == A_SM_CLKDIV)));
+            mimic_cfg #(.RESET(EXECCTRL_RESET), .MASK(EXECCTRL_WMASK), .LATCH(LATCH)) u_execctrl (
+                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_execctrl),
+                .setup(sw_setup & sw_mine & (sw_off == A_SM_EXECCTRL)),
+                .go(sw_go & sw_mine & (sw_off == A_SM_EXECCTRL)));
+            mimic_cfg #(.RESET(SHIFTCTRL_RESET), .MASK(SHIFTCTRL_WMASK), .LATCH(LATCH)) u_shiftctrl (
+                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_shiftctrl),
+                .setup(sw_setup & sw_mine & (sw_off == A_SM_SHIFTCTRL)),
+                .go(sw_go & sw_mine & (sw_off == A_SM_SHIFTCTRL)));
+            mimic_cfg #(.RESET(PINCTRL_RESET), .LATCH(LATCH)) u_pinctrl (
+                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_pinctrl),
+                .setup(sw_setup & sw_mine & (sw_off == A_SM_PINCTRL)),
+                .go(sw_go & sw_mine & (sw_off == A_SM_PINCTRL)));
+            mimic_cfg #(.RESET(EXTCTRL_RESET), .MASK(EXTCTRL_WMASK), .LATCH(LATCH)) u_extctrl (
+                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_extctrl),
+                .setup(sw_setup & sw_mine & (sw_off == A_SM_EXTCTRL)),
+                .go(sw_go & sw_mine & (sw_off == A_SM_EXTCTRL)));
 
-            // each machine sees a 32-word window of instruction memory
-            wire [IMEM_LOG2-1:0] iaddr = r_extctrl[IMEM_LOG2-1:0]
-                                         + {{(IMEM_LOG2-5){1'b0}}, pc};
-            wire [15:0] mem_instr = imem[iaddr];
+            // this machine's instruction memory
+            wire [16*IMEM_SIZE-1:0] mem;
+            genvar w;
+            for (w = 0; w < IMEM_SIZE; w = w + 1) begin : g_word
+                mimic_cfg #(.W(16), .LATCH(LATCH)) u_word (
+                    .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(mem[16*w +: 16]),
+                    .setup(sw_setup & sw_imem & iw_mask[g] & (iw_addr == w)),
+                    .go(sw_go & sw_imem & iw_mask[g] & (iw_addr == w)));
+            end
+            wire [15:0] mem_instr = mem[16*pc +: 16];
             assign hostw[3*g +: 3] = r_extctrl[EXTCTRL_HOSTW_LSB +: 3];
 
             mimic_fifo #(.DEPTH_LOG2(FIFO_LOG2)) u_fifo (
@@ -241,23 +273,56 @@ module mimic_core #(
     assign pads_out    = drv_out;
     assign pads_oe     = drv_oe;
 
-    wire imem_data_sel = ~sel_sm && bus_addr == A_IMEM_DATA;
+    // ------------------------------------------- host-written global state
+    // a sequenced write is taken unless one is in its first two clocks
+    wire sw_target = sel_sm ? (sm_off == A_SM_CLKDIV || sm_off == A_SM_EXECCTRL ||
+                               sm_off == A_SM_SHIFTCTRL || sm_off == A_SM_PINCTRL ||
+                               sm_off == A_SM_EXTCTRL)
+                            : (bus_addr == A_INPUT_SYNC_BYPASS || bus_addr == A_INTE ||
+                               bus_addr == A_SYSCFG || bus_addr == A_PAD_OUT_INV ||
+                               bus_addr == A_PAD_OE_INV || bus_addr == A_PAD_IN_INV ||
+                               bus_addr == A_IMEM_DATA);
+    wire sw_accept = bus_we && sw_target && !sw_setup && !sw_go;
+    wire sw_glob_setup = sw_setup & ~sw_sel_sm;
+    wire sw_glob_go    = sw_go & ~sw_sel_sm;
+
+    mimic_cfg #(.W(16), .LATCH(LATCH)) u_sync_bypass (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(sync_bypass),
+        .setup(sw_glob_setup & (sw_addr == A_INPUT_SYNC_BYPASS)),
+        .go(sw_glob_go & (sw_addr == A_INPUT_SYNC_BYPASS)));
+    mimic_cfg #(.W(16), .MASK(INTE_WMASK[15:0]), .LATCH(LATCH)) u_inte (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(inte),
+        .setup(sw_glob_setup & (sw_addr == A_INTE)), .go(sw_glob_go & (sw_addr == A_INTE)));
+    mimic_cfg #(.W(2), .MASK(SYSCFG_WMASK[1:0]), .LATCH(LATCH)) u_syscfg (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[1:0]), .q(syscfg),
+        .setup(sw_glob_setup & (sw_addr == A_SYSCFG)), .go(sw_glob_go & (sw_addr == A_SYSCFG)));
+    mimic_cfg #(.W(16), .LATCH(LATCH)) u_out_inv (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(out_inv),
+        .setup(sw_glob_setup & (sw_addr == A_PAD_OUT_INV)),
+        .go(sw_glob_go & (sw_addr == A_PAD_OUT_INV)));
+    mimic_cfg #(.W(8), .LATCH(LATCH)) u_oe_inv (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[7:0]), .q(oe_inv),
+        .setup(sw_glob_setup & (sw_addr == A_PAD_OE_INV)),
+        .go(sw_glob_go & (sw_addr == A_PAD_OE_INV)));
+    mimic_cfg #(.W(16), .LATCH(LATCH)) u_in_inv (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(in_inv),
+        .setup(sw_glob_setup & (sw_addr == A_PAD_IN_INV)),
+        .go(sw_glob_go & (sw_addr == A_PAD_IN_INV)));
 
     // ------------------------------------------------------------- registers
-    integer j;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             sm_enable <= {N_SM{1'b0}};
             irq <= 8'd0;
             dbg_rxstall <= 0;  dbg_rxunder <= 0;  dbg_txover <= 0;
             dbg_txstall <= 0;  dbg_wdt <= 0;
-            inte <= 16'd0;  syscfg <= 2'd0;  sync_bypass <= 16'd0;
-            out_inv <= 16'd0;  oe_inv <= 8'd0;  in_inv <= 16'd0;
             pad_out <= 16'd0;  pad_oe <= 8'd0;
             sync0 <= 16'd0;  sync1 <= 16'd0;
-            imem_ptr <= 0;
-            for (j = 0; j < IMEM_SIZE; j = j + 1)
-                imem[j] <= 16'd0;
+            imem_ptr <= 5'd0;
+            imem_mask <= {N_SM{1'b1}};
+            sw_setup <= 1'b0;  sw_go <= 1'b0;
+            sw_addr <= 7'd0;  sw_data <= 32'd0;
+            iw_addr <= 5'd0;  iw_mask <= {N_SM{1'b0}};
         end else begin
             sync0 <= raw_in;
             sync1 <= sync0;
@@ -276,22 +341,25 @@ module mimic_core #(
             if (wr_glob) begin
                 case (bus_addr)
                     A_CTRL:              sm_enable <= bus_wdata[N_SM-1:0];
-                    A_INPUT_SYNC_BYPASS: sync_bypass <= bus_wdata[15:0];
-                    A_INTE:              inte <= bus_wdata[15:0] & INTE_WMASK[15:0];
-                    A_SYSCFG:            syscfg <= bus_wdata[1:0] & SYSCFG_WMASK[1:0];
-                    A_PAD_OUT_INV:       out_inv <= bus_wdata[15:0];
-                    A_PAD_OE_INV:        oe_inv <= bus_wdata[7:0];
-                    A_PAD_IN_INV:        in_inv <= bus_wdata[15:0];
-                    A_IMEM_PTR:          imem_ptr <= bus_wdata[IMEM_LOG2-1:0];
-                    A_IMEM_DATA: begin
-                        imem[imem_ptr] <= bus_wdata[15:0];
-                        imem_ptr <= imem_ptr + 1'b1;
+                    A_IMEM_PTR: begin
+                        imem_ptr  <= bus_wdata[4:0];
+                        imem_mask <= bus_wdata[IMEM_PTR_MASK_LSB +: N_SM];
                     end
                     default: ;
                 endcase
             end
-            if (bus_re && imem_data_sel)
-                imem_ptr <= imem_ptr + 1'b1;
+
+            sw_setup <= sw_accept;
+            sw_go    <= sw_setup;
+            if (sw_accept) begin
+                sw_addr <= bus_addr;
+                sw_data <= bus_wdata;
+                if (!sel_sm && bus_addr == A_IMEM_DATA) begin
+                    iw_addr  <= imem_ptr;
+                    iw_mask  <= imem_mask;
+                    imem_ptr <= imem_ptr + 1'b1;
+                end
+            end
 
         end
     end
@@ -346,8 +414,10 @@ module mimic_core #(
                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
                 A_PINS:              bus_rdata = pins;
                 A_ID:                bus_rdata = ID_VALUE;
-                A_IMEM_PTR:          bus_rdata[IMEM_LOG2-1:0] = imem_ptr;
-                A_IMEM_DATA:         bus_rdata = {16'd0, imem[imem_ptr]};
+                A_IMEM_PTR: begin
+                    bus_rdata[4:0] = imem_ptr;
+                    bus_rdata[IMEM_PTR_MASK_LSB +: N_SM] = imem_mask;
+                end
                 default:             bus_rdata = 32'd0;
             endcase
         end

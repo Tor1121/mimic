@@ -4,6 +4,12 @@
 `default_nettype none
 `timescale 1ns / 1ps
 
+// LS_LATCH: host-written state in latches (1) or flip-flops (0); the two must
+// be indistinguishable to the model
+`ifndef LS_LATCH
+`define LS_LATCH 0
+`endif
+
 module tb_core;
     localparam N = 4;
 
@@ -21,7 +27,7 @@ module tb_core;
     wire [7:0]  fifo_status;
     wire [3*N-1:0] hostw;
 
-    mimic_core #(.N_SM(N)) dut (
+    mimic_core #(.N_SM(N), .LATCH(`LS_LATCH)) dut (
         .clk(clk), .rst_n(rst_n),
         .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
@@ -32,7 +38,7 @@ module tb_core;
 
     wire [7:0]   v_irq       = dut.irq;
     wire [N-1:0] v_sm_enable = dut.sm_enable;
-    wire [5:0]   v_imem_ptr  = dut.imem_ptr;
+    wire [11:0]  v_imem_ptr  = {dut.imem_mask, 3'd0, dut.imem_ptr};
     wire [31:0]  v_fdebug;
     assign v_fdebug = {dut.dbg_wdt, dut.dbg_txstall, 4'd0, dut.dbg_txover,
                        4'd0, dut.dbg_rxunder, 4'd0, dut.dbg_rxstall};

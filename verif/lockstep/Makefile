@@ -2,14 +2,22 @@
 #   make                 run all lockstep tests
 #   make SEEDS=50 CYCLES=20000    longer random run
 #   make DUMP=1          also write tb_core.fst
+#   make STORAGE=latch   host-written state in the IHP latch cell, as on the
+#                        chip (needs PDK_CELLS, the directory of the cell
+#                        library's Verilog models); default is flip-flops
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
 ROOT := $(abspath $(CURDIR)/../..)
-VERILOG_SOURCES := $(CURDIR)/tb_core.v $(ROOT)/src/mimic_core.v $(ROOT)/src/mimic_sm.v $(ROOT)/src/mimic_fifo.v
+VERILOG_SOURCES := $(CURDIR)/tb_core.v $(ROOT)/src/mimic_core.v $(ROOT)/src/mimic_sm.v $(ROOT)/src/mimic_fifo.v $(ROOT)/src/mimic_cfg.v
 COMPILE_ARGS += -I$(ROOT)/src -g2005
 ifeq ($(DUMP),1)
 COMPILE_ARGS += -DDUMP
 WAVES = 1
+endif
+ifeq ($(STORAGE),latch)
+COMPILE_ARGS += -DLS_LATCH=1 -DMIMIC_IHP_CELLS -DFUNCTIONAL
+VERILOG_SOURCES += $(wildcard $(PDK_CELLS)/sg13cmos5l_udp.v) $(PDK_CELLS)/sg13cmos5l_stdcell.v
+SIM_BUILD = sim_build_latch
 endif
 TOPLEVEL := tb_core
 COCOTB_TEST_MODULES := test_lockstep

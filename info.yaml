@@ -3,7 +3,7 @@ project:
   title:        "Mimic: a PIO-compatible protocol emulator"
   author:       "Arsenii Toradze"
   discord:      ""
-  description:  "Four programmable I/O state machines that run unmodified RP2040 PIO programs, with a 64-word windowed program memory, a stall watchdog and an SPI host interface"
+  description:  "Four programmable I/O state machines that run unmodified RP2040 PIO programs, each with its own 32-word program memory, a stall watchdog and an SPI host interface"
   language:     "Verilog"
   clock_hz:     50000000
 
@@ -18,6 +18,7 @@ project:
     - "mimic_core.v"
     - "mimic_sm.v"
     - "mimic_fifo.v"
+    - "mimic_cfg.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 pinout:
