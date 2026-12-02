@@ -66,3 +66,14 @@ jobs:
           done
           make -C verif/lockstep STORAGE=latch PDK_CELLS=$PWD/cells SEEDS=20 CYCLES=5000
           python -m cocotb_tools.check_results verif/lockstep/results.xml
+
+  formal:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the OSS CAD Suite (SymbiYosys, Yosys, yices)
+        uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ github.token }}
+      - name: Proofs by induction, the FIFO pair and the write sequencer
+        run: make formal
