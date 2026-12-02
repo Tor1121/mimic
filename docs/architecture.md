@@ -203,35 +203,57 @@ The register map is in [registers.md](registers.md). Registers that exist on
 the RP2040 keep the RP2040's bit layout, so pico-sdk configuration code ports
 directly (`sw/mimic/host.py` mirrors the pico-sdk function names).
 
-## 6. Size and speed
+## 6. Size, speed and the physical build
 
-Measured with Yosys against the IHP SG13CMOS5L typical library
-(`make synth`, `make gl`); not yet placed and routed.
+Synthesis estimates, Yosys against the IHP SG13CMOS5L typical library
+(`make synth`, `make gl`):
 
 | Block | Cells | Area (um^2) |
 | --- | --- | --- |
 | State machine, each of 4 | 5,350 | 63,700 |
 | FIFO pair, each of 4 | 1,660 | 26,400 |
 | Instruction memory, registers, pin merge, bus read mux | 9,150 | 167,700 |
-| Core, blocks synthesized separately | 37,200 | 528,000 |
 | **Whole chip, flattened, with the SPI interface** | **35,900** | **512,200** |
 
 (The per-block rows were measured before the pad overrides were added; the
-whole-chip row is current.)
+whole-chip row is current.) About 3,700 flip-flops. Most of the logic in a
+state machine is shifters: the shift registers take any shift of 1 to 32 bits
+in either direction in one cycle, and pin mapping is a rotation.
 
-The 8x4 Tiny Tapeout block is 1724 x 711 um = 1.225 mm^2, so the cells fill
-about 42% of it before clock tree and buffering. The template's default target
-density is 60%. The process has four routing layers, so congestion is the open
-question; it is answered by the first place-and-route run.
+### What the real flow said (2026-12-01)
 
-About 3,700 flip-flops. Most of the logic in a state machine is shifters (the
-shift registers take any shift of 1 to 32 bits in either direction in one
-cycle) and the pin-mapping rotations. If area or timing gets tight, sharing one
-shifter per register between the two directions (bit-reverse, shift, reverse
-back) would save an estimated 40,000 um^2, and dropping the memory to 32 words
-saves a measured 50,200 um^2.
+The 8x4 Tiny Tapeout block is 1724 x 711 um, 1.21 mm^2 of core. Three builds
+with the Tiny Tapeout action (LibreLane, OpenROAD), none of them finished:
 
-Clock target: 50 MHz. Not yet verified by static timing analysis.
+| Build | Result |
+| --- | --- |
+| Flow defaults (`SYNTH_STRATEGY` DELAY 4) | ABC inserted 37,000 buffers for fanout: 1.22 mm^2 of cells, 101% of the core. Global placement failed in the second build; in the first it scraped through and global routing ran for 40 minutes without converging |
+| `SYNTH_STRATEGY` AREA 0 | 551,000 um^2 after synthesis, 630,000 um^2 (46,400 cells, 52% of the core) after the flow's own timing and fanout repair. Placed, clock tree built. **Global routing took 50 minutes and ended over capacity; detailed routing was stopped with 46,600 violations a third of the way through its first pass** |
+
+The reason is in the routing report of the last build:
+
+| Layer | Direction | Capacity after the flow's 30% margin | Demand | Use |
+| --- | --- | --- | --- | --- |
+| Metal2 | vertical | 212,400 | 191,700 | 90% |
+| Metal3 | horizontal | 259,900 | 302,900 | **117%** |
+| Metal4 | vertical | 208,700 | 105,200 | 50% |
+
+This process gives a Tiny Tapeout design three signal layers, and only one of
+them runs horizontally, in a block that is two and a half times wider than it
+is tall. The design is not too big in cell area; it needs more horizontal
+wire than Metal3 has. The estimate in the first version of this document
+("42% should route") was wrong because it counted cells, not wires.
+
+So the chip as described above does not fit this block yet. Something has to
+give: fewer state machines, the 32-word memory, shared shifters (they are the
+most wire-hungry logic), or a combination. `STATUS.md` records which
+configurations have been tried and what they did.
+
+No timing result exists yet: static timing needs a routed design. Before
+wires, the longest path is 11.7 ns in the typical corner with area-oriented
+mapping (it starts at a program counter and runs through the 64:1 instruction
+fetch, decode, a shifter and the FIFO decision). Clock target: 50 MHz, not
+yet demonstrated.
 
 ## 7. Planned extensions
 

@@ -13,7 +13,7 @@ Last updated: 2026-12-01 (end of session 2). Deadline: 2027-01-18.
 | Is the RTL the model? | Lockstep clean over 200k random cycles; whole-chip tests pass in RTL and on a Yosys gate-level netlist; FIFO proven formally |
 | Protocols demonstrated | From the official examples, unmodified: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoder, PWM, APA102, ST7789 serial, clocked input (26 of 34 programs). Our own: JTAG master, PS/2 receiver |
 | Area | 512,200 um^2 of cells in a 1,225,000 um^2 block (42%) |
-| Physical | **First Tiny Tapeout build started on GitHub; result not known yet.** No timing numbers |
+| Physical | **Does not route yet.** Cells fill 52% of the block, but the one horizontal signal layer is 17% over capacity (`docs/architecture.md`, section 6). No timing numbers. A sweep of smaller configurations is running on `exp/*` branches |
 | Extensions beyond PIO | Built: program windows, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
 
 ## Things only you can do
@@ -54,12 +54,18 @@ output enable; what is k-induction and what did the FIFO proof need to assume.
 
 ## Next steps, in order
 
-1. **Physical flow:** read the result of the `gds` workflow run (timing,
-   congestion, DRC, the gate-level test on the routed netlist) and fix what it
-   finds. Clock target is 50 MHz. If timing fails, the long path is fetch,
-   decode, 32-bit shift, FIFO decision, next state inside one state machine.
-   If congestion is a problem: share shifters, 32-word memory, or density
-   settings, in that order.
+1. **Make it route.** This is now the main problem and it decides what the
+   chip is. Read the results of the experiment builds on the `exp/*` branches
+   (`gh run list -R Tor1121/mimic`): three state machines, 32-word memory,
+   both, two machines, and the full design with a smaller routing margin.
+   A build that routes finishes in well under an hour; one that does not
+   hangs in global routing and has to be cancelled, after which its log shows
+   the congestion table. Then choose the largest configuration that routes
+   with margin, restructure the RTL for wire (shared shifters first), and only
+   then look at timing. The model, the tests and the documents take the
+   machine count and memory size as parameters or constants in one place
+   (`N_SM` in the top level, `IMEM_LOG2` in the core, `Mimic(n_sm=, imem_size=)`).
+   Each push to any branch starts a build; cancel superseded ones.
 2. **Silicon check** (item 2 above) and any model change it forces.
 3. **More protocols:** the other 8 official programs (IR NEC, one-wire,
    HUB75, apa102_rgb555, sub-step quadrature); then our own: SWD, CAN and USB
@@ -74,10 +80,16 @@ output enable; what is k-induction and what did the FIFO proof need to assume.
 
 ## Known gaps and risks
 
+- **The design as built does not route in the 8x4 block.** Three signal
+  layers, one of them horizontal, in a wide block. Until a configuration
+  routes there is no chip, whatever the simulations say.
 - No static timing analysis result yet. The state machine is a long
-  combinational path; 50 MHz at the slow corner is not guaranteed.
-- Four routing layers. 42% cell area should route, but that is an expectation,
-  not a result.
+  combinational path (11.7 ns before wires, typical corner); 50 MHz at the
+  slow corner is not guaranteed.
+- The build runs on GitHub's two-core runners with no way to watch it: a
+  failing build can sit for hours. A local OpenROAD would make this loop ten
+  times faster; installing one in the cloud workspace was not possible in
+  session 1 and was not retried.
 - "PIO-compatible" now rests on three things: identical encodings (pioasm),
   agreement with an independent emulator except where the datasheet backs
   Mimic, and official programs behaving correctly. It does not yet rest on

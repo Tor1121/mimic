@@ -12,8 +12,10 @@ Entry for the [Jane Street protocol emulator ASIC competition](https://blog.jane
 
 **Status (2026-12-01):** RTL complete for the core feature set and verified in
 simulation, including on a Yosys gate-level netlist, against an independent
-PIO emulator and with the official PIO example programs. The first place and
-route run is in progress. See [STATUS.md](STATUS.md).
+PIO emulator and with the official PIO example programs. **It does not route
+in the 8x4 block yet**: the process has one horizontal signal layer and the
+design needs 17% more of it than there is. Smaller configurations are being
+tried. See [STATUS.md](STATUS.md).
 
 ## What it is
 
