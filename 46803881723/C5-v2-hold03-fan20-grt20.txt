@@ -37,7 +37,10 @@
  36 openroad-stamidpnr-1                   done            +   4.1 min
  37 openroad-resizertimingpostcts          done            +   5.2 min
  38 openroad-stamidpnr-2                   done            +   5.4 min
- 39 openroad-globalrouting                 RUNNING/FAILED  +   5.4 min
+ 39 openroad-globalrouting                 done            +  10.3 min
+ 40 openroad-checkantennas                 done            +  10.5 min
+ 41 odb-diodesonports                      done            +  10.5 min
+ 42 openroad-repairantennas                RUNNING/FAILED  +  10.5 min
 
 ## Area
 synthesis: 456,189 um^2
@@ -53,10 +56,18 @@ synthesis: 456,189 um^2
  34 openroad-detailedplacement               35687 cells      497,890 um^2
  35 openroad-cts                             36090 cells      505,544 um^2
  37 openroad-resizertimingpostcts            38689 cells      547,985 um^2
+ 39 openroad-globalrouting                   38689 cells      547,985 um^2
 
 ## Global routing
+Metal2          253445        148963           58.78%             1 /  0 /  1
+Metal3          303221        198974           65.62%             2 /  0 / 159
+Metal4          248902         36204           14.55%             0 /  0 /  0
+Total           805568        384141           47.69%             3 /  0 / 160
+[INFO GRT-0022] Global adjustment: 20%
+[INFO GRT-0018] Total wirelength: 3671344 um
 
 ## Metrics
+antenna__violating__nets                                     159
 clock__skew__worst_setup                                     0.334361
 design__instance__area                                       547985
 design__instance__area__stdcell                              547985
@@ -68,6 +79,7 @@ design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          194
 design__max_slew_violation__count                            0
 power__total                                                 0.00454298
+route__antenna_violation__count                              159
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -54.06048384186916
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -106,28 +118,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2705
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[INFO GRT-0102] Start extra iteration 16/50                                     
-[INFO GRT-0102] Start extra iteration 17/50                                     
-[INFO GRT-0102] Start extra iteration 18/50                                     
-[INFO GRT-0102] Start extra iteration 19/50                                     
-[INFO GRT-0102] Start extra iteration 20/50                                     
-[INFO GRT-0102] Start extra iteration 21/50                                     
-[INFO GRT-0102] Start extra iteration 22/50                                     
-[INFO GRT-0102] Start extra iteration 23/50                                     
-[INFO GRT-0102] Start extra iteration 24/50                                     
-[INFO GRT-0102] Start extra iteration 25/50                                     
-[INFO GRT-0102] Start extra iteration 26/50                                     
-[INFO GRT-0102] Start extra iteration 27/50                                     
-[INFO GRT-0102] Start extra iteration 28/50                                     
-[INFO GRT-0102] Start extra iteration 29/50
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
+25C.lib'…                                                                       
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
+b'…                                                                             
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/39-openroad-globalrouting/tt_um_tor112
+1_mimic.odb'…                                                                   
+Reading design constraints file at                                              
+'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
+[INFO] Using clock clk…                                                         
+[INFO] Setting output delay to: 8.0                                             
+[INFO] Setting input delay to: 8.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ repair_antennas sg13cmos5l_antennanp -iterations 3 -ratio_margin 10           
+-allow_congestion                                                               
+[INFO GRT-0012] Found 159 antenna violations.                                   
+[INFO GRT-0302] Inserted 44 jumpers for 40 nets.                                
+[INFO GRT-0012] Found 129 antenna violations.                                   
+[INFO GRT-0015] Inserted 315 diodes.
