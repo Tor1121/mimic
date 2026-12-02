@@ -106,8 +106,21 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2705
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[03:27:44] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:321
-                    congestion) for net: clknet_0_clk                           
+[INFO GRT-0102] Start extra iteration 37/50                                     
+[INFO GRT-0102] Start extra iteration 38/50                                     
+[INFO GRT-0102] Start extra iteration 39/50                                     
+[INFO GRT-0102] Start extra iteration 40/50                                     
+[INFO GRT-0102] Start extra iteration 41/50                                     
+[INFO GRT-0102] Start extra iteration 42/50                                     
+[INFO GRT-0102] Start extra iteration 43/50                                     
+[INFO GRT-0102] Start extra iteration 44/50                                     
+[INFO GRT-0102] Start extra iteration 45/50                                     
+[INFO GRT-0102] Start extra iteration 46/50                                     
+[INFO GRT-0102] Start extra iteration 47/50                                     
+[INFO GRT-0102] Start extra iteration 48/50                                     
+[INFO GRT-0102] Start extra iteration 49/50                                     
+[03:33:14] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:321
+                    congestion) for net: clk                                    
 [INFO GRT-0102] Start extra iteration 1/50                                      
 [INFO GRT-0102] Start extra iteration 2/50                                      
 [INFO GRT-0102] Start extra iteration 3/50                                      
@@ -117,17 +130,4 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 [INFO GRT-0102] Start extra iteration 7/50                                      
 [INFO GRT-0102] Start extra iteration 8/50                                      
 [INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[INFO GRT-0102] Start extra iteration 16/50                                     
-[INFO GRT-0102] Start extra iteration 17/50                                     
-[INFO GRT-0102] Start extra iteration 18/50                                     
-[INFO GRT-0102] Start extra iteration 19/50                                     
-[INFO GRT-0102] Start extra iteration 20/50                                     
-[INFO GRT-0102] Start extra iteration 21/50                                     
-[INFO GRT-0102] Start extra iteration 22/50                                     
-[INFO GRT-0102] Start extra iteration 23/50
+[INFO GRT-0102] Start extra iteration 10/50
