@@ -35,7 +35,9 @@
  34 openroad-detailedplacement             done            +   4.5 min
  35 openroad-cts                           done            +   4.9 min
  36 openroad-stamidpnr-1                   done            +   5.3 min
- 37 openroad-resizertimingpostcts          RUNNING/FAILED  +   5.3 min
+ 37 openroad-resizertimingpostcts          done            +   6.9 min
+ 38 openroad-stamidpnr-2                   done            +   7.2 min
+ 39 openroad-globalrouting                 RUNNING/FAILED  +   7.2 min
 
 ## Area
 synthesis: 456,189 um^2
@@ -50,35 +52,38 @@ synthesis: 456,189 um^2
  32 openroad-repairdesignpostgpl             35685 cells      497,859 um^2
  34 openroad-detailedplacement               35685 cells      497,859 um^2
  35 openroad-cts                             36087 cells      505,777 um^2
+ 37 openroad-resizertimingpostcts            39226 cells      557,035 um^2
+
+## Global routing
 
 ## Metrics
 clock__skew__worst_setup                                     0.330284
-design__instance__area                                       505777
-design__instance__area__stdcell                              505777
-design__instance__count                                      36087
-design__instance__count__stdcell                             36087
-design__instance__utilization                                0.418629
-design__instance__utilization__stdcell                       0.418629
+design__instance__area                                       557035
+design__instance__area__stdcell                              557035
+design__instance__count                                      39226
+design__instance__count__stdcell                             39226
+design__instance__utilization                                0.461056
+design__instance__utilization__stdcell                       0.461056
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          195
 design__max_slew_violation__count                            0
-power__total                                                 0.00456684
-timing__hold__tns                                            -1.44504
+power__total                                                 0.00457546
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -54.06048384186916
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -1.44504
-timing__hold__wns                                            -0.126188
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.126188
-timing__hold__ws                                             -0.126188
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.279183
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.126188
-timing__hold_vio__count                                      23
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.279183
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2105
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            23
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -34349.50219174685
 timing__setup__tns__corner:nom_slow_1p08V_125C               -206388.13149881555
@@ -87,42 +92,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -12.698521704694212
 timing__setup__wns__corner:nom_slow_1p08V_125C               -76.29875613939473
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            25.2244
+timing__setup__ws                                            25.2245
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -12.698521704694212
 timing__setup__ws__corner:nom_slow_1p08V_125C                -76.29875613939473
-timing__setup__ws__corner:nom_typ_1p20V_25C                  25.2244
-timing__setup_r2r__ws                                        30.7413
+timing__setup__ws__corner:nom_typ_1p20V_25C                  25.2245
+timing__setup_r2r__ws                                        30.0317
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -12.698522
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -76.298759
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.7413
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.0317
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2705
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2705
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-_52291_/D                                                                       
-     1970 |       0 |    2404 |            0 |    +7.8% |   0.004 |   0.000 |   
-_50855_/D                                                                       
-     1980 |       0 |    2416 |            0 |    +7.8% |   0.004 |   0.000 |   
-_51336_/D                                                                       
-     1990 |       0 |    2426 |            0 |    +7.8% |   0.005 |   0.000 |   
-_51249_/D                                                                       
-     2000 |       0 |    2436 |            0 |    +7.9% |   0.005 |   0.000 |   
-_50864_/D                                                                       
-     2010 |       0 |    2447 |            0 |    +7.9% |   0.005 |   0.000 |   
-_51075_/D                                                                       
-     2020 |       0 |    2457 |            0 |    +7.9% |   0.006 |   0.000 |   
-_50326_/D                                                                       
-     2030 |       0 |    2469 |            0 |    +8.0% |   0.006 |   0.000 |   
-_51118_/D                                                                       
-     2040 |       0 |    2479 |            0 |    +8.0% |   0.006 |   0.000 |   
-_52343_/D                                                                       
-     2050 |       0 |    2493 |            0 |    +8.0% |   0.008 |   0.000 |   
-_50862_/D                                                                       
-     2060 |       0 |    2505 |            0 |    +8.1% |   0.008 |   0.000 |   
-_52404_/D                                                                       
-     2070 |       0 |    2519 |            0 |    +8.1% |   0.009 |   0.000 |   
-_52093_/D                                                                       
-     2080 |       0 |    2534 |            0 |    +8.2% |   0.010 |   0.000 |   
-_52606_/D
+[INFO GRT-0102] Start extra iteration 7/50                                      
+[INFO GRT-0102] Start extra iteration 8/50                                      
+[INFO GRT-0102] Start extra iteration 9/50                                      
+[INFO GRT-0102] Start extra iteration 10/50                                     
+[INFO GRT-0102] Start extra iteration 11/50                                     
+[INFO GRT-0102] Start extra iteration 12/50                                     
+[INFO GRT-0102] Start extra iteration 13/50                                     
+[INFO GRT-0102] Start extra iteration 14/50                                     
+[INFO GRT-0102] Start extra iteration 15/50                                     
+[INFO GRT-0102] Start extra iteration 16/50                                     
+[INFO GRT-0102] Start extra iteration 17/50                                     
+[INFO GRT-0102] Start extra iteration 18/50                                     
+[INFO GRT-0102] Start extra iteration 19/50                                     
+[INFO GRT-0102] Start extra iteration 20/50                                     
+[INFO GRT-0102] Start extra iteration 21/50                                     
+[INFO GRT-0102] Start extra iteration 22/50                                     
+[INFO GRT-0102] Start extra iteration 23/50                                     
+[INFO GRT-0102] Start extra iteration 24/50                                     
+[INFO GRT-0102] Start extra iteration 25/50                                     
+[INFO GRT-0102] Start extra iteration 26/50                                     
+[INFO GRT-0102] Start extra iteration 27/50                                     
+[INFO GRT-0102] Start extra iteration 28/50                                     
+[INFO GRT-0102] Start extra iteration 29/50                                     
+[INFO GRT-0102] Start extra iteration 30/50                                     
+[INFO GRT-0102] Start extra iteration 31/50
