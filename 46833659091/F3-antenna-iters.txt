@@ -40,7 +40,9 @@
  39 openroad-globalrouting                 done            +  22.0 min
  40 openroad-checkantennas                 done            +  22.2 min
  41 odb-diodesonports                      done            +  22.2 min
- 42 openroad-repairantennas                RUNNING/FAILED  +  22.2 min
+ 42 openroad-repairantennas                done            +  23.4 min
+ 43 openroad-stamidpnr-3                   done            +  23.8 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  23.8 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -57,6 +59,7 @@ synthesis: 438,999 um^2
  35 openroad-cts                             35772 cells      486,760 um^2
  37 openroad-resizertimingpostcts            37847 cells      520,644 um^2
  39 openroad-globalrouting                   37847 cells      520,644 um^2
+ 42 openroad-repairantennas                  38005 cells      521,504 um^2
 
 ## Global routing
 Metal2          212423        164860           77.61%             1 /  0 / 10
@@ -66,20 +69,23 @@ Total           681091        463430           68.04%             5 /  0 / 1414
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4550918 um
 
+## Detailed routing
+violations per iteration: (none yet)
+
 ## Metrics
-antenna__violating__nets                                     131
-clock__skew__worst_setup                                     0.335669
-design__instance__area                                       520644
-design__instance__area__stdcell                              520644
-design__instance__count                                      37847
-design__instance__count__stdcell                             37847
-design__instance__utilization                                0.430935
-design__instance__utilization__stdcell                       0.430935
-design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          157
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     0.433695
+design__instance__area                                       521504
+design__instance__area__stdcell                              521504
+design__instance__count                                      38005
+design__instance__count__stdcell                             38005
+design__instance__utilization                                0.431647
+design__instance__utilization__stdcell                       0.431647
+design__max_cap_violation__count                             7
+design__max_fanout_violation__count                          186
 design__max_slew_violation__count                            0
-power__total                                                 0.00372151
-route__antenna_violation__count                              131
+power__total                                                 0.00375884
+route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -42.82649733840675
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -88,10 +94,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.170478
+timing__hold__ws                                             0.122449
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.170478
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.122449
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1780
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
@@ -104,42 +110,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -9.989310994461208
 timing__setup__wns__corner:nom_slow_1p08V_125C               -70.4588336507276
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            25.1759
+timing__setup__ws                                            23.2066
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -9.989310994461208
 timing__setup__ws__corner:nom_slow_1p08V_125C                -70.4588336507276
-timing__setup__ws__corner:nom_typ_1p20V_25C                  25.1759
-timing__setup_r2r__ws                                        30.4
+timing__setup__ws__corner:nom_typ_1p20V_25C                  23.2066
+timing__setup_r2r__ws                                        29.34
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -9.989311
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -70.458832
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.4
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              29.34
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2222
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
-25C.lib'…                                                                       
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
-b'…                                                                             
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/39-openroad-globalrouting/tt_um_tor112
-1_mimic.odb'…                                                                   
-Reading design constraints file at                                              
-'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-[INFO] Using clock clk…                                                         
-[INFO] Setting output delay to: 8.0                                             
-[INFO] Setting input delay to: 8.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-+ repair_antennas sg13cmos5l_antennanp -iterations 10 -ratio_margin 15          
--allow_congestion                                                               
-[INFO GRT-0012] Found 131 antenna violations.                                   
-[INFO GRT-0302] Inserted 19 jumpers for 18 nets.                                
-[INFO GRT-0012] Found 113 antenna violations.                                   
-[INFO GRT-0015] Inserted 139 diodes.
+[INFO DRT-0036] Metal2 guide region query size = 116553.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 73443.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 7210.                          
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 449.31   
+(MB), peak = 448.82 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0185] Post process initialize RPin region query.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 123763 vertical wires in 5 frboxes and 185819         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 44973 vertical wires in 5 frboxes and 32316 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:37, elapsed time = 00:00:16, memory = 1133.51  
+(MB), peak = 1133.07 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1133.51  
+(MB), peak = 1133.07 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.
