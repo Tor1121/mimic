@@ -59,7 +59,9 @@
  58 magic-streamout                        done            + 146.8 min
  59 klayout-streamout                      done            + 146.9 min
  60 klayout-render                         done            + 146.9 min
- 61 magic-writelef                         RUNNING/FAILED  + 147.4 min
+ 61 magic-writelef                         done            + 148.8 min
+ 62 odb-checkdesignantennaproperties       done            + 148.8 min
+ 63 magic-drc                              RUNNING/FAILED  + 148.8 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -151,28 +153,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-No such file or directory                                                       
-Creating new cell                                                               
-> def read                                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/54-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def -noblockage                                                         
-Reading DEF data from file                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/54-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def.                                                                    
-This action cannot be undone.                                                   
-  Processed 3 vias total.                                                       
-  Processed 1 non-default rules total.                                          
-  Processed 112891 subcell instances total.                                     
-  Processed 45 pins total.                                                      
-  Processed 2 special nets total.                                               
-  Processed 38154 nets total.                                                   
-DEF read: Processed 996484 lines.                                               
-[INFO] Ignoring 'VPWR VGND'                                                     
-[INFO] Writing abstract LEF…                                                    
-[INFO] Specifying -pinonly (nets connected to pins on the same layer are        
-declared as obstructions)…                                                      
-Generating LEF output                                                           
-/home/runner/work/mimic/mimic/runs/wokwi/61-magic-writelef/tt_um_tor1121_mimic.l
-ef for cell tt_um_tor1121_mimic:                                                
-Diagnostic:  Write LEF header for cell tt_um_tor1121_mimic                      
-Diagnostic:  Writing LEF output for cell tt_um_tor1121_mimic
+    380000 uses                                                                 
+    385000 uses                                                                 
+    390000 uses                                                                 
+    395000 uses                                                                 
+    400000 uses                                                                 
+    405000 uses                                                                 
+    410000 uses                                                                 
+    415000 uses                                                                 
+    420000 uses                                                                 
+    425000 uses                                                                 
+    430000 uses                                                                 
+    435000 uses                                                                 
+    440000 uses                                                                 
+    445000 uses                                                                 
+    450000 uses                                                                 
+    455000 uses                                                                 
+    460000 uses                                                                 
+    465000 uses                                                                 
+    470000 uses                                                                 
+    475000 uses                                                                 
+    480000 uses                                                                 
+    485000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
