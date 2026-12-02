@@ -128,7 +128,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0267] cpu time = 00:00:42, elapsed time = 00:00:18, memory = 2147.16  
 (MB), peak = 2181.20 (MB)                                                       
 [INFO DRT-0187] Start routing data preparation.                                 
 [INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2147.16  
@@ -152,4 +151,5 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
     Completing 80% with 9063 violations.                                        
     elapsed time = 00:04:24, memory = 2507.00 (MB).                             
     Completing 90% with 9063 violations.                                        
-    elapsed time = 00:04:58, memory = 2497.29 (MB).
+    elapsed time = 00:04:58, memory = 2497.29 (MB).                             
+gave up after 150 minutes
