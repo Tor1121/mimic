@@ -17,7 +17,7 @@
   "//": "buffers added afterwards (fanout, clock tree, hold) then raise the local density by a fifth.",
   "//": "With one horizontal routing layer that matters more than anything else in this file:",
   "//": "see docs/architecture.md, section 6, for the experiments behind this value.",
-  "PL_TARGET_DENSITY_PCT": 55,
+  "PL_TARGET_DENSITY_PCT": 50,
 
   "//": "SYNTH_STRATEGY - the flow default here (DELAY 4) buffers every net for fanout inside ABC,",
   "//": "which more than doubled this design (1.22 mm^2 of cells, 101% of the block). AREA 0 maps",
@@ -28,12 +28,19 @@
   "//": "(src/mimic_cfg.v). Without it the design is the same at every clock edge, and a quarter larger.",
   "VERILOG_DEFINES": ["MIMIC_IHP_CELLS"],
 
+  "//": "Antenna repair after detailed routing: more rounds and a margin, for the one net that",
+  "//": "three rounds left in violation.",
+  "DRT_ANTENNA_REPAIR_ITERS": 6,
+  "DRT_ANTENNA_REPAIR_MARGIN": 15,
+
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
   "CLOCK_PERIOD": 40,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03,
+  "//": "Mimic: 0.03 here saved 7,000 um^2 of delay cells and left one path 23 ps short of hold",
+  "//": "in the fast corner after routing. Left at the template's 0.1.",
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",

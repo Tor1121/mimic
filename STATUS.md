@@ -13,22 +13,25 @@ Last updated: 2026-12-02 (end of session 3). Deadline: 2027-01-18.
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver |
 | Area | 435,000 um^2 synthesized (was 512,000 with half the program memory); 520,600 um^2, 43% of the block, after the flow's buffers |
-| Physical | **Routes.** Four machines, density 55: detailed routing clean in the experiment build (`docs/architecture.md`, section 6, row 12). The same settings are now in `src/config.json`; the full `gds` run on `main` (DRC, precheck, gate-level test) was started at the end of the session and had not finished |
-| Timing | Four machines, after routing (experiment build): 30.6 ns in the slow corner (32 MHz), 20.9 ns typical (47 MHz), no hold violations. Clock constraint 40 ns (25 MHz) |
+| Physical | **Routes, passes DRC and LVS; sign-off not yet complete.** The first full run of the four-machine design routed clean, passed Magic DRC and LVS, and failed on one hold violation (23 ps, fast corner) caused by a hold margin I had lowered. `src/config.json` now has the settings of an experiment build that had no hold violation (density 50, hold margin 0.1; section 6, row 10); its full run was started on 2026-12-02 at about 11:00 UTC |
+| Timing | Four machines, after routing: 30.6 to 33.5 ns in the slow corner across builds (about 30 MHz), about 21 ns typical. Hold: 87 ps of slack with the margin at 0.1, violated by 23 ps at 0.03. Clock constraint 40 ns (25 MHz) |
 | Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
 
 ## Check first
 
 1. **The `gds` run on `main`** (`gh run list -R Tor1121/mimic --workflow gds`).
-   It is the first full run of the design that routed: look at the Magic DRC
-   count, the precheck job and the gate-level test. Magic DRC alone takes
-   more than half an hour on this block. If routing does not converge there
-   (it is the same input as experiment D6, so it should), the fallback that
-   routes with a wide margin is three machines: `MIMIC_N_SM=3` in
-   `VERILOG_DEFINES` and density 42.
-2. The experiment build reported **one antenna violation** after repair. If
-   the `gds` run or the precheck objects, raise the flow's antenna repair
-   settings (more repair iterations, diodes on ports) and rerun.
+   It takes about three hours, 70 minutes of it in Magic DRC. Look at: hold
+   violations (the reason the first run failed), the antenna count (one net
+   was left in violation; antenna repair after routing is now given six
+   rounds and a margin), then the precheck, gate-level test and `latches`
+   jobs, none of which has run yet because they need a build that passes.
+   The fallback with a wide margin is three machines (`MIMIC_N_SM=3` in
+   `VERILOG_DEFINES`, density 42): that build finished the whole flow with
+   no DRC errors and no timing violations.
+2. Slew and capacitance warnings: about 600 and 90 in every four-machine
+   build. Repairing the design after global routing did not reduce them
+   (experiments F1 and F2). Find out which nets they are before deciding
+   whether they matter (`runs/wokwi/*-openroad-stapostpnr/*/checks.rpt`).
 3. Delete the experiment branches and the status branch when no longer
    wanted: `exp/*`, `ci/explore-status`.
 

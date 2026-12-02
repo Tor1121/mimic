@@ -282,9 +282,9 @@ need more tracks than they have.
 | 7 | One memory per machine (latches), shared rotators; 4 machines | density 50 | 557,000 | 79%, 5,400 | stopped early, superseded |
 | 8 | as 7 with the memories in flip-flops | density 55 | 679,000 | 83%, 7,400 | |
 | 9 | as 7, 3 machines | density 45 | 423,000 | 63%, 0 | clean in half an hour |
-| 10 | Configuration in latches too (the design described here); 4 machines | density 50 | 528,000 | 87%, 4,700 | clean after 9 passes |
+| 10 | **Configuration in latches too (the design described here); 4 machines** | **density 50** | **528,000 (44%)** | **87%, 4,700** | **clean after 9 passes** |
 | 11 | same | density 45, hold margin 0.03 | 520,700 | 88%, 5,900 | still running |
-| 12 | **same** | **density 55, hold margin 0.03** | **520,600 (43%)** | **83%, 1,377** | **clean after 10 passes** |
+| 12 | same | density 55, hold margin 0.03 | 520,600 (43%) | 83%, 1,377 | clean after 10 passes; one hold violation |
 | 13 | same | density 60, hold margin 0.03 | | 73%, 4,200 | still running |
 | 14 | same, 3 machines | density 42 | 403,000 | 66%, 0 | clean after 6 passes |
 
@@ -341,7 +341,16 @@ uncertainty and 5% derating):
 | typical, 1.20 V, 25 C | 20.9 ns (47 MHz) | 17.4 ns (57 MHz) |
 | fast, 1.32 V, -40 C | 16.4 ns | 13.8 ns |
 
-No hold violations in any corner. The path starts at a program counter and
+The slow-corner figure moves with the placement: 30.6 to 33.5 ns across the
+four-machine builds, 33.3 ns for row 10.
+
+**Hold.** The first sign-off run used row 12's settings. It routed, passed
+Magic DRC (70 minutes) and LVS, and then stopped: one register-to-register
+path missed hold by 23 ps in the fast corner. The cause was the hold margin,
+lowered from the template's 0.1 ns to 0.03 to save delay cells: 7,000 um^2
+saved, and no slack left for what routing does to a short path. The builds
+with the margin at 0.1 (rows 10 and 14) have 87 ps and 108 ps of hold slack
+after routing and no violations. `src/config.json` is row 10. The path starts at a program counter and
 runs through the instruction fetch, decode, the source multiplexer, the
 shared rotator and the FIFO decision. `CLOCK_PERIOD` is set to 40 ns (25 MHz),
 which every corner meets. Relaxing the clock from 20 ns to 40 ns
