@@ -43,7 +43,7 @@
  42 openroad-repairantennas                done            +  22.8 min
  43 openroad-resizertimingpostgrt          done            +  62.3 min
  44 openroad-stamidpnr-3                   done            +  62.6 min
- 45 openroad-detailedrouting               RUNNING/FAILED  + 128.4 min
+ 45 openroad-detailedrouting               RUNNING/FAILED  + 137.4 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -72,11 +72,12 @@ Total           681091        471805           69.27%            11 /  0 / 4907
 [INFO GRT-0018] Total wirelength: 4680014 um
 
 ## Detailed routing
-violations per iteration: 40584 21016 18663 866 19 3 3 0
+violations per iteration: 40584 21016 18663 866 19 3 3 0 5431 1140 893 15 0
 current iteration: 100% with 0 violations
-elapsed per report: 00:06:21 00:00:28 00:00:00 00:00:00 00:00:10 01:03:07 00:02:02 00:00:00
-Viol/Layer      Metal3
-Metal Spacing        3
+elapsed per report: 00:00:00 00:00:15 00:00:00 00:02:33 00:01:50 00:00:56 00:00:47 00:00:01
+Viol/Layer      Metal2 Metal3
+Metal Spacing        9      0
+Short                5      1
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -130,28 +131,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:01, memory = 2466.61  
 (MB), peak = 2641.04 (MB)                                                       
-Total wire length = 3302709 um.                                                 
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 1006216 um.                                 
-Total wire length on LAYER Metal3 = 1655324 um.                                 
-Total wire length on LAYER Metal4 = 641169 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 353302.                                                  
-Up-via summary (total 353302):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    134133                                                              
-  Metal2    174707                                                              
-  Metal3     44462                                                              
-  Metal4         0                                                              
-------------------                                                              
-        353302                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 3rd optimization iteration.                               
-    Completing 10% with 893 violations.                                         
-    elapsed time = 00:00:00, memory = 2530.16 (MB).                             
-    Completing 20% with 893 violations.                                         
-    elapsed time = 00:00:04, memory = 2531.62 (MB).
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0185] Post process initialize RPin region query.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 136974 vertical wires in 5 frboxes and 197962         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 43310 vertical wires in 5 frboxes and 32880 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:38, elapsed time = 00:00:15, memory = 2466.61  
+(MB), peak = 2641.04 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2466.61  
+(MB), peak = 2641.04 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:08, memory = 2489.66 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:16, memory = 2543.38 (MB).                             
+    Completing 30% with 148 violations.                                         
+    elapsed time = 00:00:24, memory = 2589.59 (MB).                             
+    Completing 40% with 148 violations.                                         
+    elapsed time = 00:00:32, memory = 2562.49 (MB).
