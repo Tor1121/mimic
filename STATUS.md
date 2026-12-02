@@ -11,7 +11,7 @@ Last updated: 2026-12-02 (end of session 3). Deadline: 2027-01-18.
 | RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words |
 | Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
-| Protocols demonstrated | From the official examples, unmodified: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoder, PWM, APA102, ST7789 serial, clocked input (26 of 34 programs). Our own: JTAG master, PS/2 receiver |
+| Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. Our own: JTAG master, PS/2 receiver |
 | Area | 435,000 um^2 synthesized (was 512,000 with half the program memory); 520,600 um^2, 43% of the block, after the flow's buffers |
 | Physical | **Routes.** Four machines, density 55: detailed routing clean in the experiment build (`docs/architecture.md`, section 6, row 12). The same settings are now in `src/config.json`; the full `gds` run on `main` (DRC, precheck, gate-level test) was started at the end of the session and had not finished |
 | Timing | Four machines, after routing (experiment build): 30.6 ns in the slow corner (32 MHz), 20.9 ns typical (47 MHz), no hold violations. Clock constraint 40 ns (25 MHz) |
@@ -106,9 +106,8 @@ assume.
    loop. Fetching the next instruction from both possible addresses in
    parallel with execution would take the memory multiplexer out of it.
 4. **Silicon check** (item 2 above) and any model change it forces.
-5. **More protocols:** the other 8 official programs (IR NEC, one-wire,
-   HUB75, apa102_rgb555, sub-step quadrature); then our own: SWD, CAN and USB
-   framing (these need the extensions).
+5. **More protocols** of our own: SWD, CAN and USB framing (these need the
+   extensions).
 6. **Extensions:** virtual output pins, pin LUTs, CRC unit, line coder; timer
    and edge capture. Each costs area the block does not have to spare: decide
    after item 2.

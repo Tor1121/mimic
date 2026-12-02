@@ -9,7 +9,7 @@ recorded at the bottom; rerun with the `make` target shown.
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: 28 files, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 51 tests |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 57 tests; all 34 official programs |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 218,290 cycles clean, with flip-flop storage and again with the foundry's latch cell model; mutation-checked |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 7 tests, RTL and gate level |
@@ -40,9 +40,29 @@ recovered from SCK and MOSI, chip select framing each byte), st7789_lcd,
 manchester and differential manchester transmitter into receiver,
 clocked_input, apa102_mini, and quadrature_encoder, which fills all 32 words
 and must sit at address 0, beside another machine's program. With the two
-I2C programs below that is 26 of the 34 official programs. Not yet run: the
-three IR programs, one-wire, the two HUB75 programs, apa102_rgb555 and the
-sub-step quadrature decoder.
+I2C programs below that is 26 of the 34 official programs.
+
+`test_official_examples_more.py` runs the other eight:
+
+- the three IR programs together (carrier bursts, the NEC frame timer that
+  triggers them through an IRQ flag, and the receiver), joined by a model of
+  a demodulating IR receiver module: frames sent come back intact;
+- one-wire against a model of a slave on an open-drain line: reset and
+  presence detect, two command bytes written, four bytes read;
+- HUB75 row select and output-enable pulse widths; HUB75 pixel data in three
+  bit planes, the plane chosen by overwriting two instructions of the loaded
+  program, as the example does;
+- apa102_rgb555 (two 15-bit pixels per FIFO word, the ISR rotated to shift
+  out). Its frames are checked against what the instructions produce, which
+  agrees with rp2040js. That is not the frame table in the file's own
+  header comment as we read it (brightness, then blue, green, red), and
+  nothing in pico-examples uses the program, so the comment was not taken
+  as the specification;
+- the sub-step quadrature decoder (all 32 words, a jump table at origin 0,
+  `mov pc` from the FIFO status): the step count follows the encoder in both
+  directions.
+
+**All 34 programs in pico-examples/pio run unmodified.**
 
 `test_i2c.py` runs the official I2C master, driven by a line-for-line port of
 its C driver, against an I2C slave model, with every transaction also decoded
@@ -189,8 +209,6 @@ only in the cycle after a flush.
   real RP2040. `verif/silicon/pio_corner_cases.py` is a MicroPython script
   that asks a Pico each question and prints where it differs from the model.
   It has been written but not yet run on hardware.
-- The other 8 official example programs (IR, one-wire, HUB75, apa102_rgb555,
-  sub-step quadrature).
 - Formal properties for the rest: the SPI interface (a read never has a side
   effect before its first bit is clocked), the pad merge, the watchdog
   (always fires within its bound).
@@ -214,6 +232,7 @@ only in the cycle after a flush.
 | 2026-12-02 | model vs rp2040js, 100,000 random programs (seed 1) | 11,801,645 instructions, no unexplained difference |
 | 2026-12-02 | model vs rp2040js, official examples, 2,000 cases | 358,829 instructions, no unexplained difference |
 | 2026-12-02 | software tests; whole chip, RTL and gate level with latch cells; FIFO proof | 81 passed; 7/7 and 7/7; proven |
+| 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-01 | everything above, from a clean clone | lint 0 warnings; 34 software tests; lockstep 81,756 cycles; chip 5/5; gate level 5/5 |
 | 2026-12-01 | mutation check | 3 of 4 mutants killed, 1 equivalent |
 | 2026-12-01 | whole chip, RTL | 5 passed |

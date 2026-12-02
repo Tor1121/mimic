@@ -33,7 +33,8 @@ See [STATUS.md](STATUS.md).
 
 Runs the official pico-examples programs as `pioasm` emits them: UART, SPI,
 I2C master, WS2812, Manchester and differential Manchester, quadrature
-decoder, PWM and more (26 of the 34 so far), each with a test in `sw/tests/`.
+decoders, PWM, NEC infrared, one-wire, HUB75 and the rest: all 34, each with a
+test in `sw/tests/`.
 Programs written for this project: JTAG master, PS/2 receiver.
 
 Read [docs/architecture.md](docs/architecture.md) for the design and the
