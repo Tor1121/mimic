@@ -70,12 +70,12 @@ Total           681091        357086           52.43%             2 /  0 / 61
 [INFO GRT-0018] Total wirelength: 3294388 um
 
 ## Detailed routing
-violations per iteration: 31203 19710 18684 3097 1280 574 218 173 89 77 29 29 0 9072 3274 2875 1585 1339 899 746 609 499 418 204 153 99
-current iteration: 20% with 99 violations
-elapsed per report: 00:02:09 00:02:16 00:01:02 00:01:12 00:01:57 00:01:03 00:00:37 00:00:23
+violations per iteration: 31203 19710 18684 3097 1280 574 218 173 89 77 29 29 0 9072 3274 2875 1585 1339 899 746 609 499 418 204 153 99 53 53 38 30 109
+current iteration: 50% with 109 violations
+elapsed per report: 00:01:03 00:00:37 00:00:23 00:01:46 00:00:49 00:00:28 00:00:12 00:00:45
 Viol/Layer      Metal2 Metal3
-Metal Spacing       36      6
-Short               48      9
+Metal Spacing       19      1
+Short               46     43
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2892
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+Viol/Layer      Metal2 Metal3 Metal4                                            
+Metal Spacing       11      2      0                                            
+Short               12      1      2                                            
+[INFO DRT-0267] cpu time = 00:00:11, elapsed time = 00:00:08, memory = 2132.39  
+(MB), peak = 2628.91 (MB)                                                       
+Total wire length = 2515712 um.                                                 
 Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 820708 um.                                  
-Total wire length on LAYER Metal3 = 1345680 um.                                 
-Total wire length on LAYER Metal4 = 349459 um.                                  
+Total wire length on LAYER Metal2 = 820648 um.                                  
+Total wire length on LAYER Metal3 = 1345674 um.                                 
+Total wire length on LAYER Metal4 = 349388 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 241112.                                                  
-Up-via summary (total 241112):                                                  
+Total number of vias = 241018.                                                  
+Up-via summary (total 241018):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1     91696                                                              
-  Metal2    119129                                                              
-  Metal3     30287                                                              
+  Metal1     91695                                                              
+  Metal2    119111                                                              
+  Metal3     30212                                                              
   Metal4         0                                                              
 ------------------                                                              
-        241112                                                                  
+        241018                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 14th guides tiles iteration.                              
-    Completing 10% with 53 violations.                                          
-    elapsed time = 00:00:00, memory = 2194.76 (MB).                             
-    Completing 20% with 53 violations.                                          
-    elapsed time = 00:00:01, memory = 2194.76 (MB).                             
-    Completing 30% with 53 violations.                                          
-    elapsed time = 00:00:01, memory = 2194.76 (MB).
+[INFO DRT-0195] Start 21st stubborn tiles iteration.
