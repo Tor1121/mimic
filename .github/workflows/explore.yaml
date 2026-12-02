@@ -10,9 +10,11 @@ name: explore
 # Each case is the same flow the `gds` workflow runs (same LibreLane version,
 # same PDK, same Tiny Tapeout configuration), with the given keys laid over
 # src/config.json and, optionally, another branch checked out.  The flow runs
-# in the background and a report (flow/explore_report.py) is uploaded as an
-# artifact at three checkpoints, so `gh run download` shows congestion after
-# about 20 minutes and the detailed router's trend soon after.
+# in the background and a report (flow/explore_report.py) is pushed to the
+# ci/explore-status branch every few minutes, so congestion is visible after
+# about 20 minutes and the detailed router's trend soon after:
+#
+#   git fetch origin ci/explore-status && git show FETCH_HEAD:<run id>/<name>.txt
 
 on:
   workflow_dispatch:
@@ -27,6 +29,9 @@ on:
         description: 'Give up after this many minutes'
         default: '150'
 
+permissions:
+  contents: write
+
 jobs:
   case:
     name: ${{ matrix.case.name }}
@@ -40,6 +45,8 @@ jobs:
       PDK: ihp-sg13cmos5l
       LIBRELANE_VERSION: 3.1.0.dev4
       LIMIT_MIN: ${{ inputs.minutes }}
+      GITHUB_TOKEN: ${{ github.token }}
+      CASE: ${{ matrix.case.name }}
     steps:
       - name: Check out the design
         uses: actions/checkout@v6
@@ -86,55 +93,35 @@ jobs:
           print(json.dumps(over, indent=2))
           EOF
 
-      - name: Start the flow
+      - name: Run the flow, publishing a report every few minutes
         run: |
           TO="${{ inputs.to }}"
-          nohup python -m librelane --docker-no-tty --dockerized --pdk $PDK \
+          python -m librelane --docker-no-tty --dockerized --pdk $PDK \
               --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar \
               src/config_merged.json ${TO:+--to $TO} > flow.log 2>&1 &
           echo $! > flow.pid
           date +%s > flow.start
-
-      - name: Wait for global routing
-        run: |
+          last=""
           while kill -0 $(cat flow.pid) 2>/dev/null \
-                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt 45 ] \
-                && ! ls -d runs/wokwi/*-openroad-detailedrouting >/dev/null 2>&1; do sleep 15; done
-          python _wf/flow/explore_report.py runs/wokwi flow.log | tee report.txt
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.case.name }}-1-global-route
-          path: report.txt
-
-      - name: Wait for the detailed router's first iterations
-        run: |
-          while kill -0 $(cat flow.pid) 2>/dev/null \
-                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt 70 ] \
-                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt $LIMIT_MIN ]; do sleep 15; done
-          python _wf/flow/explore_report.py runs/wokwi flow.log | tee report.txt
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.case.name }}-2-detail-route
-          path: report.txt
-
-      - name: Wait for the end
-        run: |
-          while kill -0 $(cat flow.pid) 2>/dev/null \
-                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt $LIMIT_MIN ]; do sleep 15; done
+                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt $LIMIT_MIN ]; do
+            sleep 240
+            python _wf/flow/explore_report.py runs/wokwi flow.log > report.txt 2>&1 || true
+            now="$(grep -vE '^\s*[0-9]+ .* min$' report.txt | md5sum)"
+            if [ "$now" != "$last" ]; then _wf/flow/explore_publish.sh "$CASE" report.txt; last="$now"; fi
+          done
           if kill -0 $(cat flow.pid) 2>/dev/null; then
             echo "gave up after $LIMIT_MIN minutes" | tee -a flow.log
             docker ps -q | xargs -r docker kill
             kill $(cat flow.pid) 2>/dev/null || true
           fi
           python _wf/flow/explore_report.py runs/wokwi flow.log | tee report.txt
+          _wf/flow/explore_publish.sh "$CASE" report.txt
           { echo '```'; cat report.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ${{ matrix.case.name }}-3-final
+          name: ${{ matrix.case.name }}
           path: |
             report.txt
             flow.log

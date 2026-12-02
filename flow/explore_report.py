@@ -43,6 +43,8 @@ def main():
     steps = step_dirs(run)
     if not steps:
         print("no steps yet")
+        if len(sys.argv) > 2:
+            print("\n".join(line[:200] for line in read(sys.argv[2]).strip().splitlines()[-40:]))
         return
     print("## Steps reached")
     t0 = os.path.getctime(steps[0][2])
