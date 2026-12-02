@@ -129,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal3 = 1727993 um.                                 
-Total wire length on LAYER Metal4 = 519693 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 358461.                                                  
-Up-via summary (total 358461):                                                  
+Total number of vias = 358497.                                                  
+Up-via summary (total 358497):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    133036                                                              
-  Metal2    172634                                                              
-  Metal3     52791                                                              
+  Metal1    133032                                                              
+  Metal2    172569                                                              
+  Metal3     52896                                                              
   Metal4         0                                                              
 ------------------                                                              
-        358461                                                                  
+        358497                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 5th optimization iteration.                               
-    Completing 10% with 1065 violations.                                        
+[INFO DRT-0195] Start 9th optimization iteration.                               
+    Completing 10% with 212 violations.                                         
     elapsed time = 00:00:00, memory = 2000.32 (MB).                             
-    Completing 20% with 1065 violations.                                        
-    elapsed time = 00:00:00, memory = 2041.99 (MB).                             
-    Completing 30% with 957 violations.                                         
-    elapsed time = 00:00:13, memory = 2000.32 (MB).                             
-    Completing 40% with 957 violations.                                         
-    elapsed time = 00:00:15, memory = 2036.89 (MB).
+    Completing 20% with 212 violations.                                         
+    elapsed time = 00:00:00, memory = 2000.32 (MB).                             
+    Completing 30% with 212 violations.                                         
+    elapsed time = 00:00:23, memory = 2000.32 (MB).                             
+    Completing 40% with 212 violations.                                         
+    elapsed time = 00:00:23, memory = 2000.32 (MB).                             
+    Completing 50% with 212 violations.                                         
+    elapsed time = 00:00:23, memory = 2000.32 (MB).
