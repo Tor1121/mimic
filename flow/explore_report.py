@@ -111,6 +111,18 @@ def main():
         if want.match(k):
             print(f"{k:60s} {metrics[k]}")
 
+    # which pins break the slew and capacitance limits (slow corner, after routing)
+    for n, name, d in steps:
+        if "stapostpnr" in name:
+            print("\n## Check reports in", name)
+            found = sorted(glob.glob(os.path.join(d, "**", "*"), recursive=True))
+            print("files:", " ".join(os.path.relpath(f, d) for f in found if os.path.isfile(f))[:1500])
+            for f in found:
+                if os.path.isfile(f) and "slow" in f and ("check" in os.path.basename(f) or "violator" in os.path.basename(f)):
+                    lines = read(f).splitlines()
+                    print(f"\n### {os.path.relpath(f, d)} ({len(lines)} lines)")
+                    print("\n".join(line[:170] for line in lines[:400]))
+
     if len(sys.argv) > 2:
         tail = read(sys.argv[2]).strip().splitlines()[-25:]
         print("\n## Tail of the flow log")
