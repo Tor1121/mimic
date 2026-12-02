@@ -126,10 +126,10 @@ assume.
   that the detailed router then resolves, and that count moved a lot between
   neighbouring density settings. A change to the RTL may need the density
   tried again.
-- Nothing checks statically that a latch enable cannot glitch. It holds by
-  construction (one moving input, ANDed with a decode of still ones) and the
-  gate-level simulation agrees, but a script that walks the final netlist and
-  confirms each latch enable is a single AND tree from `sw_go` would be better.
+- The latch enables are checked structurally on the netlist
+  (`verif/netlist/check_latches.py`, also a job in the `gds` workflow), but
+  that the sequencer holds address and data still around `sw_go` rests on
+  lockstep, not on a proof.
 - Static timing treats the latches as transparent and reports a path from
   the sequencer's data register through a latch into the datapath. It is a
   false path (the data is still by then) and it has not been excluded, so

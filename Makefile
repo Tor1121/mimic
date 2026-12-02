@@ -1,6 +1,6 @@
 # Mimic: top-level convenience targets. `source <tools>/env.sh` first
 # (see tools/setup_env.sh).
-.PHONY: all sw oracle formal lockstep chip gl synth regs lint clean
+.PHONY: all sw oracle formal lockstep chip gl latches synth regs lint clean
 
 all: regs lint sw lockstep chip
 
@@ -33,6 +33,9 @@ synth:           ## Yosys area estimate against the IHP cell library
 gl:              ## gate-level: Yosys netlist + IHP cell models, same pin-level tests
 	flow/gl_netlist.sh
 	flow/gl_sim.sh
+
+latches:         ## structural check of every latch enable in the gate-level netlist (after `make gl`)
+	python3 verif/netlist/check_latches.py flow/reports/chip_gl.v
 
 clean:
 	rm -rf test/sim_build verif/lockstep/sim_build test/results.xml verif/lockstep/results.xml

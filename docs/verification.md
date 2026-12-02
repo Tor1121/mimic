@@ -1,6 +1,6 @@
 # Verification
 
-The plan has six layers. This file records what each layer checks, what has
+The plan has seven layers. This file records what each layer checks, what has
 actually been run, and what is still missing. Numbers are from the runs
 recorded at the bottom; rerun with the `make` target shown.
 
@@ -14,6 +14,7 @@ recorded at the bottom; rerun with the `make` target shown.
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 218,290 cycles clean, with flip-flop storage and again with the foundry's latch cell model; mutation-checked |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 7 tests, RTL and gate level |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair proven; the rest not started |
+| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,554 latches pass on the Yosys netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
 
 ### 1. Assembler (`make sw`)
 
@@ -219,6 +220,26 @@ only in the cycle after a flush.
 - Static timing analysis, place and route, DRC, LVS: nothing physical has run.
   The gate-level netlist here is Yosys output, not the sign-off netlist.
 - The lockstep test covers the core at the register bus, not through SPI.
+
+### 7. Latch enables (`make latches`)
+
+Host-written state is in latches (`docs/architecture.md`), and a latch is
+only as safe as its enable. `verif/netlist/check_latches.py` reads a flat
+gate-level netlist and walks the fan-in of every latch back to flip-flops.
+It requires that each enable depends on the sequencer's `sw_go` flip-flop
+through paths of one polarity with no XOR and no multiplexer select (so one
+edge of `sw_go` makes at most one edge of the enable), and otherwise only on
+a small set of flip-flops (the address registers); that every data input
+comes from one 32-bit register of flip-flops; and that all latch resets are
+one signal. On the Yosys netlist: 2,554 latches, 154 distinct enables, 16
+address flip-flops, 32 data flip-flops, pass. Three planted faults (an
+enable taken from an unrelated net, an XOR in front of an enable, data taken
+from elsewhere) are each reported.
+
+What it does not show is that the address and data registers hold still
+while `sw_go` is high and for a clock on either side. That is a property of
+twenty lines of RTL in `mimic_core`, exercised by lockstep with the real
+latch model; a formal proof of it is on the list.
 
 ## Recorded runs
 
