@@ -1,0 +1,128 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   0.8 min
+  7 checker-yosysunmappedcells             done            +   0.8 min
+  8 checker-yosyssynthchecks               done            +   0.8 min
+  9 checker-netlistassignstatements        done            +   0.8 min
+ 10 openroad-checksdcfiles                 done            +   0.8 min
+ 11 openroad-checkmacroinstances           done            +   0.8 min
+ 12 openroad-staprepnr                     done            +   1.1 min
+ 13 openroad-floorplan                     done            +   1.1 min
+ 14 openroad-dumprcvalues                  done            +   1.1 min
+ 15 odb-checkmacroantennaproperties        done            +   1.1 min
+ 16 odb-setpowerconnections                done            +   1.2 min
+ 17 odb-manualmacroplacement               done            +   1.2 min
+ 18 openroad-cutrows                       done            +   1.2 min
+ 19 openroad-tapendcapinsertion            done            +   1.2 min
+ 20 odb-addpdnobstructions                 done            +   1.2 min
+ 21 openroad-generatepdn                   done            +   1.2 min
+ 22 odb-removepdnobstructions              done            +   1.2 min
+ 23 odb-addroutingobstructions             done            +   1.2 min
+ 24 openroad-globalplacementskipio         done            +   1.2 min
+ 25 openroad-ioplacement                   done            +   1.2 min
+ 26 odb-customioplacement                  done            +   1.2 min
+ 27 odb-applydeftemplate                   done            +   1.2 min
+ 28 openroad-globalplacement               done            +   1.4 min
+ 29 odb-writeverilogheader                 done            +   1.4 min
+ 30 checker-powergridviolations            done            +   1.4 min
+ 31 openroad-stamidpnr                     done            +   1.7 min
+ 32 openroad-repairdesignpostgpl           done            +   1.9 min
+ 33 odb-manualglobalplacement              done            +   1.9 min
+ 34 openroad-detailedplacement             done            +   1.9 min
+ 35 openroad-cts                           done            +   2.1 min
+ 36 openroad-stamidpnr-1                   done            +   2.3 min
+ 37 openroad-resizertimingpostcts          RUNNING/FAILED  +   2.3 min
+
+## Area
+synthesis: 304,342 um^2
+ 13 openroad-floorplan                       19811 cells      304,447 um^2  util 0.252
+ 18 openroad-cutrows                         19811 cells      304,447 um^2
+ 19 openroad-tapendcapinsertion              19811 cells      304,447 um^2
+ 21 openroad-generatepdn                     19811 cells      304,447 um^2
+ 28 openroad-globalplacement                 19811 cells      304,447 um^2
+     [INFO GPL-0023] Placement target density:       0.3500
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.3500
+     [INFO GPL-1012] Total routability artificial inflation: 31290.68 (+9.08%)
+ 32 openroad-repairdesignpostgpl             23301 cells      330,183 um^2
+ 34 openroad-detailedplacement               23301 cells      330,183 um^2
+ 35 openroad-cts                             23663 cells      337,043 um^2
+
+## Metrics
+clock__skew__worst_setup                                     0.322131
+design__instance__area                                       337043
+design__instance__area__stdcell                              337043
+design__instance__count                                      23663
+design__instance__count__stdcell                             23663
+design__instance__utilization                                0.278969
+design__instance__utilization__stdcell                       0.278969
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          182
+design__max_slew_violation__count                            0
+power__total                                                 0.00861866
+timing__hold__tns                                            -1.40286
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -57.6205126588188
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -1.40286
+timing__hold__wns                                            -0.106371
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.106371
+timing__hold__ws                                             -0.106371
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.106371
+timing__hold_vio__count                                      19
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2132
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            19
+timing__setup__tns                                           0
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -35882.713851442604
+timing__setup__tns__corner:nom_slow_1p08V_125C               -138543.4919104152
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -14.37032933323667
+timing__setup__wns__corner:nom_slow_1p08V_125C               -55.41257565198681
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            6.42519
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -14.37032933323667
+timing__setup__ws__corner:nom_slow_1p08V_125C                -55.41257565198681
+timing__setup__ws__corner:nom_typ_1p20V_25C                  6.42519
+timing__setup_r2r__ws                                        6.42519
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -14.370329
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -55.412575
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              6.42519
+timing__setup_vio__count                                     0
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2497
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2892
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
+
+## Tail of the flow log
+[INFO] Setting output delay to: 4.0                                             
+[INFO] Setting input delay to: 4.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ repair_timing -verbose -setup -setup_margin                                   
+0.05000000000000000277555756156289135105907917022705078125 -max_buffer_percent  
+50.0                                                                            
+[INFO RSZ-0100] Repair move sequence: UnbufferMove SizeUpMove SwapPinsMove      
+BufferMove CloneMove SplitLoadMove                                              
+[INFO RSZ-0094] Found 130 endpoints with setup violations.                      
+[INFO RSZ-0099] Repairing 130 out of 130 (100.00%) violating endpoints...       
+   Iter   | Removed | Resized | Inserted | Cloned |  Pin  |   Area   |    WNS   
+|   TNS      |  Viol  | Worst                                                   
+          | Buffers |  Gates  | Buffers  |  Gates | Swaps |          |          
+|            | Endpts | Endpt                                                   
+--------------------------------------------------------------------------------
+------------------------------                                                  
+        0 |       0 |       0 |        0 |      0 |     0 |    +0.0% |   -1.456 
+|      -54.2 |    130 | _36547_/D                                               
+       10 |       0 |       8 |        0 |      0 |     1 |    +0.0% |   -1.025 
+|      -42.3 |    130 | _36547_/D                                               
+       20 |       0 |      13 |        2 |      0 |     4 |    +0.1% |   -0.948 
+|      -39.1 |    130 | _36551_/D
