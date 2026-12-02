@@ -56,7 +56,12 @@
  55 openroad-rcx                           done            + 126.4 min
  56 openroad-stapostpnr                    done            + 127.2 min
  57 openroad-irdropreport                  done            + 128.3 min
- 58 magic-streamout                        RUNNING/FAILED  + 128.3 min
+ 58 magic-streamout                        done            + 129.2 min
+ 59 klayout-streamout                      done            + 129.3 min
+ 60 klayout-render                         done            + 129.3 min
+ 61 magic-writelef                         done            + 131.0 min
+ 62 odb-checkdesignantennaproperties       done            + 131.0 min
+ 63 magic-drc                              RUNNING/FAILED  + 131.0 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -148,28 +153,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-LEF read, Line 247 (Message): Unknown keyword "MAXIMUMDENSITY" in LEF file;     
-ignoring.                                                                       
-LEF read, Line 248 (Message): Unknown keyword "DENSITYCHECKSTEP" in LEF file;   
-ignoring.                                                                       
-LEF read, Line 249 (Message): Unknown keyword "DENSITYCHECKWINDOW" in LEF file; 
-ignoring.                                                                       
-LEF read, Line 254 (Message): Unknown keyword "ANTENNACUMAREARATIO" in LEF file;
-ignoring.                                                                       
-LEF read, Line 255 (Message): Unknown keyword "ANTENNACUMDIFFAREARATIO" in LEF  
-file; ignoring.                                                                 
-LEF read: Processed 901 lines.                                                  
-> def read                                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/54-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def -noblockage                                                         
-Reading DEF data from file                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/54-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def.                                                                    
-This action cannot be undone.                                                   
-  Processed 3 vias total.                                                       
-  Processed 1 non-default rules total.                                          
-  Processed 112424 subcell instances total.                                     
-  Processed 45 pins total.                                                      
-  Processed 2 special nets total.                                               
-  Processed 37729 nets total.                                                   
-DEF read: Processed 992043 lines.
+    375000 uses                                                                 
+    380000 uses                                                                 
+    385000 uses                                                                 
+    390000 uses                                                                 
+    395000 uses                                                                 
+    400000 uses                                                                 
+    405000 uses                                                                 
+    410000 uses                                                                 
+    415000 uses                                                                 
+    420000 uses                                                                 
+    425000 uses                                                                 
+    430000 uses                                                                 
+    435000 uses                                                                 
+    440000 uses                                                                 
+    445000 uses                                                                 
+    450000 uses                                                                 
+    455000 uses                                                                 
+    460000 uses                                                                 
+    465000 uses                                                                 
+    470000 uses                                                                 
+    475000 uses                                                                 
+    480000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
