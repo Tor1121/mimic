@@ -55,6 +55,7 @@ synthesis: 438,999 um^2
  37 openroad-resizertimingpostcts            37929 cells      521,722 um^2
 
 ## Global routing
+[INFO GRT-0022] Global adjustment: 20%
 
 ## Metrics
 clock__skew__worst_setup                                     0.349323
@@ -106,12 +107,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0101] Running extra iterations to remove overflow.                    
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
 [INFO GRT-0102] Start extra iteration 6/50                                      
 [INFO GRT-0102] Start extra iteration 7/50                                      
 [INFO GRT-0102] Start extra iteration 8/50                                      
@@ -130,4 +125,10 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 [INFO GRT-0102] Start extra iteration 21/50                                     
 [INFO GRT-0102] Start extra iteration 22/50                                     
 [INFO GRT-0102] Start extra iteration 23/50                                     
-[INFO GRT-0102] Start extra iteration 24/50
+[INFO GRT-0102] Start extra iteration 24/50                                     
+[INFO GRT-0102] Start extra iteration 25/50                                     
+[INFO GRT-0102] Start extra iteration 26/50                                     
+[INFO GRT-0102] Start extra iteration 27/50                                     
+[INFO GRT-0102] Start extra iteration 28/50                                     
+[INFO GRT-0102] Start extra iteration 29/50                                     
+[INFO GRT-0102] Start extra iteration 30/50
