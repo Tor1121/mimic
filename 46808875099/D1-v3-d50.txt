@@ -42,7 +42,20 @@
  41 odb-diodesonports                      done            +  18.7 min
  42 openroad-repairantennas                done            +  19.7 min
  43 openroad-stamidpnr-3                   done            +  19.9 min
- 44 openroad-detailedrouting               RUNNING/FAILED  + 110.1 min
+ 44 openroad-detailedrouting               done            + 114.4 min
+ 45 odb-removeroutingobstructions          done            + 114.4 min
+ 46 openroad-checkantennas-1               done            + 114.5 min
+ 47 checker-trdrc                          done            + 114.5 min
+ 48 odb-reportdisconnectedpins             done            + 114.6 min
+ 49 checker-disconnectedpins               done            + 114.6 min
+ 50 odb-reportwirelength                   done            + 114.6 min
+ 51 checker-wirelength                     done            + 114.6 min
+ 52 openroad-fillinsertion                 done            + 114.6 min
+ 53 odb-cellfrequencytables                done            + 114.7 min
+ 54 openroad-rcx                           done            + 114.8 min
+ 55 openroad-stapostpnr                    done            + 115.6 min
+ 56 openroad-irdropreport                  done            + 116.7 min
+ 57 magic-streamout                        RUNNING/FAILED  + 116.7 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -60,6 +73,8 @@ synthesis: 438,999 um^2
  37 openroad-resizertimingpostcts            38268 cells      527,771 um^2
  39 openroad-globalrouting                   38268 cells      527,771 um^2
  42 openroad-repairantennas                  38445 cells      528,734 um^2
+ 44 openroad-detailedrouting                 38591 cells      529,529 um^2
+ 54 openroad-rcx                            112939 cells    1,208,173 um^2
 
 ## Global routing
 Metal2          212423        172657           81.28%             1 /  0 / 40
@@ -70,86 +85,88 @@ Total           681091        471805           69.27%            11 /  0 / 4907
 [INFO GRT-0018] Total wirelength: 4680014 um
 
 ## Detailed routing
-violations per iteration: 48935 29088 27484 2786 419 51 32 32 0 9930 2416 2039 506 122 61 15 8 8 0 1389 306 241 22 2 2
-current iteration: 100% with 2 violations
-elapsed per report: 00:00:00 00:00:12 00:00:00 00:01:14 00:01:04 00:00:13 00:00:32 00:00:31
-Viol/Layer      Metal2
-Short                2
+violations per iteration: 48935 29088 27484 2786 419 51 32 32 0 9930 2416 2039 506 122 61 15 8 8 0 1389 306 241 22 2 2 0 305 56 44 1 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:12 00:00:00 00:01:03 00:00:59 00:00:03 00:00:23 00:00:01 00:02:31
+Viol/Layer      Metal4
+Metal Spacing        1
 
 ## Metrics
-antenna__violating__nets                                     0
-clock__skew__worst_setup                                     0.345658
-design__instance__area                                       528734
-design__instance__area__stdcell                              528734
-design__instance__count                                      38445
-design__instance__count__stdcell                             38445
-design__instance__utilization                                0.437631
-design__instance__utilization__stdcell                       0.437631
-design__max_cap_violation__count                             3
-design__max_fanout_violation__count                          187
-design__max_slew_violation__count                            2
-power__total                                                 0.00376046
-route__antenna_violation__count                              0
+antenna__violating__nets                                     1
+clock__skew__worst_setup                                     0.3918114832369086
+design__instance__area                                       1208170
+design__instance__area__stdcell                              529529
+design__instance__count                                      112939
+design__instance__count__stdcell                             38591
+design__instance__utilization                                0.438289
+design__instance__utilization__stdcell                       0.438289
+design__max_cap_violation__count                             84
+design__max_fanout_violation__count                          218
+design__max_slew_violation__count                            608
+power__total                                                 0.003981269896030426
+route__antenna_violation__count                              1
+route__drc_errors                                            0
+route__wirelength                                            3211589
 timing__hold__tns                                            0
-timing__hold__tns__corner:nom_fast_1p32V_m40C                -42.82649733840675
+timing__hold__tns__corner:nom_fast_1p32V_m40C                0
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
 timing__hold__tns__corner:nom_typ_1p20V_25C                  0
 timing__hold__wns                                            0
-timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_fast_1p32V_m40C                0
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.277997
-timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
-timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.277997
+timing__hold__ws                                             0.08744050175864883
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 0.08744050175864883
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.5915890167409424
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.27300840139093185
 timing__hold_vio__count                                      0
-timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1780
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          0
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
 timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
-timing__setup__tns__corner:nom_fast_1p32V_m40C               -22196.24974734099
-timing__setup__tns__corner:nom_slow_1p08V_125C               -156559.53472416897
+timing__setup__tns__corner:nom_fast_1p32V_m40C               0
+timing__setup__tns__corner:nom_slow_1p08V_125C               0
 timing__setup__tns__corner:nom_typ_1p20V_25C                 0
 timing__setup__wns                                           0
-timing__setup__wns__corner:nom_fast_1p32V_m40C               -9.989310994461208
-timing__setup__wns__corner:nom_slow_1p08V_125C               -70.4588336507276
+timing__setup__wns__corner:nom_fast_1p32V_m40C               0
+timing__setup__wns__corner:nom_slow_1p08V_125C               0
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            22.8471
-timing__setup__ws__corner:nom_fast_1p32V_m40C                -9.989310994461208
-timing__setup__ws__corner:nom_slow_1p08V_125C                -70.4588336507276
-timing__setup__ws__corner:nom_typ_1p20V_25C                  22.8471
-timing__setup_r2r__ws                                        28.3638
-timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -9.989311
-timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -70.458832
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              28.3638
+timing__setup__ws                                            6.747349536742776
+timing__setup__ws__corner:nom_fast_1p32V_m40C                23.257345152471927
+timing__setup__ws__corner:nom_slow_1p08V_125C                6.747349536742776
+timing__setup__ws__corner:nom_typ_1p20V_25C                  18.703142675097997
+timing__setup_r2r__ws                                        6.74735
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            29.597296
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            6.74735
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              20.825022
 timing__setup_vio__count                                     0
-timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2222
-timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         0
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0267] cpu time = 00:00:32, elapsed time = 00:00:12, memory = 2617.49  
-(MB), peak = 2921.42 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2617.49  
-(MB), peak = 2921.42 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.                               
-    Completing 10% with 0 violations.                                           
-    elapsed time = 00:00:05, memory = 2626.66 (MB).                             
-    Completing 20% with 0 violations.                                           
-    elapsed time = 00:00:12, memory = 2653.82 (MB).                             
-    Completing 30% with 106 violations.                                         
-    elapsed time = 00:00:17, memory = 2632.55 (MB).                             
-    Completing 40% with 106 violations.                                         
-    elapsed time = 00:00:23, memory = 2609.90 (MB).                             
-    Completing 50% with 106 violations.                                         
-    elapsed time = 00:00:29, memory = 2633.50 (MB).                             
-    Completing 60% with 156 violations.                                         
-    elapsed time = 00:00:36, memory = 2623.09 (MB).                             
-    Completing 70% with 156 violations.                                         
-    elapsed time = 00:00:42, memory = 2629.24 (MB).                             
-    Completing 80% with 240 violations.                                         
-    elapsed time = 00:00:49, memory = 2632.30 (MB).                             
-    Completing 90% with 240 violations.                                         
-    elapsed time = 00:00:55, memory = 2675.92 (MB).
+LEF read, Line 221 (Message): Unknown keyword "ANTENNACUMDIFFAREARATIO" in LEF  
+file; ignoring.                                                                 
+LEF read, Line 247 (Message): Unknown keyword "MAXIMUMDENSITY" in LEF file;     
+ignoring.                                                                       
+LEF read, Line 248 (Message): Unknown keyword "DENSITYCHECKSTEP" in LEF file;   
+ignoring.                                                                       
+LEF read, Line 249 (Message): Unknown keyword "DENSITYCHECKWINDOW" in LEF file; 
+ignoring.                                                                       
+LEF read, Line 254 (Message): Unknown keyword "ANTENNACUMAREARATIO" in LEF file;
+ignoring.                                                                       
+LEF read, Line 255 (Message): Unknown keyword "ANTENNACUMDIFFAREARATIO" in LEF  
+file; ignoring.                                                                 
+LEF read: Processed 901 lines.                                                  
+> def read                                                                      
+/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor112
+1_mimic.def -noblockage                                                         
+Reading DEF data from file                                                      
+/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor112
+1_mimic.def.                                                                    
+This action cannot be undone.                                                   
+  Processed 3 vias total.                                                       
+  Processed 1 non-default rules total.                                          
+  Processed 112939 subcell instances total.                                     
+  Processed 45 pins total.                                                      
+  Processed 2 special nets total.
