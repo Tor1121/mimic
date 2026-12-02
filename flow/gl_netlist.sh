@@ -7,11 +7,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LIB="${PDK_LIB:?set PDK_LIB to sg13cmos5l_stdcell_typ_1p20V_25C.lib}"
 OUT="$ROOT/flow/reports"
+LATCHMAP="$(dirname "$(dirname "$(dirname "$(dirname "$LIB")")")")/libs.tech/librelane/sg13cmos5l_stdcell/latch_map.v"
 cat > "$OUT/chip_gl.ys" <<YS
 read_verilog -I$ROOT/src $(ls "$ROOT"/src/*.v | tr '\n' ' ')
 synth -top tt_um_tor1121_mimic -flatten
 opt -purge
 dfflibmap -liberty $LIB
+techmap -map $LATCHMAP
+simplemap
 abc -liberty $LIB
 opt_clean -purge
 hilomap -hicell sg13cmos5l_tiehi L_HI -locell sg13cmos5l_tielo L_LO

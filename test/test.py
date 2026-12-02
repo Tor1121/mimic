@@ -164,7 +164,7 @@ async def identity_and_reset_values(dut):
     def body():
         assert bus.read(R.ID) == R.ID_VALUE
         info = bus.read(R.DBG_CFGINFO)
-        assert info == (R.VERSION << 24) | (64 << 16) | (4 << 8) | 4, hex(info)
+        assert info == (R.VERSION << 24) | (R.IMEM_WORDS << 16) | (4 << 8) | 4, hex(info)
         assert bus.read(R.FSTAT) == 0x0F000F00          # all FIFOs empty
         assert spi.status == 0xF0                       # TX not full x4, RX empty x4
         for sm in range(4):
@@ -177,17 +177,25 @@ async def identity_and_reset_values(dut):
 
 
 @cocotb.test()
-async def instruction_memory_roundtrip(dut):
+async def program_memories(dut):
+    """Each machine has its own 32 words. A stream write fills the memories
+    selected in IMEM_PTR; what was written is read back through the machine
+    (the memory has no read port: `jmp n`, then read the fetched instruction)."""
     spi, bus, host = await start(dut)
-    words = [(i * 0x1357 + 0x2468) & 0xFFFF for i in range(64)]
+    a = [(i * 0x1357 + 0x2468) & 0xFFFF for i in range(32)]
+    b = [(i * 0x0B0B + 0x1111) & 0xFFFF for i in range(32)]
 
     def body():
-        bus.write(R.IMEM_PTR, 0)
-        bus.write_stream(R.IMEM_DATA, words)            # one transaction, 128 bytes
-        bus.write(R.IMEM_PTR, 0)
-        assert bus.read_stream(R.IMEM_DATA, 64) == words
-        bus.write(R.IMEM_PTR, 62)                       # pointer wraps
-        assert bus.read_stream(R.IMEM_DATA, 4) == words[62:] + words[:2]
+        assert bus.read(R.IMEM_PTR) == 0xF00                # after reset: every machine, address 0
+        bus.write(R.IMEM_PTR, 0b0110 << R.IMEM_PTR_MASK_LSB)
+        bus.write_stream(R.IMEM_DATA, a)                    # one transaction, 64 bytes, two memories
+        assert bus.read(R.IMEM_PTR) == 0x600                # 32 words on, the address is back at 0
+        bus.write(R.IMEM_PTR, (0b1000 << R.IMEM_PTR_MASK_LSB) | 30)
+        bus.write_stream(R.IMEM_DATA, b[30:] + b[:30])      # starts at 30 and wraps
+        assert host.read_program(1, 32) == a
+        assert host.read_program(2, 32) == a
+        assert host.read_program(3, 32) == b
+        assert host.read_program(0, 32) == [0] * 32         # never selected: still `jmp 0`
     await bridge(body)()
 
 
@@ -203,7 +211,7 @@ async def uart_transmit(dut):
     def body():
         prog = example("uart_tx")
         host.load_program(prog, 0)
-        c = SMConfig.for_program(prog, 0)
+        c = SMConfig.for_program(prog)
         c.set_out_shift(True, False, 32).set_out_pins(UART_TX_PIN, 1)
         c.set_sideset_pins(UART_TX_PIN).set_clkdiv_int_frac(div)
         c.set_host_width(8)
@@ -220,8 +228,8 @@ async def uart_transmit(dut):
 
 @cocotb.test()
 async def uart_loopback_two_machines(dut):
-    """UART TX on machine 0 and RX on machine 1, each with its own program
-    window, connected by the internal loopback. Received bytes come back over
+    """UART TX on machine 0 and RX on machine 1, each with its own program,
+    connected by the internal loopback. Received bytes come back over
     SPI with 8 bits per FIFO word."""
     spi, bus, host = await start(dut)
     data = [0x00, 0x01, 0x7E, 0x80, 0xFF, 0x5A, 0xC3, 0x99]
@@ -231,14 +239,14 @@ async def uart_loopback_two_machines(dut):
         tx = example("uart_tx")
         rx = example("uart_rx")
         host.load_program(tx, 0)
-        host.load_program(rx, 8)
-        c = SMConfig.for_program(tx, 0)
+        host.load_program(rx, 1)
+        c = SMConfig.for_program(tx)
         c.set_out_shift(True, False, 32).set_out_pins(4, 1).set_sideset_pins(4)
         c.set_clkdiv_int_frac(2).set_host_width(8)
         host.sm_init(0, c)
         host.sm_set_pins(0, 1 << 4, 1 << 4)
         host.sm_set_pindirs(0, 1 << 4, 1 << 4)
-        c = SMConfig.for_program(rx, 8)
+        c = SMConfig.for_program(rx)
         c.set_in_pins(4).set_jmp_pin(4).set_in_shift(True, False, 32).set_clkdiv_int_frac(2)
         c.set_host_width(8, rx_top=True)                 # the byte is at the top of the word
         host.sm_init(1, c)
