@@ -369,7 +369,12 @@ same build up to antenna repair and is where the figures in this section
 come from.) A full build takes a little over four hours on GitHub's runners,
 70 minutes of it Magic DRC. Every build also reports 550 to 760 slew and 80
 to 120 capacitance warnings, which repairing the design after global routing
-made worse, not better; they are not yet explained. The path starts at a program counter and
+made worse, not better; they are not yet explained.
+
+On the build of `main` the Tiny Tapeout precheck passes, the pin-level tests
+pass on the placed-and-routed netlist, and `verif/netlist/check_latches.py`
+passes on it: 2,554 latches, whose enables are 444 nets after buffering, each
+depending on `sw_go` with one polarity and on the 16 address flip-flops. The path starts at a program counter and
 runs through the instruction fetch, decode, the source multiplexer, the
 shared rotator and the FIFO decision. `CLOCK_PERIOD` is set to 40 ns (25 MHz),
 which every corner meets. Relaxing the clock from 20 ns to 40 ns

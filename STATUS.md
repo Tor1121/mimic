@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-02 (end of session 3). Deadline: 2027-01-18.
+Last updated: 2026-12-02, 19:45 UTC (session 3). Deadline: 2027-01-18.
 
 ## Where it stands
 
@@ -13,19 +13,21 @@ Last updated: 2026-12-02 (end of session 3). Deadline: 2027-01-18.
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver |
 | Area | 435,000 um^2 synthesized (was 512,000 with half the program memory); 520,600 um^2, 43% of the block, after the flow's buffers |
-| Physical | **The flow passes.** Four machines, density 50, hold margin 0.1: the `gds` run on `main` finished with routing clean, Magic DRC passed, LVS passed, no antenna violations, no setup or hold violations. Four more builds with neighbouring settings (density 55, hold margin 0.15, post-route timing repair, three antenna rounds) passed too. The latch check passed on the flow's own netlist. The gate-level test passes 7/7 on the flow's netlist (through `gl_retest.yaml`, after a testbench fix: it had connected power pins the IHP netlist does not have). Not yet confirmed: the precheck (still running when this was written) and the repeat of everything on the newest commit. The viewer job fails because GitHub Pages is not enabled on the repository |
+| Physical | **Signed off, as far as Tiny Tapeout's own checks go.** Four machines, density 50, hold margin 0.1. The `gds` workflow on commit bb146d7 passed every job that judges the design: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (7/7) and the latch check on that netlist. The run before it passed the same on the same RTL, and four builds with neighbouring settings passed the flow. Only the `viewer` job fails, because GitHub Pages is not enabled on the repository |
 | Timing | Four machines, after routing, five passing builds: 32.2 to 34.2 ns in the slow corner (about 30 MHz), about 21 ns typical; hold slack 62 to 170 ps in the fast corner. Clock constraint 40 ns (25 MHz), met in every corner. About 550 to 760 slew and 80 to 120 capacitance warnings in every build |
 | Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
 
 ## Check first
 
-1. **The `gds` run on the newest commit**: it repeats the build with the
-   fixed testbench, so its own `gl_test` job should now pass.
-2. **The precheck job** of the `gds` run: it had not finished.
-3. Slew and capacitance warnings: find out which nets they are before
-   deciding whether they matter (`runs/wokwi/*-openroad-stapostpnr/*/checks.rpt`
-   in a build). Post-route repair made them worse, not better.
-4. Delete the experiment branches and the status branch when no longer
+1. Slew and capacitance warnings (550 to 760 and 80 to 120 in every build):
+   find out which nets they are before deciding whether they matter
+   (`runs/wokwi/*-openroad-stapostpnr/*/checks.rpt` in a build). Post-route
+   repair made them worse, not better.
+2. A full build takes three and a half to four hours and every push starts
+   one. After a change that does not touch `src/`, `test/` or
+   `src/config.json`, `gl_retest.yaml` and the earlier build are enough;
+   before submitting, the newest commit needs its own passing `gds` run.
+3. Delete the experiment branches and the status branch when no longer
    wanted: `exp/*`, `ci/explore-status`.
 
 ## Things only you can do
@@ -91,8 +93,7 @@ assume.
 
 ## Next steps, in order
 
-1. **Close the physical build** (see "Check first"): DRC, precheck, gate-level
-   test, timing numbers into the docs. Then look at the slew and
+1. **Explain the slew and capacitance warnings** (see "Check first"). Then look at the slew and
    capacitance warnings (93 and 11 in an earlier three-machine build).
 2. **Margin.** The four-machine build routed at both densities that were
    run to the end (50 and 55), but the global router reports overflow at
@@ -121,7 +122,6 @@ assume.
 
 ## Known gaps and risks
 
-- The Tiny Tapeout precheck has not yet been seen to pass (see "Check first").
 - Routing margin is thin: global routing reports 1,377 overflowing cells
   that the detailed router then resolves, and that count moved a lot between
   neighbouring density settings. A change to the RTL may need the density
