@@ -124,16 +124,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2096
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] Metal4 guide region query size = 1762.                          
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 358.51   
-(MB), peak = 357.89 (MB)                                                        
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0185] Post process initialize RPin region query.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 85108 vertical wires in 5 frboxes and 134152          
 horizontal wires in 2 frboxes.                                                  
 [INFO DRT-0186] Done with 30645 vertical wires in 5 frboxes and 20148 horizontal
 wires in 2 frboxes.                                                             
@@ -148,4 +138,14 @@ wires in 2 frboxes.
     Completing 10% with 0 violations.                                           
     elapsed time = 00:00:46, memory = 1025.94 (MB).                             
     Completing 20% with 0 violations.                                           
-    elapsed time = 00:01:19, memory = 1126.88 (MB).
+    elapsed time = 00:01:19, memory = 1126.88 (MB).                             
+    Completing 30% with 5248 violations.                                        
+    elapsed time = 00:02:12, memory = 1288.71 (MB).                             
+    Completing 40% with 5248 violations.                                        
+    elapsed time = 00:02:52, memory = 1321.93 (MB).                             
+    Completing 50% with 5248 violations.                                        
+    elapsed time = 00:03:49, memory = 1423.70 (MB).                             
+    Completing 60% with 10844 violations.                                       
+    elapsed time = 00:04:41, memory = 1347.11 (MB).                             
+    Completing 70% with 10844 violations.                                       
+    elapsed time = 00:05:20, memory = 1325.73 (MB).
