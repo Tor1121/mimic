@@ -70,12 +70,12 @@ Total           681091        463430           68.04%             5 /  0 / 1414
 [INFO GRT-0018] Total wirelength: 4550918 um
 
 ## Detailed routing
-violations per iteration: 48872 28509 26278 2798 196 77 34 17 17 0
-current iteration: 100% with 0 violations
-elapsed per report: 00:10:47 00:01:47 00:00:44 00:00:20 00:00:16 00:00:03 00:04:52 01:34:51
-Viol/Layer      Metal2
-Metal Spacing        7
-Short               10
+violations per iteration: 48872 28509 26278 2798 196 77 34 17 17 0 8892 2519
+current iteration: 90% with 2231 violations
+elapsed per report: 00:04:52 01:34:51 00:01:51 00:00:00 00:00:16 00:00:00 00:03:32 00:02:28
+Viol/Layer      Metal2 Metal3 Metal4
+Metal Spacing      381     83      7
+Short              877   1124     47
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal1    133089                                                              
-  Metal2    167650                                                              
-  Metal3     47776                                                              
+  Metal3     47676                                                              
   Metal4         0                                                              
 ------------------                                                              
-        348515                                                                  
+        348078                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 1st optimization iteration.                               
-    Completing 10% with 8892 violations.                                        
-    elapsed time = 00:00:12, memory = 2549.67 (MB).                             
-    Completing 20% with 8892 violations.                                        
-    elapsed time = 00:00:22, memory = 2515.09 (MB).                             
-    Completing 30% with 7339 violations.                                        
-    elapsed time = 00:00:35, memory = 2620.07 (MB).                             
-    Completing 40% with 7339 violations.                                        
-    elapsed time = 00:00:50, memory = 2576.02 (MB).                             
-    Completing 50% with 7339 violations.                                        
-    elapsed time = 00:01:09, memory = 2580.38 (MB).                             
-    Completing 60% with 5642 violations.                                        
-    elapsed time = 00:01:23, memory = 2628.94 (MB).                             
-    Completing 70% with 5642 violations.                                        
-    elapsed time = 00:01:34, memory = 2595.91 (MB).                             
-    Completing 80% with 4095 violations.                                        
-    elapsed time = 00:01:53, memory = 2633.71 (MB).
+[INFO DRT-0195] Start 3rd optimization iteration.                               
+    Completing 10% with 2138 violations.                                        
+    elapsed time = 00:00:08, memory = 2567.78 (MB).                             
+    Completing 20% with 2138 violations.                                        
+    elapsed time = 00:00:21, memory = 2588.09 (MB).                             
+    Completing 30% with 1770 violations.                                        
+    elapsed time = 00:00:31, memory = 2604.96 (MB).                             
+    Completing 40% with 1770 violations.                                        
+    elapsed time = 00:00:40, memory = 2667.90 (MB).                             
+    Completing 50% with 1770 violations.                                        
+    elapsed time = 00:01:00, memory = 2567.78 (MB).                             
+    Completing 60% with 1270 violations.                                        
+    elapsed time = 00:01:07, memory = 2567.78 (MB).                             
+    Completing 70% with 1270 violations.                                        
+    elapsed time = 00:01:14, memory = 2600.00 (MB).                             
+    Completing 80% with 807 violations.                                         
+    elapsed time = 00:01:27, memory = 2620.69 (MB).                             
+    Completing 90% with 807 violations.                                         
+    elapsed time = 00:01:33, memory = 2567.78 (MB).
