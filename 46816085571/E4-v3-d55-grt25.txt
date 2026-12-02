@@ -33,7 +33,15 @@
  32 openroad-repairdesignpostgpl           done            +   2.9 min
  33 odb-manualglobalplacement              done            +   2.9 min
  34 openroad-detailedplacement             done            +   3.0 min
- 35 openroad-cts                           RUNNING/FAILED  +   3.0 min
+ 35 openroad-cts                           done            +   3.3 min
+ 36 openroad-stamidpnr-1                   done            +   3.5 min
+ 37 openroad-resizertimingpostcts          done            +   4.3 min
+ 38 openroad-stamidpnr-2                   done            +   4.5 min
+ 39 openroad-globalrouting                 done            +   6.0 min
+ 40 openroad-checkantennas                 done            +   6.1 min
+ 41 odb-diodesonports                      done            +   6.1 min
+ 42 openroad-repairantennas                done            +   6.9 min
+ 43 openroad-stamidpnr-3                   RUNNING/FAILED  +   7.0 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -47,57 +55,86 @@ synthesis: 438,999 um^2
      [INFO GPL-1012] Total routability artificial inflation: 59757.34 (+12.00%)
  32 openroad-repairdesignpostgpl             35421 cells      480,099 um^2
  34 openroad-detailedplacement               35421 cells      480,099 um^2
+ 35 openroad-cts                             35766 cells      486,753 um^2
+ 37 openroad-resizertimingpostcts            37881 cells      521,290 um^2
+ 39 openroad-globalrouting                   37881 cells      521,290 um^2
+ 42 openroad-repairantennas                  38156 cells      522,787 um^2
+
+## Global routing
+Metal2          234609        138317           58.96%             0 /  0 /  0
+Metal3          283303        195915           69.15%             0 /  0 /  0
+Metal4          227950         65671           28.81%             0 /  0 /  0
+Total           745862        399903           53.62%             0 /  0 /  0
+[INFO GRT-0022] Global adjustment: 25%
+[INFO GRT-0018] Total wirelength: 3774592 um
 
 ## Metrics
-clock__skew__worst_setup                                     2.48032
-design__instance__area                                       480099
-design__instance__area__stdcell                              480099
-design__instance__count                                      35421
-design__instance__count__stdcell                             35421
-design__instance__utilization                                0.397376
-design__instance__utilization__stdcell                       0.397376
-design__max_cap_violation__count                             190
-design__max_fanout_violation__count                          1059
-design__max_slew_violation__count                            15548
-power__total                                                 0.00947686
-timing__hold__tns                                            -2255.27
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     0.347888
+design__instance__area                                       522787
+design__instance__area__stdcell                              522787
+design__instance__count                                      38156
+design__instance__count__stdcell                             38156
+design__instance__utilization                                0.432709
+design__instance__utilization__stdcell                       0.432709
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          161
+design__max_slew_violation__count                            0
+power__total                                                 0.00371645
+route__antenna_violation__count                              0
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -42.82649733840675
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -2255.27
-timing__hold__wns                                            -1.75204
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -1.75204
-timing__hold__ws                                             -1.75204
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.168138
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -1.75204
-timing__hold_vio__count                                      2207
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.168138
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1780
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            2207
-timing__setup__tns                                           -114682
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
+timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -22196.24974734099
 timing__setup__tns__corner:nom_slow_1p08V_125C               -156559.53472416897
-timing__setup__tns__corner:nom_typ_1p20V_25C                 -114682
-timing__setup__wns                                           -53.5342
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -9.989310994461208
 timing__setup__wns__corner:nom_slow_1p08V_125C               -70.4588336507276
-timing__setup__wns__corner:nom_typ_1p20V_25C                 -53.5342
-timing__setup__ws                                            -53.5342
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            25.4024
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -9.989310994461208
 timing__setup__ws__corner:nom_slow_1p08V_125C                -70.4588336507276
-timing__setup__ws__corner:nom_typ_1p20V_25C                  -53.5342
-timing__setup_r2r__ws                                        -53.5342
+timing__setup__ws__corner:nom_typ_1p20V_25C                  25.4024
+timing__setup_r2r__ws                                        30.508
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -9.989311
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -70.458832
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -53.5342
-timing__setup_vio__count                                     2222
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.508
+timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2222
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
-timing__setup_vio__count__corner:nom_typ_1p20V_25C           2222
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+[05:26:27] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/43-openroad-stamidpnr-3/openroad-st             
+                    amidpnr-3.log'…                                             
+Reading timing models for corner nom_typ_1p20V_25C…                             
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
+25C.lib'…                                                                       
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
+b'…                                                                             
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/42-openroad-repairantennas/1-openroad-
+diodeinsertion/tt_um_tor1121_mimic.odb'…                                        
 Reading design constraints file at                                              
 '/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
 site-packages/librelane/scripts/base.sdc'…                                      
@@ -107,19 +144,4 @@ site-packages/librelane/scripts/base.sdc'…
 [INFO] Setting load to: 0.006                                                   
 [INFO] Setting clock uncertainty to: 0.25                                       
 [INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-[INFO] Configuring cts characterization…                                        
-+ configure_cts_characterization                                                
-[INFO] Performing clock tree synthesis…                                         
-[INFO] Looking for the following net(s): clk                                    
-[INFO] Running Clock Tree Synthesis…                                            
-+ clock_tree_synthesis -buf_list sg13cmos5l_buf_8 sg13cmos5l_buf_4              
-sg13cmos5l_buf_2 -root_buf sg13cmos5l_buf_16 -sink_clustering_enable -apply_ndr 
-half                                                                            
-[INFO CTS-0050] Root buffer is sg13cmos5l_buf_16.                               
-[INFO CTS-0051] Sink buffer is sg13cmos5l_buf_8.                                
-[INFO CTS-0052] The following clock buffers will be used for CTS:               
-                    sg13cmos5l_buf_2                                            
-                    sg13cmos5l_buf_4                                            
-                    sg13cmos5l_buf_8                                            
-[INFO CTS-0049] Characterization buffer is sg13cmos5l_buf_8.
+[INFO] Setting timing derate to: 5.0%
