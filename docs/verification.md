@@ -150,6 +150,21 @@ pulled-up line. It performs a line reset, reads the ID code, writes and
 reads back two registers with parity and turnaround in both directions, and
 gets no answer to a request with bad parity.
 
+So is Pico-PIO-USB, on three machines: its transmitter (which takes line
+states as jump addresses with `out pc, 2`, the NRZI coding and bit stuffing
+done by the host, ported from its `pio_usb_ll_encode_tx_data`), its edge
+detector and its NRZI decoder. A full-speed DATA0 packet with a run of ones
+is sent on D+ and D-. A separate USB line decoder in the test samples the
+wire, undoes NRZI and stuffing, and must find SYNC, the PID, the payload, a
+correct CRC16 and a two-bit SE0; the receiver's FIFO must hold the same
+bytes, with the start and end-of-packet flags set and no stuffing error.
+The receive programs need both inputs inverted (a GPIO override on an
+RP2040, `PAD_IN_INV` here) and the transmit FIFO is fed bytes (replicated
+across the word by the RP2040's bus, and by Mimic's SPI interface). What the
+test does not show is throughput: over SPI a host can keep a full-speed
+transmitter fed only for packets that fit the FIFO; low speed is eight times
+more forgiving.
+
 **Is the checker alive?** Three bugs planted in the model (bit reversal made
 the identity, relative IRQ numbers ignoring the machine number, the IN pin
 rotation off by one) were each reported within 400 cases.
@@ -272,6 +287,7 @@ latch model; a formal proof of it is on the list.
 | 2026-12-02 | software tests; whole chip, RTL and gate level with latch cells; FIFO proof | 81 passed; 7/7 and 7/7; proven |
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
+| 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
 | 2026-12-02 | third-party corpus (22 programs): assembler vs pioasm; model vs rp2040js, 3,000 cases | identical; 500,226 instructions, no unexplained difference |
 | 2026-12-01 | everything above, from a clean clone | lint 0 warnings; 34 software tests; lockstep 81,756 cycles; chip 5/5; gate level 5/5 |
 | 2026-12-01 | mutation check | 3 of 4 mutants killed, 1 equivalent |

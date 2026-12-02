@@ -36,7 +36,7 @@ I2C master, WS2812, Manchester and differential Manchester, quadrature
 decoders, PWM, NEC infrared, one-wire, HUB75 and the rest: all 34, each with a
 test in `sw/tests/`.
 By other people: the Raspberry Pi Debug Probe's SWD program reads and writes a
-modelled target. Programs written for this project: JTAG master, PS/2 receiver.
+modelled target, and Pico-PIO-USB sends and receives a full-speed USB packet. Programs written for this project: JTAG master, PS/2 receiver.
 
 Read [docs/architecture.md](docs/architecture.md) for the design and the
 reasons, [docs/isa.md](docs/isa.md) for the instruction set,

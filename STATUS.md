@@ -11,7 +11,7 @@ Last updated: 2026-12-02, 19:45 UTC (session 3). Deadline: 2027-01-18.
 | RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words |
 | Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
-| Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver |
+| Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver |
 | Area | 435,000 um^2 synthesized (was 512,000 with half the program memory); 520,600 um^2, 43% of the block, after the flow's buffers |
 | Physical | **Signed off, as far as Tiny Tapeout's own checks go.** Four machines, density 50, hold margin 0.1. The `gds` workflow on commit bb146d7 passed every job that judges the design: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (7/7) and the latch check on that netlist. The run before it passed the same on the same RTL, and four builds with neighbouring settings passed the flow. Only the `viewer` job fails, because GitHub Pages is not enabled on the repository |
 | Timing | Four machines, after routing, five passing builds: 32.2 to 34.2 ns in the slow corner (about 30 MHz), about 21 ns typical; hold slack 62 to 170 ps in the fast corner. Clock constraint 40 ns (25 MHz), met in every corner. About 550 to 760 slew and 80 to 120 capacitance warnings in every build |
@@ -93,8 +93,7 @@ assume.
 
 ## Next steps, in order
 
-1. **Explain the slew and capacitance warnings** (see "Check first"). Then look at the slew and
-   capacitance warnings (93 and 11 in an earlier three-machine build).
+1. **Explain the slew and capacitance warnings** (see "Check first").
 2. **Margin.** The four-machine build routed at both densities that were
    run to the end (50 and 55), but the global router reports overflow at
    every setting. Cheap area that is
@@ -107,9 +106,8 @@ assume.
    loop. Fetching the next instruction from both possible addresses in
    parallel with execution would take the memory multiplexer out of it.
 4. **Silicon check** (item 2 above) and any model change it forces.
-5. **More protocols:** run Pico-PIO-USB's programs against a USB bus model
-   (they are already compared with the emulator); CAN framing needs the
-   extensions.
+5. **More protocols:** a USB device model that answers (token, data,
+   handshake) on top of the packet test; CAN framing needs the extensions.
 6. **Extensions:** virtual output pins, pin LUTs, CRC unit, line coder; timer
    and edge capture. Each costs area the block does not have to spare: decide
    after item 2.
