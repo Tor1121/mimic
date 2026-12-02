@@ -1,0 +1,95 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.6 min
+  7 checker-yosysunmappedcells             done            +   1.6 min
+  8 checker-yosyssynthchecks               done            +   1.6 min
+  9 checker-netlistassignstatements        done            +   1.6 min
+ 10 openroad-checksdcfiles                 done            +   1.6 min
+ 11 openroad-checkmacroinstances           done            +   1.6 min
+ 12 openroad-staprepnr                     done            +   2.1 min
+ 13 openroad-floorplan                     done            +   2.1 min
+ 14 openroad-dumprcvalues                  RUNNING/FAILED  +   2.1 min
+
+## Area
+synthesis: 438,999 um^2
+ 13 openroad-floorplan                       29782 cells      439,092 um^2  util 0.363
+
+## Metrics
+clock__skew__worst_setup                                     1.0947563165863217
+design__instance__area                                       439092
+design__instance__area__stdcell                              439092
+design__instance__count                                      29782
+design__instance__count__stdcell                             29782
+design__instance__utilization                                0.363435
+design__instance__utilization__stdcell                       0.363435
+design__max_cap_violation__count                             55
+design__max_fanout_violation__count                          1058
+design__max_slew_violation__count                            9973
+power__total                                                 0.002622412284836173
+timing__hold__tns                                            -42.82649733840675
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -42.82649733840675
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -0.8882879683240039
+timing__hold__wns                                            -0.1090761817297475
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.04424430391734434
+timing__hold__ws                                             -0.1090761817297475
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.04424430391734434
+timing__hold_vio__count                                      1801
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1780
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            21
+timing__setup__tns                                           -156559.53472416897
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -22196.24974734099
+timing__setup__tns__corner:nom_slow_1p08V_125C               -156559.53472416897
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -80098.79319686398
+timing__setup__wns                                           -70.4588336507276
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -9.989310994461208
+timing__setup__wns__corner:nom_slow_1p08V_125C               -70.4588336507276
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -36.0480615560953
+timing__setup__ws                                            -70.4588336507276
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -9.989310994461208
+timing__setup__ws__corner:nom_slow_1p08V_125C                -70.4588336507276
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -36.0480615560953
+timing__setup_r2r__ws                                        -70.458832
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -9.989311
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -70.458832
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -36.048061
+timing__setup_vio__count                                     6666
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2222
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2222
+
+## Tail of the flow log
+08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef, created 22      
+library cells                                                                   
+[INFO ODB-0127] Reading DEF file:                                               
+/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mim
+ic.def                                                                          
+[INFO ODB-0128] Design: tt_um_tor1121_mimic                                     
+[INFO ODB-0130]     Created 43 pins.                                            
+[INFO ODB-0131]     Created 29782 components and 175191 component-terminals.    
+[INFO ODB-0132]     Created 2 special nets and 59564 connections.               
+[INFO ODB-0133]     Created 29801 nets and 115627 connections.                  
+[INFO ODB-0134] Finished DEF file:                                              
+/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mim
+ic.def                                                                          
+────────── Check Antenna Properties of Macros Pins in Their LEF Views ──────────
+[04:41:53] VERBOSE  Running 'Odb.CheckMacroAntennaProperties' at    step.py:1138
+                    'runs/wokwi/15-odb-checkmacroantennaproperties'             
+                    …                                                           
+[04:41:53] INFO     No cells provided, skipping                       odb.py:234
+                    'Odb.CheckMacroAntennaProperties'…                          
+──────────────────────────── Set Power Connections ─────────────────────────────
+[04:41:53] VERBOSE  Running 'Odb.SetPowerConnections' at            step.py:1138
+                    'runs/wokwi/16-odb-setpowerconnections'…                    
+[04:41:53] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/16-odb-setpowerconnections/odb-setp             
+                    owerconnections.log'…
