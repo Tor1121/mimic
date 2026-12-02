@@ -55,6 +55,7 @@ synthesis: 438,999 um^2
  37 openroad-resizertimingpostcts            37897 cells      521,751 um^2
 
 ## Global routing
+[INFO GRT-0022] Global adjustment: 30%
 
 ## Metrics
 clock__skew__worst_setup                                     0.333495
@@ -106,6 +107,9 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+[INFO GRT-0102] Start extra iteration 21/50                                     
+[INFO GRT-0102] Start extra iteration 22/50                                     
+[INFO GRT-0102] Start extra iteration 23/50                                     
 [INFO GRT-0102] Start extra iteration 24/50                                     
 [INFO GRT-0102] Start extra iteration 25/50                                     
 [INFO GRT-0102] Start extra iteration 26/50                                     
@@ -127,7 +131,4 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 [INFO GRT-0102] Start extra iteration 42/50                                     
 [INFO GRT-0102] Start extra iteration 43/50                                     
 [INFO GRT-0102] Start extra iteration 44/50                                     
-[INFO GRT-0102] Start extra iteration 45/50                                     
-[INFO GRT-0102] Start extra iteration 46/50                                     
-[INFO GRT-0102] Start extra iteration 47/50                                     
-[INFO GRT-0102] Start extra iteration 48/50
+[INFO GRT-0102] Start extra iteration 45/50
