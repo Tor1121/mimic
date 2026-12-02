@@ -13,16 +13,14 @@ Last updated: 2026-12-02 (end of session 3). Deadline: 2027-01-18.
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver |
 | Area | 435,000 um^2 synthesized (was 512,000 with half the program memory); 520,600 um^2, 43% of the block, after the flow's buffers |
-| Physical | **The flow passes.** Four machines, density 50, hold margin 0.1: the `gds` run on `main` finished with routing clean, Magic DRC passed, LVS passed, no antenna violations, no setup or hold violations. Four more builds with neighbouring settings (density 55, hold margin 0.15, post-route timing repair, three antenna rounds) passed too. The latch check passed on the flow's own netlist. Not yet passed: the Tiny Tapeout gate-level test (its first run failed on the testbench, which connected power pins the IHP netlist does not have; fixed, rerun pending) and the precheck (still running when this was written). The viewer job fails because GitHub Pages is not enabled on the repository |
+| Physical | **The flow passes.** Four machines, density 50, hold margin 0.1: the `gds` run on `main` finished with routing clean, Magic DRC passed, LVS passed, no antenna violations, no setup or hold violations. Four more builds with neighbouring settings (density 55, hold margin 0.15, post-route timing repair, three antenna rounds) passed too. The latch check passed on the flow's own netlist. The gate-level test passes 7/7 on the flow's netlist (through `gl_retest.yaml`, after a testbench fix: it had connected power pins the IHP netlist does not have). Not yet confirmed: the precheck (still running when this was written) and the repeat of everything on the newest commit. The viewer job fails because GitHub Pages is not enabled on the repository |
 | Timing | Four machines, after routing, five passing builds: 32.2 to 34.2 ns in the slow corner (about 30 MHz), about 21 ns typical; hold slack 62 to 170 ps in the fast corner. Clock constraint 40 ns (25 MHz), met in every corner. About 550 to 760 slew and 80 to 120 capacitance warnings in every build |
 | Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
 
 ## Check first
 
-1. **The gate-level test on the flow's netlist.** `gh workflow run
-   gl_retest.yaml -f run_id=<gds run>` tests an existing build in minutes;
-   the `gds` run on the newest commit does it as part of the four-hour build.
-   Locally the same test passes 7/7 on the Yosys netlist.
+1. **The `gds` run on the newest commit**: it repeats the build with the
+   fixed testbench, so its own `gl_test` job should now pass.
 2. **The precheck job** of the `gds` run: it had not finished.
 3. Slew and capacitance warnings: find out which nets they are before
    deciding whether they matter (`runs/wokwi/*-openroad-stapostpnr/*/checks.rpt`
@@ -123,8 +121,7 @@ assume.
 
 ## Known gaps and risks
 
-- The Tiny Tapeout gate-level test and precheck have not yet passed on a
-  flow-built netlist (see "Check first").
+- The Tiny Tapeout precheck has not yet been seen to pass (see "Check first").
 - Routing margin is thin: global routing reports 1,377 overflowing cells
   that the detailed router then resolves, and that count moved a lot between
   neighbouring density settings. A change to the RTL may need the density

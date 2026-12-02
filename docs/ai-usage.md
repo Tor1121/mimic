@@ -59,7 +59,12 @@ OpenROAD in the AI's workspace. The AI:
 - found, through the gate-level simulation, that its first latch version had
   a race at reset release, and replaced inferred latches with the cell;
 - cancelled one build that had in fact finished routing, by misreading a
-  slow run as a stuck one (recorded here because the log shows it).
+  slow run as a stuck one (recorded here because the log shows it);
+- lowered the flow's hold margin to save area and reported "no hold
+  violations" from a different build; the first full sign-off run then
+  failed on one hold violation, and the margin went back;
+- added all 34 official example programs, a third-party corpus, the Debug
+  Probe SWD test and the structural latch check, and read the sign-off runs.
 
 The table in `docs/architecture.md`, section 6, is the record of those
 builds; its numbers are from the build logs.
