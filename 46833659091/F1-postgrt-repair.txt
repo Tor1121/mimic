@@ -63,7 +63,15 @@
  62 odb-checkdesignantennaproperties       done            + 131.0 min
  63 magic-drc                              done            + 201.4 min
  64 checker-magicdrc                       done            + 201.4 min
- 65 magic-spiceextraction                  RUNNING/FAILED  + 201.4 min
+ 65 magic-spiceextraction                  done            + 202.2 min
+ 66 checker-illegaloverlap                 done            + 202.2 min
+ 67 netgen-lvs                             done            + 202.5 min
+ 68 checker-lvs                            done            + 202.5 min
+ 69 checker-setupviolations                done            + 202.5 min
+ 70 checker-holdviolations                 RUNNING/FAILED  + 202.5 min
+ 71 checker-maxslewviolations              done            + 202.5 min
+ 72 checker-maxcapviolations               done            + 202.5 min
+ 73 misc-reportmanufacturability           done            + 202.5 min
 
 ## Area
 synthesis: 438,999 um^2
@@ -110,6 +118,7 @@ design__instance__count                                      112424
 design__instance__count__stdcell                             38182
 design__instance__utilization                                0.432444
 design__instance__utilization__stdcell                       0.432444
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             82
 design__max_fanout_violation__count                          218
 design__max_slew_violation__count                            609
@@ -156,28 +165,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef.       
-This action cannot be undone.                                                   
-LEF read, Line 6473 (Message): Unknown keyword "ANTENNAMAXCUTCAR" in LEF file;  
-ignoring.                                                                       
-LEF read: Processed 7927 lines.                                                 
-> lef read                                                                      
-/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e60
-08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef                  
-Reading LEF data from file                                                      
-/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e60
-08/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef.                 
-This action cannot be undone.                                                   
-LEF read: Processed 3056 lines.                                                 
-> def read                                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/54-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def -noblockage                                                         
-Reading DEF data from file                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/54-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def.                                                                    
-This action cannot be undone.                                                   
-  Processed 3 vias total.                                                       
-  Processed 1 non-default rules total.                                          
-  Processed 112424 subcell instances total.                                     
-  Processed 45 pins total.                                                      
-  Processed 2 special nets total.
+                    drop analysis inaccurate. If you are not                    
+                    integrating a top-level chip for manufacture,               
+                    you may ignore this warning, otherwise, see the             
+                    documentation for 'VSRC_LOC_FILES'.                         
+[10:57:57] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:701
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[10:57:57] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:701
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[10:57:57] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[10:57:57] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    One or more deferred errors were                            
+                    encountered:                                                
+                    Hold violations found in the following                      
+                    corners:                                                    
+                    * nom_fast_1p32V_m40C                                       
+[10:57:57] ERROR    LibreLane will now quit.                     __main__.py:190
