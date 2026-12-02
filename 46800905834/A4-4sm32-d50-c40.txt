@@ -10,38 +10,121 @@
   9 checker-netlistassignstatements        done            +   1.6 min
  10 openroad-checksdcfiles                 done            +   1.6 min
  11 openroad-checkmacroinstances           done            +   1.6 min
- 12 openroad-staprepnr                     RUNNING/FAILED  +   1.6 min
+ 12 openroad-staprepnr                     done            +   2.2 min
+ 13 openroad-floorplan                     done            +   2.3 min
+ 14 openroad-dumprcvalues                  done            +   2.3 min
+ 15 odb-checkmacroantennaproperties        done            +   2.3 min
+ 16 odb-setpowerconnections                done            +   2.3 min
+ 17 odb-manualmacroplacement               done            +   2.3 min
+ 18 openroad-cutrows                       done            +   2.3 min
+ 19 openroad-tapendcapinsertion            done            +   2.3 min
+ 20 odb-addpdnobstructions                 done            +   2.3 min
+ 21 openroad-generatepdn                   done            +   2.3 min
+ 22 odb-removepdnobstructions              done            +   2.3 min
+ 23 odb-addroutingobstructions             done            +   2.3 min
+ 24 openroad-globalplacementskipio         done            +   2.3 min
+ 25 openroad-ioplacement                   done            +   2.3 min
+ 26 odb-customioplacement                  done            +   2.3 min
+ 27 odb-applydeftemplate                   done            +   2.4 min
+ 28 openroad-globalplacement               done            +   3.0 min
+ 29 odb-writeverilogheader                 done            +   3.0 min
+ 30 checker-powergridviolations            done            +   3.0 min
+ 31 openroad-stamidpnr                     done            +   3.7 min
+ 32 openroad-repairdesignpostgpl           done            +   4.0 min
+ 33 odb-manualglobalplacement              done            +   4.0 min
+ 34 openroad-detailedplacement             done            +   4.0 min
+ 35 openroad-cts                           done            +   4.4 min
+ 36 openroad-stamidpnr-1                   done            +   4.7 min
+ 37 openroad-resizertimingpostcts          done            +   6.0 min
+ 38 openroad-stamidpnr-2                   RUNNING/FAILED  +   6.1 min
 
 ## Area
 synthesis: 451,491 um^2
+ 13 openroad-floorplan                       32339 cells      451,653 um^2  util 0.374
+ 18 openroad-cutrows                         32339 cells      451,653 um^2
+ 19 openroad-tapendcapinsertion              32339 cells      451,653 um^2
+ 21 openroad-generatepdn                     32339 cells      451,653 um^2
+ 28 openroad-globalplacement                 32339 cells      451,653 um^2
+     [INFO GPL-0023] Placement target density:       0.5000
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.5478
+     [INFO GPL-1012] Total routability artificial inflation: 135597.89 (+25.77%)
+ 32 openroad-repairdesignpostgpl             37914 cells      492,147 um^2
+ 34 openroad-detailedplacement               37914 cells      492,147 um^2
+ 35 openroad-cts                             38393 cells      502,910 um^2
+ 37 openroad-resizertimingpostcts            41923 cells      560,553 um^2
 
 ## Metrics
-design__instance__area                                       451491.1002
-design__instance__count                                      32339
+clock__skew__worst_setup                                     0.327577
+design__instance__area                                       560553
+design__instance__area__stdcell                              560553
+design__instance__count                                      41923
+design__instance__count__stdcell                             41923
+design__instance__utilization                                0.463968
+design__instance__utilization__stdcell                       0.463968
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          225
+design__max_slew_violation__count                            0
+power__total                                                 0.00560456
+timing__hold__tns                                            -1.26933
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -90.09610379430941
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -1.26933
+timing__hold__wns                                            -0.0937804
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.0937804
+timing__hold__ws                                             -0.0937804
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.0937804
+timing__hold_vio__count                                      21
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2786
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            21
+timing__setup__tns                                           0
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -12926.616729573756
+timing__setup__tns__corner:nom_slow_1p08V_125C               -181953.20959246042
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -4.026983305242839
+timing__setup__wns__corner:nom_slow_1p08V_125C               -56.68324281499721
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            24.0301
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -4.026983305242839
+timing__setup__ws__corner:nom_slow_1p08V_125C                -56.68324281499721
+timing__setup__ws__corner:nom_typ_1p20V_25C                  24.0301
+timing__setup_r2r__ws                                        27.4011
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -4.026983
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -56.683243
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              27.4011
+timing__setup_vio__count                                     0
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         3210
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         3210
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    fallback SDC for OpenROAD PnR steps.                        
-[03:17:09] WARNING  'SIGNOFF_SDC_FILE' is not defined. Using     openroad.py:188
-                    generic fallback SDC for OpenROAD PnR steps.                
-──────────────────────────── Check Macro Instances ─────────────────────────────
-[03:17:09] VERBOSE  Running 'OpenROAD.CheckMacroInstances' at       step.py:1138
-                    'runs/wokwi/11-openroad-checkmacroinstances'…               
-[03:17:09] INFO     No macros found, skipping instance check…    openroad.py:704
-─────────────────────── Static Timing Analysis (Pre-PnR) ───────────────────────
-[03:17:09] VERBOSE  Running 'OpenROAD.STAPrePNR' at                 step.py:1138
-                    'runs/wokwi/12-openroad-staprepnr'…                         
-[03:17:09] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:759
-                    timing corner…                                              
-[03:17:09] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:759
-                    timing corner…                                              
-[03:17:09] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:759
-                    timing corner…                                              
-[03:17:09] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/12-openroad-staprepnr/nom_typ_1p20V             
-                    _25C/sta.log'…                                              
-[03:17:09] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/12-openroad-staprepnr/nom_fast_1p32             
-                    V_m40C/sta.log'…                                            
-[03:17:09] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/12-openroad-staprepnr/nom_slow_1p08             
-                    V_125C/sta.log'…
+[03:21:32] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/38-openroad-stamidpnr-2/openroad-st             
+                    amidpnr-2.log'…                                             
+Reading timing models for corner nom_typ_1p20V_25C…                             
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
+25C.lib'…                                                                       
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
+b'…                                                                             
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/37-openroad-resizertimingpostcts/tt_um
+_tor1121_mimic.odb'…                                                            
+Reading design constraints file at                                              
+'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
+[INFO] Using clock clk…                                                         
+[INFO] Setting output delay to: 8.0                                             
+[INFO] Setting input delay to: 8.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%
