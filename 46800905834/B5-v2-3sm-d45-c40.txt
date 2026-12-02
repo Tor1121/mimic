@@ -42,7 +42,19 @@
  41 odb-diodesonports                      done            +   3.3 min
  42 openroad-repairantennas                done            +   3.8 min
  43 openroad-stamidpnr-3                   done            +   4.0 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  37.3 min
+ 44 openroad-detailedrouting               done            +  42.5 min
+ 45 odb-removeroutingobstructions          done            +  42.5 min
+ 46 openroad-checkantennas-1               done            +  42.6 min
+ 47 checker-trdrc                          done            +  42.6 min
+ 48 odb-reportdisconnectedpins             done            +  42.6 min
+ 49 checker-disconnectedpins               done            +  42.6 min
+ 50 odb-reportwirelength                   done            +  42.6 min
+ 51 checker-wirelength                     done            +  42.6 min
+ 52 openroad-fillinsertion                 done            +  42.6 min
+ 53 odb-cellfrequencytables                done            +  42.6 min
+ 54 openroad-rcx                           done            +  42.7 min
+ 55 openroad-stapostpnr                    done            +  43.2 min
+ 56 openroad-irdropreport                  RUNNING/FAILED  +  43.3 min
 
 ## Area
 synthesis: 347,311 um^2
@@ -60,6 +72,8 @@ synthesis: 347,311 um^2
  37 openroad-resizertimingpostcts            29688 cells      422,978 um^2
  39 openroad-globalrouting                   29688 cells      422,978 um^2
  42 openroad-repairantennas                  29849 cells      423,855 um^2
+ 44 openroad-detailedrouting                 29986 cells      424,600 um^2
+ 54 openroad-rcx                            106175 cells    1,208,173 um^2
 
 ## Global routing
 Metal2          212423        110810           52.16%             0 /  0 /  0
@@ -70,87 +84,90 @@ Total           681091        303302           44.53%             0 /  0 /  0
 [INFO GRT-0018] Total wirelength: 2853151 um
 
 ## Detailed routing
-violations per iteration: 26737 15962 14604 1407 160 16 0 5179 1212 996 67 15 10
-current iteration: 100% with 10 violations
-elapsed per report: 00:00:06 00:00:00 00:01:22 00:00:56 00:00:30 00:00:41 00:00:33 00:00:04
-Viol/Layer      Metal2
-Metal Spacing        7
-Short                3
+violations per iteration: 26737 15962 14604 1407 160 16 0 5179 1212 996 67 15 10 0 954 108 80 0 41 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:01:36 00:00:59 00:00:00 00:00:06 00:00:00 00:00:32 00:00:32 00:01:05
+Viol/Layer      Metal2 Metal3
+Metal Spacing        1      0
+Recheck              1      7
+Short                2     30
 
 ## Metrics
 antenna__violating__nets                                     0
-clock__skew__worst_setup                                     0.357281
-design__instance__area                                       423855
-design__instance__area__stdcell                              423855
-design__instance__count                                      29849
-design__instance__count__stdcell                             29849
-design__instance__utilization                                0.350823
-design__instance__utilization__stdcell                       0.350823
-design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          174
-design__max_slew_violation__count                            0
-power__total                                                 0.00353395
+clock__skew__worst_setup                                     0.3733455039685478
+design__instance__area                                       1208170
+design__instance__area__stdcell                              424600
+design__instance__count                                      106175
+design__instance__count__stdcell                             29986
+design__instance__utilization                                0.35144
+design__instance__utilization__stdcell                       0.35144
+design__max_cap_violation__count                             11
+design__max_fanout_violation__count                          200
+design__max_slew_violation__count                            93
+power__total                                                 0.0037158983759582043
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            2237723
 timing__hold__tns                                            0
-timing__hold__tns__corner:nom_fast_1p32V_m40C                -42.763322981983634
+timing__hold__tns__corner:nom_fast_1p32V_m40C                0
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
 timing__hold__tns__corner:nom_typ_1p20V_25C                  0
 timing__hold__wns                                            0
-timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_fast_1p32V_m40C                0
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.276216
-timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
-timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.276216
+timing__hold__ws                                             0.1083164699702982
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 0.1083164699702982
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.6070162322382352
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.28761266404794655
 timing__hold_vio__count                                      0
-timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1669
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          0
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
 timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
-timing__setup__tns__corner:nom_fast_1p32V_m40C               -1200.2547349070448
-timing__setup__tns__corner:nom_slow_1p08V_125C               -103672.10345413708
+timing__setup__tns__corner:nom_fast_1p32V_m40C               0
+timing__setup__tns__corner:nom_slow_1p08V_125C               0
 timing__setup__tns__corner:nom_typ_1p20V_25C                 0
 timing__setup__wns                                           0
-timing__setup__wns__corner:nom_fast_1p32V_m40C               -0.5726406177991626
-timing__setup__wns__corner:nom_slow_1p08V_125C               -49.46188310039558
+timing__setup__wns__corner:nom_fast_1p32V_m40C               0
+timing__setup__wns__corner:nom_slow_1p08V_125C               0
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            25.2802
-timing__setup__ws__corner:nom_fast_1p32V_m40C                -0.5726406177991626
-timing__setup__ws__corner:nom_slow_1p08V_125C                -49.46188310039558
-timing__setup__ws__corner:nom_typ_1p20V_25C                  25.2802
-timing__setup_r2r__ws                                        29.6676
-timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -0.572641
-timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -49.461884
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              29.6676
+timing__setup__ws                                            15.884455089756537
+timing__setup__ws__corner:nom_fast_1p32V_m40C                25.581425701819178
+timing__setup__ws__corner:nom_slow_1p08V_125C                15.884455089756537
+timing__setup__ws__corner:nom_typ_1p20V_25C                  22.20017654767037
+timing__setup_r2r__ws                                        15.884455
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            31.137995
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            15.884455
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              26.511505
 timing__setup_vio__count                                     0
-timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2096
-timing__setup_vio__count__corner:nom_slow_1p08V_125C         2096
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         0
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 760757 um.                                  
-Total wire length on LAYER Metal3 = 1223530 um.                                 
-Total wire length on LAYER Metal4 = 253842 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 246992.                                                  
-Up-via summary (total 246992):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    103460                                                              
-  Metal2    120241                                                              
-  Metal3     23291                                                              
-  Metal4         0                                                              
-------------------                                                              
-        246992                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 1st optimization iteration.                               
-    Completing 10% with 954 violations.                                         
-    elapsed time = 00:00:03, memory = 2061.62 (MB).                             
-    Completing 20% with 954 violations.                                         
-    elapsed time = 00:00:05, memory = 2056.59 (MB).                             
-    Completing 30% with 727 violations.                                         
-    elapsed time = 00:00:09, memory = 2056.59 (MB).
+                    rdropreport.log'…                                           
+Reading timing models for corner nom_typ_1p20V_25C…                             
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
+25C.lib'…                                                                       
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
+b'…                                                                             
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor11
+21_mimic.odb'…                                                                  
+Reading design constraints file at                                              
+'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
+[INFO] Using clock clk…                                                         
+[INFO] Setting output delay to: 8.0                                             
+[INFO] Setting input delay to: 8.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
+[INFO] Using voltage extracted from lib (1.2V) for power nets and 0V for ground 
+nets…
