@@ -12,7 +12,7 @@ recorded at the bottom; rerun with the `make` target shown.
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 67 tests; all 34 official programs |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 218,290 cycles clean, with flip-flop storage and again with the foundry's latch cell model; mutation-checked |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 8 tests, RTL and gate level, through the SPI bus class that the board uses |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 9 tests, RTL and gate level, through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair and write sequencer proven; SPI, pad merge and watchdog not started |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,554 latches pass on the Yosys netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
 
@@ -214,6 +214,17 @@ program and driver of `docs/tutorial.md` as they are, decoded from
 to IHP cells and reruns the same tests on the netlist with the foundry's cell
 models.
 
+The host's SPI clock has nothing to do with the chip's clock, and the other
+tests hide that: their SPI master moves its pins exactly on clock edges.
+`spi_clock_at_any_phase` runs transactions with SCK half periods of 80, 83,
+97 and 211 ns against the 20 ns clock (80 ns is the documented limit, clk/8),
+each started at seven different points within the clock period. Run by hand
+with faster clocks, the interface still works at every phase with a 60 ns
+half period (clk/6) and fails at 50 ns (clk/5): the documented limit leaves
+one clock of margin in each half period, in a simulation without pad or wire
+delay. Metastability itself cannot be simulated this way; the inputs go
+through two flip-flops (three for SCK) before anything uses them.
+
 The SPI framing in these tests is `mimic.spi.SpiBus`, the class the board
 next to the real chip uses (`sw/board/tt_demo.py`); only the function that
 moves bytes differs (pin wiggling in the simulator, `machine.SoftSPI` on the
@@ -315,7 +326,8 @@ with the cell model says the chip then behaves like the model.
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
 | 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
-| 2026-12-03 | DMX512 (tutorial), SPI bus shared with the board, board self-test incl. under MicroPython 1.22 | 98 software tests passed; whole chip 8/8 on RTL and 8/8 on the Yosys gate-level netlist; latch check passes |
+| 2026-12-03 | DMX512 (tutorial), SPI bus shared with the board, board self-test incl. under MicroPython 1.22 | 98 software tests passed; whole chip 9/9 on RTL and 9/9 on the Yosys gate-level netlist; latch check passes |
+| 2026-12-03 | SPI with SCK unrelated to the clock: half periods 80, 83, 97, 211 ns x 7 phases; by hand 70 and 60 ns | all pass; 50 ns fails at 4 of 7 phases, 45 and 40 ns at all |
 | 2026-12-02 | third-party corpus (22 programs): assembler vs pioasm; model vs rp2040js, 3,000 cases | identical; 500,226 instructions, no unexplained difference |
 | 2026-12-01 | everything above, from a clean clone | lint 0 warnings; 34 software tests; lockstep 81,756 cycles; chip 5/5; gate level 5/5 |
 | 2026-12-01 | mutation check | 3 of 4 mutants killed, 1 equivalent |

@@ -7,6 +7,7 @@ model. Because nothing here looks inside the design, the tests also run
 unchanged on the gate-level netlist (make GATES=yes).
 """
 
+import os
 import pathlib
 
 import cocotb
@@ -295,6 +296,35 @@ async def jtag_through_the_pins(dut):
         assert jtag.shift_dr(0xC3, 8) == 0x00
         assert tap.user == 0xC3
     await bridge(body)()
+
+
+@cocotb.test()
+async def spi_clock_at_any_phase(dut):
+    """The host's SPI clock is not related to the chip's clock. Run
+    transactions at SCK periods from the documented limit (clk/8) down to
+    slow, none a multiple of the clock period but the first, and start each at
+    a different point in the clock period."""
+    spi, bus, host = await start(dut)
+    halves = [int(h) for h in os.environ.get("SPI_HALF_NS", "80,83,97,211").split(",")]
+    bad = []
+    for half in halves:
+        spi.half = half
+        for phase in (1, 3, 7, 11, 13, 17, 19):
+            await Timer(phase, unit="ns")
+            value = (0x9E3779B1 * (half + phase)) & 0xFFFFFF00           # CLKDIV keeps bits 31..8
+
+            def body():
+                ok = bus.read(R.ID) == R.ID_VALUE
+                bus.write(R.sm_reg(2, R.SM_CLKDIV), value)
+                ok &= bus.read(R.sm_reg(2, R.SM_CLKDIV)) == value
+                if phase == 7:                                           # and a stream: 8 bytes, 2 words
+                    bus.write_stream(R.sm_reg(1, R.SM_TXF), [value ^ 0x5A5A5A5A, value])
+                    ok &= bus.read(R.FLEVEL) == 2 << 8
+                    host.sm_clear_fifos(1)
+                return ok
+            if not await bridge(body)():
+                bad.append((half, phase))
+    assert not bad, f"failed at (SCK half period in ns, phase in ns): {bad}"
 
 
 @cocotb.test()
