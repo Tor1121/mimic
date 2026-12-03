@@ -71,6 +71,8 @@ Total           681091        468895           68.84%            11 /  2 / 6993
 
 ## Detailed routing
 violations per iteration: (none yet)
+current iteration: 90% with 29424 violations
+elapsed per report: 00:01:56 00:00:00 00:00:14 00:00:00
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,10 +126,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:35, elapsed time = 00:00:14, memory = 1251.32  
-(MB), peak = 1250.91 (MB)                                                       
 [INFO DRT-0187] Start routing data preparation.                                 
 [INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1251.32  
 (MB), peak = 1250.91 (MB)                                                       
@@ -148,4 +146,8 @@ wires in 2 frboxes.
     Completing 70% with 20112 violations.                                       
     elapsed time = 00:17:31, memory = 1983.57 (MB).                             
     Completing 80% with 29424 violations.                                       
-    elapsed time = 00:20:42, memory = 1961.45 (MB).
+    elapsed time = 00:20:42, memory = 1961.45 (MB).                             
+    Completing 90% with 29424 violations.                                       
+    elapsed time = 00:23:21, memory = 2023.21 (MB).                             
+    Completing 100% with 38722 violations.                                      
+    elapsed time = 00:26:17, memory = 1949.03 (MB).
