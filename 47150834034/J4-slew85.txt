@@ -124,10 +124,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] Metal2 guide region query size = 129280.                        
-[INFO DRT-0036] Via2 guide region query size = 0.                               
-[INFO DRT-0036] Metal3 guide region query size = 82625.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
 [INFO DRT-0036] Metal4 guide region query size = 8754.                          
 [INFO DRT-0036] TopVia1 guide region query size = 0.                            
 [INFO DRT-0036] TopMetal1 guide region query size = 0.                          
@@ -148,4 +144,8 @@ wires in 2 frboxes.
 [INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1251.32  
 (MB), peak = 1250.91 (MB)                                                       
 [INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:02:06, memory = 1392.01 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:04:14, memory = 1721.09 (MB).
