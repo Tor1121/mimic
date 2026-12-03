@@ -43,7 +43,7 @@
  42 odb-diodesonports                      done            +  42.5 min
  43 openroad-repairantennas                done            +  43.2 min
  44 openroad-stamidpnr-3                   done            +  43.4 min
- 45 openroad-detailedrouting               RUNNING/FAILED  + 123.3 min
+ 45 openroad-detailedrouting               RUNNING/FAILED  + 127.2 min
 
 ## Area
 synthesis: 440,490 um^2
@@ -72,11 +72,12 @@ Total           681091        455078           66.82%            11 /  0 / 4680
 [INFO GRT-0018] Total wirelength: 4529368 um
 
 ## Detailed routing
-violations per iteration: 44990 26680 23703 2515 278 56 13 13 1 1 1 0 6979 1637 1294 39 1 1 0 820 118 85 1 1 0
-current iteration: 100% with 0 violations
-elapsed per report: 00:00:00 00:01:02 00:00:54 00:00:07 00:00:18 00:00:03 00:01:03 00:03:31
-Viol/Layer      Metal2
-Short                1
+violations per iteration: 44990 26680 23703 2515 278 56 13 13 1 1 1 0 6979 1637 1294 39 1 1 0 820 118 85 1 1 0 438 96
+current iteration: 80% with 69 violations
+elapsed per report: 00:01:03 00:03:31 00:01:08 00:00:00 00:00:11 00:00:00 00:00:56 00:00:52
+Viol/Layer      Metal2 Metal3 Metal4
+Metal Spacing       20      0      0
+Short               57     17      2
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -130,15 +131,14 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-+ check_antennas                                                                
-[INFO ANT-0002] Found 3 net violations.                                         
-[INFO ANT-0001] Found 3 pin violations.                                         
-[INFO] Running antenna repair iteration 3…                                      
+[INFO ANT-0002] Found 2 net violations.                                         
+[INFO ANT-0001] Found 2 pin violations.                                         
+[INFO] Running antenna repair iteration 4…                                      
 + repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 3 antenna violations.                                     
-[INFO GRT-0015] Inserted 3 diodes.                                              
+[INFO GRT-0012] Found 2 antenna violations.                                     
+[INFO GRT-0015] Inserted 2 diodes.                                              
 + detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/45-openroad-detailedrouting/drt-run-3/t
+/home/runner/work/mimic/mimic/runs/wokwi/45-openroad-detailedrouting/drt-run-4/t
 t_um_tor1121_mimic.drc                                                          
 [INFO DRT-0024]   Complete GatPoly.                                             
 [INFO DRT-0024]   Complete Cont.                                                
@@ -154,4 +154,5 @@ t_um_tor1121_mimic.drc
 [INFO DRT-0165] Start pin access.                                               
 [INFO DRT-0078]   Complete 402 pins.                                            
 [INFO DRT-0081]   Complete 74 unique inst patterns.                             
-[INFO DRT-0082]   Complete 10000 groups.
+[INFO DRT-0082]   Complete 10000 groups.                                        
+[INFO DRT-0082]   Complete 20000 groups.
