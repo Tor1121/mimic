@@ -369,7 +369,21 @@ same build up to antenna repair and is where the figures in this section
 come from.) A full build takes a little over four hours on GitHub's runners,
 70 minutes of it Magic DRC. Every build also reports 550 to 760 slew and 80
 to 120 capacitance warnings, which repairing the design after global routing
-made worse, not better; they are not yet explained.
+made worse, not better.
+
+**The slew warnings.** They are counted per pin, in the slow corner, against
+the library's limit of 2.51 ns. In the build of `main` the 606 pins belong to
+roughly 200 nets; the worst has a transition of 6.3 ns. The drivers are
+almost all single-strength inverting gates in the datapaths (plus two fanout
+buffers), each driving a wire that turned out long once it was routed. The
+library has few larger versions of those gates, so the remedy is a buffer,
+and the flow's repair step did not add one: it works on estimated wires,
+before routing, and (as far as the logs show) at the typical corner, where
+the same nets are under or near the limit. They do not break timing (setup
+is met with 6 to 8 ns to spare at 40 ns, slow corner, with these slews in
+the analysis), but beyond 2.5 ns the cell delays are extrapolated from the
+library's tables, so those paths are known less well than the rest.
+Experiments asking the repair step for a wider margin are running.
 
 On the build of `main` the Tiny Tapeout precheck passes, the pin-level tests
 pass on the placed-and-routed netlist, and `verif/netlist/check_latches.py`
