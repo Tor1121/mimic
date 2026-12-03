@@ -385,8 +385,8 @@ library's tables, so those paths are known less well than the rest.
 
 The repair step takes a margin: at the default of 20% it repairs whatever
 its estimate puts above 80% of the limit. Since the estimate is what is
-wrong, the margin is the handle. Eight builds, all four machines, all else
-as on `main`, each run to static timing after routing:
+wrong, the margin is the handle. Nine builds, all four machines, all else
+as in the first signed-off build, each run to static timing after routing:
 
 | Build | Margin | Other | Slew / cap warnings | Worst slew | Slack at 40 ns, slow / typical | Hold slack, fast | Cells, um^2 | Global-routing overflow |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -396,9 +396,9 @@ as on `main`, each run to static timing after routing:
 | I3 | 70% | | 67 / 2 | 3.87 ns | 13.2 / 20.3 ns | 110 ps | 542,200 | 5,007 |
 | I7 | 70% | density 48 | 57 / 6 | 4.88 ns | 11.6 / 19.2 ns | 103 ps | 542,300 | 4,275 |
 | I8 | 70% | density 52 | 49 / 7 | 4.52 ns | 13.2 / 20.1 ns | 109 ps | 540,100 | 4,458 |
+| I6 | 70% | and again after global routing | 71 / 2 | 4.72 ns | 11.8 / 19.4 ns | 108 ps | 542,100 | 5,007 |
+| I4 | 80% | | 5 / 4 | 2.60 ns | 16.8 / 22.4 ns | 99 ps | 563,800 | 6,193 |
 | I5 | 90% | | 2 / 0 | 2.84 ns | 15.9 / 21.8 ns | 98 ps | 657,000 | 8,290 |
-| I4 | 80% | | still routing when the setting was chosen | | | | | |
-| I6 | 70% | and again after global routing | still routing when the setting was chosen | | | | | |
 
 Every finished build routed with no violations left and has no setup or hold
 violation in any corner. What the table says:
@@ -408,17 +408,28 @@ violation in any corner. What the table says:
 - It also buys speed: with the long nets buffered the slow-corner path is
   about 5 ns shorter at 70% (roughly 27 to 28 ns, 35 to 37 MHz) and 8 ns or
   more at 90%.
-- It is nearly free up to 70% (14,000 um^2, 3% more cells) and expensive
-  after: 90% adds 129,000 um^2, a quarter more cells, and doubles the
-  global-routing overflow. That build did route, once.
-- Repairing a second time after global routing (I2) is not worth its extra
-  routing rounds.
+- It is nearly free up to 70% (14,000 um^2, 3% more cells), still cheap at
+  80% (36,000 um^2, 7%) and expensive at 90%: 129,000 um^2, a quarter more
+  cells, twice the global-routing overflow, and nothing gained over 80%.
+- Repairing a second time after global routing (I2, I6) changes nothing
+  worth its extra routing rounds.
 
-`src/config.json` now uses 70%: three builds at three densities agree on it,
-and it leaves the area that the planned extensions would need. The fifty or
-so pins that remain over the limit (worst 3.9 to 4.9 ns) are on paths with
-more than 11 ns of slack. If the area is not wanted for anything else by the
-time of submission, 90% is the setting that removes them.
+`src/config.json` uses 70%. It was chosen when I4 and I6 were still routing,
+because three builds at three densities agreed on it. The `gds` workflow
+then passed every job with it (run 47095477189: routing clean, Magic DRC,
+LVS, no antenna, precheck, the pin-level tests on the netlist, the latch
+check). That build's own figures, read from its metrics: 543,000 um^2 of
+cells (45% of the block), 74 slew and 9 capacitance warnings, worst slew
+4.68 ns; slack at 40 ns of 13.4 ns slow (a 26.6 ns path, 37 MHz), 20.6 ns
+typical (19.4 ns, 51 MHz) and 24.7 ns fast; hold slack 101 ps in the fast
+corner. The pins that remain over the limit are on paths with more than
+11 ns of slack.
+
+I4 came in afterwards and is the better point on paper: five warnings, the
+worst 4% over the limit, and the fastest build so far (23.2 ns in the slow
+corner, 43 MHz) for 21,000 um^2 more than 70%. It is one build, and its
+first routing round needed seventeen passes. Builds at 80% with densities
+45, 48 and 52, and at 75% and 85%, decide whether it replaces 70%.
 
 On the build of `main` the Tiny Tapeout precheck passes, the pin-level tests
 pass on the placed-and-routed netlist, and `verif/netlist/check_latches.py`
