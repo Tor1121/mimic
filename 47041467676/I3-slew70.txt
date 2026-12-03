@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  18.3 min
  42 openroad-repairantennas                done            +  19.2 min
  43 openroad-stamidpnr-3                   done            +  19.4 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  91.8 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  + 108.1 min
 
 ## Area
 synthesis: 440,490 um^2
@@ -129,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+[INFO DRT-0198] Complete detail routing.                                        
+Total wire length = 3113853 um.                                                 
 Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 960147 um.                                  
-Total wire length on LAYER Metal3 = 1638580 um.                                 
-Total wire length on LAYER Metal4 = 515093 um.                                  
+Total wire length on LAYER Metal2 = 960090 um.                                  
+Total wire length on LAYER Metal3 = 1638585 um.                                 
+Total wire length on LAYER Metal4 = 515177 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 349607.                                                  
-Up-via summary (total 349607):                                                  
+Total number of vias = 349627.                                                  
+Up-via summary (total 349627):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
   Metal1    134878                                                              
-  Metal2    169054                                                              
-  Metal3     45675                                                              
+  Metal2    169066                                                              
+  Metal3     45683                                                              
   Metal4         0                                                              
 ------------------                                                              
-        349607                                                                  
+        349627                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 7th stubborn tiles iteration.                             
-    Completing 10% with 20 violations.                                          
-    elapsed time = 00:00:46, memory = 2849.53 (MB).                             
-    Completing 20% with 20 violations.                                          
-    elapsed time = 00:01:06, memory = 2847.58 (MB).                             
-    Completing 30% with 20 violations.                                          
-    elapsed time = 00:01:46, memory = 2831.29 (MB).
+[INFO DRT-0267] cpu time = 00:46:56, elapsed time = 00:14:26, memory = 2761.30  
+(MB), peak = 2991.08 (MB)                                                       
+                                                                                
+[INFO DRT-0180] Post processing.                                                
++ check_antennas
