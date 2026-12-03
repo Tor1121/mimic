@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-03, 16:50 UTC (session 3). Deadline: 2027-01-18.
+Last updated: 2026-12-03, 19:50 UTC (session 3). Deadline: 2027-01-18.
 
 ## Where it stands
 
@@ -13,19 +13,19 @@ Last updated: 2026-12-03, 16:50 UTC (session 3). Deadline: 2027-01-18.
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver, DMX512 transmitter (`docs/tutorial.md`: written from the timing diagram, run on the model, the RTL and the gate-level netlist) |
 | Area | 437,000 um^2 synthesized (was 512,000 with half the program memory); 543,000 um^2, 45% of the block, after the flow's buffers |
-| Physical | **Signed off, as far as Tiny Tapeout's own checks go.** Four machines, density 50, hold margin 0.1. The `gds` workflow passes every job on three successive states of the repository, the last being commit eec656d (write sequencer as its own module; `src/` is unchanged since, the commits after it, up to 3ee4b14, add tests and software, and the build of 3ee4b14 passed every job too): the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (7/7), the latch check on that netlist, and the layout viewer. Four builds with neighbouring settings passed the flow. **Since then `src/config.json` asks the flow for more buffering (repair margin 70%, see Timing), and the `gds` workflow passed every job on that commit too (2dcf754, run 47095477189). That is the signed-off state; commits after it change documents only** |
-| Timing | The signed-off build (repair margin 70%), after routing: 26.6 ns in the slow corner (37 MHz), 19.4 ns typical (51 MHz); hold slack 101 ps in the fast corner; clock constraint 40 ns (25 MHz), met in every corner; 543,000 um^2 of cells (45%). 74 slew and 9 capacitance warnings remain (worst slew 4.68 ns against 2.51 ns), down from about 600 with the flow's default margin, where the slow-corner path was 32 to 34 ns |
+| Physical | **Signed off, as far as Tiny Tapeout's own checks go.** Four machines, density 50, hold margin 0.1. The `gds` workflow passes every job on three successive states of the repository, the last being commit eec656d (write sequencer as its own module; `src/` is unchanged since, the commits after it, up to 3ee4b14, add tests and software, and the build of 3ee4b14 passed every job too): the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (7/7), the latch check on that netlist, and the layout viewer. Four builds with neighbouring settings passed the flow. **Since then `src/config.json` asks the flow for more buffering (repair margin 70%, see Timing), and the `gds` workflow passed every job on that commit too (2dcf754, run 47095477189). That is the signed-off state. The head has since moved the margin to 80% and waits for its own `gds` run** |
+| Timing | The signed-off build (repair margin 70%), after routing: 26.6 ns in the slow corner (37 MHz), 19.4 ns typical (51 MHz); hold slack 101 ps in the fast corner; clock constraint 40 ns (25 MHz), met in every corner; 543,000 um^2 of cells (45%); 74 slew and 9 capacitance warnings (worst slew 4.68 ns against 2.51 ns), down from about 600 with the flow's default margin. With the margin at 80% (four experiment builds, not yet a signed-off one): 23 to 26 ns slow (39 to 43 MHz), 17.5 to 19 ns typical, hold slack 99 to 105 ps, 3 to 12 slew warnings, about 562,000 um^2 |
 | Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
 
 ## Check first
 
-1. Whether to go from a 70% repair margin to 80%. One build at 80% has
-   five slew warnings and a 23 ns slow-corner path for 4% more cells
-   (section 6 of the architecture notes). Explore run 47150834034 (80% at
-   densities 45, 48, 52; 75%; 85%) says whether that holds; if it does,
-   change the two `DESIGN_REPAIR_MAX_*_PCT` lines and let that commit's
-   `gds` run be the new sign-off. If not, nothing needs doing: 70% is
-   signed off.
+1. The sign-off of the 80% repair margin: the `gds` run of the commit that
+   set it must pass every job (build, precheck, gl_test, latches). Four
+   experiment builds at 80% (densities 45, 48, 50, 52) routed clean with 3
+   to 12 slew warnings and a 23 to 26 ns slow-corner path; section 6 of the
+   architecture notes has all fourteen builds. If the `gds` run fails, set
+   the two `DESIGN_REPAIR_MAX_*_PCT` lines back to 70: that configuration
+   is signed off (commit 2dcf754, run 47095477189).
 2. A full build takes three and a half to four hours and every push starts
    one. After a change that does not touch `src/`, `test/` or
    `src/config.json`, `gl_retest.yaml` and the earlier build are enough;
@@ -95,7 +95,8 @@ assume.
 
 ## Next steps, in order
 
-1. **Decide between 70% and 80% repair margin** (see "Check first").
+1. **Confirm the sign-off with the 80% repair margin** (see "Check first")
+   and put that build's own figures into the table above.
 2. **Margin.** The four-machine build routed at both densities that were
    run to the end (50 and 55), but the global router reports overflow at
    every setting. Cheap area that is

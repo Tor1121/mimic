@@ -83,9 +83,10 @@ Later in the same session, while the sign-off builds ran, the AI also:
   MicroPython against recorded traffic. It could not run the board code on
   hardware, and says so in the file.
 - traced the flow's slew warnings to weak gates on long routed wires, ran
-  eight builds with different repair margins and chose 70% for
-  `src/config.json` from their results (section 6 of the architecture
-  notes), without asking Arsenii first; the choice is one line to undo.
+  fourteen builds with different repair margins and set the margin in
+  `src/config.json` from their results (first 70%, then 80% once four
+  builds at 80% agreed; section 6 of the architecture notes), without
+  asking Arsenii first; the choice is two lines to undo.
 
 Commits made by the AI are authored as "Claude" in the git history.
 

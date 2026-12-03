@@ -35,11 +35,12 @@
 
   "//": "Design repair margins (flow default 20%). The repair step sizes and buffers on estimated",
   "//": "wires, before routing; with the default it left some 600 pins over the slew limit once the",
-  "//": "wires were real. At 70% it aims at 30% of the library's limits and leaves about 60, and the",
-  "//": "slow-corner path is 5 ns shorter. 90% removes all but two, for a quarter more cells.",
-  "//": "docs/architecture.md, section 6, has the experiments.",
-  "DESIGN_REPAIR_MAX_SLEW_PCT": 70,
-  "DESIGN_REPAIR_MAX_CAP_PCT": 70,
+  "//": "wires were real. At 80% it aims at a fifth of the library's limits: four builds at four",
+  "//": "densities leave 3 to 12 such pins, and the slow-corner path is about 8 ns shorter, for 7% more",
+  "//": "cells. 70% (the previous, signed-off setting) left about 70; 90% costs a quarter more cells",
+  "//": "and gains nothing. docs/architecture.md, section 6, has the experiments.",
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 80,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 80,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
