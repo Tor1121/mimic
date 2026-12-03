@@ -20,9 +20,11 @@ except ImportError:                  # cocotb 2.1 and later
 
 from mimic import regs as R
 from mimic.asm import assemble_one
+from mimic.drivers.dmx import DmxTx
 from mimic.drivers.jtag import JtagMaster
 from mimic.host import Host, SMConfig
-from mimic.peers import Tap
+from mimic.peers import Tap, decode_dmx
+from mimic.spi import SpiBus
 
 EXAMPLES = pathlib.Path(__file__).resolve().parents[1] / "sw" / "examples"
 CLK_NS = 20                      # 50 MHz
@@ -43,7 +45,6 @@ class SpiMaster:
         self.half = clk_per_half * CLK_NS
         self.ui = 1 << CSN       # shadow of ui_in; CSn idles high
         dut.ui_in.value = self.ui
-        self.status = 0          # status byte of the last transaction
 
     def _set(self, bit, level):
         self.ui = (self.ui & ~(1 << bit)) | (level << bit)
@@ -71,54 +72,11 @@ class SpiMaster:
         await Timer(self.half, unit="ns")
         self._set(CSN, 1)
         await Timer(2 * self.half, unit="ns")
-        self.status = rx[0]
         return bytes(rx)
 
 
-class SpiBus:
-    """The register bus as the host library sees it, carried over SPI. Its
-    methods block, so the host library runs in a bridged thread."""
-
-    def __init__(self, spi, dut):
-        self.spi = spi
-        self.dut = dut
-        self.hostw = {}                      # state machine -> bytes per FIFO word
-        self._xfer = resume(spi.xfer)
-        self._wait = resume(self._cycles)
-
-    async def _cycles(self, n):
-        await ClockCycles(self.dut.clk, n)
-
-    def _width(self, addr):
-        if addr == R.IMEM_DATA:
-            return 2
-        if addr >= R.SM_BASE:
-            sm, off = divmod(addr - R.SM_BASE, R.SM_STRIDE)
-            if off in (R.SM_TXF, R.SM_RXF):
-                return self.hostw.get(sm, 4)
-        return 4
-
-    def write(self, addr, data):
-        n = self._width(addr)
-        self._xfer(bytes([0x80 | addr]) + (data & ((1 << 8 * n) - 1)).to_bytes(n, "little"))
-        if addr >= R.SM_BASE and (addr - R.SM_BASE) % R.SM_STRIDE == R.SM_EXTCTRL:
-            self.hostw[(addr - R.SM_BASE) // R.SM_STRIDE] = {0: 4, 1: 1, 2: 2, 3: 4}[(data >> 8) & 3]
-
-    def read(self, addr):
-        n = self._width(addr)
-        return int.from_bytes(self._xfer(bytes([addr]) + bytes(n))[1:], "little")
-
-    def write_stream(self, addr, words):
-        n = self._width(addr)
-        self._xfer(bytes([0x80 | addr]) + b"".join(w.to_bytes(n, "little") for w in words))
-
-    def read_stream(self, addr, count):
-        n = self._width(addr)
-        raw = self._xfer(bytes([addr]) + bytes(n * count))[1:]
-        return [int.from_bytes(raw[i:i + n], "little") for i in range(0, len(raw), n)]
-
-    def idle(self, cycles=1):
-        self._wait(cycles)
+async def cycles(dut, n):
+    await ClockCycles(dut.clk, n)
 
 
 async def start(dut):
@@ -130,7 +88,10 @@ async def start(dut):
     await ClockCycles(dut.clk, 5)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 5)
-    bus = SpiBus(spi, dut)
+    # The bus class is the library's, the one the board uses on the real chip;
+    # its methods block, so the host library runs in a bridged thread.
+    wait = resume(cycles)
+    bus = SpiBus(resume(spi.xfer), lambda n: wait(dut, n))
     return spi, bus, Host(bus)
 
 
@@ -166,7 +127,7 @@ async def identity_and_reset_values(dut):
         info = bus.read(R.DBG_CFGINFO)
         assert info == (R.VERSION << 24) | (R.IMEM_WORDS << 16) | (4 << 8) | 4, hex(info)
         assert bus.read(R.FSTAT) == 0x0F000F00          # all FIFOs empty
-        assert spi.status == 0xF0                       # TX not full x4, RX empty x4
+        assert bus.status == 0xF0                       # TX not full x4, RX empty x4
         for sm in range(4):
             assert bus.read(R.sm_reg(sm, R.SM_EXECCTRL)) == R.EXECCTRL_RESET
             assert bus.read(R.sm_reg(sm, R.SM_SHIFTCTRL)) == R.SHIFTCTRL_RESET
@@ -255,8 +216,7 @@ async def uart_loopback_two_machines(dut):
         for chunk in (data[:4], data[4:]):
             bus.write_stream(R.sm_reg(0, R.SM_TXF), chunk)
             bus.idle(4 * 10 * 16 + 100)
-            bus._xfer(bytes([R.FSTAT]))                  # one byte: just fetch the status
-            assert spi.status & 0x02                     # machine 1 has data
+            assert bus.poll() & 0x02                     # one byte on the wire: machine 1 has data
             got += bus.read_stream(R.sm_reg(1, R.SM_RXF), 4)       # 4 bytes on the wire
         assert got == data
         assert bus.read(R.IRQ) == 0                      # no framing errors
@@ -278,7 +238,7 @@ async def reads_have_no_side_effect_until_clocked(dut):
             host.sm_exec(0, 0xA0C7)          # mov isr, osr
             host.sm_exec(0, 0x8020)          # push
         assert host.rx_level(0) == 2
-        bus._xfer(bytes([R.sm_reg(0, R.SM_RXF)]))        # address only, no data clocks
+        bus.xfer(bytes([R.sm_reg(0, R.SM_RXF)]))         # address only, no data clocks
         assert host.rx_level(0) == 2
         assert host.get(0) == 0x11111111
         assert host.get(0) == 0x22222222
@@ -335,3 +295,29 @@ async def jtag_through_the_pins(dut):
         assert jtag.shift_dr(0xC3, 8) == 0x00
         assert tap.user == 0xC3
     await bridge(body)()
+
+
+@cocotb.test()
+async def dmx512_frame(dut):
+    """The program written in docs/tutorial.md, with its driver as it is: a
+    DMX512 frame (break, mark, start code, slots of 8N2 at four machine cycles
+    a bit) on uo_out[5]. The divider is 10, so the SPI host is slower than the
+    slots: the line idles between them, which the protocol allows."""
+    spi, bus, host = await start(dut)
+    wave = []
+    cocotb.start_soon(record(dut, 5, wave))
+    slots = [0xA5, 0x3C, 0xFF, 0x00, 0x81]
+    begin = []
+
+    def body():
+        dmx = DmxTx(host, 3, example("dmx_tx"), 13, clk_hz=10 * 1e6)
+        begin.append(len(wave))
+        dmx.send(slots)
+        while not dmx.idle():
+            bus.idle(100)
+        dmx.send(slots[::-1], start_code=0xCC)
+        while not dmx.idle():
+            bus.idle(100)
+        bus.idle(200)
+    await bridge(body)()
+    assert decode_dmx(wave[begin[0]::10]) == [[0] + slots, [0xCC] + slots[::-1]]

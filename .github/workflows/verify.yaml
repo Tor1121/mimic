@@ -25,8 +25,15 @@ jobs:
           echo "PIOASM=$HOME/pioasm/pioasm" >> "$GITHUB_ENV"
           echo "PIO_EXAMPLES=$HOME/pico-examples/pio" >> "$GITHUB_ENV"
       - run: pip install pytest==8.4.2
-      - name: Assembler vs pioasm, model tests, official examples, I2C
-        run: cd sw && python -m pytest -v -rs tests
+      - name: MicroPython, to run the board's code as the board will
+        run: sudo apt-get update -y && sudo apt-get install -y micropython
+      - name: Assembler vs pioasm, model tests, official examples, drivers, the board's self-test
+        run: |
+          cd sw && python -m pytest -v -rs tests
+          # the MicroPython test must have run, not been skipped
+          python -m pytest -q -rs tests/test_board.py | tee /dev/stderr | grep -q "4 passed"
+      - name: The demo of the tutorial, as printed there
+        run: cd sw && python examples/dmx_demo.py /tmp/dmx.vcd
       - name: Model vs rp2040js, random programs
         run: make oracle CASES=10000 SEED=1
       - name: Model vs rp2040js, official example programs

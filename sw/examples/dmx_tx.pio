@@ -1,0 +1,36 @@
+; DMX512 transmitter (stage lighting: RS-485, 250 kbit/s, 8N2).
+;
+; One state machine cycle is a quarter of a bit: set the clock divider to
+; f_clk / 1 MHz, so that a cycle is 1 us and a bit is 4 us.
+;
+;   OUT pin 0 and side-set pin 0 are both mapped to the data pin.
+;   OUT shifts right (least significant bit first), no autopull.
+;
+; A frame is a break (line low for at least 88 us), a mark (high for at least
+; 8 us) and then up to 513 slots, each a start bit, eight data bits and two
+; stop bits. The first slot is the start code, 0 for dimmer data.
+;
+; The machine idles at `slot`, line high, waiting for a byte. Slots may come
+; as slowly as the host likes: the line just stays high in between, which
+; DMX512 allows (for up to a second). To begin a new frame the host makes the
+; machine jump to `frame`; it lets the stop bits of the last slot finish,
+; sends the break and the mark and is back at `slot`, waiting for the start
+; code.
+
+.program dmx_tx
+.side_set 1 opt
+
+public frame:
+    nop              side 1 [7]  ; the stop bits of the slot before, in full
+    set x, 21        side 0      ; break: 1 + 22 * 4 = 89 cycles low
+break_loop:
+    jmp x-- break_loop      [3]
+    nop              side 1 [3]  ; mark after break: 4 cycles here, 8 in the pull
+.wrap_target
+public slot:
+    pull             side 1 [7]  ; two stop bits, and idle until there is a byte
+    set x, 7         side 0 [3]  ; start bit
+bit_loop:
+    out pins, 1                  ; eight data bits ...
+    jmp x-- bit_loop        [2]  ; ... of four cycles each
+.wrap

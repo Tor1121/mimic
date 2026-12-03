@@ -1,17 +1,17 @@
 # Status and handoff
 
-Last updated: 2026-12-03, 05:30 UTC (session 3). Deadline: 2027-01-18.
+Last updated: 2026-12-03 (session 3). Deadline: 2027-01-18.
 
 ## Where it stands
 
 | Area | State |
 | --- | --- |
 | Architecture and ISA | PIO-compatible core plus what a chip with no CPU next to it needs. Redesigned this session around what the block can route: one 32-word program memory per machine, all host-written state in latches |
-| Toolchain | Assembler identical to `pioasm` on the official examples; reference model; host library; I2C and JTAG drivers |
+| Toolchain | Assembler identical to `pioasm` on the official examples; reference model; host library; desk-top bench with waveform output (`mimic.sim`); the SPI bus class shared by the simulations and the board; I2C, JTAG and DMX512 drivers; board code for the demo board's MicroPython (connection, self-test), run under MicroPython against recorded traffic but not on hardware |
 | RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words |
 | Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
-| Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver |
+| Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver, DMX512 transmitter (`docs/tutorial.md`: written from the timing diagram, run on the model, the RTL and the gate-level netlist) |
 | Area | 435,000 um^2 synthesized (was 512,000 with half the program memory); 520,600 um^2, 43% of the block, after the flow's buffers |
 | Physical | **Signed off, as far as Tiny Tapeout's own checks go.** Four machines, density 50, hold margin 0.1. The `gds` workflow passes every job on three successive states of the repository, the last being this one (write sequencer as its own module): the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (7/7), the latch check on that netlist, and the layout viewer. Four builds with neighbouring settings passed the flow |
 | Timing | Four machines, after routing, five passing builds: 32.2 to 34.2 ns in the slow corner (about 30 MHz), about 21 ns typical; hold slack 62 to 170 ps in the fast corner. Clock constraint 40 ns (25 MHz), met in every corner. About 550 to 760 slew and 80 to 120 capacitance warnings in every build |
@@ -33,10 +33,6 @@ Last updated: 2026-12-03, 05:30 UTC (session 3). Deadline: 2027-01-18.
    wanted: `exp/*`, `ci/explore-status`.
 
 ## Things only you can do
-
-0. **Enable GitHub Pages** for the repository (Settings, Pages, Source:
-   GitHub Actions). The `viewer` job of every build fails without it; see
-   https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part
 
 1. **Sign up** for the competition if you have not: the form is linked from the
    blog post. It is not a commitment.
@@ -68,6 +64,9 @@ Last updated: 2026-12-03, 05:30 UTC (session 3). Deadline: 2027-01-18.
 
 ## Suggested reading order (to own the design)
 
+0. `docs/tutorial.md`: one protocol from timing diagram to netlist. Run
+   `sw/examples/dmx_demo.py` and open the waveform; then change the program
+   (make the break longer, add a third stop bit) and watch the tests react.
 1. `docs/architecture.md`: the whole design and the reasons. Section 6 is the
    physical-design story and the most useful thing to be able to tell.
 2. RP2040 datasheet, chapter 3 (PIO). Mimic's core is that chapter.
@@ -115,8 +114,10 @@ assume.
    after item 2.
 7. **Formal:** SPI interface, pad merge, watchdog bound (the FIFO pair and
    the write sequencer are proven).
-8. **On the board:** MicroPython driver for the demo board's RP2 (the host
-   library is written to port directly); FPGA prototype if a board is at hand.
+8. **On the board:** `sw/board/` is written and runs under MicroPython
+   against recorded traffic; the lines that touch the demo board's SDK are
+   untested until there is a board. An FPGA prototype would test them, and
+   the SPI timing, months before the chip returns.
 9. **Write-up** for the submission; this is weighted heavily by the judges.
    Most of its raw material is already in `docs/`.
 
@@ -140,5 +141,7 @@ assume.
 - `OUT_STICKY` / `INLINE_OUT_EN` are not implemented.
 - The chip-level RTL tests run the flip-flop build; the latch build is
   covered by lockstep with the cell model and by the gate-level tests.
-- The SPI interface has no model of its own; it is covered by the seven
-  whole-chip tests only.
+- The SPI interface has no cycle-accurate model of its own: `SpiModel` in
+  `sw/mimic/spi.py` reproduces transactions, not clocks. The RTL's SPI block
+  is covered by the eight whole-chip tests only.
+- `sw/board/tt_demo.py` has never met a board.

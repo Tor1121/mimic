@@ -69,6 +69,20 @@ OpenROAD in the AI's workspace. The AI:
 The table in `docs/architecture.md`, section 6, is the record of those
 builds; its numbers are from the build logs.
 
+Later in the same session, while the sign-off builds ran, the AI also:
+
+- moved the write sequencer into its own module and proved its timing
+  discipline by induction; added the Pico-PIO-USB packet test;
+- wrote the DMX512 program, driver, decoder, tests and `docs/tutorial.md`.
+  Its first version of the program cut the stop bits of the last slot short
+  when a new frame started; the decoder it had written as the independent
+  check caught that on the first run, and the tutorial tells it as it
+  happened;
+- moved the SPI bus into the library so that the board and the simulations
+  share it, wrote the board code in `sw/board/`, and checked it under
+  MicroPython against recorded traffic. It could not run the board code on
+  hardware, and says so in the file.
+
 Commits made by the AI are authored as "Claude" in the git history.
 
 Additional checks that do not rest on the AI's say-so: the programs under

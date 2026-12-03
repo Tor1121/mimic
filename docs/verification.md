@@ -8,12 +8,12 @@ recorded at the bottom; rerun with the `make` target shown.
 
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
-| 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: 28 files, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 57 tests; all 34 official programs |
+| 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: 31 files, identical output |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 67 tests; all 34 official programs |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 218,290 cycles clean, with flip-flop storage and again with the foundry's latch cell model; mutation-checked |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 7 tests, RTL and gate level |
-| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair proven; the rest not started |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 8 tests, RTL and gate level, through the SPI bus class that the board uses |
+| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair and write sequencer proven; SPI, pad merge and watchdog not started |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,554 latches pass on the Yosys netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
 
 ### 1. Assembler (`make sw`)
@@ -208,9 +208,30 @@ memory round trip in one streamed transaction, UART transmit decoded from
 `uo_out[4]`, UART loopback across two machines with 8-bit FIFO streaming, and
 that an abandoned read pops nothing; 8 and 16-bit FIFO words in both
 directions; and JTAG end to end (program loaded over SPI, the TAP model wired
-to `uio[3:0]`, IDCODE read back through the FIFOs). `make gl` synthesizes the chip with Yosys
+to `uio[3:0]`, IDCODE read back through the FIFOs); and a DMX512 frame, the
+program and driver of `docs/tutorial.md` as they are, decoded from
+`uo_out[5]`. `make gl` synthesizes the chip with Yosys
 to IHP cells and reruns the same tests on the netlist with the foundry's cell
 models.
+
+The SPI framing in these tests is `mimic.spi.SpiBus`, the class the board
+next to the real chip uses (`sw/board/tt_demo.py`); only the function that
+moves bytes differs (pin wiggling in the simulator, `machine.SoftSPI` on the
+board). So the bytes that will reach silicon are produced by code that has
+driven the RTL and the netlist.
+
+**The board's code.** `sw/board/selftest.py` is the first thing to run on a
+returned chip: identity, program memory read-back, UART loopback through two
+machines. `sw/tests/test_board.py` runs it on the reference model behind the
+SPI port, checks that it fails on a chip whose MISO is stuck and on one whose
+loopback does not switch on, and then runs it under MicroPython (the unix
+port) against the recorded SPI traffic: the host library, the SPI bus and the
+self-test put byte for byte the same transactions on the wire as under
+CPython (134 of them when this was written). What this does not cover is the dozen lines of `tt_demo.py` that
+touch the board's SDK and `machine`; those cannot be run without the board.
+`SpiModel`, which puts the reference model behind an SPI port for these
+tests, works a transaction at a time; it is not a cycle-accurate model of
+`mimic_spi.v`, which is checked by the whole-chip tests only.
 
 ### 6. Formal (`make formal`)
 
@@ -294,6 +315,7 @@ with the cell model says the chip then behaves like the model.
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
 | 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
+| 2026-12-03 | DMX512 (tutorial), SPI bus shared with the board, board self-test incl. under MicroPython 1.22 | 98 software tests passed; whole chip 8/8 on RTL and 8/8 on the Yosys gate-level netlist; latch check passes |
 | 2026-12-02 | third-party corpus (22 programs): assembler vs pioasm; model vs rp2040js, 3,000 cases | identical; 500,226 instructions, no unexplained difference |
 | 2026-12-01 | everything above, from a clean clone | lint 0 warnings; 34 software tests; lockstep 81,756 cycles; chip 5/5; gate level 5/5 |
 | 2026-12-01 | mutation check | 3 of 4 mutants killed, 1 equivalent |

@@ -6,7 +6,7 @@ import pytest
 
 from mimic.asm import assemble, assemble_one
 from mimic.host import Host, ModelBus, SMConfig
-from mimic.model import Mimic
+from mimic.sim import Sim
 
 EXAMPLES = pathlib.Path(__file__).resolve().parents[1] / "examples"
 
@@ -70,26 +70,8 @@ def pulses(wave, level=1):
     return [n for v, n in runs(wave) if v == level]
 
 
-class Bench:
-    """Model + host driver + a per-cycle record of the pads."""
-
-    def __init__(self, pads=None, **kw):
-        self.model = Mimic(**kw)
-        self.pads_in = 0
-        self.out = []     # pad_out per cycle
-        self.oe = []
-        self.bus = ModelBus(self.model, pads or (lambda: self.pads_in), self._trace)
-        self.host = Host(self.bus, self.model.n_sm)
-
-    def _trace(self, cycle, out, oe):
-        self.out.append(out)
-        self.oe.append(oe)
-
-    def run(self, cycles):
-        self.bus.idle(cycles)
-
-    def wave(self, pin):
-        return [(v >> pin) & 1 for v in self.out]
+class Bench(Sim):
+    """The library's desk-top bench (mimic.sim.Sim) under its old name."""
 
 
 def decode_uart(wave, cycles_per_bit, idle=1):

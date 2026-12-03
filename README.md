@@ -10,15 +10,12 @@ for a chip that has no CPU next to it.
 
 Entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
 
-**Status (2026-12-02):** RTL complete for the core feature set and verified in
-simulation, including on a gate-level netlist with the foundry's cell models,
-against an independent PIO emulator and with the official PIO example
-programs. The four-machine design places and routes in the 8x4 block
-(detailed routing clean in an experiment build); the full sign-off run with
-DRC and the Tiny Tapeout precheck is in progress. Getting there took a
-redesign of the storage around what this process can route, described in
-[docs/architecture.md](docs/architecture.md), section 6.
-See [STATUS.md](STATUS.md).
+**Status (2026-12-03):** the four-machine design passes the whole Tiny Tapeout
+flow for the 8x4 block: place and route, DRC, LVS, timing in every corner, the
+precheck, and the whole-chip tests on the netlist that came out of the flow.
+Getting there took a redesign of the storage around what this process can
+route, described in [docs/architecture.md](docs/architecture.md), section 6.
+What is open, and what comes next, is in [STATUS.md](STATUS.md).
 
 ## What it is
 
@@ -36,8 +33,13 @@ I2C master, WS2812, Manchester and differential Manchester, quadrature
 decoders, PWM, NEC infrared, one-wire, HUB75 and the rest: all 34, each with a
 test in `sw/tests/`.
 By other people: the Raspberry Pi Debug Probe's SWD program reads and writes a
-modelled target, and Pico-PIO-USB sends and receives a full-speed USB packet. Programs written for this project: JTAG master, PS/2 receiver.
+modelled target, and Pico-PIO-USB sends and receives a full-speed USB packet.
+Programs written for this project: JTAG master, PS/2 receiver, DMX512
+transmitter.
 
+Start with [docs/tutorial.md](docs/tutorial.md): a protocol none of the
+example sets contains (DMX512), from its timing diagram to a frame on the
+pins of the gate-level netlist, in an 8-instruction program.
 Read [docs/architecture.md](docs/architecture.md) for the design and the
 reasons, [docs/isa.md](docs/isa.md) for the instruction set,
 [docs/registers.md](docs/registers.md) for the register map and
@@ -46,15 +48,18 @@ reasons, [docs/isa.md](docs/isa.md) for the instruction set,
 ## Layout
 
 ```
-src/        RTL (Verilog): state machine, FIFOs, core, SPI, Tiny Tapeout top
-sw/mimic/   assembler, cycle-accurate reference model, host library, drivers
-sw/examples/  protocol programs (.pio)
-sw/tests/   assembler vs pioasm, model tests, official examples, I2C (pytest)
+src/          RTL (Verilog): state machine, FIFOs, core, write sequencer, SPI, Tiny Tapeout top
+sw/mimic/     assembler, cycle-accurate reference model, host library, SPI bus, drivers, desk-top bench
+sw/examples/  protocol programs (.pio) and a runnable demo
+sw/board/     what runs on the demo board next to the chip (MicroPython): connection, self-test
+sw/tests/     assembler vs pioasm, model tests, official and third-party programs (pytest)
 verif/oracle/    model vs rp2040js on random and official programs
 verif/lockstep/  RTL vs model, every register, every clock (cocotb)
-test/       whole-chip tests through the pins; also run at gate level
-flow/       synthesis scripts and area reports
-docs/       architecture, ISA, registers, verification, AI usage
+verif/formal/    proofs by induction: FIFO pair, write sequencer
+verif/netlist/   structural check of every latch enable in a netlist
+test/         whole-chip tests through the pins; also run at gate level
+flow/         synthesis scripts, physical-design experiments
+docs/         tutorial, architecture, ISA, registers, verification, AI usage
 ```
 
 ## Running it
@@ -64,31 +69,48 @@ tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
 source ~/mimic-tools/env.sh
 make sw                       # assembler vs pioasm, model tests, official examples
 make oracle                   # model vs rp2040js (needs node)
-make formal                   # FIFO proof by induction
+make formal                   # proofs by induction: FIFO pair, write sequencer
 make lockstep                 # RTL vs model   (SEEDS=40 CYCLES=5000 for a long run)
 make chip                     # whole chip over SPI
 make gl                       # same tests on a gate-level netlist
 make synth                    # area report
 ```
 
+Nothing but Python is needed to try a program on the reference model:
+
+```
+cd sw && python3 examples/dmx_demo.py     # prints the decoded frame, writes dmx.vcd
+```
+
 ## Example
+
+A UART transmitter on machine 0, on the reference model:
 
 ```python
 from mimic.asm import assemble_one
-from mimic.host import Host, SMConfig
+from mimic.host import SMConfig
+from mimic.sim import Sim
+
+sim = Sim()                     # the reference model with a host attached
+host = sim.host
 
 prog = assemble_one(open("sw/examples/uart_tx.pio").read())
-host.load_program(prog, base=0)
-cfg = SMConfig.for_program(prog, base=0)
+host.load_program(prog, 0)      # into machine 0's own 32-word memory
+cfg = SMConfig.for_program(prog)
 cfg.set_out_shift(True, False, 32).set_out_pins(12, 1).set_sideset_pins(12)
 cfg.set_clkdiv(50e6 / (8 * 115200))
 host.sm_init(0, cfg)
 host.set_enabled(1)
 host.put(0, ord("A"))
+
+sim.run(6000)                   # clocks
+sim.write_vcd("uart.vcd", names={12: "tx"})
 ```
 
-`host` is the same object whether it talks to the Python model, the RTL in
-simulation or the chip.
+Everything from `host.load_program` to `host.put` is the same on the chip:
+there `host` is `Host(SpiBus(xfer))` with `xfer` moving bytes over SPI
+(`sw/board/tt_demo.py`), and it is the same again in the simulations of the
+RTL and of the gate-level netlist (`test/test.py`).
 
 ## License
 

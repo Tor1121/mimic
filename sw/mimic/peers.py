@@ -145,3 +145,44 @@ class Tap:
         self.state = self.NEXT[s][tms]
         if self.state == "TLR":
             self.ir = self.IDCODE
+
+
+def decode_dmx(wave, cycles_per_bit=4):
+    """Decode a sampled DMX512 line into frames, each a list of slot bytes
+    starting with the start code, and check the timing a receiver relies on:
+    a break of at least 22 bit times, a mark of at least 2, two stop bits."""
+    n = cycles_per_bit
+    frames = []
+    i = 0
+    while i < len(wave):
+        # a break: low for much longer than a slot can keep the line low (9 bits)
+        j = i
+        while j < len(wave) and wave[j] == 0:
+            j += 1
+        if j - i < 10 * n:
+            i = j + 1
+            continue
+        if j == len(wave):
+            break
+        assert j - i >= 22 * n, f"break of {j - i} samples is too short"
+        k = j
+        while k < len(wave) and wave[k] == 1:
+            k += 1
+        assert k - j >= 2 * n, f"mark after break of {k - j} samples is too short"
+        slots = []
+        while k + 11 * n <= len(wave):               # k is at a falling edge: a start bit
+            low = k
+            while low < len(wave) and wave[low] == 0:
+                low += 1
+            if low - k >= 10 * n:                    # the next break
+                break
+            mid = k + n // 2
+            assert wave[mid] == 0, "start bit glitch"
+            slots.append(sum(wave[mid + (b + 1) * n] << b for b in range(8)))
+            assert wave[mid + 9 * n] == 1 and wave[mid + 10 * n] == 1, "stop bits missing"
+            k = mid + 10 * n
+            while k < len(wave) and wave[k] == 1:    # idle until the next start bit
+                k += 1
+        frames.append(slots)
+        i = k
+    return frames
