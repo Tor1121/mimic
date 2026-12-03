@@ -38,7 +38,11 @@
  37 openroad-resizertimingpostcts          done            +   6.9 min
  38 openroad-stamidpnr-2                   done            +   7.2 min
  39 openroad-globalrouting                 done            +  22.2 min
- 40 openroad-checkantennas                 RUNNING/FAILED  +  22.2 min
+ 40 openroad-checkantennas                 done            +  22.5 min
+ 41 odb-diodesonports                      done            +  22.5 min
+ 42 openroad-repairantennas                done            +  23.8 min
+ 43 openroad-stamidpnr-3                   done            +  24.2 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  24.2 min
 
 ## Area
 synthesis: 440,490 um^2
@@ -55,6 +59,7 @@ synthesis: 440,490 um^2
  35 openroad-cts                             38046 cells      520,853 um^2
  37 openroad-resizertimingpostcts            40631 cells      563,065 um^2
  39 openroad-globalrouting                   40631 cells      563,065 um^2
+ 42 openroad-repairantennas                  40714 cells      563,516 um^2
 
 ## Global routing
 Metal2          212423        169331           79.71%             1 /  0 / 12
@@ -64,18 +69,23 @@ Total           681091        468243           68.75%             7 /  0 / 2563
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4653871 um
 
+## Detailed routing
+violations per iteration: (none yet)
+
 ## Metrics
-clock__skew__worst_setup                                     0.329014
-design__instance__area                                       563065
-design__instance__area__stdcell                              563065
-design__instance__count                                      40631
-design__instance__count__stdcell                             40631
-design__instance__utilization                                0.466046
-design__instance__utilization__stdcell                       0.466046
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     0.38436
+design__instance__area                                       563516
+design__instance__area__stdcell                              563516
+design__instance__count                                      40714
+design__instance__count__stdcell                             40714
+design__instance__utilization                                0.46642
+design__instance__utilization__stdcell                       0.46642
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          159
 design__max_slew_violation__count                            0
-power__total                                                 0.00375877
+power__total                                                 0.00379509
+route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -39.89091836429949
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -84,10 +94,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.279844
+timing__hold__ws                                             0.284819
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.279844
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.284819
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1602
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
@@ -100,42 +110,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -9.989310994461208
 timing__setup__wns__corner:nom_slow_1p08V_125C               -70.4588336507276
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            25.9546
+timing__setup__ws                                            24.9769
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -9.989310994461208
 timing__setup__ws__corner:nom_slow_1p08V_125C                -70.4588336507276
-timing__setup__ws__corner:nom_typ_1p20V_25C                  25.9546
-timing__setup_r2r__ws                                        30.5105
+timing__setup__ws__corner:nom_typ_1p20V_25C                  24.9769
+timing__setup_r2r__ws                                        29.9787
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -9.989311
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -70.458832
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.5105
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              29.9787
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2222
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[16:52:28] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/40-openroad-checkantennas/openroad-             
-                    checkantennas.log'…                                         
-Reading timing models for corner nom_typ_1p20V_25C…                             
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
-25C.lib'…                                                                       
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
-b'…                                                                             
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/39-openroad-globalrouting/tt_um_tor112
-1_mimic.odb'…                                                                   
-Reading design constraints file at                                              
-'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-[INFO] Using clock clk…                                                         
-[INFO] Setting output delay to: 8.0                                             
-[INFO] Setting input delay to: 8.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0033] GatPoly shape region query size = 0.                            
+[INFO DRT-0033] Cont shape region query size = 0.                               
+[INFO DRT-0033] Metal1 shape region query size = 1022651.                       
+[INFO DRT-0033] Via1 shape region query size = 32725.                           
+[INFO DRT-0033] Metal2 shape region query size = 13090.                         
+[INFO DRT-0033] Via2 shape region query size = 32725.                           
+[INFO DRT-0033] Metal3 shape region query size = 13090.                         
+[INFO DRT-0033] Via3 shape region query size = 32725.                           
+[INFO DRT-0033] Metal4 shape region query size = 6728.                          
+[INFO DRT-0033] TopVia1 shape region query size = 0.                            
+[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 567 pins.                                            
+[INFO DRT-0079]   Complete 100 unique inst patterns.                            
+[INFO DRT-0081]   Complete 105 unique inst patterns.                            
+[INFO DRT-0082]   Complete 10000 groups.
