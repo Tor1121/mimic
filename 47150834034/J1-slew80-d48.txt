@@ -42,7 +42,11 @@
  41 odb-diodesonports                      done            +  19.7 min
  42 openroad-repairantennas                done            +  20.6 min
  43 openroad-stamidpnr-3                   done            +  20.9 min
- 44 openroad-detailedrouting               RUNNING/FAILED  + 111.3 min
+ 44 openroad-detailedrouting               done            + 115.9 min
+ 45 odb-removeroutingobstructions          done            + 115.9 min
+ 46 openroad-checkantennas-1               done            + 116.0 min
+ 47 checker-trdrc                          done            + 116.0 min
+ 48 odb-reportdisconnectedpins             RUNNING/FAILED  + 116.1 min
 
 ## Area
 synthesis: 440,490 um^2
@@ -60,6 +64,7 @@ synthesis: 440,490 um^2
  37 openroad-resizertimingpostcts            40656 cells      562,840 um^2
  39 openroad-globalrouting                   40656 cells      562,840 um^2
  42 openroad-repairantennas                  40741 cells      563,302 um^2
+ 44 openroad-detailedrouting                 40799 cells      563,618 um^2
 
 ## Global routing
 Metal2          212423        169544           79.81%             1 /  1 / 26
@@ -70,28 +75,28 @@ Total           681091        461043           67.69%            11 /  1 / 5069
 [INFO GRT-0018] Total wirelength: 4595565 um
 
 ## Detailed routing
-violations per iteration: 46537 25426 23585 2325 359 66 38 36 36 4 0 2807
-current iteration: 20% with 2807 violations
-elapsed per report: 00:08:24 00:00:00 01:21:21 00:01:43 00:00:00 00:00:12 00:00:00 00:01:44
-Viol/Layer      Metal1   Via1 Metal2   Via2 Metal3 Metal4
-Metal Spacing        0      0    366      0     13      2
-Recheck              3      0    168      0    277      5
-Short                0      2    789      2   1120     60
+violations per iteration: 46537 25426 23585 2325 359 66 38 36 36 4 0 2807 536 361 20 0 218 30 12 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:00 00:00:13 00:00:00 00:01:07 00:01:06 00:00:01 00:00:09 00:02:26
+Viol/Layer      Metal2 Metal3 Metal4
+Short                7      4      1
 
 ## Metrics
 antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.359963
-design__instance__area                                       563302
-design__instance__area__stdcell                              563302
-design__instance__count                                      40741
-design__instance__count__stdcell                             40741
-design__instance__utilization                                0.466243
-design__instance__utilization__stdcell                       0.466243
+design__instance__area                                       563618
+design__instance__area__stdcell                              563618
+design__instance__count                                      40799
+design__instance__count__stdcell                             40799
+design__instance__utilization                                0.466504
+design__instance__utilization__stdcell                       0.466504
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          163
 design__max_slew_violation__count                            0
 power__total                                                 0.00380097
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            3138105
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -39.89091836429949
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -130,28 +135,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-+ check_antennas                                                                
-[INFO ANT-0002] Found 2 net violations.                                         
-[INFO ANT-0001] Found 2 pin violations.                                         
-[INFO] Running antenna repair iteration 2…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 2 antenna violations.                                     
-[INFO GRT-0015] Inserted 2 diodes.                                              
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/drt-run-2/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 564 pins.                                            
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 103 unique inst patterns.
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
+───────────────────────── Routing Design Rule Checker ──────────────────────────
+[18:26:37] VERBOSE  Running 'Checker.TrDRC' at                      step.py:1138
+                    'runs/wokwi/47-checker-trdrc'…                              
+[18:26:37] INFO     Check for Routing DRC errors clear.           checker.py:131
+─────────────────────────── Report Disconnected Pins ───────────────────────────
+[18:26:37] VERBOSE  Running 'Odb.ReportDisconnectedPins' at         step.py:1138
+                    'runs/wokwi/48-odb-reportdisconnectedpins'…                 
+[18:26:37] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/48-odb-reportdisconnectedpins/odb-r             
+                    eportdisconnectedpins.log'…                                 
+Found 1 disconnected pin(s), of which 0 are critical.                           
+────────────────────────── Disconnected Pins Checker ───────────────────────────
+[18:26:39] VERBOSE  Running 'Checker.DisconnectedPins' at           step.py:1138
+                    'runs/wokwi/49-checker-disconnectedpins'…                   
+[18:26:39] INFO     Check for critical disconnected pins clear.   checker.py:131
+────────────────────────────── Report Wire Length ──────────────────────────────
+[18:26:39] VERBOSE  Running 'Odb.ReportWireLength' at               step.py:1138
+                    'runs/wokwi/50-odb-reportwirelength'…                       
+[18:26:39] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/50-odb-reportwirelength/odb-reportw             
+                    irelength.log'…
