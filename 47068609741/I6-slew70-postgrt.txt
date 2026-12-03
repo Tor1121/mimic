@@ -146,14 +146,14 @@ Up-via summary (total 349394):
         349394                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 8th guides tiles iteration.                               
+[INFO DRT-0195] Start 9th stubborn tiles iteration.                             
     Completing 10% with 23 violations.                                          
-    elapsed time = 00:00:01, memory = 1948.31 (MB).                             
+    elapsed time = 00:00:46, memory = 1997.02 (MB).                             
     Completing 20% with 23 violations.                                          
-    elapsed time = 00:00:01, memory = 1948.31 (MB).                             
+    elapsed time = 00:01:20, memory = 1978.95 (MB).                             
+    Completing 30% with 23 violations.                                          
+    elapsed time = 00:02:03, memory = 1997.47 (MB).                             
     Completing 40% with 23 violations.                                          
-    elapsed time = 00:00:02, memory = 1948.31 (MB).                             
+    elapsed time = 00:02:48, memory = 1976.39 (MB).                             
     Completing 50% with 23 violations.                                          
-    elapsed time = 00:00:03, memory = 1948.31 (MB).                             
-    Completing 70% with 23 violations.                                          
-    elapsed time = 00:00:03, memory = 1948.31 (MB).
+    elapsed time = 00:03:55, memory = 1976.39 (MB).
