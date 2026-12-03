@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  24.1 min
  42 openroad-repairantennas                done            +  25.5 min
  43 openroad-stamidpnr-3                   done            +  25.8 min
- 44 openroad-detailedrouting               RUNNING/FAILED  + 119.3 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  + 138.3 min
 
 ## Area
 synthesis: 440,490 um^2
@@ -70,12 +70,12 @@ Total           681091        455078           66.82%            11 /  0 / 4680
 [INFO GRT-0018] Total wirelength: 4529368 um
 
 ## Detailed routing
-violations per iteration: 45566 26670 24307 2431 519 284 111 52 3 3 3 2 2 1 0 9047 2279 1857
-current iteration: 80% with 564 violations
-elapsed per report: 01:30:47 00:02:05 00:00:00 00:00:13 00:00:00 00:03:47 00:02:34 00:01:37
-Viol/Layer      Metal2 Metal3 Metal4
-Metal Spacing      328     66      3
-Short              834    598     28
+violations per iteration: 45566 26670 24307 2431 519 284 111 52 3 3 3 2 2 1 0 9047 2279 1857 216 45 5 5 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:02:34 00:01:37 00:02:25 00:00:44 00:00:11 00:00:11 00:04:40 00:16:14
+Viol/Layer      Metal3
+Metal Spacing        2
+Short                3
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    133782                                                              
-  Metal2    167654                                                              
-  Metal3     45243                                                              
-  Metal4         0                                                              
-------------------                                                              
-        346679                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 7th stubborn tiles iteration.                             
-    Completing 10% with 5 violations.                                           
-    elapsed time = 00:00:07, memory = 2548.61 (MB).                             
-    Completing 20% with 5 violations.                                           
-    elapsed time = 00:00:18, memory = 2533.41 (MB).                             
-    Completing 30% with 5 violations.                                           
-    elapsed time = 00:01:00, memory = 2532.36 (MB).                             
-    Completing 40% with 5 violations.                                           
-    elapsed time = 00:01:35, memory = 2531.70 (MB).                             
-    Completing 50% with 5 violations.                                           
-    elapsed time = 00:01:51, memory = 2567.89 (MB).                             
-    Completing 60% with 5 violations.                                           
-    elapsed time = 00:02:40, memory = 2534.93 (MB).                             
-    Completing 70% with 5 violations.                                           
-    elapsed time = 00:03:10, memory = 2569.47 (MB).
+[INFO DRT-0036] Metal2 guide region query size = 118147.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 74767.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 6975.                          
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 2479.28  
+(MB), peak = 2656.58 (MB)                                                       
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0185] Post process initialize RPin region query.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 125122 vertical wires in 5 frboxes and 188141         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 42913 vertical wires in 5 frboxes and 33128 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:35, elapsed time = 00:00:14, memory = 2479.28  
+(MB), peak = 2656.58 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2479.28  
+(MB), peak = 2656.58 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.
