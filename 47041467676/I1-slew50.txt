@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  24.1 min
  42 openroad-repairantennas                done            +  25.5 min
  43 openroad-stamidpnr-3                   done            +  25.8 min
- 44 openroad-detailedrouting               RUNNING/FAILED  + 138.3 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  + 144.9 min
 
 ## Area
 synthesis: 440,490 um^2
@@ -60,6 +60,7 @@ synthesis: 440,490 um^2
  37 openroad-resizertimingpostcts            38127 cells      531,033 um^2
  39 openroad-globalrouting                   38127 cells      531,033 um^2
  42 openroad-repairantennas                  38313 cells      532,046 um^2
+ 44 openroad-detailedrouting                 38475 cells      532,927 um^2
 
 ## Global routing
 Metal2          212423        168577           79.36%             2 /  0 / 47
@@ -70,12 +71,12 @@ Total           681091        455078           66.82%            11 /  0 / 4680
 [INFO GRT-0018] Total wirelength: 4529368 um
 
 ## Detailed routing
-violations per iteration: 45566 26670 24307 2431 519 284 111 52 3 3 3 2 2 1 0 9047 2279 1857 216 45 5 5 0
+violations per iteration: 45566 26670 24307 2431 519 284 111 52 3 3 3 2 2 1 0 9047 2279 1857 216 45 5 5 0 1528 378 317 24 0
 current iteration: 100% with 0 violations
-elapsed per report: 00:02:34 00:01:37 00:02:25 00:00:44 00:00:11 00:00:11 00:04:40 00:16:14
-Viol/Layer      Metal3
-Metal Spacing        2
-Short                3
+elapsed per report: 00:00:14 00:00:00 00:01:42 00:01:29 00:00:20 00:00:20 00:00:04 00:03:57
+Viol/Layer      Metal2 Metal4
+Metal Spacing       11      0
+Short               12      1
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,28 +130,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] Metal2 guide region query size = 118147.                        
-[INFO DRT-0036] Via2 guide region query size = 0.                               
-[INFO DRT-0036] Metal3 guide region query size = 74767.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
-[INFO DRT-0036] Metal4 guide region query size = 6975.                          
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 2479.28  
-(MB), peak = 2656.58 (MB)                                                       
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0185] Post process initialize RPin region query.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 125122 vertical wires in 5 frboxes and 188141         
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 42913 vertical wires in 5 frboxes and 33128 horizontal
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:35, elapsed time = 00:00:14, memory = 2479.28  
-(MB), peak = 2656.58 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2479.28  
-(MB), peak = 2656.58 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.
+[07:44:14] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/46-openroad-checkantennas-1/openroa             
+                    d-checkantennas-1.log'…                                     
+Reading timing models for corner nom_typ_1p20V_25C…                             
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
+25C.lib'…                                                                       
+Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
+008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
+b'…                                                                             
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/tt_um_tor1
+121_mimic.odb'…                                                                 
+Reading design constraints file at                                              
+'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
+[INFO] Using clock clk…                                                         
+[INFO] Setting output delay to: 8.0                                             
+[INFO] Setting input delay to: 8.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%
