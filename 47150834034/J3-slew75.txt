@@ -37,7 +37,10 @@
  36 openroad-stamidpnr-1                   done            +   3.7 min
  37 openroad-resizertimingpostcts          done            +   4.7 min
  38 openroad-stamidpnr-2                   done            +   4.9 min
- 39 openroad-globalrouting                 RUNNING/FAILED  +   4.9 min
+ 39 openroad-globalrouting                 done            +  18.2 min
+ 40 openroad-checkantennas                 done            +  18.3 min
+ 41 odb-diodesonports                      done            +  18.3 min
+ 42 openroad-repairantennas                RUNNING/FAILED  +  18.3 min
 
 ## Area
 synthesis: 440,490 um^2
@@ -53,10 +56,18 @@ synthesis: 440,490 um^2
  34 openroad-detailedplacement               36334 cells      496,462 um^2
  35 openroad-cts                             36677 cells      503,108 um^2
  37 openroad-resizertimingpostcts            39254 cells      545,189 um^2
+ 39 openroad-globalrouting                   39254 cells      545,189 um^2
 
 ## Global routing
+Metal2          212423        169625           79.85%             1 /  2 / 31
+Metal3          259924        218756           84.16%             8 /  0 / 5061
+Metal4          208744         71205           34.11%             2 /  1 / 94
+Total           681091        459586           67.48%            11 /  3 / 5186
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4584283 um
 
 ## Metrics
+antenna__violating__nets                                     118
 clock__skew__worst_setup                                     0.340648
 design__instance__area                                       545189
 design__instance__area__stdcell                              545189
@@ -68,6 +79,7 @@ design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          159
 design__max_slew_violation__count                            0
 power__total                                                 0.00375487
+route__antenna_violation__count                              118
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -39.89091836429949
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -106,28 +118,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 47/50                                     
-[INFO GRT-0102] Start extra iteration 48/50                                     
-[INFO GRT-0102] Start extra iteration 49/50                                     
-[16:43:05] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:321
-                    congestion) for net: clk                                    
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[INFO GRT-0102] Start extra iteration 16/50                                     
-[INFO GRT-0102] Start extra iteration 17/50                                     
-[INFO GRT-0102] Start extra iteration 18/50                                     
-[INFO GRT-0102] Start extra iteration 19/50                                     
-[INFO GRT-0102] Start extra iteration 20/50
+[INFO GRT-0012] Found 33 antenna violations.                                    
+[INFO GRT-0302] Inserted 38 jumpers for 31 nets.                                
+[INFO GRT-0012] Found 2 antenna violations.                                     
+[INFO GRT-0015] Inserted 2 diodes.                                              
+[INFO GRT-0012] Found 0 antenna violations.                                     
+Setting global connections for newly added cells…                               
+[INFO] Setting global connections...                                            
+[INFO ODB-0403] 262 connections made, 0 conflicts skipped.                      
+Updating metrics…                                                               
+Cell type report:                       Count       Area                        
+  Antenna cell                            131     713.06                        
+  Buffer                                    2      14.52                        
+  Clock buffer                            247    5847.81                        
+  Timing Repair Buffer                   9368   97718.14                        
+  Inverter                               1077    5873.21                        
+  Clock inverter                           96     798.34                        
+  Sequential cell                        4778  178460.76                        
+  Multi-Input combinational cell        23686  256476.33                        
+  Total                                 39385  545902.16                        
+Writing OpenROAD database to                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/42-openroad-repairantennas/1-openroad-
+diodeinsertion/tt_um_tor1121_mimic.odb'…                                        
+Writing layout to                                                               
+'/home/runner/work/mimic/mimic/runs/wokwi/42-openroad-repairantennas/1-openroad-
+diodeinsertion/tt_um_tor1121_mimic.def'…
