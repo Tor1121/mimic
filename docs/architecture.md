@@ -367,23 +367,58 @@ timing in every corner:
 (The `gds` workflow's log truncates its timing table; the second row is the
 same build up to antenna repair and is where the figures in this section
 come from.) A full build takes a little over four hours on GitHub's runners,
-70 minutes of it Magic DRC. Every build also reports 550 to 760 slew and 80
-to 120 capacitance warnings, which repairing the design after global routing
-made worse, not better.
+70 minutes of it Magic DRC. Every one of these builds also reported 550 to
+760 slew and 80 to 120 capacitance warnings; the next paragraphs are about
+those.
 
 **The slew warnings.** They are counted per pin, in the slow corner, against
-the library's limit of 2.51 ns. In the build of `main` the 606 pins belong to
-roughly 200 nets; the worst has a transition of 6.3 ns. The drivers are
-almost all single-strength inverting gates in the datapaths (plus two fanout
-buffers), each driving a wire that turned out long once it was routed. The
-library has few larger versions of those gates, so the remedy is a buffer,
-and the flow's repair step did not add one: it works on estimated wires,
-before routing, and (as far as the logs show) at the typical corner, where
-the same nets are under or near the limit. They do not break timing (setup
-is met with 6 to 8 ns to spare at 40 ns, slow corner, with these slews in
-the analysis), but beyond 2.5 ns the cell delays are extrapolated from the
+the library's limit of 2.51 ns. In the first signed-off build the 606 pins
+belonged to roughly 200 nets; the worst had a transition of 6.3 ns. The
+drivers were almost all single-strength inverting gates in the datapaths
+(plus two fanout buffers), each driving a wire that turned out long once it
+was routed. The library has few larger versions of those gates, so the
+remedy is a buffer, and the flow's repair step had not added one: it works on
+estimated wires, before routing. They did not break timing (setup was met
+with 6 to 8 ns to spare at 40 ns, slow corner, with these slews in the
+analysis), but beyond 2.5 ns the cell delays are extrapolated from the
 library's tables, so those paths are known less well than the rest.
-Experiments asking the repair step for a wider margin are running.
+
+The repair step takes a margin: at the default of 20% it repairs whatever
+its estimate puts above 80% of the limit. Since the estimate is what is
+wrong, the margin is the handle. Eight builds, all four machines, all else
+as on `main`, each run to static timing after routing:
+
+| Build | Margin | Other | Slew / cap warnings | Worst slew | Slack at 40 ns, slow / typical | Hold slack, fast | Cells, um^2 | Global-routing overflow |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H1 | 20% | | 606 / 84 | 6.28 ns | 6 to 8 ns slow | | 527,800 | |
+| I1 | 50% | | 253 / 17 | 5.17 ns | 11.7 / 19.3 ns | 108 ps | 532,900 | 4,680 |
+| I2 | 50% | and again after global routing | 233 / 13 | 5.69 ns | 11.2 / 19.8 ns | 100 ps | 532,400 | 4,680 |
+| I3 | 70% | | 67 / 2 | 3.87 ns | 13.2 / 20.3 ns | 110 ps | 542,200 | 5,007 |
+| I7 | 70% | density 48 | 57 / 6 | 4.88 ns | 11.6 / 19.2 ns | 103 ps | 542,300 | 4,275 |
+| I8 | 70% | density 52 | 49 / 7 | 4.52 ns | 13.2 / 20.1 ns | 109 ps | 540,100 | 4,458 |
+| I5 | 90% | | 2 / 0 | 2.84 ns | 15.9 / 21.8 ns | 98 ps | 657,000 | 8,290 |
+| I4 | 80% | | still routing when the setting was chosen | | | | | |
+| I6 | 70% | and again after global routing | still routing when the setting was chosen | | | | | |
+
+Every finished build routed with no violations left and has no setup or hold
+violation in any corner. What the table says:
+
+- The margin works, and steeply: 50% removes three warnings in five, 70%
+  nine in ten, 90% all but two.
+- It also buys speed: with the long nets buffered the slow-corner path is
+  about 5 ns shorter at 70% (roughly 27 to 28 ns, 35 to 37 MHz) and 8 ns or
+  more at 90%.
+- It is nearly free up to 70% (14,000 um^2, 3% more cells) and expensive
+  after: 90% adds 129,000 um^2, a quarter more cells, and doubles the
+  global-routing overflow. That build did route, once.
+- Repairing a second time after global routing (I2) is not worth its extra
+  routing rounds.
+
+`src/config.json` now uses 70%: three builds at three densities agree on it,
+and it leaves the area that the planned extensions would need. The fifty or
+so pins that remain over the limit (worst 3.9 to 4.9 ns) are on paths with
+more than 11 ns of slack. If the area is not wanted for anything else by the
+time of submission, 90% is the setting that removes them.
 
 On the build of `main` the Tiny Tapeout precheck passes, the pin-level tests
 pass on the placed-and-routed netlist, and `verif/netlist/check_latches.py`

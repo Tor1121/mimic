@@ -33,6 +33,14 @@
   "DRT_ANTENNA_REPAIR_ITERS": 6,
   "DRT_ANTENNA_REPAIR_MARGIN": 15,
 
+  "//": "Design repair margins (flow default 20%). The repair step sizes and buffers on estimated",
+  "//": "wires, before routing; with the default it left some 600 pins over the slew limit once the",
+  "//": "wires were real. At 70% it aims at 30% of the library's limits and leaves about 60, and the",
+  "//": "slow-corner path is 5 ns shorter. 90% removes all but two, for a quarter more cells.",
+  "//": "docs/architecture.md, section 6, has the experiments.",
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 70,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 70,
+
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
   "CLOCK_PERIOD": 40,
