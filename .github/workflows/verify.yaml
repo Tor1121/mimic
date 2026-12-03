@@ -79,8 +79,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Install the OSS CAD Suite (SymbiYosys, Yosys, yices)
+        # A fixed release, the one tools/setup_env.sh installs: "latest" is a
+        # nightly whose files are missing while it is being published
         uses: YosysHQ/setup-oss-cad-suite@v3
         with:
+          version: '2026-06-01'
           github-token: ${{ github.token }}
       - name: Proofs by induction, the FIFO pair and the write sequencer
         run: make formal
