@@ -70,9 +70,12 @@ Total           681091        471805           69.27%            11 /  0 / 4907
 [INFO GRT-0018] Total wirelength: 4680014 um
 
 ## Detailed routing
-violations per iteration: (none yet)
-current iteration: 100% with 39678 violations
-elapsed per report: 00:01:19 00:00:00 00:00:13 00:00:00
+violations per iteration: 48935 29088 27484 2786 419
+current iteration: 100% with 419 violations
+elapsed per report: 00:00:00 00:00:13 00:00:00 00:21:51 00:18:23 00:17:52 00:08:29 00:02:15
+Viol/Layer      Metal2 Metal3 Metal4
+Metal Spacing      126     13      0
+Short              206     71      3
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -126,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 352246.                                                  
+Up-via summary (total 352246):                                                  
+                                                                                
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    133872                                                              
-  Metal2    170093                                                              
-  Metal3     48050                                                              
+  Metal1    133875                                                              
+  Metal2    169900                                                              
+  Metal3     48471                                                              
   Metal4         0                                                              
 ------------------                                                              
-        352015                                                                  
+        352246                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 4th optimization iteration.                               
-    Completing 10% with 2786 violations.                                        
-    elapsed time = 00:00:02, memory = 1959.91 (MB).                             
-    Completing 20% with 2786 violations.                                        
-    elapsed time = 00:00:04, memory = 2041.67 (MB).                             
-    Completing 30% with 2107 violations.                                        
-    elapsed time = 00:00:30, memory = 2013.22 (MB).                             
-    Completing 40% with 2107 violations.                                        
-    elapsed time = 00:00:35, memory = 1979.44 (MB).                             
-    Completing 50% with 2107 violations.                                        
-    elapsed time = 00:00:46, memory = 2031.93 (MB).                             
-    Completing 60% with 1537 violations.                                        
-    elapsed time = 00:01:24, memory = 2016.75 (MB).                             
-    Completing 70% with 1537 violations.                                        
-    elapsed time = 00:01:28, memory = 1992.68 (MB).
+[INFO DRT-0195] Start 8th stubborn tiles iteration.                             
+    Completing 10% with 32 violations.                                          
+    elapsed time = 00:00:27, memory = 1975.19 (MB).                             
+    Completing 20% with 32 violations.                                          
+    elapsed time = 00:00:53, memory = 1975.19 (MB).                             
+    Completing 30% with 32 violations.                                          
+    elapsed time = 00:00:58, memory = 1975.19 (MB).                             
+    Completing 40% with 32 violations.                                          
+    elapsed time = 00:01:45, memory = 1975.19 (MB).                             
+    Completing 50% with 32 violations.                                          
+    elapsed time = 00:02:01, memory = 1999.00 (MB).
