@@ -126,16 +126,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal3 = 1430267 um.                                 
-Total wire length on LAYER Metal4 = 381027 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 304668.                                                  
-Up-via summary (total 304668):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    121078                                                              
-  Metal2    153590                                                              
   Metal3     30000                                                              
   Metal4         0                                                              
 ------------------                                                              
@@ -150,4 +140,14 @@ Up-via summary (total 304668):
     Completing 30% with 17124 violations.                                       
     elapsed time = 00:02:35, memory = 1922.59 (MB).                             
     Completing 40% with 17124 violations.                                       
-    elapsed time = 00:02:55, memory = 1970.53 (MB).
+    elapsed time = 00:02:55, memory = 1970.53 (MB).                             
+    Completing 50% with 17124 violations.                                       
+    elapsed time = 00:04:08, memory = 2006.57 (MB).                             
+    Completing 60% with 12752 violations.                                       
+    elapsed time = 00:04:44, memory = 1964.11 (MB).                             
+    Completing 70% with 12752 violations.                                       
+    elapsed time = 00:05:18, memory = 1930.43 (MB).                             
+    Completing 80% with 8080 violations.                                        
+    elapsed time = 00:06:45, memory = 1972.51 (MB).                             
+    Completing 90% with 8080 violations.                                        
+    elapsed time = 00:07:07, memory = 1938.11 (MB).
