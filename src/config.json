@@ -48,9 +48,11 @@
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "//": "Mimic: 0.03 here saved 7,000 um^2 of delay cells and left one path 23 ps short of hold",
-  "//": "in the fast corner after routing. Left at the template's 0.1.",
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
+  "//": "in the fast corner after routing. The template's 0.1 passes, but one full build came out",
+  "//": "with 35 ps to spare. 0.15 costs 6,700 um^2 and gave 169 ps where 0.1 gave 89; 0.2 costs",
+  "//": "29,000 um^2 for 34 ps more. The margin after global routing changed nothing by itself.",
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.15,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.1,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
