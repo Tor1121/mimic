@@ -316,7 +316,8 @@ why the documented limit of clk/8 has a clock to spare in each half period.
 Three cover statements show that the rules permit traffic (a read strobe, a
 one-byte FIFO write, a byte read back); two deeper ones (a whole 32-bit word
 written, and one read) need a search some 250 clocks deep and are a separate
-task, `deep`, run by hand.
+task, `deep`, run by hand: both were reached, at clocks 242 and 245, in 43
+minutes.
 
 ## Not done yet
 
@@ -376,7 +377,7 @@ with the cell model says the chip then behaves like the model.
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
 | 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
-| 2026-12-04 | formal, SPI block | proof by k-induction passed (depth 10); 3 of 3 quick covers reached; 11 of 11 planted faults fail the proof; fails at a two-clock half period, passes at four |
+| 2026-12-04 | formal, SPI block | proof by k-induction passed (depth 10); 3 of 3 quick covers reached, 2 of 2 deep ones (43 minutes); 11 of 11 planted faults fail the proof; fails at a two-clock half period, passes at four; the same in CI except the deep covers |
 | 2026-12-03 | DMX512 (tutorial), SPI bus shared with the board, board self-test incl. under MicroPython 1.22 | 98 software tests passed; whole chip 9/9 on RTL and 9/9 on the Yosys gate-level netlist; latch check passes |
 | 2026-12-03 | SPI with SCK unrelated to the clock: half periods 80, 83, 97, 211 ns x 7 phases; by hand 70 and 60 ns | all pass; 50 ns fails at 4 of 7 phases, 45 and 40 ns at all |
 | 2026-12-02 | third-party corpus (22 programs): assembler vs pioasm; model vs rp2040js, 3,000 cases | identical; 500,226 instructions, no unexplained difference |
