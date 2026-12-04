@@ -105,6 +105,7 @@ class SM:
     set_count = property(lambda s: min(_bits(s.pinctrl, 26, 3), 5))
     sideset_count = property(lambda s: min(_bits(s.pinctrl, 29, 3), 5))
     hostw = property(lambda s: _bits(s.extctrl, 8, 2))
+    txlink = property(lambda s: _bits(s.extctrl, 11, 1))
     wdt_en = property(lambda s: _bits(s.extctrl, 16, 1))
     wdt_vec = property(lambda s: _bits(s.extctrl, 17, 5))
     wdt_log2 = property(lambda s: min(_bits(s.extctrl, 24, 5), 23))
@@ -170,6 +171,7 @@ class Mimic:
         self.sync1 = 0
         self.cycle = 0
         self.last = [None] * self.n_sm   # last _Effects per machine, for tracing
+        self.linked = {}                 # destination machine -> word moved by a FIFO link this clock
 
     # ------------------------------------------------------------ pin vector
     def _pad_inputs(self, pads_in):
@@ -261,17 +263,36 @@ class Mimic:
             if e.wdt_fire:
                 self.fdebug |= 1 << (R.FDEBUG_WDT_LSB + i)
 
+        # FIFO links: a linked TX FIFO takes the word at the head of the RX
+        # FIFO of the machine before it, when there is one and there is room,
+        # unless the host is at either FIFO this clock or either is flushed.
+        # Decided, like everything else, on the state at the start of the clock.
+        def flushing(i):
+            w = host.get(("shiftctrl", i))
+            f = self.fifo[i]
+            return w is not None and (bool(w >> 30 & 1), bool(w >> 31 & 1)) != (f.join_tx, f.join_rx)
+        links = {}
+        for i, sm in enumerate(self.sm):
+            p = (i - 1) % self.n_sm
+            if (sm.txlink and not self.fifo[p].rx_empty and not self.fifo[i].tx_full
+                    and host.get("txf_wr") != i and host.get("rxf_rd") != p
+                    and not flushing(i) and not flushing(p)):
+                links[i] = self.fifo[p].rx[0]
+        self.linked = links
+
         # FIFOs
         for i, e in enumerate(effects):
             f = self.fifo[i]
             if e.pop:
                 f.tx.popleft()
-            if host.get("rx_pop") == i:
+            if host.get("rx_pop") == i or (i + 1) % self.n_sm in links:
                 f.rx.popleft()
             if e.push:
                 f.rx.append(e.push_data)
             if host.get("tx_push", (None,))[0] == i:
                 f.tx.append(host["tx_push"][1])
+            if i in links:
+                f.tx.append(links[i])
 
         # state machine registers
         restart = host.get("sm_restart", 0)
@@ -697,6 +718,7 @@ class Mimic:
             if off == R.SM_PINCTRL:
                 return sm.pinctrl
             if off == R.SM_RXF:
+                host["rxf_rd"] = i
                 if f.rx_empty:
                     host["fdebug_set"] = 1 << (R.FDEBUG_RXUNDER_LSB + i)
                     return 0
@@ -780,6 +802,7 @@ class Mimic:
             elif off == R.SM_PINCTRL:
                 host[("pinctrl", i)] = data
             elif off == R.SM_TXF:
+                host["txf_wr"] = i
                 if f.tx_full:
                     host["fdebug_set"] = 1 << (R.FDEBUG_TXOVER_LSB + i)
                 else:

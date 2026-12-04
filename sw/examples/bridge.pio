@@ -1,0 +1,36 @@
+; Programs for chains of machines joined by FIFO links (SMx_EXTCTRL.TXLINK):
+; the RX FIFO of one machine feeds the TX FIFO of the next, and the chip
+; converts one protocol into another with no host in the path.
+;
+; A receiver that shifts right (uart_rx, and most others) leaves a byte in
+; the top eight bits of the word it pushes. Both programs here take it from
+; there.
+
+; uart_tx for words that come from a receiver. OUT pin 0 and side-set pin 0
+; are the TX pin; OSR shifts right, no autopull; 8 cycles per bit.
+.program uart_tx_top
+.side_set 1 opt
+
+    pull            side 1 [7]  ; stop bit, and idle until there is a byte
+    out null, 24                ; drop the 24 bits below it
+    set x, 7        side 0 [7]  ; start bit
+bitloop:
+    out pins, 1                 ; data, least significant bit first
+    jmp x-- bitloop        [6]
+
+; Three bytes in, one word out: the first byte in bits 31..24, the second in
+; 23..16, the third in 15..8. That is a pixel for ws2812.pio (green, red,
+; blue; 24 bits, shifted out to the left). OSR shifts right, ISR shifts left,
+; no autopull or autopush.
+.program pack3
+
+.wrap_target
+    set x, 2
+next_byte:
+    pull                        ; wait for a byte
+    out null, 24                ; bring it to the bottom of OSR
+    in osr, 8                   ; and append it to ISR
+    jmp x-- next_byte
+    in null, 8                  ; 24 bits collected: move them to the top
+    push
+.wrap

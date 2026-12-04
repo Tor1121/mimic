@@ -105,6 +105,15 @@ module mimic_core #(
     wire [N_SM-1:0] sm_txstall, sm_rxstall, sm_wdt_fire;
     wire [N_SM-1:0] tx_empty, tx_full, rx_empty, rx_full;
 
+    // FIFO links. Machine g with EXTCTRL.TXLINK set takes the words of its TX
+    // FIFO from the RX FIFO of machine g-1 (machine 0 from the last one): one
+    // word a clock, whenever there is one and there is room. The host keeps
+    // its access: a clock in which it writes that TX FIFO or reads that RX
+    // FIFO is the host's, and the link waits. Nothing moves while either
+    // FIFO is being flushed.
+    wire [N_SM*32-1:0] rx_head;                 // word at the head of each RX FIFO
+    wire [N_SM-1:0] link_en, link_move, fifo_flush, host_txf, host_rxf;
+
     wire [N_SM-1:0] ctrl_restart     = (wr_glob && bus_addr == A_CTRL)
                                        ? bus_wdata[CTRL_SM_RESTART_LSB +: N_SM] : {N_SM{1'b0}};
     wire [N_SM-1:0] ctrl_div_restart = (wr_glob && bus_addr == A_CTRL)
@@ -126,6 +135,17 @@ module mimic_core #(
                                     && (sw_data[31:30] != r_shiftctrl[31:30]);
             wire        sm_pop, sm_push, exec_stalled;
             wire [31:0] sm_push_data, tx_rdata, rx_rdata;
+
+            localparam integer PREV = (g + N_SM - 1) % N_SM;
+            localparam integer NEXT = (g + 1) % N_SM;
+            assign rx_head[32*g +: 32] = rx_rdata;
+            assign link_en[g]    = r_extctrl[EXTCTRL_TXLINK_LSB];
+            assign fifo_flush[g] = flush;
+            assign host_txf[g]   = host_push;
+            assign host_rxf[g]   = host_pop;
+            assign link_move[g]  = link_en[g] & ~rx_empty[PREV] & ~tx_full[g]
+                                   & ~host_txf[g] & ~host_rxf[PREV]
+                                   & ~fifo_flush[g] & ~fifo_flush[PREV];
             wire [31:0] pv, pm, dv, dm, d_x, d_y, d_isr, d_osr, d_state;
             wire [15:0] cur_instr;
             wire [4:0]  pc;
@@ -168,10 +188,11 @@ module mimic_core #(
                 .clk(clk), .rst_n(rst_n), .flush(flush),
                 .join_tx(r_shiftctrl[SHIFTCTRL_FJOIN_TX_LSB]),
                 .join_rx(r_shiftctrl[SHIFTCTRL_FJOIN_RX_LSB]),
-                .tx_push(host_push), .tx_wdata(bus_wdata), .tx_pop(sm_pop),
+                .tx_push(host_push | link_move[g]),
+                .tx_wdata(link_move[g] ? rx_head[32*PREV +: 32] : bus_wdata), .tx_pop(sm_pop),
                 .tx_rdata(tx_rdata), .tx_empty(tx_empty[g]), .tx_full(tx_full[g]),
                 .tx_level(txl),
-                .rx_push(sm_push), .rx_wdata(sm_push_data), .rx_pop(host_pop),
+                .rx_push(sm_push), .rx_wdata(sm_push_data), .rx_pop(host_pop | link_move[NEXT]),
                 .rx_rdata(rx_rdata), .rx_empty(rx_empty[g]), .rx_full(rx_full[g]),
                 .rx_level(rxl)
             );

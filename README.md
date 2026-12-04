@@ -38,6 +38,10 @@ By other people: the Raspberry Pi Debug Probe's SWD program reads and writes a
 modelled target, and Pico-PIO-USB sends and receives a full-speed USB packet.
 Programs written for this project: JTAG master, PS/2 receiver, DMX512
 transmitter.
+Machines can be chained: one machine's RX FIFO feeds the next one's TX FIFO
+inside the chip, so a UART receiver, a seven-instruction repacker and the
+official WS2812 program make a serial-to-LED-strip converter that runs with
+no host at all once it is set up.
 
 Start with [docs/tutorial.md](docs/tutorial.md): a protocol none of the
 example sets contains (DMX512), from its timing diagram to a frame on the

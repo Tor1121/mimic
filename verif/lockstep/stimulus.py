@@ -27,7 +27,9 @@ class Stimulus:
         self.p_bus = r.choice([0.15, 0.3, 0.5, 0.8])
         self.p_pad = r.choice([0.02, 0.1, 0.4])
         self.fast_clk = r.random() < 0.8
-        self.profile = profile or r.choice(["mixed", "mixed", "fifo", "irq", "exec"])
+        self.profile = profile or r.choice(["mixed", "mixed", "fifo", "irq", "exec", "link"])
+        if self.profile == "link":
+            self.p_bus = 0.15            # leave the FIFOs to the links most of the time
 
     # ----------------------------------------------------------- instructions
     def instr(self):
@@ -41,6 +43,8 @@ class Stimulus:
             op = r.choice([6, 6, 1, 1, 0, 7, 5])
         elif self.profile == "exec":
             op = r.choice([3, 5, 7, 0, 4, 2])
+        elif self.profile == "link":
+            op = r.choice([4, 4, 4, 4, 2, 3, 5, 0])     # machines that mostly push and pull
         ds = r.choice([0, 0, 0, 0, 1, 2, r.getrandbits(5), r.getrandbits(5)])
         arg = r.getrandbits(8)
         if op == isa.OP_WAIT and r.random() < 0.6:
@@ -50,6 +54,8 @@ class Stimulus:
             arg = (r.getrandbits(1) << 7) | (src << 5) | idx
         elif op in (isa.OP_IN, isa.OP_OUT) and r.random() < 0.7:
             arg = (r.getrandbits(3) << 5) | r.choice([1, 1, 2, 4, 8, 16, 0, r.getrandbits(5)])
+        elif op == isa.OP_PUSHPULL and self.profile == "link" and r.random() < 0.9:
+            arg = r.choice([0x20, 0x20, 0xA0, 0xA0, 0x00, 0x80])   # push and pull, mostly blocking
         elif op == isa.OP_PUSHPULL and r.random() < 0.9:
             arg &= 0xE0
         elif op == isa.OP_IRQ and r.random() < 0.9:
@@ -59,7 +65,27 @@ class Stimulus:
         return isa.encode(op, arg, ds)
 
     def program(self):
+        if self.profile == "link" and self.rng.random() < 0.7:
+            return self.pipeline_stage()
         return [self.instr() for _ in range(self.imem)]
+
+    def pipeline_stage(self):
+        """A short loop that takes words from the TX FIFO and puts words into
+        the RX FIFO, with random instructions in between: what machines on a
+        FIFO link do, so that the links carry traffic."""
+        r = self.rng
+        body = []
+        for _ in range(r.randrange(2, 7)):
+            body.append(r.choice([
+                isa.encode(isa.OP_PUSHPULL, 0xA0, 0),               # pull block
+                isa.encode(isa.OP_PUSHPULL, 0x20, 0),               # push block
+                isa.encode(isa.OP_PUSHPULL, 0x80, 0),               # pull noblock
+                isa.encode(isa.OP_MOV, (6 << 5) | 7, 0),            # mov isr, osr
+                isa.encode(isa.OP_IN, (r.choice([1, 2, 7]) << 5) | r.choice([0, 8, 16]), 0),
+                isa.encode(isa.OP_OUT, (r.choice([1, 2, 3]) << 5) | r.choice([0, 8, 16]), 0),
+                self.instr()]))
+        body.append(isa.encode(isa.OP_JMP, 0, r.choice([0, 0, 1])))  # back to the start
+        return body + [self.instr() for _ in range(self.imem - len(body))]
 
     # ----------------------------------------------------------- configuration
     def shiftctrl(self):
@@ -110,6 +136,8 @@ class Stimulus:
             v |= (1 << 16) | (r.getrandbits(5) << 17) | (r.choice([0, 1, 2, 3, 4, 6, 9, 31]) << 24)
         else:
             v |= (r.getrandbits(5) << 17) | (r.getrandbits(5) << 24)
+        if r.random() < (0.9 if self.profile == "link" else 0.3):
+            v |= 1 << R.EXTCTRL_TXLINK_LSB                # TX FIFO fed by the machine before
         return v | (r.getrandbits(2) << 22)               # unimplemented bits
 
     def config_write(self):

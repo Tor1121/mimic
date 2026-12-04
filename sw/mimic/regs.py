@@ -118,11 +118,12 @@ CLKDIV_WMASK = 0xFFFFFF00
 # ---- SMx_EXTCTRL (Mimic extensions) ---------------------------------------
 EXTCTRL_HOSTW_LSB = 8              # [9:8] host FIFO access width: 0=32 bit, 1=8 bit, 2=16 bit
 EXTCTRL_HOSTRX_TOP_LSB = 10        # narrow host reads take the top bytes of the RX word
+EXTCTRL_TXLINK_LSB = 11            # TX FIFO is fed by the RX FIFO of the machine before this one
 EXTCTRL_WDT_EN_LSB = 16            # stall watchdog enable
 EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
 EXTCTRL_RESET = 0x00000000
-EXTCTRL_WMASK = 0x1F3F0700
+EXTCTRL_WMASK = 0x1F3F0F00
 
 SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10

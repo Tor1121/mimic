@@ -94,6 +94,18 @@ Later in the same session, while the sign-off builds ran, the AI also:
   takes a second. The planted-fault script exists because a proof that
   passes in a second deserves suspicion.
 
+Session 3, from December 4. Arsenii set the order of work: reduce the area,
+then add features, speed last; and chose the features and their order: FIFO
+links first, then the CRC unit and line coder (he wants USB), then pin
+lookup tables. The AI:
+
+- measured where the area is (`flow/ablate.py`), found and made the three
+  rewrites that keep the behaviour, and reported two that it measured and
+  left out;
+- proposed the FIFO link (it was not on the earlier list of planned
+  extensions), designed it, and wrote the RTL, the model, the tests and the
+  two bridge programs.
+
 Commits made by the AI are authored as "Claude" in the git history.
 
 Additional checks that do not rest on the AI's say-so: the programs under

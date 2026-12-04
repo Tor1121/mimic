@@ -42,6 +42,7 @@ things a remote host cannot do for it:
 | Wires TX to RX on the board to test | Internal loopback, including open-drain behaviour. Built. |
 | Feeds FIFOs with DMA, one bus cycle per word; writes bytes and half-words that the bus repeats across the 32-bit word | Streamed SPI transactions with 1, 2 or 4 bytes per FIFO word, repeated the same way; narrow reads from either end of the word. Built. |
 | Inverts a pad's level or output enable in the GPIO override muxes (open-drain I2C, SPI clock polarity, inverted UART) | Per-pad invert of level, output enable and input. Built. |
+| Takes what one machine received and hands it to another (a protocol bridge is a loop in C) | FIFO links: a machine's TX FIFO can be fed by the RX FIFO of the machine before it, a word a clock, with no host in the path. Built. |
 | Computes CRCs, bit-stuffs, NRZI/Manchester encodes | Planned: CRC unit and line coder controlled through virtual pins (section 7). |
 | Combines pins in software (SE0 = both lines low) | Planned: small lookup tables on the pins (section 7). |
 | Captures traces with DMA into RAM | Planned: edge capture with timestamps (section 7). |
@@ -116,6 +117,39 @@ has been raised, now wait for someone to clear it).
 - **Timing between machines.** Every machine evaluates against the state at
   the start of the cycle. A flag raised in cycle t is visible to the others in
   cycle t+1; a pin written in cycle t is on the pad in t+1.
+
+### FIFO links
+
+On an RP2040 a protocol converter is a loop on the CPU: read a word from one
+machine's RX FIFO, write it to another's TX FIFO. Mimic's host cannot do
+that at any speed worth having, and should not have to be there at all.
+
+With `SMx_EXTCTRL.TXLINK` set, machine x takes the words for its TX FIFO
+from the RX FIFO of machine x-1 (machine 0 from machine 3, so the four form
+a ring). In any clock in which that RX FIFO has a word and the TX FIFO has
+room, the word moves: at most one a clock, which is as fast as a machine can
+produce or consume them. Nothing else changes: the receiving program pushes
+as it always did, the sending program pulls as it always did, and each
+stalls on a full or empty FIFO as it always did, so back-pressure runs the
+whole length of a chain and no word is lost or repeated.
+
+The word is moved as it is, 32 bits. Where the two programs disagree about
+where the data sits in the word (a receiver that shifts right leaves a byte
+at the top; a transmitter that shifts right wants it at the bottom) a
+program fixes it in one instruction, or a machine in between does something
+more: `sw/examples/bridge.pio` has a UART transmitter that takes its byte
+from the top, and `pack3`, seven instructions that turn three bytes into one
+24-bit word. With those, a UART receiver, `pack3` and the official
+`ws2812.pio` on three linked machines are a serial-to-LED-strip converter
+that needs the host only to set it up (`sw/tests/test_fifo_link.py`).
+
+The host keeps its access. It can still write a linked TX FIFO (to send a
+header before the stream, say) and read a linked RX FIFO; a clock in which
+it does either is the host's, and the link waits for the next. Nothing
+moves in a clock in which either FIFO is flushed.
+
+The cost is one multiplexer on each TX FIFO's write data and 32 wires
+between neighbours: 4,300 um^2 in synthesis, 1% of the chip.
 
 ### Program memories
 
@@ -554,7 +588,8 @@ routing room, not cell area, that an extension needs.
 
 Not built yet. Listed so the reserved pin numbers and register space make
 sense. Each one will be added with its model, lockstep coverage and a protocol
-program that needs it.
+program that needs it. The order is: the CRC unit and the line coder first,
+together, because USB needs both; then the lookup tables.
 
 1. **Virtual output pins 16 to 31** as controls for the units below, so a
    side-set bit can, for example, mark exactly which bits enter a CRC.

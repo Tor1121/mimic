@@ -105,6 +105,13 @@ class SMConfig:
         self._field("extctrl", R.EXTCTRL_HOSTRX_TOP_LSB, 1, int(rx_top))
         return self._field("extctrl", R.EXTCTRL_HOSTW_LSB, 2, {32: 0, 8: 1, 16: 2}[bits])
 
+    def set_tx_link(self, on=True):
+        """Feed this machine's TX FIFO from the RX FIFO of the machine before
+        it (machine 0 from the last one), a word a clock, with no host in
+        between. The host can still write the TX FIFO and read that RX FIFO;
+        the link waits for a clock in which it does."""
+        return self._field("extctrl", R.EXTCTRL_TXLINK_LSB, 1, int(on))
+
     def set_watchdog(self, vector, log2_ticks):
         """Jump to `vector` after 2**log2_ticks ticks stalled on a WAIT or IRQ wait."""
         self._field("extctrl", R.EXTCTRL_WDT_EN_LSB, 1, 1)
@@ -231,6 +238,9 @@ class Host:
 
     def rx_empty(self, sm):
         return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
+
+    def tx_level(self, sm):
+        return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF
 
     def rx_level(self, sm):
         return (self.bus.read(R.FLEVEL) >> (8 * sm + 4)) & 0xF

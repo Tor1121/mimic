@@ -131,6 +131,8 @@ class Lockstep:
     def cover(self, bus):
         """Functional coverage: count what the model did this cycle."""
         c = self.coverage
+        if self.model.linked:
+            c["fifo_link"] += len(self.model.linked)
         for e in self.model.last:
             if e is None or not e.evaluated:
                 continue
@@ -219,7 +221,7 @@ async def random_lockstep(dut):
     total = 0
     for seed in range(SEED0, SEED0 + SEEDS):
         await ls.reset()
-        stim = Stimulus(seed)
+        stim = Stimulus(seed, profile=os.environ.get("LOCKSTEP_PROFILE"))     # default: each seed picks one
         try:
             for op in stim.setup():
                 await ls.step(0, op)
@@ -238,8 +240,85 @@ async def random_lockstep(dut):
     expected = (["jmp", "wait", "in", "out", "push", "pull", "mov", "irq", "set",
                  "in.stall", "out.stall", "push.stall", "pull.stall", "wait.stall", "irq.stall",
                  "rx_push", "tx_pop", "autopull_refill", "wdt_fire", "exec", "pin_write",
-                 "dir_write", "irq_set", "irq_clr", "phase_cycles", "forced_pending"]
+                 "dir_write", "irq_set", "irq_clr", "phase_cycles", "forced_pending", "fifo_link"]
                 + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]
                 + [f"out.dst{i}" for i in range(8)] + [f"mov.dst{i}" for i in range(8)])
     holes = [k for k in expected if cov[k] == 0]
     assert not holes or SEEDS < 10, f"coverage holes: {holes}"
+
+
+@cocotb.test()
+async def linked_pipelines(dut):
+    """FIFO links under load: every machine runs a short loop that pulls and
+    pushes, most TX FIFOs are linked to the machine before, and the host
+    writes linked TX FIFOs, reads linked RX FIFOs, changes join bits (which
+    flushes) and switches links on and off while words are moving."""
+    import random
+    from mimic import isa
+    ls = await start(dut)
+    moved = conflicts = 0
+    seeds = max(2, SEEDS // 2)
+    for seed in range(SEED0, SEED0 + seeds):
+        r = random.Random(1000 + seed)
+        await ls.reset()
+
+        async def w(addr, data):
+            await ls.step(0, ("w", addr, data))
+            if R.is_sequenced(addr):
+                await ls.step(0, None)
+                await ls.step(0, None)
+
+        pull, push = isa.encode(isa.OP_PUSHPULL, 0xA0), isa.encode(isa.OP_PUSHPULL, 0x20)
+        mov_isr_osr = isa.encode(isa.OP_MOV, (6 << 5) | 7)
+        mov_isr_x = isa.encode(isa.OP_MOV, (6 << 5) | 1)
+        stages = [
+            ([mov_isr_x, push, isa.encode_jmp(isa.JMP_X_DEC, 0, r.choice([0, 0, 1, 3]))], 0),   # source
+            ([pull, mov_isr_osr, push], 0),                                                     # pass on
+            ([pull, isa.encode(isa.OP_MOV, (1 << 5) | 7, r.choice([0, 0, 2]))], 0),             # sink
+            ([isa.encode(isa.OP_OUT, (2 << 5) | 0), isa.encode(isa.OP_IN, (2 << 5) | 0)], 3 << 16),   # auto
+        ]
+
+        def shiftctrl(base):
+            j = r.random()
+            return base | (1 << 30 if j < 0.12 else 1 << 31 if j < 0.24 else 0)
+
+        for sm in range(4):
+            prog, sc = r.choice(stages + [stages[1]] * 3 + [stages[3]])     # mostly machines that pass words on
+            await w(R.IMEM_PTR, (1 << sm) << R.IMEM_PTR_MASK_LSB)
+            for word in prog:
+                await w(R.IMEM_DATA, word)
+            await w(R.sm_reg(sm, R.SM_CLKDIV), r.choice([1, 1, 1, 2, 3]) << 16)
+            await w(R.sm_reg(sm, R.SM_EXECCTRL), (len(prog) - 1) << 12)
+            await w(R.sm_reg(sm, R.SM_SHIFTCTRL), shiftctrl(sc))
+            await w(R.sm_reg(sm, R.SM_EXTCTRL), (r.random() < 0.9) << R.EXTCTRL_TXLINK_LSB)
+        await w(R.CTRL, 0xF)
+
+        for _ in range(CYCLES):
+            bus = None
+            if r.random() < 0.3:
+                k, sm = r.random(), r.randrange(4)
+                if k < 0.35:
+                    bus = ("w", R.sm_reg(sm, R.SM_TXF), r.getrandbits(32))
+                elif k < 0.70:
+                    bus = ("r", R.sm_reg(sm, R.SM_RXF))
+                elif k < 0.85:
+                    bus = ("r", r.choice([R.FLEVEL, R.FSTAT, R.FDEBUG]))
+                elif k < 0.90:
+                    bus = ("w", R.sm_reg(sm, R.SM_SHIFTCTRL), shiftctrl(r.choice([0, 3 << 16])))
+                elif k < 0.95:
+                    bus = ("w", R.sm_reg(sm, R.SM_EXTCTRL), (r.random() < 0.8) << R.EXTCTRL_TXLINK_LSB)
+                else:
+                    bus = ("w", R.CTRL, r.choice([0xF, 0xF, r.getrandbits(4)]))
+            # a clock in which the host is at a FIFO that a link would have used
+            m = ls.model
+            if bus is not None and bus[1] >= R.SM_BASE:
+                sm, off = (bus[1] - R.SM_BASE) // R.SM_STRIDE, (bus[1] - R.SM_BASE) % R.SM_STRIDE
+                dst = sm if off == R.SM_TXF and bus[0] == "w" else (sm + 1) % 4 if off == R.SM_RXF and bus[0] == "r" else None
+                if dst is not None and m.sm[dst].txlink and not m.fifo[(dst - 1) % 4].rx_empty \
+                        and not m.fifo[dst].tx_full:
+                    conflicts += 1
+            await ls.step(0, bus)
+            moved += len(m.linked)
+    dut._log.info(f"linked pipelines clean: {seeds} seeds, {moved} words moved by links, "
+                  f"{conflicts} clocks in which the host took precedence")
+    assert moved > seeds * CYCLES // 40 and conflicts > seeds * CYCLES // 1000

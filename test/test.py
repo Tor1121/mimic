@@ -351,3 +351,51 @@ async def dmx512_frame(dut):
         bus.idle(200)
     await bridge(body)()
     assert decode_dmx(wave[begin[0]::10]) == [[0] + slots, [0xCC] + slots[::-1]]
+
+
+@cocotb.test()
+async def fifo_link_relay(dut):
+    """Three machines in a row: a UART transmitter fed by the host, a UART
+    receiver listening to it through the internal loopback, and a second
+    transmitter at another baud rate whose TX FIFO is linked to the
+    receiver's RX FIFO. After the first transmitter's bytes are written the
+    host does nothing: the relayed bytes are decoded from uo_out[5]."""
+    spi, bus, host = await start(dut)
+    wave = []
+    cocotb.start_soon(record(dut, 5, wave))
+    data = [0x4D, 0x00, 0xFF, 0xA5, 0x3C, 0x81]
+    begin = []
+
+    def body():
+        from mimic.asm import assemble
+        relay = assemble((EXAMPLES / "bridge.pio").read_text())["uart_tx_top"]
+        bus.write(R.SYSCFG, 1)
+        tx, rx = example("uart_tx"), example("uart_rx")
+        host.load_program(tx, 0)
+        host.load_program(rx, 1)
+        host.load_program(relay, 2)
+        c = SMConfig.for_program(tx)
+        c.set_out_shift(True, False, 32).set_out_pins(4, 1).set_sideset_pins(4)
+        c.set_clkdiv_int_frac(3).set_host_width(8)
+        host.sm_init(0, c)
+        host.sm_set_pins(0, 1 << 4, 1 << 4)
+        host.sm_set_pindirs(0, 1 << 4, 1 << 4)
+        c = SMConfig.for_program(rx)
+        c.set_in_pins(4).set_jmp_pin(4).set_in_shift(True, False, 32).set_clkdiv_int_frac(3)
+        host.sm_init(1, c)
+        c = SMConfig.for_program(relay)
+        c.set_out_shift(True, False, 32).set_out_pins(13, 1).set_sideset_pins(13)
+        c.set_clkdiv_int_frac(2).set_tx_link()
+        host.sm_init(2, c)
+        host.sm_set_pins(2, 1 << 13, 1 << 13)
+        host.enable_in_sync(0b111)
+        begin.append(len(wave))
+        bus.write_stream(R.sm_reg(0, R.SM_TXF), data[:4])
+        bus.idle(4 * 10 * 24)
+        bus.write_stream(R.sm_reg(0, R.SM_TXF), data[4:])
+        bus.idle(4 * 10 * 24 + 300)
+        assert bus.read(R.FLEVEL) == 0                   # everything has passed through
+        assert bus.read(R.IRQ) == 0
+        assert bus.read(R.FDEBUG) & 0x00FFFF0F == 0
+    await bridge(body)()
+    assert decode_uart(wave[begin[0]:], 8 * 2) == data
