@@ -245,12 +245,12 @@ Synthesis estimates, Yosys against the IHP SG13CMOS5L typical library
 
 | Block | Cells | Area (um^2) |
 | --- | --- | --- |
-| State machine, each of 4 | 4,100 | 55,700 |
-| FIFO pair, each of 4 | 1,660 | 26,400 |
+| State machine, each of 4 | 3,800 | 52,500 |
+| FIFO pair, each of 4 | 990 | 23,700 |
 | Program memories (4 x 32 words), configuration, sequencer, pin merge, bus read mux | 6,800 | 129,000 |
-| **Whole chip, flattened, with the SPI interface** | **28,700** | **435,100** |
+| **Whole chip, flattened, with the SPI interface** | **26,400** | **415,500** |
 
-2,120 flip-flops and 2,554 latches. Most of the logic in a state machine is
+2,224 flip-flops and 2,554 latches. Most of the logic in a state machine is
 its 32-bit datapath: the shift registers take any shift of 1 to 32 bits in
 either direction in one cycle, and pin mapping is a rotation.
 
@@ -476,6 +476,79 @@ shared rotator and the FIFO decision. `CLOCK_PERIOD` is set to 40 ns (25 MHz),
 which every corner meets. Relaxing the clock from 20 ns to 40 ns
 did not change the area: the buffers added after the clock tree are for
 hold, not for speed.
+
+### Where the area is, and taking some of it back
+
+With the build signed off, the question became what the next feature would
+have to displace. `flow/ablate.py` answers it by synthesizing the chip with
+one thing cut out at a time and printing the difference. These variants
+change what the chip does, so they are measurements, not proposals; anything
+under about 2,000 um^2 is within the noise of the synthesis heuristics
+(removing MOV altogether came out as +1,700).
+
+| Cut out (in all four machines) | Cells saved, um^2 | Of the chip |
+| --- | --- | --- |
+| Writing pins: OUT/SET/MOV PINS and PINDIRS, side-set, the pad merge | 44,500 | 10% |
+| of which side-set | 8,600 | 2% |
+| The instruction fetch multiplexers (32 words to 1, four times) | about 33,000 | 8% |
+| FIFOs that can be joined, as first written | 29,800 | 7% |
+| The shifter of IN and OUT | 19,000 | 4% |
+| The IN pin rotator (IN_BASE) | 13,300 | 3% |
+| The stall watchdog | 13,000 | 3% |
+| OUT, the instruction | 13,100 | 3% |
+| The Y register | 11,600 | 3% |
+| The clock divider | 8,200 | 2% |
+| Read-back of X, Y, ISR, OSR and state | 7,000 | 2% |
+| EXEC and host-forced instructions | 5,800 | 1% |
+| Bit reversal in MOV | 4,900 | 1% |
+| Read-back of the five configuration registers | 4,800 | 1% |
+| JMP X!=Y | 3,900 | 1% |
+
+A quarter of the area is flip-flops and a sixth is the latches of the
+program memories; both are as small as this library makes them. The rest is
+spread thin: no single part of a state machine is worth more than a few
+percent, which is what an instruction set of nine instructions that all
+share one datapath should look like.
+
+Three rewrites keep the behaviour and were adopted:
+
+- **The FIFO pair as two banks** (15,200 um^2). The eight words were one
+  memory with two write ports and two read ports, because a joined FIFO may
+  use any word. But in every mode a bank of four words has exactly one
+  writer: bank A is the TX FIFO or the first half of a joined RX FIFO, bank
+  B the RX FIFO or the second half of a joined TX FIFO. So the choice between
+  the TX side and the RX side can be made once per bank, by the join bits,
+  instead of once per stored bit, and each bank needs one read multiplexer.
+  Half of what joining cost is gone. The proof of the FIFO pair was extended
+  to the read ports and passes.
+- **Masks that were applied twice** (5,800 um^2). Data headed for the pins
+  was cut to the pin count, rotated to the base pin, and then masked with the
+  pin mask, which already drops every bit the first cut dropped.
+- **One decrementer and one zero test for X and Y** (2,800 um^2). JMP looks at
+  X or at Y, never both.
+
+Two were measured and left: a watchdog that counts periods of one shared
+timebase saves 5,400 um^2 but times in system clocks, to within a period,
+where it now counts the machine's own cycles exactly; and reading the
+program memory through an AND-OR of a decoded program counter saves 1,100.
+
+In synthesis this is 439,000 to 415,100 um^2, 5.4%. After place and route it
+is worth more, because every cell that goes takes wires and buffers with it
+(three builds of the changed design at densities 48, 50, 52 against four of
+the old one at 45 to 52, all at the 80% repair margin):
+
+| | Before | After |
+| --- | --- | --- |
+| Cells after routing | 558,600 to 563,800 um^2 | 522,700 to 525,900 um^2 |
+| Routed wire | 2.9 to 3.2 m | 2.6 to 2.8 m |
+| Global-routing overflow | 2,563 to 6,193 | 1,322 to 2,143 |
+| Slow-corner path | 23.2 to 25.6 ns | 23.5 to 24.6 ns |
+| Pins over the slew limit | 3 to 12 | 12 to 16 |
+| Hold slack, fast corner | 99 to 105 ps | 89 to 109 ps |
+
+The overflow figure is the one that matters for what comes next: the first
+builds of this design failed on routing at 52% utilization, and it is
+routing room, not cell area, that an extension needs.
 
 ## 7. Planned extensions
 
