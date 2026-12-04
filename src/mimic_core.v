@@ -139,7 +139,7 @@ module mimic_core #(
             localparam integer PREV = (g + N_SM - 1) % N_SM;
             localparam integer NEXT = (g + 1) % N_SM;
             assign rx_head[32*g +: 32] = rx_rdata;
-            assign link_en[g]    = r_extctrl[EXTCTRL_TXLINK_LSB];
+            assign link_en[g]    = (g != 0) & r_extctrl[EXTCTRL_TXLINK_LSB];     // experiment: a chain, not a ring
             assign fifo_flush[g] = flush;
             assign host_txf[g]   = host_push;
             assign host_rxf[g]   = host_pop;
