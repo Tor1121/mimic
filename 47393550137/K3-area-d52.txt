@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +   9.8 min
  42 openroad-repairantennas                done            +  10.4 min
  43 openroad-stamidpnr-3                   done            +  10.6 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  49.4 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  53.4 min
 
 ## Area
 synthesis: 415,580 um^2
@@ -70,11 +70,11 @@ Total           681091        399745           58.69%             7 /  1 / 1802
 [INFO GRT-0018] Total wirelength: 3877020 um
 
 ## Detailed routing
-violations per iteration: 34270 18331 16675 1304 96 2 2 0
+violations per iteration: 34270 18331 16675 1304 96 2 2 0 1735 306 219 1 0
 current iteration: 100% with 0 violations
-elapsed per report: 00:04:07 00:00:34 00:00:02 00:00:00 00:00:19 00:37:16 00:01:10 00:00:00
-Viol/Layer      Metal2
-Metal Spacing        2
+elapsed per report: 00:00:00 00:00:08 00:00:00 00:01:00 00:00:51 00:00:14 00:00:19 00:00:00
+Viol/Layer      Metal4
+Short                1
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -128,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] Metal3 guide region query size = 64062.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
-[INFO DRT-0036] Metal4 guide region query size = 4856.                          
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
 [INFO DRT-0036] TopMetal1 guide region query size = 0.                          
 [INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 1876.27  
-(MB), peak = 2093.18 (MB)                                                       
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 2173.34  
+(MB), peak = 2336.18 (MB)                                                       
 [INFO DRT-0245] skipped writing guide updates to database.                      
 [INFO DRT-0185] Post process initialize RPin region query.                      
 [INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 110723 vertical wires in 5 frboxes and 168337         
+[INFO DRT-0184] Done with 110725 vertical wires in 5 frboxes and 168341         
 horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 36926 vertical wires in 5 frboxes and 27668 horizontal
+[INFO DRT-0186] Done with 36807 vertical wires in 5 frboxes and 27704 horizontal
 wires in 2 frboxes.                                                             
 [INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:22, elapsed time = 00:00:08, memory = 1998.54  
-(MB), peak = 2093.18 (MB)                                                       
+[INFO DRT-0267] cpu time = 00:00:22, elapsed time = 00:00:08, memory = 2173.34  
+(MB), peak = 2336.18 (MB)                                                       
 [INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1998.55  
-(MB), peak = 2093.18 (MB)                                                       
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2173.34  
+(MB), peak = 2336.18 (MB)                                                       
 [INFO DRT-0194] Start detail routing.                                           
 [INFO DRT-0195] Start 0th optimization iteration.                               
     Completing 10% with 0 violations.                                           
-    elapsed time = 00:00:05, memory = 2029.30 (MB).
+    elapsed time = 00:00:03, memory = 2236.38 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:08, memory = 2231.58 (MB).                             
+    Completing 30% with 5 violations.                                           
+    elapsed time = 00:00:11, memory = 2256.84 (MB).
