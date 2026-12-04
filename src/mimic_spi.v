@@ -153,6 +153,12 @@ module mimic_spi #(
             end
         end
     end
+
+`ifdef FORMAL
+    // The block against a description of the protocol written from the pins:
+    // verif/formal/spi_props.vh, proven by verif/formal/spi.sby.
+    `include "spi_props.vh"
+`endif
 endmodule
 
 `default_nettype wire

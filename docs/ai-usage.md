@@ -87,6 +87,12 @@ Later in the same session, while the sign-off builds ran, the AI also:
   `src/config.json` from their results (first 70%, then 80% once four
   builds at 80% agreed; section 6 of the architecture notes), without
   asking Arsenii first; the choice is two lines to undo.
+- wrote the formal proof of the SPI block (`verif/formal/spi_props.vh`):
+  first as a bounded check, which was too slow to reach a whole word, then
+  an attempt at an automatic unbounded proof (PDR), which did not converge
+  in fourteen minutes, then by induction with hand-written invariants, which
+  takes a second. The planted-fault script exists because a proof that
+  passes in a second deserves suspicion.
 
 Commits made by the AI are authored as "Claude" in the git history.
 

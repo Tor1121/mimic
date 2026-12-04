@@ -13,7 +13,7 @@ recorded at the bottom; rerun with the `make` target shown.
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | 218,290 cycles clean, with flip-flop storage and again with the foundry's latch cell model; mutation-checked |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 9 tests, RTL and gate level, through the SPI bus class that the board uses |
-| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair and write sequencer proven; SPI, pad merge and watchdog not started |
+| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair, write sequencer and SPI block proven; pad merge and watchdog not started |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,554 latches pass on the Yosys netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
 
 ### 1. Assembler (`make sw`)
@@ -267,6 +267,57 @@ a read pointer that does not wrap) each make the proof fail.
 The only assumption is the one `mimic_core` guarantees: the join bits change
 only in the cycle after a flush.
 
+**The SPI block** (`verif/formal/spi.sby`, properties in
+`verif/formal/spi_props.vh`). The whole-chip tests reach the SPI block only
+with the transactions they happen to send, and nothing else models it. The
+proof compares it, for all time, with a second description of the protocol
+that is written from the pins' side and knows nothing of how the block is
+built: it watches the raw SCK, chip select and MOSI and says what a
+transaction means.
+
+The master is any master that keeps the rules: mode 0, SCK low while chip
+select moves, at least three clocks between any two changes of SCK or chip
+select (the documented limit is four, SCK no faster than clk/8), MOSI
+changing only while SCK is low. Everything else is left to the solver: how
+long each phase of SCK lasts, where chip select rises (also in the middle of
+a byte or a word), the bytes, the register contents, the FIFO word widths.
+Proven by k-induction:
+
+1. a write strobe comes once for every complete word, within three clocks of
+   the SCK edge that completes it, with that word's address and data (a
+   narrow word repeated to fill 32 bits), and at no other time;
+2. a read strobe (the side effect: a FIFO pop) comes once for every word
+   read, within three clocks of the SCK edge that takes the word's first
+   bit, and at no other time; in particular a host that stops after the
+   command byte has read nothing;
+3. at every rising SCK edge MISO already carries the right bit: the status
+   byte during the command, the register's content during a read (as it was
+   before the side effect; a narrow FIFO word from the low or the top end as
+   configured), zero during a write.
+
+The proof needs to know that the block is the pin-side description two
+clocks later, so the file also asserts that, register by register; those
+assertions are proven along with the rest, not assumed. Assumptions beyond
+the master's rules: chip select is high for four clocks after reset, the
+word widths do not change during a transaction, and a register's content
+changes only through a host access (which is what makes "the right bit"
+well defined; a FIFO level that moves under a read is the model's and the
+lockstep test's business).
+
+`verif/formal/mutate_spi.py` asks whether the proof can fail. It plants
+eleven faults in the block, one at a time (read strobe a bit late, narrow
+write not repeated, bytes swapped, wrong word width for the program memory,
+a stray write strobe, status byte not frozen, the SCK edge taken a
+synchroniser stage early, and so on): the proof fails for every one. It
+also runs the proof with the master allowed two clocks between edges, where
+it fails (MISO is not ready in time), and with four, where it passes. That
+agrees with the simulation above (works at clk/6, fails at clk/5) and says
+why the documented limit of clk/8 has a clock to spare in each half period.
+Three cover statements show that the rules permit traffic (a read strobe, a
+one-byte FIFO write, a byte read back); two deeper ones (a whole 32-bit word
+written, and one read) need a search some 250 clocks deep and are a separate
+task, `deep`, run by hand.
+
 ## Not done yet
 
 - The few rules that rest on our reading of the datasheet (PULL under
@@ -274,16 +325,15 @@ only in the cycle after a flush.
   real RP2040. `verif/silicon/pio_corner_cases.py` is a MicroPython script
   that asks a Pico each question and prints where it differs from the model.
   It has been written but not yet run on hardware.
-- Formal properties for the rest: the SPI interface (a read never has a side
-  effect before its first bit is clocked), the pad merge, the watchdog
-  (always fires within its bound).
+- Formal properties for the rest: the pad merge, the watchdog (always fires
+  within its bound).
 - sigrok protocol decoders as oracles for UART, SPI and I2C waveforms (the
   decoders used now were written for this project).
-- Protocols beyond the official examples: JTAG, SWD, PS/2, CAN and USB
-  framing.
-- Static timing analysis, place and route, DRC, LVS: nothing physical has run.
-  The gate-level netlist here is Yosys output, not the sign-off netlist.
-- The lockstep test covers the core at the register bus, not through SPI.
+- More protocols: CAN framing, a USB device that answers.
+- Metastability and pad delays on the SPI pins: the proof and the tests work
+  on sampled values.
+- The lockstep test covers the core at the register bus, not through SPI;
+  the SPI block is covered by its proof and the whole-chip tests.
 
 ### 7. Latch enables (`make latches`)
 
@@ -326,6 +376,7 @@ with the cell model says the chip then behaves like the model.
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
 | 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
+| 2026-12-04 | formal, SPI block | proof by k-induction passed (depth 10); 3 of 3 quick covers reached; 11 of 11 planted faults fail the proof; fails at a two-clock half period, passes at four |
 | 2026-12-03 | DMX512 (tutorial), SPI bus shared with the board, board self-test incl. under MicroPython 1.22 | 98 software tests passed; whole chip 9/9 on RTL and 9/9 on the Yosys gate-level netlist; latch check passes |
 | 2026-12-03 | SPI with SCK unrelated to the clock: half periods 80, 83, 97, 211 ns x 7 phases; by hand 70 and 60 ns | all pass; 50 ns fails at 4 of 7 phases, 45 and 40 ns at all |
 | 2026-12-02 | third-party corpus (22 programs): assembler vs pioasm; model vs rp2040js, 3,000 cases | identical; 500,226 instructions, no unexplained difference |

@@ -57,7 +57,7 @@ sw/board/     what runs on the demo board next to the chip (MicroPython): connec
 sw/tests/     assembler vs pioasm, model tests, official and third-party programs (pytest)
 verif/oracle/    model vs rp2040js on random and official programs
 verif/lockstep/  RTL vs model, every register, every clock (cocotb)
-verif/formal/    proofs by induction: FIFO pair, write sequencer
+verif/formal/    proofs by induction: FIFO pair, write sequencer, SPI block
 verif/netlist/   structural check of every latch enable in a netlist
 test/         whole-chip tests through the pins; also run at gate level
 flow/         synthesis scripts, physical-design experiments
@@ -71,7 +71,7 @@ tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
 source ~/mimic-tools/env.sh
 make sw                       # assembler vs pioasm, model tests, official examples
 make oracle                   # model vs rp2040js (needs node)
-make formal                   # proofs by induction: FIFO pair, write sequencer
+make formal                   # proofs by induction: FIFO pair, write sequencer, SPI block
 make lockstep                 # RTL vs model   (SEEDS=40 CYCLES=5000 for a long run)
 make chip                     # whole chip over SPI
 make gl                       # same tests on a gate-level netlist

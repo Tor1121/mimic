@@ -1,0 +1,31 @@
+# mimic_spi does what a description of the protocol written from the pins
+# says (spi_props.vh), for every master that keeps the timing rules. Proof by
+# k-induction; `cover` shows the rules allow traffic; `deep` covers whole
+# 32-bit words, a search some 250 clocks deep that takes far longer.
+#   sby -f spi.sby prove cover
+[tasks]
+prove
+cover
+deep
+
+[options]
+prove: mode prove
+prove: depth 10
+cover: mode cover
+cover: depth 115
+deep: mode cover
+deep: depth 262
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+~deep: read_verilog -formal -DFORMAL -I. mimic_spi.v
+deep: read_verilog -formal -DFORMAL -DF_DEEP_COVER -I. mimic_spi.v
+prep -top mimic_spi
+async2sync
+
+[files]
+../../src/mimic_spi.v
+../../src/mimic_regs.vh
+spi_props.vh
