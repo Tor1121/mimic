@@ -27,3 +27,4 @@ flow/local/*/
 flow/local/*.log
 flow/local/*.sum
 verif/lockstep/sim_build*/
+flow/reports/chip_*

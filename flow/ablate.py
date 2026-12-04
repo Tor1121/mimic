@@ -67,9 +67,24 @@ VARIANTS = {
         (SM, "3'd5: take = (x != y);", "3'd5: take = 1'b0;")],
     "attr: program counter stuck at 0 (no fetch multiplexer)": [
         (CORE, "wire [15:0] mem_instr = mem[16*pc +: 16];", "wire [15:0] mem_instr = mem[15:0];")],
-    "attr: no MOV at all": [
-        (SM, "OP_MOV: begin\n                case (hi)", "OP_MOV: begin\n                case (3'd0 & hi | 3'd0)"),
-        (SM, "3'd0: begin wp = 1'b1; w_data = mov_val; end\n                    3'd1: x_n = mov_val;", "3'd0: ;\n                    3'd1: x_n = mov_val;")],
+    "attr: clock divider fixed at 1": [
+        (SM, "wire tick     = (div_cnt == 16'd0);", "wire tick     = 1'b1;")],
+    "attr: no IN instruction": [
+        (SM, "            OP_IN: begin\n                if (phase) begin", "            OP_IN: if (1'b0) begin\n                if (phase) begin")],
+    "attr: no OUT instruction": [
+        (SM, "            OP_OUT: begin\n                if (autopull", "            OP_OUT: if (1'b0) begin\n                if (autopull")],
+    "attr: no MOV instruction": [
+        (SM, "            OP_MOV: begin\n                case (hi)", "            OP_MOV: if (1'b0) begin\n                case (hi)")],
+    "attr: no EXEC (OUT EXEC, MOV EXEC), no host-forced instruction": [
+        (SM, "                        3'd7: exec_new = 1'b1;\n", "                        3'd7: ;\n"),
+        (SM, "                    3'd4: exec_new = 1'b1;\n", "                    3'd4: ;\n"),
+        (CORE, ".force_valid(force_v),", ".force_valid(1'b0),")],
+    "attr: no autopull refill in the background": [
+        (SM, "wire refill = active & autopull & ~osr_written & (osr_cnt_e >= pull_thresh)\n                  & ~tx_empty & ~pop_instr;",
+             "wire refill = 1'b0;")],
+    "attr: Y register removed (reads 0, writes ignored)": [
+        (SM, "                x <= x_n;  y <= y_n;  isr <= isr_n;  isr_cnt <= isr_cnt_n;",
+             "                x <= x_n;  isr <= isr_n;  isr_cnt <= isr_cnt_n;")],
     # -------------------------------------------------------------- rewrites
     "rewrite: fetch as AND-OR of a decoded program counter": [
         (CORE, "            wire [15:0] mem_instr = mem[16*pc +: 16];",
