@@ -443,8 +443,9 @@ build to build; they are what is left when the estimate before routing and
 the wire after it disagree most.
 
 The `gds` workflow passed every job at 80% as well (commit 0eb1b37, run
-47187083364), and that is the build the numbers elsewhere in this
-repository refer to:
+47187083364, and again at dab4e59, run 47248053275, with every figure the
+same), and that is the build the numbers elsewhere in this repository refer
+to:
 
 | | Flow default (first sign-off) | 70% | 80% (current) |
 | --- | --- | --- | --- |

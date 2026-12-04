@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-04, 01:30 UTC (session 3). Deadline: 2027-01-18.
+Last updated: 2026-12-04, 06:40 UTC (session 3).
 
 ## Where it stands
 
@@ -13,7 +13,7 @@ Last updated: 2026-12-04, 01:30 UTC (session 3). Deadline: 2027-01-18.
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO pair, write sequencer and SPI block proven formally (the SPI block against a description of the protocol written from the pins, for every master that keeps the timing rules) |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver, DMX512 transmitter (`docs/tutorial.md`: written from the timing diagram, run on the model, the RTL and the gate-level netlist) |
 | Area | 437,000 um^2 synthesized (was 512,000 with half the program memory); 566,500 um^2, 47% of the block, after the flow's buffers |
-| Physical | **Signed off, as far as Tiny Tapeout's own checks go: commit 0eb1b37, `gds` run 47187083364.** Four machines, density 50, hold margin 0.1, design repair margin 80%. Every job passed: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (9/9), the latch check on that netlist, and the layout viewer. It is the sixth `gds` run that was let run to the end, and all six passed every job (the earlier ones at repair margins of 20% and 70%); fourteen experiment builds with neighbouring settings routed clean as well. Commits after 0eb1b37 change documents and verification only (one adds an `ifdef FORMAL` block to `src/mimic_spi.v`, which no build defines) |
+| Physical | **Signed off, as far as Tiny Tapeout's own checks go: commit dab4e59, `gds` run 47248053275.** Four machines, density 50, hold margin 0.1, design repair margin 80%. Every job passed: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (9/9), the latch check on that netlist, and the layout viewer. The build is reproducible: the same design built at commit 0eb1b37 (run 47187083364) gave the same figures to the last digit. Seven `gds` runs have been let run to the end and all seven passed every job (the earlier ones at repair margins of 20% and 70%); fourteen experiment builds with neighbouring settings routed clean as well. A commit after dab4e59 that touches only documents does not need a new sign-off: `git diff dab4e59 -- src test` says whether it does |
 | Timing | The signed-off build, after routing: 24.3 ns in the slow corner (41 MHz), 17.2 ns typical (58 MHz), 14.1 ns fast; hold slack 90 ps in the fast corner; clock constraint 40 ns (25 MHz), met in every corner. Two pins on one net are over the slew limit (3.00 ns against 2.51 ns) and one over the capacitance limit; with the flow's default repair margin there were about 600, and the slow-corner path was 32 to 34 ns |
 | Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
 
@@ -149,8 +149,8 @@ assume.
   RTL's SPI block is covered by its proof (`verif/formal/spi.sby`) and the
   nine whole-chip tests; what neither covers is metastability and pad delay
   on the SPI pins.
-- The commit that added the SPI proof touches `src/mimic_spi.v` (three
-  lines inside `ifdef FORMAL`, which no build defines). The netlist does
-  not change, but that commit's `gds` run is the one to quote at
-  submission.
+- The SPI proof is included into `src/mimic_spi.v` by three lines inside
+  `ifdef FORMAL`, which no build defines. The signed-off build is of a
+  commit that has them, and its figures are identical to the build before
+  them.
 - `sw/board/tt_demo.py` has never met a board.
