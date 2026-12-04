@@ -70,13 +70,12 @@ Total           681091        400058           58.74%             6 /  0 / 1322
 [INFO GRT-0018] Total wirelength: 3862260 um
 
 ## Detailed routing
-violations per iteration: 34591 19150 17790 1221 103 0 2440
-current iteration: 100% with 2005 violations
-elapsed per report: 00:00:44 00:00:05 00:58:32 00:02:10 00:00:00 00:00:11 00:00:00 00:01:57
-Viol/Layer      Metal1   Via1 Metal2   Via2 Metal3 Metal4
-Metal Spacing        0      0    311      0      9      3
-Recheck              2      0    170      0    263      0
-Short                0      2    740      3    880     57
+violations per iteration: 34591 19150 17790 1221 103 0 2440 503 303 5 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:11 00:00:00 00:01:57 00:01:35 00:00:34 00:00:35 00:00:01 00:04:44
+Viol/Layer      Metal2 Metal3
+Metal Spacing        1      0
+Short                1      3
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -130,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-+ check_antennas                                                                
-[INFO ANT-0002] Found 2 net violations.                                         
-[INFO ANT-0001] Found 2 pin violations.                                         
-[INFO] Running antenna repair iteration 2…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 2 antenna violations.                                     
-[INFO GRT-0015] Inserted 2 diodes.                                              
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/drt-run-2/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 575 pins.                                            
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 105 unique inst patterns.
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 299326.                                                  
+Up-via summary (total 299326):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    121734                                                              
+  Metal2    147227                                                              
+  Metal3     30365                                                              
+  Metal4         0                                                              
+------------------                                                              
+        299326                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 56 violations.                                          
+    elapsed time = 00:00:06, memory = 2379.53 (MB).                             
+    Completing 20% with 56 violations.                                          
+    elapsed time = 00:00:14, memory = 2383.60 (MB).                             
+    Completing 30% with 48 violations.                                          
+    elapsed time = 00:00:19, memory = 2409.65 (MB).                             
+    Completing 40% with 48 violations.                                          
+    elapsed time = 00:00:29, memory = 2416.75 (MB).                             
+    Completing 50% with 48 violations.                                          
+    elapsed time = 00:00:35, memory = 2431.09 (MB).
