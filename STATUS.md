@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-03, 19:50 UTC (session 3). Deadline: 2027-01-18.
+Last updated: 2026-12-04, 00:40 UTC (session 3). Deadline: 2027-01-18.
 
 ## Where it stands
 
@@ -12,20 +12,21 @@ Last updated: 2026-12-03, 19:50 UTC (session 3). Deadline: 2027-01-18.
 | Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO proven formally |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver, DMX512 transmitter (`docs/tutorial.md`: written from the timing diagram, run on the model, the RTL and the gate-level netlist) |
-| Area | 437,000 um^2 synthesized (was 512,000 with half the program memory); 543,000 um^2, 45% of the block, after the flow's buffers |
-| Physical | **Signed off, as far as Tiny Tapeout's own checks go.** Four machines, density 50, hold margin 0.1. The `gds` workflow passes every job on three successive states of the repository, the last being commit eec656d (write sequencer as its own module; `src/` is unchanged since, the commits after it, up to 3ee4b14, add tests and software, and the build of 3ee4b14 passed every job too): the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (7/7), the latch check on that netlist, and the layout viewer. Four builds with neighbouring settings passed the flow. **Since then `src/config.json` asks the flow for more buffering (repair margin 70%, see Timing), and the `gds` workflow passed every job on that commit too (2dcf754, run 47095477189). That is the signed-off state. The head has since moved the margin to 80% and waits for its own `gds` run** |
-| Timing | The signed-off build (repair margin 70%), after routing: 26.6 ns in the slow corner (37 MHz), 19.4 ns typical (51 MHz); hold slack 101 ps in the fast corner; clock constraint 40 ns (25 MHz), met in every corner; 543,000 um^2 of cells (45%); 74 slew and 9 capacitance warnings (worst slew 4.68 ns against 2.51 ns), down from about 600 with the flow's default margin. With the margin at 80% (four experiment builds, not yet a signed-off one): 23 to 26 ns slow (39 to 43 MHz), 17.5 to 19 ns typical, hold slack 99 to 105 ps, 3 to 12 slew warnings, about 562,000 um^2 |
+| Area | 437,000 um^2 synthesized (was 512,000 with half the program memory); 566,500 um^2, 47% of the block, after the flow's buffers |
+| Physical | **Signed off, as far as Tiny Tapeout's own checks go: commit 0eb1b37, `gds` run 47187083364.** Four machines, density 50, hold margin 0.1, design repair margin 80%. Every job passed: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (9/9), the latch check on that netlist, and the layout viewer. It is the sixth `gds` run that was let run to the end, and all six passed every job (the earlier ones at repair margins of 20% and 70%); fourteen experiment builds with neighbouring settings routed clean as well. Commits after 0eb1b37 change documents only |
+| Timing | The signed-off build, after routing: 24.3 ns in the slow corner (41 MHz), 17.2 ns typical (58 MHz), 14.1 ns fast; hold slack 90 ps in the fast corner; clock constraint 40 ns (25 MHz), met in every corner. Two pins on one net are over the slew limit (3.00 ns against 2.51 ns) and one over the capacitance limit; with the flow's default repair margin there were about 600, and the slow-corner path was 32 to 34 ns |
 | Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins. Not built: CRC, line coder, pin LUTs, capture |
 
 ## Check first
 
-1. The sign-off of the 80% repair margin: the `gds` run of the commit that
-   set it must pass every job (build, precheck, gl_test, latches). Four
-   experiment builds at 80% (densities 45, 48, 50, 52) routed clean with 3
-   to 12 slew warnings and a 23 to 26 ns slow-corner path; section 6 of the
-   architecture notes has all fourteen builds. If the `gds` run fails, set
-   the two `DESIGN_REPAIR_MAX_*_PCT` lines back to 70: that configuration
-   is signed off (commit 2dcf754, run 47095477189).
+1. Nothing is waiting on the physical side. If a later change to `src/`
+   makes a build fail, the settings that were signed off before are the
+   places to go back to: repair margin 70% (commit 2dcf754) and the flow's
+   default (commit 3ee4b14); section 6 of the architecture notes has the
+   fourteen experiment builds around them. To read the figures of any
+   finished `gds` run: `gh workflow run explore.yaml --ref exp/report -f
+   run_id=<run> -f cases='[{"name":"none"}]'` (the `gds` log truncates its
+   own timing table).
 2. A full build takes three and a half to four hours and every push starts
    one. After a change that does not touch `src/`, `test/` or
    `src/config.json`, `gl_retest.yaml` and the earlier build are enough;
@@ -95,8 +96,7 @@ assume.
 
 ## Next steps, in order
 
-1. **Confirm the sign-off with the 80% repair margin** (see "Check first")
-   and put that build's own figures into the table above.
+1. **Done: the slew warnings.** Two pins remain, 0.5 ns over the limit.
 2. **Margin.** The four-machine build routed at both densities that were
    run to the end (50 and 55), but the global router reports overflow at
    every setting. Cheap area that is
@@ -105,9 +105,11 @@ assume.
    machine), the per-machine read-back multiplexer, and a daisy-chained read
    bus. `flow/local/` shows that most wires crossing the block belong to one
    machine's own datapath.
-3. **Speed.** 32 MHz worst case is the fetch, decode, rotate, FIFO-decision
-   loop. Fetching the next instruction from both possible addresses in
-   parallel with execution would take the memory multiplexer out of it.
+3. **Speed.** 41 MHz in the slow corner. Before the buffering change the
+   worst path was the fetch, decode, rotate, FIFO-decision loop; look at the
+   signed-off build's timing report before assuming it still is. Fetching
+   the next instruction from both possible addresses in parallel with
+   execution would take the memory multiplexer out of that loop.
 4. **Silicon check** (item 2 above) and any model change it forces.
 5. **More protocols:** a USB device model that answers (token, data,
    handshake) on top of the packet test; CAN framing needs the extensions.

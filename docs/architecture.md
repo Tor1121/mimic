@@ -343,6 +343,9 @@ uncertainty and 5% derating):
 
 The slow-corner figure moves with the placement: 30.6 to 34.2 ns across the
 four-machine builds, 33.3 ns for row 10.
+These are the builds of the table above, made with the flow's default repair
+margin. The current setting is faster (24.3 ns in the slow corner); see "The
+slew warnings" below.
 
 **Hold.** The first sign-off run used row 12's settings. It routed, passed
 Magic DRC (70 minutes) and LVS, and then stopped: one register-to-register
@@ -438,6 +441,30 @@ slow corner (39 to 43 MHz) and hold slack of 99 to 105 ps. `src/config.json`
 now uses 80%. The handful of pins that remain over the limit differ from
 build to build; they are what is left when the estimate before routing and
 the wire after it disagree most.
+
+The `gds` workflow passed every job at 80% as well (commit 0eb1b37, run
+47187083364), and that is the build the numbers elsewhere in this
+repository refer to:
+
+| | Flow default (first sign-off) | 70% | 80% (current) |
+| --- | --- | --- | --- |
+| Cells after routing | 527,800 um^2 (44%) | 543,000 um^2 (45%) | 566,500 um^2 (47%) |
+| Pins over the slew limit | 606 | 74 | 2 |
+| Worst slew (limit 2.51 ns) | 6.28 ns | 4.68 ns | 3.00 ns |
+| Pins over the capacitance limit | 84 | 9 | 1 |
+| Slow corner, 1.08 V, 125 C | 32 to 34 ns | 26.6 ns (37 MHz) | 24.3 ns (41 MHz) |
+| Typical, 1.20 V, 25 C | about 21 ns | 19.4 ns (51 MHz) | 17.2 ns (58 MHz) |
+| Fast, 1.32 V, -40 C | about 16 ns | 15.3 ns | 14.1 ns |
+| Hold slack, fast corner | 62 to 170 ps | 101 ps | 90 ps |
+| Antenna violations, DRC, LVS | none | none | none |
+
+(The default column's slew and area figures are from experiment build H1 and
+its timing from the five builds of the table further up; the other two
+columns are each one `gds` run's own metrics. Path lengths are 40 ns minus
+the reported slack.) So a setting of the flow, found by asking why it warned,
+was worth a quarter of the cycle time. The logic is the same in all three
+columns; the only RTL change in between was moving the write sequencer into
+a module of its own.
 
 On the build of `main` the Tiny Tapeout precheck passes, the pin-level tests
 pass on the placed-and-routed netlist, and `verif/netlist/check_latches.py`
