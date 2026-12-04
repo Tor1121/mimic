@@ -248,15 +248,26 @@ module mimic_sm #(
                          (arg[6:5] == 2'd1)  ? wait_pin_idx : wait_jmppin_idx;
     wire       pin_bit = pins[pin_idx];
 
+    // JMP tests and decrements X or Y, never both: one zero test and one
+    // decrementer, on whichever the condition names
+    wire        scr_y   = hi[2] | (hi[1] & hi[0]);          // conditions 3 and 4 are about Y
+    wire [31:0] scr     = scr_y ? y : x;
+    wire        scr_nz  = |scr;
+    wire [31:0] scr_dec = scr - 32'd1;
+
+    // OUT, MOV and SET each deliver one value to a destination
+    wire [31:0] res = (op == OP_OUT) ? out_data :
+                      (op == OP_MOV) ? mov_val  : {27'd0, idx};
+
     // ------------------------------------------------ instruction execution
     reg [31:0] x_n, y_n, isr_n, osr_e;
     reg [5:0]  isr_cnt_n, osr_cnt_e;
     reg        osr_written, stall, phase_n, wait_stall;
     reg        jump, exec_new, take, lvl;
     reg [4:0]  jump_addr;
-    reg [15:0] exec_new_instr;
     reg        wp, wd, w_setmap;          // pin write: levels / directions / SET mapping
-    reg [31:0] w_data;
+    wire [31:0] w_data = res;
+    wire [15:0] exec_new_instr = res[15:0];
     reg        push, pop_instr;
     reg [31:0] push_data;
     reg        txstall_r, rxstall_r;
@@ -266,8 +277,8 @@ module mimic_sm #(
         osr_e = osr;  osr_cnt_e = osr_cnt;  osr_written = 1'b0;
         stall = 1'b0;  phase_n = 1'b0;  wait_stall = 1'b0;
         jump = 1'b0;  jump_addr = 5'd0;  take = 1'b0;  lvl = 1'b0;
-        exec_new = 1'b0;  exec_new_instr = 16'd0;
-        wp = 1'b0;  wd = 1'b0;  w_setmap = 1'b0;  w_data = 32'd0;
+        exec_new = 1'b0;
+        wp = 1'b0;  wd = 1'b0;  w_setmap = 1'b0;
         push = 1'b0;  push_data = isr;  pop_instr = 1'b0;
         irq_set = 8'd0;  irq_clr = 8'd0;
         txstall_r = 1'b0;  rxstall_r = 1'b0;
@@ -277,10 +288,10 @@ module mimic_sm #(
             OP_JMP: begin
                 case (hi)
                     3'd0: take = 1'b1;
-                    3'd1: take = (x == 32'd0);
-                    3'd2: begin take = (x != 32'd0); x_n = x - 32'd1; end
-                    3'd3: take = (y == 32'd0);
-                    3'd4: begin take = (y != 32'd0); y_n = y - 32'd1; end
+                    3'd1: take = ~scr_nz;
+                    3'd2: begin take = scr_nz; x_n = scr_dec; end
+                    3'd3: take = ~scr_nz;
+                    3'd4: begin take = scr_nz; y_n = scr_dec; end
                     3'd5: take = (x != y);
                     3'd6: take = pin_bit;
                     3'd7: take = (osr_cnt < pull_thresh);
@@ -332,14 +343,14 @@ module mimic_sm #(
                     osr_e = osr_shifted;
                     osr_cnt_e = osr_cnt_inc;
                     case (hi)
-                        3'd0: begin wp = 1'b1; w_data = out_data; end
-                        3'd1: x_n = out_data;
-                        3'd2: y_n = out_data;
+                        3'd0: wp = 1'b1;
+                        3'd1: x_n = res;
+                        3'd2: y_n = res;
                         3'd3: ;
-                        3'd4: begin wd = 1'b1; w_data = out_data; end
-                        3'd5: begin jump = 1'b1; jump_addr = out_data[4:0]; end
-                        3'd6: begin isr_n = out_data; isr_cnt_n = n; end
-                        3'd7: begin exec_new = 1'b1; exec_new_instr = out_data[15:0]; end
+                        3'd4: wd = 1'b1;
+                        3'd5: begin jump = 1'b1; jump_addr = res[4:0]; end
+                        3'd6: begin isr_n = res; isr_cnt_n = n; end
+                        3'd7: exec_new = 1'b1;
                     endcase
                 end
             end
@@ -381,14 +392,14 @@ module mimic_sm #(
 
             OP_MOV: begin
                 case (hi)
-                    3'd0: begin wp = 1'b1; w_data = mov_val; end
-                    3'd1: x_n = mov_val;
-                    3'd2: y_n = mov_val;
-                    3'd3: begin wd = 1'b1; w_data = mov_val; end
-                    3'd4: begin exec_new = 1'b1; exec_new_instr = mov_val[15:0]; end
-                    3'd5: begin jump = 1'b1; jump_addr = mov_val[4:0]; end
-                    3'd6: begin isr_n = mov_val; isr_cnt_n = 6'd0; end
-                    3'd7: begin osr_e = mov_val; osr_cnt_e = 6'd0; osr_written = 1'b1; end
+                    3'd0: wp = 1'b1;
+                    3'd1: x_n = res;
+                    3'd2: y_n = res;
+                    3'd3: wd = 1'b1;
+                    3'd4: exec_new = 1'b1;
+                    3'd5: begin jump = 1'b1; jump_addr = res[4:0]; end
+                    3'd6: begin isr_n = res; isr_cnt_n = 6'd0; end
+                    3'd7: begin osr_e = res; osr_cnt_e = 6'd0; osr_written = 1'b1; end
                 endcase
             end
 
@@ -412,11 +423,10 @@ module mimic_sm #(
 
             OP_SET: begin
                 w_setmap = 1'b1;
-                w_data = {27'd0, idx};
                 case (hi)
                     3'd0: wp = 1'b1;
-                    3'd1: x_n = {27'd0, idx};
-                    3'd2: y_n = {27'd0, idx};
+                    3'd1: x_n = res;
+                    3'd2: y_n = res;
                     3'd4: wd = 1'b1;
                     default: ;
                 endcase
@@ -429,7 +439,8 @@ module mimic_sm #(
     wire [4:0]  w_base  = w_setmap ? set_base : out_base;
     wire [5:0]  w_count = w_setmap ? {3'd0, set_count} : out_count;
     wire [31:0] w_mask32 = run32(w_base, w_count);
-    wire [31:0] w_val32  = rotl32(w_data & ones(w_count), w_base);
+    // (bits of the data beyond the count land outside the mask and are dropped there)
+    wire [31:0] w_val32  = rotl32(w_data, w_base);
     wire        w_ok     = ~stall;
 
     wire [2:0]  delay_bits = 3'd5 - ss_count;
@@ -438,9 +449,8 @@ module mimic_sm #(
     wire [4:0]  ss_field = ds >> delay_bits;
     wire [2:0]  ss_data_bits = side_en ? (ss_count - 3'd1) : ss_count;
     wire        ss_active = evaluate & (ss_count != 3'd0) & (~side_en | ds[4]);
-    wire [31:0] ss_ones  = ones({3'd0, ss_data_bits});
     wire [31:0] ss_mask32 = ss_active ? run32(sideset_base, {3'd0, ss_data_bits}) : 32'd0;
-    wire [31:0] ss_val32  = rotl32({27'd0, ss_field} & ss_ones, sideset_base);
+    wire [31:0] ss_val32  = rotl32({27'd0, ss_field}, sideset_base);
 
     wire [31:0] ip_mask = (wp & w_ok) ? w_mask32 : 32'd0;
     wire [31:0] id_mask = (wd & w_ok) ? w_mask32 : 32'd0;

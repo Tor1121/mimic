@@ -7,6 +7,13 @@
 // zero (it then reads as both empty and full); join_rx is the mirror image.
 // Changing the join bits must be accompanied by `flush`.
 //
+// The block is two banks of DEPTH words: A (the low addresses) is the TX
+// FIFO or the first half of a joined RX FIFO, B is the RX FIFO or the second
+// half of a joined TX FIFO. In every mode a bank has one writer, so each bank
+// needs one write port and one read port, not two of each: the choice
+// between the TX and the RX side is made once per bank, by the join bits,
+// instead of once per stored bit.
+//
 //   TX: host pushes, state machine pops.     RX: state machine pushes, host pops.
 //
 // A push to a full FIFO and a pop from an empty one are ignored here; the
@@ -68,8 +75,24 @@ module mimic_fifo #(
     wire [AW-1:0] rx_waddr = rx_base + rx_wr;
     wire [AW-1:0] rx_raddr = rx_base + rx_rd;
 
-    assign tx_rdata = mem[tx_rd];
-    assign rx_rdata = mem[rx_raddr];
+    // one write port per bank
+    localparam LW = DEPTH_LOG2;
+    wire          a_we    = join_rx ? (do_rx_push & ~rx_waddr[AW-1]) : (do_tx_push & ~tx_waddr[AW-1]);
+    wire          b_we    = join_tx ? (do_tx_push &  tx_waddr[AW-1]) : (do_rx_push &  rx_waddr[AW-1]);
+    wire [LW-1:0] a_waddr = join_rx ? rx_waddr[LW-1:0] : tx_waddr[LW-1:0];
+    wire [LW-1:0] b_waddr = join_tx ? tx_waddr[LW-1:0] : rx_waddr[LW-1:0];
+    wire [31:0]   a_wdata = join_rx ? rx_wdata : tx_wdata;
+    wire [31:0]   b_wdata = join_tx ? tx_wdata : rx_wdata;
+
+    // one read port per bank; a joined FIFO picks the bank its pointer is in.
+    // (The output of a FIFO of depth zero is never used.)
+    wire [LW-1:0] a_raddr = join_rx ? rx_raddr[LW-1:0] : tx_rd[LW-1:0];
+    wire [LW-1:0] b_raddr = join_tx ? tx_rd[LW-1:0]    : rx_raddr[LW-1:0];
+    wire [31:0]   a_rdata = mem[{1'b0, a_raddr}];
+    wire [31:0]   b_rdata = mem[{1'b1, b_raddr}];
+
+    assign tx_rdata = (join_tx &  tx_rd[AW-1])    ? b_rdata : a_rdata;
+    assign rx_rdata = (join_rx & ~rx_raddr[AW-1]) ? a_rdata : b_rdata;
 
     // levels are reported in 4 bits (DEPTH_LOG2 <= 2 keeps them exact)
     wire [AW+4:0] tx_cnt_w = {4'd0, tx_cnt};
@@ -85,14 +108,12 @@ module mimic_fifo #(
             for (k = 0; k < 2*DEPTH; k = k + 1)
                 mem[k] <= 32'd0;
         end else begin
-            if (do_tx_push) begin
-                mem[tx_waddr] <= tx_wdata;
+            if (a_we) mem[{1'b0, a_waddr}] <= a_wdata;
+            if (b_we) mem[{1'b1, b_waddr}] <= b_wdata;
+            if (do_tx_push)
                 tx_wr <= (tx_wr + 1'b1) & tx_wrap;
-            end
-            if (do_rx_push) begin
-                mem[rx_waddr] <= rx_wdata;
+            if (do_rx_push)
                 rx_wr <= (rx_wr + 1'b1) & rx_wrap;
-            end
             if (do_tx_pop)
                 tx_rd <= (tx_rd + 1'b1) & tx_wrap;
             if (do_rx_pop)
@@ -169,11 +190,17 @@ module mimic_fifo #(
         if (f_tx_in) begin
             assert (f_tx_ahead < tx_cnt);
             assert (mem[f_tx_slot] == f_val);
+            if (f_tx_ahead == 0) assert (tx_rdata == f_val);    // and it is what the read port shows
         end
         if (f_rx_in) begin
             assert (f_rx_ahead < rx_cnt);
             assert (mem[f_rx_slot] == f_val);
+            if (f_rx_ahead == 0) assert (rx_rdata == f_val);
         end
+        //    a bank has one writer at a time, and a write lands in the word
+        //    the writing FIFO's pointer names
+        assert (!(do_tx_push && do_rx_push
+                  && tx_waddr[AW-1] == rx_waddr[AW-1]));
         // 5. the flags mean what they say
         assert (tx_empty == (tx_cnt == 0));
         assert (rx_empty == (rx_cnt == 0));
