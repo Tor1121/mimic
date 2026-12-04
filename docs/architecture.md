@@ -586,21 +586,124 @@ routing room, not cell area, that an extension needs.
 
 ## 7. Planned extensions
 
-Not built yet. Listed so the reserved pin numbers and register space make
-sense. Each one will be added with its model, lockstep coverage and a protocol
-program that needs it. The order is: the CRC unit and the line coder first,
-together, because USB needs both; then the lookup tables.
+Not built yet. Each one will be added with its model, lockstep coverage and a
+protocol program that needs it. The order, set by what USB needs: the CRC
+unit and the line coder first, together; then the pin lookup tables.
 
-1. **Virtual output pins 16 to 31** as controls for the units below, so a
-   side-set bit can, for example, mark exactly which bits enter a CRC.
-2. **Pin lookup tables.** Two or four 4-input LUTs over any pins, readable as
-   pins 24 and up: USB's SE0 (both lines low), differential decoding, trigger
-   patterns.
-3. **CRC unit.** 32-bit LFSR with programmable polynomial fed by the bits a
-   machine shifts in or out; result readable as an IN/MOV source.
-4. **Line coder.** NRZI and bit stuffing (USB, CAN) and Manchester, as a
-   non-consuming OUT and a non-shifting IN, so stuffing does not disturb the
-   program's bit loop.
-5. **Timer and edge capture.** Timestamped pin transitions into an RX FIFO,
-   with a trigger: the chip as a small logic analyser.
-6. PIO features not yet implemented: OUT_STICKY, INLINE_OUT_EN.
+### What USB leaves to the CPU, and what that asks of the chip
+
+Pico-PIO-USB is the reference for USB on PIO, and reading it settles what
+the two units are for.
+
+- **Receiving.** It already decodes NRZI and drops stuff bits in PIO: an
+  edge detector (17 instructions, eight samples a bit) and a decoder (15
+  instructions) on two machines. What it leaves to the CPU is the CRC check,
+  the packet identifier and the address, and the decision what to answer.
+  A USB device has about seven bit times to begin its answer. A CPU on the
+  same chip can; a host on the far side of SPI cannot.
+- **Transmitting.** The CPU prepares the whole packet before it starts:
+  NRZI, stuff bits and CRC are computed in C and written to the FIFO as two
+  bits per symbol. Mimic's host can do the same in advance, for packets it
+  can foresee, but two bits per symbol in a FIFO of eight words is at most
+  128 symbols: a packet of about eleven bytes.
+
+So the units have to do two things a prepared FIFO cannot: **tell the
+program, in time, whether what it just received was good**, and **let the
+FIFO hold plain data bits** (twice as many per word, and no CRC to compute
+anywhere).
+
+Low-speed USB (1.5 Mbit/s) is the target: eight samples a bit is 12 MHz.
+Full speed needs 48 to 96 MHz, above what this chip is signed off for.
+
+### CRC unit (design, to be built first)
+
+One unit, shared. Bit-serial: it takes one bit per instruction, from a
+machine that shifts one bit at a time, which is how every program that
+needs a CRC on the wire already works.
+
+**The register.** 32 bits, shifting left: `fb = reg[31] ^ bit;
+reg = (reg << 1) ^ (fb ? POLY : 0)`. A CRC of width W is held in the top W
+bits, with its polynomial written left-aligned; the bits below stay zero by
+themselves, so there is no width setting. Bits enter in the order they are
+on the wire, which is what makes "reflected" CRCs (USB, Modbus, 1-Wire) and
+unreflected ones (CAN, SD cards, CCITT) the same hardware.
+
+**Two parameter sets**, A and B, each a polynomial, a residue to compare
+with, and whether the register starts as all ones or all zeros. Two,
+because a USB token carries a 5-bit CRC and the data packet that follows it
+a microsecond later a 16-bit one, and the host cannot reconfigure in
+between.
+
+**Which bits.** A machine with `EXTCTRL.CRC` set feeds the unit: every
+`IN` or `OUT` it executes with a bit count of one steps the register with
+that bit, while the unit is enabled. (Wider shifts step it with their first
+bit only; documented as "use one-bit shifts".) Stuff bits never reach it,
+because the program does not shift them.
+
+**How a program drives it: three virtual output pins**, 24 to 26, written
+like any pins (`set pins`, with SET_BASE at 24, sets all three in one
+instruction):
+
+| Pin (output) | Name | Meaning |
+| --- | --- | --- |
+| 24 | `CRC_EN` | Rising: load the start value. While high: one-bit shifts step the register |
+| 25 | `CRC_SEND` | A one-bit `OUT` sends the register's top bit (inverted if the set says so) instead of the OSR bit, and the register shifts left: sixteen such `OUT`s append a CRC16 |
+| 26 | `CRC_SET` | Parameter set A or B |
+
+**How a program reads it: two virtual input pins** (the same numbers read
+back as inputs carry the unit's outputs, not the controls):
+
+| Pin (input) | Name | Meaning |
+| --- | --- | --- |
+| 24 | `CRC_OK` | The register equals the selected set's residue: after the last bit of a received packet, including its CRC, this says whether the packet was good |
+| 25 | `CRC_BIT` | The bit `CRC_SEND` would send next |
+
+`jmp pin` on `CRC_OK` is the whole of "acknowledge only good packets".
+
+**For the host:** `CRC_POLY_A/B`, `CRC_RES_A/B`, `CRC_CTRL` (start value
+and send inversion per set) and `CRC_VALUE` (the register, read-only), in
+the free global addresses.
+
+**Cost, estimated:** 32 flip-flops, 130 latches, comparators: about
+7,000 um^2. Few wires leave it (one bit and two controls per machine, two
+flags back), which matters more here than its area.
+
+**Checked against:** USB CRC5 and CRC16, CRC16-CCITT, CRC7 and CRC16 of SD
+cards, CAN's CRC15, 1-Wire's CRC8, CRC32, each from published test vectors;
+then a USB token and data packet received by a program that answers ACK only
+when `CRC_OK` says so.
+
+### Line coder (sketch; to be settled against the model before any RTL)
+
+"Non-consuming OUT", as this section used to say, is not needed. PIO can
+already skip an instruction: what it lacks is knowing when. So the coder
+keeps the bookkeeping and tells the program through pins:
+
+- **Transmit.** A machine with the coder attached writes data bits with
+  `out pins, 1`; the coder turns each into NRZI on a pin pair (D+ and D-
+  opposite) and counts consecutive ones. After six it raises `STUFF`, a
+  virtual input pin; the program's bit loop begins with `jmp pin` on it and
+  spends one bit time emitting a zero without touching the OSR or its bit
+  counter.
+- **Receive.** The coder turns the sampled line level into the decoded bit
+  on a virtual input pin, and raises `STUFFED` when the next bit is a stuff
+  bit, which the program skips the same way.
+- Bit timing stays in the program (the edge-synchronising loop is the part
+  of Pico-PIO-USB that PIO does well).
+
+Open questions that only writing the USB device program will answer: whether
+token decoding, address match, CRC decision and the answer fit in 32
+instructions per machine with one `jmp pin` each, and what tells the
+receive coder that a bit time has passed. The plan is therefore: build the
+CRC unit; write the coder into the model only; write the low-speed device
+against a modelled USB host; then commit the coder to RTL in the form that
+program needed.
+
+### Later
+
+- **Pin lookup tables.** Two or four 4-input LUTs over any pins, readable as
+  pins 28 and up: USB's SE0 (both lines low), differential decoding, trigger
+  patterns.
+- Not planned: timer and edge capture (a program can time edges by
+  counting); OUT_STICKY and INLINE_OUT_EN (no program in any of the example
+  sets uses them).
