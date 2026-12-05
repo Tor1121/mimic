@@ -4,123 +4,187 @@
 [![test](https://github.com/Tor1121/mimic/actions/workflows/test.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/test.yaml)
 [![verify](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml)
 
-A protocol emulator ASIC for Tiny Tapeout (IHP SG13CMOS5L, 8x4 tiles): four
-programmable I/O state machines that run unmodified RP2040 PIO programs, built
-for a chip that has no CPU next to it.
+**A chip that learns protocols after it is made.** Mimic contains four tiny
+processors whose only job is to set pins, read pins and count time exactly.
+A protocol (UART, SPI, I2C, LED strips, USB, ...) is a short program that you
+load into the chip over a serial link. A new protocol is a new program, not a
+new chip.
 
-Entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
+It is an entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
+designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
+130 nm process.
 
-**Status (2026-12-05):** the four-machine design with FIFO links, the CRC
-unit and the units for USB (a clock divider that follows the line, a line
-coder, and with them a low-speed USB device in four programs that answers
-a control read with no CPU in the loop) passes the whole Tiny Tapeout flow
-for the 8x4 block (commit ae78e72): place and route, DRC, LVS, timing in
-every corner, the precheck, and the whole-chip tests on the netlist that
-came out of the flow. After routing the slow-corner path is 26.7 ns
-(37 MHz; the constraint is 25 MHz) and the cells fill 46% of the block.
+## The idea in one example
 
-## What it is
-
-- Binary-compatible with PIO: assemble with the standard `pioasm`.
-- 4 state machines, 32-bit registers, 4+4 word FIFOs, fractional clock dividers.
-- A 32-word program memory for each machine (PIO has 32 words for all four):
-  no relocation, one full program per machine, one load can go to several.
-- Stall watchdog: a program stuck on a dead bus recovers by itself.
-- Per-pad invert of level, output enable and input (open-drain buses, clock
-  polarity), internal loopback, directly readable registers, streamed SPI host
-  interface with 8, 16 or 32-bit FIFO words.
-
-Runs the official pico-examples programs as `pioasm` emits them: UART, SPI,
-I2C master, WS2812, Manchester and differential Manchester, quadrature
-decoders, PWM, NEC infrared, one-wire, HUB75 and the rest: all 34, each with a
-test in `sw/tests/`.
-By other people: the Raspberry Pi Debug Probe's SWD program reads and writes a
-modelled target, and Pico-PIO-USB sends and receives a full-speed USB packet.
-Programs written for this project: JTAG master, PS/2 receiver, DMX512
-transmitter.
-Machines can be chained: one machine's RX FIFO feeds the next one's TX FIFO
-inside the chip, so a UART receiver, a seven-instruction repacker and the
-official WS2812 program make a serial-to-LED-strip converter that runs with
-no host at all once it is set up.
-A shared CRC unit checks and appends CRCs of any width up to 32 on the bits
-a program shifts, controlled and read through pins (`jmp pin` on "the CRC
-was right"), so a packet's CRC is never in a FIFO and never computed by the
-host: USB's CRC5 and CRC16, CAN, SD cards, 1-Wire, CRC-32.
-
-Start with [docs/tutorial.md](docs/tutorial.md): a protocol none of the
-example sets contains (DMX512), from its timing diagram to a frame on the
-pins of the gate-level netlist, in an 8-instruction program.
-Read [docs/architecture.md](docs/architecture.md) for the design and the
-reasons, [docs/isa.md](docs/isa.md) for the instruction set,
-[docs/registers.md](docs/registers.md) for the register map and
-[docs/verification.md](docs/verification.md) for what has been verified and how.
-
-## Layout
+This is a complete serial-port (UART) transmitter for Mimic. Four
+instructions:
 
 ```
-src/          RTL (Verilog): state machine, FIFOs, core, write sequencer, SPI, Tiny Tapeout top
-sw/mimic/     assembler, cycle-accurate reference model, host library, SPI bus, drivers, desk-top bench
-sw/examples/  protocol programs (.pio) and a runnable demo
-sw/board/     what runs on the demo board next to the chip (MicroPython): connection, self-test
-sw/tests/     assembler vs pioasm, model tests, official and third-party programs (pytest)
-verif/oracle/    model vs rp2040js on random and official programs
-verif/lockstep/  RTL vs model, every register, every clock (cocotb)
-verif/formal/    proofs by induction: FIFO pair, write sequencer, SPI block
-verif/netlist/   structural check of every latch enable in a netlist
-test/         whole-chip tests through the pins; also run at gate level
-flow/         synthesis scripts, physical-design experiments
-docs/         tutorial, architecture, ISA, registers, verification, AI usage
+    pull       side 1 [7]  ; line high (stop bit / idle); fetch the next byte
+    set x, 7   side 0 [7]  ; line low for 8 ticks (start bit); 8 bits to go
+bitloop:
+    out pins, 1            ; put one data bit on the pin ...
+    jmp x-- bitloop   [6]  ; ... keep it there for 8 ticks in total; repeat
 ```
 
-## Running it
+Every instruction takes exactly one tick, so *timing is counting
+instructions*: a bit that must last 8 ticks is written as instructions that
+add up to 8. Change the program and the same chip speaks a different
+protocol. [docs/start-here.md](docs/start-here.md) walks through this
+program line by line.
+
+The instruction set is that of the Raspberry Pi Pico's PIO block, so existing
+PIO programs run unchanged. What Mimic adds is everything a PIO program
+normally relies on a neighbouring processor for, because this chip has none.
+
+## Start here
+
+New to this kind of chip? Read in this order.
+
+| Step | Read | Time | What you get |
+| --- | --- | --- | --- |
+| 1 | [docs/start-here.md](docs/start-here.md) | 20 min | What the chip is for, how it works, what the words mean. Assumes one digital logic course |
+| 2 | [Try it](#try-it) below | 5 min | The UART program running on your laptop, with a waveform to look at |
+| 3 | [docs/tutorial.md](docs/tutorial.md) | 20 min | A protocol nobody gave us (DMX512, stage lighting) built from its timing diagram, including the mistake the tests caught |
+| 4 | [docs/architecture.md](docs/architecture.md) | 1 h+ | Why the chip is built the way it is. Each section starts with a short plain summary; read just those for the 10-minute version |
+
+Reference material, for when you need it:
+
+| | |
+| --- | --- |
+| [docs/glossary.md](docs/glossary.md) | Every term used here, in plain language |
+| [docs/isa.md](docs/isa.md) | The instruction set, precisely |
+| [docs/registers.md](docs/registers.md) | Every setting of the chip |
+| [docs/verification.md](docs/verification.md) | What has been checked, how, and the record of each run |
+| [docs/ai-usage.md](docs/ai-usage.md) | What the AI did and what the human decided |
+| [STATUS.md](STATUS.md) | Where the project stands today and what is next |
+
+## Try it
+
+Nothing but Python 3 is needed to run a program on the software model of the
+chip.
 
 ```
-tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
-source ~/mimic-tools/env.sh
-make sw                       # assembler vs pioasm, model tests, official examples
-make oracle                   # model vs rp2040js (needs node)
-make formal                   # proofs by induction: FIFO pair, write sequencer, SPI block
-make lockstep                 # RTL vs model   (SEEDS=40 CYCLES=5000 for a long run)
-make chip                     # whole chip over SPI
-make gl                       # same tests on a gate-level netlist
-make synth                    # area report
+git clone https://github.com/Tor1121/mimic && cd mimic/sw
+python3 examples/dmx_demo.py     # sends a DMX512 frame, prints it decoded, writes dmx.vcd
 ```
 
-Nothing but Python is needed to try a program on the reference model:
-
-```
-cd sw && python3 examples/dmx_demo.py     # prints the decoded frame, writes dmx.vcd
-```
-
-## Example
-
-A UART transmitter on machine 0, on the reference model:
+Or the UART transmitter from above, sending the letter `A`:
 
 ```python
 from mimic.asm import assemble_one
 from mimic.host import SMConfig
 from mimic.sim import Sim
 
-sim = Sim()                     # the reference model with a host attached
+sim = Sim()                     # the software model of the chip, with a host attached
 host = sim.host
 
-prog = assemble_one(open("sw/examples/uart_tx.pio").read())
-host.load_program(prog, 0)      # into machine 0's own 32-word memory
-cfg = SMConfig.for_program(prog)
-cfg.set_out_shift(True, False, 32).set_out_pins(12, 1).set_sideset_pins(12)
-cfg.set_clkdiv(50e6 / (8 * 115200))
+prog = assemble_one(open("examples/uart_tx.pio").read())
+host.load_program(prog, 0)      # 1. load: into machine 0's program memory
+cfg = SMConfig.for_program(prog)                             # 2. configure:
+cfg.set_out_shift(True, False, 32)                           #    send the low bit first
+cfg.set_out_pins(12, 1).set_sideset_pins(12)                 #    pin 12 is the TX line
+cfg.set_clkdiv(50e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud
 host.sm_init(0, cfg)
-host.set_enabled(1)
-host.put(0, ord("A"))
+host.set_enabled(1)             # 3. enable machine 0
+host.put(0, ord("A"))           # 4. put a byte in its queue
 
-sim.run(6000)                   # clocks
+sim.run(6000)                   # let 6,000 clocks pass
 sim.write_vcd("uart.vcd", names={12: "tx"})
 ```
 
-Everything from `host.load_program` to `host.put` is the same on the chip:
-there `host` is `Host(SpiBus(xfer))` with `xfer` moving bytes over SPI
-(`sw/board/tt_demo.py`), and it is the same again in the simulations of the
-RTL and of the gate-level netlist (`test/test.py`).
+Open `uart.vcd` in a waveform viewer ([GTKWave](https://gtkwave.sourceforge.net),
+or the VS Code extension "WaveTrace") to see the start bit, the eight data
+bits and the stop bit.
+
+Steps 1 to 4 are the same on the real chip. There `host` talks over SPI
+(`sw/board/tt_demo.py`) instead of to the model, and the same code drives the
+simulations of the actual circuit (`test/test.py`).
+
+## What is in the chip
+
+- **Four state machines** (the tiny processors), each with two counters, two
+  32-bit shift registers, a clock divider, and a 4-word queue in each
+  direction. Binary-compatible with PIO: programs are assembled with the
+  standard `pioasm`.
+- **A 32-instruction program memory for each machine.** PIO has 32 for all
+  four together.
+- **A serial (SPI) interface** through which the host loads programs,
+  changes settings and moves data.
+
+And the things a neighbouring processor would otherwise have to do:
+
+- **Watchdog:** a program stuck waiting on a dead bus recovers by itself.
+- **FIFO links:** one machine's output queue feeds the next one's input
+  queue inside the chip. A UART receiver, a seven-instruction repacker and
+  the standard LED-strip program become a serial-to-LED converter that runs
+  with no host at all.
+- **CRC unit:** checks and appends checksums (any CRC up to 32 bits: USB,
+  CAN, SD cards, 1-Wire, CRC-32) on the bits a program shifts.
+- **USB helpers:** a clock divider that follows the incoming signal, and a
+  line coder for USB's bit encoding. With them, four programs make a
+  low-speed USB device.
+- **Loopback, pad inverts, readable registers, 8/16/32-bit data words** for
+  testing and for running standard programs unmodified.
+
+Each of these is explained, with the reason for it, in
+[docs/architecture.md](docs/architecture.md).
+
+## What has been shown to work
+
+- **All 34 programs of the official Raspberry Pi `pico-examples`**, exactly
+  as the official assembler emits them: UART, SPI, I2C, WS2812 LED strips,
+  Manchester coding, quadrature decoders, PWM, infrared remote control,
+  one-wire, LED matrix panels and the rest. Each has a test in `sw/tests/`.
+- **Programs by other people:** the Raspberry Pi Debug Probe's SWD program
+  reads and writes a modelled target; Pico-PIO-USB sends and receives a USB
+  packet; 22 more third-party programs behave as on a real PIO.
+- **Programs written for this project:** JTAG master, PS/2 keyboard
+  receiver, DMX512 transmitter, and a low-speed USB device that answers a
+  computer's requests.
+
+"Shown to work" means in simulation: on the software model, on the Verilog,
+and on the gate-level circuit. The chip has not been manufactured yet.
+
+## Status
+
+**2026-12-05:** the design passes the whole Tiny Tapeout build (commit
+ae78e72): place and route, the manufacturing rule checks (DRC, LVS), timing
+in every corner, Tiny Tapeout's precheck, and the whole-chip tests on the
+circuit that came out of the build. The slowest path is 26.7 ns, so the chip
+could run at 37 MHz where 25 MHz is required, and the cells fill 46% of the
+block. [STATUS.md](STATUS.md) has the details and what is next.
+
+## Repository layout
+
+```
+src/          the chip itself (Verilog): state machine, FIFOs, core, SPI, top level
+sw/mimic/     assembler, software model of the chip, host library, drivers
+sw/examples/  protocol programs (.pio) and runnable demos
+sw/board/     code for the microcontroller next to the chip on the demo board (MicroPython)
+sw/tests/     tests of the assembler, the model, and all the example programs
+verif/oracle/    the model compared with an emulator of the real RP2040
+verif/lockstep/  the Verilog compared with the model, every register, every clock
+verif/formal/    mathematical proofs for three blocks
+verif/netlist/   a structural check of the gate-level circuit
+test/         whole-chip tests through the pins
+flow/         synthesis scripts and physical-design experiments
+docs/         everything listed under "Start here"
+```
+
+## Running the checks
+
+```
+tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
+source ~/mimic-tools/env.sh
+make sw                       # assembler vs pioasm, model tests, official examples
+make oracle                   # model vs rp2040js (needs node)
+make formal                   # proofs: FIFO pair, write sequencer, SPI block
+make lockstep                 # Verilog vs model   (SEEDS=40 CYCLES=5000 for a long run)
+make chip                     # whole chip over SPI
+make gl                       # the same tests on a gate-level netlist
+make synth                    # area report
+```
 
 ## License
 

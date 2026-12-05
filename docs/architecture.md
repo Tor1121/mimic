@@ -8,7 +8,26 @@ This document explains what is in the chip and, for every decision, why. It
 describes the design as it stands; features that are planned but not built are
 listed at the end and marked as such.
 
+**How to read this.** If you are new to the project, read
+[start-here.md](start-here.md) first: it explains what a state machine,
+a FIFO, side-set, a CRC and the build steps are, and this document assumes
+them. Words you do not know are in the [glossary](glossary.md). Every
+section below starts with a box marked **In short**, written without
+jargon; the boxes alone are the ten-minute version of this document. The
+text after each box is the full argument with the measurements, and it is
+dense on purpose: it is the record of what was tried.
+
 ## 1. The design question
+
+
+> **In short.** We kept the Raspberry Pi Pico's instruction set (PIO) exactly,
+> because it is proven and hundreds of programs exist for it. But PIO was
+> designed to sit next to a fast processor that helps it: the processor
+> computes checksums, restarts stuck programs, moves data between state
+> machines. Our chip has no such neighbour; its controller is at the far end
+> of a slow serial link. So every feature we added answers one question:
+> *what does the processor normally do for PIO, and how can the chip do
+> without it?* The table in this section is that list.
 
 The competition brief points at the RP2040's PIO and asks what you would do
 differently. Two observations set the direction.
@@ -52,6 +71,13 @@ numbers 16 to 31, never through new opcodes, so `pioasm` stays the assembler.
 
 ## 2. Block diagram
 
+
+> **In short.** A serial (SPI) interface on the left turns the host's
+> messages into reads and writes of numbered registers. Behind it are four
+> identical state machines, each with its own program memory and its own
+> pair of queues (FIFOs). At the bottom, the machines share the pins: if two
+> write the same pin at once, the higher-numbered machine wins.
+
 ```
                  +------------------------------------------------------------+
   HOST_CSN  ---->|            +-----------+   register bus (7-bit addr,       |
@@ -82,6 +108,28 @@ TX/RX FIFO pair), `src/mimic_core.v` (everything behind the register bus),
 `src/mimic_spi.v` (host interface), `src/tt_um_tor1121_mimic.v` (pins).
 
 ## 3. The state machine
+
+
+> **In short.** A state machine does one instruction per tick, start to
+> finish, with nothing carried over to the next tick. That is the whole
+> point: if every instruction takes exactly one tick, a program's timing can
+> be read off by counting its instructions. This section then covers what
+> the four machines share (pins and eight flag bits, and who wins when two
+> machines touch the same one), and four things we built that PIO does not
+> have:
+>
+> - **FIFO links.** One machine's output queue can feed the next machine's
+>   input queue directly. Example: a UART receiver hands bytes to an LED
+>   driver with no host in between.
+> - **A program memory per machine.** PIO shares 32 slots among four
+>   machines; here each machine has 32. Our first attempt (one big shared
+>   memory) could not be wired up on the chip, which is why it changed.
+> - **Settings kept in latches.** Half the chip's storage is programs and
+>   settings that are written once and then only read. A latch is a smaller
+>   storage cell than a flip-flop, so we use latches for these, with a small
+>   controller that makes writing them safe.
+> - **A watchdog.** If a program has been waiting on a pin for too long, it
+>   jumps to a recovery point instead of hanging forever.
 
 One instruction per tick. A tick is a system clock on which the machine's
 fractional divider (16.8 bits, the RP2040 layout) fires. Each machine has:
@@ -243,6 +291,19 @@ otherwise hang until the host noticed.
 
 ## 4. Pins
 
+
+> **In short.** A program sees 32 numbered "pins". Numbers 0 to 15 are the
+> chip's real pads. Numbers 16 and up are not pads at all: they are signals
+> inside the chip (the eight flag bits, the CRC unit's "the checksum was
+> right" signal, and so on) presented as if they were pins. This is the
+> trick that lets us add features without adding instructions: a program
+> tests "pin 24" with the ordinary jump-if-pin-high instruction and is
+> really asking the CRC unit a question. The section also covers three
+> conveniences: inverting a pad (some standard programs need it), a
+> synchroniser on every input (so an outside signal changing at a bad
+> moment cannot confuse the logic), and loopback (outputs wired to inputs
+> inside the chip, for testing without hardware).
+
 The state machines see a 32-bit pin vector:
 
 | Pin numbers | Reading | Writing |
@@ -282,6 +343,14 @@ are its usual UART pins.
 
 ## 5. Host interface
 
+
+> **In short.** The host talks to the chip over SPI: one byte that says
+> "read or write register number N", then the data. Two details matter in
+> practice. Data words can be 1, 2 or 4 bytes, so sending a stream of bytes
+> does not cost four bytes each. And a read only takes effect once the host
+> actually clocks the data out, so an interrupted read never loses data
+> from a queue.
+
 SPI mode 0, sampled by the system clock (SCK up to clk/8). A transaction is one
 command byte, `{write, address[6:0]}`, then data words, least significant byte
 first, for as long as chip select is low; every word goes to the same register.
@@ -304,6 +373,31 @@ the RP2040 keep the RP2040's bit layout, so pico-sdk configuration code ports
 directly (`sw/mimic/host.py` mirrors the pico-sdk function names).
 
 ## 6. Size, speed and the physical build
+
+
+> **In short.** This is the story of getting the design to fit on the
+> silicon, and it did not go the way we expected.
+>
+> - **Area was never the problem; wires were.** The cells fill under half
+>   of the block. But this manufacturing process gives us only *one* layer
+>   of metal for horizontal wires, in a block that is two and a half times
+>   wider than tall. Early versions fitted easily and could not be wired.
+> - **What fixed it.** (1) Giving each machine its own small program
+>   memory next to it, instead of one shared memory whose every bit had to
+>   reach all four machines across the chip. (2) Storing programs and
+>   settings in latches, which are a third the size of what a flip-flop
+>   ends up costing. (3) Tuning how tightly the placement tool packs the
+>   cells (the "density" setting), which turned out to matter a great deal
+>   and unpredictably.
+> - **Speed.** The slowest signal path takes 26.7 ns in the worst case, so
+>   the chip could run at 37 MHz; we require 25 MHz.
+> - **How decisions were made.** By building. A full build takes about four
+>   hours, so we ran many builds side by side with one setting changed in
+>   each, and the tables here are their results. Where a table has fourteen
+>   rows, that is fourteen builds.
+>
+> If you read only one part of the detail, read "What these say" under the
+> first table.
 
 Synthesis estimates, Yosys against the IHP SG13CMOS5L typical library
 (`make synth`, `make gl`):
@@ -731,6 +825,26 @@ and density 52 has 159 ps for the same area and speed. The next change to
 `src/` should be built at 52 as well as 48 before a density is chosen.
 
 ## 7. Extensions for USB, and what is planned
+
+
+> **In short.** USB was the stretch goal that showed what was still
+> missing. A PIO program can wiggle the USB lines, but on a Pico the
+> processor does the hard parts. We moved three of them into the chip:
+>
+> - **A CRC unit.** USB packets end in a checksum (a CRC). The unit
+>   computes it on the bits as a program shifts them, and the program asks
+>   "was it right?" by testing a pin.
+> - **A line coder.** USB sends a 0 as a change of level and a 1 as no
+>   change, and inserts an extra 0 after six 1s. The coder does both as
+>   bits pass through.
+> - **A clock divider that follows the line.** The host's clock and ours
+>   are never exactly equal, so the receiver re-aligns itself at every edge
+>   it sees.
+>
+> With these, four programs (82 instructions in total, one per machine)
+> make the chip a low-speed USB device that answers a computer's requests
+> with correct timing while the host library only supplies the data. It
+> works in simulation and has not yet met a real computer.
 
 The order, set by what USB needs: the CRC unit (built, below) and the line
 coder (next), then the pin lookup tables. Each is added with its model,

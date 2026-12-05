@@ -1,0 +1,113 @@
+# Glossary
+
+Words used in this repository, in plain language. If you are new, read
+[start-here.md](start-here.md) first; it introduces most of these in order.
+
+## The chip and its parts
+
+| Term | Meaning |
+| --- | --- |
+| **Protocol** | The agreement between two chips about what the ups and downs on a wire mean: how long a bit is, which comes first, where a message starts. UART, SPI, I2C and USB are protocols. |
+| **Protocol emulator** | A chip that can be taught a protocol after it is manufactured, by loading a program. |
+| **PIO** | "Programmable I/O", the block in the Raspberry Pi Pico's RP2040 chip that this design is compatible with. |
+| **State machine (SM)** | Here: one of the four tiny processors in the chip. Each runs its own program. Often called "machine 0" to "machine 3". |
+| **Instruction** | One step of a program. There are nine kinds (`jmp`, `wait`, `in`, `out`, `push`, `pull`, `mov`, `irq`, `set`). Each is stored as a 16-bit number. |
+| **Tick** | One step of a state machine: the time one instruction takes. |
+| **Clock divider** | The setting that says how many chip clocks make one tick. A divider of 24 with a 24 MHz clock gives 1 tick per microsecond. It can be fractional. |
+| **Program memory** | The 32 slots that hold a machine's instructions. Each machine has its own. |
+| **Program counter (PC)** | The number of the instruction that runs next. |
+| **Wrap** | When the program reaches its last instruction it continues at its first, without needing a jump instruction. |
+| **X, Y** | Two 32-bit registers in each machine, used for counting and comparing ("scratch registers"). |
+| **Shift register** | A register whose bits can all move one place over, so that bits enter or leave at one end one at a time. This is how a parallel word becomes a serial stream and back. |
+| **OSR** | Output shift register. The program fills it with a word and `out` sends its bits to pins. |
+| **ISR** | Input shift register. `in` collects bits from pins into it. |
+| **FIFO** | "First in, first out": a short queue. Words come out in the order they went in. |
+| **TX FIFO / RX FIFO** | The queue of words from the host to a program (TX) and from a program to the host (RX). Four words each. |
+| **Pull / push** | `pull` moves a word from the TX FIFO into the OSR. `push` moves the ISR into the RX FIFO. |
+| **Autopull / autopush** | A setting that makes pull or push happen automatically when the shift register has been used up or filled. Saves an instruction. |
+| **Stall** | A machine waiting: for data in an empty FIFO, for room in a full one, or for a pin to change. Time stands still for that machine. |
+| **Side-set** | A field of every instruction that sets pins at the same moment the instruction runs. Lets a program change a pin "for free". |
+| **Delay** | The `[N]` after an instruction: wait N more ticks before the next one. |
+| **IRQ flag** | One of eight single bits shared by the machines. One machine raises a flag, another waits for it. Used to coordinate machines. Also readable by the host. |
+| **Pin** | From a program's point of view, a numbered signal it can read or write. Pins 0 to 15 are the chip's real pads. Pins 16 and up are internal signals that Mimic makes available *as if* they were pins (IRQ flags, CRC results). |
+| **Pad** | A real metal contact of the chip that connects to the outside world. |
+| **Virtual pin** | A pin number that does not lead to a pad but to something inside the chip. This is how Mimic adds features without adding instructions. |
+| **`jmp pin`** | The instruction "jump if a chosen pin is high". Each machine has one such chosen pin (`JMP_PIN`). |
+| **Host** | The computer or microcontroller that controls Mimic. |
+| **SPI** | A simple serial link with four wires (clock, data in, data out, chip select). The host uses it to reach Mimic's registers. |
+| **Register** | In the host's view: a numbered location in the chip that can be written or read over SPI. Settings, programs and FIFO ends are all registers. |
+| **Register map** | The list of all registers and what their bits mean ([registers.md](registers.md)). |
+| **Exec** | The host making a machine run one instruction of the host's choosing, immediately. Used to set a machine's registers up before it starts. |
+
+## Mimic's additions to PIO
+
+| Term | Meaning |
+| --- | --- |
+| **Watchdog** | A timer that rescues a program stuck waiting on a pin: after a set time it jumps to a recovery instruction. |
+| **Loopback** | A switch that makes every pad read what the chip itself is driving. A transmitter can then be tested against a receiver with no wires. |
+| **FIFO link** | A connection inside the chip from one machine's RX FIFO to the next machine's TX FIFO. Lets machines form a pipeline without the host. |
+| **Pad invert** | A setting that flips a pad's level or direction. Needed by some standard programs (I2C, SPI clock polarity). |
+| **CRC** | Cyclic redundancy check. A checksum computed bit by bit with shifts and XORs; the sender appends it and the receiver recomputes it to detect corruption. |
+| **CRC unit** | Mimic's hardware that computes a CRC on the bits a program shifts. |
+| **Polynomial, residue** | The two numbers that define a particular CRC: which bits get XORed (polynomial) and what should be left over after a correct message (residue). |
+| **NRZI** | A way of putting bits on a wire used by USB: a 0 is a change of level, a 1 is no change. |
+| **Bit stuffing** | Inserting an extra 0 after six 1s so that the line never stays still for long. The receiver removes it again. |
+| **Line coder** | Mimic's hardware that does NRZI and bit stuffing as bits pass through a machine's shift instructions. |
+| **EDGESYNC** | A setting that makes a machine's clock divider restart whenever its input pin changes, so that the machine stays in step with a sender whose clock is slightly different. |
+| **Low-speed USB** | The slowest USB variant (1.5 million bits per second), used by keyboards and mice. The one Mimic implements. |
+| **Token, SETUP, IN, OUT, ACK, NAK, STALL** | Kinds of USB packets. A token says who should speak next; SETUP starts a request; IN asks the device for data; ACK means "received"; NAK means "not ready, ask again"; STALL means "I do not support that". |
+| **Enumeration** | What a computer does when a USB device is plugged in: reset it, ask what it is, give it an address. |
+
+## Checking the design
+
+| Term | Meaning |
+| --- | --- |
+| **RTL** | "Register transfer level": the Verilog as written by the designer. |
+| **Reference model** | A Python program that imitates the chip tick by tick. The definition of correct behaviour that everything else is compared with. |
+| **Cycle-accurate** | Matching the real circuit at every single clock, not just in the final result. |
+| **`pioasm`** | The official assembler for PIO programs. |
+| **`rp2040js`** | An existing software emulator of the real RP2040. We compare our model with it. |
+| **Lockstep** | Running the Verilog and the model side by side on the same inputs and comparing every register after every clock. |
+| **Seed** | The starting number for a random generator. One seed gives one repeatable random test. |
+| **Coverage** | A count of which situations the random tests actually reached. A situation never reached has not been tested. |
+| **Testbench** | The code that drives a simulated circuit and checks its outputs. |
+| **cocotb** | A tool for writing testbenches in Python. |
+| **Whole-chip test** | A test that uses only the chip's pins, as a real user would. |
+| **Formal proof** | A mathematical proof, done by a tool, that a property of the circuit holds for every possible input. |
+| **Induction** | The proof method used: show the property holds at reset, and that if it holds at one clock it holds at the next. |
+| **Planted fault** | A deliberate bug, inserted to check that the tests notice it. |
+| **Netlist** | The design after synthesis: a list of real gates and the wires between them. |
+| **Gate-level simulation** | Running the tests on the netlist instead of on the Verilog. |
+
+## Building the chip
+
+| Term | Meaning |
+| --- | --- |
+| **ASIC** | A chip made for one purpose (as opposed to an FPGA, which is reconfigurable). |
+| **Tiny Tapeout** | A service that puts many small designs on one shared chip, so that individuals can afford to have a design manufactured. |
+| **Tile** | Tiny Tapeout's unit of area. Mimic uses a block of 8 by 4 tiles, about 1.7 by 0.7 mm. |
+| **Process, PDK** | The manufacturing technology (here IHP's 130 nm process) and the kit of files that describes it to the design tools. |
+| **Standard cell** | A ready-made gate (an AND, a flip-flop, ...) from the factory's catalogue. The chip is built from about 28,000 of them. |
+| **Flip-flop** | A storage element that takes a new value at each clock edge. |
+| **Latch** | A simpler, smaller storage element that is "open" while an enable signal is high. Mimic keeps settings and programs in latches to save area and wiring. |
+| **Synthesis** | Translating Verilog into standard cells. |
+| **Place and route** | Deciding where each cell goes and drawing the wires. |
+| **Flow** | The whole chain of tools from Verilog to a manufacturable layout. Ours is LibreLane, run by Tiny Tapeout's build action on GitHub. |
+| **GDS** | The file format of the final layout that goes to the factory. The `gds` build is the full flow. |
+| **Density** | How full the placement tool packs the cells, in percent. A setting we tune. |
+| **Metal layer** | One level of wiring. This process gives us three for signals, and only one of them runs horizontally. |
+| **Congestion, overflow** | More wires wanting to pass through a region than there is room for. "Overflow" is the tool's count of how much. |
+| **DRC** | Design rule check: can the factory make these shapes? |
+| **LVS** | Layout versus schematic: is the layout the same circuit as the netlist? |
+| **Antenna check** | A check that long wires will not collect enough charge during manufacturing to damage a transistor. |
+| **Timing, STA** | Static timing analysis: checking that every signal arrives in time, by adding up gate and wire delays. |
+| **Setup** | The requirement that a signal arrives *before* the next clock edge. Limits how fast the clock can be. |
+| **Hold** | The requirement that a signal does not change *too soon after* a clock edge. A failure cannot be fixed by slowing the clock. |
+| **Slack** | The margin by which a timing requirement is met. Negative means failing. |
+| **Critical path** | The slowest path between two flip-flops. It sets the maximum clock speed. |
+| **Corner** | One combination of temperature, voltage and manufacturing variation. Timing is checked in a slow, a typical and a fast corner. |
+| **Slew** | How long a signal takes to go from low to high. Too slow is a warning. |
+| **Buffer** | A cell that repeats a signal to make it stronger. The flow adds thousands, which is why the placed design is bigger than the synthesized one. |
+| **Sign-off** | All checks passing for one exact version of the design. |
+| **Precheck** | Tiny Tapeout's own checks on a submission. |
+| **Experiment build** | A build we run on the side with different settings to compare, without changing the main design. |

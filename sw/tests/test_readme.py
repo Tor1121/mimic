@@ -9,8 +9,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 def test_readme_example(tmp_path, monkeypatch):
     text = (ROOT / "README.md").read_text()
-    code = re.search(r"## Example.*?```python\n(.*?)```", text, re.S).group(1)
-    monkeypatch.chdir(ROOT)
+    code = re.search(r"## Try it.*?```python\n(.*?)```", text, re.S).group(1)
+    monkeypatch.chdir(ROOT / "sw")                       # where the README says to be
     code = code.replace('"uart.vcd"', repr(str(tmp_path / "uart.vcd")))
     scope = {}
     exec(compile(code, "README.md", "exec"), scope)

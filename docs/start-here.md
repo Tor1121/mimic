@@ -1,0 +1,371 @@
+# Start here: Mimic explained from the beginning
+
+This page assumes you have taken a first digital logic course (gates,
+flip-flops, a little Verilog) and nothing else. It explains what the chip is
+for, how it works, and what the words in the other documents mean. Every
+term in **bold** is defined where it first appears and again in the
+[glossary](glossary.md).
+
+Reading time: about 20 minutes.
+
+Contents:
+
+1. [The problem: chips talk in protocols](#1-the-problem-chips-talk-in-protocols)
+2. [The idea: tiny processors that only count and wiggle pins](#2-the-idea-tiny-processors-that-only-count-and-wiggle-pins)
+3. [A whole program, line by line](#3-a-whole-program-line-by-line)
+4. [What is inside the chip](#4-what-is-inside-the-chip)
+5. [How you use it](#5-how-you-use-it)
+6. [What we changed, and why](#6-what-we-changed-and-why)
+7. [How we know it works](#7-how-we-know-it-works)
+8. [From Verilog to a chip](#8-from-verilog-to-a-chip)
+9. [Where to go next](#9-where-to-go-next)
+
+## 1. The problem: chips talk in protocols
+
+Two chips that share a wire need to agree on what the wire's ups and downs
+mean. That agreement is a **protocol**: how long a bit lasts, which bit comes
+first, how the receiver knows where a message starts.
+
+A concrete one. A **UART** (the serial port behind every "print to the
+console" on a microcontroller) sends one byte like this:
+
+- The line rests high.
+- A **start bit**: the line goes low for one bit time. This tells the
+  receiver "a byte begins now".
+- Eight data bits, least significant bit first.
+- A **stop bit**: the line goes high for one bit time.
+
+The letter `A` is the number 0x41, in binary `0100 0001`. Sent least
+significant bit first that is 1, 0, 0, 0, 0, 0, 1, 0, so the wire does this:
+
+```
+          idle  start  d0   d1   d2   d3   d4   d5   d6   d7  stop  idle
+ value      1     0     1    0    0    0    0    0    1    0    1     1
+ high    ______      _____                          _____      __________
+ low           |____|     |________________________|     |____|
+```
+
+At 115,200 bits per second each of those slots is 8.68 microseconds long, and
+the receiver expects the edges where the protocol says they are. If a bit is
+a few percent too long or short, the byte is read wrong.
+
+There are hundreds of protocols like this (SPI, I2C, the WS2812 LED strip
+protocol, USB, CAN, JTAG, ...). They differ in details, but they all come
+down to the same three things:
+
+1. put a level on a pin, or read one,
+2. wait an exact amount of time,
+3. repeat, with a little counting and deciding.
+
+A normal processor is bad at this. It can set a pin, but *when* the pin
+changes depends on what else the processor is doing: an interrupt arrives, a
+cache misses, and the bit is late. So chips usually contain one fixed circuit
+per protocol (a "UART peripheral", an "SPI peripheral"). That is exact, but
+it only speaks the protocols someone chose when the chip was designed.
+
+A **protocol emulator** is a chip that can be taught a protocol *after* it is
+made. That is what the competition asks for, and what Mimic is.
+
+## 2. The idea: tiny processors that only count and wiggle pins
+
+Mimic contains four very small processors called **state machines**. (In a
+logic course a "state machine" is a circuit that steps through states; here
+the name means a tiny programmable one.) Each one runs a program of at most
+32 instructions. The instructions can do only a few things: set pins, read
+pins, shift bits in or out, count, jump.
+
+The property that makes this work: **every instruction takes exactly one
+tick, always.** There are no interrupts, no caches, nothing that can make an
+instruction late. So if you want a pin to stay low for 8 ticks, you write
+instructions that add up to 8 ticks, and it stays low for exactly 8 ticks.
+*Timing is counting instructions.*
+
+A **tick** is one step of the state machine. Each machine has a **clock
+divider** that sets how long a tick is: with a 24 MHz chip clock and a
+divider of 24, a tick is one microsecond.
+
+This design is not our invention. It is how the **PIO** ("programmable I/O")
+block of the Raspberry Pi Pico's RP2040 chip works, and PIO has been used for
+hundreds of protocols. Mimic runs PIO programs unchanged: the same nine
+instructions, the same binary encoding, assembled by the same assembler
+(`pioasm`). Section 6 explains what we do differently and why.
+
+## 3. A whole program, line by line
+
+Here is the complete UART transmitter, `sw/examples/uart_tx.pio`. Four
+instructions.
+
+```
+.program uart_tx
+.side_set 1 opt
+
+    pull       side 1 [7]  ; stop bit / idle: line high, wait for a byte
+    set x, 7   side 0 [7]  ; start bit: line low for 8 ticks, 8 bits to send
+bitloop:
+    out pins, 1            ; one data bit ...
+    jmp x-- bitloop   [6]  ; ... held for 8 ticks in total
+```
+
+Three things to know before reading it:
+
+- **`side N`** (called **side-set**) sets a pin to N *at the same moment*
+  the instruction runs. It is how a program changes a pin without spending an
+  instruction on it.
+- **`[N]`** is a **delay**: after the instruction, do nothing for N more
+  ticks. So an instruction with `[7]` takes 1 + 7 = 8 ticks.
+- The program is set up so that one bit lasts 8 ticks. The clock divider is
+  chosen so that 8 ticks are one bit time:
+
+  $$\text{divider} = \frac{f_\text{clk}}{8 \times \text{baud rate}} = \frac{24\,000\,000}{8 \times 115\,200} \approx 26.04$$
+
+Now the four lines:
+
+| Line | What it does | What the wire shows |
+| --- | --- | --- |
+| `pull side 1 [7]` | Takes the next byte the user wants to send and puts it in the **output shift register** (a 32-bit register the program can push bits out of, one at a time). If there is no byte yet, the machine waits here. Meanwhile `side 1` holds the line high. | High: the stop bit of the previous byte, then idle for as long as there is nothing to send |
+| `set x, 7 side 0 [7]` | Sets the counter register X to 7, and `side 0` pulls the line low for 8 ticks. | Low for one bit time: the start bit |
+| `out pins, 1` | Shifts one bit out of the output shift register onto the pin. | The next data bit |
+| `jmp x-- bitloop [6]` | "If X is not zero, jump back to `bitloop`; either way subtract 1 from X." Then wait 6 more ticks. | The data bit stays on the wire: 1 tick (`out`) + 1 (`jmp`) + 6 (delay) = 8 ticks |
+
+The loop runs 8 times (X counts 7, 6, ..., 0), sending 8 bits. Then the
+program **wraps** around to the first line: `pull` drives the line high
+again, which is the stop bit, and fetches the next byte.
+
+That is the whole UART transmitter. To change it to a different protocol you
+change the program, not the chip. The [tutorial](tutorial.md) does exactly
+that for DMX512, the stage-lighting protocol, which is "a UART with a long
+low pulse in front" and needs 8 instructions.
+
+You can run this yourself with nothing but Python installed: the example in
+the [README](../README.md#try-it) sends an `A` and writes a waveform file you
+can open in a viewer.
+
+## 4. What is inside the chip
+
+```
+   your computer or            +----------------------- Mimic -----------------------+
+   microcontroller             |                                                     |
+   (the "host")     SPI        |   settings and programs                             |
+        o---------------------->   (written once, before a program runs)             |
+                               |                                                     |
+                               |   machine 0     machine 1     machine 2   machine 3 |
+                               |   +---------+   +---------+                         |
+                               |   | program |   | program |      ...        ...     |
+                               |   | 32 words|   | 32 words|                         |
+                               |   | X, Y    |   | X, Y    |                         |
+                               |   | shift   |   | shift   |                         |
+                               |   | regs    |   | regs    |                         |
+                               |   | FIFOs   |   | FIFOs   |                         |
+                               |   +----+----+   +----+----+                         |
+                               |        |             |                              |
+                               +--------+-------------+------------------------------+
+                                        |             |
+                                     24 pins: 8 in/out, 8 out, 8 in
+```
+
+Each of the four state machines has:
+
+| Part | What it is | Everyday picture |
+| --- | --- | --- |
+| **Program memory** | 32 slots, one instruction each | The sheet of music the machine plays |
+| **Program counter (PC)** | Which instruction runs next | A finger on the sheet |
+| **X and Y** | Two 32-bit registers for counting and comparing | Two scratch pads |
+| **Output shift register (OSR)** | Holds a word; `out` pushes its bits to pins one (or more) at a time | A toothpaste tube: squeeze bits out of one end |
+| **Input shift register (ISR)** | `in` collects bits from pins into it | The opposite: bits pile in |
+| **TX FIFO** | A queue of 4 words going *to* the program from the host | An in-tray |
+| **RX FIFO** | A queue of 4 words coming *from* the program to the host | An out-tray |
+| **Clock divider** | Sets how long a tick is | A metronome |
+
+A **FIFO** ("first in, first out") is a queue: words come out in the order
+they went in. It is there because the program and the host run at different
+speeds. The host drops a few bytes in the in-tray whenever it gets around to
+it; the program takes them exactly when the protocol needs them.
+
+All four machines share the pins and eight **IRQ flags**: single bits that
+one machine can raise and another can wait for. That is how machines
+coordinate ("I have seen the start of a packet, you take it from here").
+
+The **host** is whatever computer controls the chip. It talks to Mimic over
+**SPI**, a simple four-wire serial link, and through it reads and writes the
+chip's **registers**: numbered storage locations that hold the settings, the
+programs and the FIFO ends. The full list is in [registers.md](registers.md).
+
+## 5. How you use it
+
+Four steps, always the same:
+
+1. **Load** a program into a machine's memory.
+2. **Configure** the machine: which pins it uses, how long a tick is, which
+   way the shift registers shift.
+3. **Enable** it. It starts running at the first instruction.
+4. **Put** data in the TX FIFO, or **get** data from the RX FIFO.
+
+In Python, with the UART program above:
+
+```python
+host.load_program(prog, 0)           # 1. into machine 0
+cfg = SMConfig.for_program(prog)     # 2. settings ...
+cfg.set_out_shift(True, False, 32)                 # ... low bit first
+cfg.set_out_pins(12, 1).set_sideset_pins(12)       # ... pin 12 is TX
+cfg.set_clkdiv(24e6 / (8 * 115200))                # ... 8 ticks per bit
+host.sm_init(0, cfg)
+host.set_enabled(1)                  # 3. go
+host.put(0, ord("A"))                # 4. send an 'A'
+```
+
+The same eight lines work in three places: on a software model of the chip
+on your laptop, in a simulation of the real circuit, and (once it exists) on
+the chip itself. Only what `host` is connected to changes.
+
+## 6. What we changed, and why
+
+On a Raspberry Pi Pico, the PIO block sits next to a fast processor. That
+processor quietly does a lot of work for the state machines: it computes
+checksums, notices when a program is stuck and restarts it, shuffles data
+between machines, and so on.
+
+**Mimic has no processor next to it.** Its host is on the far side of a slow
+serial link, hundreds of clock ticks away. So the question behind every
+design decision was: *what does the processor normally do for PIO, and how
+does the chip manage without it?* Each answer is one feature.
+
+| The neighbour processor would... | Mimic instead has... | A concrete case |
+| --- | --- | --- |
+| Find room for several programs in one shared 32-slot memory | **A 32-slot memory for each machine** | USB needs four programs of 13, 24, 32 and 13 instructions. They do not fit in 32 shared slots; here each has its own |
+| Notice a stuck program and restart it | **A watchdog**: if a program waits on a pin for too long, it jumps to a recovery point by itself | An I2C device that never answers would otherwise freeze the program forever |
+| Copy data from one machine to another | **FIFO links**: one machine's out-tray feeds the next machine's in-tray inside the chip | A UART receiver feeding an LED-strip driver: serial bytes in, lights out, no host involved once set up |
+| Compute checksums in software | **A CRC unit** in hardware | See below |
+| Decode the line's signalling in software | **A line coder** and a clock divider that follows the incoming signal | USB, below |
+| Wire a test cable from output to input | **Loopback**: a switch that connects outputs to inputs inside the chip | The first test on real silicon needs no external hardware |
+
+Two of these need a little more explanation.
+
+**The CRC unit.** A **CRC** (cyclic redundancy check) is a checksum that
+protocols append to a message so the receiver can detect corruption. The
+sender runs every data bit through a small shift-and-XOR circuit and sends
+what is left in it at the end; the receiver does the same and compares. USB,
+CAN, SD cards and Ethernet all use one. Computing it takes one step per data
+bit, and a PIO program has no instruction for it. Mimic has one CRC circuit
+that a program switches on and off through pins: while it is on, every bit
+the program shifts also passes through the CRC, and the program can ask "was
+the CRC right?" with a single jump instruction.
+
+**The units for USB.** USB signalling has three habits that a plain PIO
+program cannot follow by itself:
+
+- A 0 is sent as a *change* of the line and a 1 as *no change* (this is
+  called **NRZI**).
+- After six 1s in a row the sender inserts an extra 0 that is not data, so
+  that the line changes often enough for the receiver to stay in step (**bit
+  stuffing**).
+- The two ends have separate clocks that differ slightly, so the receiver
+  must keep re-aligning itself to the edges it sees.
+
+Mimic's **line coder** does the first two as bits pass through a machine's
+shift instructions, and its **edge-following clock divider** does the third.
+With them, four programs of 82 instructions in total make the chip behave as
+a low-speed USB device that answers a computer's requests without the host
+being involved in the timing.
+
+Everything we added is reached through settings and through extra pin
+numbers, never through new instructions. That is why the standard assembler
+still works and existing PIO programs run unchanged.
+
+The reasoning behind each choice, with what was tried and rejected, is in
+[architecture.md](architecture.md).
+
+## 7. How we know it works
+
+A chip cannot be patched after it is manufactured, so most of the work in a
+chip project is checking. We check in layers, each one resting on the one
+before. The claim at each layer is written as a question.
+
+| Layer | The question | How it is answered |
+| --- | --- | --- |
+| Assembler | Does our assembler produce the same bits as the official one? | Both assemble all 34 official example programs; the outputs are compared |
+| **Reference model** | Do we have a precise description of what the chip should do? | A Python program that imitates the chip tick by tick. It is easy to read and easy to test, and everything else is compared against it |
+| Model vs. the real PIO | Does the model behave like PIO? | It is run side by side with `rp2040js`, an existing emulator of the real RP2040, on random programs and the official ones. Every difference found is explained |
+| **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *every register is compared after every clock*. Over 200,000 clocks per run |
+| Whole chip | Does it work through its actual pins? | Twelve tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
+| **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same twelve tests on the gate-level version of the design, including the exact one that would be manufactured |
+| **Formal proof** | Are the trickiest blocks right for *every* input, not just the ones we tried? | A tool proves it mathematically for three blocks, including the SPI interface |
+
+Some terms from that table:
+
+- **RTL** ("register transfer level") is the Verilog as we write it:
+  registers and the logic between them.
+- A **netlist** is what a synthesis tool makes from the RTL: a list of
+  actual gates from the manufacturer's catalogue and the wires between them.
+  A **gate-level simulation** runs the tests on that list.
+- A **formal proof** does not run tests. A tool reasons about the circuit as
+  a set of equations and shows that a stated property can never be violated,
+  whatever the inputs.
+- We also **plant faults**: deliberately break something and check that a
+  test notices. A test that still passes on a broken design is not testing
+  what we thought.
+
+Details and the record of every run are in [verification.md](verification.md).
+
+## 8. From Verilog to a chip
+
+Turning the Verilog into something a factory can make is called **physical
+design**. The steps, each done by a tool:
+
+1. **Synthesis** turns the Verilog into gates from the factory's catalogue
+   (the **standard-cell library**). Result: about 28,000 cells.
+2. **Placement** decides where on the silicon each cell goes.
+3. **Routing** draws the metal wires that connect them.
+4. **Checks** make sure the result can be built and will work.
+
+The checks have names you will see everywhere in the other documents:
+
+| Check | The question it answers |
+| --- | --- |
+| **DRC** (design rule check) | Can the factory physically make these shapes? (wires not too thin, not too close together, ...) |
+| **LVS** (layout versus schematic) | Is the drawn layout the same circuit as the netlist? |
+| **Timing** (also STA, static timing analysis) | Do signals arrive on time? See below |
+| **Precheck** | Tiny Tapeout's own list of requirements for a submission |
+
+When all of them pass for a particular version of the design, we call that
+version **signed off**.
+
+**Timing in two sentences.** A signal leaves one flip-flop at a clock edge,
+passes through gates and wires, and must reach the next flip-flop before the
+next clock edge: this is the **setup** requirement, and the slowest such
+path decides how fast the clock may run. It must also *not* arrive so fast
+that it overwrites the value the next flip-flop is still capturing from the
+previous edge: this is the **hold** requirement. **Slack** is the margin by
+which a requirement is met; negative slack means it fails.
+
+Transistors get faster or slower with temperature, voltage and
+manufacturing variation, so timing is checked at several **corners**: a slow
+one (hot, low voltage), a typical one and a fast one (cold, high voltage).
+Setup is hardest in the slow corner, hold in the fast one.
+
+Where Mimic stands (the build of December 5):
+
+| | |
+| --- | --- |
+| Cells | 46% of the available area |
+| Slowest path, slow corner | 26.7 ns, so the chip could run at 37 MHz; we ask for 25 MHz |
+| Hold slack, fast corner | 57 ps |
+| DRC, LVS, precheck | all pass |
+
+The surprise of this project was that *area was never the problem; wires
+were*. The manufacturing process gives us only one layer of metal for
+horizontal wires, in a block that is much wider than tall. Several early
+versions fitted easily by area and could not be wired. That story, and what
+fixed it, is section 6 of [architecture.md](architecture.md).
+
+## 9. Where to go next
+
+| If you want to... | Read |
+| --- | --- |
+| See a new protocol built from nothing | [tutorial.md](tutorial.md) |
+| Look up a word | [glossary.md](glossary.md) |
+| Understand why the chip is built this way | [architecture.md](architecture.md) (each section starts with a plain summary) |
+| Know exactly what an instruction does | [isa.md](isa.md) |
+| Program the chip: every setting | [registers.md](registers.md) |
+| Know what has been tested and how | [verification.md](verification.md) |
+| Know what the AI did and what the human decided | [ai-usage.md](ai-usage.md) |
+| Know the current state of the project | [../STATUS.md](../STATUS.md) |

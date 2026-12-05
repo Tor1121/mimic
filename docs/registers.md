@@ -1,5 +1,7 @@
 # Register map
 
+*New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
+
 Generated from `sw/mimic/regs.py` (the single source of truth, also used to
 generate `src/mimic_regs.vh`). Registers are 32 bits wide, addressed by a 7-bit
 word address in the SPI command byte. Bit layouts of registers that exist on the
