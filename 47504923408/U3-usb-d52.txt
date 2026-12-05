@@ -124,10 +124,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2296
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0185] Post process initialize RPin region query.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 114416 vertical wires in 5 frboxes and 175570         
 horizontal wires in 2 frboxes.                                                  
 [INFO DRT-0186] Done with 42214 vertical wires in 5 frboxes and 29217 horizontal
 wires in 2 frboxes.                                                             
@@ -148,4 +144,8 @@ wires in 2 frboxes.
     Completing 40% with 8670 violations.                                        
     elapsed time = 00:05:51, memory = 1678.76 (MB).                             
     Completing 50% with 8670 violations.                                        
-    elapsed time = 00:08:11, memory = 1725.51 (MB).
+    elapsed time = 00:08:11, memory = 1725.51 (MB).                             
+    Completing 60% with 16466 violations.                                       
+    elapsed time = 00:09:51, memory = 1710.89 (MB).                             
+    Completing 70% with 16466 violations.                                       
+    elapsed time = 00:11:38, memory = 1799.19 (MB).
