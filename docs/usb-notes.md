@@ -1,0 +1,84 @@
+# Working notes: a low-speed USB device on Mimic
+
+Not documentation. Notes kept while the units for USB are worked out in the
+model (`docs/architecture.md`, section 7, has the proposal). They will be
+folded into the architecture notes, or deleted, when the programs run.
+
+## What is settled
+
+- **CRC unit**: built (RTL, verified). Tokens use set A (CRC5, residue
+  0x0C), data packets set B (CRC16, residue 0x800D), both start with ones
+  and are sent inverted.
+- **EDGESYNC** (model only): the divider restarts half a period before its
+  next tick when the first IN pin changes. A two-tick-a-bit loop then holds
+  a 416-bit stream from 4% fast to 3% slow at 16 clocks a bit
+  (`sw/tests/test_edgesync.py`).
+
+## Plan for the coder (model only, not written yet)
+
+- Shared, attached per machine (`EXTCTRL` bit 14). Works on the attached
+  machine's one-bit `in pins` and `out pins`.
+- One enable, virtual output pin 27 (`COD_EN`), written like the CRC controls
+  (SET or side-set, base 24 to 27). While it is 0 the coder's level is the
+  idle level (a configuration bit: 0 for low speed seen on D+) and its run
+  counter is 0.
+- Receive: IN_BASE is D+, IN_BASE + 1 is D-. Decoded bit = (D+ equals the
+  coder's level); the level then becomes D+. After six ones the next IN is a
+  stuff bit: no shift, no count, no CRC step.
+- Transmit: OUT_BASE is D+, OUT_COUNT 2. A one-bit OUT writes {D- , D+} =
+  {~level, level} after toggling the level for a 0. After six ones the next
+  such OUT sends the stuff bit and leaves the OSR (and the CRC unit) alone.
+- After a stuff bit, the machine's next `jmp x--` or `jmp y--` jumps without
+  counting, if it comes before the machine's next one-bit shift.
+- Status pins (inputs): 26 `RXD`, the last decoded data bit; 27 `RXEND`, both
+  IN pins were low at the last one-bit IN (end of packet).
+- Configuration: NRZI on/off, stuff length (0, 5, 6), stuff on ones only or
+  on either level, idle level.
+
+## Plan for the lookup tables (model only, not written yet)
+
+- Two tables to begin with, outputs on pins 28 and 29. Four inputs each, any
+  of pins 0 to 27 (so: pads, IRQ flags, CRC and coder status). Two registers
+  per table: four 5-bit selects, 16-bit table.
+- The use that matters: JMP_PIN = 28, and a table over (`RXD`, `RXEND`, IRQ
+  flag, IRQ flag). The program picks the condition its `jmp pin` tests by
+  setting or clearing flags.
+
+## Receive program, as far as it is thought through
+
+Two ticks a bit, EDGESYNC, coder and CRC attached. The rhythm is one
+instruction per tick, `in pins, 1` on every other tick.
+
+1. Coder on before the wait (its level is then the idle level, J).
+2. `wait 1 pin 0`: D+ rises, the first sync bit; completes a quarter of a bit
+   in. The next tick is at three quarters: sample there, and at three
+   quarters of every bit after it.
+3. Eight sync bits: a counted loop (`in pins, 1` / `jmp x-- `). They land in
+   the ISR; so does the packet identifier.
+4. Packet identifier, least significant bit first: class in bits 0 and 1
+   (token 1,0; data 1,1; handshake 0,1), kind in bits 2 and 3 (OUT 0,0; IN
+   0,1; SETUP 1,1; DATA0 0,0; DATA1 0,1; ACK 0,0; NAK 0,1). A tree of
+   `in pins, 1` / `jmp pin` pairs, one pair per bit, tells them apart with
+   no time lost.
+5. CRC on after the eighth identifier bit, by side-set, with the set chosen
+   by the class (side-set base 24, three pins: EN, SEND, SET).
+6. Payload: `in pins, 1` / `jmp pin` while not `RXEND`. Autopush at 32; what
+   is left in the ISR is pushed at the end for data packets and dropped for
+   tokens.
+7. At the end the receiver raises an IRQ flag saying what arrived. `CRC_OK`
+   is tested by the machine that answers (its own JMP_PIN is pin 24), not by
+   the receiver.
+
+Open: where the address is compared (11 bits against X or Y, loaded by the
+host); what the answering machine looks like (ACK, NAK, or DATA from the
+FIFO with CRC16, then wait for the host's ACK); whether all of it fits in
+two machines so that two stay free.
+
+## The modelled host (not written yet)
+
+Generates D+ and D- sample by sample at 1.5 Mbit/s with a clock a little
+off the chip's: SETUP token, DATA0 with eight bytes, IN and OUT tokens,
+ACK; decodes what the device drives (it must start 2 to 6.5 bit times after
+the end of the host's packet). `sw/mimic/peers.py` already has
+`usb_line_decode`, `usb_crc16` and an NRZI encoder from the Pico-PIO-USB
+test (full speed there).
