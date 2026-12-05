@@ -55,6 +55,33 @@ two ticks, the loop counter exact, six ones at the very end); receive of a
   flag, IRQ flag). The program picks the condition its `jmp pin` tests by
   setting or clearing flags.
 
+## First receiver that runs (`sw/tests/test_usb_device.py`, `sw/tests/usb_ls.py`)
+
+`usb_rx_data`, 17 instructions on one machine: waits for the first sync bit,
+takes sync and packet identifier (16 bits), switches the CRC unit on, takes
+the payload until both lines are low, then raises IRQ flag 0 (CRC16 right)
+or 1 (wrong) and pushes what is left in the ISR. Against the test host
+(`usb_ls.py`: low-speed tokens, data and handshakes, stuffing, end of
+packet, any bit time) it receives DATA0 with a GET_DESCRIPTOR request, a
+payload full of stuff bits and a zero-length packet, with the host's clock
+from 0.25% fast to 1% slow, and calls a packet with any one flipped bit bad.
+
+What it took, beyond the plan above:
+
+- A bit time with both lines low is dropped by the coder like a stuff bit
+  (no shift, no CRC step); otherwise the first bit time of the end of packet
+  goes into the CRC.
+- One lookup table as JMP_PIN, over (`RXEND`, `CRC_OK`, IRQ flag 4): flag
+  clear, it reads "the packet goes on"; flag set, "the CRC was right". The
+  program sets the flag between the two uses.
+- The rhythm is strict: one instruction per tick, IN on every other one. A
+  counted loop that falls through uses the tick after its last IN, so the
+  header loop takes fifteen bits and the sixteenth IN stands by itself,
+  leaving the next tick free for `set pins`.
+
+Not there yet: telling tokens from data (the tree on the identifier's
+bits), the address, CRC5 for tokens, and anything that answers.
+
 ## Receive program, as far as it is thought through
 
 Two ticks a bit, EDGESYNC, coder and CRC attached. The rhythm is one

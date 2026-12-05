@@ -613,7 +613,8 @@ class Mimic:
                     # a stuff bit is not shifted, not counted and not CRC'd
                     level, end = in_pins & 1, int(in_pins & 3 == 0)
                     data = int(level == self.cod_level) if self.cod_nrzi else level
-                    dropped = self._cod_stuff_due(sm, n, True)
+                    # ... and neither is a bit time in which both lines are low
+                    dropped = self._cod_stuff_due(sm, n, True) or bool(end)
                     e.cod = ("rx", level, None if dropped else data, end)
                 if dropped:
                     n = 0
