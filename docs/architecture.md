@@ -125,8 +125,8 @@ machine's RX FIFO, write it to another's TX FIFO. Mimic's host cannot do
 that at any speed worth having, and should not have to be there at all.
 
 With `SMx_EXTCTRL.TXLINK` set, machine x takes the words for its TX FIFO
-from the RX FIFO of machine x-1 (machine 0 from machine 3, so the four form
-a ring). In any clock in which that RX FIFO has a word and the TX FIFO has
+from the RX FIFO of machine x-1 (the four form a chain; machine 0 has no
+machine before it). In any clock in which that RX FIFO has a word and the TX FIFO has
 room, the word moves: at most one a clock, which is as fast as a machine can
 produce or consume them. Nothing else changes: the receiving program pushes
 as it always did, the sending program pulls as it always did, and each
@@ -150,6 +150,35 @@ moves in a clock in which either FIFO is flushed.
 
 The cost is one multiplexer on each TX FIFO's write data and 32 wires
 between neighbours: 4,300 um^2 in synthesis, 1% of the chip.
+
+**Why a chain and not a ring.** The first version closed the ring: machine 0
+took its words from machine 3. In logic that is one more multiplexer. In
+layout it was the difference between a design that routes with room to
+spare and one at the router's margin. Nine builds, each to the end of
+detailed routing, same settings except as shown:
+
+| Link | Density | Global-routing overflow | Track demand | Wire | Cells after routing | Hold slack |
+| --- | --- | --- | --- | --- | --- | --- |
+| none (the design before links) | 48 / 50 / 52 | 1,322 / 2,143 / 1,802 | 57 to 59% | 2.64 to 2.76 m | 522,700 to 525,900 um^2 | 89 to 109 ps |
+| ring of four | 48 / 50 / 52 | 4,746 / 4,693 / 5,448 | 60 to 63% | 2.78 to 2.89 m | 530,400 to 533,300 um^2 | 131 to 175 ps |
+| chain, 0 to 3 | 48 / 50 / 52 | 80 / 33 / 31 | 53 to 55% | 2.56 to 2.61 m | 533,400 to 535,700 um^2 | 82 to 172 ps |
+
+(The first row was built with the smaller hold margin, which is why it has
+fewer cells and less hold slack; three more ring builds with that margin had
+overflow 4,550 to 5,342.) All nine finished with no routing, timing or
+antenna violation, so this is margin, not pass or fail: the ring builds took
+19 to 28 repair rounds in detailed routing, the chain builds 16 to 18.
+
+A chain routes better than no link at all, with the same cells. The
+likely reason, not proven: the links tell the placer which machines are
+neighbours, and a chain can be laid out in a row with short wires between
+each pair, while a ring has to bring its two ends together again across
+everything in between. What a ring would add is a program whose last stage
+feeds its first, and no protocol in the test set wants that; a pipeline
+of four still works. One caution on the measure itself: overflow moves a
+lot between builds that should be alike (the ring with the CRC unit added
+came out at 1,719), so only a difference this size, repeated at three
+densities, is read as real.
 
 ### Program memories
 
@@ -584,6 +613,25 @@ the old one at 45 to 52, all at the 80% repair margin):
 The overflow figure is the one that matters for what comes next: the first
 builds of this design failed on routing at 52% utilization, and it is
 routing room, not cell area, that an extension needs.
+
+**Hold slack after the rewrites.** The full flow on the smaller design
+(run 47393454475) passed every job: 532,350 um^2 of cells, 22.5 ns in the
+slow corner. But its hold slack in the fast corner was 35 ps, against 90 ps
+at the last sign-off and 89 to 109 ps in the three experiment builds of the
+same design: nothing is violated, and the spread between builds that should
+be alike is larger than what is left. The margins the flow repairs hold
+violations to were tried one at a time:
+
+| Hold margin after placement / after global routing | Hold slack, fast corner | Cells |
+| --- | --- | --- |
+| 0.10 / 0.05 (as signed off) | 89 ps | 522,700 um^2 |
+| 0.10 / 0.10 | no change | no change |
+| 0.15 / 0.10 | 169 ps | + 6,700 um^2 |
+| 0.20 / 0.15 | 203 to 212 ps | + 29,000 um^2 |
+
+0.15 / 0.10 is in `src/config.json` now. The seven later experiment builds
+with it that have finished (FIFO links as a ring and as a chain, and the
+ring with the CRC unit) have 82 to 175 ps.
 
 ## 7. Extensions for USB, and what is planned
 

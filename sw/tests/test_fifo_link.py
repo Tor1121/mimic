@@ -76,13 +76,26 @@ def test_a_word_a_clock():
     assert b.host.rx_level(0) <= 1 and b.host.tx_level(1) <= 1
 
 
-def test_the_ring_closes_from_the_last_machine_to_the_first():
+def test_it_is_a_chain_and_machine_0_is_its_first_link():
+    """Machine 0 has no machine before it: its TXLINK bit does nothing, and
+    what machine 3 receives stays in machine 3's RX FIFO."""
     b = Bench()
     start(b, SOURCE, sm=3, enable=False)
     start(b, STAGE, sm=0, enable=False, tx_link=())
     b.host.set_enabled(0b1001)
     b.run(60)
-    assert [b.host.get(0) for _ in range(4)] == counting(4)
+    assert b.host.rx_empty(0) and b.host.tx_empty(0) and not b.model.linked
+    assert [b.host.get(3) for _ in range(4)] == counting(4)
+
+
+def test_four_machines_in_a_row():
+    b = Bench()
+    start(b, SOURCE, sm=0, enable=False)
+    for sm in (1, 2, 3):
+        start(b, STAGE, sm=sm, enable=False, tx_link=())
+    b.host.set_enabled(0b1111)
+    b.run(120)
+    assert [b.host.get(3) for _ in range(4)] == counting(4)
 
 
 def test_the_host_keeps_its_access():

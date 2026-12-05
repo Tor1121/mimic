@@ -340,7 +340,9 @@ class Mimic:
             return w is not None and (bool(w >> 30 & 1), bool(w >> 31 & 1)) != (f.join_tx, f.join_rx)
         links = {}
         for i, sm in enumerate(self.sm):
-            p = (i - 1) % self.n_sm
+            if i == 0:
+                continue                 # a chain: machine 0 has no machine before it
+            p = i - 1
             if (sm.txlink and not self.fifo[p].rx_empty and not self.fifo[i].tx_full
                     and host.get("txf_wr") != i and host.get("rxf_rd") != p
                     and not flushing(i) and not flushing(p)):
@@ -352,7 +354,7 @@ class Mimic:
             f = self.fifo[i]
             if e.pop:
                 f.tx.popleft()
-            if host.get("rx_pop") == i or (i + 1) % self.n_sm in links:
+            if host.get("rx_pop") == i or i + 1 in links:
                 f.rx.popleft()
             if e.push:
                 f.rx.append(e.push_data)

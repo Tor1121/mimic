@@ -124,7 +124,7 @@ CLKDIV_WMASK = 0xFFFFFF00
 # ---- SMx_EXTCTRL (Mimic extensions) ---------------------------------------
 EXTCTRL_HOSTW_LSB = 8              # [9:8] host FIFO access width: 0=32 bit, 1=8 bit, 2=16 bit
 EXTCTRL_HOSTRX_TOP_LSB = 10        # narrow host reads take the top bytes of the RX word
-EXTCTRL_TXLINK_LSB = 11            # TX FIFO is fed by the RX FIFO of the machine before this one
+EXTCTRL_TXLINK_LSB = 11            # TX FIFO is fed by the RX FIFO of the machine before this one (not machine 0)
 EXTCTRL_CRC_LSB = 12               # one-bit IN and OUT of this machine go through the CRC unit
 EXTCTRL_WDT_EN_LSB = 16            # stall watchdog enable
 EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout

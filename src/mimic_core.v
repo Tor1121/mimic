@@ -143,7 +143,11 @@ module mimic_core #(
             localparam integer PREV = (g + N_SM - 1) % N_SM;
             localparam integer NEXT = (g + 1) % N_SM;
             assign rx_head[32*g +: 32] = rx_rdata;
-            assign link_en[g]    = r_extctrl[EXTCTRL_TXLINK_LSB];
+            // A chain, not a ring: machine 0 has no machine before it. With
+            // the wrap from the last machine to the first, the placer could
+            // not lay the four out in a row, and global routing overflow was
+            // at least sixty times higher (docs/architecture.md, "FIFO links").
+            assign link_en[g]    = (g != 0) & r_extctrl[EXTCTRL_TXLINK_LSB];
             assign fifo_flush[g] = flush;
             assign host_txf[g]   = host_push;
             assign host_rxf[g]   = host_pop;
