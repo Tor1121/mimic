@@ -61,6 +61,11 @@ jobs:
               if any(t in k for t in ("slew", "max_cap", "fanout", "__ws", "wns", "vio__count", "antenna", "drc", "lvs", "instance__area", "utilization", "wirelength", "power__total")):
                   print(f"{k:70s} {m[k]}")
           PY
+          echo "## design rule check reports"
+          find "$run" -path "*drc*" \( -name "*.rpt" -o -name "*.rdb" -o -name "*.xml" -o -name "*.json" \) -size -2000k | sort | while read f; do
+            echo "---- $f ($(wc -l < "$f") lines)"
+            head -200 "$f"
+          done
 
   case:
     if: ${{ inputs.run_id == '' }}
