@@ -82,7 +82,68 @@ What it took, beyond the plan above:
 Not there yet: telling tokens from data (the tree on the identifier's
 bits), the address, CRC5 for tokens, and anything that answers.
 
-## Receive program, as far as it is thought through
+## The device as four recognizers (plan of Dec 5, supersedes the tree below it)
+
+Working the receiver out further showed that telling packet kinds apart
+with a tree of `in pins, 1` / `jmp pin` pairs, then the address, then CRC5,
+then the kind again to decide what to do, comes to about sixty instructions
+on one machine. The way that fits is the opposite: no machine decodes
+anything. Each machine waits for **one exact packet header** and compares.
+
+- All listening machines are edge-locked to the same line with the same
+  divider, so they take the same bit on the same clock. Several can listen
+  to one packet at once.
+- A token is recognised by receiving its first 27 bits (sync, identifier,
+  address, endpoint) and comparing them with a constant in Y: `mov x, isr`,
+  `jmp x!=y`. One comparison replaces the tree and the address check.
+- CRC5 is then not needed. A token whose 27 bits are exactly right is right
+  whatever its CRC bits say, and any error in the 27 bits is a mismatch,
+  which is what a failed CRC5 would have caused: the token is ignored.
+- Not mine: `wait 0 gpio 28`, where pin 28 is a lookup table, D+ OR D-
+  ("the line is driven"). That waits for the end of the packet without
+  taking bits. The same pin as JMP_PIN ends the payload loop.
+- The CRC16 verdict without a branch: `wait 1 gpio 24` (`CRC_OK`). If it
+  is not there, the stall watchdog (which the chip already has) takes the
+  machine back to the start after a few ticks and leaves its sticky flag for
+  the host to count.
+
+| Machine | Waits for | Then |
+| --- | --- | --- |
+| 0 | SETUP token to this address | receives the DATA0 that follows into its RX FIFO, CRC16, asks for an ACK |
+| 1 | OUT token to this address (same program, other constant) | the same; the host knows which kind by which FIFO |
+| 2 | IN token to this address | TX FIFO has a packet: sends it with CRC16 appended. Empty: asks for a NAK |
+| 3 | IRQ flag 0 | sends ACK or NAK (IRQ flag 1 says which), end of packet |
+
+The host on SPI only fills machine 2's TX FIFO and empties the RX FIFOs of
+machines 0 and 1; until it has, the device answers NAK, which USB allows
+for as long as it takes.
+
+What this asks of the units, beyond what the model has now:
+
+- **Coder:** separate state for receiving and for sending (a machine that
+  listens while another sends must not disturb the sender's level and run
+  count).
+- **CRC unit:** it should take bits only from the machine that switched it
+  on. Listeners that are attached keep shifting while the sender's CRC is
+  running, on other clocks, and would step it twice per bit.
+- **EDGESYNC:** not while the pad is driven by the chip; a machine that
+  receives the token and then sends the answer would otherwise retime
+  itself on its own edges.
+- **Lookup table:** one, two inputs, both pads. No `RXD` pin, no selector
+  flags.
+- Unchanged: the counting jump that does not count while a stuff bit is
+  due (headers and payloads can contain six ones).
+
+Handshake constants: the 16 bits of sync and ACK are one `mov osr, y`
+away in machine 3 (Y holds ACK in one half and NAK in the other).
+
+Open: the hub case (a sync field shortened by a hub does not match 27
+bits); OUT data of unknown length (the payload loop ends on the line going
+low, so any length works, but the last partial word needs a push); who
+notices the host's ACK after an IN (the status stage arriving implies it).
+
+## Receive program by tree (earlier plan, kept for the reasoning)
+
 
 Two ticks a bit, EDGESYNC, coder and CRC attached. The rhythm is one
 instruction per tick, `in pins, 1` on every other tick.
