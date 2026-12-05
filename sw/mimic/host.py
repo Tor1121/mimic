@@ -112,6 +112,10 @@ class SMConfig:
         the link waits for a clock in which it does."""
         return self._field("extctrl", R.EXTCTRL_TXLINK_LSB, 1, int(on))
 
+    def set_crc(self, on=True):
+        """Pass this machine's one-bit IN and OUT through the CRC unit."""
+        return self._field("extctrl", R.EXTCTRL_CRC_LSB, 1, int(on))
+
     def set_watchdog(self, vector, log2_ticks):
         """Jump to `vector` after 2**log2_ticks ticks stalled on a WAIT or IRQ wait."""
         self._field("extctrl", R.EXTCTRL_WDT_EN_LSB, 1, 1)
@@ -238,6 +242,25 @@ class Host:
 
     def rx_empty(self, sm):
         return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
+
+    def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False):
+        """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a
+        CRC of `width` bits with polynomial `poly` (as usually written, without
+        its top term: 0x8005 for CRC-16). `residue` is what the register holds
+        after a good message including its CRC; CRC_OK compares with it.
+        Call for both sets before using either: they share CRC_CTRL."""
+        if not 1 <= width <= 32 or not poly & 1:
+            raise ValueError("width must be 1..32 and the polynomial must have its constant term")
+        shift = 32 - width
+        self.bus.write(R.CRC_POLY_B if which else R.CRC_POLY_A, (poly << shift) & 0xFFFFFFFF)
+        self.bus.write(R.CRC_RES_B if which else R.CRC_RES_A, (residue << shift) & 0xFFFFFFFF)
+        self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(0x3 << (8 * which))
+                          | (int(init_ones) | int(send_inverted) << 1) << (8 * which))
+        self.bus.write(R.CRC_CTRL, self._crc_ctrl)
+
+    def crc_value(self, width=32):
+        """The CRC register, as a `width`-bit number."""
+        return self.bus.read(R.CRC_VALUE) >> (32 - width)
 
     def tx_level(self, sm):
         return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF

@@ -28,6 +28,12 @@ IMEM_DATA = 0x10          # [15:0] write-only: instruction to the selected memor
 PAD_OUT_INV = 0x11        # [15:0] invert the level driven on a pad
 PAD_OE_INV = 0x12         # [7:0] invert the output enable of a bidirectional pad
 PAD_IN_INV = 0x13         # [15:0] invert what the state machines read from a pad
+CRC_POLY_A = 0x14         # CRC unit, set A: polynomial, left-aligned (write only)
+CRC_RES_A = 0x15          #   residue CRC_OK compares with, left-aligned (write only)
+CRC_POLY_B = 0x16         # set B
+CRC_RES_B = 0x17
+CRC_CTRL = 0x18           # [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read also [18:16] virtual pins 26..24
+CRC_VALUE = 0x19          # [31:0] the CRC register (read only)
 
 ID_VALUE = 0x4D494D43
 
@@ -119,11 +125,12 @@ CLKDIV_WMASK = 0xFFFFFF00
 EXTCTRL_HOSTW_LSB = 8              # [9:8] host FIFO access width: 0=32 bit, 1=8 bit, 2=16 bit
 EXTCTRL_HOSTRX_TOP_LSB = 10        # narrow host reads take the top bytes of the RX word
 EXTCTRL_TXLINK_LSB = 11            # TX FIFO is fed by the RX FIFO of the machine before this one
+EXTCTRL_CRC_LSB = 12               # one-bit IN and OUT of this machine go through the CRC unit
 EXTCTRL_WDT_EN_LSB = 16            # stall watchdog enable
 EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
 EXTCTRL_RESET = 0x00000000
-EXTCTRL_WMASK = 0x1F3F0F00
+EXTCTRL_WMASK = 0x1F3F1F00
 
 SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10
@@ -141,7 +148,7 @@ def is_sequenced(addr, n_sm=4):
         i, off = divmod(addr - SM_BASE, SM_STRIDE)
         return i < n_sm and off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
-                    IMEM_DATA)
+                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_CTRL)
 
 
 # Number of bytes the host interface transfers per access (default 4).
@@ -150,7 +157,17 @@ BYTE_WIDTH = {IMEM_DATA: 2}
 # ---- pin vector -------------------------------------------------------------
 N_PADS = 16        # pins 0..7 = uio[7:0] (bidirectional), 8..15 = ui_in (in) / uo_out (out)
 N_OE = 8           # only the bidirectional pads have an output enable
-VPIN_IRQ_LSB = 16  # pins 16..23 read the eight IRQ flags; 24..31 read 0 (reserved)
+VPIN_IRQ_LSB = 16  # pins 16..23 read the eight IRQ flags
+# Pins 24..26 belong to the CRC unit. Written (OUT/SET/MOV PINS, side-set) they
+# are its controls; read, they are its outputs. Pins 27..31 read 0 (reserved).
+VPIN_CRC_LSB = 24
+VPIN_CRC_COUNT = 3
+VPIN_CRC_EN = 24       # out: low holds the register at its start value; high lets one-bit shifts step it
+VPIN_CRC_SEND = 25     # out: a one-bit OUT sends the register's top bit and shifts it out
+VPIN_CRC_SET = 26      # out: parameter set, 0 = A, 1 = B
+VPIN_CRC_OK = 24       # in: the register equals the selected set's residue
+VPIN_CRC_BIT = 25      # in: the bit CRC_SEND sends next
+CRC_CTRL_WMASK = 0x0303
 
 
 def verilog_header():

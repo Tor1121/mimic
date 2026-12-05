@@ -106,6 +106,7 @@ class SM:
     sideset_count = property(lambda s: min(_bits(s.pinctrl, 29, 3), 5))
     hostw = property(lambda s: _bits(s.extctrl, 8, 2))
     txlink = property(lambda s: _bits(s.extctrl, 11, 1))
+    crc_attach = property(lambda s: _bits(s.extctrl, 12, 1))
     wdt_en = property(lambda s: _bits(s.extctrl, 16, 1))
     wdt_vec = property(lambda s: _bits(s.extctrl, 17, 5))
     wdt_log2 = property(lambda s: min(_bits(s.extctrl, 24, 5), 23))
@@ -132,6 +133,8 @@ class _Effects:
     evaluated: bool = False     # an instruction was evaluated this cycle
     stalled: bool = False
     instr: int = 0
+    crc_bit: int = -1           # 0 or 1: a data bit for the CRC unit; -1: none
+    crc_sent: bool = False      # an OUT took its bit from the CRC unit
 
 
 class Mimic:
@@ -166,6 +169,12 @@ class Mimic:
         self.oe_inv = 0
         self.in_inv = 0
         self.pad_out = 0            # 16 output latches
+        self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
+        self.crc_reg = 0            # CRC unit: the register,
+        self.crc_was_en = 0         #   whether it was enabled in the clock before,
+        self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
+        self.crc_res = [0, 0]       #   the residue to compare with,
+        self.crc_ctrl = 0           #   and the start value / send inversion bits
         self.pad_oe = 0             # 8 output enables (bidirectional pads only)
         self.sync0 = 0
         self.sync1 = 0
@@ -200,7 +209,43 @@ class Mimic:
         """The 32-bit pin vector the state machines see this cycle."""
         raw = self._pad_inputs(pads_in)
         phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
-        return phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
+        return (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
+                | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT))
+
+    # -------------------------------------------------------------- CRC unit
+    crc_en = property(lambda s: s.vpin_out & 1)
+    crc_send = property(lambda s: (s.vpin_out >> 1) & 1)
+    crc_set = property(lambda s: (s.vpin_out >> 2) & 1)
+
+    @property
+    def crc_init(self):
+        """Start value of the selected set: zero, or ones across the CRC's
+        width. The width is where the polynomial's lowest term is: a W-bit
+        polynomial is written in the top W bits, and its constant term is 1."""
+        k = self.crc_set
+        if not (self.crc_ctrl >> (8 * k)) & 1 or not self.crc_poly[k]:
+            return 0
+        low = self.crc_poly[k] & -self.crc_poly[k]          # lowest set bit
+        return MASK32 & ~(low - 1)
+
+    @property
+    def crc(self):
+        """The CRC as the unit has it now. Until the unit has been enabled
+        for a whole clock that is the start value of the set selected now,
+        so one `set pins` can choose the set and enable the unit together."""
+        return self.crc_reg if self.crc_en and self.crc_was_en else self.crc_init
+
+    @property
+    def crc_ok(self):
+        # both virtual input pins read 0 while the unit is disabled, so a
+        # program that knows nothing of it sees pins 24 and 25 low, as before
+        return int(self.crc_en and self.crc == self.crc_res[self.crc_set])
+
+    @property
+    def crc_send_bit(self):
+        if not self.crc_en:
+            return 0
+        return (self.crc >> 31) ^ ((self.crc_ctrl >> (8 * self.crc_set + 1)) & 1)
 
     # -------------------------------------------------------------- one cycle
     def step(self, pads_in=0, bus=None):
@@ -239,8 +284,33 @@ class Mimic:
             and self.sw_stage == 0
 
         # 3. commit ------------------------------------------------------
+        # CRC unit, on its controls as they were at the start of the clock.
+        # One step a clock; of several attached machines the highest wins.
+        if self.crc_en:
+            now = crc = self.crc
+            poly = self.crc_poly[self.crc_set]
+            for e in effects:
+                if self.crc_send:
+                    if e.crc_sent:
+                        crc = (now << 1) & MASK32
+                elif e.crc_bit >= 0:
+                    fb = (now >> 31) ^ e.crc_bit
+                    crc = ((now << 1) & MASK32) ^ (poly if fb else 0)
+            self.crc_reg = crc
+        self.crc_was_en = self.crc_en
+        for k in (0, 1):
+            self.crc_poly[k] = host.get(("crc_poly", k), self.crc_poly[k])
+            self.crc_res[k] = host.get(("crc_res", k), self.crc_res[k])
+        self.crc_ctrl = host.get("crc_ctrl", self.crc_ctrl)
+
         # pads: higher-numbered state machines win
-        for e in effects:
+        for sm, e in zip(self.sm, effects):
+            if sm.crc_attach:
+                # only an attached machine drives the CRC unit's control
+                # pins; to every other machine pins 24 and up are not there,
+                # as on a chip without the unit
+                self.vpin_out = ((self.vpin_out & ~(e.pins_mask >> R.VPIN_CRC_LSB))
+                                 | ((e.pins_val & e.pins_mask) >> R.VPIN_CRC_LSB)) & 0x7
             self.pad_out = ((self.pad_out & ~e.pins_mask) | (e.pins_val & e.pins_mask)) & 0xFFFF
             self.pad_oe = ((self.pad_oe & ~e.dirs_mask) | (e.dirs_val & e.dirs_mask)) & 0xFF
 
@@ -483,6 +553,8 @@ class Mimic:
                 n = idx or 32
                 src = (in_pins, x, y, 0, 0, self._status(sm, fifo), isr, osr)[hi]
                 data = src & _mask(n)
+                if sm.crc_attach and n == 1:
+                    e.crc_bit = data
                 if sm.in_shiftdir:
                     isr = ((isr >> n) | (data << (32 - n))) & MASK32
                 else:
@@ -498,17 +570,26 @@ class Mimic:
 
         elif op == isa.OP_OUT:
             n = idx or 32
-            if sm.autopull and osr_cnt >= sm.pull_thresh:
+            crc_send = bool(sm.crc_attach and n == 1 and self.crc_en and self.crc_send)
+            if not crc_send and sm.autopull and osr_cnt >= sm.pull_thresh:
                 stall = True
                 e.txstall = fifo.tx_empty
             else:
-                if sm.out_shiftdir:
-                    data = osr & _mask(n)
-                    osr = osr >> n
+                if crc_send:
+                    # the bit comes from the CRC unit; the OSR, its count and
+                    # the TX FIFO are not involved
+                    data = self.crc_send_bit
+                    e.crc_sent = True
                 else:
-                    data = (osr >> (32 - n)) & _mask(n)
-                    osr = (osr << n) & MASK32
-                osr_cnt = min(32, osr_cnt + n)
+                    if sm.out_shiftdir:
+                        data = osr & _mask(n)
+                        osr = osr >> n
+                    else:
+                        data = (osr >> (32 - n)) & _mask(n)
+                        osr = (osr << n) & MASK32
+                    osr_cnt = min(32, osr_cnt + n)
+                    if sm.crc_attach and n == 1:
+                        e.crc_bit = data
                 if hi == isa.OUT_PINS:
                     w_pins = (data, sm.out_base, sm.out_count)
                 elif hi == isa.OUT_X:
@@ -777,6 +858,10 @@ class Mimic:
             return self.out_inv
         if addr == R.PAD_OE_INV:
             return self.oe_inv
+        if addr == R.CRC_VALUE:
+            return self.crc
+        if addr == R.CRC_CTRL:
+            return self.crc_ctrl | (self.vpin_out << 16)
         if addr == R.PAD_IN_INV:
             return self.in_inv
         if addr == R.PINS:
@@ -831,6 +916,12 @@ class Mimic:
             host["out_inv"] = data & 0xFFFF
         elif addr == R.PAD_OE_INV:
             host["oe_inv"] = data & 0xFF
+        elif addr in (R.CRC_POLY_A, R.CRC_POLY_B):
+            host[("crc_poly", int(addr == R.CRC_POLY_B))] = data
+        elif addr in (R.CRC_RES_A, R.CRC_RES_B):
+            host[("crc_res", int(addr == R.CRC_RES_B))] = data
+        elif addr == R.CRC_CTRL:
+            host["crc_ctrl"] = data & R.CRC_CTRL_WMASK
         elif addr == R.PAD_IN_INV:
             host["in_inv"] = data & 0xFFFF
         elif addr == R.IMEM_PTR:
@@ -853,7 +944,8 @@ class Mimic:
         """All architectural state, for lockstep comparison against the RTL."""
         d = {"irq": self.irq, "pad_out": self.pads_out, "pad_oe": self.pads_oe,
              "fdebug": self.fdebug, "sm_enable": self.sm_enable,
-             "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB)}
+             "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB),
+             "crc": self.crc, "crc_was_en": self.crc_was_en, "vpin_out": self.vpin_out}
         for sm in self.sm:
             i = sm.index
             f = self.fifo[i]
