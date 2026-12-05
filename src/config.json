@@ -17,7 +17,11 @@
   "//": "buffers added afterwards (fanout, clock tree, hold) then raise the local density by a fifth.",
   "//": "With one horizontal routing layer that matters more than anything else in this file:",
   "//": "see docs/architecture.md, section 6, for the experiments behind this value.",
-  "PL_TARGET_DENSITY_PCT": 50,
+  "//": "48, not 50: at 50 the first full build with the CRC unit ended with one Metal2 shape",
+  "//": "under the minimum area (Magic DRC; the router had reported none). The flow repeats to the",
+  "//": "last digit, so the way to another layout is another setting; 48, 50 and 52 are equally good",
+  "//": "by every other measure.",
+  "PL_TARGET_DENSITY_PCT": 48,
 
   "//": "SYNTH_STRATEGY - the flow default here (DELAY 4) buffers every net for fanout inside ABC,",
   "//": "which more than doubled this design (1.22 mm^2 of cells, 101% of the block). AREA 0 maps",

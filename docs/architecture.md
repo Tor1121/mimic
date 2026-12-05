@@ -727,7 +727,16 @@ the hardware:
   use. The difference shows only while the unit is off: the result of the
   last run stays readable until the next run begins.
 
-**Cost.** By itself the unit synthesizes to 10,600 um^2: 132 latches (four
+**Cost after routing.** Three builds of the whole design with the unit
+(chain links, densities 48 / 50 / 52), all without violations: 538,400 to
+543,700 um^2 of cells against 533,400 to 535,700 without it, wire 2.62 to
+2.88 m against 2.56 to 2.61 m, global-routing overflow 705 / 799 / 1,224
+against 80 / 33 / 31, hold slack 146 to 168 ps, and 15.7 to 16.2 ns of
+slack at 40 ns in the slow corner. So the unit costs about 6,000 um^2 of
+cells after buffering and takes back some of the routing room the chain
+gave; the overflow is still below that of the design before any link.
+
+**Cost in synthesis.** By itself the unit synthesizes to 10,600 um^2: 132 latches (four
 parameter words and the control bits), 36 flip-flops, and about 500 gates
 for the shift, the two multiplexed parameter sets, the comparison and the
 start value. In the chip it adds 12,600 um^2 (3.0%). The options were
