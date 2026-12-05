@@ -48,6 +48,7 @@ the top bits are side-set data (the first of them an enable bit if
 | Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24..26 are the CRC unit's (they read 0 until a machine attached to it enables it), 27..31 read 0 |
 | `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported |
 | Stall watchdog | none | `EXTCTRL.WDT_*` |
+| Staying in step with a transmitter that has its own clock | resynchronise in the program (`wait` on an edge, then count), per bit or per byte | `EXTCTRL.EDGESYNC`: the clock divider restarts on every edge of the first IN pin; a two-instruction receive loop then holds hundreds of bits at a few percent of clock difference |
 | CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: one shared bit-serial unit, any width to 32, driven and read through pins 24..26 (`docs/registers.md`) |
 | Moving words from one machine to another | a loop on the CPU | `EXTCTRL.TXLINK`: the TX FIFO is fed by the RX FIFO of the machine before |
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |

@@ -21,6 +21,7 @@ module mimic_sm #(
     input  wire        en,
     input  wire        restart,
     input  wire        clkdiv_restart,
+    input  wire [7:0]  pad_oe,         // which bidirectional pads the chip is driving (for EDGESYNC)
     input  wire        force_valid,
     input  wire [15:0] force_instr,
 
@@ -102,6 +103,7 @@ module mimic_sm #(
     wire       side_en      = cfg_execctrl[30];
 
     wire       crc_attach   = cfg_extctrl[12];           // EXTCTRL.CRC
+    wire       edgesync     = cfg_extctrl[13];           // EXTCTRL.EDGESYNC
     wire       autopush     = cfg_shiftctrl[16];
     wire       autopull     = cfg_shiftctrl[17];
     wire       in_shiftdir  = cfg_shiftctrl[18];
@@ -525,21 +527,37 @@ module mimic_sm #(
     assign wdt_fire = evaluate & stall & wait_stall & wdt_en & wdt_cnt[wdt_log2];
 
     // ------------------------------------------------------- state update
-    wire [8:0] frac_sum = {1'b0, div_frac} + {1'b0, div_fracval};
+    wire [8:0]  frac_sum = {1'b0, div_frac} + {1'b0, div_fracval};
+    wire [15:0] div_m1   = div_int - 16'd1;
+
+    // EDGESYNC: when the machine's first IN pin changes, the divider is put
+    // half a period before its next tick, so that the ticks follow the edges
+    // of the line and a receive loop stays in step with a transmitter whose
+    // clock is not this chip's. Not on edges the chip itself is driving: a
+    // machine that receives and then answers must not retime itself on its
+    // own output.
+    reg         sync_prev;
+    wire        in0_driven = (in_base[4:3] == 2'b00) & pad_oe[in_base[2:0]];
+    wire        edge_sync  = edgesync & (in_pins[0] ^ sync_prev) & ~in0_driven;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             pc <= 5'd0;  x <= 32'd0;  y <= 32'd0;  isr <= 32'd0;  osr <= 32'd0;
             isr_cnt <= 6'd0;  osr_cnt <= 6'd32;  delay <= 5'd0;
             exec_valid <= 1'b0;  exec_instr <= 16'd0;  forced <= 1'b0;  phase <= 1'b0;
-            wdt_cnt <= 24'd0;  div_cnt <= 16'd0;  div_frac <= 8'd0;
+            wdt_cnt <= 24'd0;  div_cnt <= 16'd0;  div_frac <= 8'd0;  sync_prev <= 1'b0;
         end else begin
             // free-running fractional clock divider
             if (tick) begin
                 div_frac <= frac_sum[7:0];
-                div_cnt  <= div_int - 16'd1 + {15'd0, frac_sum[8]};
+                div_cnt  <= div_m1 + {15'd0, frac_sum[8]};
             end else begin
                 div_cnt <= div_cnt - 16'd1;
+            end
+            sync_prev <= in_pins[0];
+            if (edge_sync) begin
+                div_cnt <= {1'b0, div_m1[15:1]};
+                div_frac <= 8'd0;
             end
             if (clkdiv_restart) begin
                 div_cnt <= 16'd0;

@@ -179,6 +179,7 @@ class Mimic:
         self.in_inv = 0
         self.pad_out = 0            # 16 output latches
         self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
+        self.edge_synced = []
         # What follows exists in the model only (docs/usb-notes.md): off unless
         # a test sets `experimental`, so that the model stays what the RTL is.
         self.experimental = False
@@ -239,7 +240,6 @@ class Mimic:
                 v |= ((table >> i) & 1) << (28 + k)
         return v
 
-    edgesync_on = property(lambda s: s.experimental, lambda s, v: setattr(s, "experimental", v))
 
     def _cod_stuff_due(self, sm, side=None):
         """The machine's next one-bit shift through its coder is a stuff bit
@@ -294,6 +294,7 @@ class Mimic:
         """
         raw = self._pad_inputs(pads_in)
         pins = self.pin_vector(pads_in)
+        oe_start = self.pads_oe             # which pads the chip is driving, as this clock begins
         irq_now = self.irq
 
         # 1. every state machine evaluates against start-of-cycle state
@@ -351,7 +352,7 @@ class Mimic:
             for sm in self.sm:
                 if (pins >> sm.in_base) & 3 == 0:
                     sm.cod_rx_level, sm.cod_rx_run = self.cod_idle, 0
-                if sm.out_base < 8 and not (self.pads_oe >> sm.out_base) & 1:
+                if sm.out_base < 8 and not (oe_start >> sm.out_base) & 1:
                     sm.cod_tx_level, sm.cod_tx_run = self.cod_idle, 0
         for i, e in enumerate(effects):
             was, mask = self.vpin_out, e.vpin_mask
@@ -421,6 +422,7 @@ class Mimic:
         # state machine registers
         restart = host.get("sm_restart", 0)
         div_restart = host.get("clkdiv_restart", 0)
+        self.edge_synced = []       # machines whose divider followed an edge in this clock (for coverage)
         for i, (sm, e) in enumerate(zip(self.sm, effects)):
             for k, v in e.nxt.items():
                 setattr(sm, k, v)
@@ -434,10 +436,11 @@ class Mimic:
             # EDGESYNC: a change of the machine's first IN pin puts the divider
             # half a period before its next tick, so the ticks follow the line
             in0 = (pins >> sm.in_base) & 1
-            driven = sm.in_base < 8 and (self.pads_oe >> sm.in_base) & 1    # not on the chip's own edges
-            if self.experimental and sm.edgesync and in0 != sm.sync_prev and not driven:
-                sm.div_cnt = (((sm.div_int or 0x10000) >> 1) or 1) - 1
+            driven = sm.in_base < 8 and (oe_start >> sm.in_base) & 1        # not on the chip's own edges
+            if sm.edgesync and in0 != sm.sync_prev and not driven:
+                sm.div_cnt = ((sm.div_int - 1) & 0xFFFF) >> 1
                 sm.div_frac = 0
+                self.edge_synced.append(i)
             sm.sync_prev = in0
             if (div_restart >> i) & 1:
                 sm.div_cnt = 0
@@ -999,7 +1002,7 @@ class Mimic:
                 else:
                     host["tx_push"] = (i, data)
             elif off == R.SM_EXTCTRL:
-                experimental = (3 << R.EXTCTRL_EDGESYNC_LSB) if self.experimental else 0
+                experimental = (1 << R.EXTCTRL_CODER_LSB) if self.experimental else 0
                 host[("extctrl", i)] = data & (R.EXTCTRL_WMASK | experimental)
             return
         mask = _mask(self.n_sm)
@@ -1058,7 +1061,7 @@ class Mimic:
             i = sm.index
             f = self.fifo[i]
             for k in ("pc", "x", "y", "isr", "osr", "isr_cnt", "osr_cnt", "delay",
-                      "exec_instr", "wdt_cnt", "div_cnt", "div_frac"):
+                      "exec_instr", "wdt_cnt", "div_cnt", "div_frac", "sync_prev"):
                 d[f"sm{i}.{k}"] = getattr(sm, k)
             for k in ("exec_valid", "forced", "phase"):
                 d[f"sm{i}.{k}"] = int(getattr(sm, k))

@@ -155,6 +155,8 @@ class Stimulus:
             v |= 1 << R.EXTCTRL_TXLINK_LSB                # TX FIFO fed by the machine before
         if r.random() < (0.85 if self.profile == "crc" else 0.3):
             v |= 1 << R.EXTCTRL_CRC_LSB                   # attached to the CRC unit
+        if r.random() < 0.3:
+            v |= 1 << R.EXTCTRL_EDGESYNC_LSB              # divider follows the first IN pin
         return v | (r.getrandbits(2) << 22)               # unimplemented bits
 
     def crc_write(self):

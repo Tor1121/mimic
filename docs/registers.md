@@ -61,6 +61,7 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | --- | --- | --- |
 | 9:8 | `HOSTW` | Bytes the host moves per FIFO word: 0 = four, 1 = one, 2 = two. A narrow word written to TX is repeated to fill 32 bits (as a narrow bus write is on the RP2040), so it is at the right end for either shift direction |
 | 10 | `HOSTRX_TOP` | Narrow reads of RX return the top bytes of the word instead of the low ones (for programs that shift right) |
+| 13 | `EDGESYNC` | When the machine's first IN pin (IN_BASE) changes, its clock divider is put half a period before its next tick: `(INT - 1) / 2` clocks, fraction cleared. The ticks then follow the edges of the line, so a receive loop of a fixed number of ticks per bit stays in step with a transmitter whose clock is not the chip's. Edges on a pad the chip is driving itself are ignored. A host `CLKDIV_RESTART` in the same clock wins |
 | 12 | `CRC` | The machine is attached to the CRC unit (below): its one-bit `IN` and `OUT` are the unit's data, and its pin writes reach the unit's control pins |
 | 11 | `TXLINK` | The TX FIFO is fed by the RX FIFO of the machine before this one. The machines form a chain, 0 to 3: on machine 0 the bit does nothing. One word moves in every clock in which that RX FIFO is not empty and this TX FIFO is not full, unless the host writes this `TXF` or reads that `RXF` in that clock (the host's access goes ahead and the link waits) or either FIFO is being flushed |
 | 16 | `WDT_EN` | Enable the stall watchdog |

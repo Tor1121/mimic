@@ -1,5 +1,4 @@
-"""EDGESYNC (in the model only so far): a clock divider that restarts on the
-edges of the line, so a receive loop of two instructions stays in step with
+"""EDGESYNC: a clock divider that restarts on the edges of the line, so a receive loop of two instructions stays in step with
 a transmitter whose clock is not the chip's."""
 import random
 
@@ -49,7 +48,6 @@ def receive(bits, clocks_per_bit, edgesync, div=8):
         t["i"] += 1
         return (wave[t["i"]] if 0 <= t["i"] < len(wave) else 1) << RX
     b = Bench(pads=pads)
-    b.model.edgesync_on = True
     start(b, RECEIVER, sm=0, in_pins=(RX,), in_shift=(True, True, 32), clkdiv_int_frac=(div,),
           fifo_join=("rx",), edgesync=(edgesync,), enable=False)
     t["i"] = -1                     # the line starts when the machine does

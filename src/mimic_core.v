@@ -209,7 +209,7 @@ module mimic_core #(
                 .clk(clk), .rst_n(rst_n),
                 .en(sm_enable[g]),
                 .restart(ctrl_restart[g]),
-                .clkdiv_restart(ctrl_div_restart[g]),
+                .clkdiv_restart(ctrl_div_restart[g]), .pad_oe(drv_oe),
                 .force_valid(force_v), .force_instr(bus_wdata[15:0]),
                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),

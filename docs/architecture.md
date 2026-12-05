@@ -779,7 +779,15 @@ and leaves all the rest to a CPU that Mimic does not have next to it. So the
 question for each piece is whether a program can do it in a few instructions;
 where it cannot, a small general unit does it.
 
-**1. A divider that follows the line (`EXTCTRL.EDGESYNC`), per machine.**
+**1. A divider that follows the line (`EXTCTRL.EDGESYNC`), per machine.
+Built** (RTL in `src/mimic_sm.v`, in lockstep with the model: 7,400
+restarts compared in forty seeds; about 2,000 um^2 for the four machines,
+which is inside what synthesis varies by). The restart value is
+`(INT - 1) / 2`, which reuses the divider's own decrement. Lockstep found
+one thing on its first run: the model looked at which pads the chip drives
+after the instruction of that clock had changed them, the RTL before; the
+model was wrong and now takes the state as the clock begins.
+
 What costs Pico-PIO-USB its first 13 instructions is staying in step with a
 transmitter whose clock is not the receiver's: a program can wait for an
 edge, but not "for an edge or for a bit time, whichever comes first".

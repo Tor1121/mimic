@@ -134,7 +134,8 @@ What made it fit (each replaced something longer or something that broke):
 
 What it asks of the hardware (all in the model behind `experimental`):
 
-- **EDGESYNC**, ignored while the pad is driven by the chip.
+- **EDGESYNC**, ignored while the pad is driven by the chip. **In the RTL
+  since Dec 5** (and out of `experimental`).
 - **Coder, per machine** (`EXTCTRL` bit 14): one-bit `in pins` decoded
   (NRZI, stuff bits dropped, nothing shifted while both IN pins are low),
   one-bit `out pins` coded onto a pin pair with stuff bits inserted. State:
