@@ -697,9 +697,38 @@ experiment build that was clean through Magic's check made a clean
 sign-off build likely, not certain. The
 workflow now reads the version from the action each time it runs and warns
 when it differs from its own fallback (`.github/workflows/explore.yaml`).
-The first run with it (47522634291) builds b485c77 and 9b677ef again, and
-at global routing both match their sign-off builds to the last digit
-(397,024 tracks used and overflow 10; 409,260 and 77).
+The first run with it (47522634291) built b485c77 and 9b677ef again. The
+first came out as its sign-off build in every figure (545,949 um^2 of
+cells, overflow 10, 153 ps of hold slack, 16.62 ns of slack in the slow
+corner, clean in Magic). The second came out as the sign-off build that
+failed, with the same error in Magic's check. So an experiment build is
+now the build the sign-off will do, including the one bad shape.
+
+**The sign-off with the USB units (commit ae78e72, `gds` run 47524402088,
+Dec 5).** Every job passed: the build with Magic DRC and LVS, the
+precheck, the gate-level test on the flow's netlist (12/12, the USB
+control read among them), the latch check. The same run of experiments
+built its sources at three densities with the sign-off flow:
+
+| USB units, sign-off flow | Density 48 (signed off) | 50 | 52 |
+| --- | --- | --- | --- |
+| Outcome | clean | detailed routing stops with an error | clean |
+| Cells, um^2 | 557,900 (46%) | | 559,000 |
+| Wire | 3.02 m | | 3.09 m |
+| Global-routing overflow | 822 | 1,306 | 515 |
+| Slack at 40 ns: slow / typical / fast | 13.3 / 20.4 / 24.5 ns | | 13.2 / 20.2 / 24.3 ns |
+| Hold slack, fast corner | 57 ps | | 159 ps |
+| Slew / capacitance warnings | 9 / 1 | | 6 / 3 |
+
+Two things to take from it. Density 50, the setting of every sign-off
+before today, does not build this design at all: the detailed router
+stops at once ("guide is not connected to design" for two nets, an error
+of the tool and not a rule the design breaks). And the hold slack at
+density 48 is 57 ps where the design without the units had 153 ps. It is
+positive in every corner and the flow's check passes, but it is the
+smallest margin a sign-off of this chip has had (the first one had 90 ps),
+and density 52 has 159 ps for the same area and speed. The next change to
+`src/` should be built at 52 as well as 48 before a density is chosen.
 
 ## 7. Extensions for USB, and what is planned
 
@@ -925,10 +954,12 @@ and not with the sign-off figures:
 | Slack at 40 ns, slow corner | 15.7 / 15.8 / 16.2 ns | 13.4 / 14.0 / 11.0 ns |
 | Hold slack, fast corner | 168 / 166 / 146 ps | 168 / 151 / 178 ps |
 | Slew / capacitance warnings | 6 / 3 / 6 slew | 0 / 5 / 2 slew, 0 / 2 / 1 capacitance |
-| Magic DRC | clean at 50, 51 and 52 (48 stopped before it) | clean at 50 and 52 (48 not finished when this was written) |
+| Magic DRC | clean at 50, 51 and 52 (48 stopped before it) | clean at 48, 50 and 52 |
 
 So the units cost 12,000 to 17,000 um^2 once the flow has buffered them,
-1.0 to 1.4% of the block, and 2 to 5 ns of slack. The slack goes to a path of
+1.0 to 1.4% of the block, and 2 to 5 ns of slack. The sign-off builds say
+the same (density 48, without and with: 545,900 and 557,900 um^2, 16.6 and
+13.3 ns of slack in the slow corner; section 6 has the table). The slack goes to a path of
 a new kind. Without the units the slowest path ran from flip-flop to
 flip-flop. With them it starts on an input pad (one of the bidirectional
 pins, in all three builds): the timing analysis assumes a signal that arrives 8 ns after the
