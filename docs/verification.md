@@ -1,5 +1,7 @@
 # Verification
 
+*New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
+
 The plan has seven layers. This file records what each layer checks, what has
 actually been run, and what is still missing. Numbers are from the runs
 recorded at the bottom; rerun with the `make` target shown.

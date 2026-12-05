@@ -1,5 +1,7 @@
 # A new protocol from nothing: DMX512
 
+*New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
+
 The claim of this project is that a new protocol is a short program, not new
 hardware. This page tests the claim on a protocol that none of the example
 sets we run contains: DMX512, the bus that stage lights listen to. It goes

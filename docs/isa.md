@@ -1,5 +1,7 @@
 # Instruction set
 
+*New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
+
 Sixteen-bit instructions, binary-compatible with the RP2040 PIO. Assemble with
 the unmodified `pioasm` or with `mimic-asm` (`sw/mimic/asm.py`), which is
 checked word for word against `pioasm`.
