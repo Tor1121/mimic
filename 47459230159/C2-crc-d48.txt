@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  14.5 min
  42 openroad-repairantennas                done            +  15.3 min
  43 openroad-stamidpnr-3                   done            +  15.5 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  15.5 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  67.4 min
 
 ## Area
 synthesis: 425,026 um^2
@@ -70,9 +70,12 @@ Total           681091        417449           61.29%             5 /  0 / 1719
 [INFO GRT-0018] Total wirelength: 4138084 um
 
 ## Detailed routing
-violations per iteration: 41357
-current iteration: 100% with 32117 violations
-elapsed per report: 00:01:30 00:00:00 00:00:11 00:00:00
+violations per iteration: 41357 23213 21742 1706 210
+current iteration: 20% with 210 violations
+elapsed per report: 00:00:00 00:00:11 00:00:00 00:15:49 00:13:11 00:12:52 00:05:21 00:01:16
+Viol/Layer      Metal2 Metal3 Metal4
+Metal Spacing       71      3      1
+Short              113     18      4
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -126,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2258
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+Total wire length on LAYER Metal3 = 1507551 um.                                 
+Total wire length on LAYER Metal4 = 439894 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 325807.                                                  
+Up-via summary (total 325807):                                                  
+                                                                                
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    129450                                                              
-  Metal2    159889                                                              
-  Metal3     24650                                                              
+  Metal1    129480                                                              
+  Metal2    157940                                                              
+  Metal3     38387                                                              
   Metal4         0                                                              
 ------------------                                                              
-        313989                                                                  
+        325807                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 3rd optimization iteration.                               
-    Completing 10% with 21742 violations.                                       
-    elapsed time = 00:00:31, memory = 1946.86 (MB).                             
-    Completing 20% with 21742 violations.                                       
-    elapsed time = 00:01:01, memory = 1951.55 (MB).                             
-    Completing 30% with 16452 violations.                                       
-    elapsed time = 00:01:32, memory = 1948.50 (MB).                             
-    Completing 40% with 16452 violations.                                       
-    elapsed time = 00:01:56, memory = 2030.91 (MB).                             
-    Completing 50% with 16452 violations.                                       
-    elapsed time = 00:02:29, memory = 1937.66 (MB).                             
-    Completing 60% with 11513 violations.                                       
-    elapsed time = 00:03:10, memory = 1956.82 (MB).                             
-    Completing 70% with 11513 violations.                                       
-    elapsed time = 00:03:36, memory = 1968.57 (MB).
+[INFO DRT-0267] cpu time = 03:10:10, elapsed time = 00:50:07, memory = 1909.08  
+(MB), peak = 2097.51 (MB)                                                       
+                                                                                
+[INFO DRT-0180] Post processing.                                                
++ check_antennas                                                                
+[INFO ANT-0002] Found 55 net violations.                                        
+[INFO ANT-0001] Found 57 pin violations.                                        
+[INFO] Running antenna repair iteration 1…                                      
++ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion
