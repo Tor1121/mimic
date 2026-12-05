@@ -118,29 +118,119 @@ The host on SPI only fills machine 2's TX FIFO and empties the RX FIFOs of
 machines 0 and 1; until it has, the device answers NAK, which USB allows
 for as long as it takes.
 
-What this asks of the units, beyond what the model has now:
+What this asks of the units (the model now has all of it except where
+marked; `sw/tests/test_coder.py` and `test_usb_device.py` still test the
+earlier form and must be brought over):
 
-- **Coder:** separate state for receiving and for sending (a machine that
-  listens while another sends must not disturb the sender's level and run
-  count).
-- **CRC unit:** it should take bits only from the machine that switched it
-  on. Listeners that are attached keep shifting while the sender's CRC is
-  running, on other clocks, and would step it twice per bit.
-- **EDGESYNC:** not while the pad is driven by the chip; a machine that
-  receives the token and then sends the answer would otherwise retime
-  itself on its own edges.
-- **Lookup table:** one, two inputs, both pads. No `RXD` pin, no selector
-  flags.
-- Unchanged: the counting jump that does not count while a stuff bit is
-  due (headers and payloads can contain six ones).
+- **Coder.** Separate state for receiving and for sending. It knows the pair
+  (`cod_pair`, the pad of D+): while both lines are low the receiving side
+  goes back to the idle level and a run of zero, by itself, so no program
+  has to reset it between packets, and input pin 27 is "the line is driven"
+  (not both low). Output pin 27 switches sending on; the machine that raised
+  it is the sender, its one-bit `out pins` are coded, and everybody else's
+  one-bit `in pins` are decoded all the time. An IN while both lines are low
+  shifts nothing.
+- **CRC unit.** It belongs to the machine that switched it on: only that
+  machine's shifts step it (done in the model, experimental) and only that
+  machine can change its controls until it switches it off (**not done
+  yet**). Listeners that are attached keep shifting on other clocks while a
+  sender's CRC runs, and a listener that gives up executes its `set pins, 0`
+  while another machine's verdict is still to come.
+- **EDGESYNC** is ignored while the pad is driven by the chip (done).
+- **Lookup tables,** two, three inputs each: pin 28 = IRQ flag 4 ? `CRC_OK`
+  : line driven; pin 29 the same with flag 5. One per token machine, so the
+  same program text works on machines 0 and 1 with `irq set 4 rel`.
+- Unchanged: the counting jump that does not count while a stuff bit is due
+  (for the sender on the sending side's run, for the others on the
+  receiving side's).
 
-Handshake constants: the 16 bits of sync and ACK are one `mov osr, y`
-away in machine 3 (Y holds ACK in one half and NAK in the other).
+### Program drafts (not assembled or run yet)
 
-Open: the hub case (a sync field shortened by a hub does not match 27
-bits); OUT data of unknown length (the payload loop ends on the line going
-low, so any length works, but the last partial word needs a push); who
-notices the host's ACK after an IN (the status stage arriving implies it).
+Token machine (machines 0 and 1; Y = the 27 header bits at the top of the
+word; JMP_PIN = its lookup table; SET pins = CRC controls, base 24 count 3;
+autopush 32, shift right; two ticks a bit, EDGESYNC):
+
+```
+.program usb_out
+public start:
+    set pins, 0             ; CRC off (ignored unless this machine owns it)
+    irq clear 4 rel         ; JMP_PIN says "the line is driven"
+    mov isr, null
+    set x, 26
+    wait 1 pin 0            ; first sync bit; a quarter of a bit in
+hdr:
+    in pins, 1              ; three quarters into each bit
+    jmp x-- hdr
+    mov x, isr
+    jmp x!=y skip           ; not my token
+    wait 0 gpio 27          ; the end of my token
+    mov isr, null
+    set x, 14
+    wait 1 pin 0            ; the data packet
+dhdr:
+    in pins, 1              ; sync and identifier: fifteen bits ...
+    jmp x-- dhdr
+    in pins, 1              ; ... and the sixteenth
+    set pins, 0b101         ; CRC16 on (set B)
+payload:
+    in pins, 1
+    jmp pin payload         ; while the line is driven
+    irq set 4 rel           ; JMP_PIN says "the CRC was right"
+    jmp pin good
+    jmp start               ; bad packet: no answer; the host will repeat it
+good:
+    irq set 0               ; ask machine 3 for an ACK (flag 1 clear)
+    push                    ; an end mark after the data words of a good packet
+    jmp start
+skip:
+    wait 0 gpio 27
+    jmp start
+```
+
+28 instructions. A bad data packet leaves its words in the RX FIFO without
+the end mark; the host library has to drop them (to be designed).
+
+Handshake machine (machine 3; Y = sync + ACK in the low half, sync + NAK in
+the high half; JMP_PIN = IRQ flag 1; OUT and SET pins = the pair; side-set
+one optional bit on pin 27; two ticks a bit, no EDGESYNC):
+
+```
+.program usb_hs
+.side_set 1 opt
+.wrap_target
+    wait 1 irq 0     side 0   ; an answer is wanted
+    mov osr, y
+    jmp pin nak
+    jmp go
+nak:
+    out null, 16
+    irq clear 1
+go:
+    set x, 15
+    set pindirs, 3   side 1   ; drive the pair (its latches hold the idle level); sending on
+bits:
+    out pins, 1               ; coded: sync and identifier
+    jmp x-- bits
+    set pins, 0      side 0 [3] ; both low for two bit times
+    set pins, 2      [1]      ; idle for one
+    set pindirs, 0
+.wrap
+```
+
+13 instructions. From the start of the host's end of packet to the first
+bit of the answer this comes to about 6.25 bit times, 4.25 after the lines
+go back to idle; allowed is 2 to 6.5.
+
+IN machine (machine 2): header match as above with the IN token's constant;
+then `mov x, status` / `jmp !x have` and otherwise `irq set 1`, `irq set 0`
+(a NAK from machine 3). Sending the data packet from the TX FIFO needs more
+free ticks per bit than two (load the count, switch the CRC on, and take the
+zero-length case, all between the last identifier bit and the first payload
+bit), so this machine is planned at four ticks a bit (divider 4; the edge
+lock then holds about 2% fast to 1% slow, still four times a host's
+tolerance). TX FIFO per packet: sync and identifier, payload bit count,
+payload; CRC16 appended by the unit; then both-low, idle, release as in the
+handshake machine. Not drafted yet.
 
 ## Receive program by tree (earlier plan, kept for the reasoning)
 

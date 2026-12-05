@@ -182,10 +182,11 @@ class Mimic:
         self.cod_nrzi = True        # line coder: NRZI, or the level as it is
         self.cod_stuff = 6          # ... a stuff bit after this many ones (0: none)
         self.cod_idle = 0           # ... the level of the first pin when the line is idle
-        self.cod_level = 0          # ... the level at the last bit
-        self.cod_run = 0            # ... ones in a row
-        self.cod_rxd = 0            # ... the last decoded data bit (pin 26)
-        self.cod_rxend = 0          # ... both IN pins were low at the last bit (pin 27)
+        self.cod_pair = None        # ... the pad of the first line of the pair (the second is the next pad)
+        self.cod_rx = [0, 0]        # ... receiving: the level at the last bit, ones in a row
+        self.cod_tx = [0, 0]        # ... sending: the same, kept apart so that listeners do not disturb a sender
+        self.cod_owner = -1         # ... the machine that switched sending on (pin 27)
+        self.crc_owner = -1         # the machine that switched the CRC unit on
         self.lut = [((0, 0, 0, 0), 0), ((0, 0, 0, 0), 0)]   # lookup tables on pins 28, 29: (four input pins, 16-bit table)
         self.crc_reg = 0            # CRC unit: the register,
         self.crc_was_en = 0         #   whether it was enabled in the clock before,
@@ -229,7 +230,9 @@ class Mimic:
         v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
              | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT))
         if self.experimental:
-            v |= (self.cod_rxd << 26) | (self.cod_rxend << 27)
+            # pin 27: the pair is driven (not both lines low)
+            if self.cod_pair is not None:
+                v |= int((phys >> self.cod_pair) & 3 != 0) << 27
             # the lookup tables see pins 0 to 27, not each other
             for k, (sel, table) in enumerate(self.lut):
                 i = sum(((v >> p) & 1) << n for n, p in enumerate(sel))
@@ -239,10 +242,18 @@ class Mimic:
     edgesync_on = property(lambda s: s.experimental, lambda s, v: setattr(s, "experimental", v))
     cod_en = property(lambda s: (s.vpin_out >> 3) & 1)
 
-    def _cod_stuff_due(self, sm, n, to_pins):
-        """The attached machine's next one-bit shift is a stuff bit."""
-        return bool(self.experimental and sm.coder and self.cod_en and n == 1 and to_pins
-                    and self.cod_stuff and self.cod_run >= self.cod_stuff)
+    def _cod_sending(self, sm):
+        """This machine is the one sending through the coder."""
+        return bool(self.experimental and sm.coder and self.cod_en and self.cod_owner == sm.index)
+
+    def _cod_stuff_due(self, sm):
+        """The attached machine's next one-bit shift through the coder is a
+        stuff bit: for the sender on the sending side, for every other
+        attached machine on the receiving side."""
+        if not (self.experimental and sm.coder and self.cod_stuff):
+            return False
+        half = self.cod_tx if self._cod_sending(sm) else self.cod_rx
+        return half[1] >= self.cod_stuff
 
     # -------------------------------------------------------------- CRC unit
     crc_en = property(lambda s: s.vpin_out & 1)
@@ -338,21 +349,23 @@ class Mimic:
         # pads: higher-numbered state machines win
         # line coder (model only): follows the attached machine's one-bit shifts
         if self.experimental:
+            for e in effects:
+                if e.cod is not None:
+                    half = self.cod_rx if e.cod[0] == "rx" else self.cod_tx
+                    half[0] = e.cod[1]
+                    half[1] = 0 if e.cod[2] is None or e.cod[2] == 0 else half[1] + 1
             if not self.cod_en:
-                self.cod_level, self.cod_run, self.cod_rxd, self.cod_rxend = self.cod_idle, 0, 0, 0
-            else:
-                for e in effects:
-                    if e.cod is None:
-                        continue
-                    self.cod_level = e.cod[1]
-                    bit = e.cod[2]
-                    self.cod_run = 0 if bit is None or bit == 0 else self.cod_run + 1
-                    if e.cod[0] == "rx":
-                        self.cod_rxend = e.cod[3]
-                        if bit is not None:
-                            self.cod_rxd = bit
-        for e in effects:
+                self.cod_tx = [self.cod_idle, 0]
+            # the receiving side starts afresh whenever both lines are low
+            if self.cod_pair is not None and (pins >> self.cod_pair) & 3 == 0:
+                self.cod_rx = [self.cod_idle, 0]
+        for i, e in enumerate(effects):
+            was = self.vpin_out
             self.vpin_out = (self.vpin_out & ~e.vpin_mask) | (e.vpin_val & e.vpin_mask)
+            if self.vpin_out & ~was & 1:
+                self.crc_owner = i          # the CRC unit belongs to the machine that switched it on
+            if self.vpin_out & ~was & 8:
+                self.cod_owner = i
             self.pad_out = ((self.pad_out & ~e.pins_mask) | (e.pins_val & e.pins_mask)) & 0xFFFF
             self.pad_oe = ((self.pad_oe & ~e.dirs_mask) | (e.dirs_val & e.dirs_mask)) & 0xFF
 
@@ -424,7 +437,8 @@ class Mimic:
             # EDGESYNC: a change of the machine's first IN pin puts the divider
             # half a period before its next tick, so the ticks follow the line
             in0 = (pins >> sm.in_base) & 1
-            if self.edgesync_on and sm.edgesync and in0 != sm.sync_prev:
+            driven = sm.in_base < 8 and (self.pads_oe >> sm.in_base) & 1    # not on the chip's own edges
+            if self.experimental and sm.edgesync and in0 != sm.sync_prev and not driven:
                 sm.div_cnt = (((sm.div_int or 0x10000) >> 1) or 1) - 1
                 sm.div_frac = 0
             sm.sync_prev = in0
@@ -556,7 +570,7 @@ class Mimic:
                 take = True
             elif hi == isa.JMP_NOT_X:
                 take = x == 0
-            elif hi in (isa.JMP_X_DEC, isa.JMP_Y_DEC) and self._cod_stuff_due(sm, 1, True):
+            elif hi in (isa.JMP_X_DEC, isa.JMP_Y_DEC) and self._cod_stuff_due(sm):
                 take = True                 # a stuff bit is due: it takes one turn of the loop, uncounted
             elif hi == isa.JMP_X_DEC:
                 take = x != 0
@@ -606,16 +620,17 @@ class Mimic:
                 n = idx or 32
                 src = (in_pins, x, y, 0, 0, self._status(sm, fifo), isr, osr)[hi]
                 data = src & _mask(n)
-                coded = self.experimental and sm.coder and self.cod_en and n == 1 and hi == isa.SRC_PINS
+                coded = (self.experimental and sm.coder and n == 1 and hi == isa.SRC_PINS
+                         and not self._cod_sending(sm))
                 dropped = False
                 if coded:
                     # line coder: the bit is whether the line stayed as it was;
                     # a stuff bit is not shifted, not counted and not CRC'd
                     level, end = in_pins & 1, int(in_pins & 3 == 0)
-                    data = int(level == self.cod_level) if self.cod_nrzi else level
+                    data = int(level == self.cod_rx[0]) if self.cod_nrzi else level
                     # ... and neither is a bit time in which both lines are low
-                    dropped = self._cod_stuff_due(sm, n, True) or bool(end)
-                    e.cod = ("rx", level, None if dropped else data, end)
+                    dropped = self._cod_stuff_due(sm) or bool(end)
+                    e.cod = ("rx", level, None if dropped else data)
                 if dropped:
                     n = 0
                 elif sm.crc_attach and n == 1:
@@ -638,8 +653,8 @@ class Mimic:
         elif op == isa.OP_OUT:
             n = idx or 32
             crc_send = bool(sm.crc_attach and n == 1 and self.crc_en and self.crc_send)
-            coded = self.experimental and sm.coder and self.cod_en and n == 1 and hi == isa.OUT_PINS
-            stuffed = self._cod_stuff_due(sm, n, hi == isa.OUT_PINS)
+            coded = self._cod_sending(sm) and n == 1 and hi == isa.OUT_PINS
+            stuffed = coded and self._cod_stuff_due(sm)
             if not crc_send and not stuffed and sm.autopull and osr_cnt >= sm.pull_thresh:
                 stall = True
                 e.txstall = fifo.tx_empty
@@ -663,7 +678,7 @@ class Mimic:
                         e.crc_bit = data
                 if coded:
                     # line coder: a pin pair, opposite, that changes for a 0
-                    level = (self.cod_level ^ (data ^ 1)) if self.cod_nrzi else data
+                    level = (self.cod_tx[0] ^ (data ^ 1)) if self.cod_nrzi else data
                     e.cod = ("tx", level, None if stuffed else data)
                     data = level | ((level ^ 1) << 1)
                 if hi == isa.OUT_PINS:
