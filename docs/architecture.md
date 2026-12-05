@@ -645,14 +645,15 @@ enlarge. Nothing in the design causes it and nothing in the design can fix
 it; the flow is reproducible to the last digit, so the same commit would
 fail the same way every time. The density was moved from 50 to 48, which
 experiment builds had shown to be equal by every other measure, and that
-build (commit b485c77, run 47496124798) passed every job:
+build (commit b485c77, run 47496124798) passed every job. Both columns are
+the sign-off builds themselves:
 
 | | dab4e59 (sign-off of Dec 4) | b485c77 (sign-off of Dec 5) |
 | --- | --- | --- |
 | Design | four machines | plus FIFO links and CRC unit |
 | Cells after routing | 566,500 um^2 (47%) | 545,900 um^2 (45%) |
-| Wire | 2.9 to 3.2 m (experiment builds of that design) | 2.90 m |
-| Global-routing overflow | 2,563 to 6,193 (experiment builds of that design) | 10 |
+| Wire | 3.37 m | 2.90 m |
+| Global-routing demand, overflow | 69% of the tracks, 4,102 | 58%, 10 |
 | Slow corner / typical / fast path | 24.3 / 17.2 / 14.1 ns | 23.4 / 17.0 / 13.9 ns |
 | Hold slack, fast corner | 90 ps | 153 ps |
 | Slew / capacitance warnings | 2 / 1 | 4 / 0 |
@@ -662,6 +663,43 @@ is smaller, faster and far easier to route. The lesson of the failed build
 is about the method: experiment builds stopped at timing after routing,
 which is an hour short of the one check that failed. They now run through
 Magic's design rule check.
+
+**Experiment builds were not the sign-off flow (found Dec 5).** Looking for
+that failure again in experiment builds turned up something else. The
+experiment workflow installed LibreLane 3.1.0.dev4, the version the sign-off
+action used when the workflow was written; the action has since moved to
+3.1.0.dev8. Each flow repeats itself exactly (the merged design at density
+52 was built twice by the experiment workflow, to the same cell area, the
+same overflow of 1,224 and the same 146 ps of hold slack), but the two do
+not give the same layout as each other:
+
+| Merged design (9b677ef / b485c77) | Experiment workflow (dev4) | Sign-off build (dev8) |
+| --- | --- | --- |
+| Routing tracks counted by the global router | 681,091 | 683,729 |
+| Density 48: cells, overflow | 543,700 um^2, 705 | 545,900 um^2, 10 |
+| Density 48: slow-corner slack, hold slack (fast corner) | 15.7 ns, 168 ps | 16.6 ns, 153 ps |
+| Density 50: cells, overflow | 538,800 um^2, 799 | 548,200 um^2, 77 |
+| Density 50: slow-corner slack, hold slack (fast corner) | 15.8 ns, 166 ps | 15.4 ns, 85 ps |
+| Density 50: Magic DRC | clean | 1 error |
+| Densities 51, 52: Magic DRC | clean, clean | not built |
+
+What this changes and what it does not. Every comparison in this document
+between experiment builds stands as a comparison: ring against chain, the
+repair margins, the hold margins, the densities were each measured inside
+one flow. The two flows agree on the size of things (cells within 2%,
+slow-corner slack within 1 ns). What does not carry over is anything that
+depends on the exact layout: one leftover shape, the overflow, and hold
+slack, which differs by 15 ps at one density and by 81 ps at the other. The
+hold margins were chosen from experiment builds (169 ps at 0.15 / 0.10);
+the two sign-off-flow builds with them have 153 and 85 ps, so the margins
+do their job there too, with less room than the table above suggests. An
+experiment build that was clean through Magic's check made a clean
+sign-off build likely, not certain. The
+workflow now reads the version from the action each time it runs and warns
+when it differs from its own fallback (`.github/workflows/explore.yaml`).
+The first run with it (47522634291) builds b485c77 and 9b677ef again, and
+at global routing both match their sign-off builds to the last digit
+(397,024 tracks used and overflow 10; 409,260 and 77).
 
 ## 7. Extensions for USB, and what is planned
 
@@ -871,7 +909,35 @@ whole token instead.
 **Cost.** Edge-locked divider, coder, the jump rule, pin 27 and the CRC
 unit's owner together: 5,200 um^2 in synthesis, 1.2% of the chip (433,200
 to 438,400 um^2; synthesis varies by about 3,000 from run to run, so this
-is "a few thousand"). Place and route with them is still to be run.
+is "a few thousand").
+
+After place and route, three builds with the units against three without,
+at the same densities, all through Magic's design rule check or to timing
+after routing, all clean. These are experiment builds with the older flow
+version (section 6 says why that matters), so they compare with each other
+and not with the sign-off figures:
+
+| Density 48 / 50 / 52 | Without (9b677ef) | With the USB units (908ce59) |
+| --- | --- | --- |
+| Cells after routing, um^2 | 543,700 / 538,800 / 538,400 | 555,600 / 556,200 / 555,600 |
+| Wire | 2.88 / 2.65 / 2.62 m | 2.77 / 2.81 / 2.70 m |
+| Global-routing overflow | 705 / 799 / 1,224 | 2,327 / 1,445 / 1,216 |
+| Slack at 40 ns, slow corner | 15.7 / 15.8 / 16.2 ns | 13.4 / 14.0 / 11.0 ns |
+| Hold slack, fast corner | 168 / 166 / 146 ps | 168 / 151 / 178 ps |
+| Slew / capacitance warnings | 6 / 3 / 6 slew | 0 / 5 / 2 slew, 0 / 2 / 1 capacitance |
+| Magic DRC | clean at 50, 51 and 52 (48 stopped before it) | clean at 50 and 52 (48 not finished when this was written) |
+
+So the units cost 12,000 to 17,000 um^2 once the flow has buffered them,
+1.0 to 1.4% of the block, and 2 to 5 ns of slack. The slack goes to a path of
+a new kind. Without the units the slowest path ran from flip-flop to
+flip-flop. With them it starts on an input pad (one of the bidirectional
+pins, in all three builds): the timing analysis assumes a signal that arrives 8 ns after the
+clock edge on a pin whose synchroniser is bypassed, and 18 to 21 ns of logic
+follow it. Which of the new pieces lengthened it (the decoder in front of
+the shift register is the likely one) has not been traced. A USB receiver
+does not bypass the synchroniser, so the path that matters in use is shorter
+than the one reported; it is still the one the clock has to be chosen by,
+and the first place to look when speed gets its turn.
 
 ### A low-speed USB device in four programs
 

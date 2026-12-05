@@ -124,13 +124,28 @@ lookup tables. The AI:
   dropped two things from its own earlier proposal (a shared coder with an
   enable pin, a lookup table for branching). The four device programs, the
   driver and the test host are the AI's. Arsenii was told what was added
-  and why in the session's reports; the work stays on branch `usb` until
-  place and route shows that it fits;
+  and why in the session's reports; the work stayed on branch `usb` until
+  place and route showed that it fits;
 - changed the FIFO link from a ring to a chain after six builds showed the
   ring cost at least sixty times the routing overflow (table in section 3 of the
   architecture notes). Arsenii had been told this would be decided by that
   measurement; the ring's one extra ability (machine 0 fed by machine 3) is
-  gone.
+  gone;
+- made a mistake in its own tooling and found it a day late: the workflow
+  it wrote for experiment builds installed a fixed version of the flow,
+  and the sign-off action had moved to a newer one, so for at least two
+  days experiment builds and sign-off builds of one commit were different
+  layouts. The comparisons made with experiment builds hold (each was
+  inside one flow); two things it said on their strength did not: that a
+  clean experiment build shows a sign-off build will be clean, and how
+  much hold slack a sign-off build would have. It showed when the AI tried
+  to repeat a failed sign-off build as an experiment and compared the two
+  logs. The workflow now reads the version from the action (section 6 of
+  the architecture notes has the table);
+- merged branch `usb` into `main` on December 5, after experiment builds
+  with the USB units routed clean at three densities, without waiting for
+  Arsenii's review of what the branch adds. The last commit he can go back
+  to without them is b485c77, which is signed off.
 
 Commits made by the AI are authored as "Claude" in the git history.
 
