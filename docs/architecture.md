@@ -753,6 +753,15 @@ unit.
 
 ### Bit timing and line coding (proposal; being settled in the model, no RTL yet)
 
+*State on Dec 5:* a whole control transfer now runs in the model, on four
+machines and 82 instructions (`docs/usb-notes.md` has the programs' story
+and `sw/tests/test_usb_device.py` the programs). It changed the proposal
+below in three places: the coder's state is per machine, not shared, and
+has no enable; packets are recognised by comparing a whole token, so no
+lookup table and no "last bit" pin are needed; the CRC unit should belong to
+the machine that switched it on. The text below is the proposal as first
+written and will be replaced when the RTL is.
+
 The budget decides the design. A USB device that answers by itself has four
 machines of 32 instructions for everything: finding the bits, NRZI, stuff
 bits, CRC, packet types, the address, and the answers. Pico-PIO-USB spends

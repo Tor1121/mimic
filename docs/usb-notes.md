@@ -145,8 +145,8 @@ What it asks of the hardware (all in the model behind `experimental`):
   pads set by the host.
 - **CRC unit:** it belongs to the machine that switched it on (only its
   shifts step it, only it changes the controls). Otherwise as built.
-- Already there and used as they are: the FIFO link, the stall watchdog,
-  MOV STATUS, narrow FIFO words are not needed.
+- Already in the chip and used as they are: the FIFO link, the stall
+  watchdog, MOV STATUS.
 
 Not done: OUT data that is not a multiple of four bytes (the last partial
 word is not pushed); the hub case (a shortened sync does not match); bus
