@@ -2,7 +2,10 @@
 
 The four state machines answer the bus by themselves (ACK, NAK, data with
 its CRC); this side only reads the requests that arrived and queues the
-packets to send, as slowly as it likes."""
+packets to send, as slowly as it likes. `UsbDevice` is the four machines;
+`Control` on top of it answers the standard requests of an enumeration."""
+import struct
+
 from .. import isa
 from .. import regs as R
 from ..host import SMConfig
@@ -87,19 +90,35 @@ class UsbDevice:
 
     def set_address(self, addr):
         """The address the device answers to (0 after a bus reset, then what
-        SET_ADDRESS said, once that request's status stage is over)."""
+        SET_ADDRESS said, once that request's status stage is over). The two
+        machines that hold the address are stopped while their constants are
+        replaced and start again at their first instruction: machine 0 moves
+        its two constants around at the end of every packet, and must not be
+        caught halfway."""
+        both = (1 << self.TOKEN) | (1 << self.IN)
+        on = self.host._enable & both
+        self.host.set_enabled(both, False)
         self._load(self.TOKEN, "y", token_word("SETUP", addr))
         self.host.put(self.TOKEN, token_word("OUT", addr))
         self._exec(self.TOKEN, isa.encode(isa.OP_PUSHPULL, 0xA0, 0))                 # pull: stays in the OSR
         self._load(self.IN, "y", token_word("IN", addr))
         self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))                 # out null, 32: OSR empty again
+        for sm in (self.TOKEN, self.IN):
+            self._exec(sm, isa.encode(isa.OP_JMP, 0, 0))                             # jmp start
+        self.host.set_enabled(on)
         self.addr = addr
+
+    def _osr_count(self):
+        return (self.host.bus.read(R.sm_reg(self.IN, R.SM_DBG_STATE)) >> 8) & 0x3F
 
     def queue(self, name, payload=b""):
         """Queue one data packet ("DATA0" or "DATA1", up to eight bytes) as
         the answer to the next IN. Until it is all in the FIFO the device
         answers NAK; the CRC is appended by the chip."""
         bits = len(payload) * 8
+        if 0 < self._osr_count() < 32:
+            # the last packet did not end on a word: drop what is left of it
+            self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))            # out null, 32
         words = []
         for i in range(0, len(payload), 4):
             chunk = payload[i:i + 4]
@@ -113,8 +132,37 @@ class UsbDevice:
             self.host.put(self.IN, w)
 
     def sent(self):
-        """True when the queued packet has gone out."""
-        return self.host.tx_empty(self.IN) and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < 10
+        """True when the queued packet has gone out (or none was queued):
+        nothing in the FIFO, no first word waiting in the OSR, and the
+        machine back at listening."""
+        return (self.host.tx_empty(self.IN) and self._osr_count() != 0
+                and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < 10)
+
+    def cancel(self):
+        """Drop a packet that was queued and has not gone out: a new SETUP
+        or a bus reset ends the transfer it belonged to. False if it is
+        going out at this moment (it is then cut up and no host will take
+        it): call again."""
+        if self.sent():
+            return True
+        bit = 1 << self.IN
+        on = self.host._enable & bit
+        self.host.set_enabled(bit, False)
+        listening = self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < 10
+        if listening:
+            self.host.sm_clear_fifos(self.IN, self._in_cfg.shiftctrl)
+            if self._osr_count() < 32:
+                self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))        # out null, 32
+        self.host.set_enabled(on)
+        return listening
+
+    def reset_seen(self):
+        """True when both lines were low at this call and at the one before
+        it. Called no more often than every three bit times (an end of
+        packet is two), that is a bus reset."""
+        low = (self.host.bus.read(R.PINS) >> self.dp) & 3 == 0
+        was, self._se0 = getattr(self, "_se0", False), low
+        return low and was
 
     def request(self):
         """What arrived for this device since the last call: None, or
@@ -134,3 +182,75 @@ class UsbDevice:
                 raw = b"".join(bytes((w >> s) & 0xFF for s in (0, 8, 16, 24)) for w in data)
                 return kind, raw[2:-2]                          # without sync, identifier and CRC
         return None
+
+
+class Control:
+    """Endpoint 0 for the standard requests of an enumeration, from the far
+    side of SPI. `poll()` now and then (not more often than every three bit
+    times): it reads what arrived, queues the next packet of the answer when
+    the last one has gone, and changes the address when SET_ADDRESS is over.
+    descriptors: {(type, index): bytes}, as GET_DESCRIPTOR names them.
+
+    What it does not do: requests it does not know are left unanswered (the
+    device has no STALL), and it does not look at the host's handshake, so a
+    data packet the host did not get is not sent again. A packet still
+    queued when the host ends a transfer early (a status stage, or a new
+    SETUP) is dropped as soon as this side sees that; an IN that comes
+    before it has, about a hundred bit times after the SETUP token, would
+    get the old packet. Nothing in the four programs ties a SETUP to the
+    packet waiting in machine 2."""
+    GET_STATUS, SET_ADDRESS, GET_DESCRIPTOR, GET_CONFIGURATION, SET_CONFIGURATION = 0, 5, 6, 8, 9
+
+    def __init__(self, dev, descriptors, packet=8):
+        self.dev, self.descriptors, self.packet = dev, descriptors, packet
+        self.configuration = 0
+        self._tx, self._then, self._stale = [], None, False
+
+    def _answer(self, data, length):
+        """The packets of a data stage: DATA1 first, alternating, with an
+        empty one at the end if the host asked for more than there is and
+        the last packet is full."""
+        data = bytes(data[:length])
+        parts = [data[i:i + self.packet] for i in range(0, len(data), self.packet)]
+        if not parts or (len(data) < length and len(parts[-1]) == self.packet):
+            parts.append(b"")
+        return [("DATA0" if i % 2 else "DATA1", part) for i, part in enumerate(parts)]
+
+    def poll(self):
+        """One step. Returns what happened, for the caller's interest:
+        ("RESET",), ("SETUP", eight bytes), ("OUT", b"") or None."""
+        dev = self.dev
+        if dev.reset_seen():
+            self._tx, self._then = [], None
+            self._stale = not dev.cancel()
+            if dev.addr or self.configuration:
+                self.configuration = 0
+                dev.set_address(0)
+            return ("RESET",)
+        r = dev.request()
+        if r is not None and r[0] == "SETUP":
+            kind, request, value, index, length = struct.unpack("<BBHHH", r[1])
+            self._tx, self._then, self._stale = [], None, True
+            if (kind, request) == (0x80, self.GET_DESCRIPTOR) and (value >> 8, value & 0xFF) in self.descriptors:
+                self._tx = self._answer(self.descriptors[value >> 8, value & 0xFF], length)
+            elif (kind, request) == (0x80, self.GET_STATUS):
+                self._tx = self._answer(b"\0\0", length)
+            elif (kind, request) == (0x80, self.GET_CONFIGURATION):
+                self._tx = self._answer(bytes([self.configuration]), length)
+            elif (kind, request) == (0x00, self.SET_ADDRESS):
+                self._tx, self._then = [("DATA1", b"")], lambda: dev.set_address(value & 0x7F)
+            elif (kind, request) == (0x00, self.SET_CONFIGURATION):
+                self._tx = [("DATA1", b"")]
+                self.configuration = value & 0xFF
+        if r is not None and r[0] == "OUT":
+            # the status stage of a read: the host has all it wants, whatever is still queued
+            self._tx, self._then, self._stale = [], None, True
+        if self._stale:
+            self._stale = not dev.cancel()
+        if not self._stale and dev.sent():
+            if self._tx:
+                dev.queue(*self._tx.pop(0))
+            elif self._then is not None:
+                self._then()
+                self._then = None
+        return r

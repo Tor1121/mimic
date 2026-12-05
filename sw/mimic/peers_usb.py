@@ -128,7 +128,7 @@ class Host:
         self.cpb, self.dev_cpb = clocks_per_bit, device_clocks_per_bit
         self.t, self.n = 0.0, 0                 # where the next bit time begins; clocks so far
         self.turnaround = []                    # bit times from the host's end of packet to each answer
-        self.done = False
+        self.done, self.babble = False, False
         self._gen = script(self)
         self._drive = next(self._gen)
 
@@ -152,6 +152,10 @@ class Host:
     def idle(self, bit_times):
         yield from self._symbols([(0, 1)] * bit_times)
 
+    def reset(self, bit_times):
+        """Both lines low (on a real bus for at least 10 ms, 15,000 bit times)."""
+        yield from self._symbols([(0, 0)] * bit_times)
+
     def send(self, bits):
         yield from self._symbols(symbols(bits))
         self._end = self.n - round(self.cpb)    # where the lines went back to idle
@@ -169,11 +173,14 @@ class Host:
             self.t = float(self.n)
             return None
         self.turnaround.append((self.n - 1 - self._end) / self.cpb)
-        while sample is not None:
+        while sample is not None and len(seen) < 150 * self.dev_cpb:
             seen.append(sample)
             sample = yield (0, 1)
             self.n += 1
         self.t = float(self.n)
+        if sample is not None:
+            self.babble = True                  # longer than any low-speed packet: give up on it
+            return None
         return packet_bits(seen[self.dev_cpb // 2::self.dev_cpb])
 
 
@@ -199,5 +206,108 @@ def control_read(log, request, addr, max_in=12):
         yield from h.idle(3)
         yield from h.send(data("DATA1", []))
         log.append(("status", (yield from h.receive())))
+        yield from h.idle(20)
+    return script
+
+
+def unpack_data(bits):
+    """(name, payload bytes) of a data packet's bits after the sync, or None
+    if it is not one or its CRC is wrong."""
+    if bits is None or len(bits) < 24 or (len(bits) - 24) % 8:
+        return None
+    for name in ("DATA0", "DATA1"):
+        if bits[:8] == pid_bits(name) and crc(bits[8:-16], 16, 0x8005) == bits[-16:]:
+            body = bits[8:-16]
+            return name, bytes(sum(b << i for i, b in enumerate(body[k:k + 8])) for k in range(0, len(body), 8))
+    return None
+
+
+def _in(h, addr, tries, gap):
+    """IN until the device sends data; the host's ACK. (name, payload), or
+    None if it never came or came damaged."""
+    for _ in range(tries):
+        yield from h.idle(gap)
+        yield from h.send(token("IN", addr, 0))
+        answer = yield from h.receive()
+        if answer == handshake("NAK"):
+            continue
+        packet = unpack_data(answer)
+        if packet is not None:
+            yield from h.idle(3)
+            yield from h.send(handshake("ACK"))
+        return packet
+    return None
+
+
+def control(h, addr, request, packet=8, tries=60, gap=40, give_up_after=None, finish_after=None):
+    """One control transfer on endpoint 0 as a host does it (USB 2.0, 8.5.3):
+    SETUP; the data stage towards the host if the request has one; the
+    status stage in the other direction. Returns the bytes read (b"" when
+    there is no data stage), or a string saying which step went wrong.
+    give_up_after: leave the transfer after that many data packets, without
+    a status stage, as a host does that has seen enough. finish_after: go to
+    the status stage after that many, which a host may also do."""
+    length = request[6] | (request[7] << 8)
+    yield from h.idle(8)
+    yield from h.send(token("SETUP", addr, 0))
+    yield from h.idle(3)
+    yield from h.send(data("DATA0", request))
+    if (yield from h.receive()) != handshake("ACK"):
+        return "no ACK for SETUP"
+    if request[0] & 0x80 and length:
+        got, expect = b"", "DATA1"
+        while len(got) < length:
+            p = yield from _in(h, addr, tries, gap)
+            if p is None or p[0] != expect:
+                return "data stage: %r after %d bytes" % (p, len(got))
+            got += p[1]
+            expect = "DATA0" if expect == "DATA1" else "DATA1"
+            if len(p[1]) < packet:
+                break
+            if give_up_after is not None and len(got) >= give_up_after * packet:
+                return got
+            if finish_after is not None and len(got) >= finish_after * packet:
+                break
+        yield from h.idle(gap)
+        yield from h.send(token("OUT", addr, 0))
+        yield from h.idle(3)
+        yield from h.send(data("DATA1", []))
+        if (yield from h.receive()) != handshake("ACK"):
+            return "no ACK for the status stage"
+        return got
+    p = yield from _in(h, addr, tries, gap)
+    return b"" if p == ("DATA1", b"") else "status stage: %r" % (p,)
+
+
+def get_descriptor(kind, index, length):
+    return [0x80, 6, index, kind, 0, 0, length & 0xFF, length >> 8]
+
+
+def enumerate_device(log, addr, reset_bits=100, recovery_bits=200):
+    """What a host does with a device it has just found: reset; the device
+    descriptor at address 0, of which it takes the first packet and leaves
+    the rest; reset; SET_ADDRESS; the whole device descriptor at the new
+    address, once left after two packets and asked again; the configuration
+    descriptor, first its head, then all of it; two strings;
+    SET_CONFIGURATION; and GET_CONFIGURATION to see that it took. `log` gets (step, result)."""
+    def script(h):
+        yield from h.idle(8)
+        yield from h.reset(reset_bits)
+        yield from h.idle(recovery_bits)
+        log.append(("device, first packet", (yield from control(h, 0, get_descriptor(1, 0, 64), give_up_after=1))))
+        yield from h.reset(reset_bits)
+        yield from h.idle(recovery_bits)
+        log.append(("set address", (yield from control(h, 0, [0x00, 5, addr, 0, 0, 0, 0, 0]))))
+        yield from h.idle(recovery_bits)
+        log.append(("device, two packets", (yield from control(h, addr, get_descriptor(1, 0, 18), give_up_after=2))))
+        log.append(("device", (yield from control(h, addr, get_descriptor(1, 0, 18)))))
+        head = yield from control(h, addr, get_descriptor(2, 0, 9))
+        log.append(("configuration, 9 bytes", head))
+        total = head[2] | (head[3] << 8) if isinstance(head, bytes) and len(head) == 9 else 9
+        log.append(("configuration", (yield from control(h, addr, get_descriptor(2, 0, total)))))
+        for i in (0, 1):                        # as hosts ask for strings: 255 bytes, take what comes
+            log.append(("string %d" % i, (yield from control(h, addr, get_descriptor(3, i, 255)))))
+        log.append(("set configuration", (yield from control(h, addr, [0x00, 9, 1, 0, 0, 0, 0, 0]))))
+        log.append(("get configuration", (yield from control(h, addr, [0x80, 8, 0, 0, 0, 0, 1, 0]))))
         yield from h.idle(20)
     return script

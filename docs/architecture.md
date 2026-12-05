@@ -971,10 +971,49 @@ counting header bits; hand the token to the data machine through the FIFO
 link; and use the watchdog the chip already had as the other branch of a
 test.
 
+**Enumeration.** `usb_device.Control` is endpoint 0 on the far side of SPI:
+it reads the requests, cuts an answer into eight-byte packets (DATA1 first,
+an empty one where the rules ask for it), changes the address when
+SET_ADDRESS is over and goes back to address 0 on a bus reset (both lines
+low at two readings of the pin register). Against a modelled host that does
+what a host does with a new device (reset, device descriptor, reset,
+SET_ADDRESS, device and configuration descriptors, two strings,
+SET_CONFIGURATION, GET_CONFIGURATION; two of the ten transfers left
+unfinished) every transfer returns the right bytes, with this side polling
+every four or every forty bit times. Model only; the pins of the RTL have
+seen the single control read above.
+
+Building it found four faults in the driver that the single control read
+could not show. Each is now one of thirteen faults that
+`sw/tests/plant_usb_faults.py` plants in the driver; the tests catch
+eleven, and the other two change nothing a host can see:
+
+- An empty packet looked sent before it was (its only word is in the OSR
+  at once, and the FIFO empty). "Sent" now also asks for the OSR.
+- A packet that does not end on a word left the rest of the word in the
+  OSR, and the next packet would have started with it. The driver clears
+  it before it queues the next.
+- Replacing machine 0's two constants while it is swapping them at the end
+  of a packet leaves it deaf to one kind of token. The address is now
+  changed with the two machines stopped, and they restart at their first
+  instruction; a test changes the address at forty moments around a
+  packet's end.
+- A packet still queued when the host ends a transfer early came back as
+  the answer to the next request. It is dropped when the status stage or
+  the next SETUP is seen.
+
+The last one is closed only as far as software can close it. A real device
+controller drops the waiting packet in hardware when a SETUP arrives;
+here nothing ties machine 1's SETUP to the packet in machine 2, so an IN
+that follows a SETUP sooner than this side of SPI can look (about a hundred
+bit times, 70 us) would still get the old packet. A host does that only
+after it has left a transfer unfinished without a reset.
+
 Not done: OUT data that is not a multiple of four bytes; a sync field
-shortened by a hub; bus reset, and a whole enumeration (SET_ADDRESS changes
-the constants through `UsbDevice.set_address`, which exists but has only
-been used once per test); and none of it has met a real host.
+shortened by a hub; STALL for requests the device does not know; sending a
+packet again when the host's ACK did not come; an endpoint besides
+endpoint 0 (the four machines are all taken); and none of it has met a
+real host.
 
 ### Later
 

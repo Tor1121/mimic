@@ -142,6 +142,11 @@ lookup tables. The AI:
   to repeat a failed sign-off build as an experiment and compared the two
   logs. The workflow now reads the version from the action (section 6 of
   the architecture notes has the table);
+- wrote the device's side of endpoint 0 (`usb_device.Control`) and a
+  modelled host that enumerates it, and found four faults in its own
+  driver that way (section 7 of the architecture notes); one of them, a
+  packet that outlives its transfer, it could only narrow in software and
+  says so there;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

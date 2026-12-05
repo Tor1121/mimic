@@ -114,9 +114,12 @@ assume.
    unit, the line coder and what else a low-speed USB device needed (a
    clock divider that follows the line's edges, a counting jump that waits
    for stuff bits, a pin for "the pair is driven"; `docs/usb-notes.md` has
-   the route there). Open on USB: OUT data that is not a multiple of four
-   bytes, a sync field shortened by a hub, bus reset and a whole
-   enumeration, an example for the demo board; it has not met a real host.
+   the route there). A whole enumeration runs on the model
+   (`usb_device.Control` against a modelled host; software only, on branch
+   `usb` until `main`'s sign-off is recorded). Open on USB: OUT data that
+   is not a multiple of four bytes, a sync field shortened by a hub, STALL,
+   a second endpoint, an example for the demo board; it has not met a real
+   host.
    Next on his list: pin lookup tables (USB turned out not to need them).
 4. **Speed, after the features.** 42 MHz in the slow corner at the last
    sign-off; with the USB units the slowest path starts on an input pad

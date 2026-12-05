@@ -151,11 +151,20 @@ What it asks of the hardware (all of it is in the RTL since Dec 5, and `experime
 - Already in the chip and used as they are: the FIFO link, the stall
   watchdog, MOV STATUS.
 
+Since then (same day): the host library, the RTL, lockstep and the cost in
+area are done (`docs/architecture.md`, section 7), and so are bus reset,
+SET_ADDRESS and a whole enumeration against a modelled host
+(`usb_device.Control`; the four faults that turned up are listed there).
+
 Not done: OUT data that is not a multiple of four bytes (the last partial
-word is not pushed); the hub case (a shortened sync does not match); bus
-reset and SET_ADDRESS on the host library's side (new constants for
-machines 0 and 2); the host library itself; and then the RTL, lockstep and
-the cost in area.
+word is not pushed); the hub case (a shortened sync does not match); STALL;
+sending again after a missing ACK; a second endpoint.
+
+An idea for the packet that outlives its transfer (not built): the data
+machine could raise an IRQ flag on a good SETUP and the IN machine answer
+NAK while it is set, with the host library clearing it when it queues the
+first packet of the new answer. It needs one more test in `usb_in`, which
+is full at 32 instructions, or a second pin for `jmp pin`.
 
 ## Receive program by tree (earlier plan, kept for the reasoning)
 

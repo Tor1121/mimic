@@ -28,12 +28,12 @@ def token_word(name, addr=ADDR, endp=ENDP):
 class Bus:
     """The host's line and the device's pads on one pair of wires."""
 
-    def __init__(self, line):
+    def __init__(self, line, addr=ADDR):
         """line: a usb_ls.Line (a fixed sequence) or a usb_ls.Host (one that reacts)."""
         self.line, self.i, self.seen = line, -1, []
         self.b = Bench(pads=self.pads)
         progs = assemble((EXAMPLES / "usb_device.pio").read_text())
-        self.dev = UsbDevice(self.b.host, progs, DP, clk_hz=24e6, addr=ADDR)
+        self.dev = UsbDevice(self.b.host, progs, DP, clk_hz=24e6, addr=addr)
         self.i, self.seen = -1, []
 
     def pads(self):
@@ -316,3 +316,87 @@ def test_a_control_read_with_the_driver_and_a_host_that_reacts(off):
     assert answers[-2] == usb_ls.data("DATA1", DESCRIPTOR)
     assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
     assert bus.dev.sent()
+
+
+# ---- enumeration ------------------------------------------------------------
+
+DEVICE = bytes([18, 1, 0x10, 0x01, 0xFF, 0, 0, 8, 0x09, 0x12, 0x01, 0x00, 0x00, 0x01, 0, 0, 0, 1])
+CONFIGURATION = bytes([9, 2, 18, 0, 1, 1, 0, 0x80, 50,              # one configuration, 100 mA
+                       9, 4, 0, 0, 0, 0xFF, 0, 0, 0])               # one interface, vendor class, no endpoints
+LANGUAGES = bytes([4, 3, 0x09, 0x04])
+NAME = bytes([8, 3]) + "Mim".encode("utf-16-le")                   # exactly one full packet
+DESCRIPTORS = {(1, 0): DEVICE, (2, 0): CONFIGURATION, (3, 0): LANGUAGES, (3, 1): NAME}
+
+
+@pytest.mark.parametrize("off,every", [(-0.0025, 64), (0.0025, 64), (0.0, 640)])
+def test_a_host_enumerates_the_device(off, every):
+    """Reset, descriptors, a new address, a configuration: ten control
+    transfers, two of them left unfinished by the host, with the device's
+    side of endpoint 0 run from the far side of SPI by usb_device.Control,
+    polled every four or every forty bit times."""
+    log, events = [], []
+    host = usb_ls.Host(usb_ls.enumerate_device(log, 0x2C), BIT * (1 + off))
+    bus = Bus(host, addr=0)
+    ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
+    while not host.done and bus.i < 400_000:
+        bus.b.run(every)
+        e = ep0.poll()
+        if e is not None and (not events or events[-1] != e or e[0] != "RESET"):
+            events.append(e)
+    assert host.done and not host.babble
+    assert log == [
+        ("device, first packet", DEVICE[:8]),       # the rest stays queued and must not come back later
+        ("set address", b""),
+        ("device, two packets", DEVICE[:16]),
+        ("device", DEVICE),
+        ("configuration, 9 bytes", CONFIGURATION[:9]),
+        ("configuration", CONFIGURATION),
+        ("string 0", LANGUAGES),
+        ("string 1", NAME),                         # eight bytes, then an empty packet to say that was all
+        ("set configuration", b""),
+        ("get configuration", b"\x01"),
+    ]
+    assert bus.dev.addr == 0x2C and ep0.configuration == 1
+    assert [e[0] for e in events].count("RESET") == 2
+    assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
+
+
+@pytest.mark.parametrize("k", range(-16, 104, 3))
+def test_the_address_is_changed_while_a_packet_for_somebody_else_ends(k):
+    """Machine 0 moves its two constants around at the end of every packet;
+    the driver replaces them at any moment it likes. Whatever the moment,
+    the device must answer to the new address afterwards."""
+    line = usb_ls.Line(BIT, DP, DM).idle(8).send(usb_ls.token("IN", 0x11, 0))
+    end = len(line.wave) - 3 * BIT                       # where both lines go low
+    line.idle(60).send(usb_ls.token("SETUP", 0x33, 0)).idle(3).send(usb_ls.data("DATA0", REQUEST)).idle(30)
+    bus = Bus(line)
+    while bus.i < end + k:
+        bus.b.run(1)
+    bus.dev.set_address(0x33)
+    bus.run()
+    assert [s for _, s in bus.answers()] == [usb_ls.symbols(usb_ls.handshake("ACK"))]
+    assert bus.dev.request() == ("SETUP", bytes(REQUEST))
+
+
+@pytest.mark.parametrize("phase", range(0, 150, 25))
+def test_a_read_the_host_ends_early_leaves_nothing_behind(phase):
+    """The host goes to the status stage after the first of three packets.
+    The second is already queued; it must be gone when the next request
+    comes, however late this side looks at that request."""
+    log = []
+
+    def script(h):
+        yield from h.idle(8)
+        log.append((yield from usb_ls.control(h, ADDR, usb_ls.get_descriptor(1, 0, 18), finish_after=1)))
+        yield from h.idle(600)
+        log.append((yield from usb_ls.control(h, ADDR, usb_ls.get_descriptor(2, 0, 9))))
+        yield from h.idle(20)
+    host = usb_ls.Host(script, BIT)
+    bus = Bus(host)
+    ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
+    bus.b.run(phase * BIT)
+    while not host.done and bus.i < 400_000:
+        bus.b.run(150 * BIT)                        # slower than a SETUP and the IN after it
+        ep0.poll()
+    assert host.done and not host.babble
+    assert log == [DEVICE[:8], CONFIGURATION[:9]]
