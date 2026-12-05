@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-05, 03:45 UTC (session 3).
+Last updated: 2026-12-05, 08:00 UTC (session 3).
 
 ## Where it stands
 
@@ -20,10 +20,17 @@ Last updated: 2026-12-05, 03:45 UTC (session 3).
 ## Check first
 
 1. **The `gds` run of the newest commit on `main`** (area rewrites, FIFO
-   links as a chain, CRC unit, hold margins 0.15 / 0.10) is the new
-   sign-off if every job passes; read its figures as described below, hold
-   slack first. If it fails, `main` at a60fd50 is the last signed-off
-   design. If a later change to `src/`
+   links as a chain, CRC unit, hold margins 0.15 / 0.10, density 48) is the
+   new sign-off if every job passes; read its figures as described below,
+   hold slack first. Until then `main` at a60fd50 is the last signed-off
+   design. **The first full build of this design, at density 50 (commit
+   9b677ef, run 47473309756), failed:** routing, antennas, LVS and timing
+   passed, and Magic's design rule check then found one Metal2 shape under
+   the minimum area, at (1598.8, 85.2) um, which the router had not
+   reported. Nothing in the design is wrong there; it is a shape the router
+   left. The flow repeats exactly, so the density was moved to 48 to get
+   another layout, and explore run 47496078322 builds 48, 50, 51 and 52
+   through Magic's check to see which are clean. If a later change to `src/`
    makes a build fail, the settings that were signed off before are the
    places to go back to: repair margin 70% (commit 2dcf754) and the flow's
    default (commit 3ee4b14); section 6 of the architecture notes has the
