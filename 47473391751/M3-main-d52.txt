@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  19.1 min
  42 openroad-repairantennas                done            +  20.2 min
  43 openroad-stamidpnr-3                   done            +  20.5 min
- 44 openroad-detailedrouting               RUNNING/FAILED  + 121.6 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  + 140.2 min
 
 ## Area
 synthesis: 424,610 um^2
@@ -70,11 +70,12 @@ Total           681091        384474           56.45%             6 /  1 / 1224
 [INFO GRT-0018] Total wirelength: 3806870 um
 
 ## Detailed routing
-violations per iteration: 39775 23320 21860 2421 297 119 37 31 31 0 2240 445
-current iteration: 100% with 445 violations
-elapsed per report: 00:00:30 00:14:14 01:38:05 00:02:29 00:00:00 00:00:13 00:00:00 00:02:10
-Viol/Layer      Metal2 Metal3 Metal4
-Metal Spacing      117      6      0
+violations per iteration: 39775 23320 21860 2421 297 119 37 31 31 0 2240 445 291 24 8 6 6 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:02:10 00:01:43 00:00:40 00:01:01 00:01:02 00:00:16 00:00:13 00:08:16
+Viol/Layer      Metal2
+Metal Spacing        2
+Short                4
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -128,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2258
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 312327.                                                  
-Up-via summary (total 312327):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    125039                                                              
-  Metal2    149636                                                              
-  Metal3     37652                                                              
-  Metal4         0                                                              
-------------------                                                              
-        312327                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 7th stubborn tiles iteration.                             
-    Completing 10% with 6 violations.                                           
-    elapsed time = 00:01:16, memory = 2854.35 (MB).                             
-    Completing 20% with 6 violations.                                           
-    elapsed time = 00:02:04, memory = 2859.71 (MB).                             
-    Completing 30% with 6 violations.                                           
-    elapsed time = 00:03:10, memory = 2856.39 (MB).                             
-    Completing 40% with 6 violations.                                           
-    elapsed time = 00:03:34, memory = 2802.55 (MB).                             
-    Completing 50% with 6 violations.                                           
-    elapsed time = 00:04:16, memory = 2805.27 (MB).
++ check_antennas                                                                
+[INFO ANT-0002] Found 1 net violations.                                         
+[INFO ANT-0001] Found 1 pin violations.                                         
+[INFO] Running antenna repair iteration 2…                                      
++ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
+[INFO GRT-0012] Found 1 antenna violations.                                     
+[INFO GRT-0015] Inserted 1 diodes.                                              
++ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
+/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/drt-run-2/t
+t_um_tor1121_mimic.drc                                                          
+[INFO DRT-0024]   Complete GatPoly.                                             
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 544 pins.                                            
+[INFO DRT-0079]   Complete 100 unique inst patterns.                            
+[INFO DRT-0081]   Complete 100 unique inst patterns.
