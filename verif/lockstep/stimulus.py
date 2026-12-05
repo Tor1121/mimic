@@ -78,7 +78,38 @@ class Stimulus:
     def program(self):
         if self.profile == "link" and self.rng.random() < 0.7:
             return self.pipeline_stage()
+        if self.profile == "crc" and self.rng.random() < 0.5:
+            return self.crc_user() if self.rng.random() < 0.6 else self.bit_loop()
         return [self.instr() for _ in range(self.imem)]
+
+    def crc_user(self):
+        """A machine that switches the CRC unit on, shifts bits through it,
+        takes bits from it and switches it off: the unit's whole cycle, so
+        that ownership, data steps and send mode occur in every such run."""
+        r = self.rng
+        one = lambda op, hi: isa.encode(op, (hi << 5) | 1, 0)                   # a one-bit shift
+        body = [isa.encode(isa.OP_SET, r.choice([1, 5]), 0)]                    # set pins: EN, or EN and set B
+        for _ in range(r.randrange(1, 6)):
+            body.append(r.choice([one(isa.OP_IN, r.choice([0, 1, 2])),
+                                  one(isa.OP_OUT, r.choice([0, 1, 3])), self.instr()]))
+        body.append(isa.encode(isa.OP_SET, r.choice([3, 7]), 0))                # send mode
+        for _ in range(r.randrange(1, 5)):
+            body.append(one(isa.OP_OUT, r.choice([0, 1, 3])))
+        body.append(isa.encode(isa.OP_SET, 0, 0))                               # off
+        return body + [self.instr() for _ in range(self.imem - len(body))]
+
+    def bit_loop(self):
+        """The loop the line coder is for: a one-bit shift and a counting
+        jump, so that stuff bits come due with a counting jump next."""
+        r = self.rng
+        body = [isa.encode(isa.OP_SET, (r.choice([1, 2]) << 5) | r.randrange(3, 32), 0)]    # set x or y
+        top = len(body)
+        shift = r.choice([isa.OP_IN, isa.OP_IN, isa.OP_OUT])
+        body.append(isa.encode(shift, 1, r.choice([0, 0, 1])))                              # in pins, 1 / out pins, 1
+        if r.random() < 0.3:
+            body.append(self.instr())
+        body.append(isa.encode(isa.OP_JMP, (r.choice([2, 4]) << 5) | top, r.choice([0, 0, 1])))
+        return body + [self.instr() for _ in range(self.imem - len(body))]
 
     def pipeline_stage(self):
         """A short loop that takes words from the TX FIFO and puts words into
@@ -155,12 +186,22 @@ class Stimulus:
             v |= 1 << R.EXTCTRL_TXLINK_LSB                # TX FIFO fed by the machine before
         if r.random() < (0.85 if self.profile == "crc" else 0.3):
             v |= 1 << R.EXTCTRL_CRC_LSB                   # attached to the CRC unit
+        if r.random() < 0.3:
+            v |= 1 << R.EXTCTRL_EDGESYNC_LSB              # divider follows the first IN pin
+        if r.random() < (0.7 if self.profile == "crc" else 0.3):
+            v |= 1 << R.EXTCTRL_CODER_LSB                 # one-bit shifts through the line coder
         return v | (r.getrandbits(2) << 22)               # unimplemented bits
 
     def crc_write(self):
-        """A write to one of the CRC unit's registers."""
+        """A write to one of the CRC unit's registers, or to the line coder's."""
         r = self.rng
-        reg = r.choice([R.CRC_POLY_A, R.CRC_POLY_B, R.CRC_RES_A, R.CRC_RES_B, R.CRC_CTRL])
+        reg = r.choice([R.CRC_POLY_A, R.CRC_POLY_B, R.CRC_RES_A, R.CRC_RES_B, R.CRC_CTRL, R.CODER_CTRL])
+        if reg == R.CODER_CTRL:
+            # short stuff lengths, so that random data reaches them
+            v = (r.getrandbits(1) | (r.choice([0, 1, 1, 2, 2, 3, 6, 7]) << R.CODER_STUFF_LSB)
+                 | (r.getrandbits(1) << R.CODER_IDLE_LSB) | (r.getrandbits(1) << R.CODER_PAIR_EN_LSB)
+                 | (r.getrandbits(4) << R.CODER_PAIR_LSB))
+            return ("w", reg, v if r.random() < 0.9 else r.getrandbits(32))
         if reg == R.CRC_CTRL:
             return ("w", reg, r.getrandbits(32) if r.random() < 0.3 else r.choice([0, 1, 0x101, 0x303, 0x200, 0x102]))
         width = r.choice([1, 5, 7, 8, 15, 16, 16, 32, 32, r.randrange(1, 33)])

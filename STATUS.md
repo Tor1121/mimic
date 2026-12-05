@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-05, 11:20 UTC (session 3).
+Last updated: 2026-12-05, 13:40 UTC (session 3).
 
 ## Where it stands
 
@@ -8,21 +8,27 @@ Last updated: 2026-12-05, 11:20 UTC (session 3).
 | --- | --- |
 | Architecture and ISA | PIO-compatible core plus what a chip with no CPU next to it needs. Redesigned this session around what the block can route: one 32-word program memory per machine, all host-written state in latches |
 | Toolchain | Assembler identical to `pioasm` on the official examples; reference model; host library; desk-top bench with waveform output (`mimic.sim`); the SPI bus class shared by the simulations and the board; I2C, JTAG and DMX512 drivers; board code for the demo board's MicroPython (connection, self-test), run under MicroPython against recorded traffic but not on hardware |
-| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, FIFO links (a chain, machine 0 to 3), CRC unit |
+| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, FIFO links (a chain, machine 0 to 3), CRC unit, and the units for USB: a clock divider that follows the line's edges and a line coder in each machine |
 | Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO pair, write sequencer and SPI block proven formally (the SPI block against a description of the protocol written from the pins, for every master that keeps the timing rules) |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver, DMX512 transmitter (`docs/tutorial.md`: written from the timing diagram, run on the model, the RTL and the gate-level netlist) |
 | Area | The signed-off build (b485c77): 428,000 um^2 synthesized, 545,900 um^2 of cells after the flow's buffers, 45% of the block. On the way there (Dec 4 and 5): three behaviour-preserving rewrites took 24,000 um^2 off the synthesized design (FIFO pair as two banks, one decrementer and one result value in the state machine, redundant rotate masks; `flow/ablate.py` measures what each part costs); the FIFO links added 4,300 and the CRC unit 12,600. The sign-off before it (dab4e59, without links and CRC unit) was 437,000 synthesized and 566,500 um^2 placed |
-| Physical | **Signed off, as far as Tiny Tapeout's own checks go: commit b485c77, `gds` run 47496124798** (Dec 5). Four machines, FIFO links, CRC unit; density 48, hold margins 0.15 / 0.10, design repair margin 80%. Every job passed: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (11/11), the latch check on that netlist, and the layout viewer. Global-routing overflow 10 (experiment builds of the design signed off before had 2,563 to 6,193). **One build before it failed, and why matters:** the same design at density 50 (commit 9b677ef, run 47473309756) passed routing, antennas, LVS and timing, and Magic's design rule check then found one Metal2 shape under the minimum area that the router had not reported. It is a shape the router left, not a fault of the design; the flow repeats exactly, so another layout needed another setting. A build can fail this way after any change to `src/`; the experiment workflow now runs through Magic's check (`-f to=Magic.DRC`) so that it shows before a sign-off build does. Earlier sign-offs: dab4e59 (run 47248053275: without links and CRC unit), 2dcf754 (repair margin 70%), 3ee4b14 (the flow's default margin). A commit after b485c77 that touches only documents does not need a new sign-off: `git diff b485c77 -- src test` says whether it does |
+| Physical | **The head of `main` has the USB units and is newer than the last sign-off; its own `gds` run is the next one: see "Check first".** Experiment builds with the units route clean at three densities (table in section 7 of the architecture notes). **Last sign-off, as far as Tiny Tapeout's own checks go: commit b485c77, `gds` run 47496124798** (Dec 5). Four machines, FIFO links, CRC unit; density 48, hold margins 0.15 / 0.10, design repair margin 80%. Every job passed: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (11/11), the latch check on that netlist, and the layout viewer. Global-routing overflow 10 (the sign-off build before it had 4,102). **One build before it failed, and why matters:** the same design at density 50 (commit 9b677ef, run 47473309756) passed routing, antennas, LVS and timing, and Magic's design rule check then found one Metal2 shape under the minimum area that the router had not reported. It is a shape the router left, not a fault of the design; the flow repeats exactly, so another layout needed another setting. A build can fail this way after any change to `src/`; the experiment workflow now runs through Magic's check (`-f to=Magic.DRC`). **Until Dec 5, 13:00 UTC the experiment workflow used an older version of the flow than the sign-off build (LibreLane 3.1.0.dev4 against dev8), so its layouts were not the sign-off's**: its comparisons hold, its exact figures and its "clean" do not carry over (section 6 of the architecture notes). From explore run 47522634291 on it reads the version from the sign-off action, and that run's build of b485c77 matches the sign-off build at global routing to the last digit. Earlier sign-offs: dab4e59 (run 47248053275: without links and CRC unit), 2dcf754 (repair margin 70%), 3ee4b14 (the flow's default margin). A commit after b485c77 that touches only documents does not need a new sign-off: `git diff b485c77 -- src test` says whether it does |
 | Timing | The signed-off build (b485c77), after routing: 23.4 ns in the slow corner (42 MHz), 17.0 ns typical (59 MHz), 13.9 ns fast; hold slack 153 ps in the fast corner; clock constraint 40 ns (25 MHz), met in every corner. Four pins over the slew limit, none over the capacitance limit; with the flow's default repair margin there were about 600, and the slow-corner path was 32 to 34 ns |
-| Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins, FIFO links between machines (host-free protocol bridges), a shared CRC unit (any width to 32, two parameter sets, checks and appends; `docs/registers.md`). Next, in the order Arsenii chose (Dec 4): the line coder (for USB), then pin lookup tables. Not planned: edge capture |
+| Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins, FIFO links between machines (host-free protocol bridges), a shared CRC unit (any width to 32, two parameter sets, checks and appends; `docs/registers.md`). Merged on Dec 5, verified in simulation and in experiment builds, sign-off build pending: a clock divider that follows the line's edges, a line coder in each machine (NRZI, bit stuffing), and with them a low-speed USB device in four programs that does a control read by itself (`docs/architecture.md`, section 7; 12,000 to 17,000 um^2 after routing). Next, in the order Arsenii chose (Dec 4): pin lookup tables (USB turned out not to need them). Not planned: edge capture |
 
 ## Check first
 
-1. Nothing is waiting on the physical side of `main`: b485c77 is signed
-   off (the Physical row has the build that failed before it, and why).
-   Branch `usb` adds the USB units and is not signed off; its experiment
-   builds are explore run 47504923408. If a later change to `src/`
+1. **The `gds` run of the merge of `usb` into `main`** (the commit that
+   says so in its title; density 48, as signed off for b485c77). If every
+   job passed, record it as the sign-off (Physical, Area and Timing rows,
+   README, section 6 of the architecture notes). Explore run 47522634291
+   builds the same sources with the sign-off flow at densities 48, 50 and
+   52 through Magic's check (V1 to V3; V1 is the same build as the `gds`
+   run), and 9b677ef at density 50 (E0), which should show the one Metal2
+   shape again. If the `gds` run fails on a shape like that, set the
+   density to one whose V build is clean. Until then b485c77 is the
+   signed-off commit. If a later change to `src/`
    makes a build fail, the settings that were signed off before are the
    places to go back to: repair margin 70% (commit 2dcf754) and the flow's
    default (commit 3ee4b14); section 6 of the architecture notes has the
@@ -105,13 +111,16 @@ assume.
    thirds; with the FIFO links as a chain it is near zero (section 3 and
    section 6 of the architecture notes).
 3. **Features, in the order Arsenii set on Dec 4.** Done: FIFO links, CRC
-   unit. Next: the line coder and what else a low-speed USB device needs,
-   worked out in the model first (branch `usb`, `docs/usb-notes.md`: a
-   clock divider that follows the line's edges is already tried there),
-   then pin lookup tables. Nothing of this goes to RTL before a USB device
-   program runs against a modelled host.
-4. **Speed, after the features.** 41 MHz in the slow corner at the last
-   sign-off. Fetching the next instruction from both possible addresses in
+   unit, the line coder and what else a low-speed USB device needed (a
+   clock divider that follows the line's edges, a counting jump that waits
+   for stuff bits, a pin for "the pair is driven"; `docs/usb-notes.md` has
+   the route there). Open on USB: OUT data that is not a multiple of four
+   bytes, a sync field shortened by a hub, bus reset and a whole
+   enumeration, an example for the demo board; it has not met a real host.
+   Next on his list: pin lookup tables (USB turned out not to need them).
+4. **Speed, after the features.** 42 MHz in the slow corner at the last
+   sign-off; with the USB units the slowest path starts on an input pad
+   and is 2 to 5 ns longer in experiment builds (section 7). Fetching the next instruction from both possible addresses in
    parallel with execution would take the memory multiplexer out of the
    longest loop; look at the newest build's timing report first.
 5. **Silicon check** (item 2 above) and any model change it forces.
@@ -147,7 +156,7 @@ assume.
   covered by lockstep with the cell model and by the gate-level tests.
 - `SpiModel` in `sw/mimic/spi.py` reproduces transactions, not clocks. The
   RTL's SPI block is covered by its proof (`verif/formal/spi.sby`) and the
-  eleven whole-chip tests; what neither covers is metastability and pad delay
+  twelve whole-chip tests; what neither covers is metastability and pad delay
   on the SPI pins.
 - The SPI proof is included into `src/mimic_spi.v` by three lines inside
   `ifdef FORMAL`, which no build defines. The signed-off build is of a

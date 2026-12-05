@@ -87,7 +87,7 @@ rejects each with any one bit flipped, and a token under the wrong parameter
 set; the CRC a program appends is the right one, bit for bit on the pin, and
 sending it does not touch the OSR; machines that are not attached, and shifts
 of more than one bit, do nothing; what can and cannot write the control
-pins; which of two machines shifting in the same clock is used. The two
+pins; that the unit belongs to the machine that switched it on. The two
 example programs (`sw/examples/crc.pio`) then run as a pair through the
 loopback: the receiver's verdict for a good packet and for five damaged ones.
 
@@ -206,13 +206,22 @@ seen: every opcode; a stall on each instruction that can stall; all 8 jump
 conditions; all 4 wait sources; all 8 OUT and MOV destinations; autopull
 refill; EXEC; a watchdog firing; a two-phase instruction in its second phase.
 
+The line coder is covered the same way (its level and run count in each
+machine are compared every clock), with two directed programs mixed into
+the CRC profile: one that takes the CRC unit through a whole cycle (on,
+data, send mode, off), and a bit loop of a one-bit shift and a counting
+jump with short stuff lengths, so that stuff bits come due next to a
+counting jump. The run fails if it never saw a decoded bit, a dropped stuff
+bit, a bit dropped at the end of a packet, a coded bit sent, a stuff bit
+sent, and a jump that did not count.
+
 One seed in seven uses a stimulus profile aimed at the CRC unit: machines
 attached to it, pin bases at its control pins, programs made mostly of
 one-bit shifts, `set pins` and `jmp pin`, and host writes of polynomials and
 residues the register can reach. The CRC register, its control bits and the
 unit's registers are compared like everything else, and the run fails if it
 never saw: the unit enabled, a data step, a step in send mode, `CRC_OK`
-high, parameter set B in use, two machines shifting in one clock, and the
+high, parameter set B in use, a shift by a machine that does not own the unit, and the
 controls written by `set pins` and by side-set.
 
 **Is the checker alive?** Four bugs were planted in the RTL one at a time.
@@ -234,7 +243,10 @@ directions; and JTAG end to end (program loaded over SPI, the TAP model wired
 to `uio[3:0]`, IDCODE read back through the FIFOs); and a DMX512 frame, the
 program and driver of `docs/tutorial.md` as they are, decoded from
 `uo_out[5]`; three machines relaying UART bytes through a FIFO link with
-the host idle; and the CRC unit: a packet whose CRC16 the chip appends,
+the host idle; a low-speed USB control read on uio[2] and uio[3], by a host
+written from the specification with its clock a quarter of a percent off,
+answered by the four state machines with the driver on SPI only reading the
+request and queueing the answer; and the CRC unit: a packet whose CRC16 the chip appends,
 decoded from `uo_out[5]`, then a good and two damaged packets received
 through the loopback, with the verdict read from the IRQ flags. `make gl` synthesizes the chip with Yosys
 to IHP cells and reruns the same tests on the netlist with the foundry's cell
@@ -403,6 +415,10 @@ with the cell model says the chip then behaves like the model.
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
 | 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
+| 2026-12-05 | USB device: programs as an example file with a driver; a host that reacts; software tests; whole chip on RTL and Yosys gate level, with `usb_control_read` | 211 passed (44 on the USB device: 39 on fixed sequences, the driver's tokens against the host's, a control read at three clock offsets); 12/12 and 12/12 |
+| 2026-12-05 | Line coder (per machine), the uncounted jump, pin 27: software tests incl. the USB device on the model; emulator comparison (seed 13, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 218,512 and 89,256 cycles, 0 mismatches (the first short run failed: when a coder restarts and shifts in the same clock, the model let the shift win and the RTL the restart; model changed), coverage: 709 received bits, 132 stuff bits and 484 end-of-packet bits dropped, 2,126 bits and 59 stuff bits sent, 71 uncounted jumps; 11/11 and 11/11; passes; 0 warnings |
+| 2026-12-05 | CRC unit with an owner: software tests; emulator comparison (seed 9, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 0 mismatches, 2,302 data steps and 3,155 shifts by machines that did not own the unit; 11/11 and 11/11; passes; 0 warnings |
+| 2026-12-05 | EDGESYNC: software tests; emulator comparison (seed 7, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 218,482 cycles and the latch run, 0 mismatches, 7,434 divider restarts on edges compared (the first run failed: the model read the pad drive state a clock late; fixed in the model); 11/11 and 11/11; passes; 0 warnings |
 | 2026-12-05 | FIFO link as a chain, with the CRC unit: software tests; emulator comparison (seed 11, 2,000 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells, each with the linked-pipelines test; whole chip on RTL and Yosys gate level; latch check; lint; formal | 134 passed; no unexplained difference; 218,566 and 89,325 cycles, 0 mismatches, no coverage holes, 3,050 and 1,123 words moved by links; 11/11 and 11/11; passes; 0 warnings; all proofs pass, 11 planted faults caught |
 | 2026-12-05 | CRC unit: software tests; emulator comparison with the unit present (seeds 3 and 11, 3,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and Yosys gate level; latch check; lint | 133 passed; no unexplained difference; 218,566 and 89,325 cycles, 0 mismatches, no coverage holes; 11/11 and 11/11; passes (159 enables); 0 warnings |
 | 2026-12-04 | formal, SPI block | proof by k-induction passed (depth 10); 3 of 3 quick covers reached, 2 of 2 deep ones (43 minutes); 11 of 11 planted faults fail the proof; fails at a two-clock half period, passes at four; the same in CI except the deep covers |

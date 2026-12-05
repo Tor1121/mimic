@@ -43,17 +43,22 @@ def rtl_snapshot(dut, model):
          "fdebug": u(dut.v_fdebug), "sm_enable": u(dut.v_sm_enable),
          "imem_ptr": u(dut.v_imem_ptr),
          "crc": u(dut.v_crc_now), "crc_reg": u(dut.v_crc_reg),
-         "crc_was_en": u(dut.v_crc_ctl) >> 3, "vpin_out": u(dut.v_crc_ctl) & 7}
+         "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
+         "crc_owner": u(dut.v_crc_ctl) >> 4}
     fields = {"pc": (dut.v_pc, 5), "x": (dut.v_x, 32), "y": (dut.v_y, 32),
               "isr": (dut.v_isr, 32), "osr": (dut.v_osr, 32),
               "isr_cnt": (dut.v_isr_cnt, 6), "osr_cnt": (dut.v_osr_cnt, 6),
               "delay": (dut.v_delay, 5), "exec_instr": (dut.v_exec_instr, 16),
               "wdt_cnt": (dut.v_wdt_cnt, 24), "div_cnt": (dut.v_div_cnt, 16),
-              "div_frac": (dut.v_div_frac, 8), "exec_valid": (dut.v_exec_valid, 1),
+              "div_frac": (dut.v_div_frac, 8), "sync_prev": (dut.v_sync_prev, 1),
+              "exec_valid": (dut.v_exec_valid, 1),
               "forced": (dut.v_forced, 1), "phase": (dut.v_phase, 1)}
     for name, (sig, width) in fields.items():
         for i, v in enumerate(slices(u(sig), width)):
             d[f"sm{i}.{name}"] = v
+    for i, v in enumerate(slices(u(dut.v_cod), 8)):
+        d[f"sm{i}.cod_rx_level"], d[f"sm{i}.cod_rx_run"] = v & 1, (v >> 1) & 7
+        d[f"sm{i}.cod_tx_level"], d[f"sm{i}.cod_tx_run"] = (v >> 4) & 1, v >> 5
     mem = slices(u(dut.v_fifo_mem), 32, 8 * N)
     tx_rd, rx_rd = slices(u(dut.v_tx_rd), 3), slices(u(dut.v_rx_rd), 3)
     tx_cnt, rx_cnt = slices(u(dut.v_tx_cnt), 4), slices(u(dut.v_rx_cnt), 4)
@@ -135,6 +140,10 @@ class Lockstep:
         c = self.coverage
         if self.model.linked:
             c["fifo_link"] += len(self.model.linked)
+        c["edge_sync"] += len(self.model.edge_synced)
+        for what in self.model.coded:
+            if what:
+                c["coder " + what] += 1
         m = self.model
         if m.crc_was_en:                    # the unit was enabled during this clock
             c["crc_enabled"] += 1
@@ -145,9 +154,10 @@ class Lockstep:
             if sent:
                 c["crc_send"] += 1
             elif data and not m.crc_send:
-                c["crc_data"] += 1
-                if len(data) > 1:
-                    c["crc_two_at_once"] += 1
+                if m.last[m.crc_owner] in data:
+                    c["crc_data"] += 1
+                if len(data) > 1 or m.last[m.crc_owner] not in data:
+                    c["crc_not_the_owner"] += 1         # a shift by an attached machine that does not own the unit
             if m.crc_set:
                 c["crc_set_b"] += 1
         for e in m.last:
@@ -261,8 +271,10 @@ async def random_lockstep(dut):
                  "in.stall", "out.stall", "push.stall", "pull.stall", "wait.stall", "irq.stall",
                  "rx_push", "tx_pop", "autopull_refill", "wdt_fire", "exec", "pin_write",
                  "dir_write", "irq_set", "irq_clr", "phase_cycles", "forced_pending", "fifo_link",
-                 "crc_enabled", "crc_ok", "crc_send", "crc_data", "crc_two_at_once", "crc_set_b",
-                 "crc_ctl_by_set", "crc_ctl_by_sideset"]
+                 "crc_enabled", "crc_ok", "crc_send", "crc_data", "crc_not_the_owner", "crc_set_b",
+                 "crc_ctl_by_set", "crc_ctl_by_sideset", "edge_sync",
+                 "coder rx bit", "coder rx stuff", "coder rx end", "coder tx bit", "coder tx stuff",
+                 "coder jmp held"]
                 + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]
                 + [f"out.dst{i}" for i in range(8)] + [f"mov.dst{i}" for i in range(8)])
     holes = [k for k in expected if cov[k] == 0]

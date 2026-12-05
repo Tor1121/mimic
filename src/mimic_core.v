@@ -94,8 +94,15 @@ module mimic_core #(
                                    : pads_in) ^ in_inv;
     wire [15:0] phys   = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
     // pins 16..23 read the IRQ flags, pins 24 and 25 the CRC unit
-    wire        crc_ok, crc_send, crc_send_bit;
-    wire [31:0] pins   = {6'd0, crc_send_bit, crc_ok, irq, phys};
+    wire        crc_ok, crc_send_bit;
+    wire [N_SM-1:0] crc_send;
+    // ... and pin 27 "the pair is driven": not both lines of the pair of
+    // pads named in CODER_CTRL are low
+    wire [9:0]  cod_ctrl;
+    wire [16:0] phys_x = {1'b0, phys};
+    wire [4:0]  cod_pair = {1'b0, cod_ctrl[CODER_PAIR_LSB +: 4]};
+    wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB] & (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]);
+    wire [31:0] pins   = {4'd0, line_on, 1'b0, crc_send_bit, crc_ok, irq, phys};
 
     // --------------------------------------------------------- state machines
     // Per-machine results are collected in flat vectors, machine g in slice g.
@@ -209,7 +216,9 @@ module mimic_core #(
                 .clk(clk), .rst_n(rst_n),
                 .en(sm_enable[g]),
                 .restart(ctrl_restart[g]),
-                .clkdiv_restart(ctrl_div_restart[g]),
+                .clkdiv_restart(ctrl_div_restart[g]), .pad_oe(drv_oe),
+                .cod_nrzi(cod_ctrl[CODER_NRZI_LSB]), .cod_stuff(cod_ctrl[CODER_STUFF_LSB +: 3]),
+                .cod_idle(cod_ctrl[CODER_IDLE_LSB]),
                 .force_valid(force_v), .force_instr(bus_wdata[15:0]),
                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
@@ -221,7 +230,7 @@ module mimic_core #(
                 .rx_full(rx_full[g]), .rx_level(rxl),
                 .rx_push(sm_push), .rx_data(sm_push_data),
                 .pins_val(pv), .pins_mask(pm), .dirs_val(dv), .dirs_mask(dm),
-                .crc_send(crc_send), .crc_send_bit(crc_send_bit),
+                .crc_send(crc_send[g]), .crc_send_bit(crc_send_bit),
                 .crc_step(crc_step[g]), .crc_step_bit(crc_step_bit[g]), .crc_sent(crc_sent[g]),
                 .crc_pins_val(f_vpin_val[3*g +: 3]), .crc_pins_mask(f_vpin_mask[3*g +: 3]),
                 .irq_set(f_irq_set[8*g +: 8]), .irq_clr(f_irq_clr[8*g +: 8]),
@@ -316,7 +325,7 @@ module mimic_core #(
                                bus_addr == A_IMEM_DATA ||
                                bus_addr == A_CRC_POLY_A || bus_addr == A_CRC_RES_A ||
                                bus_addr == A_CRC_POLY_B || bus_addr == A_CRC_RES_B ||
-                               bus_addr == A_CRC_CTRL);
+                               bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL);
     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
     mimic_seq #(.N_SM(N_SM)) u_seq (
         .clk(clk), .rst_n(rst_n),
@@ -351,6 +360,11 @@ module mimic_core #(
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(in_inv),
         .setup(sw_glob_setup & (sw_addr == A_PAD_IN_INV)),
         .go(sw_glob_go & (sw_addr == A_PAD_IN_INV)));
+
+    // line coder settings, shared by the machines' coders
+    mimic_cfg #(.W(10), .LATCH(LATCH)) u_cod_ctrl (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[9:0]), .q(cod_ctrl),
+        .setup(sw_glob_setup & (sw_addr == A_CODER_CTRL)), .go(sw_glob_go & (sw_addr == A_CODER_CTRL)));
 
     // -------------------------------------------------------------- CRC unit
     wire [31:0] crc_value, crc_ctrl_rd;
@@ -456,6 +470,7 @@ module mimic_core #(
                 A_PINS:              bus_rdata = pins;
                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
                 A_CRC_REG:           bus_rdata = crc_value;
+                A_CODER_CTRL:        bus_rdata = {22'd0, cod_ctrl};
                 A_ID:                bus_rdata = ID_VALUE;
                 A_IMEM_PTR: begin
                     bus_rdata[4:0] = imem_ptr;

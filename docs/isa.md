@@ -45,9 +45,11 @@ the top bits are side-set data (the first of them an enable bit if
 | | RP2040 PIO | Mimic |
 | --- | --- | --- |
 | Instruction memory | 32 words shared by four machines | 32 words for each machine; a load can go to several machines at once |
-| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24..26 are the CRC unit's (they read 0 until a machine attached to it enables it), 27..31 read 0 |
+| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24..26 are the CRC unit's (they read 0 until a machine attached to it enables it), 27 is "the pair is driven" if `CODER_CTRL.PAIR_EN` is set, 28..31 read 0 |
 | `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported |
 | Stall watchdog | none | `EXTCTRL.WDT_*` |
+| Staying in step with a transmitter that has its own clock | resynchronise in the program (`wait` on an edge, then count), per bit or per byte | `EXTCTRL.EDGESYNC`: the clock divider restarts on every edge of the first IN pin; a two-instruction receive loop then holds hundreds of bits at a few percent of clock difference |
+| NRZI and bit stuffing | in the program (Pico-PIO-USB: 15 instructions to decode) or on the CPU before sending | `EXTCTRL.CODER`: done on the machine's one-bit shifts; a stuff bit is one uncounted turn of the bit loop |
 | CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: one shared bit-serial unit, any width to 32, driven and read through pins 24..26 (`docs/registers.md`) |
 | Moving words from one machine to another | a loop on the CPU | `EXTCTRL.TXLINK`: the TX FIFO is fed by the RX FIFO of the machine before |
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |

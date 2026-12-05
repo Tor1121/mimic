@@ -34,7 +34,8 @@ RP2040 PIO are identical to the RP2040's.
 | 0x16 | `CRC_POLY_B` | Set B |
 | 0x17 | `CRC_RES_B` | Set B |
 | 0x18 | `CRC_CTRL` | [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read only: [18:16] the control pins 26..24 |
-| 0x19 | `CRC_REG` | [31:0] the CRC register, as the next step would see it (read only) |
+| 0x19 | `CRC_REG` | [31:0] the CRC register as stored: the result of the last run stays readable after the unit is switched off (read only) |
+| 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR |
 
 ## Per state machine
 
@@ -61,6 +62,8 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | --- | --- | --- |
 | 9:8 | `HOSTW` | Bytes the host moves per FIFO word: 0 = four, 1 = one, 2 = two. A narrow word written to TX is repeated to fill 32 bits (as a narrow bus write is on the RP2040), so it is at the right end for either shift direction |
 | 10 | `HOSTRX_TOP` | Narrow reads of RX return the top bytes of the word instead of the low ones (for programs that shift right) |
+| 14 | `CODER` | The machine's one-bit `in pins` and `out pins` go through its line coder (below) |
+| 13 | `EDGESYNC` | When the machine's first IN pin (IN_BASE) changes, its clock divider is put half a period before its next tick: `(INT - 1) / 2` clocks, fraction cleared. The ticks then follow the edges of the line, so a receive loop of a fixed number of ticks per bit stays in step with a transmitter whose clock is not the chip's. Edges on a pad the chip is driving itself are ignored. A host `CLKDIV_RESTART` in the same clock wins |
 | 12 | `CRC` | The machine is attached to the CRC unit (below): its one-bit `IN` and `OUT` are the unit's data, and its pin writes reach the unit's control pins |
 | 11 | `TXLINK` | The TX FIFO is fed by the RX FIFO of the machine before this one. The machines form a chain, 0 to 3: on machine 0 the bit does nothing. One word moves in every clock in which that RX FIFO is not empty and this TX FIFO is not full, unless the host writes this `TXF` or reads that `RXF` in that clock (the host's access goes ahead and the link waits) or either FIFO is being flushed |
 | 16 | `WDT_EN` | Enable the stall watchdog |
@@ -82,11 +85,17 @@ bit first on the wire) and the others (CAN, SD cards, XMODEM) alike; only the
 order in which the finished CRC is read differs, and that is the host's or
 the program's business.
 
+**Whose it is.** The unit belongs to the machine that switched it on (raised
+`CRC_EN`) until `CRC_EN` is low again. Only that machine's shifts step it and
+only that machine's writes change the three control pins; if two machines
+raise `CRC_EN` in the same clock the lower-numbered one gets it. Several
+machines can so be attached at once, for instance one that receives a packet
+and others that only watch the same line.
+
 **Data.** While the unit is enabled, every `IN` or `OUT` with a bit count of
-one executed by an attached machine (`EXTCTRL.CRC`) is one step, with the bit
-shifted in or out. Shifts of more than one bit do not step it. An `OUT` that
-is waiting for data does not step it. If two attached machines shift in the
-same clock, the higher-numbered one's bit is used.
+one executed by its owner is one step, with the bit shifted in or out. Shifts
+of more than one bit do not step it. An `OUT` that is waiting for data does
+not step it.
 
 **Controls: pins 24 to 26, as outputs.** An attached machine writes them like
 any pins: `set pins` with SET base 24 and count 3, side-set, `out pins`. For
@@ -95,7 +104,7 @@ a machine that is not attached these pins do not exist.
 | Pin | Name | Meaning |
 | --- | --- | --- |
 | 24 | `CRC_EN` | 0: the register is at its start value. 1: it runs |
-| 25 | `CRC_SEND` | A one-bit `OUT` by an attached machine sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` leaves the OSR and its count alone and never waits for the TX FIFO. Data bits are ignored in this mode |
+| 25 | `CRC_SEND` | A one-bit `OUT` by the owner sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` leaves the OSR and its count alone and never waits for the TX FIFO. Data bits are ignored in this mode |
 | 26 | `CRC_SET` | 0: parameter set A. 1: set B |
 
 **Status: pins 24 and 25, as inputs,** for every machine (`jmp pin`, `wait
@@ -122,6 +131,44 @@ and execute W more `out pins, 1`. `sw/examples/crc.pio` has both.
 
 There is one register, so one CRC is in progress at a time: enough for a
 half-duplex bus, where a packet is either coming or going.
+
+### Line coder
+
+Each machine has a small coder for lines that use NRZI and bit stuffing
+(USB, HDLC). With `EXTCTRL.CODER` set it works on the machine's shifts of
+exactly one bit to or from pins; everything else is untouched. The settings
+in `CODER_CTRL` are shared (`Host.coder_config()`).
+
+**Receiving.** `in pins, 1` shifts in the decoded bit instead of the level of
+the first IN pin: with `NRZI`, 1 if the level is what it was at the previous
+such IN and 0 if it changed; without, the level. After `STUFF` ones in a row
+(0 switches this off) the next bit is a stuff bit and is dropped: nothing is
+shifted, counted, pushed or given to the CRC unit. A bit taken while the
+first two IN pins are both low is dropped the same way (on a pair of lines
+that is the end of a packet). While both are low, the coder's level goes back
+to `IDLE` and its count of ones to zero.
+
+**Sending.** `out pins, 1` writes two pins, OUT_BASE and the next (set
+OUT_COUNT to 2): the level and its opposite. With `NRZI` the level changes
+for a 0 and stays for a 1. After `STUFF` ones the next such OUT sends a stuff
+bit, a 0, and leaves the OSR, its count, the TX FIFO and the CRC unit alone.
+If the CRC unit is in send mode the bit comes from there. While the chip is
+not driving OUT_BASE (a bidirectional pad whose direction is input), the
+level is `IDLE` and the count zero, so a packet always starts from the idle
+level.
+
+**The loop counter.** While a stuff bit is due, on either side, the
+machine's `jmp x--` and `jmp y--` jump without changing the register. In the
+usual bit loop, a one-bit shift and a counting jump, a stuff bit so takes one
+turn that is not counted, and the count stays the number of data bits.
+
+**Pin 27, "the pair is driven".** With `PAIR_EN`, input pin 27 reads 1 unless
+pads `PAIR` and `PAIR` + 1 are both low. `jmp pin` on it ends a receive loop
+at the end of a packet; `wait 0 gpio 27` waits for one.
+
+The receiving and the sending side of a machine have separate state, and
+machines do not share any: several can listen to one line, each on its own
+clock ticks, while another sends on it.
 
 ### Program memories
 

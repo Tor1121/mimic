@@ -112,6 +112,16 @@ class SMConfig:
         the link waits for a clock in which it does."""
         return self._field("extctrl", R.EXTCTRL_TXLINK_LSB, 1, int(on))
 
+    def set_edgesync(self, on=True):
+        """The clock divider follows the edges of the first IN pin: at each
+        one it is put half a period before its next tick."""
+        return self._field("extctrl", R.EXTCTRL_EDGESYNC_LSB, 1, int(on))
+
+    def set_coder(self, on=True):
+        """One-bit IN PINS and OUT PINS of this machine go through its line
+        coder (Host.coder_config has the settings)."""
+        return self._field("extctrl", R.EXTCTRL_CODER_LSB, 1, int(on))
+
     def set_crc(self, on=True):
         """Pass this machine's one-bit IN and OUT through the CRC unit."""
         return self._field("extctrl", R.EXTCTRL_CRC_LSB, 1, int(on))
@@ -257,6 +267,16 @@ class Host:
         self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(0x3 << (8 * which))
                           | (int(init_ones) | int(send_inverted) << 1) << (8 * which))
         self.bus.write(R.CRC_CTRL, self._crc_ctrl)
+
+    def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None):
+        """Settings of the machines' line coders: NRZI or plain levels, a
+        stuff bit after `stuff` ones (0: none), the level of the first line
+        when idle, and the pad of a pair's first line, for pin 27 ("the pair
+        is driven": not both of its lines low)."""
+        v = (int(nrzi) << R.CODER_NRZI_LSB) | (stuff << R.CODER_STUFF_LSB) | (int(idle) << R.CODER_IDLE_LSB)
+        if pair is not None:
+            v |= (1 << R.CODER_PAIR_EN_LSB) | (pair << R.CODER_PAIR_LSB)
+        self.bus.write(R.CODER_CTRL, v)
 
     def crc_value(self, width=32):
         """The CRC register, as a `width`-bit number."""

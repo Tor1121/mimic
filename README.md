@@ -15,9 +15,12 @@ unit passes the whole Tiny Tapeout flow for the 8x4 block (commit b485c77):
 place and route, DRC, LVS, timing in every corner, the precheck, and the
 whole-chip tests on the netlist that came out of the flow. After routing the
 slow-corner path is 23.4 ns (42 MHz; the constraint is 25 MHz) and the cells
-fill 45% of the block. The units for USB (a clock divider that follows the
-line, a line coder, and with them a low-speed USB device in four programs)
-are verified in simulation on branch `usb` and not yet placed and routed.
+fill 45% of the block. Since then the units for USB have been merged (a
+clock divider that follows the line, a line coder, and with them a
+low-speed USB device in four programs that answers a control read with no
+CPU in the loop). They are verified in simulation, on the pins of the
+gate-level netlist, and in place-and-route experiments; the sign-off build
+with them is running.
 
 ## What it is
 

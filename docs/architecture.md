@@ -251,7 +251,8 @@ The state machines see a 32-bit pin vector:
 | 8 to 15 | `ui_in[7:0]` | `uo_out[7:0]` (always driven) |
 | 16 to 23 | IRQ flags 0 to 7 | ignored |
 | 24 to 26 | CRC unit: `CRC_OK`, `CRC_BIT`, 0 | CRC unit: `CRC_EN`, `CRC_SEND`, `CRC_SET`, for a machine attached to it; otherwise ignored |
-| 27 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
+| 27 | "the pair is driven": not both pads of the pair named in `CODER_CTRL` are low | ignored |
+| 28 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
 
 Pins 8 to 10 as inputs are the host SPI lines, pin 11 as an output is replaced
 by HOST_MISO, and pin 10 as an output can be replaced by the host interrupt.
@@ -644,14 +645,15 @@ enlarge. Nothing in the design causes it and nothing in the design can fix
 it; the flow is reproducible to the last digit, so the same commit would
 fail the same way every time. The density was moved from 50 to 48, which
 experiment builds had shown to be equal by every other measure, and that
-build (commit b485c77, run 47496124798) passed every job:
+build (commit b485c77, run 47496124798) passed every job. Both columns are
+the sign-off builds themselves:
 
 | | dab4e59 (sign-off of Dec 4) | b485c77 (sign-off of Dec 5) |
 | --- | --- | --- |
 | Design | four machines | plus FIFO links and CRC unit |
 | Cells after routing | 566,500 um^2 (47%) | 545,900 um^2 (45%) |
-| Wire | 2.9 to 3.2 m (experiment builds of that design) | 2.90 m |
-| Global-routing overflow | 2,563 to 6,193 (experiment builds of that design) | 10 |
+| Wire | 3.37 m | 2.90 m |
+| Global-routing demand, overflow | 69% of the tracks, 4,102 | 58%, 10 |
 | Slow corner / typical / fast path | 24.3 / 17.2 / 14.1 ns | 23.4 / 17.0 / 13.9 ns |
 | Hold slack, fast corner | 90 ps | 153 ps |
 | Slew / capacitance warnings | 2 / 1 | 4 / 0 |
@@ -661,6 +663,43 @@ is smaller, faster and far easier to route. The lesson of the failed build
 is about the method: experiment builds stopped at timing after routing,
 which is an hour short of the one check that failed. They now run through
 Magic's design rule check.
+
+**Experiment builds were not the sign-off flow (found Dec 5).** Looking for
+that failure again in experiment builds turned up something else. The
+experiment workflow installed LibreLane 3.1.0.dev4, the version the sign-off
+action used when the workflow was written; the action has since moved to
+3.1.0.dev8. Each flow repeats itself exactly (the merged design at density
+52 was built twice by the experiment workflow, to the same cell area, the
+same overflow of 1,224 and the same 146 ps of hold slack), but the two do
+not give the same layout as each other:
+
+| Merged design (9b677ef / b485c77) | Experiment workflow (dev4) | Sign-off build (dev8) |
+| --- | --- | --- |
+| Routing tracks counted by the global router | 681,091 | 683,729 |
+| Density 48: cells, overflow | 543,700 um^2, 705 | 545,900 um^2, 10 |
+| Density 48: slow-corner slack, hold slack (fast corner) | 15.7 ns, 168 ps | 16.6 ns, 153 ps |
+| Density 50: cells, overflow | 538,800 um^2, 799 | 548,200 um^2, 77 |
+| Density 50: slow-corner slack, hold slack (fast corner) | 15.8 ns, 166 ps | 15.4 ns, 85 ps |
+| Density 50: Magic DRC | clean | 1 error |
+| Densities 51, 52: Magic DRC | clean, clean | not built |
+
+What this changes and what it does not. Every comparison in this document
+between experiment builds stands as a comparison: ring against chain, the
+repair margins, the hold margins, the densities were each measured inside
+one flow. The two flows agree on the size of things (cells within 2%,
+slow-corner slack within 1 ns). What does not carry over is anything that
+depends on the exact layout: one leftover shape, the overflow, and hold
+slack, which differs by 15 ps at one density and by 81 ps at the other. The
+hold margins were chosen from experiment builds (169 ps at 0.15 / 0.10);
+the two sign-off-flow builds with them have 153 and 85 ps, so the margins
+do their job there too, with less room than the table above suggests. An
+experiment build that was clean through Magic's check made a clean
+sign-off build likely, not certain. The
+workflow now reads the version from the action each time it runs and warns
+when it differs from its own fallback (`.github/workflows/explore.yaml`).
+The first run with it (47522634291) builds b485c77 and 9b677ef again, and
+at global routing both match their sign-off builds to the last digit
+(397,024 tracks used and overflow 10; 409,260 and 77).
 
 ## 7. Extensions for USB, and what is planned
 
@@ -713,9 +752,9 @@ sent inverted. Two, because a USB token carries a 5-bit CRC and the data
 packet that follows it a microsecond later a 16-bit one, and the host cannot
 reconfigure in between.
 
-**Which bits.** A machine with `EXTCTRL.CRC` set feeds the unit: every `IN`
-or `OUT` it executes with a bit count of one steps the register with that
-bit, while the unit is enabled. Stuff bits will never reach it, because the
+**Which bits.** A machine with `EXTCTRL.CRC` set can use the unit; the one
+that switches it on owns it, and every `IN` or `OUT` that machine executes
+with a bit count of one steps the register with that bit. Stuff bits will never reach it, because the
 program does not shift them.
 
 **The program's side is pins.** Three control pins, 24 to 26 (`CRC_EN`,
@@ -756,6 +795,15 @@ the hardware:
   use. The difference shows only while the unit is off: the result of the
   last run stays readable until the next run begins.
 
+- *The unit has an owner* (added for USB, Dec 5). As first built, every
+  attached machine's shifts stepped it and every attached machine could
+  write its controls, the higher-numbered machine winning a tie. The USB
+  device has several machines attached that listen to the same line: while
+  one sends a packet with its CRC, the others shift the same bits on other
+  clocks, and one that loses interest executes its `set pins, 0`. The unit
+  now belongs to the machine that raised `CRC_EN` until it is low again;
+  only that machine's shifts and control writes count.
+
 **Cost after routing.** Three builds of the whole design with the unit
 (chain links, densities 48 / 50 / 52), all without violations: 538,400 to
 543,700 um^2 of cells against 533,400 to 535,700 without it, wire 2.62 to
@@ -789,31 +837,144 @@ half-duplex bus, which USB, 1-Wire, CAN and SD commands are; two machines
 that need CRCs at the same moment (a full-duplex link) would need a second
 unit.
 
-### Line coder (sketch; to be settled against the model before any RTL)
+### Bit timing and line coding (built)
 
-"Non-consuming OUT", as this section used to say, is not needed. PIO can
-already skip an instruction: what it lacks is knowing when. So the coder
-keeps the bookkeeping and tells the program through pins:
+The budget decided the design. A USB device that answers by itself has four
+machines of 32 instructions for everything: finding the bits, NRZI, stuff
+bits, CRC, packet types, the address, and the answers. Pico-PIO-USB spends
+27 instructions on two machines to find the bits and undo NRZI and stuffing,
+and leaves all the rest to a CPU that Mimic does not have next to it. So the
+question for each piece was whether a program can do it in a few
+instructions; where it cannot, a small general unit does it.
 
-- **Transmit.** A machine with the coder attached writes data bits with
-  `out pins, 1`; the coder turns each into NRZI on a pin pair (D+ and D-
-  opposite) and counts consecutive ones. After six it raises `STUFF`, a
-  virtual input pin; the program's bit loop begins with `jmp pin` on it and
-  spends one bit time emitting a zero without touching the OSR or its bit
-  counter.
-- **Receive.** The coder turns the sampled line level into the decoded bit
-  on a virtual input pin, and raises `STUFFED` when the next bit is a stuff
-  bit, which the program skips the same way.
-- Bit timing stays in the program (the edge-synchronising loop is the part
-  of Pico-PIO-USB that PIO does well).
+**1. A divider that follows the line (`EXTCTRL.EDGESYNC`), per machine.**
+What costs Pico-PIO-USB its first 13 instructions is staying in step with a
+transmitter whose clock is not the receiver's: a program can wait for an
+edge, but not "for an edge or for a bit time, whichever comes first". When
+the machine's first IN pin changes, its clock divider is put half a period
+before its next tick. The ticks are then tied to the line's edges, with no
+instruction spent: a receive loop of two ticks per bit samples three
+quarters of a bit after the last edge, and every edge corrects it by up to a
+quarter of a bit either way. Nothing in it is about USB: it is what a UART
+receiver does at each start bit, done at every edge, and CAN calls it
+resynchronisation. Edges on a pad the chip itself is driving are ignored, so
+a machine that receives and then answers does not retime itself on its own
+output.
 
-Open questions that only writing the USB device program will answer: whether
-token decoding, address match, CRC decision and the answer fit in 32
-instructions per machine with one `jmp pin` each, and what tells the
-receive coder that a bit time has passed. The plan is therefore: build the
-CRC unit; write the coder into the model only; write the low-speed device
-against a modelled USB host; then commit the coder to RTL in the form that
-program needed.
+Measured in the model before any RTL (`sw/tests/test_edgesync.py`): a
+receiver that is `wait 0 pin 0 [1]` and then `in pins, 1 [1]` for ever,
+against a 416-bit stream with runs of up to six equal bits, receives every
+bit from a transmitter between 4% fast and 3% slow (16 clocks a bit; 4% and
+2% at 8 clocks a bit). Without it the same program needs the two clocks to
+be equal: at 1% off it is lost within a hundred bits. A USB host is within
+0.25%. Lockstep found one thing when the RTL arrived: the model looked at
+which pads the chip drives after the instruction of that clock had changed
+them, the RTL before; the model was wrong.
+
+**2. A line coder in each machine (`EXTCTRL.CODER`),** on the machine's
+shifts of one bit to or from pins. Receiving, `in pins, 1` shifts in the
+decoded bit (with NRZI: did the line stay as it was); after six ones the
+next bit is a stuff bit and is dropped, as is a bit taken while both lines
+of the pair are low. Sending, `out pins, 1` writes a pin pair that changes
+for a 0, and after six ones sends a stuff bit without touching the OSR. NRZI
+on or off, the stuff length and the idle level are settings (`CODER_CTRL`),
+so that it is not a USB block: HDLC stuffs after five. The CRC unit sits on
+the data side of the coder.
+
+The state is a level and a 3-bit count for each direction, in each machine.
+The first model had one shared coder with an enable pin, like the CRC unit.
+That needs every listener to take each bit on the same clock, and broke as
+soon as one machine ran at four ticks a bit and the others at two. With the
+state per machine there is nothing to share and nothing to enable: the
+receiving side starts afresh while both IN pins are low, the sending side
+while the chip is not driving the first OUT pin.
+
+**3. A stuff bit is one uncounted turn of the bit loop.** The loop is a
+one-bit shift and `jmp x-- loop`. While a stuff bit is due, the counting
+jump jumps without counting. The alternative, a status pin for the program
+to test, costs five to seven instructions in a transmit loop (the stuff bit
+has to be sent from a second place, and again after the last bit), which the
+budget does not have. A first version skipped the count after the stuff bit
+had gone by; that misses a stuff bit due after the very last data bit,
+because the loop has already run out.
+
+**4. Pin 27, "the pair is driven"** (not both lines low): where a packet
+ends. One pin for one pair of pads named in `CODER_CTRL`.
+
+What was planned and turned out not to be needed: a lookup table to let
+`jmp pin` test several conditions, and a pin with the last decoded bit. They
+were for telling packet kinds apart bit by bit. The programs below compare a
+whole token instead.
+
+**Cost.** Edge-locked divider, coder, the jump rule, pin 27 and the CRC
+unit's owner together: 5,200 um^2 in synthesis, 1.2% of the chip (433,200
+to 438,400 um^2; synthesis varies by about 3,000 from run to run, so this
+is "a few thousand").
+
+After place and route, three builds with the units against three without,
+at the same densities, all through Magic's design rule check or to timing
+after routing, all clean. These are experiment builds with the older flow
+version (section 6 says why that matters), so they compare with each other
+and not with the sign-off figures:
+
+| Density 48 / 50 / 52 | Without (9b677ef) | With the USB units (908ce59) |
+| --- | --- | --- |
+| Cells after routing, um^2 | 543,700 / 538,800 / 538,400 | 555,600 / 556,200 / 555,600 |
+| Wire | 2.88 / 2.65 / 2.62 m | 2.77 / 2.81 / 2.70 m |
+| Global-routing overflow | 705 / 799 / 1,224 | 2,327 / 1,445 / 1,216 |
+| Slack at 40 ns, slow corner | 15.7 / 15.8 / 16.2 ns | 13.4 / 14.0 / 11.0 ns |
+| Hold slack, fast corner | 168 / 166 / 146 ps | 168 / 151 / 178 ps |
+| Slew / capacitance warnings | 6 / 3 / 6 slew | 0 / 5 / 2 slew, 0 / 2 / 1 capacitance |
+| Magic DRC | clean at 50, 51 and 52 (48 stopped before it) | clean at 50 and 52 (48 not finished when this was written) |
+
+So the units cost 12,000 to 17,000 um^2 once the flow has buffered them,
+1.0 to 1.4% of the block, and 2 to 5 ns of slack. The slack goes to a path of
+a new kind. Without the units the slowest path ran from flip-flop to
+flip-flop. With them it starts on an input pad (one of the bidirectional
+pins, in all three builds): the timing analysis assumes a signal that arrives 8 ns after the
+clock edge on a pin whose synchroniser is bypassed, and 18 to 21 ns of logic
+follow it. Which of the new pieces lengthened it (the decoder in front of
+the shift register is the likely one) has not been traced. A USB receiver
+does not bypass the synchroniser, so the path that matters in use is shorter
+than the one reported; it is still the one the clock has to be chosen by,
+and the first place to look when speed gets its turn.
+
+### A low-speed USB device in four programs
+
+`sw/examples/usb_device.pio` with its driver
+(`sw/mimic/drivers/usb_device.py`), against a host written from the
+specification (`sw/mimic/peers_usb.py`) on one pair of wires with the
+device's own pad drivers: on the reference model
+(`sw/tests/test_usb_device.py`) and, loaded over SPI, on the pins of the RTL
+and of the gate-level netlist (`usb_control_read` in `test/test.py`). 82
+instructions:
+
+| Machine | Program | What it does |
+| --- | --- | --- |
+| 0 | `usb_token`, 13 | Shifts every packet through its ISR without autopush, so at each end of packet the ISR holds the last 32 bits; a token is exactly 32 bits. Compares with two constants (SETUP and OUT to this address, CRC5 included) in Y and OSR, which change places after a miss on Y. On a match pushes the token; its RX FIFO feeds machine 1's TX FIFO through the FIFO link |
+| 1 | `usb_data`, 24 | Listens to the start of every packet. Fourteen bits in it looks (MOV STATUS) whether machine 0 has handed it a token. If so the packet is that token's data: the rest goes through the CRC unit into the RX FIFO. `wait 1 gpio 24` (CRC_OK) is the verdict and the stall watchdog its "else". Good: IRQ flag 0, and the token is pushed after the data, which ends the packet for the host and says SETUP or OUT |
+| 2 | `usb_in`, 32 | Compares like machine 0, with the IN token. Nothing ready: IRQ flags 1 and 0 (a NAK from machine 3). A packet ready (first word in the OSR and the rest in the TX FIFO, so a packet half written over SPI is never sent): sends sync, identifier, payload, CRC16 from the unit, end of packet |
+| 3 | `usb_hs`, 13 | On flag 0 sends sync and ACK (or NAK if flag 1 is set), both lines low for two bit times, idle, release |
+
+A whole control transfer runs: SETUP and its request, ACK; IN answered by
+NAK until the host on the far side of SPI has queued the answer, then the
+answer with its CRC16; the host's ACK; the status stage. Every answer
+starts 2 to 6.5 bit times after the host's end of packet, with the host's
+clock 0.25% fast to 1% slow. The host on SPI only empties one FIFO and
+fills another; USB lets a device say NAK for as long as that takes.
+
+What made it fit is in `docs/usb-notes.md`, with the versions that did not.
+In short: compare, do not decode (a tree on the identifier's bits, then the
+address, then CRC5, was sixty instructions; one comparison of the whole
+token does all three); start again at every end of packet instead of
+counting header bits; hand the token to the data machine through the FIFO
+link; and use the watchdog the chip already had as the other branch of a
+test.
+
+Not done: OUT data that is not a multiple of four bytes; a sync field
+shortened by a hub; bus reset, and a whole enumeration (SET_ADDRESS changes
+the constants through `UsbDevice.set_address`, which exists but has only
+been used once per test); and none of it has met a real host.
 
 ### Later
 

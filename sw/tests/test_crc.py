@@ -294,15 +294,29 @@ def test_side_set_can_drive_the_controls_and_other_writes_cannot():
     assert b.model.vpin_out == 0
 
 
-def test_two_attached_machines_in_one_clock_the_higher_one_steps():
+def test_the_unit_belongs_to_the_machine_that_switched_it_on():
+    feed_ones = ".program p\n set x, 1\n set pins, 1\n.wrap_target\n in x, 1\n.wrap"
+    feed_zeros_and_meddle = ".program p\n set x, 0\n set pins, 1\n.wrap_target\n in x, 1\n set pins, 0\n.wrap"
+    # both raise CRC_EN in the same clock: the lower-numbered machine gets the unit
     b = Bench()
     b.host.crc_config(0, 16, 0x1021)
-    for sm, src in ((1, "set x, 0"), (2, "set x, 1")):
-        start(b, f".program p\n {src}\n set pins, 1\n.wrap_target\n in x, 1\n.wrap", sm=sm,
-              set_pins=(R.VPIN_CRC_LSB, 3), in_shift=(False, False, 32), crc=(), enable=False)
+    start(b, feed_ones, sm=1, set_pins=(R.VPIN_CRC_LSB, 3), in_shift=(False, False, 32), crc=(), enable=False)
+    start(b, feed_zeros_and_meddle, sm=2, set_pins=(R.VPIN_CRC_LSB, 3), in_shift=(False, False, 32), crc=(),
+          enable=False)
     b.host.set_enabled(0b110)
     b.run(2 + 40)
+    # machine 2 shifts zeros in every other clock and writes the controls: neither counts
+    assert b.model.vpin_out == 1 and b.model.crc_owner == 1
     assert b.host.crc_value(16) == crc_bits([1] * 40, 0x1021, 16)
+    # the higher-numbered machine first: now it is the owner, and can switch the unit off
+    b = Bench()
+    b.host.crc_config(0, 16, 0x1021)
+    start(b, feed_zeros_and_meddle, sm=2, set_pins=(R.VPIN_CRC_LSB, 3), in_shift=(False, False, 32), crc=())
+    b.run(1)
+    start(b, feed_ones, sm=1, set_pins=(R.VPIN_CRC_LSB, 3), in_shift=(False, False, 32), crc=())
+    assert b.model.vpin_out == 0 and b.model.crc_owner == 2     # machine 2 switched its unit off again
+    b.run(40)
+    assert b.model.vpin_out == 1 and b.model.crc_owner == 1     # free, so machine 1 took it, and keeps it
 
 
 # ---- the example programs: a sender and a receiver on one line -------------

@@ -7,8 +7,9 @@ name: explore
 #     {"name": "d45",  "config": {"PL_TARGET_DENSITY_PCT": 45}},
 #     {"name": "3sm",  "ref": "exp/sm3", "config": {"CLOCK_PERIOD": 40}}]'
 #
-# Each case is the same flow the `gds` workflow runs (same LibreLane version,
-# same PDK, same Tiny Tapeout configuration), with the given keys laid over
+# Each case is the same flow the `gds` workflow runs (same PDK, same Tiny
+# Tapeout configuration, and the LibreLane version read at run time from the
+# action that workflow uses), with the given keys laid over
 # src/config.json and, optionally, another branch checked out.  The flow runs
 # in the background and a report (flow/explore_report.py) is pushed to the
 # ci/explore-status branch every few minutes, so congestion is visible after
@@ -28,12 +29,51 @@ on:
       minutes:
         description: 'Give up after this many minutes'
         default: '150'
+      run_id:
+        description: 'Instead of building: print the report of this finished gds run (its GDS_logs artifact)'
+        default: ''
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
+  report:
+    if: ${{ inputs.run_id != '' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: GDS_logs
+          path: build
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Report
+        run: |
+          run=$(dirname "$(find build -maxdepth 5 -type d -name final | head -1)")
+          echo "run directory: $run"
+          python flow/explore_report.py "$run"
+          echo "## metrics.json, timing and checks"
+          python - "$run" <<'PY'
+          import json, sys
+          m = json.load(open(sys.argv[1] + "/final/metrics.json"))
+          for k in sorted(m):
+              if any(t in k for t in ("slew", "max_cap", "fanout", "__ws", "wns", "vio__count", "antenna", "drc", "lvs", "instance__area", "utilization", "wirelength", "power__total")):
+                  print(f"{k:70s} {m[k]}")
+          PY
+          echo "## design rule check reports"
+          find "$run" -ipath "*magic-drc*" -type f | sort | while read f; do
+            echo "---- $f ($(wc -c < "$f") bytes)"
+            case "$f" in *.json) ;; *) head -c 20000 "$f" | head -300 ;; esac
+          done
+          find build -type f \( -iname "*drc*rpt*" -o -iname "*drc*.rdb" -o -iname "*.drc.mag" -o -iname "drc*.txt" \) | sort | while read f; do
+            echo "---- $f ($(wc -c < "$f") bytes)"
+            head -c 20000 "$f" | head -300
+          done
+
   case:
+    if: ${{ inputs.run_id == '' }}
     name: ${{ matrix.case.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
@@ -43,7 +83,12 @@ jobs:
         case: ${{ fromJSON(inputs.cases) }}
     env:
       PDK: ihp-sg13cmos5l
-      LIBRELANE_VERSION: 3.1.0.dev4
+      # Only the fallback: the install step reads the version from
+      # tt-gds-action.  Until Dec 5 this was a fixed 3.1.0.dev4 while the gds
+      # workflow had moved to dev8, so experiment builds and sign-off builds
+      # of one commit were different layouts.
+      LIBRELANE_VERSION: 3.1.0.dev8
+      GDS_ACTION_REF: ttihp27a
       LIMIT_MIN: ${{ inputs.minutes }}
       GITHUB_TOKEN: ${{ github.token }}
       CASE: ${{ matrix.case.name }}
@@ -76,6 +121,17 @@ jobs:
         run: |
           pip install -r tt/requirements.txt
           ./tt/tt_tool.py --create-user-config --pdk $PDK
+          want=$(curl -fsSL "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/$GDS_ACTION_REF/action.yml" \
+                 | grep -A4 '"$PDK" == "ihp-sg13cmos5l"' \
+                 | grep -o 'LIBRELANE_VERSION="[^"]*"' | head -1 | cut -d'"' -f2 || true)
+          if [ -z "$want" ]; then
+            echo "::warning::could not read the LibreLane version from tt-gds-action@$GDS_ACTION_REF; using $LIBRELANE_VERSION"
+          elif [ "$want" != "$LIBRELANE_VERSION" ]; then
+            echo "::warning::tt-gds-action@$GDS_ACTION_REF installs LibreLane $want, not $LIBRELANE_VERSION; using $want"
+            LIBRELANE_VERSION=$want
+            echo "LIBRELANE_VERSION=$want" >> "$GITHUB_ENV"
+          fi
+          echo "LibreLane version: $LIBRELANE_VERSION"
           pip install librelane==$LIBRELANE_VERSION
 
       - name: Lay the case over the configuration
