@@ -114,7 +114,12 @@ lookup tables. The AI:
   architecture notes), without asking first: none removes anything he was
   shown, except that the control pins are now written by `set pins` and
   side-set only, not by every instruction that writes pins, which saved a
-  third of the unit's area.
+  third of the unit's area;
+- changed the FIFO link from a ring to a chain after six builds showed the
+  ring cost at least sixty times the routing overflow (table in section 3 of the
+  architecture notes). Arsenii had been told this would be decided by that
+  measurement; the ring's one extra ability (machine 0 fed by machine 3) is
+  gone.
 
 Commits made by the AI are authored as "Claude" in the git history.
 

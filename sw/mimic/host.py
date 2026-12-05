@@ -107,8 +107,8 @@ class SMConfig:
 
     def set_tx_link(self, on=True):
         """Feed this machine's TX FIFO from the RX FIFO of the machine before
-        it (machine 0 from the last one), a word a clock, with no host in
-        between. The host can still write the TX FIFO and read that RX FIFO;
+        it, a word a clock, with no host in between. The machines form a
+        chain, 0 to 3: machine 0 has none before it and its bit does nothing. The host can still write the TX FIFO and read that RX FIFO;
         the link waits for a clock in which it does."""
         return self._field("extctrl", R.EXTCTRL_TXLINK_LSB, 1, int(on))
 

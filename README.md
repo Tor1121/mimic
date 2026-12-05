@@ -10,11 +10,14 @@ for a chip that has no CPU next to it.
 
 Entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
 
-**Status (2026-12-04):** the four-machine design passes the whole Tiny Tapeout
-flow for the 8x4 block: place and route, DRC, LVS, timing in every corner, the
-precheck, and the whole-chip tests on the netlist that came out of the flow.
-After routing the slow-corner path is 24.3 ns (41 MHz; the constraint is
-25 MHz) and the cells fill 47% of the block.
+**Status (2026-12-05):** the four-machine design passed the whole Tiny Tapeout
+flow for the 8x4 block at commit dab4e59: place and route, DRC, LVS, timing in
+every corner, the precheck, and the whole-chip tests on the netlist that came
+out of the flow (slow-corner path 24.3 ns, 41 MHz, against a 25 MHz
+constraint; cells fill 47% of the block). Since then the design was made
+smaller and the FIFO links and the CRC unit were added; experiment builds of
+each route clean, and the full flow on the newest commit is the next
+sign-off.
 Getting there took a redesign of the storage around what this process can
 route, described in [docs/architecture.md](docs/architecture.md), section 6.
 What is open, and what comes next, is in [STATUS.md](STATUS.md).
