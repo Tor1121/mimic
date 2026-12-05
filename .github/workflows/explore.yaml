@@ -62,9 +62,13 @@ jobs:
                   print(f"{k:70s} {m[k]}")
           PY
           echo "## design rule check reports"
-          find "$run" -path "*drc*" \( -name "*.rpt" -o -name "*.rdb" -o -name "*.xml" -o -name "*.json" \) -size -2000k | sort | while read f; do
-            echo "---- $f ($(wc -l < "$f") lines)"
-            head -200 "$f"
+          find "$run" -ipath "*magic-drc*" -type f | sort | while read f; do
+            echo "---- $f ($(wc -c < "$f") bytes)"
+            case "$f" in *.json) ;; *) head -c 20000 "$f" | head -300 ;; esac
+          done
+          find build -type f \( -iname "*drc*rpt*" -o -iname "*drc*.rdb" -o -iname "*.drc.mag" -o -iname "drc*.txt" \) | sort | while read f; do
+            echo "---- $f ($(wc -c < "$f") bytes)"
+            head -c 20000 "$f" | head -300
           done
 
   case:
