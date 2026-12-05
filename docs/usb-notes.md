@@ -84,14 +84,14 @@ bits), the address, CRC5 for tokens, and anything that answers.
 
 ## Where it stands (Dec 5): SETUP and OUT are received and acknowledged
 
-`sw/tests/test_usb_device.py`, in the model only. Three machines, 43
+`sw/tests/test_usb_device.py`, in the model only. Three machines, 42
 instructions together, no lookup table, no new status pin beyond "the line
 is driven":
 
 | Machine | Program | What it does |
 | --- | --- | --- |
-| 0 | `usb_token`, 14 instructions | Shifts every packet through its ISR without autopush, so at each end of packet the ISR holds the last 32 bits; a token is exactly 32 bits. Compares with two constants (SETUP and OUT to this address, CRC5 included, in Y and OSR). On a match: pushes the token for the host and raises IRQ flag 2 |
-| 1 | `usb_data`, 16 instructions | Armed by flag 2, takes the next packet as data: sync and identifier, then payload through the CRC unit, autopush at 32. `wait 1 gpio 24` (CRC_OK) is the verdict; the stall watchdog is its "else", and also the timeout if no data packet follows. Good: raises flag 0 and pushes an end mark |
+| 0 | `usb_token`, 15 instructions | Shifts every packet through its ISR without autopush, so at each end of packet the ISR holds the last 32 bits; a token is exactly 32 bits. Compares with two constants (SETUP and OUT to this address, CRC5 included, in Y and OSR). On a match: pushes the token for the host and raises IRQ flag 2 |
+| 1 | `usb_data`, 14 instructions | Armed by flag 2, takes the next packet as data: sync and identifier, then payload through the CRC unit, autopush at 32. `wait 1 gpio 24` (CRC_OK) is the verdict; the stall watchdog is its "else", and also the timeout if no data packet follows. Good: raises flag 0 and pushes an end mark |
 | 3 | `usb_hs`, 13 instructions | On flag 0 sends sync and ACK (or NAK, if flag 1 is set), both lines low for two bit times, idle, release |
 
 Tested against the host in `sw/tests/usb_ls.py`, on one pair of wires with
