@@ -55,7 +55,12 @@
  54 openroad-rcx                           done            + 137.3 min
  55 openroad-stapostpnr                    done            + 138.7 min
  56 openroad-irdropreport                  done            + 140.0 min
- 57 magic-streamout                        RUNNING/FAILED  + 140.6 min
+ 57 magic-streamout                        done            + 140.8 min
+ 58 klayout-streamout                      done            + 140.9 min
+ 59 klayout-render                         done            + 140.9 min
+ 60 magic-writelef                         done            + 143.2 min
+ 61 odb-checkdesignantennaproperties       done            + 143.2 min
+ 62 magic-drc                              RUNNING/FAILED  + 143.2 min
 
 ## Area
 synthesis: 436,143 um^2
@@ -556,28 +561,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-   Copying output for cell sg13cmos5l_nand3b_1 from                             
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_and3_1 from                               
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_nor2_2 from                               
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_and4_1 from                               
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_nand2_2 from                              
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_inv_4 from                                
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_nor4_2 from                               
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_nand2b_2 from                             
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_buf_16 from                               
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_nor3_2 from                               
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_dfrbpq_2 from                             
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Copying output for cell sg13cmos5l_tiehi from                                
-$PDKPATH/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.gds                 
-   Generating output for cell tt_um_tor1121_mimic
+    350000 uses                                                                 
+    355000 uses                                                                 
+    360000 uses                                                                 
+    365000 uses                                                                 
+    370000 uses                                                                 
+    375000 uses                                                                 
+    380000 uses                                                                 
+    385000 uses                                                                 
+    390000 uses                                                                 
+    395000 uses                                                                 
+    400000 uses                                                                 
+    405000 uses                                                                 
+    410000 uses                                                                 
+    415000 uses                                                                 
+    420000 uses                                                                 
+    425000 uses                                                                 
+    430000 uses                                                                 
+    435000 uses                                                                 
+    440000 uses                                                                 
+    445000 uses                                                                 
+    450000 uses                                                                 
+    455000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
