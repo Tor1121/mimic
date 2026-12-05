@@ -26,7 +26,18 @@
  25 openroad-ioplacement                   done            +   2.2 min
  26 odb-customioplacement                  done            +   2.2 min
  27 odb-applydeftemplate                   done            +   2.2 min
- 28 openroad-globalplacement               RUNNING/FAILED  +   2.2 min
+ 28 openroad-globalplacement               done            +   2.7 min
+ 29 odb-writeverilogheader                 done            +   2.7 min
+ 30 checker-powergridviolations            done            +   2.7 min
+ 31 openroad-stamidpnr                     done            +   3.1 min
+ 32 openroad-repairdesignpostgpl           done            +   3.4 min
+ 33 odb-manualglobalplacement              done            +   3.4 min
+ 34 openroad-detailedplacement             done            +   3.5 min
+ 35 openroad-cts                           done            +   3.8 min
+ 36 openroad-stamidpnr-1                   done            +   4.0 min
+ 37 openroad-resizertimingpostcts          done            +   5.0 min
+ 38 openroad-stamidpnr-2                   done            +   5.2 min
+ 39 openroad-globalrouting                 RUNNING/FAILED  +   5.2 min
 
 ## Area
 synthesis: 436,143 um^2
@@ -34,80 +45,89 @@ synthesis: 436,143 um^2
  18 openroad-cutrows                         28109 cells      436,216 um^2
  19 openroad-tapendcapinsertion              28109 cells      436,216 um^2
  21 openroad-generatepdn                     28109 cells      436,216 um^2
+ 28 openroad-globalplacement                 28109 cells      436,216 um^2
      [INFO GPL-0023] Placement target density:       0.5000
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.5000
+     [INFO GPL-1012] Total routability artificial inflation: 59890.09 (+12.43%)
+ 32 openroad-repairdesignpostgpl             35168 cells      499,419 um^2
+ 34 openroad-detailedplacement               35168 cells      499,419 um^2
+ 35 openroad-cts                             35520 cells      506,406 um^2
+ 37 openroad-resizertimingpostcts            38492 cells      554,938 um^2
+
+## Global routing
 
 ## Metrics
-clock__skew__worst_setup                                     1.1228185365950059
-design__instance__area                                       436216
-design__instance__area__stdcell                              436216
-design__instance__count                                      28109
-design__instance__count__stdcell                             28109
-design__instance__utilization                                0.361055
-design__instance__utilization__stdcell                       0.361055
-design__max_cap_violation__count                             58
-design__max_fanout_violation__count                          959
-design__max_slew_violation__count                            8757
-power__total                                                 0.002794279484078288
-timing__hold__tns                                            -74.33131298642341
+clock__skew__worst_setup                                     0.357602
+design__instance__area                                       554938
+design__instance__area__stdcell                              554938
+design__instance__count                                      38492
+design__instance__count__stdcell                             38492
+design__instance__utilization                                0.45932
+design__instance__utilization__stdcell                       0.45932
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          162
+design__max_slew_violation__count                            0
+power__total                                                 0.00394243
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -74.33131298642341
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -0.8970727192771026
-timing__hold__wns                                            -0.1090761817297475
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.04424430391734434
-timing__hold__ws                                             -0.1090761817297475
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.356818
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.04424430391734434
-timing__hold_vio__count                                      2137
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.356818
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2116
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            21
-timing__setup__tns                                           -172985.09681422604
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
+timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -27984.203252531668
 timing__setup__tns__corner:nom_slow_1p08V_125C               -172985.09681422604
-timing__setup__tns__corner:nom_typ_1p20V_25C                 -90474.41091153865
-timing__setup__wns                                           -75.34193926435954
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -12.188241871862719
 timing__setup__wns__corner:nom_slow_1p08V_125C               -75.34193926435954
-timing__setup__wns__corner:nom_typ_1p20V_25C                 -39.40523041624816
-timing__setup__ws                                            -75.34193926435954
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            24.0546
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -12.188241871862719
 timing__setup__ws__corner:nom_slow_1p08V_125C                -75.34193926435954
-timing__setup__ws__corner:nom_typ_1p20V_25C                  -39.40523041624816
-timing__setup_r2r__ws                                        -75.341942
+timing__setup__ws__corner:nom_typ_1p20V_25C                  24.0546
+timing__setup_r2r__ws                                        29.4933
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -12.188242
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -75.341942
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -39.405231
-timing__setup_vio__count                                     6888
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              29.4933
+timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2296
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2296
-timing__setup_vio__count__corner:nom_typ_1p20V_25C           2296
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Updating minimum.                                                               
-[INFO GPL-0051] Inflated area:                6478.763 um^2 (+1.30%)            
-[INFO GPL-0052] Placement target density:       0.5000                          
-[INFO GPL-0076] Removing fillers, count: Before: 6266, After: 5881 (-6.14%)     
-[INFO GPL-0077] Filler area (um^2)     : Before: 105261.055, After: 98793.531   
-(-6.14%)                                                                        
-[INFO GPL-0078] Removed fillers count: 385, area removed: 6467.524 um^2.        
-Remaining area to be compensated by modifying density: 11.239 um^2              
-[INFO GPL-0058] White space area:           1208172.672 um^2 (+0.00%)           
-[INFO GPL-0059] Movable instances area:     604086.338 um^2 (+0.00%)            
-[INFO GPL-0060] Total filler area:           98793.531 um^2 (-6.14%)            
-[INFO GPL-0061] Total non-inflated area:    604118.588 um^2 (+0.00%)            
-[INFO GPL-0062] Total inflated area:        610597.351 um^2 (+0.00%)            
-[INFO GPL-0063] New Target Density:             0.5000                          
-[INFO GPL-0087] Routability end iteration: increase inflation and revert back to
-snapshot.                                                                       
-Iteration | Overflow |     HPWL (um) |  HPWL(%) |   Penalty | Group             
----------------------------------------------------------------                 
-      640 |   0.5473 |  1.616762e+06 |  +11.64% |  9.45e-10 |                   
-      650 |   0.5236 |  1.493717e+06 |   -7.61% |  1.39e-09 |                   
-      660 |   0.4775 |  1.620459e+06 |   +8.49% |  2.03e-09 |                   
-      670 |   0.4496 |  1.496843e+06 |   -7.63% |  2.98e-09 |                   
-      680 |   0.4170 |  1.562513e+06 |   +4.39% |  4.36e-09 |                   
-      690 |   0.3843 |  1.536632e+06 |   -1.66% |  6.40e-09 |                   
-      700 |   0.3596 |  1.493164e+06 |   -2.83% |  9.42e-09 |
+[INFO GRT-0101] Running extra iterations to remove overflow.                    
+[INFO GRT-0102] Start extra iteration 1/50                                      
+[INFO GRT-0102] Start extra iteration 2/50                                      
+[INFO GRT-0102] Start extra iteration 3/50                                      
+[INFO GRT-0102] Start extra iteration 4/50                                      
+[INFO GRT-0102] Start extra iteration 5/50                                      
+[INFO GRT-0102] Start extra iteration 6/50                                      
+[INFO GRT-0102] Start extra iteration 7/50                                      
+[INFO GRT-0102] Start extra iteration 8/50                                      
+[INFO GRT-0102] Start extra iteration 9/50                                      
+[INFO GRT-0102] Start extra iteration 10/50                                     
+[INFO GRT-0102] Start extra iteration 11/50                                     
+[INFO GRT-0102] Start extra iteration 12/50                                     
+[INFO GRT-0102] Start extra iteration 13/50                                     
+[INFO GRT-0102] Start extra iteration 14/50                                     
+[INFO GRT-0102] Start extra iteration 15/50                                     
+[INFO GRT-0102] Start extra iteration 16/50                                     
+[INFO GRT-0102] Start extra iteration 17/50                                     
+[INFO GRT-0102] Start extra iteration 18/50                                     
+[INFO GRT-0102] Start extra iteration 19/50                                     
+[INFO GRT-0102] Start extra iteration 20/50                                     
+[INFO GRT-0102] Start extra iteration 21/50                                     
+[INFO GRT-0102] Start extra iteration 22/50                                     
+[INFO GRT-0102] Start extra iteration 23/50                                     
+[INFO GRT-0102] Start extra iteration 24/50
