@@ -129,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     43140                                                              
+Total wire length on LAYER Metal3 = 1508852 um.                                 
+Total wire length on LAYER Metal4 = 479771 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 318507.                                                  
+Up-via summary (total 318507):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    122366                                                              
+  Metal2    152998                                                              
+  Metal3     43143                                                              
   Metal4         0                                                              
 ------------------                                                              
-        318506                                                                  
+        318507                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 7th guides tiles iteration.                               
-    Completing 10% with 70 violations.                                          
-    elapsed time = 00:00:01, memory = 1911.65 (MB).                             
-    Completing 20% with 70 violations.                                          
-    elapsed time = 00:00:02, memory = 1911.65 (MB).                             
-    Completing 30% with 70 violations.                                          
-    elapsed time = 00:00:03, memory = 1911.65 (MB).                             
-    Completing 40% with 70 violations.                                          
-    elapsed time = 00:00:04, memory = 1911.65 (MB).                             
-    Completing 50% with 70 violations.                                          
-    elapsed time = 00:00:05, memory = 1911.65 (MB).                             
-    Completing 60% with 64 violations.                                          
-    elapsed time = 00:00:09, memory = 2083.34 (MB).                             
-    Completing 70% with 64 violations.                                          
-    elapsed time = 00:00:09, memory = 2083.34 (MB).                             
-    Completing 80% with 64 violations.                                          
-    elapsed time = 00:00:09, memory = 2083.34 (MB).                             
-    Completing 90% with 64 violations.                                          
-    elapsed time = 00:00:09, memory = 2083.34 (MB).
+[INFO DRT-0195] Start 9th stubborn tiles iteration.                             
+    Completing 10% with 20 violations.                                          
+    elapsed time = 00:00:33, memory = 1930.83 (MB).                             
+    Completing 20% with 20 violations.                                          
+    elapsed time = 00:01:20, memory = 1944.79 (MB).                             
+    Completing 30% with 20 violations.                                          
+    elapsed time = 00:01:54, memory = 1948.03 (MB).                             
+    Completing 40% with 20 violations.                                          
+    elapsed time = 00:02:27, memory = 1957.08 (MB).
