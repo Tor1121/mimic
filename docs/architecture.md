@@ -634,6 +634,35 @@ violations to were tried one at a time:
 with it that have finished (FIFO links as a ring and as a chain, and the
 ring with the CRC unit) have 82 to 175 ps.
 
+**The sign-off of the merged design, and the build that failed before it.**
+The rewrites, the FIFO links as a chain and the CRC unit went to `main`
+together. The first full build (commit 9b677ef, density 50) passed routing,
+antennas, LVS and timing in every corner, and then Magic's design rule check
+found one Metal2 shape under the minimum area (rule M2.d, 0.144 um^2) at
+(1598.8, 85.2) um. The detailed router had reported no
+violations; it is a piece of metal under a via that the router did not
+enlarge. Nothing in the design causes it and nothing in the design can fix
+it; the flow is reproducible to the last digit, so the same commit would
+fail the same way every time. The density was moved from 50 to 48, which
+experiment builds had shown to be equal by every other measure, and that
+build (commit b485c77, run 47496124798) passed every job:
+
+| | dab4e59 (sign-off of Dec 4) | b485c77 (sign-off of Dec 5) |
+| --- | --- | --- |
+| Design | four machines | plus FIFO links and CRC unit |
+| Cells after routing | 566,500 um^2 (47%) | 545,900 um^2 (45%) |
+| Wire | 2.9 to 3.2 m (experiment builds of that design) | 2.90 m |
+| Global-routing overflow | 2,563 to 6,193 (experiment builds of that design) | 10 |
+| Slow corner / typical / fast path | 24.3 / 17.2 / 14.1 ns | 23.4 / 17.0 / 13.9 ns |
+| Hold slack, fast corner | 90 ps | 153 ps |
+| Slew / capacitance warnings | 2 / 1 | 4 / 0 |
+
+So the chip has two more features than the one signed off a day earlier and
+is smaller, faster and far easier to route. The lesson of the failed build
+is about the method: experiment builds stopped at timing after routing,
+which is an hour short of the one check that failed. They now run through
+Magic's design rule check.
+
 ## 7. Extensions for USB, and what is planned
 
 The order, set by what USB needs: the CRC unit (built, below) and the line
