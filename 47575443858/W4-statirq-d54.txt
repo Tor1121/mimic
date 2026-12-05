@@ -562,9 +562,6 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-    330000 uses                                                                 
-    335000 uses                                                                 
-    340000 uses                                                                 
     345000 uses                                                                 
     350000 uses                                                                 
     355000 uses                                                                 
@@ -586,4 +583,7 @@ Violator List
     435000 uses                                                                 
     440000 uses                                                                 
     445000 uses                                                                 
-    450000 uses
+    450000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
