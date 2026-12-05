@@ -703,31 +703,63 @@ half-duplex bus, which USB, 1-Wire, CAN and SD commands are; two machines
 that need CRCs at the same moment (a full-duplex link) would need a second
 unit.
 
-### Line coder (sketch; to be settled against the model before any RTL)
+### Bit timing and line coding (proposal; being settled in the model, no RTL yet)
 
-"Non-consuming OUT", as this section used to say, is not needed. PIO can
-already skip an instruction: what it lacks is knowing when. So the coder
-keeps the bookkeeping and tells the program through pins:
+The budget decides the design. A USB device that answers by itself has four
+machines of 32 instructions for everything: finding the bits, NRZI, stuff
+bits, CRC, packet types, the address, and the answers. Pico-PIO-USB spends
+27 instructions on two machines to find the bits and undo NRZI and stuffing,
+and leaves all the rest to a CPU that Mimic does not have next to it. So the
+question for each piece is whether a program can do it in a few instructions;
+where it cannot, a small general unit does it.
 
-- **Transmit.** A machine with the coder attached writes data bits with
-  `out pins, 1`; the coder turns each into NRZI on a pin pair (D+ and D-
-  opposite) and counts consecutive ones. After six it raises `STUFF`, a
-  virtual input pin; the program's bit loop begins with `jmp pin` on it and
-  spends one bit time emitting a zero without touching the OSR or its bit
-  counter.
-- **Receive.** The coder turns the sampled line level into the decoded bit
-  on a virtual input pin, and raises `STUFFED` when the next bit is a stuff
-  bit, which the program skips the same way.
-- Bit timing stays in the program (the edge-synchronising loop is the part
-  of Pico-PIO-USB that PIO does well).
+**1. A divider that follows the line (`EXTCTRL.EDGESYNC`), per machine.**
+What costs Pico-PIO-USB its first 13 instructions is staying in step with a
+transmitter whose clock is not the receiver's: a program can wait for an
+edge, but not "for an edge or for a bit time, whichever comes first".
+Proposal: when the machine's first IN pin changes, its clock divider
+restarts at half a period. The ticks are then tied to the line's edges, with
+no instruction spent: a receive loop of two ticks per bit samples a quarter
+of a bit after where the last edge was, and every edge corrects it by up to a
+quarter of a bit either way. Nothing in it is about USB: it is what a UART
+receiver does at each start bit, done at every edge, and CAN calls it
+resynchronisation. Cost: one flip-flop and a comparison per machine (the pin
+is already selected by the IN mapping).
 
-Open questions that only writing the USB device program will answer: whether
-token decoding, address match, CRC decision and the answer fit in 32
-instructions per machine with one `jmp pin` each, and what tells the
-receive coder that a bit time has passed. The plan is therefore: build the
-CRC unit; write the coder into the model only; write the low-speed device
-against a modelled USB host; then commit the coder to RTL in the form that
-program needed.
+**2. The line coder,** shared, attached per machine like the CRC unit
+(`EXTCTRL.CODER`), and working on the same one-bit shifts:
+
+- *Receive.* An attached machine's `in pins, 1` shifts in the decoded bit
+  (1 if the pin is as it was at the previous such IN, 0 if it changed)
+  instead of the level. After six ones the next bit is a stuff bit: that IN
+  shifts nothing, counts nothing, and does not step the CRC unit.
+- *Transmit.* An attached machine's `out pins, 1` writes a pin pair (D+ and
+  D-, opposite) that changes for a 0 and stays for a 1. After six ones the
+  next such OUT sends the stuff bit and leaves the OSR alone, as a
+  CRC-sending OUT does.
+- *The loop counter.* The bit loop is `out pins, 1` and `jmp x-- loop`, and a
+  stuff bit must take one turn of it without being counted. Proposal: after
+  a stuff bit, the machine's next `jmp x--` or `jmp y--` jumps and leaves the
+  register alone. The alternative keeps JMP as it is and gives the program a
+  `STUFF` pin to test; it costs five to seven instructions in the transmit
+  program (the stuff bit has to be sent from a second place in the loop, and
+  again after the last bit), which the budget does not have.
+- *Parameters* (so that it is not a USB block): NRZI on or off; stuff after
+  five or six equal bits, of ones only (USB, HDLC) or of either level (CAN).
+- The CRC unit sits on the data side of the coder: it sees the bits before
+  stuffing on the way out and after unstuffing on the way in.
+
+**3. End of packet** is both lines low. A program can only branch on one
+pin, so this needs a pin that is a function of two others: the lookup
+tables planned next, or a status pin of the coder. To be decided when the
+receive program is written.
+
+**How it will be settled.** In the model only: a USB host that sends
+low-speed tokens and data with a clock a little off the chip's, and
+programs that receive a SETUP and its data, check both CRCs and the
+address, answer ACK, and answer an IN with data from the FIFO or with NAK.
+If that fits the four machines, the units go to RTL in the form the
+programs needed. If a part does not earn its place there, it goes.
 
 ### Later
 
