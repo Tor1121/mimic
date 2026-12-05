@@ -77,7 +77,6 @@ def test_transmit_is_nrzi_with_stuff_bits_and_the_loop_count_holds(seed):
 
 RECEIVER = """
 .program cod_rx
-    set pins, 1             ; coder on: its level is the idle level
     wait 1 pin 0            ; the first bit: D+ rises
 .wrap_target
     in pins, 1        [1]   ; three quarters into every bit
@@ -105,7 +104,7 @@ def test_receive_undoes_it_with_a_clock_that_is_off(seed, off):
         return (lv << DP) | ((lv ^ 1) << DM)
     b = Bench(pads=pads)
     b.model.experimental = True
-    start(b, RECEIVER, sm=0, set_pins=(COD_EN, 1), in_pins=(DP,), in_shift=(True, True, 32),
+    start(b, RECEIVER, sm=0, in_pins=(DP,), in_shift=(True, True, 32),
           clkdiv_int_frac=(8,), fifo_join=("rx",), edgesync=(), coder=(), enable=False)
     t["i"] = -1
     b.host.set_enabled(1)

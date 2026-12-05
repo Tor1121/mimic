@@ -332,7 +332,9 @@ class Mimic:
         if self.crc_en:
             now = crc = self.crc
             poly = self.crc_poly[self.crc_set]
-            for e in effects:
+            for i, e in enumerate(effects):
+                if self.experimental and i != self.crc_owner:
+                    continue                # (model only) the unit takes bits from the machine that switched it on
                 if self.crc_send:
                     if e.crc_sent:
                         crc = (now << 1) & MASK32
@@ -349,21 +351,30 @@ class Mimic:
         # pads: higher-numbered state machines win
         # line coder (model only): follows the attached machine's one-bit shifts
         if self.experimental:
-            for e in effects:
-                if e.cod is not None:
-                    half = self.cod_rx if e.cod[0] == "rx" else self.cod_tx
-                    half[0] = e.cod[1]
-                    half[1] = 0 if e.cod[2] is None or e.cod[2] == 0 else half[1] + 1
+            # machines that listen to the same line take the same bit on the
+            # same clock: that is one bit, however many of them took it
+            for side, half in (("rx", self.cod_rx), ("tx", self.cod_tx)):
+                took = [e.cod for e in effects if e.cod is not None and e.cod[0] == side]
+                if took:
+                    half[0] = took[-1][1]
+                    half[1] = 0 if took[-1][2] is None or took[-1][2] == 0 else half[1] + 1
             if not self.cod_en:
                 self.cod_tx = [self.cod_idle, 0]
             # the receiving side starts afresh whenever both lines are low
             if self.cod_pair is not None and (pins >> self.cod_pair) & 3 == 0:
                 self.cod_rx = [self.cod_idle, 0]
         for i, e in enumerate(effects):
-            was = self.vpin_out
-            self.vpin_out = (self.vpin_out & ~e.vpin_mask) | (e.vpin_val & e.vpin_mask)
+            was, mask = self.vpin_out, e.vpin_mask
+            if self.experimental:
+                # (model only) a unit that is on belongs to the machine that
+                # switched it on; nobody else can change its controls
+                if was & 1 and self.crc_owner != i:
+                    mask &= ~7
+                if was & 8 and self.cod_owner != i:
+                    mask &= ~8
+            self.vpin_out = (was & ~mask) | (e.vpin_val & mask)
             if self.vpin_out & ~was & 1:
-                self.crc_owner = i          # the CRC unit belongs to the machine that switched it on
+                self.crc_owner = i
             if self.vpin_out & ~was & 8:
                 self.cod_owner = i
             self.pad_out = ((self.pad_out & ~e.pins_mask) | (e.pins_val & e.pins_mask)) & 0xFFFF
@@ -652,7 +663,8 @@ class Mimic:
 
         elif op == isa.OP_OUT:
             n = idx or 32
-            crc_send = bool(sm.crc_attach and n == 1 and self.crc_en and self.crc_send)
+            crc_send = bool(sm.crc_attach and n == 1 and self.crc_en and self.crc_send
+                            and (not self.experimental or self.crc_owner == sm.index))
             coded = self._cod_sending(sm) and n == 1 and hi == isa.OUT_PINS
             stuffed = coded and self._cod_stuff_due(sm)
             if not crc_send and not stuffed and sm.autopull and osr_cnt >= sm.pull_thresh:
