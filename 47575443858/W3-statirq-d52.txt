@@ -54,7 +54,13 @@
  53 odb-cellfrequencytables                done            +  66.9 min
  54 openroad-rcx                           done            +  67.0 min
  55 openroad-stapostpnr                    done            +  67.7 min
- 56 openroad-irdropreport                  RUNNING/FAILED  +  67.8 min
+ 56 openroad-irdropreport                  done            +  68.9 min
+ 57 magic-streamout                        done            +  69.9 min
+ 58 klayout-streamout                      done            +  69.9 min
+ 59 klayout-render                         done            +  69.9 min
+ 60 magic-writelef                         done            +  71.7 min
+ 61 odb-checkdesignantennaproperties       done            +  71.7 min
+ 62 magic-drc                              RUNNING/FAILED  +  71.7 min
 
 ## Area
 synthesis: 432,236 um^2
@@ -555,28 +561,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-+ read_liberty -corner nom_typ_1p20V_25C                                        
-/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
-26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor11
-21_mimic.odb'…                                                                  
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor112
-1_mimic.odb                                                                     
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 8.0                                             
-[INFO] Setting input delay to: 8.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-[INFO] Using voltage extracted from lib (1.2V) for power nets and 0V for ground 
-nets…
+    350000 uses                                                                 
+    355000 uses                                                                 
+    360000 uses                                                                 
+    365000 uses                                                                 
+    370000 uses                                                                 
+    375000 uses                                                                 
+    380000 uses                                                                 
+    385000 uses                                                                 
+    390000 uses                                                                 
+    395000 uses                                                                 
+    400000 uses                                                                 
+    405000 uses                                                                 
+    410000 uses                                                                 
+    415000 uses                                                                 
+    420000 uses                                                                 
+    425000 uses                                                                 
+    430000 uses                                                                 
+    435000 uses                                                                 
+    440000 uses                                                                 
+    445000 uses                                                                 
+    450000 uses                                                                 
+    455000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
