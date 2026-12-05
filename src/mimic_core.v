@@ -93,7 +93,9 @@ module mimic_core #(
     wire [15:0] raw_in = (loopback ? {drv_out[15:8], (drv_out[7:0] & drv_oe) | ~drv_oe}
                                    : pads_in) ^ in_inv;
     wire [15:0] phys   = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
-    wire [31:0] pins   = {8'd0, irq, phys};
+    // pins 16..23 read the IRQ flags, pins 24 and 25 the CRC unit
+    wire        crc_ok, crc_send, crc_send_bit;
+    wire [31:0] pins   = {6'd0, crc_send_bit, crc_ok, irq, phys};
 
     // --------------------------------------------------------- state machines
     // Per-machine results are collected in flat vectors, machine g in slice g.
@@ -103,6 +105,8 @@ module mimic_core #(
     wire [N_SM*4-1:0]  f_tx_level, f_rx_level;
     wire [N_SM*32-1:0] f_rdata;
     wire [N_SM-1:0] sm_txstall, sm_rxstall, sm_wdt_fire;
+    wire [N_SM*3-1:0] f_vpin_val, f_vpin_mask;
+    wire [N_SM-1:0] crc_step, crc_step_bit, crc_sent;
     wire [N_SM-1:0] tx_empty, tx_full, rx_empty, rx_full;
 
     // FIFO links. Machine g with EXTCTRL.TXLINK set takes the words of its TX
@@ -213,6 +217,9 @@ module mimic_core #(
                 .rx_full(rx_full[g]), .rx_level(rxl),
                 .rx_push(sm_push), .rx_data(sm_push_data),
                 .pins_val(pv), .pins_mask(pm), .dirs_val(dv), .dirs_mask(dm),
+                .crc_send(crc_send), .crc_send_bit(crc_send_bit),
+                .crc_step(crc_step[g]), .crc_step_bit(crc_step_bit[g]), .crc_sent(crc_sent[g]),
+                .crc_pins_val(f_vpin_val[3*g +: 3]), .crc_pins_mask(f_vpin_mask[3*g +: 3]),
                 .irq_set(f_irq_set[8*g +: 8]), .irq_clr(f_irq_clr[8*g +: 8]),
                 .txstall(sm_txstall[g]), .rxstall(sm_rxstall[g]),
                 .wdt_fire(sm_wdt_fire[g]),
@@ -302,7 +309,10 @@ module mimic_core #(
                             : (bus_addr == A_INPUT_SYNC_BYPASS || bus_addr == A_INTE ||
                                bus_addr == A_SYSCFG || bus_addr == A_PAD_OUT_INV ||
                                bus_addr == A_PAD_OE_INV || bus_addr == A_PAD_IN_INV ||
-                               bus_addr == A_IMEM_DATA);
+                               bus_addr == A_IMEM_DATA ||
+                               bus_addr == A_CRC_POLY_A || bus_addr == A_CRC_RES_A ||
+                               bus_addr == A_CRC_POLY_B || bus_addr == A_CRC_RES_B ||
+                               bus_addr == A_CRC_CTRL);
     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
     mimic_seq #(.N_SM(N_SM)) u_seq (
         .clk(clk), .rst_n(rst_n),
@@ -337,6 +347,16 @@ module mimic_core #(
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(in_inv),
         .setup(sw_glob_setup & (sw_addr == A_PAD_IN_INV)),
         .go(sw_glob_go & (sw_addr == A_PAD_IN_INV)));
+
+    // -------------------------------------------------------------- CRC unit
+    wire [31:0] crc_value, crc_ctrl_rd;
+    mimic_crc #(.N_SM(N_SM), .LATCH(LATCH)) u_crc (
+        .clk(clk), .rst_n(rst_n),
+        .sw_setup(sw_glob_setup), .sw_go(sw_glob_go), .sw_addr(sw_addr), .sw_data(sw_data),
+        .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask),
+        .step(crc_step), .step_bit(crc_step_bit), .sent(crc_sent),
+        .send(crc_send), .send_bit(crc_send_bit), .ok(crc_ok),
+        .value(crc_value), .ctrl_rd(crc_ctrl_rd));
 
     // ------------------------------------------------------------- registers
     always @(posedge clk or negedge rst_n) begin
@@ -430,6 +450,8 @@ module mimic_core #(
                 A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
                 A_PINS:              bus_rdata = pins;
+                A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                A_CRC_REG:           bus_rdata = crc_value;
                 A_ID:                bus_rdata = ID_VALUE;
                 A_IMEM_PTR: begin
                     bus_rdata[4:0] = imem_ptr;

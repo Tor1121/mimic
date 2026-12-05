@@ -6,7 +6,7 @@ import pytest
 
 from mimic import regs as R
 
-from util import Bench, start
+from util import Bench, runs, start
 
 MASK32 = 0xFFFFFFFF
 
@@ -247,13 +247,51 @@ def test_only_attached_machines_and_only_one_bit_shifts():
 
 def test_the_start_value_covers_exactly_the_width():
     b = Bench()
+    start(b, ".program on\n set pins, 1\nhalt:\n jmp halt", sm=0, set_pins=(R.VPIN_CRC_LSB, 3), crc=())
     for width, poly in ((5, 0x05), (7, 0x09), (16, 0x8005), (32, 0x04C11DB7)):
-        b.host.crc_config(0, width, poly, init_ones=True)
-        b.run(3)
-        assert b.bus.read(R.CRC_VALUE) == (MASK32 << (32 - width)) & MASK32
-        b.host.crc_config(0, width, poly, init_ones=False)
-        b.run(3)
-        assert b.bus.read(R.CRC_VALUE) == 0
+        for ones in (True, False):
+            b.host.crc_config(0, width, poly, init_ones=ones)
+            b.host.sm_exec(0, 0xE000)             # set pins, 0: off ...
+            b.host.sm_exec(0, 0xE001)             # ... and on again, which loads the start value
+            b.run(3)
+            assert b.bus.read(R.CRC_REG) == ((MASK32 << (32 - width)) & MASK32 if ones else 0)
+
+
+def test_the_result_stays_readable_after_the_unit_is_switched_off():
+    b = Bench()
+    b.host.crc_config(0, 16, 0x1021)
+    feeder(b, 0, lsb=False)
+    feed(b, 0, CHECK)
+    b.host.sm_exec(0, 0xE000)                     # set pins, 0
+    b.run(3)
+    assert b.model.vpin_out == 0 and b.host.crc_value(16) == 0x31C3
+    assert b.model.crc == 0                       # while what the next run will start from is the start value
+
+
+def test_side_set_can_drive_the_controls_and_other_writes_cannot():
+    # side-set base 25: one side-set bit is CRC_SEND
+    b = Bench()
+    b.host.crc_config(0, 16, 0x1021)
+    start(b, ".program p\n.side_set 1 opt\n set pins, 1\n nop side 1\n nop side 0\nhalt:\n jmp halt",
+          sm=1, set_pins=(R.VPIN_CRC_LSB, 3), sideset_pins=(R.VPIN_CRC_SEND,), crc=(), enable=False)
+    seen = [0]
+    b.host.set_enabled(1 << 1)
+    for _ in range(6):
+        b.run(1)
+        if b.model.vpin_out != seen[-1]:
+            seen.append(b.model.vpin_out)
+    assert seen == [0, 0b001, 0b011, 0b001]
+    # OUT PINS and MOV PINS at the same base do not reach them
+    b = Bench()
+    start(b, ".program p\n mov pins, !null\n out pins, 3\nhalt:\n jmp halt", sm=1, tx=[7],
+          out_pins=(R.VPIN_CRC_LSB, 3), out_shift=(True, True, 32), crc=())
+    b.run(6)
+    assert b.model.vpin_out == 0
+    # a SET whose base is below 24 does not either, even if its pins run past 24
+    b = Bench()
+    start(b, ".program p\n set pins, 31\nhalt:\n jmp halt", sm=1, set_pins=(22, 5), crc=())
+    b.run(4)
+    assert b.model.vpin_out == 0
 
 
 def test_two_attached_machines_in_one_clock_the_higher_one_steps():
@@ -265,3 +303,76 @@ def test_two_attached_machines_in_one_clock_the_higher_one_steps():
     b.host.set_enabled(0b110)
     b.run(2 + 40)
     assert b.host.crc_value(16) == crc_bits([1] * 40, 0x1021, 16)
+
+
+# ---- the example programs: a sender and a receiver on one line -------------
+LINE = 13
+
+
+def crc_pair(sender_attached):
+    """crc_send on machine 3 and crc_check on machine 2, joined by the internal
+    loopback, both at four clocks a cycle (sixteen a bit)."""
+    from util import EXAMPLES
+    from mimic.asm import assemble
+    progs = assemble((EXAMPLES / "crc.pio").read_text())
+    b = Bench()
+    b.bus.write(R.SYSCFG, 1)
+    b.host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True, send_inverted=True)
+    start(b, progs["crc_send"], sm=3, set_pins=(R.VPIN_CRC_LSB, 3), out_pins=(LINE, 1),
+          sideset_pins=(LINE,), out_shift=(True, True, 32), fifo_join=("tx",), clkdiv_int_frac=(4,),
+          crc=(sender_attached,), enable=False)
+    start(b, progs["crc_check"], sm=2, set_pins=(R.VPIN_CRC_LSB, 3), in_pins=(LINE,),
+          jmp_pin=(R.VPIN_CRC_OK,), in_shift=(True, True, 32), clkdiv_int_frac=(4,),
+          crc=(not sender_attached,), enable=False)
+    b.host.sm_set_pins(3, 1 << LINE, 1 << LINE)
+    return b
+
+
+def send_bits(b, sm, count_word, bits):
+    b.host.put(sm, count_word)
+    for i in range(0, len(bits), 32):
+        b.host.put(sm, sum(bits[i + k] << k for k in range(min(32, len(bits) - i))))
+
+
+def line_bits(wave, n, clocks_per_bit=16):
+    """The n bits after the first start bit, sampled in the middle."""
+    edge = next(i for i in range(1, len(wave)) if wave[i - 1] == 1 and wave[i] == 0)
+    return [wave[edge + clocks_per_bit * (k + 1) + clocks_per_bit // 2] for k in range(n)]
+
+
+def test_example_sender_appends_the_crc():
+    rng = random.Random(21)
+    data = [rng.getrandbits(8) for _ in range(9)]
+    bits = lsb_first(data)
+    b = crc_pair(sender_attached=True)
+    send_bits(b, 3, len(bits) - 2, bits)
+    begin = len(b.out)
+    b.host.set_enabled(1 << 3)
+    b.run(16 * (len(bits) + 16 + 4))
+    wave = b.wave(LINE)[begin:]
+    assert line_bits(wave, len(bits) + 16) == usb_crc16_wire_bits(data)
+    assert all(n % 16 == 0 for _, n in runs(wave))         # every bit is four cycles, the CRC's first one too
+    assert set(wave[-32:]) == {1}                          # idle again
+    assert b.model.vpin_out == 0
+
+
+@pytest.mark.parametrize("flip", [None, 0, 37, 71, 72, 87])
+def test_example_receiver_tells_a_good_packet_from_a_bad_one(flip):
+    """The sender is not attached here, so its sixteen last OUTs take the CRC
+    from the FIFO like any other bits: the host can damage it."""
+    rng = random.Random(22)
+    data = [rng.getrandbits(8) for _ in range(9)]
+    packet = usb_crc16_wire_bits(data)
+    if flip is not None:
+        packet[flip] ^= 1
+    b = crc_pair(sender_attached=False)
+    send_bits(b, 3, len(packet) - 16 - 2, packet)
+    b.host.put(2, len(packet) - 1)
+    b.host.set_enabled(0b1100)
+    b.run(16 * (len(packet) + 8))
+    assert b.model.irq == (0b01 if flip is None else 0b10)
+    words = [b.host.get(2) for _ in range(3)]
+    got = [(words[k // 32] >> (k % 32)) & 1 for k in range(64)] \
+        + [(words[2] >> (32 - 24 + k)) & 1 for k in range(24)]       # the last 24 bits, pushed part-filled
+    assert got == packet
+    assert b.model.vpin_out == 0

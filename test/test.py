@@ -399,3 +399,77 @@ async def fifo_link_relay(dut):
         assert bus.read(R.FDEBUG) & 0x00FFFF0F == 0
     await bridge(body)()
     assert decode_uart(wave[begin[0]:], 8 * 2) == data
+
+
+@cocotb.test()
+async def crc_unit_sends_and_checks(dut):
+    """A packet with a CRC that is never in a FIFO: crc_send on machine 3
+    appends the USB CRC16 to the bits it was given (decoded from uo_out[5]
+    and compared with the textbook register), then crc_check on machine 2
+    receives a good and a damaged packet through the internal loopback and
+    says which is which on two IRQ flags."""
+    spi, bus, host = await start(dut)
+    wave = []
+    cocotb.start_soon(record(dut, 5, wave))
+    LINE, BIT = 13, 16                                   # pin; clocks per bit
+    data = [0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x12, 0x00]         # a USB GET_DESCRIPTOR request
+    bits = [(c >> i) & 1 for c in data for i in range(8)]
+    reg = 0xFFFF                                         # CRC-16, bits in wire order
+    for b in bits:
+        reg = ((reg << 1) & 0xFFFF) ^ (0x8005 if (reg >> 15) ^ b else 0)
+    packet = bits + [((reg ^ 0xFFFF) >> i) & 1 for i in range(15, -1, -1)]
+    marks, seen = [], []
+
+    def body():
+        from mimic.asm import assemble
+        progs = assemble((EXAMPLES / "crc.pio").read_text())
+        bus.write(R.SYSCFG, 1)
+        host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True, send_inverted=True)
+        host.load_program(progs["crc_send"], 3)
+        host.load_program(progs["crc_check"], 2)
+
+        def setup(sender_attached):
+            host.set_enabled(0b1100, False)
+            c = SMConfig.for_program(progs["crc_send"])
+            c.set_set_pins(R.VPIN_CRC_LSB, 3).set_out_pins(LINE, 1).set_sideset_pins(LINE)
+            c.set_out_shift(True, True, 32).set_fifo_join("tx").set_clkdiv_int_frac(4)
+            c.set_crc(sender_attached)
+            host.sm_init(3, c)
+            host.sm_set_pins(3, 1 << LINE, 1 << LINE)
+            c = SMConfig.for_program(progs["crc_check"])
+            c.set_set_pins(R.VPIN_CRC_LSB, 3).set_in_pins(LINE).set_jmp_pin(R.VPIN_CRC_OK)
+            c.set_in_shift(True, True, 32).set_clkdiv_int_frac(4)
+            c.set_crc(not sender_attached)
+            host.sm_init(2, c)
+            bus.write(R.IRQ, 0xFF)
+
+        def words(v):
+            return [sum(v[i + k] << k for k in range(min(32, len(v) - i))) for i in range(0, len(v), 32)]
+
+        # the sender, attached: the host gives it the data only
+        setup(True)
+        bus.write_stream(R.sm_reg(3, R.SM_TXF), [len(bits) - 2] + words(bits))
+        marks.append(len(wave))
+        host.set_enabled(1 << 3)
+        bus.idle(BIT * (len(packet) + 4))
+        marks.append(len(wave))
+        assert bus.read(R.CRC_CTRL) >> 16 == 0           # the program switched the unit off again
+
+        # the receiver, attached; the sender now takes all the bits from its FIFO
+        for flip in (None, 5, 70):
+            bad = list(packet)
+            if flip is not None:
+                bad[flip] ^= 1
+            setup(False)
+            bus.write_stream(R.sm_reg(3, R.SM_TXF), [len(bits) - 2] + words(bad))
+            host.put(2, len(packet) - 1)
+            host.enable_in_sync(0b1100)
+            bus.idle(BIT * (len(packet) + 8))
+            got = [host.get(2) for _ in range(3)]
+            seen.append((flip, bus.read(R.IRQ), got == words(bad[:64]) + [words(bad[64:])[0] << 16]))
+        assert bus.read(R.FDEBUG) & 0x0F0F0F0F == 0      # nothing stalled on a full or lost in an over-full FIFO
+    await bridge(body)()
+    line = wave[marks[0]:marks[1]]
+    edge = next(i for i in range(1, len(line)) if line[i - 1] == 1 and line[i] == 0)
+    assert [line[edge + BIT * (k + 1) + BIT // 2] for k in range(len(packet))] == packet
+    assert seen == [(None, 0b01, True), (5, 0b10, True), (70, 0b10, True)], seen

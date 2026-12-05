@@ -77,6 +77,20 @@ every later frame is garbled); and a JTAG master against a model of an IEEE
 1149.1 TAP that starts in an arbitrary state (reset, IDCODE, instruction and
 data register scans, BYPASS). The device models are in `sw/mimic/peers.py`.
 
+`test_crc.py` covers the CRC unit. A textbook shift register written in
+the test is the reference, and ten published CRCs (USB's two, MODBUS, XMODEM,
+CCITT-FALSE, CRC-32, CRC-32/MPEG-2, 1-Wire, SD commands, CAN) must give their
+published check values, each with its own width, start value and bit order.
+The rest are the unit's rules, one test each: bits shifted in count as well
+as bits shifted out; `CRC_OK` accepts a good USB data packet and token and
+rejects each with any one bit flipped, and a token under the wrong parameter
+set; the CRC a program appends is the right one, bit for bit on the pin, and
+sending it does not touch the OSR; machines that are not attached, and shifts
+of more than one bit, do nothing; what can and cannot write the control
+pins; which of two machines shifting in the same clock is used. The two
+example programs (`sw/examples/crc.pio`) then run as a pair through the
+loopback: the receiver's verdict for a good packet and for five damaged ones.
+
 `test_defined_behaviour.py` has one directed test for each numbered rule under
 "Defined behaviour" in [isa.md](isa.md): the corners the datasheet leaves
 open, where a silent change would break programs that rely on them.
@@ -192,6 +206,15 @@ seen: every opcode; a stall on each instruction that can stall; all 8 jump
 conditions; all 4 wait sources; all 8 OUT and MOV destinations; autopull
 refill; EXEC; a watchdog firing; a two-phase instruction in its second phase.
 
+One seed in seven uses a stimulus profile aimed at the CRC unit: machines
+attached to it, pin bases at its control pins, programs made mostly of
+one-bit shifts, `set pins` and `jmp pin`, and host writes of polynomials and
+residues the register can reach. The CRC register, its control bits and the
+unit's registers are compared like everything else, and the run fails if it
+never saw: the unit enabled, a data step, a step in send mode, `CRC_OK`
+high, parameter set B in use, two machines shifting in one clock, and the
+controls written by `set pins` and by side-set.
+
 **Is the checker alive?** Four bugs were planted in the RTL one at a time.
 Three were caught within 350 cycles. The fourth (dropping one term from the
 autopull condition) survived, which showed that term to be redundant: it is
@@ -210,7 +233,10 @@ that an abandoned read pops nothing; 8 and 16-bit FIFO words in both
 directions; and JTAG end to end (program loaded over SPI, the TAP model wired
 to `uio[3:0]`, IDCODE read back through the FIFOs); and a DMX512 frame, the
 program and driver of `docs/tutorial.md` as they are, decoded from
-`uo_out[5]`. `make gl` synthesizes the chip with Yosys
+`uo_out[5]`; three machines relaying UART bytes through a FIFO link with
+the host idle; and the CRC unit: a packet whose CRC16 the chip appends,
+decoded from `uo_out[5]`, then a good and two damaged packets received
+through the loopback, with the verdict read from the IRQ flags. `make gl` synthesizes the chip with Yosys
 to IHP cells and reruns the same tests on the netlist with the foundry's cell
 models.
 
@@ -377,6 +403,7 @@ with the cell model says the chip then behaves like the model.
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
 | 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
+| 2026-12-05 | CRC unit: software tests; emulator comparison with the unit present (seeds 3 and 11, 3,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and Yosys gate level; latch check; lint | 133 passed; no unexplained difference; 218,566 and 89,325 cycles, 0 mismatches, no coverage holes; 11/11 and 11/11; passes (159 enables); 0 warnings |
 | 2026-12-04 | formal, SPI block | proof by k-induction passed (depth 10); 3 of 3 quick covers reached, 2 of 2 deep ones (43 minutes); 11 of 11 planted faults fail the proof; fails at a two-clock half period, passes at four; the same in CI except the deep covers |
 | 2026-12-03 | DMX512 (tutorial), SPI bus shared with the board, board self-test incl. under MicroPython 1.22 | 98 software tests passed; whole chip 9/9 on RTL and 9/9 on the Yosys gate-level netlist; latch check passes |
 | 2026-12-03 | SPI with SCK unrelated to the clock: half periods 80, 83, 97, 211 ns x 7 phases; by hand 70 and 60 ns | all pass; 50 ns fails at 4 of 7 phases, 45 and 40 ns at all |

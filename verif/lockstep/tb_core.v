@@ -43,6 +43,10 @@ module tb_core;
     assign v_fdebug = {dut.dbg_wdt, dut.dbg_txstall, 4'd0, dut.dbg_txover,
                        4'd0, dut.dbg_rxunder, 4'd0, dut.dbg_rxstall};
 
+    wire [31:0]  v_crc_reg   = dut.u_crc.crc;
+    wire [31:0]  v_crc_now   = dut.u_crc.now;
+    wire [3:0]   v_crc_ctl   = {dut.u_crc.was_en, dut.u_crc.vpin};
+
     wire [N*5-1:0]   v_pc, v_delay;
     wire [N*32-1:0]  v_x, v_y, v_isr, v_osr;
     wire [N*6-1:0]   v_isr_cnt, v_osr_cnt;

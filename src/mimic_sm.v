@@ -54,6 +54,15 @@ module mimic_sm #(
     output wire [31:0] pins_mask,
     output wire [31:0] dirs_val,
     output wire [31:0] dirs_mask,
+
+    // CRC unit (mimic_crc), for a machine with EXTCTRL.CRC set
+    input  wire        crc_send,       // the unit is enabled and in send mode
+    input  wire        crc_send_bit,   // the bit it would send
+    output wire        crc_step,       // a one-bit IN or OUT of data was executed ...
+    output wire        crc_step_bit,   // ... and this is the bit
+    output wire        crc_sent,       // a one-bit OUT took the unit's bit instead
+    output wire [2:0]  crc_pins_val,   // its write to the unit's control pins 24..26
+    output wire [2:0]  crc_pins_mask,
     output reg  [7:0]  irq_set,
     output reg  [7:0]  irq_clr,
     output wire        txstall,
@@ -92,6 +101,7 @@ module mimic_sm #(
     wire       side_pindir  = cfg_execctrl[29];
     wire       side_en      = cfg_execctrl[30];
 
+    wire       crc_attach   = cfg_extctrl[12];           // EXTCTRL.CRC
     wire       autopush     = cfg_shiftctrl[16];
     wire       autopull     = cfg_shiftctrl[17];
     wire       in_shiftdir  = cfg_shiftctrl[18];
@@ -233,6 +243,12 @@ module mimic_sm #(
     wire [5:0]  isr_cnt_inc = sat32({1'b0, isr_cnt} + {1'b0, n});
 
     wire [31:0] out_data    = (out_shiftdir ? osr : sh_out) & mask_n;
+
+    // CRC unit: an attached machine's one-bit shifts are the unit's data, and
+    // in send mode its one-bit OUT takes the unit's bit and leaves the OSR,
+    // its count and the TX FIFO alone
+    wire        crc_one  = crc_attach & (idx == 5'd1);
+    wire        out_crc  = crc_one & crc_send;
     wire [31:0] osr_shifted = sh_out & ~(out_shiftdir ? bitrev(mask_n) : mask_n);
     wire [5:0]  osr_cnt_inc = sat32({1'b0, osr_cnt} + {1'b0, n});
 
@@ -256,7 +272,7 @@ module mimic_sm #(
     wire [31:0] scr_dec = scr - 32'd1;
 
     // OUT, MOV and SET each deliver one value to a destination
-    wire [31:0] res = (op == OP_OUT) ? out_data :
+    wire [31:0] res = (op == OP_OUT) ? (out_crc ? {31'd0, crc_send_bit} : out_data) :
                       (op == OP_MOV) ? mov_val  : {27'd0, idx};
 
     // ------------------------------------------------ instruction execution
@@ -271,6 +287,7 @@ module mimic_sm #(
     reg        push, pop_instr;
     reg [31:0] push_data;
     reg        txstall_r, rxstall_r;
+    reg        crc_step_r, crc_sent_r;
 
     always @* begin
         x_n = x;  y_n = y;  isr_n = isr;  isr_cnt_n = isr_cnt;
@@ -282,6 +299,7 @@ module mimic_sm #(
         push = 1'b0;  push_data = isr;  pop_instr = 1'b0;
         irq_set = 8'd0;  irq_clr = 8'd0;
         txstall_r = 1'b0;  rxstall_r = 1'b0;
+        crc_step_r = 1'b0;  crc_sent_r = 1'b0;
 
         if (evaluate) begin
             case (op)
@@ -322,6 +340,7 @@ module mimic_sm #(
                         isr_n = 32'd0;  isr_cnt_n = 6'd0;
                     end
                 end else begin
+                    crc_step_r = crc_one;
                     isr_n = isr_shifted;
                     isr_cnt_n = isr_cnt_inc;
                     if (autopush && isr_cnt_inc >= push_thresh) begin
@@ -336,12 +355,17 @@ module mimic_sm #(
             end
 
             OP_OUT: begin
-                if (autopull && osr_cnt >= pull_thresh) begin
+                if (autopull && osr_cnt >= pull_thresh && !out_crc) begin
                     stall = 1'b1;
                     txstall_r = tx_empty;
                 end else begin
-                    osr_e = osr_shifted;
-                    osr_cnt_e = osr_cnt_inc;
+                    if (out_crc) begin
+                        crc_sent_r = 1'b1;
+                    end else begin
+                        crc_step_r = crc_one;
+                        osr_e = osr_shifted;
+                        osr_cnt_e = osr_cnt_inc;
+                    end
                     case (hi)
                         3'd0: wp = 1'b1;
                         3'd1: x_n = res;
@@ -435,6 +459,10 @@ module mimic_sm #(
         end
     end
 
+    assign crc_step     = crc_step_r;
+    assign crc_step_bit = is_in ? src_val[0] : out_data[0];
+    assign crc_sent     = crc_sent_r;
+
     // -------------------------------------------- pin writes and side-set
     wire [4:0]  w_base  = w_setmap ? set_base : out_base;
     wire [5:0]  w_count = w_setmap ? {3'd0, set_count} : out_count;
@@ -461,6 +489,25 @@ module mimic_sm #(
     assign pins_val  = (w_val32 & ip_mask & ~ss_pins) | (ss_val32 & ss_pins);
     assign dirs_mask = id_mask | ss_dirs;
     assign dirs_val  = (w_val32 & id_mask & ~ss_dirs) | (ss_val32 & ss_dirs);
+
+    // The CRC unit's control pins, 24 to 26, have a narrow path of their own:
+    // SET PINS and side-set of an attached machine reach them when the base
+    // is one of those three pins, and nothing else does. (Taking them from
+    // the general pin write above, for any instruction and any base, cost
+    // 1,600 um^2 per machine: three more outputs of two 32-bit rotators.)
+    // A base of 24..27 has 110 in its top bits; from 27 nothing lands.
+    wire [2:0] cs_m3   = {set_count > 3'd2, set_count > 3'd1, set_count != 3'd0};
+    wire [5:0] cs_mask = {3'd0, cs_m3} << set_base[1:0];
+    wire [5:0] cs_val  = {3'd0, idx[2:0] & cs_m3} << set_base[1:0];
+    wire       cs_on   = crc_attach & wp & w_setmap & w_ok & (set_base[4:2] == 3'b110);
+    wire [2:0] cx_m3   = {ss_data_bits > 3'd2, ss_data_bits > 3'd1, ss_data_bits != 3'd0};
+    wire [5:0] cx_mask = {3'd0, cx_m3} << sideset_base[1:0];
+    wire [5:0] cx_val  = {3'd0, ss_field[2:0] & cx_m3} << sideset_base[1:0];
+    wire       cx_on   = crc_attach & ss_active & ~side_pindir & (sideset_base[4:2] == 3'b110);
+    wire [2:0] cs_m    = cs_on ? cs_mask[2:0] : 3'd0;
+    wire [2:0] cx_m    = cx_on ? cx_mask[2:0] : 3'd0;
+    assign crc_pins_mask = cs_m | cx_m;
+    assign crc_pins_val  = (cs_val[2:0] & cs_m & ~cx_m) | (cx_val[2:0] & cx_m);
 
     // ------------------------------------------------ background autopull
     wire refill = active & autopull & ~osr_written & (osr_cnt_e >= pull_thresh)

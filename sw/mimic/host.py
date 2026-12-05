@@ -260,7 +260,7 @@ class Host:
 
     def crc_value(self, width=32):
         """The CRC register, as a `width`-bit number."""
-        return self.bus.read(R.CRC_VALUE) >> (32 - width)
+        return self.bus.read(R.CRC_REG) >> (32 - width)
 
     def tx_level(self, sm):
         return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF

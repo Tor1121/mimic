@@ -33,7 +33,7 @@ CRC_RES_A = 0x15          #   residue CRC_OK compares with, left-aligned (write 
 CRC_POLY_B = 0x16         # set B
 CRC_RES_B = 0x17
 CRC_CTRL = 0x18           # [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read also [18:16] virtual pins 26..24
-CRC_VALUE = 0x19          # [31:0] the CRC register (read only)
+CRC_REG = 0x19          # [31:0] the CRC register (read only)
 
 ID_VALUE = 0x4D494D43
 
@@ -177,7 +177,7 @@ def verilog_header():
     for name, value in globals().items():
         if not name.isupper() or not isinstance(value, int):
             continue
-        if name.endswith("_LSB") or name in ("N_PADS", "N_OE"):
+        if name.endswith("_LSB") or name.startswith("VPIN_") or name in ("N_PADS", "N_OE"):
             lines.append(f"localparam integer {name} = {value};")
         elif name.startswith("SM_") and name not in ("SM_BASE", "SM_STRIDE"):
             lines.append(f"localparam [3:0]  A_{name} = 4'h{value:X};")

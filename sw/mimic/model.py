@@ -120,6 +120,8 @@ class _Effects:
     nxt: dict = field(default_factory=dict)   # next values of architectural state
     pins_val: int = 0
     pins_mask: int = 0
+    vpin_val: int = 0           # write to the CRC unit's control pins 24..26 ...
+    vpin_mask: int = 0          # ... as three bits
     dirs_val: int = 0
     dirs_mask: int = 0
     irq_set: int = 0
@@ -304,13 +306,8 @@ class Mimic:
         self.crc_ctrl = host.get("crc_ctrl", self.crc_ctrl)
 
         # pads: higher-numbered state machines win
-        for sm, e in zip(self.sm, effects):
-            if sm.crc_attach:
-                # only an attached machine drives the CRC unit's control
-                # pins; to every other machine pins 24 and up are not there,
-                # as on a chip without the unit
-                self.vpin_out = ((self.vpin_out & ~(e.pins_mask >> R.VPIN_CRC_LSB))
-                                 | ((e.pins_val & e.pins_mask) >> R.VPIN_CRC_LSB)) & 0x7
+        for e in effects:
+            self.vpin_out = (self.vpin_out & ~e.vpin_mask) | (e.vpin_val & e.vpin_mask)
             self.pad_out = ((self.pad_out & ~e.pins_mask) | (e.pins_val & e.pins_mask)) & 0xFFFF
             self.pad_oe = ((self.pad_oe & ~e.dirs_mask) | (e.dirs_val & e.dirs_mask)) & 0xFF
 
@@ -695,6 +692,19 @@ class Mimic:
             e.dirs_mask = rotl32(_mask(count), base)
             e.dirs_val = rotl32(data & _mask(count), base)
 
+        # The CRC unit's control pins, 24 to 26, are not part of the general
+        # pin write: only SET PINS and side-set reach them, only from a
+        # machine attached to the unit, and only when the base is one of those
+        # three pins. To every other write, pins 24 and up are not there.
+        def crc_pins(data, base, count):
+            k = base - R.VPIN_CRC_LSB
+            if not (sm.crc_attach and 0 <= k < R.VPIN_CRC_COUNT):
+                return 0, 0
+            return (_mask(count) << k) & 7, ((data & _mask(count)) << k) & 7
+
+        if op == isa.OP_SET and hi == isa.SET_PINS and not stall:
+            e.vpin_mask, e.vpin_val = crc_pins(idx, sm.set_base, sm.set_count)
+
         ss_count = sm.sideset_count
         delay_bits = 5 - ss_count
         delay = ds & _mask(delay_bits)
@@ -710,6 +720,9 @@ class Mimic:
                 else:
                     e.pins_val = (e.pins_val & ~m) | v
                     e.pins_mask |= m
+                    cm, cv = crc_pins(field_, sm.sideset_base, data_bits)
+                    e.vpin_val = (e.vpin_val & ~cm) | cv
+                    e.vpin_mask |= cm
 
         # ---- commit of architectural state -----------------------------------
         e.stalled = stall
@@ -858,8 +871,8 @@ class Mimic:
             return self.out_inv
         if addr == R.PAD_OE_INV:
             return self.oe_inv
-        if addr == R.CRC_VALUE:
-            return self.crc
+        if addr == R.CRC_REG:
+            return self.crc_reg
         if addr == R.CRC_CTRL:
             return self.crc_ctrl | (self.vpin_out << 16)
         if addr == R.PAD_IN_INV:
@@ -945,7 +958,8 @@ class Mimic:
         d = {"irq": self.irq, "pad_out": self.pads_out, "pad_oe": self.pads_oe,
              "fdebug": self.fdebug, "sm_enable": self.sm_enable,
              "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB),
-             "crc": self.crc, "crc_was_en": self.crc_was_en, "vpin_out": self.vpin_out}
+             "crc": self.crc, "crc_reg": self.crc_reg, "crc_was_en": int(self.crc_was_en),
+             "vpin_out": self.vpin_out}
         for sm in self.sm:
             i = sm.index
             f = self.fifo[i]

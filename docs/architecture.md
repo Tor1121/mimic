@@ -220,8 +220,9 @@ The state machines see a 32-bit pin vector:
 | --- | --- | --- |
 | 0 to 7 | `uio_in[7:0]` | `uio_out[7:0]`, direction per pin |
 | 8 to 15 | `ui_in[7:0]` | `uo_out[7:0]` (always driven) |
-| 16 to 23 | IRQ flags 0 to 7 | ignored (reserved for extension controls) |
-| 24 to 31 | 0 (reserved for extension status) | ignored |
+| 16 to 23 | IRQ flags 0 to 7 | ignored |
+| 24 to 26 | CRC unit: `CRC_OK`, `CRC_BIT`, 0 | CRC unit: `CRC_EN`, `CRC_SEND`, `CRC_SET`, for a machine attached to it; otherwise ignored |
+| 27 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
 
 Pins 8 to 10 as inputs are the host SPI lines, pin 11 as an output is replaced
 by HOST_MISO, and pin 10 as an output can be replaced by the host interrupt.
@@ -584,11 +585,11 @@ The overflow figure is the one that matters for what comes next: the first
 builds of this design failed on routing at 52% utilization, and it is
 routing room, not cell area, that an extension needs.
 
-## 7. Planned extensions
+## 7. Extensions for USB, and what is planned
 
-Not built yet. Each one will be added with its model, lockstep coverage and a
-protocol program that needs it. The order, set by what USB needs: the CRC
-unit and the line coder first, together; then the pin lookup tables.
+The order, set by what USB needs: the CRC unit (built, below) and the line
+coder (next), then the pin lookup tables. Each is added with its model,
+lockstep coverage and a protocol program that needs it.
 
 ### What USB leaves to the CPU, and what that asks of the chip
 
@@ -615,11 +616,12 @@ anywhere).
 Low-speed USB (1.5 Mbit/s) is the target: eight samples a bit is 12 MHz.
 Full speed needs 48 to 96 MHz, above what this chip is signed off for.
 
-### CRC unit (design, to be built first)
+### CRC unit (built)
 
-One unit, shared. Bit-serial: it takes one bit per instruction, from a
-machine that shifts one bit at a time, which is how every program that
-needs a CRC on the wire already works.
+`src/mimic_crc.v`; the programmer's view is in `docs/registers.md`. One
+unit, shared, bit-serial: it takes one bit per instruction from a machine
+that shifts one bit at a time, which is how every program that puts a CRC on
+a wire already works.
 
 **The register.** 32 bits, shifting left: `fb = reg[31] ^ bit;
 reg = (reg << 1) ^ (fb ? POLY : 0)`. A CRC of width W is held in the top W
@@ -629,49 +631,77 @@ on the wire, which is what makes "reflected" CRCs (USB, Modbus, 1-Wire) and
 unreflected ones (CAN, SD cards, CCITT) the same hardware.
 
 **Two parameter sets**, A and B, each a polynomial, a residue to compare
-with, and whether the register starts as all ones or all zeros. Two,
-because a USB token carries a 5-bit CRC and the data packet that follows it
-a microsecond later a 16-bit one, and the host cannot reconfigure in
-between.
+with, whether the register starts as ones or zeros, and whether the CRC is
+sent inverted. Two, because a USB token carries a 5-bit CRC and the data
+packet that follows it a microsecond later a 16-bit one, and the host cannot
+reconfigure in between.
 
-**Which bits.** A machine with `EXTCTRL.CRC` set feeds the unit: every
-`IN` or `OUT` it executes with a bit count of one steps the register with
-that bit, while the unit is enabled. (Wider shifts step it with their first
-bit only; documented as "use one-bit shifts".) Stuff bits never reach it,
-because the program does not shift them.
+**Which bits.** A machine with `EXTCTRL.CRC` set feeds the unit: every `IN`
+or `OUT` it executes with a bit count of one steps the register with that
+bit, while the unit is enabled. Stuff bits will never reach it, because the
+program does not shift them.
 
-**How a program drives it: three virtual output pins**, 24 to 26, written
-like any pins (`set pins`, with SET_BASE at 24, sets all three in one
-instruction):
+**The program's side is pins.** Three control pins, 24 to 26 (`CRC_EN`,
+`CRC_SEND`, `CRC_SET`), written by `set pins` or side-set; two status pins,
+24 and 25 as inputs (`CRC_OK`, `CRC_BIT`), read by anything that reads pins.
+`jmp pin` on `CRC_OK` is the whole of "acknowledge only good packets". No
+new instruction and no change to an existing encoding: the official
+assembler produces these programs.
 
-| Pin (output) | Name | Meaning |
-| --- | --- | --- |
-| 24 | `CRC_EN` | Rising: load the start value. While high: one-bit shifts step the register |
-| 25 | `CRC_SEND` | A one-bit `OUT` sends the register's top bit (inverted if the set says so) instead of the OSR bit, and the register shifts left: sixteen such `OUT`s append a CRC16 |
-| 26 | `CRC_SET` | Parameter set A or B |
+**What changed while building it**, each found by writing the test before
+the hardware:
 
-**How a program reads it: two virtual input pins** (the same numbers read
-back as inputs carry the unit's outputs, not the controls):
+- *A CRC-sending `OUT` does not use the OSR.* As first written it sent the
+  unit's bit but still counted as an `OUT`: it used up OSR positions, and
+  with autopull it stopped for a TX FIFO that had nothing more to give,
+  halfway through the CRC. Now it leaves the OSR, its count and the FIFO
+  alone.
+- *Nothing changes for a machine that is not attached.* The first model let
+  any machine drive the control pins, and `CRC_OK` read 1 on a unit nobody
+  had configured (0 equals 0). Random programs then behaved differently from
+  the RP2040 emulator the model is compared with. Now only attached machines
+  drive the controls, and both status pins read 0 while the unit is off, so
+  with `EXTCTRL` = 0 the pin map is the old one. The emulator comparison
+  runs with the unit present and is clean.
+- *One `set pins` selects the set and starts the unit.* The start value
+  depends on the set, and the first model took it from the set selected
+  before the instruction that raised `CRC_EN`. The register now reads as the
+  start value of the set selected at that moment until `CRC_EN` has been 1
+  for a whole clock.
+- *The controls have their own narrow path.* They were first taken from the
+  general pin write, which made pins 24 to 26 reachable by any instruction
+  with any base, and cost three more outputs on two 32-bit rotators in each
+  machine: 6,500 um^2 for the four, half as much again as the unit itself.
+  `set pins` and side-set with a base of 24, 25 or 26 are what programs use;
+  those are decoded directly, and the unit's total fell from 19,200 to
+  12,600 um^2.
+- *The host reads the stored register,* not the value the next step would
+  use. The difference shows only while the unit is off: the result of the
+  last run stays readable until the next run begins.
 
-| Pin (input) | Name | Meaning |
-| --- | --- | --- |
-| 24 | `CRC_OK` | The register equals the selected set's residue: after the last bit of a received packet, including its CRC, this says whether the packet was good |
-| 25 | `CRC_BIT` | The bit `CRC_SEND` would send next |
+**Cost.** By itself the unit synthesizes to 10,600 um^2: 132 latches (four
+parameter words and the control bits), 36 flip-flops, and about 500 gates
+for the shift, the two multiplexed parameter sets, the comparison and the
+start value. In the chip it adds 12,600 um^2 (3.0%). The options were
+measured by removing them one at a time (`flow/ablate.py`): a 16-bit
+register saves about 3,300 um^2; one parameter set instead of two, no send
+mode, or a start value of zero only each change the total by less than
+synthesis varies from run to run (about 3,000 um^2 here). None is worth
+giving up.
 
-`jmp pin` on `CRC_OK` is the whole of "acknowledge only good packets".
+**Checked.** Ten published CRCs from their check values (CRC-16/USB,
+MODBUS, XMODEM, CCITT-FALSE, CRC-32, CRC-32/MPEG-2, CRC-8/MAXIM, CRC-7/MMC,
+CRC-15/CAN, CRC-5/USB), bits shifted in and bits shifted out, the two USB
+residues, and a sender and receiver (`sw/examples/crc.pio`) that exchange a
+packet whose CRC is never in a FIFO, on the model and through the pins of
+the chip. In lockstep the register, the control bits and every read of the
+unit's registers are compared with the model on every clock, with a
+stimulus profile that aims programs at the unit.
 
-**For the host:** `CRC_POLY_A/B`, `CRC_RES_A/B`, `CRC_CTRL` (start value
-and send inversion per set) and `CRC_VALUE` (the register, read-only), in
-the free global addresses.
-
-**Cost, estimated:** 32 flip-flops, 130 latches, comparators: about
-7,000 um^2. Few wires leave it (one bit and two controls per machine, two
-flags back), which matters more here than its area.
-
-**Checked against:** USB CRC5 and CRC16, CRC16-CCITT, CRC7 and CRC16 of SD
-cards, CAN's CRC15, 1-Wire's CRC8, CRC32, each from published test vectors;
-then a USB token and data packet received by a program that answers ACK only
-when `CRC_OK` says so.
+**Limit.** One register: one CRC in progress at a time. That is a
+half-duplex bus, which USB, 1-Wire, CAN and SD commands are; two machines
+that need CRCs at the same moment (a full-duplex link) would need a second
+unit.
 
 ### Line coder (sketch; to be settled against the model before any RTL)
 

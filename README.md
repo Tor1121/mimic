@@ -42,6 +42,10 @@ Machines can be chained: one machine's RX FIFO feeds the next one's TX FIFO
 inside the chip, so a UART receiver, a seven-instruction repacker and the
 official WS2812 program make a serial-to-LED-strip converter that runs with
 no host at all once it is set up.
+A shared CRC unit checks and appends CRCs of any width up to 32 on the bits
+a program shifts, controlled and read through pins (`jmp pin` on "the CRC
+was right"), so a packet's CRC is never in a FIFO and never computed by the
+host: USB's CRC5 and CRC16, CAN, SD cards, 1-Wire, CRC-32.
 
 Start with [docs/tutorial.md](docs/tutorial.md): a protocol none of the
 example sets contains (DMX512), from its timing diagram to a frame on the

@@ -104,7 +104,17 @@ lookup tables. The AI:
   left out;
 - proposed the FIFO link (it was not on the earlier list of planned
   extensions), designed it, and wrote the RTL, the model, the tests and the
-  two bridge programs.
+  two bridge programs;
+- designed the CRC unit and laid out for Arsenii what could be done
+  differently and at what cost (width, number of parameter sets, the send
+  mode, how the program controls it). He chose to keep the design as
+  written and change it only if it did not work. The AI then built it,
+  model first, and changed four things the tests or the measurements showed
+  (listed under "What changed while building it" in section 7 of the
+  architecture notes), without asking first: none removes anything he was
+  shown, except that the control pins are now written by `set pins` and
+  side-set only, not by every instruction that writes pins, which saved a
+  third of the unit's area.
 
 Commits made by the AI are authored as "Claude" in the git history.
 

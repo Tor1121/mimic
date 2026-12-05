@@ -41,7 +41,9 @@ def rtl_snapshot(dut, model):
     """Read the RTL state in the same shape as Mimic.snapshot()."""
     d = {"irq": u(dut.v_irq), "pad_out": u(dut.pads_out), "pad_oe": u(dut.pads_oe),
          "fdebug": u(dut.v_fdebug), "sm_enable": u(dut.v_sm_enable),
-         "imem_ptr": u(dut.v_imem_ptr)}
+         "imem_ptr": u(dut.v_imem_ptr),
+         "crc": u(dut.v_crc_now), "crc_reg": u(dut.v_crc_reg),
+         "crc_was_en": u(dut.v_crc_ctl) >> 3, "vpin_out": u(dut.v_crc_ctl) & 7}
     fields = {"pc": (dut.v_pc, 5), "x": (dut.v_x, 32), "y": (dut.v_y, 32),
               "isr": (dut.v_isr, 32), "osr": (dut.v_osr, 32),
               "isr_cnt": (dut.v_isr_cnt, 6), "osr_cnt": (dut.v_osr_cnt, 6),
@@ -133,6 +135,24 @@ class Lockstep:
         c = self.coverage
         if self.model.linked:
             c["fifo_link"] += len(self.model.linked)
+        m = self.model
+        if m.crc_was_en:                    # the unit was enabled during this clock
+            c["crc_enabled"] += 1
+            if m.crc_ok:
+                c["crc_ok"] += 1
+            sent = any(e is not None and e.crc_sent for e in m.last)
+            data = [e for e in m.last if e is not None and e.crc_bit >= 0]
+            if sent:
+                c["crc_send"] += 1
+            elif data and not m.crc_send:
+                c["crc_data"] += 1
+                if len(data) > 1:
+                    c["crc_two_at_once"] += 1
+            if m.crc_set:
+                c["crc_set_b"] += 1
+        for e in m.last:
+            if e is not None and e.vpin_mask:
+                c["crc_ctl_by_set" if e.instr >> 13 == 7 and not (e.instr >> 5) & 7 else "crc_ctl_by_sideset"] += 1
         for e in self.model.last:
             if e is None or not e.evaluated:
                 continue
@@ -240,7 +260,9 @@ async def random_lockstep(dut):
     expected = (["jmp", "wait", "in", "out", "push", "pull", "mov", "irq", "set",
                  "in.stall", "out.stall", "push.stall", "pull.stall", "wait.stall", "irq.stall",
                  "rx_push", "tx_pop", "autopull_refill", "wdt_fire", "exec", "pin_write",
-                 "dir_write", "irq_set", "irq_clr", "phase_cycles", "forced_pending", "fifo_link"]
+                 "dir_write", "irq_set", "irq_clr", "phase_cycles", "forced_pending", "fifo_link",
+                 "crc_enabled", "crc_ok", "crc_send", "crc_data", "crc_two_at_once", "crc_set_b",
+                 "crc_ctl_by_set", "crc_ctl_by_sideset"]
                 + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]
                 + [f"out.dst{i}" for i in range(8)] + [f"mov.dst{i}" for i in range(8)])
     holes = [k for k in expected if cov[k] == 0]

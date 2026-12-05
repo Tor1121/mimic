@@ -21,10 +21,33 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOP = "tt_um_tor1121_mimic"
 
-SM, CORE, FIFO = "mimic_sm.v", "mimic_core.v", "mimic_fifo.v"
+SM, CORE, FIFO, CRC = "mimic_sm.v", "mimic_core.v", "mimic_fifo.v", "mimic_crc.v"
 
 VARIANTS = {
     # ---------------------------------------------------------- attribution
+    "attr: no CRC unit": [
+        (SM, "wire       crc_attach   = cfg_extctrl[12];           // EXTCTRL.CRC",
+             "wire       crc_attach   = 1'b0;"),
+        (CORE, "                A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;\n"
+               "                A_CRC_REG:           bus_rdata = crc_value;\n", "")],
+    "attr: CRC register and controls not readable by the host": [
+        (CORE, "                A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;\n"
+               "                A_CRC_REG:           bus_rdata = crc_value;\n", "")],
+    "attr: CRC unit with one parameter set": [
+        (CRC, "wire [31:0] poly      = setb ? poly_b : poly_a;", "wire [31:0] poly      = poly_a;"),
+        (CRC, "wire [31:0] residue   = setb ? res_b  : res_a;", "wire [31:0] residue   = res_a;"),
+        (CRC, "wire        init_ones = setb ? ctrl[8] : ctrl[0];", "wire        init_ones = ctrl[0];"),
+        (CRC, "wire        send_inv  = setb ? ctrl[9] : ctrl[1];", "wire        send_inv  = ctrl[1];")],
+    "attr: CRC unit 16 bits wide": [
+        (CRC, "wire [31:0] poly      = setb ? poly_b : poly_a;",
+              "wire [31:0] poly      = (setb ? poly_b : poly_a) & 32'hFFFF0000;"),
+        (CRC, "wire [31:0] residue   = setb ? res_b  : res_a;",
+              "wire [31:0] residue   = (setb ? res_b  : res_a) & 32'hFFFF0000;"),
+        (CRC, "crc <= shift ? next : now;", "crc <= (shift ? next : now) & 32'hFFFF0000;")],
+    "attr: CRC unit cannot send (no CRC_SEND)": [
+        (SM, "wire        out_crc  = crc_one & crc_send;", "wire        out_crc  = 1'b0;")],
+    "attr: CRC start value always zero": [
+        (CRC, "wire [31:0] init = init_ones ? span : 32'd0;", "wire [31:0] init = 32'd0;")],
     "attr: no stall watchdog": [
         (SM, "assign wdt_fire = evaluate & stall & wait_stall & wdt_en & wdt_cnt[wdt_log2];",
              "assign wdt_fire = 1'b0;")],

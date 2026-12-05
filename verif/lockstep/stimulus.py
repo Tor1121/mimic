@@ -27,7 +27,7 @@ class Stimulus:
         self.p_bus = r.choice([0.15, 0.3, 0.5, 0.8])
         self.p_pad = r.choice([0.02, 0.1, 0.4])
         self.fast_clk = r.random() < 0.8
-        self.profile = profile or r.choice(["mixed", "mixed", "fifo", "irq", "exec", "link"])
+        self.profile = profile or r.choice(["mixed", "mixed", "fifo", "irq", "exec", "link", "crc"])
         if self.profile == "link":
             self.p_bus = 0.15            # leave the FIFOs to the links most of the time
 
@@ -45,6 +45,8 @@ class Stimulus:
             op = r.choice([3, 5, 7, 0, 4, 2])
         elif self.profile == "link":
             op = r.choice([4, 4, 4, 4, 2, 3, 5, 0])     # machines that mostly push and pull
+        elif self.profile == "crc":
+            op = r.choice([2, 2, 3, 3, 3, 7, 7, 0, 5, 4])
         ds = r.choice([0, 0, 0, 0, 1, 2, r.getrandbits(5), r.getrandbits(5)])
         arg = r.getrandbits(8)
         if op == isa.OP_WAIT and r.random() < 0.6:
@@ -52,6 +54,15 @@ class Stimulus:
             src = r.choice([0, 0, 1, 2, 2, 3])
             idx = r.randrange(24) if src != 2 else r.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x10, 0x11, 0x16])
             arg = (r.getrandbits(1) << 7) | (src << 5) | idx
+        elif self.profile == "crc" and op in (isa.OP_IN, isa.OP_OUT, isa.OP_SET) and r.random() < 0.8:
+            # one-bit shifts, which step the unit, and SETs of its control pins
+            if op == isa.OP_SET:
+                arg = r.choice([1, 1, 1, 3, 3, 5, 7, 0, r.getrandbits(5)])        # set pins
+            else:
+                arg = (r.choice([0, 0, 1, 2, r.getrandbits(3)]) << 5) | 1
+            ds = r.choice([0, 0, 0, 1, r.getrandbits(5)])
+        elif self.profile == "crc" and op == isa.OP_JMP and r.random() < 0.5:
+            arg = (6 << 5) | (arg & 0x1F)                                         # jmp pin
         elif op in (isa.OP_IN, isa.OP_OUT) and r.random() < 0.7:
             arg = (r.getrandbits(3) << 5) | r.choice([1, 1, 2, 4, 8, 16, 0, r.getrandbits(5)])
         elif op == isa.OP_PUSHPULL and self.profile == "link" and r.random() < 0.9:
@@ -105,6 +116,9 @@ class Stimulus:
     def pinctrl(self):
         r = self.rng
         base = lambda: r.choice([r.randrange(16), r.randrange(16), r.getrandbits(5)])
+        if self.profile == "crc":
+            # mostly around the CRC unit's virtual pins (24 and up)
+            base = lambda: r.choice([24, 24, 24, 25, 26, 27, 23, r.randrange(16), r.getrandbits(5)])
         out_count = r.choice([0, 1, 2, 4, 8, 16, 32, r.getrandbits(6)])
         return base() | (base() << 5) | (base() << 10) | (base() << 15) | (out_count << 20) \
             | (r.choice([0, 1, 2, 5, r.getrandbits(3)]) << 26) \
@@ -116,7 +130,8 @@ class Stimulus:
         if r.random() < 0.1:
             lo, hi = hi, lo
         return r.getrandbits(4) | (r.getrandbits(1) << 4) | (lo << 7) | (hi << 12) \
-            | (r.choice([r.randrange(24), r.getrandbits(5)]) << 24) \
+            | ((r.choice([24, 24, 25]) if self.profile == "crc" and r.random() < 0.7
+                else r.choice([r.randrange(24), r.getrandbits(5)])) << 24) \
             | (r.getrandbits(1) << 29) | (r.getrandbits(1) << 30) \
             | (r.getrandbits(7) << 17)        # unimplemented bits: must read as 0
 
@@ -138,7 +153,25 @@ class Stimulus:
             v |= (r.getrandbits(5) << 17) | (r.getrandbits(5) << 24)
         if r.random() < (0.9 if self.profile == "link" else 0.3):
             v |= 1 << R.EXTCTRL_TXLINK_LSB                # TX FIFO fed by the machine before
+        if r.random() < (0.85 if self.profile == "crc" else 0.3):
+            v |= 1 << R.EXTCTRL_CRC_LSB                   # attached to the CRC unit
         return v | (r.getrandbits(2) << 22)               # unimplemented bits
+
+    def crc_write(self):
+        """A write to one of the CRC unit's registers."""
+        r = self.rng
+        reg = r.choice([R.CRC_POLY_A, R.CRC_POLY_B, R.CRC_RES_A, R.CRC_RES_B, R.CRC_CTRL])
+        if reg == R.CRC_CTRL:
+            return ("w", reg, r.getrandbits(32) if r.random() < 0.3 else r.choice([0, 1, 0x101, 0x303, 0x200, 0x102]))
+        width = r.choice([1, 5, 7, 8, 15, 16, 16, 32, 32, r.randrange(1, 33)])
+        top = lambda v: (v << (32 - width)) & 0xFFFFFFFF
+        if reg in (R.CRC_POLY_A, R.CRC_POLY_B):
+            # a polynomial of that width (constant term 1), now and then anything, zero included
+            v = top(r.getrandbits(width) | 1)
+            return ("w", reg, r.choice([v, v, v, v, r.getrandbits(32), 0]))
+        # a residue the register can actually reach: its start value, or a short value
+        return ("w", reg, r.choice([0, 0, top((1 << width) - 1), top(r.getrandbits(2)),
+                                    r.getrandbits(32)]))
 
     def config_write(self):
         r = self.rng
@@ -170,6 +203,9 @@ class Stimulus:
         if self.rng.random() < 0.3:
             for reg in (R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV):
                 ops.append(("w", reg, self.rng.getrandbits(16) & self.rng.getrandbits(16)))
+        if self.rng.random() < (1.0 if self.profile == "crc" else 0.3):
+            for _ in range(self.rng.choice([2, 5, 8])):
+                ops.append(self.crc_write())
         ops.append(("w", R.INTE, self.rng.getrandbits(16)))
         mask = (1 << self.n_sm) - 1
         ops.append(("w", R.CTRL, mask | (mask << 8)))
@@ -220,6 +256,8 @@ class Stimulus:
             elif k < 0.85:
                 bus = ("w", r.choice([R.SYSCFG, R.INPUT_SYNC_BYPASS, R.INTE, R.PAD_OUT_INV,
                                       R.PAD_OE_INV, R.PAD_IN_INV]), r.getrandbits(32))
+                if r.random() < (0.7 if self.profile == "crc" else 0.2):
+                    bus = self.crc_write()
             elif k < 0.93:
                 bus = ("r", r.randrange(128))
             else:

@@ -1,0 +1,55 @@
+; A packet with a CRC, sent and checked by the CRC unit (docs/registers.md,
+; "CRC unit"). The CRC is never in the FIFO and the host never computes it:
+; the sender appends it to whatever bits it was given, and the receiver knows
+; whether the packet was good one instruction after its last bit.
+;
+; For both programs SET pins are the unit's control pins (SET base 24, count
+; 3: bit 0 CRC_EN, bit 1 CRC_SEND, bit 2 CRC_SET) and the machine has
+; SMx_EXTCTRL.CRC set. A bit is four cycles. The line idles high and a packet
+; begins with one low start bit.
+
+; OUT pin 0 and side-set pin 0 are the line; OSR shifts right, autopull at 32.
+; First word from the host: the number of data bits minus 2. Then the data.
+.program crc_send
+.side_set 1 opt
+
+    pull                side 1      ; idle, until the host says how many bits
+    mov x, osr
+    out null, 32                    ; that word is used up
+    set pins, 0b101     side 0 [3]  ; start bit; unit on, parameter set B
+data:
+    out pins, 1                [2]  ; each data bit goes through the unit
+    jmp x-- data
+    out pins, 1                [1]  ; the last data bit, with ...
+    set pins, 0b111                 ; ... CRC_SEND raised ...
+    set x, 15                       ; ... inside its four cycles
+crc:
+    out pins, 1                [2]  ; sixteen bits from the unit, not from the OSR
+    jmp x-- crc
+    set pins, 0         side 1      ; unit off, line idle
+halt:
+    jmp halt
+
+; IN pin 0 is the line and JMP_PIN is CRC_OK (pin 24); ISR shifts right,
+; autopush at 32. First word from the host: the number of bits minus 1, CRC
+; included. Raises IRQ flag 0 for a good packet and flag 1 for a bad one, then
+; pushes what is left in the ISR.
+.program crc_check
+
+    pull
+    mov x, osr
+    wait 0 pin 0                    ; the start bit
+    set pins, 0b101            [3]  ; unit on, set B; on to the middle of the first bit
+bits:
+    in pins, 1                 [2]  ; every bit goes through the unit, the CRC too
+    jmp x-- bits
+    jmp pin good                    ; CRC_OK: the register holds the residue
+    irq 1
+    jmp done
+good:
+    irq 0
+done:
+    push                            ; the bits that did not fill a word
+    set pins, 0                     ; unit off
+halt:
+    jmp halt

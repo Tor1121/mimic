@@ -8,7 +8,7 @@
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
 ROOT := $(abspath $(CURDIR)/../..)
-VERILOG_SOURCES := $(CURDIR)/tb_core.v $(ROOT)/src/mimic_core.v $(ROOT)/src/mimic_sm.v $(ROOT)/src/mimic_fifo.v $(ROOT)/src/mimic_cfg.v $(ROOT)/src/mimic_seq.v
+VERILOG_SOURCES := $(CURDIR)/tb_core.v $(ROOT)/src/mimic_core.v $(ROOT)/src/mimic_sm.v $(ROOT)/src/mimic_fifo.v $(ROOT)/src/mimic_cfg.v $(ROOT)/src/mimic_seq.v $(ROOT)/src/mimic_crc.v
 COMPILE_ARGS += -I$(ROOT)/src -g2005
 ifeq ($(DUMP),1)
 COMPILE_ARGS += -DDUMP

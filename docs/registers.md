@@ -29,6 +29,12 @@ RP2040 PIO are identical to the RP2040's.
 | 0x11 | `PAD_OUT_INV` | [15:0] invert the level driven on a pad |
 | 0x12 | `PAD_OE_INV` | [7:0] invert the output enable of a bidirectional pad |
 | 0x13 | `PAD_IN_INV` | [15:0] invert what the state machines read from a pad |
+| 0x14 | `CRC_POLY_A` | CRC unit, parameter set A: the polynomial, left-aligned (write only) |
+| 0x15 | `CRC_RES_A` | Set A: the value `CRC_OK` compares the register with, left-aligned (write only) |
+| 0x16 | `CRC_POLY_B` | Set B |
+| 0x17 | `CRC_RES_B` | Set B |
+| 0x18 | `CRC_CTRL` | [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read only: [18:16] the control pins 26..24 |
+| 0x19 | `CRC_REG` | [31:0] the CRC register, as the next step would see it (read only) |
 
 ## Per state machine
 
@@ -55,10 +61,67 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | --- | --- | --- |
 | 9:8 | `HOSTW` | Bytes the host moves per FIFO word: 0 = four, 1 = one, 2 = two. A narrow word written to TX is repeated to fill 32 bits (as a narrow bus write is on the RP2040), so it is at the right end for either shift direction |
 | 10 | `HOSTRX_TOP` | Narrow reads of RX return the top bytes of the word instead of the low ones (for programs that shift right) |
+| 12 | `CRC` | The machine is attached to the CRC unit (below): its one-bit `IN` and `OUT` are the unit's data, and its pin writes reach the unit's control pins |
 | 11 | `TXLINK` | The TX FIFO is fed by the RX FIFO of the machine before this one (machine 0: by machine 3's). One word moves in every clock in which that RX FIFO is not empty and this TX FIFO is not full, unless the host writes this `TXF` or reads that `RXF` in that clock (the host's access goes ahead and the link waits) or either FIFO is being flushed |
 | 16 | `WDT_EN` | Enable the stall watchdog |
 | 21:17 | `WDT_VEC` | Program counter loaded when the watchdog fires |
 | 28:24 | `WDT_LOG2` | Timeout is 2^N ticks stalled on a WAIT or IRQ wait (N up to 23) |
+
+### CRC unit
+
+One CRC register for the chip, bit-serial, for any width up to 32 and either
+bit order. `Host.crc_config()` writes the registers below from a width, a
+polynomial as it is usually written, and a residue.
+
+**The register** shifts left: for each data bit, `fb = reg[31] ^ bit`, then
+`reg = (reg << 1) ^ (fb ? POLY : 0)`. A CRC of width W is in the top W bits,
+with its polynomial written left-aligned (CRC-16 with 0x8005: `POLY` =
+0x80050000). Bits go in as they are on the wire. That covers the CRCs usually
+described as "reflected" (USB, Modbus, Ethernet, 1-Wire: least significant
+bit first on the wire) and the others (CAN, SD cards, XMODEM) alike; only the
+order in which the finished CRC is read differs, and that is the host's or
+the program's business.
+
+**Data.** While the unit is enabled, every `IN` or `OUT` with a bit count of
+one executed by an attached machine (`EXTCTRL.CRC`) is one step, with the bit
+shifted in or out. Shifts of more than one bit do not step it. An `OUT` that
+is waiting for data does not step it. If two attached machines shift in the
+same clock, the higher-numbered one's bit is used.
+
+**Controls: pins 24 to 26, as outputs.** An attached machine writes them like
+any pins: `set pins` with SET base 24 and count 3, side-set, `out pins`. For
+a machine that is not attached these pins do not exist.
+
+| Pin | Name | Meaning |
+| --- | --- | --- |
+| 24 | `CRC_EN` | 0: the register is at its start value. 1: it runs |
+| 25 | `CRC_SEND` | A one-bit `OUT` by an attached machine sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` leaves the OSR and its count alone and never waits for the TX FIFO. Data bits are ignored in this mode |
+| 26 | `CRC_SET` | 0: parameter set A. 1: set B |
+
+**Status: pins 24 and 25, as inputs,** for every machine (`jmp pin`, `wait
+pin`, `in pins`, `mov x, pins`). Both read 0 while `CRC_EN` is 0.
+
+| Pin | Name | Meaning |
+| --- | --- | --- |
+| 24 | `CRC_OK` | The register equals `CRC_RES` of the selected set |
+| 25 | `CRC_BIT` | The bit `CRC_SEND` would send next |
+
+**Start value.** All zeros, or with `INIT_ONES` ones across the CRC's width.
+The width is not a setting: it is taken from the lowest set bit of `POLY`
+(the constant term of a W-bit polynomial, at bit 32 - W). While `CRC_EN` is 0
+and during the first clock in which it is 1, the register reads as the start
+value of the set selected at that moment, so one `set pins` can select the
+set and enable the unit.
+
+**Receiving** a packet: enable, shift every bit in, the CRC included, and
+test `CRC_OK` (`jmp pin` with JMP_PIN = 24). `CRC_RES` is the residue the CRC
+leaves when the packet was good: 0 for a CRC sent as it is, a constant for
+one sent inverted (USB: 0x800D for CRC16, 0x0C for CRC5, left-aligned).
+**Sending**: enable, shift the data out one bit at a time, raise `CRC_SEND`
+and execute W more `out pins, 1`. `sw/examples/crc.pio` has both.
+
+There is one register, so one CRC is in progress at a time: enough for a
+half-duplex bus, where a packet is either coming or going.
 
 ### Program memories
 
@@ -75,7 +138,7 @@ at the program counter. `Host.read_program()` does this.
 
 The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
 `SMx_PINCTRL`, `SMx_EXTCTRL`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
-`PAD_*_INV`) and `IMEM_DATA` are held in latches, written through a small
+`PAD_*_INV`, the `CRC_POLY`, `CRC_RES` and `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
 sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
 after the bus write instead of one, and one that arrives within two clocks of
 another is ignored. Over SPI neither can be observed: consecutive words are at
