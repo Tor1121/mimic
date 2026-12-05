@@ -117,6 +117,11 @@ class SMConfig:
         whenever the first IN pin changes."""
         return self._field("extctrl", R.EXTCTRL_EDGESYNC_LSB, 1, int(on))
 
+    def set_coder(self, on=True):
+        """(Model only so far.) One-bit IN PINS and OUT PINS go through the
+        line coder."""
+        return self._field("extctrl", R.EXTCTRL_CODER_LSB, 1, int(on))
+
     def set_crc(self, on=True):
         """Pass this machine's one-bit IN and OUT through the CRC unit."""
         return self._field("extctrl", R.EXTCTRL_CRC_LSB, 1, int(on))

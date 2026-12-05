@@ -794,9 +794,9 @@ bits. A USB host is within 0.25%.
   next such OUT sends the stuff bit and leaves the OSR alone, as a
   CRC-sending OUT does.
 - *The loop counter.* The bit loop is `out pins, 1` and `jmp x-- loop`, and a
-  stuff bit must take one turn of it without being counted. Proposal: after
-  a stuff bit, the machine's next `jmp x--` or `jmp y--` jumps and leaves the
-  register alone. The alternative keeps JMP as it is and gives the program a
+  stuff bit must take one turn of it without being counted. Proposal: while
+  a stuff bit is due, the machine's `jmp x--` or `jmp y--` jumps and leaves
+  the register alone. The alternative keeps JMP as it is and gives the program a
   `STUFF` pin to test; it costs five to seven instructions in the transmit
   program (the stuff bit has to be sent from a second place in the loop, and
   again after the last bit), which the budget does not have.

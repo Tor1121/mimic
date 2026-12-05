@@ -127,6 +127,7 @@ EXTCTRL_HOSTRX_TOP_LSB = 10        # narrow host reads take the top bytes of the
 EXTCTRL_TXLINK_LSB = 11            # TX FIFO is fed by the RX FIFO of the machine before this one (not machine 0)
 EXTCTRL_CRC_LSB = 12               # one-bit IN and OUT of this machine go through the CRC unit
 EXTCTRL_EDGESYNC_LSB = 13          # (model only so far) the clock divider restarts, at half a period, when the first IN pin changes
+EXTCTRL_CODER_LSB = 14             # (model only so far) one-bit IN PINS and OUT PINS of this machine go through the line coder
 EXTCTRL_WDT_EN_LSB = 16            # stall watchdog enable
 EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)

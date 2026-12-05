@@ -14,7 +14,14 @@ folded into the architecture notes, or deleted, when the programs run.
   a 416-bit stream from 4% fast to 3% slow at 16 clocks a bit
   (`sw/tests/test_edgesync.py`).
 
-## Plan for the coder (model only, not written yet)
+## The coder (in the model: `sw/tests/test_coder.py`)
+
+Written as below, with the configuration as plain attributes of the model
+(`cod_nrzi`, `cod_stuff`, `cod_idle`) and the lookup tables as `model.lut`,
+all behind `model.experimental`; registers come when the form is settled.
+Tested: transmit against a reference encoder (stuff bits in place, every bit
+two ticks, the loop counter exact, six ones at the very end); receive of a
+128-bit stuffed stream with the clock 1% off either way.
 
 - Shared, attached per machine (`EXTCTRL` bit 14). Works on the attached
   machine's one-bit `in pins` and `out pins`.
@@ -28,14 +35,18 @@ folded into the architecture notes, or deleted, when the programs run.
 - Transmit: OUT_BASE is D+, OUT_COUNT 2. A one-bit OUT writes {D- , D+} =
   {~level, level} after toggling the level for a 0. After six ones the next
   such OUT sends the stuff bit and leaves the OSR (and the CRC unit) alone.
-- After a stuff bit, the machine's next `jmp x--` or `jmp y--` jumps without
-  counting, if it comes before the machine's next one-bit shift.
+- While a stuff bit is due (six ones have gone by and the stuff bit has not),
+  an attached machine's `jmp x--` or `jmp y--` jumps without counting. In a
+  loop of `out pins, 1` and `jmp x-- loop` that is exactly one extra turn,
+  also when the six ones were the last bits of the packet. (A first version
+  set a flag at the stuff bit and skipped the count after it; that missed
+  the stuff bit at the very end, because the loop had already run out.)
 - Status pins (inputs): 26 `RXD`, the last decoded data bit; 27 `RXEND`, both
   IN pins were low at the last one-bit IN (end of packet).
 - Configuration: NRZI on/off, stuff length (0, 5, 6), stuff on ones only or
   on either level, idle level.
 
-## Plan for the lookup tables (model only, not written yet)
+## The lookup tables (in the model, not yet used by a program)
 
 - Two tables to begin with, outputs on pins 28 and 29. Four inputs each, any
   of pins 0 to 27 (so: pads, IRQ flags, CRC and coder status). Two registers

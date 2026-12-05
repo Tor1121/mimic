@@ -98,6 +98,7 @@ localparam integer EXTCTRL_HOSTRX_TOP_LSB = 10;
 localparam integer EXTCTRL_TXLINK_LSB = 11;
 localparam integer EXTCTRL_CRC_LSB = 12;
 localparam integer EXTCTRL_EDGESYNC_LSB = 13;
+localparam integer EXTCTRL_CODER_LSB = 14;
 localparam integer EXTCTRL_WDT_EN_LSB = 16;
 localparam integer EXTCTRL_WDT_VEC_LSB = 17;
 localparam integer EXTCTRL_WDT_LOG2_LSB = 24;
