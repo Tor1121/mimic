@@ -30,11 +30,9 @@ SENDER = """
     pull
     mov x, osr
     out null, 32
-    set pins, 1             ; coder on
 bits:
     out pins, 1
     jmp x-- bits            ; while a stuff bit is due this jumps without counting
-    set pins, 0
 halt:
     jmp halt
 """
@@ -56,7 +54,7 @@ def test_transmit_is_nrzi_with_stuff_bits_and_the_loop_count_holds(seed):
     want = encode(bits)
     assert len(want) > n
     b = bench()
-    start(b, SENDER, sm=1, set_pins=(COD_EN, 1), out_pins=(DP, 2), out_shift=(True, True, 32),
+    start(b, SENDER, sm=1, out_pins=(DP, 2), out_shift=(True, True, 32),
           fifo_join=("tx",), clkdiv_int_frac=(4,), coder=(), enable=False)
     b.host.put(1, n - 1)
     for i in range(0, n, 32):
@@ -71,7 +69,7 @@ def test_transmit_is_nrzi_with_stuff_bits_and_the_loop_count_holds(seed):
     assert got == want
     assert all(dp[i] != dm[i] for i in range(first, first + 8 * len(want)))
     assert all(nn % 8 == 0 for _, nn in runs(dp[first:first + 8 * len(want)])[:-1])   # every bit two ticks, stuff bits too
-    assert b.model.sm[1].pc == 7 and b.model.sm[1].x == 0xFFFFFFFF    # the loop ran out exactly at the end
+    assert b.model.sm[1].pc == 5 and b.model.sm[1].x == 0xFFFFFFFF    # the loop ran out exactly at the end
     assert b.host.tx_empty(1)
 
 

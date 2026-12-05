@@ -82,68 +82,77 @@ What it took, beyond the plan above:
 Not there yet: telling tokens from data (the tree on the identifier's
 bits), the address, CRC5 for tokens, and anything that answers.
 
-## Where it stands (Dec 5): SETUP and OUT are received and acknowledged
+## Where it stands (Dec 5): a whole control transfer runs in the model
 
-`sw/tests/test_usb_device.py`, in the model only. Three machines, 42
-instructions together, no lookup table, no new status pin beyond "the line
-is driven":
+`sw/tests/test_usb_device.py` (39 tests), host in `sw/tests/usb_ls.py`, on
+one pair of wires with the device's own pad drivers. Four machines, 82
+instructions, no lookup table:
 
 | Machine | Program | What it does |
 | --- | --- | --- |
-| 0 | `usb_token`, 15 instructions | Shifts every packet through its ISR without autopush, so at each end of packet the ISR holds the last 32 bits; a token is exactly 32 bits. Compares with two constants (SETUP and OUT to this address, CRC5 included, in Y and OSR). On a match: pushes the token for the host and raises IRQ flag 2 |
-| 1 | `usb_data`, 14 instructions | Armed by flag 2, takes the next packet as data: sync and identifier, then payload through the CRC unit, autopush at 32. `wait 1 gpio 24` (CRC_OK) is the verdict; the stall watchdog is its "else", and also the timeout if no data packet follows. Good: raises flag 0 and pushes an end mark |
-| 3 | `usb_hs`, 13 instructions | On flag 0 sends sync and ACK (or NAK, if flag 1 is set), both lines low for two bit times, idle, release |
+| 0 | `usb_token`, 13 | Shifts every packet through its ISR without autopush, so at each end of packet the ISR holds the last 32 bits; a token is exactly 32 bits. Compares with two constants (SETUP and OUT to this address, CRC5 included) in Y and OSR, which change places after a miss on Y. On a match pushes the token; its RX FIFO feeds machine 1's TX FIFO through the FIFO link |
+| 1 | `usb_data`, 24 | Listens to the start of every packet. Fourteen bits in it looks (MOV STATUS) whether machine 0 has handed it a token. If so the packet is that token's data: the rest goes through the CRC unit into the RX FIFO. `wait 1 gpio 24` (CRC_OK) is the verdict and the stall watchdog its "else". Good: IRQ flag 0, and the token is pushed after the data, which ends the packet for the host and says SETUP or OUT. If not: spins on "the line is driven" to the end of the packet |
+| 2 | `usb_in`, 32 | Compares like machine 0, with the IN token. Nothing ready: IRQ flags 1 and 0 (a NAK from machine 3). A packet ready (first word in the OSR and the rest in the TX FIFO, so a packet half written over SPI is never sent): sends sync, identifier, payload, CRC16 from the unit, end of packet. Four ticks a bit |
+| 3 | `usb_hs`, 13 | On flag 0 sends sync and ACK (or NAK if flag 1 is set), both lines low for two bit times, idle, release |
 
-Tested against the host in `sw/tests/usb_ls.py`, on one pair of wires with
-the device's own pad drivers: a SETUP with a GET_DESCRIPTOR request and
-with a payload full of stuff bits, host clock 0.25% fast to 1% slow; an OUT
-with an empty data packet; tokens for another address, another endpoint and
-of another kind (ignored); a data packet with one bit flipped in five
-places (no answer, watchdog flag set, no end mark); three requests in a row
-with a bad one first and a host ACK squeezed in. The ACK starts 2 to 6.5
-bit times after the host's end of packet in every case.
+Tested: SETUP with a GET_DESCRIPTOR request and with a payload full of
+stuff bits, host clock 0.25% fast to 1% slow; OUT with an empty packet;
+tokens for another address, endpoint (ignored); data damaged in five places
+(no answer, no token after the words); requests back to back with a bad one
+first and a host handshake in between; IN answered by NAK, by data packets
+of 0, 1, 4 and 8 bytes (stuff bits in payload and CRC), NAK-data-NAK in a
+row; a packet arriving from the host one word per IN (NAK until complete);
+and one whole transfer: SETUP, ACK, IN/NAK twice, IN/DATA1, host ACK,
+OUT with empty packet, ACK. Every answer starts 2 to 6.5 bit times after
+the host's end of packet.
 
-What made it fit (each replaced something longer):
+What made it fit (each replaced something longer or something that broke):
 
-- **Compare, do not decode.** A tree of `in pins, 1` / `jmp pin` pairs on
-  the identifier's bits, then address, then CRC5, came to about sixty
-  instructions. One comparison of the whole token does all three, and makes
-  CRC5 unnecessary: the constant contains it.
-- **Start again at every end of packet.** A first version counted 27 header
-  bits from the start of each packet. A handshake is only 16 bits long, so
-  the count ran on into the next packet and that packet was lost. Shifting
-  until the line goes low and looking at what is in the ISR then has no
-  count to get out of step.
-- **The watchdog as the other branch.** A machine has one JMP_PIN; this one
-  needs it for "the line is driven". `wait 1 gpio 24` passes at once when
-  the CRC is right; when it is not, the watchdog the chip already has takes
-  the machine back to its start 16 ticks later and leaves a flag.
+- **Compare, do not decode.** A tree on the identifier's bits, then address,
+  then CRC5, came to about sixty instructions. One comparison of the whole
+  32-bit token does all three; the constant contains the CRC5.
+- **Start again at every end of packet.** Counting header bits from the
+  start of a packet runs on into the next one after a short packet (a
+  handshake is 16 bits). Shifting until the line goes low has no count to
+  get out of step.
+- **Coder state per machine.** A shared coder needs every listener to take
+  each bit on the same clock; machine 2 runs at four ticks a bit and the
+  others at two. With the level and the run count in each machine there is
+  nothing to share, and no enable: the receiving side starts afresh while
+  both of the machine's IN pins are low, the sending side while the chip is
+  not driving its first OUT pin.
+- **The FIFO link as the hand-over.** Arming the data machine with an IRQ
+  flag made its idle state a stalled WAIT, which the watchdog cannot tell
+  from a failed verdict. Handing the token over through the link costs
+  nothing, and the token then reaches the host behind its data.
+- **The watchdog's vector is the idle wait itself**, so firing while idle
+  changes nothing; foreign packets are skipped by spinning (`jmp pin`), not
+  by a WAIT the watchdog would cut short.
+- **Two tests for "a packet is ready".** Autopull takes the first word out
+  of the FIFO as soon as it is written. OSR not empty, and MOV STATUS with N
+  set by the host to the number of words that follow.
 
 What it asks of the hardware (all in the model behind `experimental`):
 
 - **EDGESYNC**, ignored while the pad is driven by the chip.
-- **Coder.** Separate state for receiving and sending; it knows the pair
-  (`cod_pair`): while both lines are low the receiving side returns to the
-  idle level and a run of zero, and input pin 27 is "the line is driven".
-  Output pin 27 switches sending on; the machine that raised it is the
-  sender, its one-bit `out pins` are coded, and every other attached
-  machine's one-bit `in pins` are decoded. An IN while both lines are low
-  shifts nothing. Machines that listen take the same bit on the same clock;
-  that counts as one bit.
-- **CRC unit.** It belongs to the machine that switched it on: only that
-  machine's shifts step it and only it can change the controls.
+- **Coder, per machine** (`EXTCTRL` bit 14): one-bit `in pins` decoded
+  (NRZI, stuff bits dropped, nothing shifted while both IN pins are low),
+  one-bit `out pins` coded onto a pin pair with stuff bits inserted. State:
+  a level and a 3-bit run count for each direction. Global settings: NRZI
+  on/off, stuff length, idle level.
 - **The counting jump** that does not count while a stuff bit is due.
-- No lookup table and no `RXD` pin. (The tables stay on the list as their
-  own feature.)
+- **Input pin 27:** "the pair is driven" (not both low), for one pair of
+  pads set by the host.
+- **CRC unit:** it belongs to the machine that switched it on (only its
+  shifts step it, only it changes the controls). Otherwise as built.
+- Already there and used as they are: the FIFO link, the stall watchdog,
+  MOV STATUS, narrow FIFO words are not needed.
 
-Still to do: the IN machine (machine 2). On an IN token for this address:
-`mov x, status` / `jmp !x`, then either a data packet from the TX FIFO with
-CRC16 appended, or flag 1 and flag 0 for a NAK. Sending wants more free
-ticks per bit than two (load the count, switch the CRC on, and take the
-zero-length case between the last identifier bit and the first payload
-bit), so it is planned at four ticks a bit (divider 4). Then a whole
-enumeration against the test host, the hub case (shortened sync), and how
-the host library drops the words of a bad packet.
+Not done: OUT data that is not a multiple of four bytes (the last partial
+word is not pushed); the hub case (a shortened sync does not match); bus
+reset and SET_ADDRESS on the host library's side (new constants for
+machines 0 and 2); the host library itself; and then the RTL, lockstep and
+the cost in area.
 
 ## Receive program by tree (earlier plan, kept for the reasoning)
 
