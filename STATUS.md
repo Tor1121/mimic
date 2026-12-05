@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-05, 23:10 UTC (session 3).
+Last updated: 2026-12-05, 22:15 UTC (session 3).
 
 ## Where it stands
 
@@ -19,7 +19,7 @@ Last updated: 2026-12-05, 23:10 UTC (session 3).
 
 ## Check first
 
-1. **Branch `usb` changes `src/` (`EXTCTRL.STATIRQ`; verified in simulation, see `docs/verification.md`) and is waiting for experiment builds at densities 48 and 52** (the explore run started on Dec 5 at about 23:10 UTC; `gh run list --workflow explore`). When one is clean through Magic's check, set that density, merge into `main`, and let that `gds` run be the sign-off. Until then: ae78e72 is signed off and
+1. **Branch `usb` changes `src/` (`EXTCTRL.STATIRQ`; verified in simulation, see `docs/verification.md`) and is waiting for experiment builds at densities 48 and 52** (the explore run started on Dec 5 at about 22:15 UTC; `gh run list --workflow explore`). When one is clean through Magic's check, set that density, merge into `main`, and let that `gds` run be the sign-off. Until then: ae78e72 is signed off and
    `main` differs from it in documents and `sw/` only (`git diff ae78e72
    -- src test` is empty). Before the next change to `src/` goes to
    `main`, build it as an experiment at densities 48 and 52 through
