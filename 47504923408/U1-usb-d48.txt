@@ -106,6 +106,10 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2296
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+[INFO GRT-0102] Start extra iteration 8/50                                      
+[INFO GRT-0102] Start extra iteration 9/50                                      
+[INFO GRT-0102] Start extra iteration 10/50                                     
+[INFO GRT-0102] Start extra iteration 11/50                                     
 [INFO GRT-0102] Start extra iteration 12/50                                     
 [INFO GRT-0102] Start extra iteration 13/50                                     
 [INFO GRT-0102] Start extra iteration 14/50                                     
@@ -126,8 +130,4 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 [INFO GRT-0102] Start extra iteration 29/50                                     
 [INFO GRT-0102] Start extra iteration 30/50                                     
 [INFO GRT-0102] Start extra iteration 31/50                                     
-[INFO GRT-0102] Start extra iteration 32/50                                     
-[INFO GRT-0102] Start extra iteration 33/50                                     
-[INFO GRT-0102] Start extra iteration 34/50                                     
-[INFO GRT-0102] Start extra iteration 35/50                                     
-[INFO GRT-0102] Start extra iteration 36/50
+[INFO GRT-0102] Start extra iteration 32/50
