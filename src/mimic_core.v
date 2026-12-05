@@ -94,7 +94,8 @@ module mimic_core #(
                                    : pads_in) ^ in_inv;
     wire [15:0] phys   = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
     // pins 16..23 read the IRQ flags, pins 24 and 25 the CRC unit
-    wire        crc_ok, crc_send, crc_send_bit;
+    wire        crc_ok, crc_send_bit;
+    wire [N_SM-1:0] crc_send;
     wire [31:0] pins   = {6'd0, crc_send_bit, crc_ok, irq, phys};
 
     // --------------------------------------------------------- state machines
@@ -221,7 +222,7 @@ module mimic_core #(
                 .rx_full(rx_full[g]), .rx_level(rxl),
                 .rx_push(sm_push), .rx_data(sm_push_data),
                 .pins_val(pv), .pins_mask(pm), .dirs_val(dv), .dirs_mask(dm),
-                .crc_send(crc_send), .crc_send_bit(crc_send_bit),
+                .crc_send(crc_send[g]), .crc_send_bit(crc_send_bit),
                 .crc_step(crc_step[g]), .crc_step_bit(crc_step_bit[g]), .crc_sent(crc_sent[g]),
                 .crc_pins_val(f_vpin_val[3*g +: 3]), .crc_pins_mask(f_vpin_mask[3*g +: 3]),
                 .irq_set(f_irq_set[8*g +: 8]), .irq_clr(f_irq_clr[8*g +: 8]),

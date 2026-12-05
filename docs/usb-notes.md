@@ -145,7 +145,7 @@ What it asks of the hardware (all in the model behind `experimental`):
 - **Input pin 27:** "the pair is driven" (not both low), for one pair of
   pads set by the host.
 - **CRC unit:** it belongs to the machine that switched it on (only its
-  shifts step it, only it changes the controls). Otherwise as built.
+  shifts step it, only it changes the controls). **In the RTL since Dec 5.**
 - Already in the chip and used as they are: the FIFO link, the stall
   watchdog, MOV STATUS.
 

@@ -83,11 +83,17 @@ bit first on the wire) and the others (CAN, SD cards, XMODEM) alike; only the
 order in which the finished CRC is read differs, and that is the host's or
 the program's business.
 
+**Whose it is.** The unit belongs to the machine that switched it on (raised
+`CRC_EN`) until `CRC_EN` is low again. Only that machine's shifts step it and
+only that machine's writes change the three control pins; if two machines
+raise `CRC_EN` in the same clock the lower-numbered one gets it. Several
+machines can so be attached at once, for instance one that receives a packet
+and others that only watch the same line.
+
 **Data.** While the unit is enabled, every `IN` or `OUT` with a bit count of
-one executed by an attached machine (`EXTCTRL.CRC`) is one step, with the bit
-shifted in or out. Shifts of more than one bit do not step it. An `OUT` that
-is waiting for data does not step it. If two attached machines shift in the
-same clock, the higher-numbered one's bit is used.
+one executed by its owner is one step, with the bit shifted in or out. Shifts
+of more than one bit do not step it. An `OUT` that is waiting for data does
+not step it.
 
 **Controls: pins 24 to 26, as outputs.** An attached machine writes them like
 any pins: `set pins` with SET base 24 and count 3, side-set, `out pins`. For
@@ -96,7 +102,7 @@ a machine that is not attached these pins do not exist.
 | Pin | Name | Meaning |
 | --- | --- | --- |
 | 24 | `CRC_EN` | 0: the register is at its start value. 1: it runs |
-| 25 | `CRC_SEND` | A one-bit `OUT` by an attached machine sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` leaves the OSR and its count alone and never waits for the TX FIFO. Data bits are ignored in this mode |
+| 25 | `CRC_SEND` | A one-bit `OUT` by the owner sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` leaves the OSR and its count alone and never waits for the TX FIFO. Data bits are ignored in this mode |
 | 26 | `CRC_SET` | 0: parameter set A. 1: set B |
 
 **Status: pins 24 and 25, as inputs,** for every machine (`jmp pin`, `wait

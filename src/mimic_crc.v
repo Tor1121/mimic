@@ -32,9 +32,14 @@
 // until EN has been high for a whole clock, so a single SET PINS can pick the
 // set and start the unit.
 //
-// One step per clock. If two attached machines shift in the same clock, the
-// higher-numbered one's bit is used. sw/mimic/model.py (the "CRC unit" part
-// of step()) is the specification; verif/lockstep compares the two.
+// The unit belongs to the machine that switched it on (raised EN), until EN
+// is low again: only that machine's shifts step it and only that machine's
+// writes change the controls. Machines that merely listen to the same line
+// are attached too and keep shifting, on other clocks, while the owner's CRC
+// runs; and a listener that gives up must not switch off a unit whose
+// verdict another machine is waiting for. If two machines raise EN in the
+// same clock the lower-numbered one gets it. sw/mimic/model.py (the "CRC
+// unit" part of step()) is the specification; verif/lockstep compares the two.
 
 `default_nettype none
 
@@ -59,7 +64,7 @@ module mimic_crc #(
     input  wire [N_SM-1:0]   sent,         // executed a one-bit OUT that took the unit's bit
 
     // to the state machines
-    output wire              send,         // enabled and in send mode
+    output wire [N_SM-1:0]   send,         // to its owner: enabled and in send mode
     output wire              send_bit,     // virtual input pin 25
     output wire              ok,           // virtual input pin 24
 
@@ -89,13 +94,24 @@ module mimic_crc #(
         .setup(sw_setup & (sw_addr == A_CRC_CTRL)), .go(sw_go & (sw_addr == A_CRC_CTRL)));
 
     // ----------------------------------------------------------- controls
-    reg [2:0] vpin;                 // latches of virtual output pins 24..26
-    reg [2:0] vpin_n;
+    localparam OW = $clog2(N_SM);
+    reg [2:0]    vpin;              // latches of virtual output pins 24..26
+    reg [OW-1:0] owner;             // the machine that switched the unit on
+    reg [2:0]    vpin_n;
+    reg [OW-1:0] owner_n;
+    reg [2:0]    mk;
     integer m;
     always @* begin
         vpin_n = vpin;
-        for (m = 0; m < N_SM; m = m + 1)
-            vpin_n = (vpin_n & ~vpin_mask[3*m +: 3]) | (vpin_val[3*m +: 3] & vpin_mask[3*m +: 3]);
+        owner_n = owner;
+        for (m = 0; m < N_SM; m = m + 1) begin
+            mk = vpin_mask[3*m +: 3];
+            if (vpin_n[0] && owner_n != m[OW-1:0])
+                mk = 3'd0;                      // on, and somebody else's
+            if (!vpin_n[0] && mk[0] && vpin_val[3*m])
+                owner_n = m[OW-1:0];            // this write switches it on
+            vpin_n = (vpin_n & ~mk) | (vpin_val[3*m +: 3] & mk);
+        end
     end
     wire en   = vpin[VPIN_CRC_EN   - VPIN_CRC_LSB];
     wire snd  = vpin[VPIN_CRC_SEND - VPIN_CRC_LSB];
@@ -121,34 +137,28 @@ module mimic_crc #(
     reg        was_en;
     wire [31:0] now = (en & was_en) ? crc : init;
 
-    // the highest-numbered machine that offers a data bit
-    reg data_bit;
-    integer k;
-    always @* begin
-        data_bit = 1'b0;
-        for (k = 0; k < N_SM; k = k + 1)
-            if (step[k])
-                data_bit = step_bit[k];
-    end
-    // in send mode only the bits taken from the unit move it
-    wire        shift = snd ? |sent : |step;
+    // only the owner's shifts count; in send mode only the bits it takes from the unit
+    wire        data_bit = step_bit[owner];
+    wire        shift = snd ? sent[owner] : step[owner];
     wire        fb    = ~snd & (now[31] ^ data_bit);
     wire [31:0] next  = {now[30:0], 1'b0} ^ (fb ? poly : 32'd0);
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             vpin <= 3'd0;
+            owner <= {OW{1'b0}};
             crc <= 32'd0;
             was_en <= 1'b0;
         end else begin
             vpin <= vpin_n;
+            owner <= owner_n;
             was_en <= en;
             if (en)
                 crc <= shift ? next : now;
         end
     end
 
-    assign send     = en & snd;
+    assign send     = (en & snd) ? ({{(N_SM-1){1'b0}}, 1'b1} << owner) : {N_SM{1'b0}};
     assign send_bit = en & (now[31] ^ send_inv);
     assign ok       = en & (now == residue);
     // the host reads the stored register: what a run left there stays

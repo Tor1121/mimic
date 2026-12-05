@@ -45,7 +45,7 @@ module tb_core;
 
     wire [31:0]  v_crc_reg   = dut.u_crc.crc;
     wire [31:0]  v_crc_now   = dut.u_crc.now;
-    wire [3:0]   v_crc_ctl   = {dut.u_crc.was_en, dut.u_crc.vpin};
+    wire [5:0]   v_crc_ctl   = {dut.u_crc.owner, dut.u_crc.was_en, dut.u_crc.vpin};
 
     wire [N*5-1:0]   v_pc, v_delay;
     wire [N*32-1:0]  v_x, v_y, v_isr, v_osr;

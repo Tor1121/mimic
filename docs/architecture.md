@@ -684,9 +684,9 @@ sent inverted. Two, because a USB token carries a 5-bit CRC and the data
 packet that follows it a microsecond later a 16-bit one, and the host cannot
 reconfigure in between.
 
-**Which bits.** A machine with `EXTCTRL.CRC` set feeds the unit: every `IN`
-or `OUT` it executes with a bit count of one steps the register with that
-bit, while the unit is enabled. Stuff bits will never reach it, because the
+**Which bits.** A machine with `EXTCTRL.CRC` set can use the unit; the one
+that switches it on owns it, and every `IN` or `OUT` that machine executes
+with a bit count of one steps the register with that bit. Stuff bits will never reach it, because the
 program does not shift them.
 
 **The program's side is pins.** Three control pins, 24 to 26 (`CRC_EN`,
@@ -726,6 +726,15 @@ the hardware:
 - *The host reads the stored register,* not the value the next step would
   use. The difference shows only while the unit is off: the result of the
   last run stays readable until the next run begins.
+
+- *The unit has an owner* (added for USB, Dec 5). As first built, every
+  attached machine's shifts stepped it and every attached machine could
+  write its controls, the higher-numbered machine winning a tie. The USB
+  device has several machines attached that listen to the same line: while
+  one sends a packet with its CRC, the others shift the same bits on other
+  clocks, and one that loses interest executes its `set pins, 0`. The unit
+  now belongs to the machine that raised `CRC_EN` until it is low again;
+  only that machine's shifts and control writes count.
 
 **Cost after routing.** Three builds of the whole design with the unit
 (chain links, densities 48 / 50 / 52), all without violations: 538,400 to

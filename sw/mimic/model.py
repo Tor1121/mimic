@@ -179,6 +179,7 @@ class Mimic:
         self.in_inv = 0
         self.pad_out = 0            # 16 output latches
         self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
+        self.crc_owner = 0          # the machine that switched the CRC unit on
         self.edge_synced = []
         # What follows exists in the model only (docs/usb-notes.md): off unless
         # a test sets `experimental`, so that the model stays what the RTL is.
@@ -187,7 +188,6 @@ class Mimic:
         self.cod_stuff = 6          # ... a stuff bit after this many ones (0: none)
         self.cod_idle = 0           # ... the level of the first pin when the line is idle
         self.cod_pair = None        # ... the pad of the first line of a pair; pin 27 reads "that pair is driven"
-        self.crc_owner = -1         # the machine that switched the CRC unit on
         self.lut = [((0, 0, 0, 0), 0), ((0, 0, 0, 0), 0)]   # lookup tables on pins 28, 29: (four input pins, 16-bit table)
         self.crc_reg = 0            # CRC unit: the register,
         self.crc_was_en = 0         #   whether it was enabled in the clock before,
@@ -328,8 +328,8 @@ class Mimic:
             now = crc = self.crc
             poly = self.crc_poly[self.crc_set]
             for i, e in enumerate(effects):
-                if self.experimental and i != self.crc_owner:
-                    continue                # (model only) the unit takes bits from the machine that switched it on
+                if i != self.crc_owner:
+                    continue                # the unit takes bits only from the machine that switched it on
                 if self.crc_send:
                     if e.crc_sent:
                         crc = (now << 1) & MASK32
@@ -356,11 +356,10 @@ class Mimic:
                     sm.cod_tx_level, sm.cod_tx_run = self.cod_idle, 0
         for i, e in enumerate(effects):
             was, mask = self.vpin_out, e.vpin_mask
-            if self.experimental:
-                # (model only) a unit that is on belongs to the machine that
-                # switched it on; nobody else can change its controls
-                if was & 1 and self.crc_owner != i:
-                    mask &= ~7
+            # a unit that is on belongs to the machine that switched it on;
+            # nobody else can change its controls
+            if was & 1 and self.crc_owner != i:
+                mask = 0
             self.vpin_out = (was & ~mask) | (e.vpin_val & mask)
             if self.vpin_out & ~was & 1:
                 self.crc_owner = i
@@ -653,7 +652,7 @@ class Mimic:
         elif op == isa.OP_OUT:
             n = idx or 32
             crc_send = bool(sm.crc_attach and n == 1 and self.crc_en and self.crc_send
-                            and (not self.experimental or self.crc_owner == sm.index))
+                            and self.crc_owner == sm.index)
             coded = bool(self.experimental and sm.coder and n == 1 and hi == isa.OUT_PINS)
             stuffed = coded and self._cod_stuff_due(sm, "tx")
             if not crc_send and not stuffed and sm.autopull and osr_cnt >= sm.pull_thresh:
@@ -1056,7 +1055,7 @@ class Mimic:
              "fdebug": self.fdebug, "sm_enable": self.sm_enable,
              "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB),
              "crc": self.crc, "crc_reg": self.crc_reg, "crc_was_en": int(self.crc_was_en),
-             "vpin_out": self.vpin_out}
+             "vpin_out": self.vpin_out, "crc_owner": self.crc_owner}
         for sm in self.sm:
             i = sm.index
             f = self.fifo[i]
