@@ -1,0 +1,39 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        RUNNING/FAILED  +   0.4 min
+
+## Area
+synthesis: 73,810 um^2
+
+## Metrics
+
+## Tail of the flow log
+      303        -   $_XOR_                                                     
+     2298 1.13E+05   sg13cmos5l_dfrbpq_1                                        
+     2712 7.38E+04   sg13cmos5l_dlhrq_1                                         
+                                                                                
+   Area for cell type $_ANDNOT_ is unknown!                                     
+   Area for cell type $_AND_ is unknown!                                        
+   Area for cell type $_MUX_ is unknown!                                        
+   Area for cell type $_NAND_ is unknown!                                       
+   Area for cell type $_NOR_ is unknown!                                        
+   Area for cell type $_NOT_ is unknown!                                        
+   Area for cell type $_ORNOT_ is unknown!                                      
+   Area for cell type $_OR_ is unknown!                                         
+   Area for cell type $_XNOR_ is unknown!                                       
+   Area for cell type $_XOR_ is unknown!                                        
+                                                                                
+   Chip area for module '\tt_um_tor1121_mimic': 186386.054400                   
+     of which used for sequential elements: 112576.262400 (60.40%)              
+                                                                                
+[INFO] Using generated ABC strategy script                                      
+'/home/runner/work/mimic/mimic/runs/wokwi/06-yosys-synthesis/AREA_0.abc'…       
+                                                                                
+155. Executing ABC pass (technology mapping using ABC).                         
+                                                                                
+155.1. Extracting gate netlist of module `\tt_um_tor1121_mimic' to              
+`/tmp/yosys-abc-odtCbu/input.blif'..
