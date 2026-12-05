@@ -76,6 +76,7 @@ class SM:
     # clock divider
     div_cnt: int = 0
     div_frac: int = 0
+    sync_prev: int = 0          # the first IN pin as it was a clock ago (EDGESYNC)
     # configuration registers
     clkdiv: int = R.CLKDIV_RESET
     execctrl: int = R.EXECCTRL_RESET
@@ -107,6 +108,7 @@ class SM:
     hostw = property(lambda s: _bits(s.extctrl, 8, 2))
     txlink = property(lambda s: _bits(s.extctrl, 11, 1))
     crc_attach = property(lambda s: _bits(s.extctrl, 12, 1))
+    edgesync = property(lambda s: _bits(s.extctrl, R.EXTCTRL_EDGESYNC_LSB, 1))
     wdt_en = property(lambda s: _bits(s.extctrl, 16, 1))
     wdt_vec = property(lambda s: _bits(s.extctrl, 17, 5))
     wdt_log2 = property(lambda s: min(_bits(s.extctrl, 24, 5), 23))
@@ -172,6 +174,7 @@ class Mimic:
         self.in_inv = 0
         self.pad_out = 0            # 16 output latches
         self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
+        self.edgesync_on = False    # EDGESYNC exists in the model only: off unless a test turns it on
         self.crc_reg = 0            # CRC unit: the register,
         self.crc_was_en = 0         #   whether it was enabled in the clock before,
         self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
@@ -374,6 +377,13 @@ class Mimic:
                 sm.div_cnt = (sm.div_int - 1 + (total >> 8)) & 0xFFFF
             else:
                 sm.div_cnt -= 1
+            # EDGESYNC: a change of the machine's first IN pin puts the divider
+            # half a period before its next tick, so the ticks follow the line
+            in0 = (pins >> sm.in_base) & 1
+            if self.edgesync_on and sm.edgesync and in0 != sm.sync_prev:
+                sm.div_cnt = (((sm.div_int or 0x10000) >> 1) or 1) - 1
+                sm.div_frac = 0
+            sm.sync_prev = in0
             if (div_restart >> i) & 1:
                 sm.div_cnt = 0
                 sm.div_frac = 0
@@ -906,7 +916,8 @@ class Mimic:
                 else:
                     host["tx_push"] = (i, data)
             elif off == R.SM_EXTCTRL:
-                host[("extctrl", i)] = data & R.EXTCTRL_WMASK
+                experimental = (1 << R.EXTCTRL_EDGESYNC_LSB) if self.edgesync_on else 0
+                host[("extctrl", i)] = data & (R.EXTCTRL_WMASK | experimental)
             return
         mask = _mask(self.n_sm)
         if addr == R.CTRL:

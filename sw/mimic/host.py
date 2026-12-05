@@ -112,6 +112,11 @@ class SMConfig:
         the link waits for a clock in which it does."""
         return self._field("extctrl", R.EXTCTRL_TXLINK_LSB, 1, int(on))
 
+    def set_edgesync(self, on=True):
+        """(Model only so far.) Restart the clock divider at half a period
+        whenever the first IN pin changes."""
+        return self._field("extctrl", R.EXTCTRL_EDGESYNC_LSB, 1, int(on))
+
     def set_crc(self, on=True):
         """Pass this machine's one-bit IN and OUT through the CRC unit."""
         return self._field("extctrl", R.EXTCTRL_CRC_LSB, 1, int(on))

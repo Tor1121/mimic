@@ -726,6 +726,14 @@ receiver does at each start bit, done at every edge, and CAN calls it
 resynchronisation. Cost: one flip-flop and a comparison per machine (the pin
 is already selected by the IN mapping).
 
+*Tried in the model* (`sw/tests/test_edgesync.py`): a receiver that is
+`wait 0 pin 0 [1]` and then `in pins, 1 [1]` for ever, against a 416-bit
+stream with runs of up to six equal bits. With the divider following the
+line it receives every bit from a transmitter between 4% fast and 3% slow
+(16 clocks a bit; 4% and 2% at 8 clocks a bit). Without it the same program
+needs the two clocks to be equal: at 1% off it is lost within a hundred
+bits. A USB host is within 0.25%.
+
 **2. The line coder,** shared, attached per machine like the CRC unit
 (`EXTCTRL.CODER`), and working on the same one-bit shifts:
 
