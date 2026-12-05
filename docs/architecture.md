@@ -757,10 +757,32 @@ bits. A USB host is within 0.25%.
 - The CRC unit sits on the data side of the coder: it sees the bits before
   stuffing on the way out and after unstuffing on the way in.
 
-**3. End of packet** is both lines low. A program can only branch on one
-pin, so this needs a pin that is a function of two others: the lookup
-tables planned next, or a status pin of the coder. To be decided when the
-receive program is written.
+**3. Branching on more than one thing.** `jmp pin` is the only instruction
+that branches on a pin, and a machine has one JMP_PIN. A USB receiver has to
+branch on the bit it just received (to tell the packet types apart, one
+`in pins, 1` and one `jmp pin` per bit, which is exactly a bit time at two
+ticks a bit), on end of packet (both lines low) and on `CRC_OK`. That is the
+job for the lookup tables that were planned as the last extension: a
+4-input table over any pins, readable as pin 28 and up. The pin vector
+already contains the IRQ flags (pins 16 to 23), so a table can take a flag
+as an input, and a program that sets or clears a flag (`irq set`, one
+instruction) thereby chooses which condition its `jmp pin` tests. The coder
+adds one status pin for this, `RXD`: the last decoded bit.
+
+Notes for the receive program, from working it through on paper:
+
+- Low-speed idle is D+ low, D- high; a packet starts with D- falling. The
+  eight sync bits decode as 0000 0001; then the packet identifier, least
+  significant bit first. Its first two bits give the class (token 1,0; data
+  1,1; handshake 0,1), the next two the kind (OUT 0,0; IN 0,1; SETUP 1,1;
+  DATA0 0,0; DATA1 0,1; ACK 0,0; NAK 0,1).
+- The device may answer NAK to IN and OUT until the host on the far side of
+  SPI has data or room, so only three decisions have to be made in time, in
+  the chip: is this token for me (address and CRC5), was the data good
+  (CRC16), and is there something in the TX FIFO to send.
+- A data packet that was not acknowledged has left the TX FIFO. The SPI host
+  sees whether the ACK came and queues the packet again if it did not; the
+  device answers NAK meanwhile.
 
 **How it will be settled.** In the model only: a USB host that sends
 low-speed tokens and data with a clock a little off the chip's, and
