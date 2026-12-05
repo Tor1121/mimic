@@ -1,8 +1,10 @@
 # Working notes: a low-speed USB device on Mimic
 
-Not documentation. Notes kept while the units for USB are worked out in the
-model (`docs/architecture.md`, section 7, has the proposal). They will be
-folded into the architecture notes, or deleted, when the programs run.
+Not documentation. Notes kept while the units for USB were worked out in the
+model; `docs/architecture.md`, section 7, and `docs/registers.md` now
+describe what was built. Kept for the reasoning and the versions that
+failed, most recent first after the summary. Where a section below says
+"model only" or "not written yet", it is describing the state at the time.
 
 ## What is settled
 
@@ -132,7 +134,7 @@ What made it fit (each replaced something longer or something that broke):
   of the FIFO as soon as it is written. OSR not empty, and MOV STATUS with N
   set by the host to the number of words that follow.
 
-What it asks of the hardware (all in the model behind `experimental`):
+What it asks of the hardware (all of it is in the RTL since Dec 5, and `experimental` is gone):
 
 - **EDGESYNC**, ignored while the pad is driven by the chip. **In the RTL
   since Dec 5** (and out of `experimental`).

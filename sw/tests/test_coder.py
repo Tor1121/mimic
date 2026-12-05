@@ -1,5 +1,5 @@
-"""The line coder (in the model only so far): NRZI and bit stuffing on the
-one-bit shifts of an attached machine."""
+"""The line coder: NRZI and bit stuffing on the one-bit shifts of an
+attached machine."""
 import random
 
 import pytest
@@ -40,7 +40,7 @@ halt:
 
 def bench():
     b = Bench()
-    b.model.experimental = True
+    b.host.coder_config(nrzi=True, stuff=6, idle=0)
     return b
 
 
@@ -101,7 +101,7 @@ def test_receive_undoes_it_with_a_clock_that_is_off(seed, off):
         lv = wave[t["i"]] if 0 <= t["i"] < len(wave) else wave[-1]
         return (lv << DP) | ((lv ^ 1) << DM)
     b = Bench(pads=pads)
-    b.model.experimental = True
+    b.host.coder_config(nrzi=True, stuff=6, idle=0)
     start(b, RECEIVER, sm=0, in_pins=(DP,), in_shift=(True, True, 32),
           clkdiv_int_frac=(8,), fifo_join=("rx",), edgesync=(), coder=(), enable=False)
     t["i"] = -1

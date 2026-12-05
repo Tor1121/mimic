@@ -21,7 +21,12 @@ module mimic_sm #(
     input  wire        en,
     input  wire        restart,
     input  wire        clkdiv_restart,
-    input  wire [7:0]  pad_oe,         // which bidirectional pads the chip is driving (for EDGESYNC)
+    input  wire [7:0]  pad_oe,         // which bidirectional pads the chip is driving (EDGESYNC, coder)
+
+    // line coder settings (CODER_CTRL), shared by the machines
+    input  wire        cod_nrzi,       // a 0 is a change of level, a 1 is none
+    input  wire [2:0]  cod_stuff,      // a stuff bit after this many ones; 0: none
+    input  wire        cod_idle,       // level of the first line when idle
     input  wire        force_valid,
     input  wire [15:0] force_instr,
 
@@ -104,6 +109,7 @@ module mimic_sm #(
 
     wire       crc_attach   = cfg_extctrl[12];           // EXTCTRL.CRC
     wire       edgesync     = cfg_extctrl[13];           // EXTCTRL.EDGESYNC
+    wire       coder        = cfg_extctrl[14];           // EXTCTRL.CODER
     wire       autopush     = cfg_shiftctrl[16];
     wire       autopull     = cfg_shiftctrl[17];
     wire       in_shiftdir  = cfg_shiftctrl[18];
@@ -235,13 +241,32 @@ module mimic_sm #(
     //              clear the top n
     wire        is_in    = (op == OP_IN);
     wire        sh_right = is_in ? in_shiftdir : out_shiftdir;
-    wire [31:0] in_merge = (isr & ~mask_n) | (src_val & mask_n);
+
+    // Line coder, receiving. An attached machine's one-bit IN PINS shifts in
+    // the decoded bit: with NRZI, whether the first IN pin is as it was at
+    // the last such IN. After `cod_stuff` ones the next bit is a stuff bit;
+    // it, and any bit taken while both IN pins are low (the end of a packet
+    // on a pair), is dropped: nothing is shifted, counted or given to the CRC
+    // unit. While both IN pins are low the level and the run start afresh.
+    reg         cod_rx_level, cod_tx_level;
+    reg  [2:0]  cod_rx_run, cod_tx_run;
+    wire        one_bit  = (idx == 5'd1);
+    wire        stuff_on = coder & (cod_stuff != 3'd0);
+    wire        rx_due   = stuff_on & (cod_rx_run >= cod_stuff);
+    wire        tx_due   = stuff_on & (cod_tx_run >= cod_stuff);
+    wire        cod_in   = coder & is_in & one_bit & (hi == 3'd0);
+    wire        rx_end   = ~in_pins[0] & ~in_pins[1];
+    wire        rx_bit   = cod_nrzi ? ~(in_pins[0] ^ cod_rx_level) : in_pins[0];
+    wire        rx_drop  = cod_in & (rx_due | rx_end);
+    wire [31:0] in_val   = cod_in ? {src_val[31:1], rx_bit} : src_val;
+
+    wire [31:0] in_merge = (isr & ~mask_n) | (in_val & mask_n);
     wire [31:0] sh_in    = !is_in ? osr : in_shiftdir ? in_merge : isr;
     wire [4:0]  sh_amt   = sh_right ? (5'd0 - idx) : idx;
     wire [31:0] sh_out   = rotl32(sh_in, sh_amt);
 
     wire [31:0] isr_shifted = in_shiftdir ? sh_out
-                                          : ((sh_out & ~mask_n) | (src_val & mask_n));
+                                          : ((sh_out & ~mask_n) | (in_val & mask_n));
     wire [5:0]  isr_cnt_inc = sat32({1'b0, isr_cnt} + {1'b0, n});
 
     wire [31:0] out_data    = (out_shiftdir ? osr : sh_out) & mask_n;
@@ -252,6 +277,21 @@ module mimic_sm #(
     wire        crc_one  = crc_attach & (idx == 5'd1);
     wire        out_crc  = crc_one & crc_send;
     wire [31:0] osr_shifted = sh_out & ~(out_shiftdir ? bitrev(mask_n) : mask_n);
+
+    // Line coder, sending. An attached machine's one-bit OUT PINS writes two
+    // pins, the level and its opposite; with NRZI the level changes for a 0.
+    // After `cod_stuff` ones the next such OUT sends a stuff bit (a 0) and
+    // leaves the OSR, its count, the TX FIFO and the CRC unit alone. While
+    // the chip is not driving the first OUT pin the level and the run start
+    // afresh. And while a stuff bit is due on either side, JMP X-- and
+    // JMP Y-- jump without counting: in a loop of a one-bit shift and a
+    // counting jump the stuff bit takes one turn that is not counted.
+    wire        cod_out  = coder & (op == OP_OUT) & one_bit & (hi == 3'd0);
+    wire        tx_stuff = cod_out & tx_due;
+    wire        tx_bit   = ~tx_stuff & (out_crc ? crc_send_bit : out_data[0]);
+    wire        tx_lvl   = cod_nrzi ? cod_tx_level ^ ~tx_bit : tx_bit;
+    wire        jmp_hold = rx_due | tx_due;
+    wire        out0_off = (out_base[4:3] == 2'b00) & ~pad_oe[out_base[2:0]];
     wire [5:0]  osr_cnt_inc = sat32({1'b0, osr_cnt} + {1'b0, n});
 
     // IRQ index: 'rel' adds the machine number to the two LSBs, modulo 4
@@ -274,7 +314,8 @@ module mimic_sm #(
     wire [31:0] scr_dec = scr - 32'd1;
 
     // OUT, MOV and SET each deliver one value to a destination
-    wire [31:0] res = (op == OP_OUT) ? (out_crc ? {31'd0, crc_send_bit} : out_data) :
+    wire [31:0] res = (op == OP_OUT) ? (cod_out ? {30'd0, ~tx_lvl, tx_lvl} :
+                                        out_crc ? {31'd0, crc_send_bit} : out_data) :
                       (op == OP_MOV) ? mov_val  : {27'd0, idx};
 
     // ------------------------------------------------ instruction execution
@@ -290,6 +331,8 @@ module mimic_sm #(
     reg [31:0] push_data;
     reg        txstall_r, rxstall_r;
     reg        crc_step_r, crc_sent_r;
+    reg        cod_rx_level_n, cod_tx_level_n;
+    reg [2:0]  cod_rx_run_n, cod_tx_run_n;
 
     always @* begin
         x_n = x;  y_n = y;  isr_n = isr;  isr_cnt_n = isr_cnt;
@@ -302,6 +345,8 @@ module mimic_sm #(
         irq_set = 8'd0;  irq_clr = 8'd0;
         txstall_r = 1'b0;  rxstall_r = 1'b0;
         crc_step_r = 1'b0;  crc_sent_r = 1'b0;
+        cod_rx_level_n = cod_rx_level;  cod_rx_run_n = cod_rx_run;
+        cod_tx_level_n = cod_tx_level;  cod_tx_run_n = cod_tx_run;
 
         if (evaluate) begin
             case (op)
@@ -309,9 +354,9 @@ module mimic_sm #(
                 case (hi)
                     3'd0: take = 1'b1;
                     3'd1: take = ~scr_nz;
-                    3'd2: begin take = scr_nz; x_n = scr_dec; end
+                    3'd2: begin take = scr_nz | jmp_hold; if (!jmp_hold) x_n = scr_dec; end
                     3'd3: take = ~scr_nz;
-                    3'd4: begin take = scr_nz; y_n = scr_dec; end
+                    3'd4: begin take = scr_nz | jmp_hold; if (!jmp_hold) y_n = scr_dec; end
                     3'd5: take = (x != y);
                     3'd6: take = pin_bit;
                     3'd7: take = (osr_cnt < pull_thresh);
@@ -342,26 +387,38 @@ module mimic_sm #(
                         isr_n = 32'd0;  isr_cnt_n = 6'd0;
                     end
                 end else begin
-                    crc_step_r = crc_one;
-                    isr_n = isr_shifted;
-                    isr_cnt_n = isr_cnt_inc;
-                    if (autopush && isr_cnt_inc >= push_thresh) begin
-                        if (rx_full) begin
-                            stall = 1'b1;  phase_n = 1'b1;  rxstall_r = 1'b1;
-                        end else begin
-                            push = 1'b1;  push_data = isr_shifted;
-                            isr_n = 32'd0;  isr_cnt_n = 6'd0;
+                    if (cod_in) begin
+                        cod_rx_level_n = in_pins[0];
+                        cod_rx_run_n = (rx_bit & ~rx_drop) ? ((cod_rx_run == 3'd7) ? 3'd7 : cod_rx_run + 3'd1) : 3'd0;
+                    end
+                    if (!rx_drop) begin
+                        crc_step_r = crc_one;
+                        isr_n = isr_shifted;
+                        isr_cnt_n = isr_cnt_inc;
+                        if (autopush && isr_cnt_inc >= push_thresh) begin
+                            if (rx_full) begin
+                                stall = 1'b1;  phase_n = 1'b1;  rxstall_r = 1'b1;
+                            end else begin
+                                push = 1'b1;  push_data = isr_shifted;
+                                isr_n = 32'd0;  isr_cnt_n = 6'd0;
+                            end
                         end
                     end
                 end
             end
 
             OP_OUT: begin
-                if (autopull && osr_cnt >= pull_thresh && !out_crc) begin
+                if (autopull && osr_cnt >= pull_thresh && !out_crc && !tx_stuff) begin
                     stall = 1'b1;
                     txstall_r = tx_empty;
                 end else begin
-                    if (out_crc) begin
+                    if (cod_out) begin
+                        cod_tx_level_n = tx_lvl;
+                        cod_tx_run_n = tx_bit ? ((cod_tx_run == 3'd7) ? 3'd7 : cod_tx_run + 3'd1) : 3'd0;
+                    end
+                    if (tx_stuff) begin
+                        // the stuff bit: nothing else happens
+                    end else if (out_crc) begin
                         crc_sent_r = 1'b1;
                     end else begin
                         crc_step_r = crc_one;
@@ -462,7 +519,7 @@ module mimic_sm #(
     end
 
     assign crc_step     = crc_step_r;
-    assign crc_step_bit = is_in ? src_val[0] : out_data[0];
+    assign crc_step_bit = is_in ? in_val[0] : out_data[0];
     assign crc_sent     = crc_sent_r;
 
     // -------------------------------------------- pin writes and side-set
@@ -546,6 +603,7 @@ module mimic_sm #(
             isr_cnt <= 6'd0;  osr_cnt <= 6'd32;  delay <= 5'd0;
             exec_valid <= 1'b0;  exec_instr <= 16'd0;  forced <= 1'b0;  phase <= 1'b0;
             wdt_cnt <= 24'd0;  div_cnt <= 16'd0;  div_frac <= 8'd0;  sync_prev <= 1'b0;
+            cod_rx_level <= 1'b0;  cod_rx_run <= 3'd0;  cod_tx_level <= 1'b0;  cod_tx_run <= 3'd0;
         end else begin
             // free-running fractional clock divider
             if (tick) begin
@@ -569,6 +627,8 @@ module mimic_sm #(
 
             if (evaluate) begin
                 x <= x_n;  y <= y_n;  isr <= isr_n;  isr_cnt <= isr_cnt_n;
+                cod_rx_level <= cod_rx_level_n;  cod_rx_run <= cod_rx_run_n;
+                cod_tx_level <= cod_tx_level_n;  cod_tx_run <= cod_tx_run_n;
                 if (stall) begin
                     if (wdt_fire) begin
                         pc <= wdt_vec;
@@ -601,6 +661,15 @@ module mimic_sm #(
             if (active) begin
                 osr <= osr_final;
                 osr_cnt <= osr_cnt_final;
+            end
+
+            // the line coder starts afresh: receiving, while both IN pins are
+            // low; sending, while the chip is not driving the first OUT pin
+            if (rx_end) begin
+                cod_rx_level <= cod_idle;  cod_rx_run <= 3'd0;
+            end
+            if (out0_off) begin
+                cod_tx_level <= cod_idle;  cod_tx_run <= 3'd0;
             end
 
             if (restart) begin

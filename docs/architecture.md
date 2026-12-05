@@ -251,7 +251,8 @@ The state machines see a 32-bit pin vector:
 | 8 to 15 | `ui_in[7:0]` | `uo_out[7:0]` (always driven) |
 | 16 to 23 | IRQ flags 0 to 7 | ignored |
 | 24 to 26 | CRC unit: `CRC_OK`, `CRC_BIT`, 0 | CRC unit: `CRC_EN`, `CRC_SEND`, `CRC_SET`, for a machine attached to it; otherwise ignored |
-| 27 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
+| 27 | "the pair is driven": not both pads of the pair named in `CODER_CTRL` are low | ignored |
+| 28 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
 
 Pins 8 to 10 as inputs are the host SPI lines, pin 11 as an output is replaced
 by HOST_MISO, and pin 10 as an output can be replaced by the host interrupt.
@@ -769,110 +770,112 @@ half-duplex bus, which USB, 1-Wire, CAN and SD commands are; two machines
 that need CRCs at the same moment (a full-duplex link) would need a second
 unit.
 
-### Bit timing and line coding (proposal; being settled in the model, no RTL yet)
+### Bit timing and line coding (built)
 
-*State on Dec 5:* a whole control transfer now runs in the model, on four
-machines and 82 instructions (`docs/usb-notes.md` has the programs' story
-and `sw/tests/test_usb_device.py` the programs). It changed the proposal
-below in three places: the coder's state is per machine, not shared, and
-has no enable; packets are recognised by comparing a whole token, so no
-lookup table and no "last bit" pin are needed; the CRC unit should belong to
-the machine that switched it on. The text below is the proposal as first
-written and will be replaced when the RTL is.
-
-The budget decides the design. A USB device that answers by itself has four
+The budget decided the design. A USB device that answers by itself has four
 machines of 32 instructions for everything: finding the bits, NRZI, stuff
 bits, CRC, packet types, the address, and the answers. Pico-PIO-USB spends
 27 instructions on two machines to find the bits and undo NRZI and stuffing,
 and leaves all the rest to a CPU that Mimic does not have next to it. So the
-question for each piece is whether a program can do it in a few instructions;
-where it cannot, a small general unit does it.
+question for each piece was whether a program can do it in a few
+instructions; where it cannot, a small general unit does it.
 
-**1. A divider that follows the line (`EXTCTRL.EDGESYNC`), per machine.
-Built** (RTL in `src/mimic_sm.v`, in lockstep with the model: 7,400
-restarts compared in forty seeds; about 2,000 um^2 for the four machines,
-which is inside what synthesis varies by). The restart value is
-`(INT - 1) / 2`, which reuses the divider's own decrement. Lockstep found
-one thing on its first run: the model looked at which pads the chip drives
-after the instruction of that clock had changed them, the RTL before; the
-model was wrong and now takes the state as the clock begins.
-
+**1. A divider that follows the line (`EXTCTRL.EDGESYNC`), per machine.**
 What costs Pico-PIO-USB its first 13 instructions is staying in step with a
 transmitter whose clock is not the receiver's: a program can wait for an
-edge, but not "for an edge or for a bit time, whichever comes first".
-Proposal: when the machine's first IN pin changes, its clock divider
-restarts at half a period. The ticks are then tied to the line's edges, with
-no instruction spent: a receive loop of two ticks per bit samples a quarter
-of a bit after where the last edge was, and every edge corrects it by up to a
+edge, but not "for an edge or for a bit time, whichever comes first". When
+the machine's first IN pin changes, its clock divider is put half a period
+before its next tick. The ticks are then tied to the line's edges, with no
+instruction spent: a receive loop of two ticks per bit samples three
+quarters of a bit after the last edge, and every edge corrects it by up to a
 quarter of a bit either way. Nothing in it is about USB: it is what a UART
 receiver does at each start bit, done at every edge, and CAN calls it
-resynchronisation. Cost: one flip-flop and a comparison per machine (the pin
-is already selected by the IN mapping).
+resynchronisation. Edges on a pad the chip itself is driving are ignored, so
+a machine that receives and then answers does not retime itself on its own
+output.
 
-*Tried in the model* (`sw/tests/test_edgesync.py`): a receiver that is
-`wait 0 pin 0 [1]` and then `in pins, 1 [1]` for ever, against a 416-bit
-stream with runs of up to six equal bits. With the divider following the
-line it receives every bit from a transmitter between 4% fast and 3% slow
-(16 clocks a bit; 4% and 2% at 8 clocks a bit). Without it the same program
-needs the two clocks to be equal: at 1% off it is lost within a hundred
-bits. A USB host is within 0.25%.
+Measured in the model before any RTL (`sw/tests/test_edgesync.py`): a
+receiver that is `wait 0 pin 0 [1]` and then `in pins, 1 [1]` for ever,
+against a 416-bit stream with runs of up to six equal bits, receives every
+bit from a transmitter between 4% fast and 3% slow (16 clocks a bit; 4% and
+2% at 8 clocks a bit). Without it the same program needs the two clocks to
+be equal: at 1% off it is lost within a hundred bits. A USB host is within
+0.25%. Lockstep found one thing when the RTL arrived: the model looked at
+which pads the chip drives after the instruction of that clock had changed
+them, the RTL before; the model was wrong.
 
-**2. The line coder,** shared, attached per machine like the CRC unit
-(`EXTCTRL.CODER`), and working on the same one-bit shifts:
+**2. A line coder in each machine (`EXTCTRL.CODER`),** on the machine's
+shifts of one bit to or from pins. Receiving, `in pins, 1` shifts in the
+decoded bit (with NRZI: did the line stay as it was); after six ones the
+next bit is a stuff bit and is dropped, as is a bit taken while both lines
+of the pair are low. Sending, `out pins, 1` writes a pin pair that changes
+for a 0, and after six ones sends a stuff bit without touching the OSR. NRZI
+on or off, the stuff length and the idle level are settings (`CODER_CTRL`),
+so that it is not a USB block: HDLC stuffs after five. The CRC unit sits on
+the data side of the coder.
 
-- *Receive.* An attached machine's `in pins, 1` shifts in the decoded bit
-  (1 if the pin is as it was at the previous such IN, 0 if it changed)
-  instead of the level. After six ones the next bit is a stuff bit: that IN
-  shifts nothing, counts nothing, and does not step the CRC unit.
-- *Transmit.* An attached machine's `out pins, 1` writes a pin pair (D+ and
-  D-, opposite) that changes for a 0 and stays for a 1. After six ones the
-  next such OUT sends the stuff bit and leaves the OSR alone, as a
-  CRC-sending OUT does.
-- *The loop counter.* The bit loop is `out pins, 1` and `jmp x-- loop`, and a
-  stuff bit must take one turn of it without being counted. Proposal: while
-  a stuff bit is due, the machine's `jmp x--` or `jmp y--` jumps and leaves
-  the register alone. The alternative keeps JMP as it is and gives the program a
-  `STUFF` pin to test; it costs five to seven instructions in the transmit
-  program (the stuff bit has to be sent from a second place in the loop, and
-  again after the last bit), which the budget does not have.
-- *Parameters* (so that it is not a USB block): NRZI on or off; stuff after
-  five or six equal bits, of ones only (USB, HDLC) or of either level (CAN).
-- The CRC unit sits on the data side of the coder: it sees the bits before
-  stuffing on the way out and after unstuffing on the way in.
+The state is a level and a 3-bit count for each direction, in each machine.
+The first model had one shared coder with an enable pin, like the CRC unit.
+That needs every listener to take each bit on the same clock, and broke as
+soon as one machine ran at four ticks a bit and the others at two. With the
+state per machine there is nothing to share and nothing to enable: the
+receiving side starts afresh while both IN pins are low, the sending side
+while the chip is not driving the first OUT pin.
 
-**3. Branching on more than one thing.** `jmp pin` is the only instruction
-that branches on a pin, and a machine has one JMP_PIN. A USB receiver has to
-branch on the bit it just received (to tell the packet types apart, one
-`in pins, 1` and one `jmp pin` per bit, which is exactly a bit time at two
-ticks a bit), on end of packet (both lines low) and on `CRC_OK`. That is the
-job for the lookup tables that were planned as the last extension: a
-4-input table over any pins, readable as pin 28 and up. The pin vector
-already contains the IRQ flags (pins 16 to 23), so a table can take a flag
-as an input, and a program that sets or clears a flag (`irq set`, one
-instruction) thereby chooses which condition its `jmp pin` tests. The coder
-adds one status pin for this, `RXD`: the last decoded bit.
+**3. A stuff bit is one uncounted turn of the bit loop.** The loop is a
+one-bit shift and `jmp x-- loop`. While a stuff bit is due, the counting
+jump jumps without counting. The alternative, a status pin for the program
+to test, costs five to seven instructions in a transmit loop (the stuff bit
+has to be sent from a second place, and again after the last bit), which the
+budget does not have. A first version skipped the count after the stuff bit
+had gone by; that misses a stuff bit due after the very last data bit,
+because the loop has already run out.
 
-Notes for the receive program, from working it through on paper:
+**4. Pin 27, "the pair is driven"** (not both lines low): where a packet
+ends. One pin for one pair of pads named in `CODER_CTRL`.
 
-- Low-speed idle is D+ low, D- high; a packet starts with D- falling. The
-  eight sync bits decode as 0000 0001; then the packet identifier, least
-  significant bit first. Its first two bits give the class (token 1,0; data
-  1,1; handshake 0,1), the next two the kind (OUT 0,0; IN 0,1; SETUP 1,1;
-  DATA0 0,0; DATA1 0,1; ACK 0,0; NAK 0,1).
-- The device may answer NAK to IN and OUT until the host on the far side of
-  SPI has data or room, so only three decisions have to be made in time, in
-  the chip: is this token for me (address and CRC5), was the data good
-  (CRC16), and is there something in the TX FIFO to send.
-- A data packet that was not acknowledged has left the TX FIFO. The SPI host
-  sees whether the ACK came and queues the packet again if it did not; the
-  device answers NAK meanwhile.
+What was planned and turned out not to be needed: a lookup table to let
+`jmp pin` test several conditions, and a pin with the last decoded bit. They
+were for telling packet kinds apart bit by bit. The programs below compare a
+whole token instead.
 
-**How it will be settled.** In the model only: a USB host that sends
-low-speed tokens and data with a clock a little off the chip's, and
-programs that receive a SETUP and its data, check both CRCs and the
-address, answer ACK, and answer an IN with data from the FIFO or with NAK.
-If that fits the four machines, the units go to RTL in the form the
-programs needed. If a part does not earn its place there, it goes.
+**Cost.** Edge-locked divider, coder, the jump rule, pin 27 and the CRC
+unit's owner together: 5,200 um^2 in synthesis, 1.2% of the chip (433,200
+to 438,400 um^2; synthesis varies by about 3,000 from run to run, so this
+is "a few thousand"). Place and route with them is still to be run.
+
+### A low-speed USB device in four programs
+
+`sw/tests/test_usb_device.py`, against a host written from the
+specification (`sw/tests/usb_ls.py`), on one pair of wires with the
+device's own pad drivers; so far on the reference model. 82 instructions:
+
+| Machine | Program | What it does |
+| --- | --- | --- |
+| 0 | `usb_token`, 13 | Shifts every packet through its ISR without autopush, so at each end of packet the ISR holds the last 32 bits; a token is exactly 32 bits. Compares with two constants (SETUP and OUT to this address, CRC5 included) in Y and OSR, which change places after a miss on Y. On a match pushes the token; its RX FIFO feeds machine 1's TX FIFO through the FIFO link |
+| 1 | `usb_data`, 24 | Listens to the start of every packet. Fourteen bits in it looks (MOV STATUS) whether machine 0 has handed it a token. If so the packet is that token's data: the rest goes through the CRC unit into the RX FIFO. `wait 1 gpio 24` (CRC_OK) is the verdict and the stall watchdog its "else". Good: IRQ flag 0, and the token is pushed after the data, which ends the packet for the host and says SETUP or OUT |
+| 2 | `usb_in`, 32 | Compares like machine 0, with the IN token. Nothing ready: IRQ flags 1 and 0 (a NAK from machine 3). A packet ready (first word in the OSR and the rest in the TX FIFO, so a packet half written over SPI is never sent): sends sync, identifier, payload, CRC16 from the unit, end of packet |
+| 3 | `usb_hs`, 13 | On flag 0 sends sync and ACK (or NAK if flag 1 is set), both lines low for two bit times, idle, release |
+
+A whole control transfer runs: SETUP and its request, ACK; IN answered by
+NAK until the host on the far side of SPI has queued the answer, then the
+answer with its CRC16; the host's ACK; the status stage. Every answer
+starts 2 to 6.5 bit times after the host's end of packet, with the host's
+clock 0.25% fast to 1% slow. The host on SPI only empties one FIFO and
+fills another; USB lets a device say NAK for as long as that takes.
+
+What made it fit is in `docs/usb-notes.md`, with the versions that did not.
+In short: compare, do not decode (a tree on the identifier's bits, then the
+address, then CRC5, was sixty instructions; one comparison of the whole
+token does all three); start again at every end of packet instead of
+counting header bits; hand the token to the data machine through the FIFO
+link; and use the watchdog the chip already had as the other branch of a
+test.
+
+Not done: OUT data that is not a multiple of four bytes; a sync field
+shortened by a hub; bus reset and SET_ADDRESS on the host library's side;
+the programs as an example file with a driver; the same test through the
+chip's pins.
 
 ### Later
 

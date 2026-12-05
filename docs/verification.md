@@ -206,6 +206,15 @@ seen: every opcode; a stall on each instruction that can stall; all 8 jump
 conditions; all 4 wait sources; all 8 OUT and MOV destinations; autopull
 refill; EXEC; a watchdog firing; a two-phase instruction in its second phase.
 
+The line coder is covered the same way (its level and run count in each
+machine are compared every clock), with two directed programs mixed into
+the CRC profile: one that takes the CRC unit through a whole cycle (on,
+data, send mode, off), and a bit loop of a one-bit shift and a counting
+jump with short stuff lengths, so that stuff bits come due next to a
+counting jump. The run fails if it never saw a decoded bit, a dropped stuff
+bit, a bit dropped at the end of a packet, a coded bit sent, a stuff bit
+sent, and a jump that did not count.
+
 One seed in seven uses a stimulus profile aimed at the CRC unit: machines
 attached to it, pin bases at its control pins, programs made mostly of
 one-bit shifts, `set pins` and `jmp pin`, and host writes of polynomials and
@@ -403,6 +412,7 @@ with the cell model says the chip then behaves like the model.
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
 | 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
+| 2026-12-05 | Line coder (per machine), the uncounted jump, pin 27: software tests incl. the USB device on the model; emulator comparison (seed 13, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 218,512 and 89,256 cycles, 0 mismatches (the first short run failed: when a coder restarts and shifts in the same clock, the model let the shift win and the RTL the restart; model changed), coverage: 709 received bits, 132 stuff bits and 484 end-of-packet bits dropped, 2,126 bits and 59 stuff bits sent, 71 uncounted jumps; 11/11 and 11/11; passes; 0 warnings |
 | 2026-12-05 | CRC unit with an owner: software tests; emulator comparison (seed 9, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 0 mismatches, 2,302 data steps and 3,155 shifts by machines that did not own the unit; 11/11 and 11/11; passes; 0 warnings |
 | 2026-12-05 | EDGESYNC: software tests; emulator comparison (seed 7, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 218,482 cycles and the latch run, 0 mismatches, 7,434 divider restarts on edges compared (the first run failed: the model read the pad drive state a clock late; fixed in the model); 11/11 and 11/11; passes; 0 warnings |
 | 2026-12-05 | FIFO link as a chain, with the CRC unit: software tests; emulator comparison (seed 11, 2,000 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells, each with the linked-pipelines test; whole chip on RTL and Yosys gate level; latch check; lint; formal | 134 passed; no unexplained difference; 218,566 and 89,325 cycles, 0 mismatches, no coverage holes, 3,050 and 1,123 words moved by links; 11/11 and 11/11; passes; 0 warnings; all proofs pass, 11 planted faults caught |

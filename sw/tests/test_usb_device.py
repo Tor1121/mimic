@@ -194,9 +194,7 @@ class Bus:
     def __init__(self, line):
         self.line, self.i, self.seen = line, -1, []
         self.b = Bench(pads=self.pads)
-        m = self.b.model
-        m.experimental = True
-        m.cod_pair = DP
+        self.b.host.coder_config(nrzi=True, stuff=6, idle=0, pair=DP)
         self.b.host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True, send_inverted=True)
         start(self.b, USB_TOKEN, sm=0, in_pins=(DP,), jmp_pin=(27,), in_shift=(True, False, 32),
               clkdiv_int_frac=(8,), edgesync=(), coder=(), enable=False)
