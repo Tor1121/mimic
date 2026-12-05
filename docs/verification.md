@@ -243,7 +243,10 @@ directions; and JTAG end to end (program loaded over SPI, the TAP model wired
 to `uio[3:0]`, IDCODE read back through the FIFOs); and a DMX512 frame, the
 program and driver of `docs/tutorial.md` as they are, decoded from
 `uo_out[5]`; three machines relaying UART bytes through a FIFO link with
-the host idle; and the CRC unit: a packet whose CRC16 the chip appends,
+the host idle; a low-speed USB control read on uio[2] and uio[3], by a host
+written from the specification with its clock a quarter of a percent off,
+answered by the four state machines with the driver on SPI only reading the
+request and queueing the answer; and the CRC unit: a packet whose CRC16 the chip appends,
 decoded from `uo_out[5]`, then a good and two damaged packets received
 through the loopback, with the verdict read from the IRQ flags. `make gl` synthesizes the chip with Yosys
 to IHP cells and reruns the same tests on the netlist with the foundry's cell
@@ -412,6 +415,7 @@ with the cell model says the chip then behaves like the model.
 | 2026-12-02 | software tests with the remaining eight official programs | 87 passed |
 | 2026-12-02 | Debug Probe SWD program against an SWD target model | 88 software tests passed |
 | 2026-12-02 | Pico-PIO-USB: a full-speed packet sent, decoded from the wire, and received | 89 software tests passed |
+| 2026-12-05 | USB device: programs as an example file with a driver; a host that reacts; software tests; whole chip on RTL and Yosys gate level, with `usb_control_read` | 211 passed (44 on the USB device: 39 on fixed sequences, the driver's tokens against the host's, a control read at three clock offsets); 12/12 and 12/12 |
 | 2026-12-05 | Line coder (per machine), the uncounted jump, pin 27: software tests incl. the USB device on the model; emulator comparison (seed 13, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 218,512 and 89,256 cycles, 0 mismatches (the first short run failed: when a coder restarts and shifts in the same clock, the model let the shift win and the RTL the restart; model changed), coverage: 709 received bits, 132 stuff bits and 484 end-of-packet bits dropped, 2,126 bits and 59 stuff bits sent, 71 uncounted jumps; 11/11 and 11/11; passes; 0 warnings |
 | 2026-12-05 | CRC unit with an owner: software tests; emulator comparison (seed 9, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 0 mismatches, 2,302 data steps and 3,155 shifts by machines that did not own the unit; 11/11 and 11/11; passes; 0 warnings |
 | 2026-12-05 | EDGESYNC: software tests; emulator comparison (seed 7, 1,500 programs); lockstep 40 x 5000 and 20 x 4000 with latch cells; whole chip on RTL and gate level; latch check; lint | 206 passed; no unexplained difference; 218,482 cycles and the latch run, 0 mismatches, 7,434 divider restarts on edges compared (the first run failed: the model read the pad drive state a clock late; fixed in the model); 11/11 and 11/11; passes; 0 warnings |

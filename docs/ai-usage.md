@@ -115,6 +115,17 @@ lookup tables. The AI:
   shown, except that the control pins are now written by `set pins` and
   side-set only, not by every instruction that writes pins, which saved a
   third of the unit's area;
+- worked out, in the software model first, what a low-speed USB device
+  needs from the chip (Arsenii had asked for USB compatibility and agreed
+  that the coder would be settled against a device program before any RTL).
+  The AI proposed and built, without further review: the edge-locked clock
+  divider, the per-machine line coder, the counting jump that does not
+  count while a stuff bit is due, pin 27, and ownership of the CRC unit; and
+  dropped two things from its own earlier proposal (a shared coder with an
+  enable pin, a lookup table for branching). The four device programs, the
+  driver and the test host are the AI's. Arsenii was told what was added
+  and why in the session's reports; the work stays on branch `usb` until
+  place and route shows that it fits;
 - changed the FIFO link from a ring to a chain after six builds showed the
   ring cost at least sixty times the routing overflow (table in section 3 of the
   architecture notes). Arsenii had been told this would be decided by that

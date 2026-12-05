@@ -57,7 +57,7 @@ two ticks, the loop counter exact, six ones at the very end); receive of a
   flag, IRQ flag). The program picks the condition its `jmp pin` tests by
   setting or clearing flags.
 
-## First receiver that runs (`sw/tests/test_usb_device.py`, `sw/tests/usb_ls.py`)
+## First receiver that runs (`sw/tests/test_usb_device.py`, `sw/mimic/peers_usb.py`)
 
 `usb_rx_data`, 17 instructions on one machine: waits for the first sync bit,
 takes sync and packet identifier (16 bits), switches the CRC unit on, takes
@@ -86,7 +86,7 @@ bits), the address, CRC5 for tokens, and anything that answers.
 
 ## Where it stands (Dec 5): a whole control transfer runs in the model
 
-`sw/tests/test_usb_device.py` (39 tests), host in `sw/tests/usb_ls.py`, on
+`sw/tests/test_usb_device.py` (39 tests), host in `sw/mimic/peers_usb.py`, on
 one pair of wires with the device's own pad drivers. Four machines, 82
 instructions, no lookup table:
 

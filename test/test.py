@@ -473,3 +473,62 @@ async def crc_unit_sends_and_checks(dut):
     edge = next(i for i in range(1, len(line)) if line[i - 1] == 1 and line[i] == 0)
     assert [line[edge + BIT * (k + 1) + BIT // 2] for k in range(len(packet))] == packet
     assert seen == [(None, 0b01, True), (5, 0b10, True), (70, 0b10, True)], seen
+
+
+@cocotb.test()
+async def usb_control_read(dut):
+    """A low-speed USB device on the chip's pins (sw/examples/usb_device.pio
+    and its driver, loaded over SPI). A host written from the specification,
+    with its clock a quarter of a percent off, does one control read on
+    uio[2] and uio[3]: SETUP and the request, IN until the answer comes, its
+    ACK, the status stage. The four state machines answer the bus by
+    themselves; the driver on SPI only reads the request and queues the
+    answer, at its own pace."""
+    from mimic import peers_usb
+    from mimic.drivers.usb_device import UsbDevice
+    spi, bus, host = await start(dut)
+    DP, ADDR = 2, 0x5A
+    request = [0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x12, 0x00]          # GET_DESCRIPTOR(device)
+    answer = [0x12, 0x01, 0x10, 0x01, 0x00, 0x00, 0x00, 0x08]
+    log, got, state = [], [], {"on": False}
+    usb = peers_usb.Host(peers_usb.control_read(log, request, ADDR, max_in=40), 16 * 1.0025)
+
+    async def wires():
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            dev = [(out >> p) & 1 if (oe >> p) & 1 else None for p in (DP, DP + 1)]
+            driven = dev[0] is not None or dev[1] is not None
+            p, m = (0, 1)
+            if state["on"]:
+                p, m = usb.clock((dev[0] or 0, dev[1] or 0) if driven else None)
+            p = dev[0] if dev[0] is not None else p
+            m = dev[1] if dev[1] is not None else m
+            dut.uio_in.value = (p << DP) | (m << (DP + 1))
+    cocotb.start_soon(wires())
+
+    def body():
+        from mimic.asm import assemble
+        dev = UsbDevice(host, assemble((EXAMPLES / "usb_device.pio").read_text()), DP, clk_hz=24e6, addr=ADDR)
+        state["on"] = True
+        for _ in range(400):
+            r = dev.request()
+            if r is not None:
+                got.append(r)
+                if r[0] == "SETUP":
+                    dev.queue("DATA1", bytes(answer))
+            if usb.done:
+                break
+            bus.idle(200)
+        r = dev.request()
+        if r is not None:
+            got.append(r)
+    await bridge(body)()
+    assert usb.done, "the host did not get through its transfer"
+    assert got == [("SETUP", bytes(request)), ("OUT", b"")], got
+    answers = [a for _, a in log]
+    ack, nak = peers_usb.handshake("ACK"), peers_usb.handshake("NAK")
+    assert answers[0] == ack and answers[-1] == ack, log
+    assert answers[-2] == peers_usb.data("DATA1", answer), log
+    assert answers[1:-2] == [nak] * (len(answers) - 3) and len(answers) >= 4, log
+    assert all(2.0 <= t <= 6.5 for t in usb.turnaround), usb.turnaround

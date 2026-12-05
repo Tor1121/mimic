@@ -1,0 +1,159 @@
+; A low-speed USB device on four state machines (docs/architecture.md,
+; section 7; the driver is sw/mimic/drivers/usb_device.py). D+ and D- are two
+; neighbouring bidirectional pads. Every machine has SMx_EXTCTRL.CODER set
+; (NRZI and bit stuffing on its one-bit shifts); machines 0 to 2 have
+; EDGESYNC set and D+ as their first IN pin, so their ticks follow the
+; host's edges. CODER_CTRL: NRZI, stuff after six ones, idle level 0 (seen on
+; D+), and the pair, so that pin 27 reads "the line is driven".
+;
+; Machines 0, 1 and 3 run at two ticks a bit, machine 2 at four. A bit is
+; sampled three quarters (five eighths) of the way through.
+
+; Machine 0. No autopush: the ISR is a window on the last 32 bits, and a
+; token is exactly 32 bits, so at the end of every packet the ISR either is
+; one of the two tokens this device answers or it is not. The two constants
+; (SETUP and OUT to this address) are in Y and OSR; after a miss on Y the two
+; change places, so nothing has to be put back. JMP_PIN: pin 27, "the line is
+; driven". Two ticks a bit, edge-locked. Its RX FIFO feeds machine 1's TX
+; FIFO through the FIFO link.
+.program usb_token
+.wrap_target
+start:
+    wait 1 pin 0            ; a packet begins; a quarter of a bit in
+bits:
+    in pins, 1              ; three quarters into each bit
+    jmp pin bits            ; until both lines are low
+    mov x, isr
+    jmp x!=y second
+mine:
+    push noblock            ; the token, to the data machine
+    jmp start
+second:
+    mov isr, y              ; Y and OSR change places
+    mov y, osr
+    mov osr, isr
+    jmp x!=y start
+    mov isr, x
+    jmp mine
+.wrap
+
+; Machine 1 listens to the start of every packet. Fourteen bits in, it looks
+; whether machine 0 has handed it a token (its TX FIFO, MOV STATUS); if so
+; this packet is the data for it: the rest goes through the CRC unit into the
+; RX FIFO, autopush at 32, and a good packet is followed there by its token,
+; which ends it and says which kind it was. `wait 1 gpio 24` (CRC_OK) is the
+; verdict; the stall watchdog, with the idle wait as its vector, is the
+; "else". SET pins: the CRC controls. JMP_PIN: pin 27.
+.program usb_data
+.wrap_target
+public idle:
+    wait 1 pin 0            ; a packet begins
+    in pins, 1
+    set x, 9
+    in pins, 1
+    set pins, 0             ; CRC off, in case the last packet went wrong
+head:
+    in pins, 1              ; ten more bits of sync and identifier
+    jmp x-- head
+    in pins, 1              ; bit 12
+    mov x, status           ; zero: machine 0 has handed over a token
+    in pins, 1              ; bit 13
+    jmp !x mine
+skip:
+    jmp pin skip            ; not for this device: spin to the end of the packet
+    mov isr, null           ; (a WAIT here would be cut short by the watchdog)
+    jmp idle
+mine:
+    in pins, 1              ; bit 14
+    pull                    ; take the token
+    in pins, 1              ; bit 15, the last of the identifier
+    set pins, 0b101         ; CRC16 on (set B)
+payload:
+    in pins, 1
+    jmp pin payload         ; until both lines are low
+    wait 1 gpio 24          ; CRC_OK, or the watchdog
+    irq set 0               ; ask the handshake machine for an ACK
+    mov isr, osr
+    push                    ; the token after the data
+.wrap
+
+; Machine 2. Like machine 0 it compares the last 32 bits at each end of
+; packet, here with the IN token for this address (Y). TX FIFO empty: it asks
+; the handshake machine for a NAK. Otherwise it sends the packet in the FIFO:
+; first word, low half sync and identifier, high half the payload's bit count
+; minus 2 (0 for an empty packet); then the payload. Autopull moves the first
+; word into the OSR as soon as it is written, so "a packet is ready" is two
+; tests: the OSR is not empty, and the TX FIFO holds the rest (MOV STATUS
+; with N set by the host to the number of payload words, before it writes
+; the packet). A packet half written over SPI is then never sent. The CRC unit appends
+; CRC16. Four ticks a bit, so that there is room between two bits to load the
+; count, switch the CRC on and take the empty case. Side-set: the four unit
+; controls (CRC_EN, CRC_SEND, CRC_SET); OUT and SET pins: the pair.
+; Y is used as a second counter while sending and restored from the ISR,
+; which still holds the token.
+.program usb_in
+.side_set 3
+.wrap_target
+start:
+    wait 1 pin 0        side 0 [1]
+bits:
+    in pins, 1          side 0 [1]      ; five eighths into each bit
+    jmp pin bits        side 0 [1]      ; until both lines are low
+    mov x, isr          side 0 [1]
+    jmp x!=y start      side 0 [1]
+    mov x, status       side 0 [1]      ; zero: the rest of a packet is in the TX FIFO ...
+    jmp !x rest         side 0 [1]
+nak:
+    irq set 1           side 0          ; a NAK ...
+    irq set 0           side 0          ; ... from the handshake machine
+    jmp start           side 0
+rest:
+    jmp !osre send      side 0 [1]      ; ... and its first word is in the OSR
+    jmp nak             side 0
+send:
+    set pindirs, 3      side 0 [3]      ; drive the pair
+    set x, 14           side 0 [1]
+head:
+    out pins, 1         side 0 [1] ; sync and identifier: fifteen bits ...
+    jmp x-- head        side 0 [1]
+    out pins, 1         side 0     ; ... and the sixteenth
+    out x, 16           side 0b101     ; the count; CRC16 on (set B) for what follows
+    jmp !x empty        side 0b101
+    set y, 15           side 0b101
+payload:
+    out pins, 1         side 0b101 [1] ; all but the last payload bit
+    jmp x-- payload     side 0b101 [1]
+    out pins, 1         side 0b101 [1] ; the last
+    jmp crc             side 0b111 [1] ; from here the bits come from the CRC unit
+empty:
+    set y, 15           side 0b111
+crc:
+    out pins, 1         side 0b111 [1]
+    jmp y-- crc         side 0b111 [1]
+    set pins, 0         side 0 [3]      ; both lines low for two bit times
+    nop                 side 0 [3]
+    set pins, 2         side 0 [3]      ; idle for one
+    set pindirs, 0      side 0
+    mov y, isr          side 0          ; the token constant back into Y
+.wrap
+
+
+.program usb_hs
+.wrap_target
+    wait 1 irq 0            ; an answer is wanted
+    mov osr, y
+    jmp pin nak
+    jmp go
+nak:
+    out null, 16
+    irq clear 1
+go:
+    set x, 15
+    set pindirs, 3          ; drive the pair (its latches hold the idle level)
+bits:
+    out pins, 1             ; coded: sync and identifier
+    jmp x-- bits
+    set pins, 0      [3]    ; both low for two bit times
+    set pins, 2      [1]    ; idle for one
+    set pindirs, 0
+.wrap

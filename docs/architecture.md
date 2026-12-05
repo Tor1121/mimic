@@ -846,9 +846,13 @@ is "a few thousand"). Place and route with them is still to be run.
 
 ### A low-speed USB device in four programs
 
-`sw/tests/test_usb_device.py`, against a host written from the
-specification (`sw/tests/usb_ls.py`), on one pair of wires with the
-device's own pad drivers; so far on the reference model. 82 instructions:
+`sw/examples/usb_device.pio` with its driver
+(`sw/mimic/drivers/usb_device.py`), against a host written from the
+specification (`sw/mimic/peers_usb.py`) on one pair of wires with the
+device's own pad drivers: on the reference model
+(`sw/tests/test_usb_device.py`) and, loaded over SPI, on the pins of the RTL
+and of the gate-level netlist (`usb_control_read` in `test/test.py`). 82
+instructions:
 
 | Machine | Program | What it does |
 | --- | --- | --- |
@@ -873,9 +877,9 @@ link; and use the watchdog the chip already had as the other branch of a
 test.
 
 Not done: OUT data that is not a multiple of four bytes; a sync field
-shortened by a hub; bus reset and SET_ADDRESS on the host library's side;
-the programs as an example file with a driver; the same test through the
-chip's pins.
+shortened by a hub; bus reset, and a whole enumeration (SET_ADDRESS changes
+the constants through `UsbDevice.set_address`, which exists but has only
+been used once per test); and none of it has met a real host.
 
 ### Later
 
