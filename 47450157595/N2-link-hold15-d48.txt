@@ -26,7 +26,18 @@
  25 openroad-ioplacement                   done            +   2.3 min
  26 odb-customioplacement                  done            +   2.3 min
  27 odb-applydeftemplate                   done            +   2.4 min
- 28 openroad-globalplacement               RUNNING/FAILED  +   2.4 min
+ 28 openroad-globalplacement               done            +   3.0 min
+ 29 odb-writeverilogheader                 done            +   3.0 min
+ 30 checker-powergridviolations            done            +   3.0 min
+ 31 openroad-stamidpnr                     done            +   3.5 min
+ 32 openroad-repairdesignpostgpl           done            +   4.0 min
+ 33 odb-manualglobalplacement              done            +   4.0 min
+ 34 openroad-detailedplacement             done            +   4.0 min
+ 35 openroad-cts                           done            +   4.4 min
+ 36 openroad-stamidpnr-1                   done            +   4.7 min
+ 37 openroad-resizertimingpostcts          done            +   6.1 min
+ 38 openroad-stamidpnr-2                   done            +   6.4 min
+ 39 openroad-globalrouting                 RUNNING/FAILED  +   6.4 min
 
 ## Area
 synthesis: 414,221 um^2
@@ -34,79 +45,89 @@ synthesis: 414,221 um^2
  18 openroad-cutrows                         25883 cells      414,296 um^2
  19 openroad-tapendcapinsertion              25883 cells      414,296 um^2
  21 openroad-generatepdn                     25883 cells      414,296 um^2
+ 28 openroad-globalplacement                 25883 cells      414,296 um^2
+     [INFO GPL-0023] Placement target density:       0.4800
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.4800
+     [INFO GPL-1012] Total routability artificial inflation: 74077.50 (+16.31%)
+ 32 openroad-repairdesignpostgpl             32853 cells      478,786 um^2
+ 34 openroad-detailedplacement               32853 cells      478,786 um^2
+ 35 openroad-cts                             33198 cells      485,517 um^2
+ 37 openroad-resizertimingpostcts            36066 cells      532,350 um^2
+
+## Global routing
 
 ## Metrics
-clock__skew__worst_setup                                     1.0947563165863217
-design__instance__area                                       414296
-design__instance__area__stdcell                              414296
-design__instance__count                                      25883
-design__instance__count__stdcell                             25883
-design__instance__utilization                                0.342912
-design__instance__utilization__stdcell                       0.342912
-design__max_cap_violation__count                             49
-design__max_fanout_violation__count                          949
-design__max_slew_violation__count                            7891
-power__total                                                 0.0022568595595657825
-timing__hold__tns                                            -70.32955039629967
+clock__skew__worst_setup                                     0.34208
+design__instance__area                                       532350
+design__instance__area__stdcell                              532350
+design__instance__count                                      36066
+design__instance__count__stdcell                             36066
+design__instance__utilization                                0.440624
+design__instance__utilization__stdcell                       0.440624
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          157
+design__max_slew_violation__count                            0
+power__total                                                 0.00336513
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -70.32955039629967
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -0.8904321976232566
-timing__hold__wns                                            -0.1090761817297475
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.04424430391734434
-timing__hold__ws                                             -0.1090761817297475
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.356119
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.04424430391734434
-timing__hold_vio__count                                      2083
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.356119
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2062
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            21
-timing__setup__tns                                           -156710.03063571706
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
+timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -22263.570547070183
 timing__setup__tns__corner:nom_slow_1p08V_125C               -156710.03063571706
-timing__setup__tns__corner:nom_typ_1p20V_25C                 -80202.03903832923
-timing__setup__wns                                           -70.52656969164332
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -10.019608537570893
 timing__setup__wns__corner:nom_slow_1p08V_125C               -70.52656969164332
-timing__setup__wns__corner:nom_typ_1p20V_25C                 -36.09452749961447
-timing__setup__ws                                            -70.52656969164332
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            25.8406
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -10.019608537570893
 timing__setup__ws__corner:nom_slow_1p08V_125C                -70.52656969164332
-timing__setup__ws__corner:nom_typ_1p20V_25C                  -36.09452749961447
-timing__setup_r2r__ws                                        -70.526573
+timing__setup__ws__corner:nom_typ_1p20V_25C                  25.8406
+timing__setup_r2r__ws                                        30.595
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -10.019608
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -70.526573
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -36.094528
-timing__setup_vio__count                                     6666
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.595
+timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2222
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
-timing__setup_vio__count__corner:nom_typ_1p20V_25C           2222
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-      150 |   0.9985 |  6.266027e+04 |   +2.09% |  1.47e-14 |                   
-      160 |   0.9982 |  6.542250e+04 |   +4.41% |  2.40e-14 |                   
-      170 |   0.9979 |  7.145218e+04 |   +9.22% |  3.90e-14 |                   
-      180 |   0.9973 |  8.289271e+04 |  +16.01% |  6.34e-14 |                   
-      190 |   0.9960 |  9.972857e+04 |  +20.31% |  1.03e-13 |                   
-      200 |   0.9944 |  1.186857e+05 |  +19.01% |  1.68e-13 |                   
-      210 |   0.9922 |  1.398543e+05 |  +17.84% |  2.72e-13 |                   
-      220 |   0.9891 |  1.671992e+05 |  +19.55% |  4.43e-13 |                   
-      230 |   0.9847 |  2.040117e+05 |  +22.02% |  7.18e-13 |                   
-      240 |   0.9786 |  2.521825e+05 |  +23.61% |  1.16e-12 |                   
-      250 |   0.9701 |  3.144324e+05 |  +24.68% |  1.88e-12 |                   
-      260 |   0.9582 |  3.876908e+05 |  +23.30% |  3.04e-12 |                   
-      270 |   0.9429 |  4.727862e+05 |  +21.95% |  4.91e-12 |                   
-      280 |   0.9243 |  5.706428e+05 |  +20.70% |  7.92e-12 |                   
-      290 |   0.9032 |  6.714345e+05 |  +17.66% |  1.28e-11 |                   
-      300 |   0.8760 |  7.635770e+05 |  +13.72% |  2.06e-11 |                   
-      310 |   0.8438 |  8.497035e+05 |  +11.28% |  3.32e-11 |                   
-      320 |   0.8146 |  9.311585e+05 |   +9.59% |  5.36e-11 |                   
-      330 |   0.7802 |  9.687807e+05 |   +4.04% |  8.68e-11 |                   
-      340 |   0.7395 |  1.078972e+06 |  +11.37% |  1.40e-10 |                   
-      350 |   0.6955 |  1.241240e+06 |  +15.04% |  2.24e-10 |                   
-      360 |   0.6559 |  1.323722e+06 |   +6.65% |  3.61e-10 |                   
-      370 |   0.6153 |  1.330893e+06 |   +0.54% |  5.87e-10 |                   
-[INFO GPL-0038] Routability snapshot saved at iter = 374                        
-      373 |   0.5990 |  1.372615e+06 |          |           |
+[INFO GRT-0088] Layer Metal1  Track-Pitch = 0.4200  line-2-Via Pitch: 0.3650    
+[INFO GRT-0088] Layer Metal2  Track-Pitch = 0.4800  line-2-Via Pitch: 0.4150    
+[INFO GRT-0088] Layer Metal3  Track-Pitch = 0.4200  line-2-Via Pitch: 0.4150    
+[INFO GRT-0088] Layer Metal4  Track-Pitch = 0.4800  line-2-Via Pitch: 0.4100    
+[INFO GRT-0003] Macros: 0                                                       
+[INFO GRT-0004] Blockages: 0                                                    
+[INFO GRT-0019] Found 202 clock nets.                                           
+[INFO GRT-0001] Minimum degree: 2                                               
+[INFO GRT-0002] Maximum degree: 19                                              
+                                                                                
+[INFO GRT-0053] Routing resources analysis:                                     
+          Routing      Original      Derated      Resource                      
+Layer     Direction    Resources     Resources    Reduction (%)                 
+---------------------------------------------------------------                 
+Metal1     Horizontal          0             0          0.00%                   
+Metal2     Vertical       321095        212423          33.84%                  
+Metal3     Horizontal     395901        259924          34.35%                  
+Metal4     Vertical       313407        208744          33.40%                  
+---------------------------------------------------------------                 
+                                                                                
+[INFO GRT-0101] Running extra iterations to remove overflow.                    
+[INFO GRT-0102] Start extra iteration 1/50                                      
+[INFO GRT-0102] Start extra iteration 2/50                                      
+[INFO GRT-0102] Start extra iteration 3/50                                      
+[INFO GRT-0102] Start extra iteration 4/50
