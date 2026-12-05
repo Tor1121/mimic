@@ -70,12 +70,12 @@ Total           681091        374625           55.00%             2 /  0 / 80
 [INFO GRT-0018] Total wirelength: 3592634 um
 
 ## Detailed routing
-violations per iteration: 34438 19269 17988 1080 69
-current iteration: 100% with 69 violations
-elapsed per report: 00:00:00 00:00:10 00:00:00 00:13:27 00:11:51 00:11:19 00:04:27 00:00:41
-Viol/Layer      Metal2 Metal3 Metal4
-Metal Spacing       22      0      0
-Short               35     11      1
+violations per iteration: 34438 19269 17988 1080 69 9 9 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:11:19 00:04:27 00:00:41 00:00:08 00:00:09 00:01:08 00:43:14 00:01:40
+Viol/Layer      Metal2 Metal4
+Metal Spacing        4      0
+Short                2      3
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2222
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO ANT-0002] Found 50 net violations.                                        
-[INFO ANT-0001] Found 53 pin violations.                                        
-[INFO] Running antenna repair iteration 1…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 50 antenna violations.                                    
-[INFO GRT-0015] Inserted 62 diodes.                                             
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/drt-run-1/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 582 pins.                                            
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 107 unique inst patterns.                            
-[INFO DRT-0082]   Complete 10000 groups.
+  Metal1    122882                                                              
+  Metal2    144848                                                              
+  Metal3     29722                                                              
+  Metal4         0                                                              
+------------------                                                              
+        297452                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 2nd optimization iteration.                               
+    Completing 10% with 447 violations.                                         
+    elapsed time = 00:00:00, memory = 2175.29 (MB).                             
+    Completing 20% with 447 violations.                                         
+    elapsed time = 00:00:03, memory = 2224.28 (MB).                             
+    Completing 30% with 391 violations.                                         
+    elapsed time = 00:00:09, memory = 2148.19 (MB).                             
+    Completing 40% with 391 violations.                                         
+    elapsed time = 00:00:11, memory = 2148.19 (MB).                             
+    Completing 50% with 391 violations.                                         
+    elapsed time = 00:00:13, memory = 2176.77 (MB).                             
+    Completing 60% with 368 violations.                                         
+    elapsed time = 00:00:16, memory = 2176.77 (MB).                             
+    Completing 70% with 368 violations.                                         
+    elapsed time = 00:00:18, memory = 2282.90 (MB).                             
+    Completing 80% with 320 violations.                                         
+    elapsed time = 00:00:22, memory = 2207.75 (MB).
