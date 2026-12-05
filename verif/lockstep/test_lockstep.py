@@ -141,6 +141,7 @@ class Lockstep:
         if self.model.linked:
             c["fifo_link"] += len(self.model.linked)
         c["edge_sync"] += len(self.model.edge_synced)
+        c["status_held"] += self.model.status_held
         for what in self.model.coded:
             if what:
                 c["coder " + what] += 1
@@ -272,7 +273,7 @@ async def random_lockstep(dut):
                  "rx_push", "tx_pop", "autopull_refill", "wdt_fire", "exec", "pin_write",
                  "dir_write", "irq_set", "irq_clr", "phase_cycles", "forced_pending", "fifo_link",
                  "crc_enabled", "crc_ok", "crc_send", "crc_data", "crc_not_the_owner", "crc_set_b",
-                 "crc_ctl_by_set", "crc_ctl_by_sideset", "edge_sync",
+                 "crc_ctl_by_set", "crc_ctl_by_sideset", "edge_sync", "status_held",
                  "coder rx bit", "coder rx stuff", "coder rx end", "coder tx bit", "coder tx stuff",
                  "coder jmp held"]
                 + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]

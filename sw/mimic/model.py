@@ -114,6 +114,8 @@ class SM:
     crc_attach = property(lambda s: _bits(s.extctrl, 12, 1))
     edgesync = property(lambda s: _bits(s.extctrl, R.EXTCTRL_EDGESYNC_LSB, 1))
     coder = property(lambda s: _bits(s.extctrl, R.EXTCTRL_CODER_LSB, 1))
+    statirq = property(lambda s: _bits(s.extctrl, R.EXTCTRL_STATIRQ_LSB, 1))
+    statirq_flag = property(lambda s: 4 + _bits(s.extctrl, R.EXTCTRL_STATIRQ_SEL_LSB, 2))
     wdt_en = property(lambda s: _bits(s.extctrl, 16, 1))
     wdt_vec = property(lambda s: _bits(s.extctrl, 17, 5))
     wdt_log2 = property(lambda s: min(_bits(s.extctrl, 24, 5), 23))
@@ -128,6 +130,7 @@ class _Effects:
     pins_val: int = 0
     pins_mask: int = 0
     coded: str = ""             # what the machine's line coder did (for coverage)
+    status_held: bool = False   # STATUS was read as all-ones because of its IRQ flag alone (for coverage)
     vpin_val: int = 0           # write to the CRC unit's control pins 24..26 ...
     vpin_mask: int = 0          # ... as three bits
     dirs_val: int = 0
@@ -184,6 +187,7 @@ class Mimic:
         self.edge_synced = []
         self.cod_ctrl = 0           # line coder settings (CODER_CTRL), shared by the machines' coders
         self.coded = []             # what the coders did in this clock (for coverage)
+        self.status_held = 0        # machines that read STATUS as all-ones because of an IRQ flag alone (for coverage)
         self.crc_reg = 0            # CRC unit: the register,
         self.crc_was_en = 0         #   whether it was enabled in the clock before,
         self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
@@ -344,6 +348,7 @@ class Mimic:
         # pads: higher-numbered state machines win
         # line coder (model only): follows the attached machine's one-bit shifts
         self.coded = [e.coded for e in effects]
+        self.status_held = sum(e.status_held for e in effects)
         for i, e in enumerate(effects):
             was, mask = self.vpin_out, e.vpin_mask
             # a unit that is on belongs to the machine that switched it on;
@@ -615,7 +620,7 @@ class Mimic:
                     isr, isr_cnt = 0, 0
             else:
                 n = idx or 32
-                src = (in_pins, x, y, 0, 0, self._status(sm, fifo), isr, osr)[hi]
+                src = (in_pins, x, y, 0, 0, self._status(sm, fifo, irq, e, hi == 5), isr, osr)[hi]
                 data = src & _mask(n)
                 coded = sm.coder and n == 1 and hi == isa.SRC_PINS
                 dropped = False
@@ -729,7 +734,7 @@ class Mimic:
 
         elif op == isa.OP_MOV:
             mop = (arg >> 3) & 3
-            val = (in_pins, x, y, 0, 0, self._status(sm, fifo), isr, osr)[arg & 7]
+            val = (in_pins, x, y, 0, 0, self._status(sm, fifo, irq, e, arg & 7 == 5), isr, osr)[arg & 7]
             if mop == isa.MOV_OP_INVERT:
                 val = ~val & MASK32
             elif mop == isa.MOV_OP_REVERSE:
@@ -863,9 +868,12 @@ class Mimic:
         return osr, osr_cnt, osr_written
 
     @staticmethod
-    def _status(sm, fifo):
+    def _status(sm, fifo, irq, e, used):
         level = len(fifo.rx) if sm.status_sel else len(fifo.tx)
-        return MASK32 if level < sm.status_n else 0
+        held = sm.statirq and (irq >> sm.statirq_flag) & 1      # the flags as this clock began
+        if used and held and level >= sm.status_n:
+            e.status_held = True
+        return MASK32 if level < sm.status_n or held else 0
 
     # ----------------------------------------------------------------- host bus
     def _sm_of(self, addr):

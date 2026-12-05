@@ -231,6 +231,8 @@ def _in(h, addr, tries, gap):
         answer = yield from h.receive()
         if answer == handshake("NAK"):
             continue
+        if answer == handshake("STALL"):
+            return "STALL"
         packet = unpack_data(answer)
         if packet is not None:
             yield from h.idle(3)
@@ -258,6 +260,8 @@ def control(h, addr, request, packet=8, tries=60, gap=40, give_up_after=None, fi
         got, expect = b"", "DATA1"
         while len(got) < length:
             p = yield from _in(h, addr, tries, gap)
+            if p == "STALL":
+                return p
             if p is None or p[0] != expect:
                 return "data stage: %r after %d bytes" % (p, len(got))
             got += p[1]
@@ -276,7 +280,7 @@ def control(h, addr, request, packet=8, tries=60, gap=40, give_up_after=None, fi
             return "no ACK for the status stage"
         return got
     p = yield from _in(h, addr, tries, gap)
-    return b"" if p == ("DATA1", b"") else "status stage: %r" % (p,)
+    return b"" if p == ("DATA1", b"") else p if p == "STALL" else "status stage: %r" % (p,)
 
 
 def get_descriptor(kind, index, length):
@@ -288,8 +292,8 @@ def enumerate_device(log, addr, reset_bits=100, recovery_bits=200):
     descriptor at address 0, of which it takes the first packet and leaves
     the rest; reset; SET_ADDRESS; the whole device descriptor at the new
     address, once left after two packets and asked again; the configuration
-    descriptor, first its head, then all of it; two strings;
-    SET_CONFIGURATION; and GET_CONFIGURATION to see that it took. `log` gets (step, result)."""
+    descriptor, first its head, then all of it; two strings; two requests
+    the device does not know; SET_CONFIGURATION; and GET_CONFIGURATION to see that it took. `log` gets (step, result)."""
     def script(h):
         yield from h.idle(8)
         yield from h.reset(reset_bits)
@@ -307,6 +311,8 @@ def enumerate_device(log, addr, reset_bits=100, recovery_bits=200):
         log.append(("configuration", (yield from control(h, addr, get_descriptor(2, 0, total)))))
         for i in (0, 1):                        # as hosts ask for strings: 255 bytes, take what comes
             log.append(("string %d" % i, (yield from control(h, addr, get_descriptor(3, i, 255)))))
+        log.append(("device qualifier", (yield from control(h, addr, get_descriptor(6, 0, 10)))))   # not known
+        log.append(("set feature", (yield from control(h, addr, [0x00, 3, 1, 0, 0, 0, 0, 0]))))     # nor this
         log.append(("set configuration", (yield from control(h, addr, [0x00, 9, 1, 0, 0, 0, 0, 0]))))
         log.append(("get configuration", (yield from control(h, addr, [0x80, 8, 0, 0, 0, 0, 1, 0]))))
         yield from h.idle(20)

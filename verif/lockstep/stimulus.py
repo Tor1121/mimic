@@ -190,7 +190,9 @@ class Stimulus:
             v |= 1 << R.EXTCTRL_EDGESYNC_LSB              # divider follows the first IN pin
         if r.random() < (0.7 if self.profile == "crc" else 0.3):
             v |= 1 << R.EXTCTRL_CODER_LSB                 # one-bit shifts through the line coder
-        return v | (r.getrandbits(2) << 22)               # unimplemented bits
+        if r.random() < 0.3:
+            v |= 1 << R.EXTCTRL_STATIRQ_LSB               # STATUS also follows an IRQ flag ...
+        return v | (r.getrandbits(2) << R.EXTCTRL_STATIRQ_SEL_LSB)   # ... one of flags 4 to 7
 
     def crc_write(self):
         """A write to one of the CRC unit's registers, or to the line coder's."""

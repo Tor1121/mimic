@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 DRIVER = pathlib.Path(__file__).resolve().parent.parent / "mimic" / "drivers" / "usb_device.py"
-TESTS = "enumerates or address_is_changed or ends_early"
+TESTS = "enumerates or address_is_changed or ends_early or holds_back or stall_ends"
 
 FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("the rest of a word is left in the OSR", "        if 0 < self._osr_count() < 32:", "        if False:", True),
@@ -26,15 +26,19 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("the data stage starts with DATA0", '("DATA0" if i % 2 else "DATA1", part)', '("DATA1" if i % 2 else "DATA0", part)', True),
     ("the machines run while the address is replaced", "        self.host.set_enabled(both, False)\n", "        pass\n", True),
     ("no jump to the start after the new address", "            self._exec(sm, isa.encode(isa.OP_JMP, 0, 0))", "            pass", True),
-    ("a queued packet is kept at a SETUP", "self._tx, self._then, self._stale = [], None, True\n            if (kind",
-     "self._tx, self._then, self._stale = [], None, False\n            if (kind", True),
-    ("a queued packet is kept at a reset (dropped at the next SETUP)",
-     "            self._stale = not dev.cancel()\n            if dev.addr", "            if dev.addr", False),
-    ("a queued packet is kept at an early status stage",
-     "            self._tx, self._then, self._stale = [], None, True\n        if self._stale:", "            pass\n        if self._stale:", True),
+    ("a queued packet is kept when the next request is read",
+     "                self.cancel()\n                self.host.bus.write(R.IRQ, 1 << self.HOLD)",
+     "                self.host.bus.write(R.IRQ, 1 << self.HOLD)", True),
+    ("a queued packet is kept at a reset (dropped when the next request is read)",
+     "            dev.cancel()\n            if dev.addr", "            if dev.addr", False),
+    ("the hold flag is never lowered", "                self.host.bus.write(R.IRQ, 1 << self.HOLD)\n", "", True),
+    ("machine 2 does not look at the hold flag",
+     "        c.set_status_irq(self.HOLD)                              # \"no packet ready\" also while a new transfer has not been looked at\n", "", True),
     ("cancel() leaves the first word in the OSR",
-     "            if self._osr_count() < 32:\n                self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))        # out null, 32\n        self.host.set_enabled(on)",
-     "        self.host.set_enabled(on)", True),
+     "            if self._osr_count() < 32:\n                self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))        # out null, 32\n        if not held:",
+     "        if not held:", True),
+    ("no STALL for a request the device does not know", "                dev.stall()", "                pass", True),
+    ("the handshake machine does not look at the stall flag", ".set_status_irq(self.STALLED)", "", True),
 ]
 
 

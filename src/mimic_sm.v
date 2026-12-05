@@ -210,7 +210,11 @@ module mimic_sm #(
     wire [31:0] mask_n  = ones(n);
     wire [31:0] in_pins = rotr32(pins, in_base);
     wire [3:0]  level   = status_sel ? rx_level : tx_level;
-    wire [31:0] status  = (level < status_n) ? 32'hFFFF_FFFF : 32'd0;
+    // EXTCTRL.STATIRQ: also all-ones while IRQ flag 4 + STATIRQ_SEL is up, so
+    // that another machine (or the host) can make this one's "not ready" test
+    // come out "not ready".
+    wire        stat_held = cfg_extctrl[15] & irq[{1'b1, cfg_extctrl[23:22]}];
+    wire [31:0] status  = ((level < status_n) | stat_held) ? 32'hFFFF_FFFF : 32'd0;
 
     // IN and MOV share one source multiplexer
     wire [2:0]  src_sel = (op == OP_MOV) ? arg[2:0] : hi;

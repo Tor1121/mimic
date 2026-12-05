@@ -1015,9 +1015,9 @@ every four or every forty bit times. Model only; the pins of the RTL have
 seen the single control read above.
 
 Building it found four faults in the driver that the single control read
-could not show. Each is now one of thirteen faults that
+could not show. Each is now among the sixteen faults that
 `sw/tests/plant_usb_faults.py` plants in the driver; the tests catch
-eleven, and the other two change nothing a host can see:
+fourteen, and the other two change nothing a host can see:
 
 - An empty packet looked sent before it was (its only word is in the OSR
   at once, and the FIFO empty). "Sent" now also asks for the OSR.
@@ -1030,21 +1030,55 @@ eleven, and the other two change nothing a host can see:
   instruction; a test changes the address at forty moments around a
   packet's end.
 - A packet still queued when the host ends a transfer early came back as
-  the answer to the next request. It is dropped when the status stage or
-  the next SETUP is seen.
+  the answer to the next request.
 
-The last one is closed only as far as software can close it. A real device
-controller drops the waiting packet in hardware when a SETUP arrives;
-here nothing ties machine 1's SETUP to the packet in machine 2, so an IN
-that follows a SETUP sooner than this side of SPI can look (about a hundred
-bit times, 70 us) would still get the old packet. A host does that only
-after it has left a transfer unfinished without a reset.
+Software could only narrow the last one: the packet was dropped when this
+side of SPI saw the status stage or the next SETUP, and an IN that came
+sooner (about a hundred bit times after the SETUP token, 70 us) still got
+the old packet. A real device controller drops the waiting packet in
+hardware when a SETUP arrives. Here that needed machine 2 to test one more
+thing before it sends, and its program is full at 32 instructions.
+
+**A flag that holds STATUS (`SMx_EXTCTRL.STATIRQ`, built Dec 5).** Machine
+2 already asks "is a packet ready" with `mov x, status`, which compares its
+TX FIFO level with a number. With `STATIRQ` set, STATUS is all-ones also
+while one chosen IRQ flag (4 to 7) is up. So:
+
+- Machine 0 raises flag 7 at every token for this device (one instruction).
+  From that clock on machine 2's test says "not ready" and it answers NAK,
+  whatever is queued. No instruction was added to machine 2.
+- The host library, when it has read the request that came with the token,
+  drops what was queued and lowers the flag. What it queues after that
+  belongs to the new request.
+- The same option gives STALL: the handshake machine's STATUS is flag 6
+  alone (N = 0). The host library raises it for a request it does not
+  know, the handshake machine then sends STALL where it would send NAK,
+  and machine 0 lowers it at the next token, so a stall ends at the next
+  SETUP without help from this side.
+
+In the RTL it is one AND and one OR per machine and three configuration
+bits; synthesis cannot tell the chip with it from the chip without (438,700
+against 438,400 um^2, inside the run-to-run variation). The RP2350's PIO can
+take an IRQ flag as the source of STATUS in place of a FIFO level; here it is
+in addition to the level, because the program has room for one test.
+
+Tests: with this side of SPI asleep, three INs straight after a SETUP that
+follows an unfinished read all get NAK, and the answer after waking is the
+new one; a stalled endpoint answers NAK, not STALL, to the IN after the
+next SETUP; and the enumeration (now with two requests the device does not
+know) passes with this side polling only every 150 bit times, slower than
+a SETUP and the IN after it, which it could not before.
+
+The answers got slower by the handshake machine's extra test, and were
+made faster again by taking four idle ticks out of machine 2's way to its
+decision. Over clocks from 1% slow to 0.5% fast, NAK comes 4.2 to 5.4 bit
+times after the token, STALL 4.7 to 5.9, ACK 2.5 to 2.9, data 2.8 to 3.5
+(the limits are 2 and 6.5).
 
 Not done: OUT data that is not a multiple of four bytes; a sync field
-shortened by a hub; STALL for requests the device does not know; sending a
-packet again when the host's ACK did not come; an endpoint besides
-endpoint 0 (the four machines are all taken); and none of it has met a
-real host.
+shortened by a hub; sending a packet again when the host's ACK did not
+come; an endpoint besides endpoint 0 (the four machines are all taken);
+and none of it has met a real host.
 
 ### Later
 

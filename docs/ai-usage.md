@@ -147,6 +147,13 @@ lookup tables. The AI:
   driver that way (section 7 of the architecture notes); one of them, a
   packet that outlives its transfer, it could only narrow in software and
   says so there;
+- after Arsenii asked (Dec 5) whether pin lookup tables were still worth
+  building and chose to put USB first, looked at whether a lookup table
+  would close the hole above: it would not (three more instructions in a
+  program that is full). Proposed and built instead a smaller addition he
+  has not yet seen, `EXTCTRL.STATIRQ` (STATUS held by an IRQ flag), which
+  closes it and gives STALL; it is on branch `usb` until he has looked and
+  a build is clean;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

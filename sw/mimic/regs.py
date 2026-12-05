@@ -129,11 +129,13 @@ EXTCTRL_TXLINK_LSB = 11            # TX FIFO is fed by the RX FIFO of the machin
 EXTCTRL_CRC_LSB = 12               # one-bit IN and OUT of this machine go through the CRC unit
 EXTCTRL_EDGESYNC_LSB = 13          # the clock divider restarts, half a period before its next tick, when the first IN pin changes
 EXTCTRL_CODER_LSB = 14             # one-bit IN PINS and OUT PINS of this machine go through its line coder
+EXTCTRL_STATIRQ_LSB = 15           # STATUS is also all-ones while an IRQ flag is raised ...
 EXTCTRL_WDT_EN_LSB = 16            # stall watchdog enable
 EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
+EXTCTRL_STATIRQ_SEL_LSB = 22       # [23:22] ... which one: flag 4 + this
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
 EXTCTRL_RESET = 0x00000000
-EXTCTRL_WMASK = 0x1F3F7F00
+EXTCTRL_WMASK = 0x1FFFFF00
 
 SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10

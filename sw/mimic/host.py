@@ -117,6 +117,18 @@ class SMConfig:
         one it is put half a period before its next tick."""
         return self._field("extctrl", R.EXTCTRL_EDGESYNC_LSB, 1, int(on))
 
+    def set_status_irq(self, flag=None):
+        """STATUS (MOV x, STATUS and friends) is all-ones also while IRQ
+        flag `flag` (4 to 7) is raised: another machine, or the host, can
+        make this machine's "FIFO not ready" test come out "not ready". With
+        N = 0 the test is the flag alone. None switches it off."""
+        if flag is None:
+            return self._field("extctrl", R.EXTCTRL_STATIRQ_LSB, 1, 0)
+        if not 4 <= flag <= 7:
+            raise ValueError("the STATUS flag is one of IRQ flags 4 to 7")
+        self._field("extctrl", R.EXTCTRL_STATIRQ_SEL_LSB, 2, flag - 4)
+        return self._field("extctrl", R.EXTCTRL_STATIRQ_LSB, 1, 1)
+
     def set_coder(self, on=True):
         """One-bit IN PINS and OUT PINS of this machine go through its line
         coder (Host.coder_config has the settings)."""

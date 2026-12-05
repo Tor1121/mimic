@@ -271,6 +271,7 @@ def test_a_whole_control_transfer():
             words = bus.rx_words(1)
             assert words[3] == token_word("SETUP")
             request = [(w >> k) & 1 for w in words[:3] for k in range(32)][16:80]
+            bus.b.host.bus.write(R.IRQ, 1 << UsbDevice.HOLD)             # IRQ: the request is taken, IN may be answered again
             ready_at = bus.i + 260 * BIT
         if request is not None and ready_at is not None and bus.i >= ready_at:
             queue_data(bus, "DATA1", DESCRIPTOR)
@@ -328,14 +329,16 @@ NAME = bytes([8, 3]) + "Mim".encode("utf-16-le")                   # exactly one
 DESCRIPTORS = {(1, 0): DEVICE, (2, 0): CONFIGURATION, (3, 0): LANGUAGES, (3, 1): NAME}
 
 
-@pytest.mark.parametrize("off,every", [(-0.0025, 64), (0.0025, 64), (0.0, 640)])
+@pytest.mark.parametrize("off,every", [(-0.0025, 64), (0.0025, 64), (0.0, 640), (0.0, 2400)])
 def test_a_host_enumerates_the_device(off, every):
-    """Reset, descriptors, a new address, a configuration: ten control
-    transfers, two of them left unfinished by the host, with the device's
+    """Reset, descriptors, a new address, a configuration: twelve control
+    transfers, two of them for requests the device does not know, two of them left unfinished by the host, with the device's
     side of endpoint 0 run from the far side of SPI by usb_device.Control,
-    polled every four or every forty bit times."""
+    polled every four, forty or a hundred and fifty bit times (the last is
+    slower than a SETUP and the IN after it)."""
     log, events = [], []
-    host = usb_ls.Host(usb_ls.enumerate_device(log, 0x2C), BIT * (1 + off))
+    reset = max(100, 3 * every // BIT)              # long enough to be seen at two polls (a real one is 15,000 bit times)
+    host = usb_ls.Host(usb_ls.enumerate_device(log, 0x2C, reset_bits=reset), BIT * (1 + off))
     bus = Bus(host, addr=0)
     ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
     while not host.done and bus.i < 400_000:
@@ -353,6 +356,8 @@ def test_a_host_enumerates_the_device(off, every):
         ("configuration", CONFIGURATION),
         ("string 0", LANGUAGES),
         ("string 1", NAME),                         # eight bytes, then an empty packet to say that was all
+        ("device qualifier", "STALL"),
+        ("set feature", "STALL"),
         ("set configuration", b""),
         ("get configuration", b"\x01"),
     ]
@@ -400,3 +405,109 @@ def test_a_read_the_host_ends_early_leaves_nothing_behind(phase):
         ep0.poll()
     assert host.done and not host.babble
     assert log == [DEVICE[:8], CONFIGURATION[:9]]
+
+
+def test_a_setup_holds_back_the_packet_queued_before_it():
+    """The host leaves a read after its first packet; the second is queued.
+    Then a new SETUP, and IN at once, three times, while this side of SPI
+    does nothing at all. The device must say NAK each time (machine 0 has
+    raised the flag that machine 2's STATUS looks at), not send the old
+    packet; and when this side wakes up, the answer is the new one."""
+    log, cpu = [], {"awake": True}
+
+    def script(h):
+        yield from h.idle(8)
+        log.append((yield from usb_ls.control(h, ADDR, usb_ls.get_descriptor(1, 0, 18), give_up_after=1)))
+        yield from h.idle(300)
+        cpu["awake"] = False
+        yield from h.send(usb_ls.token("SETUP", ADDR, 0))
+        yield from h.idle(3)
+        yield from h.send(usb_ls.data("DATA0", usb_ls.get_descriptor(2, 0, 9)))
+        log.append((yield from h.receive()) == usb_ls.handshake("ACK"))
+        for _ in range(3):
+            yield from h.idle(4)
+            yield from h.send(usb_ls.token("IN", ADDR, 0))
+            log.append((yield from h.receive()) == usb_ls.handshake("NAK"))
+        cpu["awake"] = True
+        log.append((yield from usb_ls._in(h, ADDR, 60, 40)))
+        yield from h.idle(20)
+    host = usb_ls.Host(script, BIT)
+    bus = Bus(host)
+    ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
+    while not host.done and bus.i < 400_000:
+        bus.b.run(64)
+        if cpu["awake"]:
+            ep0.poll()
+    assert host.done and not host.babble
+    assert log == [DEVICE[:8], True, True, True, True, ("DATA1", CONFIGURATION[:8])]
+
+
+def test_a_stall_ends_at_the_next_setup_without_help():
+    """STALL for a request the device does not know; then a SETUP and an IN
+    at once, with this side of SPI asleep: NAK, not STALL, because machine 0
+    lowers the flag itself."""
+    log, cpu = [], {"awake": True}
+
+    def script(h):
+        yield from h.idle(8)
+        log.append((yield from usb_ls.control(h, ADDR, usb_ls.get_descriptor(6, 0, 10))))
+        for _ in range(2):                                  # and it stays stalled
+            yield from h.idle(20)
+            yield from h.send(usb_ls.token("IN", ADDR, 0))
+            log.append((yield from h.receive()) == usb_ls.handshake("STALL"))
+        yield from h.idle(100)
+        cpu["awake"] = False
+        yield from h.send(usb_ls.token("SETUP", ADDR, 0))
+        yield from h.idle(3)
+        yield from h.send(usb_ls.data("DATA0", usb_ls.get_descriptor(1, 0, 8)))
+        log.append((yield from h.receive()) == usb_ls.handshake("ACK"))
+        yield from h.idle(4)
+        yield from h.send(usb_ls.token("IN", ADDR, 0))
+        log.append((yield from h.receive()) == usb_ls.handshake("NAK"))
+        cpu["awake"] = True
+        log.append((yield from usb_ls._in(h, ADDR, 60, 40)))
+        yield from h.idle(20)
+    host = usb_ls.Host(script, BIT)
+    bus = Bus(host)
+    ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
+    while not host.done and bus.i < 400_000:
+        bus.b.run(64)
+        if cpu["awake"]:
+            ep0.poll()
+    assert host.done and not host.babble
+    assert log == ["STALL", True, True, True, True, ("DATA1", DEVICE[:8])]
+    assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
+
+
+def test_status_held_by_an_irq_flag():
+    """SMx_EXTCTRL.STATIRQ: MOV X, STATUS is all-ones while the chosen flag
+    is up, whatever the FIFO level; with N = 0 it is the flag alone."""
+    from mimic import isa
+    from mimic.host import SMConfig
+    b = Bench()
+    prog = assemble(".program p\n mov x, status\n mov isr, x\n push\n")["p"]
+    for flag in (4, 5, 6, 7):
+        for n, level, up, want in [(0, 0, 0, 0), (0, 0, 1, 0xFFFFFFFF), (2, 1, 0, 0xFFFFFFFF),
+                                   (2, 2, 0, 0), (2, 2, 1, 0xFFFFFFFF)]:
+            b.host.set_enabled(1, False)
+            c = SMConfig.for_program(prog).set_mov_status(False, n).set_status_irq(flag)
+            b.host.load_program(prog, 0)
+            b.host.sm_init(0, c)
+            b.host.sm_clear_fifos(0, c.shiftctrl)
+            b.host.bus.write(R.IRQ, 0xFF)
+            if up:
+                b.host.bus.write(R.IRQ_FORCE, 1 << flag)
+            for _ in range(level):
+                b.host.put(0, 0)
+            b.host.set_enabled(1)
+            b.run(8)
+            assert b.host.get(0) == want, (flag, n, level, up)
+    # another flag does nothing, and with the option off neither does this one
+    b.host.set_enabled(1, False)
+    b.host.sm_init(0, SMConfig.for_program(prog).set_mov_status(False, 0).set_status_irq(5))
+    b.host.sm_clear_fifos(0, c.shiftctrl)
+    b.host.bus.write(R.IRQ, 0xFF)
+    b.host.bus.write(R.IRQ_FORCE, 0xFF & ~(1 << 5))
+    b.host.set_enabled(1)
+    b.run(8)
+    assert b.host.get(0) == 0

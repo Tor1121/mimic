@@ -27,6 +27,8 @@ bits:
     jmp x!=y second
 mine:
     push noblock            ; the token, to the data machine
+    irq set 7               ; a new transfer: whatever machine 2 has queued is held back ...
+    irq clear 6             ; ... and a stall is over
     jmp start
 second:
     mov isr, y              ; Y and OSR change places
@@ -99,20 +101,20 @@ start:
 bits:
     in pins, 1          side 0 [1]      ; five eighths into each bit
     jmp pin bits        side 0 [1]      ; until both lines are low
-    mov x, isr          side 0 [1]
-    jmp x!=y start      side 0 [1]
-    mov x, status       side 0 [1]      ; zero: the rest of a packet is in the TX FIFO ...
-    jmp !x rest         side 0 [1]
+    mov x, isr          side 0
+    jmp x!=y start      side 0
+    mov x, status       side 0          ; zero: the rest of a packet is in the TX FIFO ...
+    jmp !x rest         side 0          ; (and no token since the host library last looked: IRQ flag 7)
 nak:
     irq set 1           side 0          ; a NAK ...
     irq set 0           side 0          ; ... from the handshake machine
     jmp start           side 0
 rest:
-    jmp !osre send      side 0 [1]      ; ... and its first word is in the OSR
+    jmp !osre send      side 0 [3]      ; ... and its first word is in the OSR
     jmp nak             side 0
 send:
     set pindirs, 3      side 0 [3]      ; drive the pair
-    set x, 14           side 0 [1]
+    set x, 14           side 0 [3]
 head:
     out pins, 1         side 0 [1] ; sync and identifier: fifteen bits ...
     jmp x-- head        side 0 [1]
@@ -141,12 +143,14 @@ crc:
 .program usb_hs
 .wrap_target
     wait 1 irq 0            ; an answer is wanted
-    mov osr, y
-    jmp pin nak
+    mov osr, isr            ; ACK
+    jmp pin nak             ; IRQ flag 1: not that
     jmp go
 nak:
+    mov osr, y              ; NAK, and above it STALL
+    mov x, status           ; all ones: the endpoint is stalled (IRQ flag 6)
+    jmp !x go
     out null, 16
-    irq clear 1
 go:
     set x, 15
     set pindirs, 3          ; drive the pair (its latches hold the idle level)
@@ -156,4 +160,5 @@ bits:
     set pins, 0      [3]    ; both low for two bit times
     set pins, 2      [1]    ; idle for one
     set pindirs, 0
+    irq clear 1
 .wrap

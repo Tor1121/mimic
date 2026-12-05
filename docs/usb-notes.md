@@ -160,48 +160,10 @@ Not done: OUT data that is not a multiple of four bytes (the last partial
 word is not pushed); the hub case (a shortened sync does not match); STALL;
 sending again after a missing ACK; a second endpoint.
 
-An idea for the packet that outlives its transfer (not built): the data
-machine could raise an IRQ flag on a good SETUP and the IN machine answer
-NAK while it is set, with the host library clearing it when it queues the
-first packet of the new answer. It needs one more test in `usb_in`, which
-is full at 32 instructions, or a second pin for `jmp pin`.
-
-## Receive program by tree (earlier plan, kept for the reasoning)
-
-
-Two ticks a bit, EDGESYNC, coder and CRC attached. The rhythm is one
-instruction per tick, `in pins, 1` on every other tick.
-
-1. Coder on before the wait (its level is then the idle level, J).
-2. `wait 1 pin 0`: D+ rises, the first sync bit; completes a quarter of a bit
-   in. The next tick is at three quarters: sample there, and at three
-   quarters of every bit after it.
-3. Eight sync bits: a counted loop (`in pins, 1` / `jmp x-- `). They land in
-   the ISR; so does the packet identifier.
-4. Packet identifier, least significant bit first: class in bits 0 and 1
-   (token 1,0; data 1,1; handshake 0,1), kind in bits 2 and 3 (OUT 0,0; IN
-   0,1; SETUP 1,1; DATA0 0,0; DATA1 0,1; ACK 0,0; NAK 0,1). A tree of
-   `in pins, 1` / `jmp pin` pairs, one pair per bit, tells them apart with
-   no time lost.
-5. CRC on after the eighth identifier bit, by side-set, with the set chosen
-   by the class (side-set base 24, three pins: EN, SEND, SET).
-6. Payload: `in pins, 1` / `jmp pin` while not `RXEND`. Autopush at 32; what
-   is left in the ISR is pushed at the end for data packets and dropped for
-   tokens.
-7. At the end the receiver raises an IRQ flag saying what arrived. `CRC_OK`
-   is tested by the machine that answers (its own JMP_PIN is pin 24), not by
-   the receiver.
-
-Open: where the address is compared (11 bits against X or Y, loaded by the
-host); what the answering machine looks like (ACK, NAK, or DATA from the
-FIFO with CRC16, then wait for the host's ACK); whether all of it fits in
-two machines so that two stay free.
-
-## The modelled host (not written yet)
-
-Generates D+ and D- sample by sample at 1.5 Mbit/s with a clock a little
-off the chip's: SETUP token, DATA0 with eight bytes, IN and OUT tokens,
-ACK; decodes what the device drives (it must start 2 to 6.5 bit times after
-the end of the host's packet). `sw/mimic/peers.py` already has
-`usb_line_decode`, `usb_crc16` and an NRZI encoder from the Pico-PIO-USB
-test (full speed there).
+The packet that outlives its transfer: closed later the same day with a
+small addition to the chip, `SMx_EXTCTRL.STATIRQ` (STATUS is all-ones also
+while a chosen IRQ flag is up). Machine 0 raises the flag at every token
+for the device; machine 2's existing readiness test then says no. The same
+option gave STALL. A lookup table on the pins was looked at for this and
+would have cost three more instructions in `usb_in`, which has none to
+spare. `docs/architecture.md`, section 7.

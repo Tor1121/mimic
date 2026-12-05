@@ -11,7 +11,7 @@ from .. import regs as R
 from ..host import SMConfig
 
 SYNC = 0x80
-PID = {"OUT": 0xE1, "IN": 0x69, "SETUP": 0x2D, "DATA0": 0xC3, "DATA1": 0x4B, "ACK": 0xD2, "NAK": 0x5A}
+PID = {"OUT": 0xE1, "IN": 0x69, "SETUP": 0x2D, "DATA0": 0xC3, "DATA1": 0x4B, "ACK": 0xD2, "NAK": 0x5A, "STALL": 0x1E}
 
 
 def crc5(value, nbits=11):
@@ -36,6 +36,7 @@ def token_word(name, addr, endp=0):
 
 class UsbDevice:
     TOKEN, DATA, IN, HS = 0, 1, 2, 3          # which machine runs which program
+    HOLD, STALLED = 7, 6                      # IRQ flags: machine 0 raises HOLD and clears STALLED at every token for this device
 
     def __init__(self, host, progs, dp, clk_hz=24e6, addr=0):
         """progs: the four programs of usb_device.pio by name. dp: the pad of
@@ -65,6 +66,7 @@ class UsbDevice:
         c.set_in_pins(dp).set_jmp_pin(R.VPIN_LINE).set_out_pins(dp, 2).set_set_pins(dp, 2)
         c.set_sideset_pins(R.VPIN_CRC_LSB)
         c.set_in_shift(True, False, 32).set_out_shift(True, True, 32).set_mov_status(False, 15)
+        c.set_status_irq(self.HOLD)                              # "no packet ready" also while a new transfer has not been looked at
         c.set_clkdiv_int_frac(div // 2).set_edgesync().set_coder().set_crc()
         self._in_cfg = c
         host.sm_init(self.IN, c)
@@ -72,8 +74,10 @@ class UsbDevice:
         c = SMConfig.for_program(progs["usb_hs"])
         c.set_out_pins(dp, 2).set_set_pins(dp, 2).set_jmp_pin(R.VPIN_IRQ_LSB + 1)
         c.set_out_shift(True, False, 32).set_clkdiv_int_frac(div).set_coder()
+        c.set_mov_status(False, 0).set_status_irq(self.STALLED)  # its STATUS is that flag alone
         host.sm_init(self.HS, c)
-        self._load(self.HS, "y", SYNC | (PID["ACK"] << 8) | (SYNC << 16) | (PID["NAK"] << 24))
+        self._load(self.HS, "isr", SYNC | (PID["ACK"] << 8))
+        self._load(self.HS, "y", SYNC | (PID["NAK"] << 8) | (SYNC << 16) | (PID["STALL"] << 24))
         host.sm_set_pins(self.HS, 2 << dp, 3 << dp)               # the pair's latches: idle (D- high)
 
         self.set_address(addr)
@@ -83,10 +87,10 @@ class UsbDevice:
         self.host.sm_exec(sm, instr)
 
     def _load(self, sm, reg, value):
-        """A 32-bit constant into X or Y, through the TX FIFO."""
+        """A 32-bit constant into X, Y or the ISR, through the TX FIFO."""
         self.host.put(sm, value)
         self._exec(sm, isa.encode(isa.OP_PUSHPULL, 0xA0, 0))                         # pull
-        self._exec(sm, isa.encode(isa.OP_MOV, ((1 if reg == "x" else 2) << 5) | 7, 0))   # mov x/y, osr
+        self._exec(sm, isa.encode(isa.OP_MOV, ({"x": 1, "y": 2, "isr": 6}[reg] << 5) | 7, 0))   # mov x/y/isr, osr
 
     def set_address(self, addr):
         """The address the device answers to (0 after a bus reset, then what
@@ -140,21 +144,31 @@ class UsbDevice:
 
     def cancel(self):
         """Drop a packet that was queued and has not gone out: a new SETUP
-        or a bus reset ends the transfer it belonged to. False if it is
-        going out at this moment (it is then cut up and no host will take
-        it): call again."""
+        or a bus reset ends the transfer it belonged to. While the HOLD flag
+        is up machine 2 cannot start sending, so it is left running (it may
+        be listening to a token at this moment). Otherwise it is stopped for
+        the moment; False if the packet is going out just then (it is cut up
+        and no host will take it): call again."""
         if self.sent():
             return True
+        held = self.host.bus.read(R.IRQ) >> self.HOLD & 1
         bit = 1 << self.IN
         on = self.host._enable & bit
-        self.host.set_enabled(bit, False)
-        listening = self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < 10
+        if not held:
+            self.host.set_enabled(bit, False)
+        listening = held or self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < 10
         if listening:
             self.host.sm_clear_fifos(self.IN, self._in_cfg.shiftctrl)
             if self._osr_count() < 32:
                 self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))        # out null, 32
-        self.host.set_enabled(on)
+        if not held:
+            self.host.set_enabled(on)
         return listening
+
+    def stall(self):
+        """Answer STALL instead of NAK until the next SETUP (machine 0
+        lowers the flag): for a request this device does not know."""
+        self.host.bus.write(R.IRQ_FORCE, 1 << self.STALLED)
 
     def reset_seen(self):
         """True when both lines were low at this call and at the one before
@@ -167,7 +181,14 @@ class UsbDevice:
     def request(self):
         """What arrived for this device since the last call: None, or
         ("SETUP", eight bytes) or ("OUT", b"") (the status stage of a
-        request). Words of packets whose CRC was wrong are dropped."""
+        request). Words of packets whose CRC was wrong are dropped.
+
+        A token for this device ends whatever transfer came before it:
+        machine 0 raises the HOLD flag when it sees one, and machine 2
+        answers NAK while that is up, so a packet queued for the old
+        transfer cannot go out. Here, with the request in hand, that packet
+        is dropped and the flag lowered; what is queued from now on belongs
+        to this request."""
         words = []
         while not self.host.rx_empty(self.DATA):
             words.append(self.host.get(self.DATA))
@@ -180,6 +201,8 @@ class UsbDevice:
                 if len(data) < n:
                     return None
                 raw = b"".join(bytes((w >> s) & 0xFF for s in (0, 8, 16, 24)) for w in data)
+                self.cancel()
+                self.host.bus.write(R.IRQ, 1 << self.HOLD)
                 return kind, raw[2:-2]                          # without sync, identifier and CRC
         return None
 
@@ -191,20 +214,15 @@ class Control:
     the last one has gone, and changes the address when SET_ADDRESS is over.
     descriptors: {(type, index): bytes}, as GET_DESCRIPTOR names them.
 
-    What it does not do: requests it does not know are left unanswered (the
-    device has no STALL), and it does not look at the host's handshake, so a
-    data packet the host did not get is not sent again. A packet still
-    queued when the host ends a transfer early (a status stage, or a new
-    SETUP) is dropped as soon as this side sees that; an IN that comes
-    before it has, about a hundred bit times after the SETUP token, would
-    get the old packet. Nothing in the four programs ties a SETUP to the
-    packet waiting in machine 2."""
+    A request it does not know is answered with STALL. What it does not
+    do: it does not look at the host's handshake, so a data packet the host
+    did not get is not sent again."""
     GET_STATUS, SET_ADDRESS, GET_DESCRIPTOR, GET_CONFIGURATION, SET_CONFIGURATION = 0, 5, 6, 8, 9
 
     def __init__(self, dev, descriptors, packet=8):
         self.dev, self.descriptors, self.packet = dev, descriptors, packet
         self.configuration = 0
-        self._tx, self._then, self._stale = [], None, False
+        self._tx, self._then = [], None
 
     def _answer(self, data, length):
         """The packets of a data stage: DATA1 first, alternating, with an
@@ -222,7 +240,7 @@ class Control:
         dev = self.dev
         if dev.reset_seen():
             self._tx, self._then = [], None
-            self._stale = not dev.cancel()
+            dev.cancel()
             if dev.addr or self.configuration:
                 self.configuration = 0
                 dev.set_address(0)
@@ -230,7 +248,7 @@ class Control:
         r = dev.request()
         if r is not None and r[0] == "SETUP":
             kind, request, value, index, length = struct.unpack("<BBHHH", r[1])
-            self._tx, self._then, self._stale = [], None, True
+            self._tx, self._then = [], None
             if (kind, request) == (0x80, self.GET_DESCRIPTOR) and (value >> 8, value & 0xFF) in self.descriptors:
                 self._tx = self._answer(self.descriptors[value >> 8, value & 0xFF], length)
             elif (kind, request) == (0x80, self.GET_STATUS):
@@ -242,12 +260,12 @@ class Control:
             elif (kind, request) == (0x00, self.SET_CONFIGURATION):
                 self._tx = [("DATA1", b"")]
                 self.configuration = value & 0xFF
+            else:
+                dev.stall()
         if r is not None and r[0] == "OUT":
-            # the status stage of a read: the host has all it wants, whatever is still queued
-            self._tx, self._then, self._stale = [], None, True
-        if self._stale:
-            self._stale = not dev.cancel()
-        if not self._stale and dev.sent():
+            # the status stage of a read: the host has all it wants, whatever was still to come
+            self._tx, self._then = [], None
+        if dev.sent():
             if self._tx:
                 dev.queue(*self._tx.pop(0))
             elif self._then is not None:
