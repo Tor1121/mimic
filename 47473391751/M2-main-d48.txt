@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  14.2 min
  42 openroad-repairantennas                done            +  14.9 min
  43 openroad-stamidpnr-3                   done            +  15.2 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  55.7 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  56.0 min
 
 ## Area
 synthesis: 424,610 um^2
@@ -70,12 +70,13 @@ Total           681091        421586           61.90%             6 /  1 / 705
 [INFO GRT-0018] Total wirelength: 4100133 um
 
 ## Detailed routing
-violations per iteration: 35222 18873 17138 708 34
-current iteration: 10% with 34 violations
-elapsed per report: 00:00:00 00:00:10 00:00:00 00:12:52 00:11:10 00:10:20 00:04:00 00:00:18
-Viol/Layer      Metal2 Metal3
-Metal Spacing       16      0
-Short               15      3
+violations per iteration: 35222 18873 17138 708 34 0 2723
+current iteration: 100% with 2157 violations
+elapsed per report: 00:00:18 00:00:05 00:38:48 00:01:36 00:00:00 00:00:10 00:00:00 00:01:26
+Viol/Layer      Metal1   Via1 Metal2   Via2 Metal3 Metal4
+Metal Spacing        0      0    297      0     18      2
+Recheck              1      0    195      0    359     11
+Short                0      2    685      2   1084     67
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,28 +130,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2258
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal3 = 1551253 um.                                 
-Total wire length on LAYER Metal4 = 395586 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 310661.                                                  
-Up-via summary (total 310661):                                                  
+Up-via summary (total 310876):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    125776                                                              
-  Metal2    154057                                                              
-  Metal3     30828                                                              
+  Metal1    125849                                                              
+  Metal2    154174                                                              
+  Metal3     30853                                                              
   Metal4         0                                                              
 ------------------                                                              
-        310661                                                                  
+        310876                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0267] cpu time = 02:30:21, elapsed time = 00:38:48, memory = 1971.95  
-(MB), peak = 2087.67 (MB)                                                       
-                                                                                
-[INFO DRT-0180] Post processing.                                                
-+ check_antennas                                                                
-[INFO ANT-0002] Found 61 net violations.                                        
-[INFO ANT-0001] Found 61 pin violations.                                        
-[INFO] Running antenna repair iteration 1…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 2723 violations.                                        
+    elapsed time = 00:00:05, memory = 2289.32 (MB).                             
+    Completing 20% with 2723 violations.                                        
+    elapsed time = 00:00:12, memory = 2289.32 (MB).                             
+    Completing 30% with 2088 violations.                                        
+    elapsed time = 00:00:17, memory = 2289.32 (MB).                             
+    Completing 40% with 2088 violations.                                        
+    elapsed time = 00:00:24, memory = 2289.32 (MB).                             
+    Completing 50% with 2088 violations.                                        
+    elapsed time = 00:00:32, memory = 2289.32 (MB).                             
+    Completing 60% with 1542 violations.                                        
+    elapsed time = 00:00:39, memory = 2328.10 (MB).
