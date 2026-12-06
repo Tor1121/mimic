@@ -186,3 +186,50 @@ def decode_dmx(wave, cycles_per_bit=4):
         frames.append(slots)
         i = k
     return frames
+
+
+def dmx_line(frames, cycles_per_bit=4, brk=23, mark=3, idle=40, between=0):
+    """A DMX512 line as a lighting desk drives it, one sample per cycle:
+    for each frame (a list of slot bytes, the start code first) a break of
+    `brk` bit times, a mark of `mark`, and the slots, with `between` bit
+    times of extra mark after each. `idle` bit times of mark at both ends."""
+    n = cycles_per_bit
+    wave = [1] * (idle * n)
+    for slots in frames:
+        wave += [0] * (brk * n) + [1] * (mark * n)
+        for byte in slots:
+            for bit in [0] + [(byte >> k) & 1 for k in range(8)] + [1, 1]:
+                wave += [bit] * n
+            wave += [1] * (between * n)
+    return wave + [1] * (idle * n)
+
+
+def decode_leds(wave, cycles_per_bit=10, reset=400):
+    """Decode a sampled WS2812 line into the runs of bytes between two
+    resets (the line low for more than `reset` cycles: that is when a strip
+    shows what it was sent and starts again at its first LED). Checks what a
+    strip relies on: every bit begins high, short pulses and long ones are
+    told apart easily, and no gap inside a run is long enough to be taken
+    for a reset. A strip's reset time is 50 us for the older ones (400
+    cycles at 8 per microsecond) and 280 us for the newer."""
+    n = cycles_per_bit
+    out, bits, i = [], [], 0
+    while i < len(wave) and wave[i] == 0:
+        i += 1
+    while i < len(wave):
+        j = i
+        while j < len(wave) and wave[j] == 1:
+            j += 1
+        high = j - i
+        k = j
+        while k < len(wave) and wave[k] == 0:
+            k += 1
+        low = k - j
+        assert high in (round(0.3 * n), round(0.6 * n)), f"a pulse of {high} cycles is neither a 0 nor a 1"
+        bits.append(int(high > 0.45 * n))
+        if low > reset or k == len(wave):
+            assert len(bits) % 8 == 0, f"{len(bits)} bits before a reset"
+            out.append([int("".join(map(str, bits[b:b + 8])), 2) for b in range(0, len(bits), 8)])
+            bits = []
+        i = k
+    return out

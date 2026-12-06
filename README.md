@@ -116,9 +116,9 @@ And the things a neighbouring processor would otherwise have to do:
 
 - **Watchdog:** a program stuck waiting on a dead bus recovers by itself.
 - **FIFO links:** one machine's output queue feeds the next one's input
-  queue inside the chip. A UART receiver, a seven-instruction repacker and
-  the standard LED-strip program become a serial-to-LED converter that runs
-  with no host at all.
+  queue inside the chip, so the chip can turn one protocol into another
+  with no host at all. Two machines make a stage-lighting desk (DMX512)
+  drive an LED strip: `python3 examples/dmx_leds_demo.py`.
 - **CRC unit:** checks and appends checksums (any CRC up to 32 bits: USB,
   CAN, SD cards, 1-Wire, CRC-32) on the bits a program shifts.
 - **USB helpers:** a clock divider that follows the incoming signal, and a
@@ -144,8 +144,9 @@ Each of these is explained, with the reason for it, in
   reads and writes a modelled target; Pico-PIO-USB sends and receives a USB
   packet; 22 more third-party programs behave as on a real PIO.
 - **Programs written for this project:** JTAG master, PS/2 keyboard
-  receiver, DMX512 transmitter, and a low-speed USB device that answers a
-  computer's requests.
+  receiver, DMX512 transmitter and receiver, a DMX512-to-LED-strip bridge
+  that runs without a host, a 10 Mbit Ethernet transmitter, and a low-speed
+  USB device that answers a computer's requests.
 
 "Shown to work" means in simulation: on the software model, on the Verilog,
 and on the gate-level circuit. The chip has not been manufactured yet.

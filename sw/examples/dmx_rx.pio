@@ -1,0 +1,74 @@
+; DMX512 receiver (stage lighting: RS-485, 250 kbit/s, 8N2), and with it a
+; lighting desk that drives an LED strip with no host in between: this
+; program on one machine, `leds` on the next, joined by a FIFO link
+; (sw/mimic/drivers/dmx.py, DmxToLeds).
+;
+; A frame is a break (line low for at least 88 us), a mark (high), and then
+; slots, each a start bit, eight data bits and two stop bits. The first slot
+; is the start code: 0 means the slots after it are levels, one per channel.
+;
+;   IN pin 0 and JMP_PIN are the line. ISR shifts right, no autopush.
+;   Eight ticks a bit: set the divider to f_clk / 2 MHz.
+;
+; What it pushes: each level of a frame with start code 0, in the top eight
+; bits of a word (as uart_rx does). The break and the start code are not
+; passed on, and frames with any other start code are skipped whole. IRQ flag
+; 4 is raised at every break, for whoever wants to know that a frame begins.
+;
+; Y says where in a frame the line is: 0, levels; 1, the next slot is the
+; start code; 2, not in a frame that is taken.
+
+.program dmx_rx
+    set y, 2                ; until the first break nothing is taken
+.wrap_target
+start:
+    wait 0 pin 0            ; a start bit (or a break)
+    set x, 7         [10]   ; to the middle of the first data bit
+bitloop:
+    in pins, 1
+    jmp x-- bitloop  [6]
+    jmp pin good            ; the first stop bit
+    wait 1 pin 0            ; low where a stop bit should be: a break. Wait for the mark
+    irq set 4               ; a frame begins
+    set y, 1                ; and its first slot is the start code
+    mov isr, null
+    jmp start
+good:
+    jmp !y level            ; inside a frame
+    mov x, isr              ; the start code, or a slot of a frame that is skipped
+    mov isr, null
+    jmp y-- which           ; Y: 1 becomes 0, 2 becomes 1
+which:
+    jmp !y code
+skip:
+    set y, 2                ; skipped until the next break
+    jmp start
+code:
+    jmp !x start            ; start code 0: levels follow (Y is 0)
+    jmp skip
+level:
+    push noblock            ; a level; if nobody takes them, the newest is dropped and the line is still followed
+.wrap
+
+
+; WS2812 ("NeoPixel") LED strips: 800 kbit/s, a bit is a pulse, short for a 0
+; and long for a 1. Ten ticks a bit: set the divider to f_clk / 8 MHz. The
+; well-known four instructions.
+;
+;   Side-set pin 0 is the line. OSR shifts left (most significant bit
+;   first), autopull.
+;
+; With autopull at 24 a word is a pixel. With autopull at 8 it takes the top
+; eight bits of each word and sends them, which is what a receiver like the
+; one above pushes: byte in, byte out.
+
+.program leds
+.side_set 1
+.wrap_target
+bit:
+    out x, 1        side 0 [3]  ; low for the rest of the bit before; stalls here, low, when there is nothing to send
+    jmp !x short    side 1 [2]  ; every bit begins high
+    jmp bit         side 1 [2]  ; a 1: high for three ticks more
+short:
+    nop             side 0 [2]  ; a 0: low already
+.wrap

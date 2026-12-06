@@ -217,7 +217,28 @@ same traffic on the wire as under CPython.
 Electrically, `uo_out[5]` then needs an RS-485 driver (a MAX485 or similar)
 between it and the lights.
 
-## 7. What this says about the design
+## 7. The other direction, and no host at all
+
+The receiver is `sw/examples/dmx_rx.pio`, written the same way: from the
+timing diagram, against the line model that tested the transmitter. It
+finds the break, reads the start code and passes on the levels of frames
+whose start code is 0. Put a four-instruction LED-strip program on the next
+machine and join the two with a FIFO link (`SMx_EXTCTRL.TXLINK`), and a
+lighting desk drives an LED strip through the chip with nobody in between:
+
+```
+$ cd sw && python3 examples/dmx_leds_demo.py
+the desk sent (start code first): [[0, 0, 255, 0, 255, 0, 0, 0, 0, 255], [0, 0, 32, 0, 32, 0, 0, 0, 0, 32]]
+the strip was sent:               [[0, 255, 0, 255, 0, 0, 0, 0, 255], [0, 32, 0, 32, 0, 0, 0, 0, 32]]
+```
+
+The host loads the two programs and then has nothing to do. The break
+between two DMX512 frames turns out to be exactly the pause an LED strip
+needs to show what it was sent, so the bridge needs no frame logic of its
+own. "FIFO links" in [architecture.md](architecture.md) says what its limit
+is.
+
+## 8. What this says about the design
 
 - The break, the awkward part, cost three instructions, because timing is
   what the instruction set is made of: a level and a number of cycles on

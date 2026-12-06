@@ -252,6 +252,34 @@ UART receiver, `pack3` and the official `ws2812.pio` are a serial-to-LED
 converter that needs the host only to set it up
 (`sw/tests/test_fifo_link.py`).
 
+**A second example: a lighting desk drives an LED strip.** DMX512 is the
+bus that stage lighting uses; a WS2812 strip is the LED strip everyone
+uses. They have nothing in common: one is 250,000 bits per second with a
+long low "break" before each frame, the other is 800,000 bits per second
+with each bit a pulse of one of two widths. Two linked machines turn the
+first into the second (`sw/examples/dmx_rx.pio`, 21 and 4 instructions):
+
+```
+  desk --DMX512--> [ machine 0: dmx_rx ] ==FIFO link==> [ machine 1: leds ] --WS2812--> strip
+```
+
+`dmx_rx` does the protocol work. It finds the break, checks that the
+frame's first byte (the *start code*) says "levels follow" and skips the
+frame if it says anything else, and pushes each level. `leds` sends every
+byte it is given. The break between two frames of the desk becomes, without
+anyone arranging it, the pause that tells the strip "that was all, show
+it". Run it with `python3 sw/examples/dmx_leds_demo.py`; it also runs as a
+whole-chip test on the Verilog and on the gate-level circuit, with a third
+machine playing the desk (`dmx_to_led_strip` in `test/test.py`).
+
+Its limit is worth knowing, because it shows what the chip has and has not
+got. The bridge forwards byte by byte and stores nothing. A strip takes any
+pause longer than 50 microseconds as "that was all". A desk sends its bytes
+44 microseconds apart, which is fine, but the DMX512 standard also allows a
+desk to pause between bytes, and a desk that did would make the strip
+restart in mid-frame. Holding a whole frame back until it is complete would
+need a few hundred bytes of memory, which this chip does not have.
+
 **The host is not locked out.** It can still write to a linked TX FIFO (to
 send a header before the stream, for example) and read from a linked RX
 FIFO. On a clock on which the host does either, the host goes first and the
@@ -1786,7 +1814,7 @@ equal the one Python's `zlib.crc32` computes for the same bytes
 and checked the same way on the chip's pins (`ethernet_frame` in
 `test/test.py`). The new setting is compared between Verilog and model on
 every clock in lockstep, like everything else, and the whole-chip tests
-(now thirteen) pass on the gate-level circuit too.
+(thirteen with this one) pass on the gate-level circuit too.
 
 **What is not done, and matters for a real cable.**
 

@@ -205,6 +205,12 @@ lookup tables. The AI:
   words for six; the fourth program rewritten, and the order in which the
   driver changes the address). All of this is simulation: whether it holds
   on a real line is what Arsenii's FPGA test will show;
+- wrote the DMX512 receiver and the host-free bridge from a lighting desk
+  to an LED strip (December 6). The AI had proposed such a bridge to
+  Arsenii in answer to an outside review that asked for an autonomous
+  gateway, and it was on the order of work agreed with him. The design
+  (forwarding byte by byte, so that the desk's break becomes the strip's
+  latch, and the limit that follows from storing nothing) is the AI's;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

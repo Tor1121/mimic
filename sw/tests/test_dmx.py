@@ -1,11 +1,16 @@
-"""DMX512 transmitter: the program written in docs/tutorial.md."""
+"""DMX512: the transmitter written in docs/tutorial.md, a receiver, and the
+two-machine bridge from a lighting desk to an LED strip."""
 import random
 
-from mimic.drivers.dmx import DmxTx
-from mimic.peers import decode_dmx
+import pytest
+
+from mimic import regs as R
+from mimic.asm import assemble
+from mimic.drivers.dmx import DmxRx, DmxToLeds, DmxTx
+from mimic.peers import decode_dmx, decode_leds, dmx_line
 from mimic.sim import Sim
 
-from util import example, runs
+from util import EXAMPLES, example, official, runs
 
 PIN = 5
 
@@ -65,3 +70,123 @@ def test_over_spi_at_the_real_clock():
     dmx.host.put(0, 4)
     sim.run(4000)
     assert decode_dmx(sim.line(PIN)[::50])[1] == [0, 1, 2, 3, 4]
+
+
+# --- receiving, and the bridge to an LED strip -------------------------------
+# The model's clock is 8 MHz here: 32 clocks to a DMX bit, 10 to an LED bit.
+
+CLK, DMX_BIT, LED_BIT, LED_RESET = 8e6, 32, 10, 400         # 400 clocks: 50 us, the shortest reset of any strip
+DMX_IN, LED = 2, 9
+RX = assemble((EXAMPLES / "dmx_rx.pio").read_text())
+
+
+def play(wave, pin):
+    """A Sim whose pad `pin` follows `wave`, a sample a clock, then stays high."""
+    state = {"i": -1, "go": False}
+
+    def pads():
+        if state["go"]:
+            state["i"] += 1
+        i = state["i"]
+        return (wave[i] if 0 <= i < len(wave) else 1) << pin
+    sim = Sim(pads=pads)
+    sim.play = lambda: state.update(go=True)
+    return sim
+
+
+def test_the_receiver_takes_the_levels_of_frames_with_start_code_0():
+    a, c = [1, 2, 3, 0, 255, 0x55, 0xAA], [200, 100]
+    wave = dmx_line([[0] + a, [0x17, 9, 9, 9], [0] + c, [0]], DMX_BIT)       # the second frame is not levels; the last is empty
+    sim = play([1] * 40 + [0] * (5 * DMX_BIT) + [1] * 400 + wave, DMX_IN)     # and before the first break: a slot that belongs to nothing
+    rx = DmxRx(sim.host, 0, RX["dmx_rx"], DMX_IN, CLK)
+    sim.play()
+    got, flags = [], 0
+    for _ in range(len(wave) // 200 + 8):
+        sim.run(200)
+        got += rx.levels()                              # read often: the FIFO holds four
+        if sim.host.bus.read(R.IRQ) & 0x10:             # the flag at each break
+            flags += 1
+            sim.host.bus.write(R.IRQ, 0x10)
+    assert got == a + c
+    assert flags == 4
+
+
+@pytest.mark.parametrize("percent", [-2, 0, 2])
+def test_the_receiver_with_a_desk_whose_clock_is_off(percent):
+    levels = [0, 255, 1, 128, 0x7F, 0xFE]
+    wave = dmx_line([[0] + levels], DMX_BIT)
+    step = 1 + percent / 100
+    wave = [wave[int(i * step)] for i in range(int(len(wave) / step))]
+    sim = play(wave, DMX_IN)
+    rx = DmxRx(sim.host, 0, RX["dmx_rx"], DMX_IN, CLK)
+    sim.play()
+    got = []
+    for _ in range(len(wave) // 200 + 4):
+        sim.run(200)
+        got += rx.levels()
+    assert got == levels
+
+
+def led_programs():
+    yield "ours", RX
+    yield "the official ws2812.pio", {"dmx_rx": RX["dmx_rx"], "leds": official("ws2812/ws2812.pio", "ws2812")}
+
+
+@pytest.mark.parametrize("which", ["ours", "the official ws2812.pio"])
+def test_a_lighting_desk_drives_an_led_strip_with_no_host(which):
+    """dmx_rx on machine 0, an LED strip program on machine 1, a FIFO link
+    between them. Three frames from a desk: each comes out as one run of
+    bytes on the strip's line, the same bytes, and the pauses between two
+    bytes of a frame are shorter than any strip's reset time while the pause
+    between two frames is longer. The host does nothing after set-up."""
+    frames = [[0, 255, 0, 0, 0, 255, 0, 0, 0, 255], [0x17, 1, 2, 3], [0] + list(range(100, 130)), [0, 7]]
+    wave = dmx_line(frames, DMX_BIT)
+    sim = play(wave, DMX_IN)
+    DmxToLeds(sim.host, 0, dict(led_programs())[which], DMX_IN, LED, CLK)
+    sim.play()
+    sim.run(len(wave) + 2000)
+    line = sim.line(LED)
+    assert decode_leds(line, LED_BIT, LED_RESET) == [f[1:] for f in frames if f[0] == 0]
+    lows = [n for v, n in runs(line) if v == 0]
+    assert max(n for n in lows if n < LED_RESET) <= 11 * DMX_BIT - 7 * LED_BIT          # 35 us between two bytes at most
+    assert min(n for n in lows if n > LED_RESET) >= (23 + 3 + 11) * DMX_BIT              # a break, a mark and a start code: 148 us
+
+
+def test_a_desk_that_pauses_between_slots_makes_the_strip_latch_early():
+    """The limit of forwarding byte by byte, as the driver's notes say: DMX512
+    allows a pause between slots, a strip takes a pause for the end."""
+    wave = dmx_line([[0, 1, 2, 3]], DMX_BIT, between=8)             # 32 us more between slots
+    sim = play(wave, DMX_IN)
+    DmxToLeds(sim.host, 0, RX, DMX_IN, LED, CLK)
+    sim.play()
+    sim.run(len(wave) + 2000)
+    assert decode_leds(sim.line(LED), LED_BIT, LED_RESET) == [[1], [2], [3]]
+
+
+def test_a_desk_and_a_strip_on_one_chip():
+    """Machine 3 is the desk (dmx_tx, fed by the host), its pin read back
+    inside the chip (SYSCFG.LOOPBACK); machines 0 and 1 are the bridge. What
+    the host writes as DMX512 levels comes out as LED bytes."""
+    PIN = 5
+    sim = Sim()
+    sim.host.bus.write(R.SYSCFG, sim.host.bus.read(R.SYSCFG) | (1 << R.SYSCFG_LOOPBACK_LSB))
+    desk = DmxTx(sim.host, 3, example("dmx_tx"), PIN, clk_hz=CLK)
+    DmxToLeds(sim.host, 0, RX, PIN, LED, CLK)
+    sim.run(200)
+    first, second = [10, 20, 30, 40, 50, 60], [255, 254, 253]
+    desk.send(first)
+    sim.run(6000)
+    desk.send(second)
+    sim.run(6000)
+    assert decode_dmx(sim.line(PIN)[::8]) == [[0] + first, [0] + second]
+    assert decode_leds(sim.line(LED), LED_BIT, LED_RESET) == [first, second]
+
+
+def test_the_demo_script_runs(tmp_path):
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, str(EXAMPLES / "dmx_leds_demo.py"), str(tmp_path / "out.vcd")],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr
+    assert "the strip was sent:               [[0, 255, 0, 255, 0, 0, 0, 0, 255], [0, 32, 0, 32, 0, 0, 0, 0, 32]]" in r.stdout
+    assert (tmp_path / "out.vcd").stat().st_size > 1000

@@ -354,6 +354,36 @@ async def dmx512_frame(dut):
 
 
 @cocotb.test()
+async def dmx_to_led_strip(dut):
+    """A lighting desk and an LED strip on one chip. Machine 3 is the desk:
+    it sends DMX512 frames on uo_out[4] (dmx_tx, fed by the host). Machines
+    0 and 1, joined by a FIFO link, hear them through the internal loopback
+    and pass every level on to an LED strip on uo_out[5] (dmx_rx, leds).
+    Between the desk and the strip the host does nothing. (The host here is
+    slower than a desk and leaves pauses between slots, so the strip's
+    reset is taken as 280 us, as for the newer strips, not 50.)"""
+    from mimic.asm import assemble
+    from mimic.drivers.dmx import DmxToLeds
+    from mimic.peers import decode_leds
+    spi, bus, host = await start(dut)
+    wave = []
+    cocotb.start_soon(record(dut, 5, wave))
+    first, second = [10, 20, 30, 255, 0, 128], [1, 2, 3]
+
+    def body():
+        bus.write(R.SYSCFG, 1 << R.SYSCFG_LOOPBACK_LSB)
+        desk = DmxTx(host, 3, example("dmx_tx"), 12, clk_hz=8e6)            # 32 clocks a DMX bit
+        DmxToLeds(host, 0, assemble((EXAMPLES / "dmx_rx.pio").read_text()), 12, 13, clk_hz=8e6)    # 10 clocks an LED bit
+        for levels in (first, second):
+            desk.send(levels)
+            while not desk.idle():
+                bus.idle(100)
+            bus.idle(3000)
+    await bridge(body)()
+    assert decode_leds(wave, 10, 2240) == [first, second]
+
+
+@cocotb.test()
 async def fifo_link_relay(dut):
     """Three machines in a row: a UART transmitter fed by the host, a UART
     receiver listening to it through the internal loopback, and a second
