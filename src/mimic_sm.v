@@ -295,8 +295,10 @@ module mimic_sm #(
     wire        tx_stuff = cod_out & tx_due;
     wire        tx_bit   = ~tx_stuff & (out_crc ? crc_send_bit : out_data[0]);
     // Manchester: the first half of a 1 is low (IEEE 802.3), and the second
-    // half follows by itself at the machine's next tick (flip_due), whatever
-    // it executes then; a pin that instruction writes itself wins.
+    // half follows by itself at the machine's next tick (flip_due), through the
+    // instruction's own pin-write path (fl_go, below): so not in a tick whose
+    // instruction writes pins or directions itself, where it is dropped. A
+    // rotator of its own for this cost a hundred times the routing overflow.
     wire        tx_lvl   = cod_manch ? ~tx_bit : cod_nrzi ? cod_tx_level ^ ~tx_bit : tx_bit;
     wire        flip_due = cod_tx_flip & en & tick;
     wire        jmp_hold = rx_due | tx_due;
@@ -334,13 +336,15 @@ module mimic_sm #(
     reg        jump, exec_new, take, lvl;
     reg [4:0]  jump_addr;
     reg        wp, wd, w_setmap;          // pin write: levels / directions / SET mapping
-    wire [31:0] w_data = res;
+    reg        cod_rearm;
+    wire       fl_go = flip_due & ~cod_rearm & ~(wp | wd);
+    wire [31:0] w_data = fl_go ? {30'd0, cod_tx_level, ~cod_tx_level} : res;
     wire [15:0] exec_new_instr = res[15:0];
     reg        push, pop_instr;
     reg [31:0] push_data;
     reg        txstall_r, rxstall_r;
     reg        crc_step_r, crc_sent_r;
-    reg        cod_rx_level_n, cod_tx_level_n, cod_tx_flip_n, cod_rearm;
+    reg        cod_rx_level_n, cod_tx_level_n, cod_tx_flip_n;
     reg [2:0]  cod_rx_run_n, cod_tx_run_n;
 
     always @* begin
@@ -355,8 +359,8 @@ module mimic_sm #(
         txstall_r = 1'b0;  rxstall_r = 1'b0;
         crc_step_r = 1'b0;  crc_sent_r = 1'b0;
         cod_rx_level_n = cod_rx_level;  cod_rx_run_n = cod_rx_run;
-        cod_tx_level_n = cod_tx_level ^ flip_due;  cod_tx_run_n = cod_tx_run;
-        cod_tx_flip_n = cod_tx_flip & ~flip_due;  cod_rearm = 1'b0;
+        cod_tx_level_n = cod_tx_level;  cod_tx_run_n = cod_tx_run;
+        cod_tx_flip_n = cod_tx_flip;  cod_rearm = 1'b0;
 
         if (evaluate) begin
             case (op)
@@ -535,8 +539,8 @@ module mimic_sm #(
     assign crc_sent     = crc_sent_r;
 
     // -------------------------------------------- pin writes and side-set
-    wire [4:0]  w_base  = w_setmap ? set_base : out_base;
-    wire [5:0]  w_count = w_setmap ? {3'd0, set_count} : out_count;
+    wire [4:0]  w_base  = (w_setmap & ~fl_go) ? set_base : out_base;     // (SET X and SET Y also set w_setmap)
+    wire [5:0]  w_count = fl_go ? 6'd2 : w_setmap ? {3'd0, set_count} : out_count;
     wire [31:0] w_mask32 = run32(w_base, w_count);
     // (bits of the data beyond the count land outside the mask and are dropped there)
     wire [31:0] w_val32  = rotl32(w_data, w_base);
@@ -551,16 +555,13 @@ module mimic_sm #(
     wire [31:0] ss_mask32 = ss_active ? run32(sideset_base, {3'd0, ss_data_bits}) : 32'd0;
     wire [31:0] ss_val32  = rotl32({27'd0, ss_field}, sideset_base);
 
-    wire [31:0] ip_mask = (wp & w_ok) ? w_mask32 : 32'd0;
+    wire [31:0] ip_mask = ((wp & w_ok) | fl_go) ? w_mask32 : 32'd0;
     wire [31:0] id_mask = (wd & w_ok) ? w_mask32 : 32'd0;
     wire [31:0] ss_pins = side_pindir ? 32'd0 : ss_mask32;
     wire [31:0] ss_dirs = side_pindir ? ss_mask32 : 32'd0;
 
-    wire [31:0] fl_mask = (flip_due & ~cod_rearm) ? rotl32(32'd3, out_base) & ~ip_mask & ~ss_pins : 32'd0;
-    wire [31:0] fl_val  = rotl32({30'd0, cod_tx_level, ~cod_tx_level}, out_base);
-
-    assign pins_mask = ip_mask | ss_pins | fl_mask;
-    assign pins_val  = (w_val32 & ip_mask & ~ss_pins) | (ss_val32 & ss_pins) | (fl_val & fl_mask);
+    assign pins_mask = ip_mask | ss_pins;
+    assign pins_val  = (w_val32 & ip_mask & ~ss_pins) | (ss_val32 & ss_pins);
     assign dirs_mask = id_mask | ss_dirs;
     assign dirs_val  = (w_val32 & id_mask & ~ss_dirs) | (ss_val32 & ss_dirs);
 
@@ -641,9 +642,6 @@ module mimic_sm #(
             if (do_delay)
                 delay <= delay - 5'd1;
 
-            if (flip_due) begin                 // also in a tick that is a delay
-                cod_tx_level <= ~cod_tx_level;  cod_tx_flip <= 1'b0;
-            end
             if (evaluate) begin
                 x <= x_n;  y <= y_n;  isr <= isr_n;  isr_cnt <= isr_cnt_n;
                 cod_rx_level <= cod_rx_level_n;  cod_rx_run <= cod_rx_run_n;
@@ -687,6 +685,10 @@ module mimic_sm #(
             // low; sending, while the chip is not driving the first OUT pin
             if (rx_end) begin
                 cod_rx_level <= cod_idle;  cod_rx_run <= 3'd0;
+            end
+            if (flip_due & ~cod_rearm) begin    // also in a tick that is a delay
+                cod_tx_flip <= 1'b0;
+                if (fl_go) cod_tx_level <= ~cod_tx_level;
             end
             if (out0_off) begin
                 cod_tx_level <= cod_idle;  cod_tx_run <= 3'd0;  cod_tx_flip <= 1'b0;

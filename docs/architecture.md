@@ -1536,10 +1536,28 @@ ticks per bit there is no tick to spare: one is the `out`, the other is the
 loop's jump. So the program cannot produce the second half of each bit
 itself. With `MANCH` set, `out pins, 1` drives the first half, and the chip
 inverts the pair one tick later by itself, whatever instruction runs in
-that tick. In hardware this is one flip-flop per machine and the logic to
-write the pair: about 3,300 um^2 in synthesis for the four machines, 0.8%
-of the chip, which is at the edge of what synthesis varies by from run to
-run.
+that tick (unless that instruction writes pins itself, in which case the
+second half is dropped).
+
+**A lesson in what "small" means on this chip.** The first version gave the
+second half its own path to the pins: one more 32-bit rotator per machine,
+to put two bits on the right pair. In synthesis that was 3,300 um^2, under
+1% of the chip, and it looked finished. Place and route said otherwise:
+
+| With the Manchester setting, first version | Density 48 | 52 | 54 |
+| --- | --- | --- | --- |
+| Outcome | detailed routing stops with an error | clean | detailed routing stops with an error |
+| Global-routing overflow | 13,114 | 12,994 | 8,396 |
+| For comparison, the same design without it | 74 | 15 | 2 |
+
+Under 1% more cells, and several hundred times the routing overflow. The
+reason is the one from section 6: a rotator is 32 wires wide in the
+direction this block is short of, and the pin path is where all four
+machines' wide buses already meet. The second version sends the second
+half through the pin-write path that every instruction already has (the
+tick's instruction is not using it, by definition), at the cost of the
+exception above. It adds one flip-flop and a few multiplexer inputs per
+machine: 1,600 um^2 in synthesis.
 
 It is a setting of the existing coder, next to NRZI and bit stuffing, not
 an Ethernet block. Manchester coding is also used by other protocols (RFID

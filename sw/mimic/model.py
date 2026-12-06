@@ -133,6 +133,7 @@ class _Effects:
     coded: str = ""             # what the machine's line coder did (for coverage)
     status_held: bool = False   # STATUS was read as all-ones because of its IRQ flag alone (for coverage)
     cod_flip: bool = False      # the line coder sent the second half of a Manchester bit (for coverage)
+    w_used: bool = False        # the instruction writes pins or directions itself (even if it stalls)
     vpin_val: int = 0           # write to the CRC unit's control pins 24..26 ...
     vpin_mask: int = 0          # ... as three bits
     dirs_val: int = 0
@@ -539,16 +540,19 @@ class Mimic:
 
         # line coder, Manchester: one tick after a coded OUT the pair is
         # inverted, whatever the machine does in that tick (a delay, a stall,
-        # another instruction); a pin the instruction writes itself wins
+        # another instruction), through the instruction's pin-write path: so
+        # not if that instruction writes pins or directions itself, where the
+        # second half is dropped. Side-set on the same pins wins, as always.
         if sm.cod_tx_flip and enabled and tick and "cod_tx_flip" not in e.nxt:
-            level = sm.cod_tx_level ^ 1
-            pair = rotl32(level | ((level ^ 1) << 1), sm.out_base)
-            m = rotl32(3, sm.out_base) & ~e.pins_mask
-            e.pins_val = (e.pins_val & ~m) | (pair & m)
-            e.pins_mask |= m
             e.nxt["cod_tx_flip"] = 0
-            e.cod_flip = True
-            e.nxt.setdefault("cod_tx_level", level)
+            if not e.w_used:
+                level = sm.cod_tx_level ^ 1
+                pair = rotl32(level | ((level ^ 1) << 1), sm.out_base)
+                m = rotl32(3, sm.out_base) & ~e.pins_mask
+                e.pins_val = (e.pins_val & ~m) | (pair & m)
+                e.pins_mask |= m
+                e.nxt["cod_tx_level"] = level
+                e.cod_flip = True
 
         # background autopull (datasheet 3.5.4.2): whenever the OSR is empty at
         # the end of an active cycle and the instruction did not load it itself
@@ -807,6 +811,7 @@ class Mimic:
                 w_dirs = (idx, sm.set_base, sm.set_count)
 
         # ---- pin writes of the instruction, then side-set on top -----------
+        e.w_used = w_pins is not None or w_dirs is not None
         if w_pins is not None and not stall:
             data, base, count = w_pins
             e.pins_mask = rotl32(_mask(count), base)

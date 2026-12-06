@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-06, 06:35 UTC (session 3).
+Last updated: 2026-12-06, 07:00 UTC (session 3).
 
 ## Where it stands
 
@@ -19,7 +19,7 @@ Last updated: 2026-12-06, 06:35 UTC (session 3).
 
 ## Check first
 
-1. **Branch `eth` (Ethernet sending) does not route well enough yet, and must not go to `main` as it is.** Its three experiment builds (run 47590626520): densities 48 and 54 stopped in detailed routing (the tool's error DRT-0218), 52 is clean but with a global-routing overflow of 12,994 where `main` has 2. The Manchester setting writes the pin pair through a third 32-bit rotator in every machine, and wide logic on the pin path is what this block has no wiring for. Next: make the second half of a bit use the instruction's own pin-write path (no new rotator), verify again, build again at 48, 52 and 54. Meanwhile nothing is waiting on `main`: 325aa3c is signed off and
+1. **Branch `eth` (Ethernet sending) does not route well enough yet, and must not go to `main` as it is.** Its three experiment builds (run 47590626520): densities 48 and 54 stopped in detailed routing (the tool's error DRT-0218), 52 is clean but with a global-routing overflow of 12,994 where `main` has 2. The Manchester setting writes the pin pair through a third 32-bit rotator in every machine, and wide logic on the pin path is what this block has no wiring for. That has been changed (Dec 6, 07:00 UTC): the second half of a bit now goes through the instruction's own pin-write path, verified again in simulation, and three new experiment builds at 48, 52 and 54 are running (`gh run list --workflow explore`). If one is clean with an overflow near `main`'s, set its density, merge `eth` into `main`, and let that `gds` run be the sign-off. Meanwhile nothing is waiting on `main`: 325aa3c is signed off and
    `main` differs from it in documents and `sw/` only (`git diff ae78e72
    -- src test` is empty). Before the next change to `src/` goes to
    `main`, build it as an experiment at densities 48 and 52 through

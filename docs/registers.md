@@ -170,9 +170,12 @@ turn that is not counted, and the count stays the number of data bits.
 the first half of the bit: for a 1 the first line low and the second high,
 for a 0 the other way round (the convention of IEEE 802.3). One tick later
 the chip inverts the pair by itself, whatever the machine executes in that
-tick (the loop's jump, a delay, even a stall); a pin that instruction writes
-itself keeps what it wrote. So a bit takes two ticks and one instruction,
-and the second tick is free. `NRZI` does not apply while `MANCH` is set.
+tick (the loop's jump, a delay, even a stall), with one exception: if that
+instruction writes pins or directions itself (`out pins`, `set pins`,
+`mov pins`, ...), the second half is dropped, because it travels through
+the same pin-write path. Side-set on the same pins wins, as always. So a
+bit takes two ticks and one instruction, and the second tick is free for
+anything but a pin write. `NRZI` does not apply while `MANCH` is set.
 `sw/examples/ethernet_tx.pio` sends 10BASE-T frames with it at two clocks a
 bit.
 
