@@ -1032,7 +1032,7 @@ figures come from experiment build H1 and its timing from the five-build
 table; the other two columns are each one sign-off run's own figures. Path
 lengths are 40 ns minus the reported slack.
 
-## 7. Extensions for USB
+## 7. Extensions for USB and Ethernet
 
 > **In short.** USB was the stretch goal that showed what was still
 > missing. A PIO program can wiggle the USB lines, but on a Pico the
@@ -1056,6 +1056,11 @@ lengths are 40 ns minus the reported slack.
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
 > an address). It works in simulation and has not yet met a real computer.
+>
+> The same building blocks, in a different combination, send **10 Mbit
+> Ethernet** frames: the FIFO links hold the frame, the line coder (with a
+> Manchester setting added) codes it, and the CRC unit appends the checksum.
+> Sending only; receiving needs a faster clock than this chip has.
 
 ### Why USB, and what makes it hard without a processor
 
@@ -1466,6 +1471,89 @@ not.
 The extra test made machine 3's answers slower. We won the time back by
 removing four idle ticks from machine 2's path to its decision; the table
 of answer times above is after both changes.
+
+### Ethernet, sending
+
+The competition's other stretch goal is 10 Mbit Ethernet (10BASE-T). We can
+send it. We cannot receive it, and this section says why for both.
+
+**What the wire wants.** Ethernet at this speed uses *Manchester* coding:
+every bit is sent as two halves of opposite level, low-then-high for a 1 and
+high-then-low for a 0. A bit lasts 100 ns, so the line can change every
+50 ns. A frame is a fixed 8-byte start pattern (the *preamble*), then the
+addresses and data, then a 32-bit CRC, and it must go out in one unbroken
+burst.
+
+**Why sending is within reach.** One tick per half-bit is a 20 MHz clock,
+and the chip is signed off for 25 MHz. So the speed is there. What is
+missing on a chip without a processor is the *data*: 10 million bits per
+second, when the SPI link delivers a small fraction of that and one
+machine's FIFO holds 16 bytes. On a Pico the processor's DMA feeds the
+FIFO. Here, three things we had already built do the job together:
+
+| Need | What provides it |
+| --- | --- |
+| Somewhere to hold a whole frame | **FIFO links.** Machines 0 to 2 run a two-instruction program that only passes words along, so the four machines' FIFOs become one queue of 39 words. The host fills it as slowly as it likes |
+| The checksum | **The CRC unit**, set up for CRC-32. It was already one of the ten CRCs we had verified |
+| Manchester coding at two ticks per bit | **The line coder**, with one setting added (below) |
+
+Machine 3 then sends the burst. Its program is 18 instructions
+(`sw/examples/ethernet_tx.pio`), and its core is the same two-instruction
+bit loop as everywhere else in this chip:
+
+```
+frame:
+    out pins, 1         side 0b001  ; one bit, through the CRC unit
+    jmp x-- frame       side 0b001  ; count it
+```
+
+**The one addition: a Manchester setting (`CODER_CTRL.MANCH`).** At two
+ticks per bit there is no tick to spare: one is the `out`, the other is the
+loop's jump. So the program cannot produce the second half of each bit
+itself. With `MANCH` set, `out pins, 1` drives the first half, and the chip
+inverts the pair one tick later by itself, whatever instruction runs in
+that tick. In hardware this is one flip-flop per machine and the logic to
+write the pair: about 3,300 um^2 in synthesis for the four machines, 0.8%
+of the chip, which is at the edge of what synthesis varies by from run to
+run.
+
+It is a setting of the existing coder, next to NRZI and bit stuffing, not
+an Ethernet block. Manchester coding is also used by other protocols (RFID
+readers, the DALI lighting bus), and those could use it at any speed.
+
+**How big a frame.** The queue holds 39 words. Three are overhead (two
+counters and the preamble), leaving 36 words: a frame of up to 144 bytes,
+148 with its CRC. That is enough for a short UDP packet, which is what one
+would send from a sensor or a status beacon. The Ethernet minimum of 60
+bytes fits with room to spare; shorter frames are padded by the driver.
+
+**What has been checked.** On the reference model, frames of 60 to 144
+bytes are decoded back from the pins: every bit must be exactly two clocks
+of opposite halves, the preamble and data must match, and the CRC must
+equal the one Python's `zlib.crc32` computes for the same bytes
+(`sw/tests/test_ethernet.py`). On the Verilog, one frame is loaded over SPI
+and checked the same way on the chip's pins (`ethernet_frame` in
+`test/test.py`). The new setting is compared between Verilog and model on
+every clock in lockstep, like everything else, and the whole-chip tests
+(now thirteen) pass on the gate-level circuit too. It has not been placed
+and routed yet.
+
+**What is not done, and matters for a real cable.**
+
+- *Receiving.* To read a signal that changes every 50 ns, a receiver has to
+  sample it several times per half-bit, around 80 MHz. This chip's logic
+  takes up to 26.7 ns per step. A receiver would need a small separate part
+  of the chip running from a faster clock, and that clock would have to
+  come in through a pin, because the chip cannot multiply a clock
+  internally. We are trying this separately on an FPGA.
+- *Link pulses.* Between frames an Ethernet port sends a short pulse every
+  16 ms so the other end knows the cable is alive. Without them most
+  switches will not accept frames. The program does not send them yet.
+- *The electrical side.* A real Ethernet port needs a small transformer
+  between the chip and the cable. This has not been on hardware at all.
+- *If the queue runs dry mid-frame* (the host raised the flag before
+  queueing the whole frame), the frame is corrupted and the line is left
+  driven. The driver prevents this; the program does not defend against it.
 
 ### Not done
 

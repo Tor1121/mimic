@@ -280,12 +280,15 @@ class Host:
                           | (int(init_ones) | int(send_inverted) << 1) << (8 * which))
         self.bus.write(R.CRC_CTRL, self._crc_ctrl)
 
-    def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None):
+    def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None, manchester=False):
         """Settings of the machines' line coders: NRZI or plain levels, a
         stuff bit after `stuff` ones (0: none), the level of the first line
         when idle, and the pad of a pair's first line, for pin 27 ("the pair
-        is driven": not both of its lines low)."""
+        is driven": not both of its lines low). manchester: a sent bit takes
+        two ticks, the pair inverted for the second (a 1 is low, then high,
+        on the first line); NRZI then does not apply."""
         v = (int(nrzi) << R.CODER_NRZI_LSB) | (stuff << R.CODER_STUFF_LSB) | (int(idle) << R.CODER_IDLE_LSB)
+        v |= int(manchester) << R.CODER_MANCH_LSB
         if pair is not None:
             v |= (1 << R.CODER_PAIR_EN_LSB) | (pair << R.CODER_PAIR_LSB)
         self.bus.write(R.CODER_CTRL, v)

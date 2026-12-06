@@ -532,3 +532,48 @@ async def usb_control_read(dut):
     assert answers[-2] == peers_usb.data("DATA1", answer), log
     assert answers[1:-2] == [nak] * (len(answers) - 3) and len(answers) >= 4, log
     assert all(2.0 <= t <= 6.5 for t in usb.turnaround), usb.turnaround
+
+
+@cocotb.test()
+async def ethernet_frame(dut):
+    """A 10BASE-T frame, loaded over SPI into the four machines' linked
+    FIFOs and sent in one burst at two clocks a bit on uio[4] (TD+) and
+    uio[5] (TD-): Manchester from the line coder, CRC-32 from the unit."""
+    import zlib
+    from mimic.asm import assemble
+    from mimic.drivers.ethernet import EthernetTx
+    spi, bus, host = await start(dut)
+    wave = []
+
+    async def watch():
+        while True:
+            await RisingEdge(dut.clk)
+            try:
+                o, e = int(dut.uio_out.value), int(dut.uio_oe.value)
+            except ValueError:
+                continue
+            wave.append(((o >> 4) & 1, (o >> 5) & 1, (e >> 4) & 3 == 3))
+    cocotb.start_soon(watch())
+    frame = bytes.fromhex("ffffffffffff 02004d696d63 0800") + bytes((5 * i + 1) & 0xFF for i in range(59))
+    sent = []
+
+    def body():
+        eth = EthernetTx(host, assemble((EXAMPLES / "ethernet_tx.pio").read_text()), 4)
+        sent.append(eth.send(frame))
+        bus.idle(2 * (64 + 8 * len(frame) + 32) + 200)
+    await bridge(body)()
+    start_at = next(i for i, (p, n, d) in enumerate(wave) if d and p != n)
+    bits, i = [], start_at
+    while True:
+        (p0, n0, d0), (p1, n1, d1) = wave[i], wave[i + 1]
+        if not (d0 and d1 and p0 != n0 and p1 != n1 and p0 != p1):
+            break
+        bits.append(p1)
+        i += 2
+    assert all(s == (1, 0, True) for s in wave[i:i + 6]), wave[i:i + 8]       # end of frame: TD+ high
+    assert not wave[i + 8][2]                                                # then released
+    got = bytes(sum(b << k for k, b in enumerate(bits[j:j + 8])) for j in range(0, len(bits), 8))
+    assert got[:8] == bytes([0x55] * 7 + [0xD5])
+    assert got[8:-4] == sent[0] == frame
+    assert got[-4:] == zlib.crc32(frame).to_bytes(4, "little")
+

@@ -1,0 +1,56 @@
+; 10BASE-T Ethernet, sending: one frame of up to 144 bytes (148 with its CRC), in one
+; burst at 10 Mbit/s, from a chip whose host is on a slow serial link.
+;
+; The clock is 20 MHz and every machine runs at one tick a clock, so a bit
+; (100 ns) is two ticks. Three things in the chip make it possible:
+;
+;   - FIFO links: machines 0 to 2 run `pass` and do nothing but hand words
+;     on, so the four machines' FIFOs are one queue of 39 words. The host
+;     fills it at its own pace; machine 3 empties it at full speed.
+;   - The line coder in Manchester mode: `out pins, 1` drives the pair for
+;     the first half of the bit, and the chip inverts it one tick later. The
+;     second tick is free for the loop's jump.
+;   - The CRC unit appends the frame check sequence (CRC-32).
+;
+; What the host queues: one word with two counts (low half: preamble bits
+; minus 2, that is 62; high half: frame bits minus 2), two words of preamble
+; and start-of-frame (0x55555555, 0xD5555555), then the frame, destination
+; address first, each byte least significant bit first. Then it raises IRQ
+; flag 4.
+
+; Autopull, so that a machine waiting to push already holds the next word
+; in its OSR: ten words in each of the three.
+.program pass
+.wrap_target
+    out isr, 32
+    push block
+.wrap
+
+; Machine 3. Autopull, shift right, TX FIFO joined and linked. OUT and SET
+; pins: the pair (TD+, TD-). Side-set: the CRC unit's controls (pins 24 to
+; 26: on, send, set). The line rests with both pins low.
+.program ethernet_tx
+.side_set 3
+.wrap_target
+    wait 1 irq 4        side 0      ; the host says a whole frame is queued
+    out y, 16           side 0      ; preamble bits - 2
+    out x, 16           side 0      ; frame bits - 2
+    set pindirs, 3      side 0
+pre:
+    out pins, 1         side 0      ; preamble and start of frame: not in the CRC
+    jmp y-- pre         side 0
+    out pins, 1         side 0      ; their last bit ...
+    nop                 side 0b001  ; ... and the CRC unit on for what follows
+frame:
+    out pins, 1         side 0b001  ; the frame, through the CRC unit
+    jmp x-- frame       side 0b001
+    out pins, 1         side 0b001  ; its last bit ...
+    set y, 31           side 0b011  ; ... and from here the bits come from the unit
+crc:
+    out pins, 1         side 0b011  ; the CRC, 32 bits
+    jmp y-- crc         side 0b011
+    set pins, 1         side 0 [3]  ; end of frame: TD+ high for three bit times
+    nop                 side 0 [1]
+    set pins, 0         side 0      ; and rest
+    set pindirs, 0      side 0
+.wrap

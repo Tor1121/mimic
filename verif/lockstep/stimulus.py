@@ -202,7 +202,8 @@ class Stimulus:
             # short stuff lengths, so that random data reaches them
             v = (r.getrandbits(1) | (r.choice([0, 1, 1, 2, 2, 3, 6, 7]) << R.CODER_STUFF_LSB)
                  | (r.getrandbits(1) << R.CODER_IDLE_LSB) | (r.getrandbits(1) << R.CODER_PAIR_EN_LSB)
-                 | (r.getrandbits(4) << R.CODER_PAIR_LSB))
+                 | (r.getrandbits(4) << R.CODER_PAIR_LSB)
+                 | ((r.random() < 0.3) << R.CODER_MANCH_LSB))
             return ("w", reg, v if r.random() < 0.9 else r.getrandbits(32))
         if reg == R.CRC_CTRL:
             return ("w", reg, r.getrandbits(32) if r.random() < 0.3 else r.choice([0, 1, 0x101, 0x303, 0x200, 0x102]))

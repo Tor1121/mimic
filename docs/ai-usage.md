@@ -159,6 +159,16 @@ lookup tables. The AI:
   examples, defined terms and a reading order; he approved the style of
   `docs/start-here.md` before the rest was rewritten). The facts and tables
   are the same; the wording is the AI's;
+- on Arsenii's instruction (Dec 5: "start working on the sending
+  ethernet", with receiving to be tried on a separate branch and on his
+  FPGA board), worked out how the chip can send 10BASE-T at all (the FIFO
+  chain as the frame buffer, the CRC unit for the checksum) and added the
+  one thing missing, a Manchester setting of the line coder. It had first
+  told him Ethernet needed a faster clock than the chip has; that was
+  wrong for sending and it said so. An outside review he passed on
+  proposed a FIFO crossbar and an event fabric; the AI advised against
+  both, on the ring-against-chain measurements, and for the review's third
+  idea, a host-free gateway demonstration;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

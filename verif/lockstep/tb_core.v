@@ -54,7 +54,7 @@ module tb_core;
     wire [N*24-1:0]  v_wdt_cnt;
     wire [N*8-1:0]   v_div_frac;
     wire [N-1:0]     v_sync_prev;
-    wire [N*8-1:0]   v_cod;
+    wire [N*9-1:0]   v_cod;
     wire [N-1:0]     v_exec_valid, v_forced, v_phase;
     wire [N*256-1:0] v_fifo_mem;
     wire [N*3-1:0]   v_tx_rd, v_rx_rd;
@@ -75,7 +75,8 @@ module tb_core;
             assign v_div_cnt[16*g +: 16]    = dut.g_sm[g].u_sm.div_cnt;
             assign v_div_frac[8*g +: 8]     = dut.g_sm[g].u_sm.div_frac;
             assign v_sync_prev[g]           = dut.g_sm[g].u_sm.sync_prev;
-            assign v_cod[8*g +: 8]          = {dut.g_sm[g].u_sm.cod_tx_run, dut.g_sm[g].u_sm.cod_tx_level,
+            assign v_cod[9*g +: 9]          = {dut.g_sm[g].u_sm.cod_tx_flip,
+                                               dut.g_sm[g].u_sm.cod_tx_run, dut.g_sm[g].u_sm.cod_tx_level,
                                                dut.g_sm[g].u_sm.cod_rx_run, dut.g_sm[g].u_sm.cod_rx_level};
             assign v_wdt_cnt[24*g +: 24]    = dut.g_sm[g].u_sm.wdt_cnt;
             assign v_exec_valid[g]          = dut.g_sm[g].u_sm.exec_valid;

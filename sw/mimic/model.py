@@ -81,6 +81,7 @@ class SM:
     cod_rx_run: int = 0         # ... and ones in a row
     cod_tx_level: int = 0       # sending: the same
     cod_tx_run: int = 0
+    cod_tx_flip: int = 0        # Manchester: the second half of a sent bit is due at the next tick
     # configuration registers
     clkdiv: int = R.CLKDIV_RESET
     execctrl: int = R.EXECCTRL_RESET
@@ -131,6 +132,7 @@ class _Effects:
     pins_mask: int = 0
     coded: str = ""             # what the machine's line coder did (for coverage)
     status_held: bool = False   # STATUS was read as all-ones because of its IRQ flag alone (for coverage)
+    cod_flip: bool = False      # the line coder sent the second half of a Manchester bit (for coverage)
     vpin_val: int = 0           # write to the CRC unit's control pins 24..26 ...
     vpin_mask: int = 0          # ... as three bits
     dirs_val: int = 0
@@ -188,6 +190,7 @@ class Mimic:
         self.cod_ctrl = 0           # line coder settings (CODER_CTRL), shared by the machines' coders
         self.coded = []             # what the coders did in this clock (for coverage)
         self.status_held = 0        # machines that read STATUS as all-ones because of an IRQ flag alone (for coverage)
+        self.cod_flips = 0          # second halves of Manchester bits sent in this clock (for coverage)
         self.crc_reg = 0            # CRC unit: the register,
         self.crc_was_en = 0         #   whether it was enabled in the clock before,
         self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
@@ -237,6 +240,7 @@ class Mimic:
     cod_nrzi = property(lambda s: (s.cod_ctrl >> R.CODER_NRZI_LSB) & 1)
     cod_stuff = property(lambda s: (s.cod_ctrl >> R.CODER_STUFF_LSB) & 7)
     cod_idle = property(lambda s: (s.cod_ctrl >> R.CODER_IDLE_LSB) & 1)
+    cod_manch = property(lambda s: (s.cod_ctrl >> R.CODER_MANCH_LSB) & 1)
     cod_pair = property(lambda s: (s.cod_ctrl >> R.CODER_PAIR_LSB) & 15
                         if (s.cod_ctrl >> R.CODER_PAIR_EN_LSB) & 1 else None)
 
@@ -349,6 +353,7 @@ class Mimic:
         # line coder (model only): follows the attached machine's one-bit shifts
         self.coded = [e.coded for e in effects]
         self.status_held = sum(e.status_held for e in effects)
+        self.cod_flips = sum(e.cod_flip for e in effects)
         for i, e in enumerate(effects):
             was, mask = self.vpin_out, e.vpin_mask
             # a unit that is on belongs to the machine that switched it on;
@@ -426,7 +431,7 @@ class Mimic:
             if rotr32(pins, sm.in_base) & 3 == 0:
                 sm.cod_rx_level, sm.cod_rx_run = cod_idle, 0
             if sm.out_base < 8 and not (oe_start >> sm.out_base) & 1:
-                sm.cod_tx_level, sm.cod_tx_run = cod_idle, 0
+                sm.cod_tx_level, sm.cod_tx_run, sm.cod_tx_flip = cod_idle, 0, 0
             # clock divider: free running
             if sm.div_cnt == 0:
                 total = sm.div_frac + sm.div_fracval
@@ -531,6 +536,19 @@ class Mimic:
             e.instr = instr
             r = self._execute(sm, fifo, pins, irq, instr, e)
             osr, osr_cnt, osr_written = r
+
+        # line coder, Manchester: one tick after a coded OUT the pair is
+        # inverted, whatever the machine does in that tick (a delay, a stall,
+        # another instruction); a pin the instruction writes itself wins
+        if sm.cod_tx_flip and enabled and tick and "cod_tx_flip" not in e.nxt:
+            level = sm.cod_tx_level ^ 1
+            pair = rotl32(level | ((level ^ 1) << 1), sm.out_base)
+            m = rotl32(3, sm.out_base) & ~e.pins_mask
+            e.pins_val = (e.pins_val & ~m) | (pair & m)
+            e.pins_mask |= m
+            e.nxt["cod_tx_flip"] = 0
+            e.cod_flip = True
+            e.nxt.setdefault("cod_tx_level", level)
 
         # background autopull (datasheet 3.5.4.2): whenever the OSR is empty at
         # the end of an active cycle and the instruction did not load it itself
@@ -682,7 +700,13 @@ class Mimic:
                         e.crc_bit = data
                 if coded:
                     # line coder: a pin pair, opposite, that changes for a 0
-                    level = (sm.cod_tx_level ^ (data ^ 1)) if self.cod_nrzi else data
+                    if self.cod_manch:
+                        # the first half of the bit: low for a 1 (IEEE 802.3);
+                        # the second half follows by itself at the next tick
+                        level = data ^ 1
+                        nxt["cod_tx_flip"] = 1
+                    else:
+                        level = (sm.cod_tx_level ^ (data ^ 1)) if self.cod_nrzi else data
                     nxt["cod_tx_level"] = level
                     nxt["cod_tx_run"] = min(7, sm.cod_tx_run + 1) if data and not stuffed else 0
                     e.coded = "tx stuff" if stuffed else "tx bit"
@@ -1072,7 +1096,7 @@ class Mimic:
             f = self.fifo[i]
             for k in ("pc", "x", "y", "isr", "osr", "isr_cnt", "osr_cnt", "delay",
                       "exec_instr", "wdt_cnt", "div_cnt", "div_frac", "sync_prev",
-                      "cod_rx_level", "cod_rx_run", "cod_tx_level", "cod_tx_run"):
+                      "cod_rx_level", "cod_rx_run", "cod_tx_level", "cod_tx_run", "cod_tx_flip"):
                 d[f"sm{i}.{k}"] = getattr(sm, k)
             for k in ("exec_valid", "forced", "phase"):
                 d[f"sm{i}.{k}"] = int(getattr(sm, k))

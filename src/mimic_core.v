@@ -98,7 +98,7 @@ module mimic_core #(
     wire [N_SM-1:0] crc_send;
     // ... and pin 27 "the pair is driven": not both lines of the pair of
     // pads named in CODER_CTRL are low
-    wire [9:0]  cod_ctrl;
+    wire [10:0] cod_ctrl;
     wire [16:0] phys_x = {1'b0, phys};
     wire [4:0]  cod_pair = {1'b0, cod_ctrl[CODER_PAIR_LSB +: 4]};
     wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB] & (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]);
@@ -218,7 +218,7 @@ module mimic_core #(
                 .restart(ctrl_restart[g]),
                 .clkdiv_restart(ctrl_div_restart[g]), .pad_oe(drv_oe),
                 .cod_nrzi(cod_ctrl[CODER_NRZI_LSB]), .cod_stuff(cod_ctrl[CODER_STUFF_LSB +: 3]),
-                .cod_idle(cod_ctrl[CODER_IDLE_LSB]),
+                .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(cod_ctrl[CODER_MANCH_LSB]),
                 .force_valid(force_v), .force_instr(bus_wdata[15:0]),
                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
@@ -362,8 +362,8 @@ module mimic_core #(
         .go(sw_glob_go & (sw_addr == A_PAD_IN_INV)));
 
     // line coder settings, shared by the machines' coders
-    mimic_cfg #(.W(10), .LATCH(LATCH)) u_cod_ctrl (
-        .clk(clk), .rst_n(rst_n), .d(sw_data[9:0]), .q(cod_ctrl),
+    mimic_cfg #(.W(11), .LATCH(LATCH)) u_cod_ctrl (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[10:0]), .q(cod_ctrl),
         .setup(sw_glob_setup & (sw_addr == A_CODER_CTRL)), .go(sw_glob_go & (sw_addr == A_CODER_CTRL)));
 
     // -------------------------------------------------------------- CRC unit
@@ -470,7 +470,7 @@ module mimic_core #(
                 A_PINS:              bus_rdata = pins;
                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
                 A_CRC_REG:           bus_rdata = crc_value;
-                A_CODER_CTRL:        bus_rdata = {22'd0, cod_ctrl};
+                A_CODER_CTRL:        bus_rdata = {21'd0, cod_ctrl};
                 A_ID:                bus_rdata = ID_VALUE;
                 A_IMEM_PTR: begin
                     bus_rdata[4:0] = imem_ptr;

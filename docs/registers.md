@@ -37,7 +37,7 @@ RP2040 PIO are identical to the RP2040's.
 | 0x17 | `CRC_RES_B` | Set B |
 | 0x18 | `CRC_CTRL` | [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read only: [18:16] the control pins 26..24 |
 | 0x19 | `CRC_REG` | [31:0] the CRC register as stored: the result of the last run stays readable after the unit is switched off (read only) |
-| 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR |
+| 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH |
 
 ## Per state machine
 
@@ -165,6 +165,16 @@ level.
 machine's `jmp x--` and `jmp y--` jump without changing the register. In the
 usual bit loop, a one-bit shift and a counting jump, a stuff bit so takes one
 turn that is not counted, and the count stays the number of data bits.
+
+**Manchester (`MANCH`).** For sending only. A coded `out pins, 1` drives
+the first half of the bit: for a 1 the first line low and the second high,
+for a 0 the other way round (the convention of IEEE 802.3). One tick later
+the chip inverts the pair by itself, whatever the machine executes in that
+tick (the loop's jump, a delay, even a stall); a pin that instruction writes
+itself keeps what it wrote. So a bit takes two ticks and one instruction,
+and the second tick is free. `NRZI` does not apply while `MANCH` is set.
+`sw/examples/ethernet_tx.pio` sends 10BASE-T frames with it at two clocks a
+bit.
 
 **Pin 27, "the pair is driven".** With `PAIR_EN`, input pin 27 reads 1 unless
 pads `PAIR` and `PAIR` + 1 are both low. `jmp pin` on it ends a receive loop
