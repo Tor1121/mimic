@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  10.7 min
  42 openroad-repairantennas                done            +  13.1 min
  43 openroad-stamidpnr-3                   done            +  13.4 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  80.7 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  89.5 min
 
 ## Area
 synthesis: 434,436 um^2
@@ -70,13 +70,11 @@ Total           683729        412440           60.32%             5 /  0 / 664
 [INFO GRT-0018] Total wirelength: 3984494 um
 
 ## Detailed routing
-violations per iteration: 41581 20772 18940 1159 74 0
-current iteration: 70% with 1258 violations
-elapsed per report: 00:08:40 00:01:04 00:00:04 01:03:56 00:02:44 00:00:00 00:00:15 00:00:00
-Viol/Layer      Metal2   Via2 Metal3
-Cut Spacing          0      1      0
-Metal Spacing       29      0      1
-Short               42      0      1
+violations per iteration: 41581 20772 18940 1159 74 0 2670 491 340 12 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:15 00:00:00 00:02:14 00:01:52 00:00:40 00:00:35 00:00:00 00:05:24
+Viol/Layer      Metal2
+Short               12
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -130,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Up-via summary (total 339989):                                                  
+#macroGenAp            = 0                                                      
+#macroValidPlanarAp    = 0                                                      
+#macroValidViaAp       = 0                                                      
+#macroNoAp             = 0                                                      
+[INFO DRT-0166] Complete pin access.                                            
+[INFO DRT-0267] cpu time = 00:10:57, elapsed time = 00:02:46, memory = 2363.52  
+(MB), peak = 2520.43 (MB)                                                       
+[INFO DRT-0156] guideIn read 100000 guides.                                     
+[INFO DRT-0156] guideIn read 200000 guides.                                     
+[INFO DRT-0156] guideIn read 300000 guides.                                     
+[INFO DRT-0156] guideIn read 400000 guides.                                     
                                                                                 
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    135124                                                              
-  Metal2    170417                                                              
-  Metal3     34448                                                              
-  Metal4         0                                                              
-------------------                                                              
-        339989                                                                  
+[INFO DRT-0157] Number of guides:     426108                                    
                                                                                 
-                                                                                
-[INFO DRT-0195] Start 2nd optimization iteration.                               
-    Completing 10% with 491 violations.                                         
-    elapsed time = 00:00:01, memory = 2422.98 (MB).                             
-    Completing 20% with 491 violations.                                         
-    elapsed time = 00:00:05, memory = 2425.26 (MB).                             
-    Completing 30% with 450 violations.                                         
-    elapsed time = 00:00:10, memory = 2372.04 (MB).                             
-    Completing 40% with 450 violations.                                         
-    elapsed time = 00:00:15, memory = 2452.06 (MB).                             
-    Completing 50% with 450 violations.                                         
-    elapsed time = 00:00:19, memory = 2467.07 (MB).                             
-    Completing 60% with 396 violations.                                         
-    elapsed time = 00:00:22, memory = 2431.96 (MB).
+[INFO DRT-0169] Post process guides.                                            
+[INFO DRT-0176] GCELLGRID X 0 DO 239 STEP 7200 ;                                
+[INFO DRT-0177] GCELLGRID Y 0 DO 98 STEP 7200 ;                                 
+[INFO DRT-0026]   Complete 100000 origin guides.                                
+[INFO DRT-0026]   Complete 200000 origin guides.                                
+[INFO DRT-0026]   Complete 300000 origin guides.                                
+[INFO DRT-0026]   Complete 400000 origin guides.                                
+[INFO DRT-0028]   Complete GatPoly.                                             
+[INFO DRT-0028]   Complete Cont.                                                
+[INFO DRT-0028]   Complete Metal1.                                              
+[INFO DRT-0028]   Complete Via1.
