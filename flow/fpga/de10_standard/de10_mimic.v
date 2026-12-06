@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Mimic on a Terasic DE10-Standard (Cyclone V SoC 5CSXFC6D6F31C6N): the
+// chip's top level, unchanged, with its pins on the board's 40-pin GPIO
+// header. See README.md in this directory for the wiring.
+//
+// The chip is built without the cell library here (MIMIC_IHP_CELLS is not
+// defined), so its settings and programs are in flip-flops instead of
+// latches. The two behave the same at every clock edge (src/mimic_cfg.v).
+//
+// NOT YET BUILT OR RUN: this file was written without Quartus at hand.
+//
+//   GPIO[0]   in   HOST_CSN   (chip select from the Pico, low = selected)
+//   GPIO[1]   in   HOST_SCK
+//   GPIO[2]   in   HOST_MOSI
+//   GPIO[3]   out  HOST_MISO
+//   GPIO[4]   out  chip GPIO10 out / HOST_IRQ
+//   GPIO[10+k]     chip GPIO k, k = 0..7 (bidirectional).  USB: GPIO[12] = D+,
+//                  GPIO[13] = D-.  Ethernet: GPIO[14] = TD+, GPIO[15] = TD-.
+//   GPIO[20..24] in   chip GPIO11..15 in
+//   GPIO[26], [27]    out  chip GPIO8, GPIO9 out
+//   GPIO[28..31] out  chip GPIO12..15 out
+//
+//   KEY[0]    reset while pressed
+//   LEDR[0]   the PLL is locked      LEDR[1]  blinks about once a second: the clock runs
+//   LEDR[2]   the chip is out of reset
+//   LEDR[3]   the chip is driving at least one of GPIO0..7
+//   LEDR[4]   chip select is low (lights up while the host talks)
+
+`default_nettype none
+
+module de10_mimic #(
+    // The chip's clock.  24 MHz for the USB device (1.5 Mbit/s is clock / 16),
+    // 20 MHz for Ethernet sending (10 Mbit/s is clock / 2).  Both come out of
+    // the same PLL setting: 50 MHz * 12 = 600 MHz, / 25 = 24 MHz, / 30 = 20 MHz.
+    parameter CLOCK = "24.000000 MHz"
+) (
+    input  wire        CLOCK_50,
+    input  wire [3:0]  KEY,
+    output wire [9:0]  LEDR,
+    inout  wire [35:0] GPIO
+);
+    wire clk, locked;
+
+    altera_pll #(
+        .fractional_vco_multiplier("false"),
+        .reference_clock_frequency("50.0 MHz"),
+        .operation_mode("direct"),
+        .number_of_clocks(1),
+        .output_clock_frequency0(CLOCK),
+        .phase_shift0("0 ps"),
+        .duty_cycle0(50),
+        .pll_type("General"),
+        .pll_subtype("General")
+    ) u_pll (
+        .rst(1'b0),
+        .refclk(CLOCK_50),
+        .outclk(clk),
+        .locked(locked),
+        .fboutclk(),
+        .fbclk(1'b0)
+    );
+
+    // reset: while KEY[0] is pressed (it reads low then) or the PLL is not locked
+    wire rst_n = KEY[0] & locked;
+
+    wire [7:0] ui_in, uo_out, uio_in, uio_out, uio_oe;
+
+    // two flip-flops on the host's SPI inputs would be redundant: the chip
+    // synchronises them itself (src/mimic_spi.v)
+    assign ui_in = {GPIO[24], GPIO[23], GPIO[22], GPIO[21], GPIO[20], GPIO[2], GPIO[1], GPIO[0]};
+
+    tt_um_tor1121_mimic u_chip (
+        .ui_in(ui_in), .uo_out(uo_out),
+        .uio_in(uio_in), .uio_out(uio_out), .uio_oe(uio_oe),
+        .ena(1'b1), .clk(clk), .rst_n(rst_n)
+    );
+
+    genvar k;
+    generate
+        for (k = 0; k < 8; k = k + 1) begin : g_pad
+            assign GPIO[10 + k] = uio_oe[k] ? uio_out[k] : 1'bz;
+            assign uio_in[k]    = GPIO[10 + k];
+        end
+    endgenerate
+
+    assign GPIO[3]  = uo_out[3];            // HOST_MISO
+    assign GPIO[4]  = uo_out[2];
+    assign GPIO[26] = uo_out[0];
+    assign GPIO[27] = uo_out[1];
+    assign GPIO[28] = uo_out[4];
+    assign GPIO[29] = uo_out[5];
+    assign GPIO[30] = uo_out[6];
+    assign GPIO[31] = uo_out[7];
+
+    // inputs and unused pins of the header are left undriven
+    assign GPIO[2:0]   = 3'bzzz;
+    assign GPIO[9:5]   = 5'bzzzzz;
+    assign GPIO[19:18] = 2'bzz;
+    assign GPIO[25:20] = 6'bzzzzzz;
+    assign GPIO[35:32] = 4'bzzzz;
+
+    reg [24:0] beat;
+    always @(posedge clk) beat <= beat + 25'd1;
+
+    assign LEDR[0] = locked;
+    assign LEDR[1] = beat[24];
+    assign LEDR[2] = rst_n;
+    assign LEDR[3] = |uio_oe;
+    assign LEDR[4] = ~GPIO[0];
+    assign LEDR[9:5] = 5'd0;
+endmodule

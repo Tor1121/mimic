@@ -19,9 +19,15 @@ import selftest      # noqa: E402
 
 def test_programs_module_is_current():
     """sw/board/programs.py is what the assembler makes of sw/examples today."""
-    for name in [n for n in dir(programs) if not n.startswith("_") and n != "Program"]:
-        built = assemble((SW / "examples" / f"{name}.pio").read_text())[name]
-        assert getattr(programs, name) == built, f"{name}: run make -C sw/board programs.py"
+    built = {}
+    for line in (SW / "board" / "Makefile").read_text().splitlines():
+        if line.startswith("EXAMPLES ="):
+            for example in line.split("=")[1].split():      # one file may hold several programs
+                built.update(assemble((SW / "examples" / f"{example}.pio").read_text()))
+    names = [n for n in dir(programs) if not n.startswith("_") and n != "Program"]
+    assert sorted(names) == sorted(built), "run make -C sw/board programs.py"
+    for name in names:
+        assert getattr(programs, name) == built[name], f"{name}: run make -C sw/board programs.py"
 
 
 def recorded_selftest():

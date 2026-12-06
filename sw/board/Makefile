@@ -1,5 +1,5 @@
 # programs.py: the example programs, assembled for a board that has no assembler.
-EXAMPLES = uart_tx uart_rx spi_mode0 square ps2_rx jtag dmx_tx
+EXAMPLES = uart_tx uart_rx spi_mode0 square ps2_rx jtag dmx_tx usb_device ethernet_tx
 
 programs.py: $(EXAMPLES:%=../examples/%.pio) ../mimic/asm.py
 	cd .. && python3 -m mimic.asm -f py $(EXAMPLES:%=examples/%.pio) > board/programs.py

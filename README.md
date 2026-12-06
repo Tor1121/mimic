@@ -173,7 +173,7 @@ verif/lockstep/  the Verilog compared with the model, every register, every cloc
 verif/formal/    mathematical proofs for three blocks
 verif/netlist/   a structural check of the gate-level circuit
 test/         whole-chip tests through the pins
-flow/         synthesis scripts and physical-design experiments
+flow/         synthesis scripts, physical-design experiments, and an FPGA build (flow/fpga/)
 docs/         everything listed under "Start here"
 ```
 

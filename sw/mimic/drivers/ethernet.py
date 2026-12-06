@@ -19,8 +19,8 @@ class EthernetTx:
         the next one."""
         self.host = host
         for sm in (0, 1, 2):
-            host.load_program(progs["pass"], sm)
-            c = SMConfig.for_program(progs["pass"])
+            host.load_program(progs["relay"], sm)
+            c = SMConfig.for_program(progs["relay"])
             c.set_clkdiv_int_frac(1).set_out_shift(True, True, 32)
             if sm:
                 c.set_tx_link()
@@ -44,7 +44,7 @@ class EthernetTx:
         if len(frame) > self.MAX:
             raise ValueError("a frame of %d bytes does not fit the queue (%d)" % (len(frame), self.MAX))
         data = frame + bytes(-len(frame) % 4)
-        words = [62 | ((len(frame) * 8 - 2) << 16), *PREAMBLE]
+        words = [62 | ((len(frame) * 8 - 2) << 16)] + list(PREAMBLE)     # (no * in a list: MicroPython)
         words += [int.from_bytes(data[i:i + 4], "little") for i in range(0, len(data), 4)]
         for w in words:
             while self.host.tx_full(0):

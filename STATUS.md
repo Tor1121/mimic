@@ -131,6 +131,13 @@ assume.
    against recorded traffic; the lines that touch the demo board's SDK are
    untested until there is a board. An FPGA prototype would test them, and
    the SPI timing, months before the chip returns.
+   **The FPGA kit is written (Dec 6) and has never been built or run:**
+   `flow/fpga/de10_standard/` wraps the chip for a DE10-Standard (a
+   Quartus project, pins from the board's manual), `sw/board/pico_fpga.py`
+   connects a Pico as the host, and `sw/board/usb_demo.py` is a USB device
+   to plug into a real computer. The README there has the wiring and the
+   steps. Arsenii's parts arrive Dec 7 to 14. Not handled yet: a hub that
+   shortens the sync field of a packet.
 9. **Write-up** for the submission; this is weighted heavily by the judges.
    Most of its raw material is already in `docs/`.
 

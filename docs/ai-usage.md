@@ -183,6 +183,12 @@ lookup tables. The AI:
   explanation, an extra rotator, was wrong, as the rewrite without the
   rotator showed; what found a way through was building at more
   densities. The density (42) is the AI's choice from those builds;
+- wrote the FPGA test kit for Arsenii's DE10-Standard board
+  (`flow/fpga/de10_standard/`, `sw/board/pico_fpga.py`,
+  `sw/board/usb_demo.py`) on December 6, without Quartus or the board: it
+  has not been compiled or run, and its README says so. The pin numbers
+  are from the board's manual. The first build and the first run on a real
+  USB port are Arsenii's;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

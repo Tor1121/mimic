@@ -4,7 +4,7 @@
 ; The clock is 20 MHz and every machine runs at one tick a clock, so a bit
 ; (100 ns) is two ticks. Three things in the chip make it possible:
 ;
-;   - FIFO links: machines 0 to 2 run `pass` and do nothing but hand words
+;   - FIFO links: machines 0 to 2 run `relay` and do nothing but hand words
 ;     on, so the four machines' FIFOs are one queue of 39 words. The host
 ;     fills it at its own pace; machine 3 empties it at full speed.
 ;   - The line coder in Manchester mode: `out pins, 1` drives the pair for
@@ -20,7 +20,7 @@
 
 ; Autopull, so that a machine waiting to push already holds the next word
 ; in its OSR: ten words in each of the three.
-.program pass
+.program relay
 .wrap_target
     out isr, 32
     push block
