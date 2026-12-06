@@ -153,11 +153,13 @@ and on the gate-level circuit. The chip has not been manufactured yet.
 ## Status
 
 **2026-12-06:** the design passes the whole Tiny Tapeout build (commit
-325aa3c): place and route, the manufacturing rule checks (DRC, LVS), timing
-in every corner, Tiny Tapeout's precheck, and the whole-chip tests on the
-circuit that came out of the build. The slowest path is 25.6 ns, so the chip
-could run at 39 MHz where 25 MHz is required, and the cells fill 46% of the
-block. Ethernet sending has been added since; its build is running.
+aee6edc, with Ethernet sending): place and route, the manufacturing rule
+checks (DRC, LVS), timing in every corner, Tiny Tapeout's precheck, and the
+whole-chip tests on the circuit that came out of the build. The slowest
+path is 27.3 ns, so the chip could run at 36 MHz where 25 MHz is required,
+and the cells fill 47% of the block. It has not been manufactured, and
+nothing has run on real hardware yet; an FPGA build for that is in
+`flow/fpga/`.
 [STATUS.md](STATUS.md) has the details and what is next.
 
 ## Repository layout
