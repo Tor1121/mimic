@@ -70,15 +70,12 @@ Total           683729        459154           67.15%            13 /  4 / 12994
 [INFO GRT-0018] Total wirelength: 4620621 um
 
 ## Detailed routing
-violations per iteration: 56202 25639 23227 3770
-current iteration: 80% with 1874 violations
-elapsed per report: 00:01:36 00:00:00 00:00:15 00:00:00 00:20:55 00:17:22 00:16:04 00:11:53
+violations per iteration: 56202 25639 23227 3770 1372 458 288 206 132
+current iteration: 40% with 131 violations
+elapsed per report: 00:17:22 00:16:04 00:11:53 00:05:10 00:02:43 00:01:15 00:01:49 00:01:41
 Viol/Layer      Metal2 Metal3 Metal4
-Metal Spacing     1132     86     42
-NS Metal             1      0      0
-Off Grid             1      0      0
-Recheck              4      1      0
-Short             1565    643    295
+Metal Spacing       36      6      5
+Short               61     15      9
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -133,27 +130,27 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
 Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 365399.                                                  
-Up-via summary (total 365399):                                                  
+Total number of vias = 365395.                                                  
+Up-via summary (total 365395):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    134278                                                              
-  Metal2    179967                                                              
-  Metal3     51154                                                              
+  Metal1    134279                                                              
+  Metal2    179952                                                              
+  Metal3     51164                                                              
   Metal4         0                                                              
 ------------------                                                              
-        365399                                                                  
+        365395                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 7th optimization iteration.                               
-    Completing 10% with 288 violations.                                         
+[INFO DRT-0195] Start 9th optimization iteration.                               
+    Completing 10% with 132 violations.                                         
     elapsed time = 00:00:00, memory = 2095.79 (MB).                             
-    Completing 20% with 288 violations.                                         
+    Completing 20% with 132 violations.                                         
     elapsed time = 00:00:00, memory = 2095.79 (MB).                             
-    Completing 30% with 252 violations.                                         
-    elapsed time = 00:00:14, memory = 2095.79 (MB).                             
-    Completing 40% with 252 violations.                                         
-    elapsed time = 00:00:14, memory = 2095.79 (MB).                             
-    Completing 50% with 252 violations.                                         
-    elapsed time = 00:00:14, memory = 2095.79 (MB).
+    Completing 30% with 131 violations.                                         
+    elapsed time = 00:00:21, memory = 2095.79 (MB).                             
+    Completing 40% with 131 violations.                                         
+    elapsed time = 00:00:21, memory = 2095.79 (MB).                             
+    Completing 50% with 131 violations.                                         
+    elapsed time = 00:00:21, memory = 2095.79 (MB).
