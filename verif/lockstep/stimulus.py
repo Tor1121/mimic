@@ -204,6 +204,13 @@ class Stimulus:
                  | (r.getrandbits(1) << R.CODER_IDLE_LSB) | (r.getrandbits(1) << R.CODER_PAIR_EN_LSB)
                  | (r.getrandbits(4) << R.CODER_PAIR_LSB)
                  | ((r.random() < 0.3) << R.CODER_MANCH_LSB))
+            if r.random() < 0.45:
+                # stuffing on levels: mostly as it is meant to be used (no NRZI,
+                # no Manchester, a stuff length), sometimes on top of anything
+                v |= 1 << R.CODER_LEVELS_LSB
+                if r.random() < 0.8:
+                    v &= ~((1 << R.CODER_NRZI_LSB) | (1 << R.CODER_MANCH_LSB) | (7 << R.CODER_STUFF_LSB))
+                    v |= r.choice([1, 1, 2, 2, 3, 4]) << R.CODER_STUFF_LSB
             return ("w", reg, v if r.random() < 0.9 else r.getrandbits(32))
         if reg == R.CRC_CTRL:
             return ("w", reg, r.getrandbits(32) if r.random() < 0.3 else r.choice([0, 1, 0x101, 0x303, 0x200, 0x102]))

@@ -277,7 +277,7 @@ async def random_lockstep(dut):
                  "crc_enabled", "crc_ok", "crc_send", "crc_data", "crc_not_the_owner", "crc_set_b",
                  "crc_ctl_by_set", "crc_ctl_by_sideset", "edge_sync", "status_held",
                  "coder rx bit", "coder rx stuff", "coder rx end", "coder tx bit", "coder tx stuff",
-                 "coder jmp held", "coder tx flip"]
+                 "coder jmp held", "coder tx flip", "coder rx stuff of a level", "coder tx stuff of a level"]
                 + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]
                 + [f"out.dst{i}" for i in range(8)] + [f"mov.dst{i}" for i in range(8)])
     holes = [k for k in expected if cov[k] == 0]

@@ -34,7 +34,7 @@ CRC_POLY_B = 0x16         # set B
 CRC_RES_B = 0x17
 CRC_CTRL = 0x18           # [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read also [18:16] virtual pins 26..24
 CRC_REG = 0x19          # [31:0] the CRC register (read only)
-CODER_CTRL = 0x1A         # line coder: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH
+CODER_CTRL = 0x1A         # line coder: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS
 
 ID_VALUE = 0x4D494D43
 
@@ -173,13 +173,14 @@ VPIN_CRC_SET = 26      # out: parameter set, 0 = A, 1 = B
 VPIN_CRC_OK = 24       # in: the register equals the selected set's residue
 VPIN_CRC_BIT = 25      # in: the bit CRC_SEND sends next
 CRC_CTRL_WMASK = 0x0303
-CODER_CTRL_WMASK = 0x07FF
+CODER_CTRL_WMASK = 0x0FFF
 CODER_NRZI_LSB = 0                 # a 0 is a change of level, a 1 is none
 CODER_STUFF_LSB = 1                # [3:1] a stuff bit after this many ones in a row; 0: no stuffing
 CODER_IDLE_LSB = 4                 # the level of the first line when nothing is being sent
 CODER_PAIR_EN_LSB = 5              # pin 27 reads "the pair is driven"
 CODER_PAIR_LSB = 6                 # [9:6] the pad of the pair's first line; the second is the next pad
 CODER_MANCH_LSB = 10               # Manchester: a sent bit is two ticks, the pair inverted for the second (1: low, then high)
+CODER_LEVELS_LSB = 11              # stuffing counts equal levels of either kind, and the stuff bit is the opposite level (CAN)
 VPIN_LINE = 27
 
 

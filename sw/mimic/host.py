@@ -280,15 +280,20 @@ class Host:
                           | (int(init_ones) | int(send_inverted) << 1) << (8 * which))
         self.bus.write(R.CRC_CTRL, self._crc_ctrl)
 
-    def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None, manchester=False):
+    def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None, manchester=False, levels=False):
         """Settings of the machines' line coders: NRZI or plain levels, a
         stuff bit after `stuff` ones (0: none), the level of the first line
         when idle, and the pad of a pair's first line, for pin 27 ("the pair
         is driven": not both of its lines low). manchester: a sent bit takes
         two ticks, the pair inverted for the second (a 1 is low, then high,
-        on the first line); NRZI then does not apply."""
+        on the first line); NRZI then does not apply. levels (with nrzi off):
+        the bits are levels, and a stuff bit, the opposite level, comes
+        after `stuff` bits that each equal the one before, of either kind
+        (CAN: stuff=4, five equal bits); the receiving side does not treat
+        two low IN pins as an end, and starts afresh, at the idle level,
+        while its machine is stalled in a WAIT."""
         v = (int(nrzi) << R.CODER_NRZI_LSB) | (stuff << R.CODER_STUFF_LSB) | (int(idle) << R.CODER_IDLE_LSB)
-        v |= int(manchester) << R.CODER_MANCH_LSB
+        v |= (int(manchester) << R.CODER_MANCH_LSB) | (int(levels) << R.CODER_LEVELS_LSB)
         if pair is not None:
             v |= (1 << R.CODER_PAIR_EN_LSB) | (pair << R.CODER_PAIR_LSB)
         self.bus.write(R.CODER_CTRL, v)

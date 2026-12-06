@@ -242,6 +242,7 @@ class Mimic:
     cod_stuff = property(lambda s: (s.cod_ctrl >> R.CODER_STUFF_LSB) & 7)
     cod_idle = property(lambda s: (s.cod_ctrl >> R.CODER_IDLE_LSB) & 1)
     cod_manch = property(lambda s: (s.cod_ctrl >> R.CODER_MANCH_LSB) & 1)
+    cod_levels = property(lambda s: (s.cod_ctrl >> R.CODER_LEVELS_LSB) & 1)
     cod_pair = property(lambda s: (s.cod_ctrl >> R.CODER_PAIR_LSB) & 15
                         if (s.cod_ctrl >> R.CODER_PAIR_EN_LSB) & 1 else None)
 
@@ -300,7 +301,7 @@ class Mimic:
         raw = self._pad_inputs(pads_in)
         pins = self.pin_vector(pads_in)
         oe_start = self.pads_oe             # which pads the chip is driving, as this clock begins
-        cod_idle = self.cod_idle
+        cod_idle, cod_levels = self.cod_idle, self.cod_levels
         irq_now = self.irq
 
         # 1. every state machine evaluates against start-of-cycle state
@@ -429,7 +430,7 @@ class Mimic:
             # the machine's line coder starts afresh, whatever it did in this
             # clock: on the receiving side while both of its lines are low, on
             # the sending side while the chip is not driving its first OUT pin
-            if rotr32(pins, sm.in_base) & 3 == 0:
+            if rotr32(pins, sm.in_base) & 3 == 0 and not cod_levels:
                 sm.cod_rx_level, sm.cod_rx_run = cod_idle, 0
             if sm.out_base < 8 and not (oe_start >> sm.out_base) & 1:
                 sm.cod_tx_level, sm.cod_tx_run, sm.cod_tx_flip = cod_idle, 0, 0
@@ -649,13 +650,19 @@ class Mimic:
                 if coded:
                     # line coder: the bit is whether the line stayed as it was;
                     # a stuff bit is not shifted, not counted and not CRC'd
-                    level, end = in_pins & 1, int(in_pins & 3 == 0)
-                    data = int(level == sm.cod_rx_level) if self.cod_nrzi else level
+                    level, end = in_pins & 1, int(in_pins & 3 == 0 and not self.cod_levels)
+                    same = int(level == sm.cod_rx_level)
+                    data = same if self.cod_nrzi else level
+                    # LEVELS: the run is of equal levels, whichever they are,
+                    # and what is shifted in is the level
+                    counted = same if self.cod_nrzi or self.cod_levels else level
                     # ... and neither is a bit time in which both lines are low
                     dropped = self._cod_stuff_due(sm, "rx") or bool(end)
                     nxt["cod_rx_level"] = level
-                    nxt["cod_rx_run"] = min(7, sm.cod_rx_run + 1) if data and not dropped else 0
+                    nxt["cod_rx_run"] = min(7, sm.cod_rx_run + 1) if counted and not dropped else 0
                     e.coded = "rx stuff" if dropped and not end else "rx end" if dropped else "rx bit"
+                    if self.cod_levels and not self.cod_nrzi and dropped:
+                        e.coded = "rx stuff of a level"
                 if dropped:
                     n = 0
                 elif sm.crc_attach and n == 1:
@@ -703,17 +710,24 @@ class Mimic:
                     if sm.crc_attach and n == 1:
                         e.crc_bit = data
                 if coded:
-                    # line coder: a pin pair, opposite, that changes for a 0
+                    # line coder: a pin pair, opposite, that changes for a 0.
+                    # LEVELS: the bit that is coded and counted is "the same
+                    # level as the bit before", so the level sent is the data
+                    # itself and a stuff bit is the opposite of the last level
+                    if self.cod_levels:
+                        data = 0 if stuffed else int(data == sm.cod_tx_level)
                     if self.cod_manch:
                         # the first half of the bit: low for a 1 (IEEE 802.3);
                         # the second half follows by itself at the next tick
                         level = data ^ 1
                         nxt["cod_tx_flip"] = 1
                     else:
-                        level = (sm.cod_tx_level ^ (data ^ 1)) if self.cod_nrzi else data
+                        level = (sm.cod_tx_level ^ (data ^ 1)) if self.cod_nrzi or self.cod_levels else data
                     nxt["cod_tx_level"] = level
                     nxt["cod_tx_run"] = min(7, sm.cod_tx_run + 1) if data and not stuffed else 0
                     e.coded = "tx stuff" if stuffed else "tx bit"
+                    if self.cod_levels and not self.cod_manch and stuffed:
+                        e.coded = "tx stuff of a level"
                     data = level | ((level ^ 1) << 1)
                 if hi == isa.OUT_PINS:
                     w_pins = (data, sm.out_base, sm.out_count)
@@ -865,6 +879,10 @@ class Mimic:
             nxt["isr_cnt"] = isr_cnt
 
         if stall:
+            if wait_stall and self.cod_levels:
+                # stuffing on levels: the receiving side of the coder starts
+                # afresh while the machine waits (for the line, or for a flag)
+                nxt["cod_rx_level"], nxt["cod_rx_run"] = self.cod_idle, 0
             if wait_stall and sm.wdt_en and (sm.wdt_cnt >> sm.wdt_log2) & 1:
                 # stall watchdog: abandon the instruction and take the vector
                 e.wdt_fire = True

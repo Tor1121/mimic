@@ -28,6 +28,7 @@ module mimic_sm #(
     input  wire [2:0]  cod_stuff,      // a stuff bit after this many ones; 0: none
     input  wire        cod_idle,       // level of the first line when idle
     input  wire        cod_manch,      // Manchester: the pair is inverted one tick after a coded OUT
+    input  wire        cod_lvl,        // stuffing counts equal levels of either kind (CAN)
     input  wire        force_valid,
     input  wire [15:0] force_instr,
 
@@ -253,6 +254,8 @@ module mimic_sm #(
     // it, and any bit taken while both IN pins are low (the end of a packet
     // on a pair), is dropped: nothing is shifted, counted or given to the CRC
     // unit. While both IN pins are low the level and the run start afresh.
+    // With LEVELS two low IN pins mean nothing; the level and the run start
+    // afresh while the machine is stalled in a WAIT.
     reg         cod_rx_level, cod_tx_level, cod_tx_flip;
     reg  [2:0]  cod_rx_run, cod_tx_run;
     wire        one_bit  = (idx == 5'd1);
@@ -260,8 +263,12 @@ module mimic_sm #(
     wire        rx_due   = stuff_on & (cod_rx_run >= cod_stuff);
     wire        tx_due   = stuff_on & (cod_tx_run >= cod_stuff);
     wire        cod_in   = coder & is_in & one_bit & (hi == 3'd0);
-    wire        rx_end   = ~in_pins[0] & ~in_pins[1];
-    wire        rx_bit   = cod_nrzi ? ~(in_pins[0] ^ cod_rx_level) : in_pins[0];
+    wire        rx_end   = ~in_pins[0] & ~in_pins[1] & ~cod_lvl;
+    wire        rx_same  = ~(in_pins[0] ^ cod_rx_level);
+    wire        rx_bit   = cod_nrzi ? rx_same : in_pins[0];
+    // LEVELS: the run is of equal levels, whichever they are; what is
+    // shifted in is still the level
+    wire        rx_cnt   = (cod_nrzi | cod_lvl) ? rx_same : in_pins[0];
     wire        rx_drop  = cod_in & (rx_due | rx_end);
     wire [31:0] in_val   = cod_in ? {src_val[31:1], rx_bit} : src_val;
 
@@ -293,13 +300,17 @@ module mimic_sm #(
     // counting jump the stuff bit takes one turn that is not counted.
     wire        cod_out  = coder & (op == OP_OUT) & one_bit & (hi == 3'd0);
     wire        tx_stuff = cod_out & tx_due;
-    wire        tx_bit   = ~tx_stuff & (out_crc ? crc_send_bit : out_data[0]);
+    // LEVELS: what is coded and counted is "the same level as the bit
+    // before", so the level sent is the data itself and a stuff bit is the
+    // opposite of the last level
+    wire        tx_src   = out_crc ? crc_send_bit : out_data[0];
+    wire        tx_bit   = ~tx_stuff & (cod_lvl ? ~(tx_src ^ cod_tx_level) : tx_src);
     // Manchester: the first half of a 1 is low (IEEE 802.3), and the second
     // half follows by itself at the machine's next tick (flip_due), through the
     // instruction's own pin-write path (fl_go, below): so not in a tick whose
     // instruction writes pins or directions itself, where it is dropped. A
     // rotator of its own for this cost a hundred times the routing overflow.
-    wire        tx_lvl   = cod_manch ? ~tx_bit : cod_nrzi ? cod_tx_level ^ ~tx_bit : tx_bit;
+    wire        tx_lvl   = cod_manch ? ~tx_bit : (cod_nrzi | cod_lvl) ? cod_tx_level ^ ~tx_bit : tx_bit;
     wire        flip_due = cod_tx_flip & en & tick;
     wire        jmp_hold = rx_due | tx_due;
     wire        out0_off = (out_base[4:3] == 2'b00) & ~pad_oe[out_base[2:0]];
@@ -403,7 +414,7 @@ module mimic_sm #(
                 end else begin
                     if (cod_in) begin
                         cod_rx_level_n = in_pins[0];
-                        cod_rx_run_n = (rx_bit & ~rx_drop) ? ((cod_rx_run == 3'd7) ? 3'd7 : cod_rx_run + 3'd1) : 3'd0;
+                        cod_rx_run_n = (rx_cnt & ~rx_drop) ? ((cod_rx_run == 3'd7) ? 3'd7 : cod_rx_run + 3'd1) : 3'd0;
                     end
                     if (!rx_drop) begin
                         crc_step_r = crc_one;
@@ -648,6 +659,12 @@ module mimic_sm #(
                 cod_tx_level <= cod_tx_level_n;  cod_tx_run <= cod_tx_run_n;
                 cod_tx_flip <= cod_tx_flip_n;
                 if (stall) begin
+                    // LEVELS: there is no "both lines low" between frames to
+                    // start the receiving side afresh, so a machine waiting
+                    // (for the line to move, or for a flag) does it
+                    if (wait_stall & cod_lvl) begin
+                        cod_rx_level <= cod_idle;  cod_rx_run <= 3'd0;
+                    end
                     if (wdt_fire) begin
                         pc <= wdt_vec;
                         phase <= 1'b0;  exec_valid <= 1'b0;  forced <= 1'b0;
