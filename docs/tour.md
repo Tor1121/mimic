@@ -85,8 +85,8 @@ precheck, and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Signed-off commit | `aee6edc`, build run 47645219092 |
-| Slowest path | 27.3 ns in the slow corner: 36 MHz, where 25 MHz is required |
+| Complete build | run 47680974386 (December 6), every job passed |
+| Slowest path | 27.4 ns in the slow corner: 36 MHz, where 25 MHz is required |
 | Area | cells fill 47% of the 8x4-tile block |
 
 How it got there is the most instructive part of the project: the first

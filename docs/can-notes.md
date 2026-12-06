@@ -213,6 +213,12 @@ At density 42, the setting the signed-off chip already used, the chip with
 slack where the build before it had 166. Arsenii was shown this table and
 decided that the setting goes in if the complete build is clean too.
 
+It was: `gds` run 47680974386 built the branch with the sign-off flow and
+every job passed. Routing and design rules clean, layout matches
+schematic, no timing violation in any corner, Tiny Tapeout's precheck, the
+latch check (2,726 latches), and all fifteen whole-chip tests, the CAN
+node among them, on the netlist that came out of place and route.
+
 ## What it does not do
 
 - **Error frames.** A real node that sees a broken frame says so by

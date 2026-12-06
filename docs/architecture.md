@@ -598,16 +598,21 @@ configuration code written for a Pico carries over almost line for line.
 
 ### Where the design stands
 
-The build that is signed off today (commit aee6edc, December 6):
+The design as it is today, with the coder setting for CAN (complete build
+of December 6, `gds` run 47680974386):
 
 | | |
 | --- | --- |
-| Logic after synthesis | 440,300 um^2, about 28,000 cells |
-| Cells after place and route (the tools add buffers) | 565,500 um^2, 47% of the block |
-| Slowest path: slow / typical / fast corner | 27.3 / 20.1 / 15.8 ns. The requirement is 40 ns (25 MHz) |
-| Hold slack, fast corner | 166 ps |
+| Cells after place and route (the tools add buffers) | 562,900 um^2, 47% of the block |
+| Slowest path: slow / typical / fast corner | 27.4 / 20.1 / 15.8 ns. The requirement is 40 ns (25 MHz) |
+| Hold slack, fast corner | 125 ps |
 | DRC, LVS, antenna, precheck | all pass |
-| Whole-chip tests on the manufactured circuit's netlist | 13 of 13 |
+| Whole-chip tests on the manufactured circuit's netlist | 15 of 15 |
+
+(That build was made on the branch the setting was developed on; the
+sources of the chip are the same as on `main`. The build before it,
+without the setting: commit aee6edc, 565,500 um^2, 27.3 ns, 166 ps of hold
+slack.)
 
 The rest of this section is how it got there. It is organised as five
 lessons, in the order we learned them.
@@ -1084,7 +1089,9 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | The status flag at three densities (experiment) | 73df408 | 47575443858 |
 | Sign-off with the status flag | 325aa3c, density 54 | 47596298458 |
 | Ethernet sending at eight densities (experiment) | 7ab89af | 47619906067, 47622800547, 47621353293 |
-| Sign-off with Ethernet sending (current) | aee6edc, density 42 | 47645219092 |
+| Sign-off with Ethernet sending | aee6edc, density 42 | 47645219092 |
+| The CAN setting at four densities (experiment) | branch `can` | 47667305184, 47669276994 |
+| Complete build with the CAN setting (current design) | branch `can`, d9a9f7c, density 42 | 47680974386 |
 
 In the three-column table of lesson 2, the default column's slew and area
 figures come from experiment build H1 and its timing from the five-build
