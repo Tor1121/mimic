@@ -70,12 +70,12 @@ Total           683729        459154           67.15%            13 /  4 / 12994
 [INFO GRT-0018] Total wirelength: 4620621 um
 
 ## Detailed routing
-violations per iteration: 56202 25639 23227 3770 1372 458 288 206 132 75 10 6 6 0 1203 299
-current iteration: 50% with 288 violations
-elapsed per report: 00:05:29 01:27:28 00:01:40 00:00:00 00:00:14 00:00:00 00:01:32 00:01:27
-Viol/Layer      Metal2 Metal3 Metal4
-Metal Spacing       24      7      1
-Short              113    152      2
+violations per iteration: 56202 25639 23227 3770 1372 458 288 206 132 75 10 6 6 0 1203 299 270 64 39 29 29
+current iteration: 40% with 29 violations
+elapsed per report: 00:00:00 00:01:32 00:01:27 00:00:21 00:02:36 00:00:24 00:00:09 00:00:09
+Viol/Layer      Metal2 Metal3
+Metal Spacing        2      0
+Short               11     16
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,14 +129,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 921374 um.                                  
-Total wire length on LAYER Metal3 = 1640698 um.                                 
-Total wire length on LAYER Metal4 = 689365 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 365734.                                                  
-Up-via summary (total 365734):                                                  
-                                                                                
 ------------------                                                              
  GatPoly         0                                                              
   Metal1    134301                                                              
@@ -153,4 +145,12 @@ Up-via summary (total 365734):
     Completing 20% with 29 violations.                                          
     elapsed time = 00:04:17, memory = 2637.55 (MB).                             
     Completing 30% with 29 violations.                                          
-    elapsed time = 00:05:30, memory = 2617.07 (MB).
+    elapsed time = 00:05:30, memory = 2617.07 (MB).                             
+    Completing 40% with 29 violations.                                          
+    elapsed time = 00:08:10, memory = 2635.25 (MB).                             
+    Completing 50% with 29 violations.                                          
+    elapsed time = 00:08:50, memory = 2640.46 (MB).                             
+    Completing 60% with 29 violations.                                          
+    elapsed time = 00:09:45, memory = 2645.75 (MB).                             
+    Completing 70% with 29 violations.                                          
+    elapsed time = 00:10:54, memory = 2746.63 (MB).
