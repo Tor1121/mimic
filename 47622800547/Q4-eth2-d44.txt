@@ -10,38 +10,119 @@
   9 checker-netlistassignstatements        done            +   2.3 min
  10 openroad-checksdcfiles                 done            +   2.3 min
  11 openroad-checkmacroinstances           done            +   2.3 min
- 12 openroad-staprepnr                     RUNNING/FAILED  +   2.3 min
+ 12 openroad-staprepnr                     done            +   2.7 min
+ 13 openroad-floorplan                     done            +   2.8 min
+ 14 openroad-dumprcvalues                  done            +   2.8 min
+ 15 odb-checkmacroantennaproperties        done            +   2.8 min
+ 16 odb-setpowerconnections                done            +   2.8 min
+ 17 odb-manualmacroplacement               done            +   2.8 min
+ 18 openroad-cutrows                       done            +   2.8 min
+ 19 openroad-tapendcapinsertion            done            +   2.8 min
+ 20 odb-addpdnobstructions                 done            +   2.8 min
+ 21 openroad-generatepdn                   done            +   2.8 min
+ 22 odb-removepdnobstructions              done            +   2.8 min
+ 23 odb-addroutingobstructions             done            +   2.8 min
+ 24 openroad-globalplacementskipio         done            +   2.8 min
+ 25 openroad-ioplacement                   done            +   2.8 min
+ 26 odb-customioplacement                  done            +   2.8 min
+ 27 odb-applydeftemplate                   done            +   2.9 min
+ 28 openroad-globalplacement               done            +   3.1 min
+ 29 odb-writeverilogheader                 done            +   3.1 min
+ 30 checker-powergridviolations            done            +   3.1 min
+ 31 openroad-stamidpnr                     done            +   3.6 min
+ 32 openroad-repairdesignpostgpl           done            +   4.0 min
+ 33 odb-manualglobalplacement              done            +   4.0 min
+ 34 openroad-detailedplacement             done            +   4.1 min
+ 35 openroad-cts                           done            +   4.4 min
+ 36 openroad-stamidpnr-1                   done            +   4.7 min
+ 37 openroad-resizertimingpostcts          RUNNING/FAILED  +   4.7 min
 
 ## Area
 synthesis: 434,436 um^2
+ 13 openroad-floorplan                       29114 cells      434,505 um^2  util 0.360
+ 18 openroad-cutrows                         29114 cells      434,505 um^2
+ 19 openroad-tapendcapinsertion              29114 cells      434,505 um^2
+ 21 openroad-generatepdn                     29114 cells      434,505 um^2
+ 28 openroad-globalplacement                 29114 cells      434,505 um^2
+     [INFO GPL-0023] Placement target density:       0.4400
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.4848
+     [INFO GPL-1012] Total routability artificial inflation: 97558.71 (+19.98%)
+ 32 openroad-repairdesignpostgpl             36508 cells      500,297 um^2
+ 34 openroad-detailedplacement               36508 cells      500,297 um^2
+ 35 openroad-cts                             36918 cells      511,305 um^2
 
 ## Metrics
-design__instance__area                                       434436.345
-design__instance__count                                      29114
+clock__skew__worst_setup                                     0.334635
+design__instance__area                                       511305
+design__instance__area__stdcell                              511305
+design__instance__count                                      36918
+design__instance__count__stdcell                             36918
+design__instance__utilization                                0.423205
+design__instance__utilization__stdcell                       0.423205
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.00469151
+timing__hold__tns                                            -1.42184
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -87.18619672997121
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -1.42184
+timing__hold__wns                                            -0.0938402
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.0938402
+timing__hold__ws                                             -0.0938402
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.0938402
+timing__hold_vio__count                                      23
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2116
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            23
+timing__setup__tns                                           0
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -28384.02622968583
+timing__setup__tns__corner:nom_slow_1p08V_125C               -174067.22091695765
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -12.340880666675622
+timing__setup__wns__corner:nom_slow_1p08V_125C               -75.68140106596957
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            24.2617
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -12.340880666675622
+timing__setup__ws__corner:nom_slow_1p08V_125C                -75.68140106596957
+timing__setup__ws__corner:nom_typ_1p20V_25C                  24.2617
+timing__setup_r2r__ws                                        29.8762
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -12.34088
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -75.681404
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              29.8762
+timing__setup_vio__count                                     0
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2300
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    fallback SDC for OpenROAD PnR steps.                        
-[07:30:00] WARNING  'SIGNOFF_SDC_FILE' is not defined. Using     openroad.py:190
-                    generic fallback SDC for OpenROAD PnR steps.                
-──────────────────────────── Check Macro Instances ─────────────────────────────
-[07:30:00] VERBOSE  Running 'OpenROAD.CheckMacroInstances' at       step.py:1140
-                    'runs/wokwi/11-openroad-checkmacroinstances'…               
-[07:30:00] INFO     No macros found, skipping instance check…    openroad.py:755
-─────────────────────── Static Timing Analysis (Pre-PnR) ───────────────────────
-[07:30:00] VERBOSE  Running 'OpenROAD.STAPrePNR' at                 step.py:1140
-                    'runs/wokwi/12-openroad-staprepnr'…                         
-[07:30:00] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:810
-                    timing corner…                                              
-[07:30:00] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:810
-                    timing corner…                                              
-[07:30:00] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:810
-                    timing corner…                                              
-[07:30:00] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/12-openroad-staprepnr/nom_typ_1p20V             
-                    _25C/sta.log'…                                              
-[07:30:00] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/12-openroad-staprepnr/nom_fast_1p32             
-                    V_m40C/sta.log'…                                            
-[07:30:00] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/12-openroad-staprepnr/nom_slow_1p08             
-                    V_125C/sta.log'…
+          |      Total |  Illegal |  Illegal                                    
+Iteration | Violations |    Cells |    Sites                                    
+---------------------------------------------                                   
+        0 |      16869 |      2749 |     14033                                  
+        1 |       1215 |       273 |       936                                  
+        2 |        185 |        31 |       154                                  
+        3 |          4 |         2 |         2                                  
+        4 |          0 |         0 |         0                                  
+Negotiation phase 1 converged at iteration 4.                                   
+[INFO DPL-0500] Runtime: 0.79s                                                  
+Detailed Placement Analysis                                                     
+---------------------------------                                               
+legalizer            negotiation                                                
+total moves               27549                                                 
+total displacement      66799.7 u                                               
+average displacement        1.7 u                                               
+max displacement           28.6 u                                               
+original HPWL         2458223.0 u                                               
+legalized HPWL        2499381.8 u                                               
+delta HPWL                    2 %                                               
+                                                                                
+[INFO DPL-0020] Mirrored 18352 instances                                        
+[INFO DPL-0021] HPWL before          2499381.8 u                                
+[INFO DPL-0022] HPWL after           2468008.6 u                                
+[INFO DPL-0023] HPWL delta               -1.3 %
