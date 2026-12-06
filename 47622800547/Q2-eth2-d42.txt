@@ -70,11 +70,12 @@ Total           683729        412440           60.32%             5 /  0 / 664
 [INFO GRT-0018] Total wirelength: 3984494 um
 
 ## Detailed routing
-violations per iteration: 41581 20772 18940 1159 74 0 2670 491 340 12 0
-current iteration: 100% with 0 violations
-elapsed per report: 00:00:15 00:00:00 00:02:14 00:01:52 00:00:40 00:00:35 00:00:00 00:05:24
-Viol/Layer      Metal2
-Short               12
+violations per iteration: 41581 20772 18940 1159 74 0 2670 491 340 12 0 502 77
+current iteration: 60% with 72 violations
+elapsed per report: 00:00:00 00:05:24 00:02:46 00:00:01 00:00:16 00:00:00 00:01:42 00:01:33
+Viol/Layer      Metal2 Metal3
+Metal Spacing       12      1
+Short               28     36
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -128,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-#macroGenAp            = 0                                                      
-#macroValidPlanarAp    = 0                                                      
-#macroValidViaAp       = 0                                                      
-#macroNoAp             = 0                                                      
-[INFO DRT-0166] Complete pin access.                                            
-[INFO DRT-0267] cpu time = 00:10:57, elapsed time = 00:02:46, memory = 2363.52  
-(MB), peak = 2520.43 (MB)                                                       
-[INFO DRT-0156] guideIn read 100000 guides.                                     
-[INFO DRT-0156] guideIn read 200000 guides.                                     
-[INFO DRT-0156] guideIn read 300000 guides.                                     
-[INFO DRT-0156] guideIn read 400000 guides.                                     
+  Metal3     34778                                                              
+  Metal4         0                                                              
+------------------                                                              
+        340314                                                                  
                                                                                 
-[INFO DRT-0157] Number of guides:     426108                                    
                                                                                 
-[INFO DRT-0169] Post process guides.                                            
-[INFO DRT-0176] GCELLGRID X 0 DO 239 STEP 7200 ;                                
-[INFO DRT-0177] GCELLGRID Y 0 DO 98 STEP 7200 ;                                 
-[INFO DRT-0026]   Complete 100000 origin guides.                                
-[INFO DRT-0026]   Complete 200000 origin guides.                                
-[INFO DRT-0026]   Complete 300000 origin guides.                                
-[INFO DRT-0026]   Complete 400000 origin guides.                                
-[INFO DRT-0028]   Complete GatPoly.                                             
-[INFO DRT-0028]   Complete Cont.                                                
-[INFO DRT-0028]   Complete Metal1.                                              
-[INFO DRT-0028]   Complete Via1.
+[INFO DRT-0195] Start 3rd guides tiles iteration.                               
+    Completing 10% with 59 violations.                                          
+    elapsed time = 00:00:00, memory = 2362.12 (MB).                             
+    Completing 20% with 59 violations.                                          
+    elapsed time = 00:00:00, memory = 2362.12 (MB).                             
+    Completing 30% with 59 violations.                                          
+    elapsed time = 00:00:00, memory = 2548.02 (MB).                             
+    Completing 40% with 59 violations.                                          
+    elapsed time = 00:00:01, memory = 2548.02 (MB).                             
+    Completing 50% with 59 violations.                                          
+    elapsed time = 00:00:01, memory = 2548.02 (MB).                             
+    Completing 60% with 59 violations.                                          
+    elapsed time = 00:00:17, memory = 2362.12 (MB).                             
+    Completing 70% with 21 violations.                                          
+    elapsed time = 00:00:17, memory = 2362.12 (MB).                             
+    Completing 80% with 21 violations.                                          
+    elapsed time = 00:00:18, memory = 2434.79 (MB).                             
+    Completing 90% with 21 violations.                                          
+    elapsed time = 00:00:20, memory = 2362.12 (MB).
