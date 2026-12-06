@@ -58,7 +58,9 @@
  57 magic-streamout                        done            +  83.3 min
  58 klayout-streamout                      done            +  83.3 min
  59 klayout-render                         done            +  83.4 min
- 60 magic-writelef                         RUNNING/FAILED  +  83.4 min
+ 60 magic-writelef                         done            +  85.1 min
+ 61 odb-checkdesignantennaproperties       done            +  85.2 min
+ 62 magic-drc                              RUNNING/FAILED  +  85.2 min
 
 ## Area
 synthesis: 434,784 um^2
@@ -559,28 +561,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-Reading "sg13cmos5l_Clamp_N2N2D".                                               
-Reading "sg13cmos5l_Clamp_P2N2D".                                               
-Reading "sg13cmos5l_Clamp_N15N15D".                                             
-Reading "sg13cmos5l_Clamp_P15N15D".                                             
-Reading "sg13cmos5l_Clamp_N8N8D".                                               
-Reading "sg13cmos5l_GateDecode".                                                
-Reading "sg13cmos5l_Clamp_P8N8D".                                               
-Reading "sg13cmos5l_LevelDown".                                                 
-Reading "sg13cmos5l_Clamp_N43N43D4R".                                           
-Reading "sg13cmos5l_RCClampInverter".                                           
-Reading "sg13cmos5l_RCClampResistor".                                           
-Reading "sg13cmos5l_Clamp_N20N0D".                                              
-Reading "sg13cmos5l_SecondaryProtection".                                       
-Reading "sg13cmos5l_DCPDiode".                                                  
-Reading "sg13cmos5l_Clamp_P20N0D".                                              
-Reading "sg13cmos5l_DCNDiode".                                                  
-Reading "sg13cmos5l_IOPadVss".                                                  
-Reading "sg13cmos5l_IOPadVdd".                                                  
-Reading "sg13cmos5l_IOPadTriOut4mA".                                            
-Reading "sg13cmos5l_IOPadTriOut30mA".                                           
-Reading "sg13cmos5l_IOPadTriOut16mA".                                           
-Reading "sg13cmos5l_IOPadOut4mA".                                               
-Reading "sg13cmos5l_IOPadOut30mA".                                              
-Reading "sg13cmos5l_IOPadOut16mA".                                              
-Reading "sg13cmos5l_IOPadInOut4mA".
+    365000 uses                                                                 
+    370000 uses                                                                 
+    375000 uses                                                                 
+    380000 uses                                                                 
+    385000 uses                                                                 
+    390000 uses                                                                 
+    395000 uses                                                                 
+    400000 uses                                                                 
+    405000 uses                                                                 
+    410000 uses                                                                 
+    415000 uses                                                                 
+    420000 uses                                                                 
+    425000 uses                                                                 
+    430000 uses                                                                 
+    435000 uses                                                                 
+    440000 uses                                                                 
+    445000 uses                                                                 
+    450000 uses                                                                 
+    455000 uses                                                                 
+    460000 uses                                                                 
+    465000 uses                                                                 
+    470000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
