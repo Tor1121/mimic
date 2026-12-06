@@ -223,6 +223,11 @@ lookup tables. The AI:
   asks the chip whether a packet ended in between. The AI's first test for
   it did not reproduce the failure; its own planted-fault script showed
   that, and a test made to order replaced it;
+- added link pulses to the Ethernet transmitter (the stall watchdog as
+  their timer: the AI's idea) and a board script that sends UDP packets;
+  running that script against the simulated wrapper showed a third fault
+  of the AI's own, in the Ethernet program: the unsent part of a frame's
+  last word led the next frame;
 - wrote `docs/tour.md`, a short tour for a reader who has to judge the
   project quickly, at its own suggestion (the idea of such a page came
   from looking at another entry, as recorded above);

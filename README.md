@@ -130,7 +130,8 @@ And the things a neighbouring processor would otherwise have to do:
   low-speed USB device.
 - **Ethernet, sending:** the same line coder with a Manchester setting, the
   FIFO links as a frame buffer and the CRC unit for the checksum send
-  10 Mbit Ethernet frames of up to 144 bytes in one burst. (Sending only,
+  10 Mbit Ethernet frames of up to 144 bytes in one burst, and the stall
+  watchdog doubles as the timer for the link pulses in between. (Sending only,
   and in simulation; receiving needs a faster clock than this chip has.)
 - **Loopback, pad inverts, readable registers, 8/16/32-bit data words** for
   testing and for running standard programs unmodified.

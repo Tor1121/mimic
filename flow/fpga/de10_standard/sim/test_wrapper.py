@@ -197,3 +197,70 @@ async def usb_demo_meets_a_computer(dut):
     assert all(2.0 <= t <= 6.5 for t in usb.turnaround), usb.turnaround
     assert log[0] == "waiting for the computer", log
     assert log.count("bus reset") == 2 and log.index("bus reset") == 1, log
+
+
+@cocotb.test()
+async def eth_demo_sends_udp(dut):
+    """sw/board/eth_demo.py, as it is: two UDP packets to everybody, on
+    header pins GPIO[14] (TD+) and GPIO[15] (TD-). What comes out of the
+    pins is decoded as a network card would: Manchester at two clocks a bit,
+    preamble, frame, CRC-32; and the frame is taken apart as a computer
+    would: addresses, the IP header's checksum, the UDP lengths, the text.
+
+    (The stand-in PLL makes 24 MHz where Ethernet wants 20 MHz. In a
+    simulation that changes nothing: a bit is two clocks either way. And the
+    link pulses, 2^18 clocks apart, are too far apart for a run this short;
+    test/test.py and sw/tests/test_ethernet.py have them.)"""
+    import struct
+    import zlib
+
+    import eth_demo
+    board, bus, host, clk = await power_up(dut)
+    TDP, TDM = PAD0 + 4, PAD0 + 5
+    wave = []
+
+    async def watch():
+        while True:
+            await RisingEdge(clk)
+            wave.append((board.read(TDP), board.read(TDM)))
+    cocotb.start_soon(watch())
+    log = []
+
+    def body():
+        eth_demo._sleep_ms = lambda ms: bus.idle(3000)
+        eth_demo.run(host, count=2, log=lambda *a: log.append(" ".join(map(str, a))))
+    await bridge(body)()
+    assert log == ["sent packet 0", "sent packet 1"], log
+
+    frames, i = [], 0
+    while i < len(wave) - 2:
+        if wave[i] in ((0, 1), (1, 0)) and wave[i + 2][0] is not None:     # driven, the two lines opposite: a burst
+            bits = []
+            while wave[i][0] is not None and wave[i + 1][0] is not None and wave[i][0] != wave[i + 1][0] \
+                    and wave[i][0] != wave[i][1] and wave[i + 1][0] != wave[i + 1][1]:
+                bits.append(wave[i + 1][0])                               # a 1 is low, then high
+                i += 2
+            assert all(w == (1, 0) for w in wave[i:i + 6]), "the end of a frame is TD+ high for three bit times"
+            assert wave[i + 8] == (None, None), "the pair must be let go after a frame"
+            assert len(bits) % 8 == 0
+            frames.append(bytes(sum(b << k for k, b in enumerate(bits[j:j + 8])) for j in range(0, len(bits), 8)))
+            i += 8
+        else:
+            assert wave[i][0] in (None, 0) and wave[i][1] in (None, 0), "the pair rests low or undriven between frames"
+            i += 1
+    assert len(frames) == 2
+    for n, raw in enumerate(frames):
+        assert raw[:8] == bytes([0x55] * 7 + [0xD5])
+        frame, fcs = raw[8:-4], raw[-4:]
+        assert fcs == zlib.crc32(frame).to_bytes(4, "little")
+        assert frame[:6] == b"\xff" * 6 and frame[6:12] == eth_demo.MAC and frame[12:14] == b"\x08\x00"
+        ip = frame[14:34]
+        total = sum(struct.unpack(">10H", ip))
+        assert (total & 0xFFFF) + (total >> 16) == 0xFFFF, "IP header checksum"
+        length = struct.unpack(">H", ip[2:4])[0]
+        assert ip[9] == 17 and ip[12:16] == eth_demo.SOURCE and ip[16:20] == b"\xff" * 4
+        sport, dport, ulen, _ = struct.unpack(">4H", frame[34:42])
+        assert (sport, dport) == (eth_demo.PORT, eth_demo.PORT) and ulen == length - 20
+        text = frame[42:14 + length]
+        assert text == ("Hello from Mimic, packet %d\n" % n).encode(), text
+        dut._log.info("computer: UDP from %s: %r" % (".".join(map(str, ip[12:16])), text))

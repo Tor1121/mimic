@@ -8,7 +8,7 @@ USB port, to begin with) before any silicon exists.
 files were written without Quartus or the board at hand; the pin numbers
 are from the board's user manual. What has been done instead: the wrapper,
 with the chip inside it and a stand-in for the PLL, is simulated, and the
-two scripts of steps 2 and 3 below run against it through the header pins
+scripts of steps 2 to 4 below run against it through the header pins
 named on this page ("Tried in simulation", at the end). That has already
 found one fault, in the USB driver. It cannot find what only Quartus or
 real pins would show, so still expect to fix something on the first try,
@@ -69,7 +69,7 @@ manual's tables, but not this numbering, which is in a drawing.
 | `GPIO[3]` | 4 | out | SPI data to the Pico (MISO) |
 | `GPIO[10]` to `GPIO[17]` | 13 to 20 | both | The chip's GPIO0 to GPIO7 |
 | `GPIO[12]`, `GPIO[13]` | 15, 16 | both | USB D+ and D- in the demo below (chip GPIO2, GPIO3) |
-| `GPIO[14]`, `GPIO[15]` | 17, 18 | out | Ethernet TD+ and TD- (chip GPIO4, GPIO5), for later |
+| `GPIO[14]`, `GPIO[15]` | 17, 18 | out | Ethernet TD+ and TD- in step 4 (chip GPIO4, GPIO5) |
 | 3.3 V | 29 | | For the USB pull-up resistor |
 | GND | 12, 30 | | Ground for the Pico and for the USB plug |
 
@@ -121,7 +121,7 @@ inside the FPGA is alive and that the Pico can talk to it.
    mpremote mkdir :mimic
    mpremote cp mimic/__init__.py mimic/isa.py mimic/regs.py mimic/program.py mimic/host.py mimic/spi.py :mimic/
    mpremote cp -r mimic/drivers :mimic/
-   mpremote cp board/programs.py board/selftest.py board/pico_fpga.py board/usb_demo.py :
+   mpremote cp board/programs.py board/selftest.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
    ```
 
 3. Open a prompt on the Pico (`mpremote`) and run:
@@ -229,6 +229,59 @@ In rough order of likelihood:
 Whatever happens, please keep the Pico's printout and, if you can, a logic
 analyzer capture.
 
+## Step 4: Ethernet packets on a real cable
+
+The chip can send 10 Mbit Ethernet (not receive it). For this step the
+FPGA must be built with the 20 MHz clock (step 1, last paragraph).
+
+You need an Ethernet cable you are willing to cut, and two resistors of
+about 47 ohms. Cut the cable in the middle and strip one end. Of its eight
+wires two are used:
+
+```
+   GPIO[14] (header pin 17) ----[ 47 ohm ]---- white/orange wire   (pin 1 of the plug)
+   GPIO[15] (header pin 18) ----[ 47 ohm ]---- orange wire         (pin 2 of the plug)
+```
+
+(On a cable with the other colour scheme, T568A, pins 1 and 2 are
+white/green and green. The plug's pins are numbered from the left when you
+hold it with the clip down and the contacts towards you.)
+
+Plug the other end into a computer's Ethernet port, not into a switch you
+care about. On the Pico:
+
+```python
+>>> import pico_fpga, eth_demo
+>>> host = pico_fpga.connect(clk_hz=20000000)
+>>> eth_demo.run(host)
+sent packet 0
+sent packet 1
+```
+
+What you should see on the computer:
+
+1. **A link.** Within a second or two the port's light comes on and the
+   system reports a connection at 10 Mbit/s, half duplex. That alone means
+   the chip's link pulses are right: one bit time long, every 13 ms.
+2. **The packets.** In Wireshark, on that network interface: one UDP
+   packet a second from `169.254.77.77` to `255.255.255.255`, port 4660,
+   with the text `Hello from Mimic, packet N`. Or, on Linux or a Mac,
+   `nc -ul 4660` prints the text (a firewall may have to allow it).
+
+Honest limits of this wiring:
+
+- **It is not a standard Ethernet port.** A real one has a small
+  transformer and drives about 2.5 V; this is two 3.3 V logic pins and two
+  resistors. Hobby projects have long shown that network cards accept it
+  over a short cable, and the card's own transformer keeps the computer
+  safe. Do not expect it to work over a long cable or with every card.
+- **Some ports no longer speak 10 Mbit/s** (a few 2.5 and 10 Gbit ones).
+  If no link comes up, try another computer or an old switch.
+- **If there is a link but the wires are crossed,** the port usually sorts
+  that out by itself. If it does not, swap to the white/green and green
+  wires (pins 3 and 6).
+- The chip only talks. It does not answer a ping.
+
 ## Tried in simulation
 
 `sim/` holds a test bench for this directory (cocotb with Icarus Verilog,
@@ -243,6 +296,7 @@ make -C flow/fpga/de10_standard/sim        # about ten minutes
 | --- | --- | --- |
 | `selftest_through_the_header` | `sw/board/selftest.py`, unchanged, over SPI on `GPIO[0]` to `GPIO[3]` | Reset, clock, the four SPI pins and their directions are wired as this page says |
 | `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it |
+| `eth_demo_sends_udp` | `sw/board/eth_demo.py`, unchanged; what leaves `GPIO[14]` and `GPIO[15]` decoded as a network card would | Two frames with preamble and a right CRC-32, each a UDP packet with a right IP checksum and the expected text; the pair let go in between |
 
 What is real in it: `de10_mimic.v`, the chip's Verilog, the header's pin
 numbers, the SPI framing, both scripts. What is not: the PLL (replaced by
@@ -250,9 +304,13 @@ a 24 MHz clock), Quartus and its timing, the Pico, the cable, and the
 computer. The modelled computer keeps USB's rules but is far more patient
 and far quicker to retry than a real one.
 
-The first run of the second test failed. With every register access taking
+Two of the three tests failed on their first run, each for a fault in a
+program or driver that every earlier test had missed. The USB one: With every register access taking
 as long as it does over SPI, the driver mistook two ends of packet for a
 bus reset ("An end of packet taken for a reset" in
 [docs/architecture.md](../../../docs/architecture.md)). The fix has one
 consequence for the wiring: keep the Pico's SPI clock at 100 kHz or more
 (`pico_fpga.connect()` uses 1 MHz).
+The Ethernet one: the second packet came out as nonsense, because the
+unsent rest of the first frame's last word led it ("Ethernet, sending" in
+the same document).

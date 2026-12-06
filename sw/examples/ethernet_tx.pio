@@ -17,6 +17,14 @@
 ; and start-of-frame (0x55555555, 0xD5555555), then the frame, destination
 ; address first, each byte least significant bit first. Then it raises IRQ
 ; flag 4.
+;
+; Between frames the chip says "I am here". A 10BASE-T port takes its link
+; for dead unless it hears something at least every 24 ms, and a port with
+; no link shows the computer nothing of what arrives. What it wants in the
+; quiet is a *link pulse*: TD+ high for one bit time, every 16 ms, give or
+; take 8. Machine 3 spends the quiet in `wait 1 irq 4`, and a wait that
+; lasts too long is what the stall watchdog is for: set to 2^18 ticks
+; (13 ms at 20 MHz), its vector is the five instructions at `beat`.
 
 ; Autopull, so that a machine waiting to push already holds the next word
 ; in its OSR: ten words in each of the three.
@@ -32,6 +40,7 @@
 .program ethernet_tx
 .side_set 3
 .wrap_target
+quiet:
     wait 1 irq 4        side 0      ; the host says a whole frame is queued
     out y, 16           side 0      ; preamble bits - 2
     out x, 16           side 0      ; frame bits - 2
@@ -53,4 +62,12 @@ crc:
     nop                 side 0 [1]
     set pins, 0         side 0      ; and rest
     set pindirs, 0      side 0
-.wrap
+    mov osr, null       side 0      ; what is left of the frame's last word must not lead the next frame:
+    out null, 32        side 0      ; fill the OSR, then empty it. (An `out null, 32` alone would, when the
+.wrap                               ;  frame ended on a word, fetch the next frame's first word and drop it.)
+public beat:                        ; the watchdog's vector: 13 ms and no frame
+    set pins, 1         side 0      ; TD+ high and TD- low in the latches ...
+    set pindirs, 3      side 0 [1]  ; ... on the line for two ticks, one bit time ...
+    set pindirs, 0      side 0      ; ... and off it
+    set pins, 0         side 0
+    jmp quiet           side 0

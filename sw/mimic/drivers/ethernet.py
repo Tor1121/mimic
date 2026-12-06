@@ -3,7 +3,9 @@
 The four machines' FIFOs are one queue (FIFO links); the host fills it with
 a frame at its own pace, raises a flag, and machine 3 sends the frame in one
 burst: Manchester from the line coder, the frame check sequence from the CRC
-unit. The chip's clock must be 20 MHz: a bit is two clocks."""
+unit. In between it sends link pulses, so that the port at the other end of
+the cable keeps its link up. The chip's clock must be 20 MHz: a bit is two
+clocks."""
 from .. import regs as R
 from ..host import SMConfig
 
@@ -14,9 +16,11 @@ class EthernetTx:
     GO = 4                               # IRQ flag: a whole frame is queued
     MIN, MAX = 60, 144                   # bytes of a frame without its CRC: the standard's least, the queue's most
 
-    def __init__(self, host, progs, td):
+    def __init__(self, host, progs, td, pulse_log2=18):
         """progs: the assembled ethernet_tx.pio. td: the pad of TD+; TD- is
-        the next one."""
+        the next one. pulse_log2: a link pulse after 2**pulse_log2 clocks
+        without a frame (18: 13 ms at 20 MHz; the standard wants 8 to 24
+        ms); None for no link pulses."""
         self.host = host
         for sm in (0, 1, 2):
             host.load_program(progs["relay"], sm)
@@ -31,6 +35,8 @@ class EthernetTx:
         c.set_out_pins(td, 2).set_set_pins(td, 2).set_sideset_pins(R.VPIN_CRC_LSB)
         c.set_out_shift(True, True, 32).set_fifo_join("tx").set_clkdiv_int_frac(1)
         c.set_tx_link().set_coder().set_crc()
+        if pulse_log2 is not None:
+            c.set_watchdog(p.public["beat"], pulse_log2)     # the wait for a frame is the stall it watches
         host.sm_init(3, c)
         for which in (0, 1):             # CRC-32 as Ethernet uses it; both sets, they share a register
             host.crc_config(which, 32, 0x04C11DB7, residue=0xC704DD7B, init_ones=True, send_inverted=True)

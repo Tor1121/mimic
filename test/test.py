@@ -568,7 +568,10 @@ async def usb_control_read(dut):
 async def ethernet_frame(dut):
     """A 10BASE-T frame, loaded over SPI into the four machines' linked
     FIFOs and sent in one burst at two clocks a bit on uio[4] (TD+) and
-    uio[5] (TD-): Manchester from the line coder, CRC-32 from the unit."""
+    uio[5] (TD-): Manchester from the line coder, CRC-32 from the unit.
+    Before and after it, link pulses: TD+ high for one bit time whenever
+    the wait for a frame has lasted 2^12 clocks (2^18 on a real cable),
+    from the stall watchdog."""
     import zlib
     from mimic.asm import assemble
     from mimic.drivers.ethernet import EthernetTx
@@ -588,11 +591,16 @@ async def ethernet_frame(dut):
     sent = []
 
     def body():
-        eth = EthernetTx(host, assemble((EXAMPLES / "ethernet_tx.pio").read_text()), 4)
+        eth = EthernetTx(host, assemble((EXAMPLES / "ethernet_tx.pio").read_text()), 4, pulse_log2=12)
+        bus.idle(5000)
         sent.append(eth.send(frame))
-        bus.idle(2 * (64 + 8 * len(frame) + 32) + 200)
+        bus.idle(2 * (64 + 8 * len(frame) + 32) + 9000)
     await bridge(body)()
-    start_at = next(i for i, (p, n, d) in enumerate(wave) if d and p != n)
+    start_at = next(i for i, (p, n, d) in enumerate(wave) if d and p != n and wave[i + 2][2])
+    pulses = [i for i in range(1, len(wave) - 2)
+              if not wave[i - 1][2] and wave[i] == wave[i + 1] == (1, 0, True) and not wave[i + 2][2]]
+    assert any(i < start_at for i in pulses) and sum(i > start_at for i in pulses) >= 2, (pulses, start_at)
+    assert all(4096 <= b - a <= 4104 for a, b in zip(pulses, pulses[1:]) if not a < start_at < b), pulses
     bits, i = [], start_at
     while True:
         (p0, n0, d0), (p1, n1, d1) = wave[i], wave[i + 1]

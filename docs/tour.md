@@ -61,7 +61,7 @@ tells how each came about and what it cost in area).
 | Protocol | What the chip does by itself | Evidence |
 | --- | --- | --- |
 | USB, low-speed device | Four programs answer every packet inside USB's time limit: tokens, data with CRC16, handshakes. The host over SPI only fills in *what* to answer | A modelled computer enumerates the device (reset, descriptors, address, configuration). It still does with the line as bad as the USB tables allow, and with the driver looking only every 4 ms: `sw/tests/test_usb_device.py`, `sw/tests/usb_margins.py`. One request also on the Verilog and the gate-level circuit |
-| 10 Mbit Ethernet, sending | A frame of up to 144 bytes with preamble and CRC-32, Manchester coded, from four linked FIFOs | `sw/tests/test_ethernet.py`, whole-chip test `ethernet_frame` |
+| 10 Mbit Ethernet, sending | A frame of up to 144 bytes with preamble and CRC-32, Manchester coded, from four linked FIFOs; link pulses in between, timed by the stall watchdog | `sw/tests/test_ethernet.py`, whole-chip test `ethernet_frame`; a UDP packet decoded from the FPGA wrapper's pins in `flow/fpga/de10_standard/sim` |
 | Protocol bridge with no host | DMX512 in, WS2812 out, through a FIFO link | `sw/tests/test_dmx.py`, whole-chip test `dmx_to_led_strip` |
 
 ### "The circuit does what the model does"

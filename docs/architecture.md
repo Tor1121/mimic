@@ -1899,7 +1899,37 @@ equal the one Python's `zlib.crc32` computes for the same bytes
 and checked the same way on the chip's pins (`ethernet_frame` in
 `test/test.py`). The new setting is compared between Verilog and model on
 every clock in lockstep, like everything else, and the whole-chip tests
-(thirteen with this one) pass on the gate-level circuit too.
+(thirteen with this one) pass on the gate-level circuit too. The link
+pulses are checked for shape and spacing on the model, with a frame started
+at every moment around one; the whole-chip test has pulses before and after
+its frame. And the board's demo script runs against the FPGA wrapper in
+simulation, where what leaves the header pins is decoded down to the UDP
+text (`flow/fpga/de10_standard/sim`).
+
+**Link pulses: the watchdog as a timer.** Between frames an Ethernet port
+sends a short pulse every 16 ms (8 to 24 are allowed) so that the other
+end knows the cable is alive. A port that hears nothing for longer drops
+its link, and a computer shows nothing of what arrives on a port without a
+link. So without link pulses no real cable would ever show a frame.
+
+No new hardware was needed. Between frames, machine 3 sits in a `wait`
+for the host's "a frame is queued" flag. A wait that lasts too long is
+exactly what the stall watchdog watches for; it was built so that a
+program stuck on a dead bus could recover. Set to 2^18 ticks, which is
+13.1 ms at 20 MHz, its "recovery" is five instructions that put TD+ high
+for one bit time and go back to waiting. A frame resets the count by
+itself, because sending is not waiting.
+
+**And one more fault found by running a script meant for the board.** The
+board's demo (`sw/board/eth_demo.py`) sends a small UDP packet once a
+second. In the simulation of the FPGA wrapper the first packet was right
+and the second was 36 bits of nonsense. A frame is queued in 4-byte words;
+the demo's frames are 69 bytes, so the last word is only partly sent, and
+what was left of it was taken for the beginning of the next frame. Every
+earlier test had sent either one frame, or frames whose length is a
+multiple of four. The program now empties the shift register after each
+frame (two instructions), and a test sends seven frames of awkward lengths
+in a row.
 
 **What is not done, and matters for a real cable.**
 
@@ -1909,9 +1939,6 @@ every clock in lockstep, like everything else, and the whole-chip tests
   of the chip running from a faster clock, and that clock would have to
   come in through a pin, because the chip cannot multiply a clock
   internally. We are trying this separately on an FPGA.
-- *Link pulses.* Between frames an Ethernet port sends a short pulse every
-  16 ms so the other end knows the cable is alive. Without them most
-  switches will not accept frames. The program does not send them yet.
 - *The electrical side.* A real Ethernet port needs a small transformer
   between the chip and the cable. This has not been on hardware at all.
 - *If the queue runs dry mid-frame* (the host raised the flag before

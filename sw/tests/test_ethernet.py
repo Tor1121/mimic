@@ -12,10 +12,10 @@ from util import EXAMPLES, Bench
 TD = 4                                   # TD+ on pad 4, TD- on pad 5
 
 
-def bench():
+def bench(**how):
     b = Bench()
     progs = assemble((EXAMPLES / "ethernet_tx.pio").read_text())
-    return b, EthernetTx(b.host, progs, TD)
+    return b, EthernetTx(b.host, progs, TD, **how)
 
 
 def capture(b, clocks):
@@ -32,7 +32,7 @@ def decode(wave):
     """The bits of the burst, two clocks each. Every bit must be two
     opposite halves on a pair that is itself opposite; then the end of
     frame: TD+ high and TD- low for six clocks."""
-    start = next(i for i, (p, n, d) in enumerate(wave) if d and p != n)
+    start = next(i for i, (p, n, d) in enumerate(wave) if d and p != n and wave[i + 2][2])    # (not a link pulse)
     bits, i = [], start
     while True:
         (p0, n0, d0), (p1, n1, d1) = wave[i], wave[i + 1]
@@ -98,6 +98,19 @@ def test_two_frames_one_after_the_other():
         assert got[8:-4] == frame and got[-4:] == zlib.crc32(frame).to_bytes(4, "little")
 
 
+def test_frames_of_any_length_one_after_the_other():
+    """A frame is queued in words of four bytes. When its length is not a
+    multiple of four, the last word is only partly sent, and the rest of it
+    must not be taken for the beginning of the next frame. (It was, until
+    the board's demo, whose frames are 69 bytes, sent two.)"""
+    b, eth = bench()
+    for n in (61, 62, 63, 69, 60, 143, 64):
+        frame = eth.send(frame_of(n))
+        got = as_bytes(decode(capture(b, 2 * (64 + 8 * n + 32) + 400)))
+        assert got[:8] == bytes([0x55] * 7 + [0xD5]), n
+        assert got[8:-4] == frame and got[-4:] == zlib.crc32(frame).to_bytes(4, "little"), n
+
+
 def test_how_much_fits():
     """The four machines' FIFOs as one queue: count the words it takes."""
     b, eth = bench()
@@ -113,3 +126,60 @@ def test_how_much_fits():
         n += 1
         b.run(40)
     assert n == 39, n          # three machines of ten, and nine in the last: 36 words of frame, 144 bytes
+
+
+# ---- link pulses -----------------------------------------------------------------
+
+def driven(wave):
+    """The stretches in which the pair is driven: (first clock, length, levels)."""
+    out, i = [], 0
+    while i < len(wave):
+        if wave[i][2]:
+            j = i
+            while j < len(wave) and wave[j][2]:
+                j += 1
+            out.append((i, j - i, [w[:2] for w in wave[i:j]]))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def test_a_link_pulse_every_13_ms_while_nothing_is_sent():
+    """TD+ high and TD- low for one bit time (two clocks), then the pair is
+    let go; the next one 2^18 clocks later, which at 20 MHz is 13.1 ms (the
+    standard: 16 ms, give or take 8)."""
+    b, eth = bench()
+    wave = capture(b, 3 * (1 << 18) + 2000)
+    pulses = driven(wave)
+    assert len(pulses) == 3
+    assert all(n == 2 and levels == [(1, 0), (1, 0)] for _, n, levels in pulses), pulses
+    gaps = [b_ - a for (a, _, _), (b_, _, _) in zip(pulses, pulses[1:])]
+    assert all(0.008 <= g / 20e6 <= 0.024 for g in gaps), gaps
+    assert all((1 << 18) <= g <= (1 << 18) + 8 for g in gaps), gaps
+
+
+def test_no_link_pulses_when_not_wanted():
+    b, eth = bench(pulse_log2=None)
+    assert driven(capture(b, 5000)) == []
+
+
+@pytest.mark.parametrize("when", range(900, 1100, 4))
+def test_a_frame_and_a_link_pulse_do_not_collide(when):
+    """Pulses every 2^10 clocks here, so that many fit: the frame is
+    started at every moment around one. Pulses are whole or absent, the
+    frame is whole, and the pulses go on after it."""
+    b, eth = bench(pulse_log2=10)
+    b.run(when)
+    frame = frame_of(64)
+    eth.send(frame)
+    b.run(2 * (64 + 8 * 64 + 32) + 4000)
+    wave = [((o >> TD) & 1, (o >> (TD + 1)) & 1, (e >> TD) & 3 == 3) for o, e in zip(b.out, b.oe)]    # every clock from the start
+    bursts = driven(wave)
+    frames = [x for x in bursts if x[1] > 2]
+    assert len(frames) == 1
+    assert all(levels == [(1, 0), (1, 0)] for _, n, levels in bursts if n <= 2), bursts
+    got = as_bytes(decode(wave[frames[0][0] - 1:]))
+    assert got[8:-4] == frame and got[-4:] == zlib.crc32(frame).to_bytes(4, "little")
+    after = [x for x in bursts if x[0] > frames[0][0]]
+    assert len(after) >= 2 and after[0][0] - (frames[0][0] + frames[0][1]) <= (1 << 10) + 8
