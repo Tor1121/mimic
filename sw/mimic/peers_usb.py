@@ -2,6 +2,7 @@
 clock, with a bit time that need not be a whole number of the chip's clocks,
 and takes apart what a device drives. Written from the USB 2.0 specification
 (chapters 7 and 8), separately from the programs it tests."""
+import random
 
 SYNC = [0, 0, 0, 0, 0, 0, 0, 1]
 PID = {"OUT": 0x1, "IN": 0x9, "SETUP": 0xD, "DATA0": 0x3, "DATA1": 0xB, "ACK": 0x2, "NAK": 0xA, "STALL": 0xE}
@@ -124,8 +125,21 @@ class Host:
     once per chip clock with what the device is driving, (D+, D-) or None,
     and gets what the host drives."""
 
-    def __init__(self, script, clocks_per_bit=16.0, device_clocks_per_bit=16):
+    def __init__(self, script, clocks_per_bit=16.0, device_clocks_per_bit=16,
+                 first_bit=0.0, last_bit=0.0, jitter=0.0, seed=1):
+        """first_bit, last_bit: clocks added to the first bit of each packet
+        the host sends and to the last one before the end of packet.
+        jitter: every edge inside a packet is moved by up to this many
+        clocks either way, at random (seed). On a real bus (USB 2.0, tables
+        7-10 and 7-11, low speed) the first bit may be 60 ns off either way
+        after a hub, the last between 40 ns short and 300 ns long (a hub
+        passes the end of packet on up to 200 ns later than the data), and a
+        device has to take edges that are 75 ns from where the edge before
+        them says they should be. A bit time is 667 ns; at sixteen clocks a
+        bit a clock is 42 ns."""
         self.cpb, self.dev_cpb = clocks_per_bit, device_clocks_per_bit
+        self.first_bit, self.last_bit, self.jitter = first_bit, last_bit, jitter
+        self._rng = random.Random(seed)
         self.t, self.n = 0.0, 0                 # where the next bit time begins; clocks so far
         self.turnaround = []                    # bit times from the host's end of packet to each answer
         self.done, self.babble = False, False
@@ -142,9 +156,13 @@ class Host:
             self.done = True
         return drive
 
-    def _symbols(self, syms):
-        for s in syms:
-            self.t += self.cpb
+    def _symbols(self, syms, longer=None, jitter=0.0):
+        was = 0.0
+        for k, s in enumerate(syms):
+            # the edge that ends this bit time, off by `now`; the last three (the end of packet) are not moved
+            now = self._rng.uniform(-jitter, jitter) if jitter and k < len(syms) - 4 else 0.0
+            self.t += self.cpb + (longer or {}).get(k, 0.0) + now - was
+            was = now
             while self.n < round(self.t):
                 self.n += 1
                 yield s
@@ -157,7 +175,8 @@ class Host:
         yield from self._symbols([(0, 0)] * bit_times)
 
     def send(self, bits):
-        yield from self._symbols(symbols(bits))
+        syms = symbols(bits)
+        yield from self._symbols(syms, {0: self.first_bit, len(syms) - 4: self.last_bit}, self.jitter)
         self._end = self.n - round(self.cpb)    # where the lines went back to idle
 
     def receive(self, wait_bit_times=18):

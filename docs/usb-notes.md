@@ -157,8 +157,10 @@ SET_ADDRESS and a whole enumeration against a modelled host
 (`usb_device.Control`; the four faults that turned up are listed there).
 
 Not done: OUT data that is not a multiple of four bytes (the last partial
-word is not pushed); the hub case (a shortened sync does not match); STALL;
-sending again after a missing ACK; a second endpoint.
+word is not pushed); STALL (done later, below);
+sending again after a missing ACK; a second endpoint. ("The hub case, a
+shortened sync" stood here until Dec 6. A hub may drop bits of the sync
+pattern at high speed only; see the last part of these notes.)
 
 The packet that outlives its transfer: closed later the same day with a
 small addition to the chip, `SMx_EXTCTRL.STATIRQ` (STATUS is all-ones also
@@ -167,3 +169,91 @@ for the device; machine 2's existing readiness test then says no. The same
 option gave STALL. A lookup table on the pins was looked at for this and
 would have cost three more instructions in `usb_in`, which has none to
 spare. `docs/architecture.md`, section 7.
+
+## December 6: a line that is as bad as USB allows
+
+The tables above, the instruction counts and "four ticks a bit" describe
+the programs as they were on December 5. This part is what changed and
+why; the plain-language version is in `docs/architecture.md`, section 7,
+"How much a real line may wobble".
+
+**What the specification allows** (USB 2.0, low speed, bit time 667 ns;
+tables 7-10 and 7-11): an edge up to 75 ns from where the edge before it
+puts it (what a device's receiver must take, T_DJR1); the SE0 of the end of
+packet up to 100 ns late at the source (T_LDEOP) and up to 200 ns more
+through a hub (T_LEOPD), so the last bit up to 300 ns long; the first bit
+of a packet up to 60 ns wide or narrow after a hub (T_LSOP). The host's
+model (`peers_usb.Host`) got `first_bit`, `last_bit` and `jitter` for
+these, in clocks of 42 ns.
+
+**What turned up.** Enumeration failed with the last bit 5 clocks long
+(208 ns), and with jitter of one clock (edges up to 83 ns from where the
+one before puts them: 10 or 11 of 12 transfers).
+
+1. *The tick on the edge.* `EDGESYNC` puts the divider half a tick before
+   its next tick when the first IN pin changes. A tick that falls on the
+   same clock as the change still happens, and its instruction sees the new
+   level. `wait 1 pin 0` then ends on that tick instead of on the next, and
+   the program is one tick early from there on: `in pins` a quarter into
+   each bit, `jmp pin` (both lines low?) seven eighths into it. Chance per
+   packet: one clock in the eight of a tick. The coder already drops a bit
+   taken while both lines are low, which is what makes a stretched last bit
+   harmless in the intended phase (the second look comes while the lines
+   are low); in the early phase the second look comes 6 clocks after the
+   nominal end of the bit and takes a bit too many if the stretch is 5
+   clocks or more.
+
+   Fix, in each of the three receivers: `wait 1 pin 0`, `in pins, 1` (the
+   first bit; high in either phase), `wait 0 pin 0` (cannot end before the
+   tick after the second bit's edge), then the loop. Two instructions.
+
+2. *Half a tick is the margin.* An edge more than half a tick early or late
+   costs or adds a tick. Two ticks a bit: 4 clocks, 167 ns. Four ticks a
+   bit (machine 2): 2 clocks, 83 ns, and the edge is only seen to the
+   nearest clock. So machine 2 had to come down to two ticks a bit, which
+   meant sending with one spare instruction per bit:
+
+   - the first word is now the count in the low half and sync and
+     identifier in the high half, so `out x, 16` comes before the first bit
+     instead of in the middle of the sixteenth;
+   - Y counts the header and the check and is restored from the ISR;
+   - an empty packet jumps, after its fifteenth bit, to the two
+     instructions that send "the last bit before the check" (`out pins, 1
+     side 0b101`, `set y, 15 side 0b111`). For a packet with data they send
+     the last data bit, for an empty one the sixteenth header bit. The CRC
+     control that the first of them raises is not yet seen by its own OUT,
+     so the header bit is not counted.
+
+   31 instructions (32 before, with the two new ones at the start).
+
+3. *Answer times.* At two ticks a bit machine 2's decision takes twice as
+   long, and STALL or a NAK with a packet held back came to 6.0 bit times
+   in some phases. Machine 3 only sends, so it now runs at four ticks a
+   bit: seven or eight instructions between the request and the first bit
+   take 2 bit times instead of 4. The ACK branch moved out of line (after
+   the wrap) so that NAK and STALL fall straight through. ACK is now asked
+   for with two flags (machine 1 raises 1, then 0) and NAK with one
+   (machine 2 raises 0), where it was the other way round: machine 2 is the
+   one short of time. ACK 2.4 to 2.8, data 2.9 to 3.5, NAK 3.0 to 3.8,
+   STALL 3.3 to 4.0, NAK with a packet held 4.0 to 4.8 bit times, over the
+   host's clock 1% slow to 0.5% fast and every phase of machine 3's ticks.
+
+**After.** Last bit: passes to 11 clocks long (458 ns). Jitter: passes at
+1.5 clocks (125 ns between neighbouring edges), fails at 1.75. First bit:
+passes 2 clocks either way, fails at 3 (the first `in` then meets the
+second bit, or the second wait meets a tick). All three at the allowed
+limits together, six seeds each way: 48 of 48 enumerations complete.
+
+**Looked at and left.** Making an edge swallow the tick that falls on it,
+in the chip. It would remove cause 1 at its root and save the two
+instructions, but it is a change to the divider of every machine a week
+after the last one, and the programs can do it themselves.
+
+**Also changed.** `UsbDevice.reset_seen()` reads the pins a second time
+when two calls in a row found both lines low. On a real bus two calls can
+each land on the end of a packet or on a keep-alive (both lines low for
+two bit times, once a millisecond); the second read comes tens of
+microseconds after the first over SPI, and only a reset lasts that long.
+
+Four programs, 92 instructions: `usb_token` 17, `usb_data` 27, `usb_in` 31,
+`usb_hs` 17.

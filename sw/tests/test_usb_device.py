@@ -175,7 +175,7 @@ def queue_data(bus, name, payload, pause=0):
     bus.b.bus.write(R.sm_reg(2, R.SM_EXECCTRL),
                     (m.execctrl & ~(0xF << R.EXECCTRL_STATUS_N_LSB)) | (len(words) << R.EXECCTRL_STATUS_N_LSB))
     bus.b.run(4)
-    for w in [head | ((len(bits) - 2 if bits else 0) << 16)] + words:
+    for w in [(len(bits) - 2 if bits else 0) | (head << 16)] + words:    # the count first, then sync and identifier
         bus.b.host.put(2, w)
         bus.b.run(pause)
 
@@ -327,6 +327,20 @@ CONFIGURATION = bytes([9, 2, 18, 0, 1, 1, 0, 0x80, 50,              # one config
 LANGUAGES = bytes([4, 3, 0x09, 0x04])
 NAME = bytes([8, 3]) + "Mim".encode("utf-16-le")                   # exactly one full packet
 DESCRIPTORS = {(1, 0): DEVICE, (2, 0): CONFIGURATION, (3, 0): LANGUAGES, (3, 1): NAME}
+ENUMERATION = [                                 # what usb_ls.enumerate_device logs when all is well
+    ("device, first packet", DEVICE[:8]),       # the rest stays queued and must not come back later
+    ("set address", b""),
+    ("device, two packets", DEVICE[:16]),
+    ("device", DEVICE),
+    ("configuration, 9 bytes", CONFIGURATION[:9]),
+    ("configuration", CONFIGURATION),
+    ("string 0", LANGUAGES),
+    ("string 1", NAME),                         # eight bytes, then an empty packet to say that was all
+    ("device qualifier", "STALL"),
+    ("set feature", "STALL"),
+    ("set configuration", b""),
+    ("get configuration", b"\x01"),
+]
 
 
 @pytest.mark.parametrize("off,every", [(-0.0025, 64), (0.0025, 64), (0.0, 640), (0.0, 2400)])
@@ -347,22 +361,38 @@ def test_a_host_enumerates_the_device(off, every):
         if e is not None and (not events or events[-1] != e or e[0] != "RESET"):
             events.append(e)
     assert host.done and not host.babble
-    assert log == [
-        ("device, first packet", DEVICE[:8]),       # the rest stays queued and must not come back later
-        ("set address", b""),
-        ("device, two packets", DEVICE[:16]),
-        ("device", DEVICE),
-        ("configuration, 9 bytes", CONFIGURATION[:9]),
-        ("configuration", CONFIGURATION),
-        ("string 0", LANGUAGES),
-        ("string 1", NAME),                         # eight bytes, then an empty packet to say that was all
-        ("device qualifier", "STALL"),
-        ("set feature", "STALL"),
-        ("set configuration", b""),
-        ("get configuration", b"\x01"),
-    ]
+    assert log == ENUMERATION
     assert bus.dev.addr == 0x2C and ep0.configuration == 1
     assert [e[0] for e in events].count("RESET") == 2
+    assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
+
+
+@pytest.mark.parametrize("first,last,jitter,seed", [
+    (1.44, 7.2, 0.9, 0),        # after a hub: first bit 60 ns long, last bit 300 ns long, every edge up to 75 ns from where the one before puts it
+    (-1.44, 7.2, 0.9, 1),       # the same with the first bit 60 ns short
+    (-1.44, -0.96, 0.9, 2),     # a host whose end of packet comes 40 ns early
+    (0.0, 10.0, 0.0, 3),        # beyond what is allowed: the last bit 417 ns long
+    (0.0, 0.0, 1.5, 4),         # beyond what is allowed: edges up to 125 ns from where the one before puts them
+])
+def test_a_host_enumerates_the_device_on_a_line_as_bad_as_usb_allows(first, last, jitter, seed):
+    """The same enumeration with the host's edges moved as the USB 2.0
+    tables for low speed allow (7-10, 7-11), in clocks of 42 ns: the width
+    of each packet's first bit, the stretch of its last bit before both
+    lines go low, and every edge in between off at random. Before the
+    receivers were made to get in step on the second bit and the sending
+    machine was brought from four ticks a bit to two, a last bit 208 ns
+    long or edges 83 ns apart from where they should be lost packets."""
+    log = []
+    host = usb_ls.Host(usb_ls.enumerate_device(log, 0x2C), BIT * (1 + (0.0025, -0.0025)[seed % 2]),
+                       first_bit=first, last_bit=last, jitter=jitter, seed=seed)
+    bus = Bus(host, addr=0)
+    ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
+    while not host.done and bus.i < 400_000:
+        bus.b.run(64)
+        ep0.poll()
+    assert host.done and not host.babble
+    assert log == ENUMERATION
+    assert bus.dev.addr == 0x2C and ep0.configuration == 1
     assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
 
 

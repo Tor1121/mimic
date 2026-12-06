@@ -189,6 +189,17 @@ lookup tables. The AI:
   has not been compiled or run, and its README says so. The pin numbers
   are from the board's manual. The first build and the first run on a real
   USB port are Arsenii's;
+- found on December 6, while preparing that test, that the USB programs
+  would not have been reliable on a real line, and rewrote three of the
+  four. The AI had carried "a hub may shorten the start-of-packet pattern"
+  as an open item for two days and had told Arsenii so. That was wrong for
+  low speed: it is a high-speed rule, which the AI saw when it read the
+  specification's tables to do the work. What those tables do allow
+  (edges 75 ns off, a last bit 300 ns long) the programs failed, in the
+  model, once the modelled computer was given such edges; the cause and
+  the fix are in `docs/architecture.md`, "How much a real line may
+  wobble". Nothing in the chip changed. The diagnosis, the rewrite and the
+  choice not to change the chip's divider for it are the AI's;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

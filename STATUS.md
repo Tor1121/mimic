@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-06, 12:00 UTC (session 3).
+Last updated: 2026-12-06, 13:00 UTC (session 3).
 
 ## Where it stands
 
@@ -113,10 +113,12 @@ assume.
    the route there). A whole enumeration runs on the model
    (`usb_device.Control` against a modelled host), with STALL for
    requests it does not know, and a token for the device now ends the
-   transfer before it in hardware (`EXTCTRL.STATIRQ`). Open on USB: OUT data that
-   is not a multiple of four bytes, a sync field shortened by a hub,
-   a second endpoint, an example for the demo board; it has not met a real
-   host.
+   transfer before it in hardware (`EXTCTRL.STATIRQ`). Since Dec 6 the
+   programs take a line as bad as the USB tables allow (edges 75 ns off,
+   the last bit 300 ns long, the first 60 ns wide or narrow; before that
+   they did not: `docs/architecture.md`, "How much a real line may
+   wobble"). Open on USB: OUT data that is not a multiple of four bytes, a
+   second endpoint; it has not met a real host.
    Next on his list: pin lookup tables (USB turned out not to need them).
 4. **Speed, after the features.** 42 MHz in the slow corner at the last
    sign-off; with the USB units the slowest path starts on an input pad
@@ -136,8 +138,7 @@ assume.
    Quartus project, pins from the board's manual), `sw/board/pico_fpga.py`
    connects a Pico as the host, and `sw/board/usb_demo.py` is a USB device
    to plug into a real computer. The README there has the wiring and the
-   steps. Arsenii's parts arrive Dec 7 to 14. Not handled yet: a hub that
-   shortens the sync field of a packet.
+   steps. Arsenii's parts arrive Dec 7 to 14.
 9. **Write-up** for the submission; this is weighted heavily by the judges.
    Most of its raw material is already in `docs/`.
 

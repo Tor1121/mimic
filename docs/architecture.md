@@ -1080,7 +1080,7 @@ lengths are 40 ns minus the reported slack.
 >   machine's "is my data ready?" test say no. USB needs it so that a new
 >   request cancels the answer to an old one.
 >
-> With these, four programs (87 instructions in total, one per machine)
+> With these, four programs (92 instructions in total, one per machine)
 > make the chip a low-speed USB device. It answers a computer's requests
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
@@ -1258,6 +1258,13 @@ line's edges, and no instruction is spent on it. A receive loop of two
 ticks per bit then samples three quarters of the way through each bit, and
 every edge corrects any drift.
 
+One thing it does not do by itself: it lines up the *ticks* with the edges,
+not the *program* with the ticks. If a tick happens to fall on the very
+clock in which an edge is seen, the instruction on that tick already sees
+the new level, and the program is one tick ahead of where its author
+thought it was. "How much a real line may wobble" below is about what that
+cost us and how the USB programs deal with it.
+
 Nothing in this is specific to USB. It is what a UART receiver does at
 each start bit, done at every edge instead; CAN calls it
 resynchronisation. Edges on a pad that the chip itself is driving are
@@ -1384,10 +1391,10 @@ device should send data now). The receiver of data answers with a
 
 | Machine | Program, instructions | Its job |
 | --- | --- | --- |
-| 0 | `usb_token`, 15 | **Recognise tokens addressed to us.** It shifts every packet through its ISR, so at the end of any packet the ISR holds the last 32 bits, and a token is exactly 32 bits. It compares them with two constants (the SETUP and OUT tokens for our address, checksum included). On a match it passes the token to machine 1 through the FIFO link, and raises a flag that says "a new exchange has begun" |
-| 1 | `usb_data`, 24 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
-| 2 | `usb_in`, 32 | **Answer IN tokens.** If the SPI host has queued a complete packet, it sends it, with the CRC appended by the CRC unit. If not, it asks machine 3 for a NAK |
-| 3 | `usb_hs`, 16 | **Send handshakes.** ACK, NAK or STALL, on request from the other machines |
+| 0 | `usb_token`, 17 | **Recognise tokens addressed to us.** It shifts every packet through its ISR, so at the end of any packet the ISR holds the last 32 bits, and a token is exactly 32 bits. It compares them with two constants (the SETUP and OUT tokens for our address, checksum included). On a match it passes the token to machine 1 through the FIFO link, and raises a flag that says "a new exchange has begun" |
+| 1 | `usb_data`, 27 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
+| 2 | `usb_in`, 31 | **Answer IN tokens.** If the SPI host has queued a complete packet, it sends it, with the CRC appended by the CRC unit. If not, it asks machine 3 for a NAK |
+| 3 | `usb_hs`, 17 | **Send handshakes.** ACK, NAK or STALL, on request from the other machines |
 
 A whole exchange then runs like this. The computer sends SETUP and its
 request; the chip ACKs. The computer sends IN; the chip answers NAK until
@@ -1401,10 +1408,11 @@ fast (the allowed window is 2 to 6.5 bit times):
 
 | Answer | Starts after |
 | --- | --- |
-| ACK | 2.5 to 2.9 bit times |
-| Data | 2.8 to 3.5 |
-| NAK | 4.2 to 5.4 |
-| STALL | 4.7 to 5.9 |
+| ACK | 2.4 to 2.8 bit times |
+| Data | 2.9 to 3.5 |
+| NAK | 3.0 to 3.8 |
+| STALL | 3.3 to 4.0 |
+| NAK while a packet from an older request is held back | 4.0 to 4.8 |
 
 This runs on the reference model (`sw/tests/test_usb_device.py`) and, for a
 single request, on the pins of the Verilog and of the gate-level circuit
@@ -1450,9 +1458,10 @@ not show:
 - A packet still queued when the computer abandoned a transfer came back as
   the answer to the *next* request.
 
-Each of these is now one of sixteen faults that
-`sw/tests/plant_usb_faults.py` deliberately plants in the driver. The tests
-catch fourteen. The other two change nothing a computer could observe.
+Each of these is now one of twenty-one faults that
+`sw/tests/plant_usb_faults.py` deliberately plants, sixteen in the driver
+and five in the programs. The tests catch nineteen. The other two change
+nothing a computer could observe.
 
 ### A flag that can veto "ready" (`EXTCTRL.STATIRQ`)
 
@@ -1498,8 +1507,94 @@ is slower than a SETUP and the IN after it. Before this change it could
 not.
 
 The extra test made machine 3's answers slower. We won the time back by
-removing four idle ticks from machine 2's path to its decision; the table
-of answer times above is after both changes.
+removing four idle ticks from machine 2's path to its decision. (The table
+of answer times above is later still: it is from after the changes in the
+next part.)
+
+### How much a real line may wobble
+
+Everything so far was tested against a modelled computer whose edges come
+exactly when they should, apart from a clock that runs a little fast or
+slow. A real USB line is allowed to be worse, and the USB 2.0 specification
+says by how much (tables 7-10 and 7-11, low speed). A bit lasts 667 ns.
+
+| What may happen | How much is allowed |
+| --- | --- |
+| An edge comes early or late, measured from the edge before it | 75 ns |
+| The last bit of a packet is stretched before both lines go low | 100 ns straight from a computer; 300 ns after one hub |
+| The first bit of a packet is too long or too short | 60 ns after a hub |
+
+On December 6 we gave the modelled computer these three knobs
+(`first_bit`, `last_bit`, `jitter` in `sw/mimic/peers_usb.py`) and ran the
+enumeration again. **The programs as they stood failed inside the allowed
+range**: packets were lost with the last bit stretched by 208 ns, and with
+edges 83 ns from where they should be. On a real computer this would have
+shown up as a device that enumerates sometimes.
+
+There were two causes, and neither needed a change to the chip.
+
+**Cause 1: one tick early, one time in eight.** A receiver starts with
+`wait 1 pin 0` (wait for the line to go high: a packet begins). The edge
+restarts the divider so that the next tick comes half a tick later, and
+the wait normally ends on that tick. But if a free-running tick lands on
+the exact clock in which the edge is seen, the wait ends *then*, one tick
+early, and every instruction after it runs one tick early too. With two
+ticks per bit and 16 clocks per bit that is a one in eight chance per
+packet. The program still reads every bit correctly, at one quarter of the
+bit instead of three quarters. What breaks is the end of the packet: the
+test for "both lines low" now comes *before* the end of the last bit, so a
+last bit that is a little too long is read twice.
+
+The fix is two instructions at the start of each receiver:
+
+```
+    wait 1 pin 0      ; a packet begins (this may end one tick early)
+    in pins, 1        ; its first bit: the line is high either way
+    wait 0 pin 0      ; the second bit begins
+bits:
+    in pins, 1        ; from here on: three quarters into each bit
+    jmp pin bits
+```
+
+The second wait can only end on the tick after the second bit's edge (the
+tick before it still sees the first bit), so whatever happened at the
+first wait, the program is in step from the second bit on.
+
+**Cause 2: four ticks per bit leave no room.** An edge that arrives more
+than half a tick early or late makes a machine lose or gain a tick, and
+then it is out of step for the rest of the packet. At two ticks per bit
+half a tick is 167 ns. Machine 2 ran at four ticks per bit (its sending
+part wanted the extra ticks), so its half tick was 83 ns, about what the
+specification allows an edge to be off, before our own 42 ns of sampling
+uncertainty is added.
+
+Machine 2 now runs at two ticks per bit like the other receivers. Its
+sending part was rewritten for one spare instruction per bit instead of
+three. The trick that made it fit: the last bit before the checksum is
+sent by the same two instructions whether it is the last bit of the data
+or, in a packet with no data, the last bit of the header. Machine 3 only
+sends, so it went the other way, to four ticks per bit: the instructions
+between "an answer is wanted" and its first bit now take half as long,
+which is why the answer times in the table above improved.
+
+**Result**, for a complete enumeration on the reference model:
+
+| | Allowed | Before | Now |
+| --- | --- | --- | --- |
+| Edge off, measured from the edge before | 75 ns | fails at 83 ns | passes at 125 ns, fails at 146 ns |
+| Last bit stretched | 300 ns | fails at 208 ns | passes at 458 ns |
+| First bit too long or short | 60 ns | passes at 83 ns | passes at 83 ns, fails at 125 ns |
+| All three at their limits together, and with the edges a third further off | | not tried | 48 of 48 runs pass |
+
+The limits are now tests (`test_a_host_enumerates_the_device_on_a_line_as_bad_as_usb_allows`),
+and removing the second wait from a receiver is one of the planted faults
+that the tests must catch. What this does not cover: the model's line is
+still digital. Slow edges, reflections and noise are for the FPGA test.
+
+We had also believed that a hub may shorten the start-of-packet pattern,
+and had "handle a shortened pattern" on the list. That rule is for
+high-speed USB only. At low speed a hub may change the *width* of the first
+bit, by the 60 ns in the table.
 
 ### Ethernet, sending
 
@@ -1641,8 +1736,6 @@ every clock in lockstep, like everything else, and the whole-chip tests
 ### Not done
 
 - Data sent *to* the device whose length is not a multiple of four bytes.
-- A slightly shortened start-of-packet pattern, which a USB hub can
-  produce.
 - Sending a packet again when the computer's ACK did not arrive.
 - A second endpoint (a second channel of data, as a keyboard would need).
   All four machines are used by the one we have.

@@ -67,13 +67,14 @@ class UsbDevice:
         c.set_sideset_pins(R.VPIN_CRC_LSB)
         c.set_in_shift(True, False, 32).set_out_shift(True, True, 32).set_mov_status(False, 15)
         c.set_status_irq(self.HOLD)                              # "no packet ready" also while a new transfer has not been looked at
-        c.set_clkdiv_int_frac(div // 2).set_edgesync().set_coder().set_crc()
+        c.set_clkdiv_int_frac(div).set_edgesync().set_coder().set_crc()
         self._in_cfg = c
+        self._deciding = progs["usb_in"].public["ready"]          # from here on machine 2 is about to send, or sending
         host.sm_init(self.IN, c)
 
         c = SMConfig.for_program(progs["usb_hs"])
         c.set_out_pins(dp, 2).set_set_pins(dp, 2).set_jmp_pin(R.VPIN_IRQ_LSB + 1)
-        c.set_out_shift(True, False, 32).set_clkdiv_int_frac(div).set_coder()
+        c.set_out_shift(True, False, 32).set_clkdiv_int_frac(div // 2).set_coder()   # four ticks a bit
         c.set_mov_status(False, 0).set_status_irq(self.STALLED)  # its STATUS is that flag alone
         host.sm_init(self.HS, c)
         self._load(self.HS, "isr", SYNC | (PID["ACK"] << 8))
@@ -131,7 +132,7 @@ class UsbDevice:
         # packet half written is not taken for a whole one
         self._in_cfg.set_mov_status(False, len(words))
         self.host.bus.write(R.sm_reg(self.IN, R.SM_EXECCTRL), self._in_cfg.execctrl)
-        head = SYNC | (PID[name] << 8) | ((bits - 2 if bits else 0) << 16)
+        head = (bits - 2 if bits else 0) | (SYNC << 16) | (PID[name] << 24)
         for w in [head] + words:
             self.host.put(self.IN, w)
 
@@ -140,7 +141,7 @@ class UsbDevice:
         nothing in the FIFO, no first word waiting in the OSR, and the
         machine back at listening."""
         return (self.host.tx_empty(self.IN) and self._osr_count() != 0
-                and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < 10)
+                and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < self._deciding)
 
     def cancel(self):
         """Drop a packet that was queued and has not gone out: a new SETUP
@@ -156,7 +157,7 @@ class UsbDevice:
         on = self.host._enable & bit
         if not held:
             self.host.set_enabled(bit, False)
-        listening = held or self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < 10
+        listening = held or self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < self._deciding
         if listening:
             self.host.sm_clear_fifos(self.IN, self._in_cfg.shiftctrl)
             if self._osr_count() < 32:
@@ -173,10 +174,18 @@ class UsbDevice:
     def reset_seen(self):
         """True when both lines were low at this call and at the one before
         it. Called no more often than every three bit times (an end of
-        packet is two), that is a bus reset."""
+        packet is two), that is a bus reset.
+
+        On a real bus that alone is not enough: both lines are also low for
+        two bit times at the end of every packet and once a millisecond in
+        between (the host's keep-alive), and two calls a millisecond apart
+        can each land on one of those. So when both calls say low the pins
+        are read once more. Over SPI that read comes tens of microseconds
+        after the one before it; both lines still low then is a reset, which
+        lasts 10 ms, and nothing shorter."""
         low = (self.host.bus.read(R.PINS) >> self.dp) & 3 == 0
         was, self._se0 = getattr(self, "_se0", False), low
-        return low and was
+        return low and was and (self.host.bus.read(R.PINS) >> self.dp) & 3 == 0
 
     def request(self):
         """What arrived for this device since the last call: None, or

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Plant faults in the USB device driver, one at a time, and see whether the
-tests notice. Run from sw/:  python3 tests/plant_usb_faults.py
+"""Plant faults in the USB device driver and in its four programs, one at a
+time, and see whether the tests notice. Run from sw/:
+python3 tests/plant_usb_faults.py
 
 A fault the tests do not notice is either a hole in the tests or a change no
 host can see; the two known ones of the second kind are marked. Exit code 0
-when every other fault makes a test fail. The driver file is restored
+when every other fault makes a test fail. The files are restored
 afterwards."""
 import pathlib
 import subprocess
 import sys
 
-DRIVER = pathlib.Path(__file__).resolve().parent.parent / "mimic" / "drivers" / "usb_device.py"
+SW = pathlib.Path(__file__).resolve().parent.parent
+DRIVER = SW / "mimic" / "drivers" / "usb_device.py"
+PROGRAMS = SW / "examples" / "usb_device.pio"
 TESTS = "enumerates or address_is_changed or ends_early or holds_back or stall_ends"
 
 FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
@@ -39,16 +42,27 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
      "        if not held:", True),
     ("no STALL for a request the device does not know", "                dev.stall()", "                pass", True),
     ("the handshake machine does not look at the stall flag", ".set_status_irq(self.STALLED)", "", True),
+    # in the programs
+    ("machine 0 does not wait for the second bit to get in step",
+     "    in pins, 1              ; its first bit\n    wait 0 pin 0            ; the second begins; a quarter of a bit in\nbits:\n    in pins, 1              ; three quarters into each bit\n    jmp pin bits            ; until both lines are low\n    mov x, isr\n    jmp x!=y second",
+     "bits:\n    in pins, 1              ; three quarters into each bit\n    jmp pin bits            ; until both lines are low\n    mov x, isr\n    jmp x!=y second", True),
+    ("machine 2 does not wait for the second bit to get in step",
+     "    in pins, 1          side 0          ; its first bit\n    wait 0 pin 0        side 0          ; the second begins; a quarter of a bit in\n", "", True),
+    ("machine 1 asks for an answer without saying ACK", "    irq set 1               ; an ACK ...\n", "", True),
+    ("machine 2 sends without looking whether the whole packet is there", "    jmp x-- nak         side 0 ", "    nop                 side 0 ", True),
+    ("the check is switched on a bit late", "    nop                 side 0b101      ; CRC16 on (set B) for what follows", "    nop                 side 0     ", True),
 ]
 
 
 def main():
-    keep = DRIVER.read_text()
+    keep = {f: f.read_text() for f in (DRIVER, PROGRAMS)}
     bad = 0
     try:
         for what, old, new, visible in FAULTS:
-            assert keep.count(old) == 1, "the driver has changed: " + what
-            DRIVER.write_text(keep.replace(old, new))
+            where = [f for f in keep if keep[f].count(old) == 1]
+            assert len(where) == 1, "the driver or the programs have changed: " + what
+            for f in keep:
+                f.write_text(keep[f].replace(old, new) if f is where[0] else keep[f])
             r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "tests/test_usb_device.py", "-k", TESTS],
                                cwd=DRIVER.parent.parent.parent, capture_output=True, text=True, timeout=600)
             caught = r.returncode != 0
@@ -56,7 +70,8 @@ def main():
             bad += not ok
             print("%-8s %-10s %s" % ("caught" if caught else "passes", "" if ok else "UNEXPECTED", what), flush=True)
     finally:
-        DRIVER.write_text(keep)
+        for f in keep:
+            f.write_text(keep[f])
     return 1 if bad else 0
 
 

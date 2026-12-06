@@ -168,9 +168,9 @@ Do not plug the USB plug into the computer yet. On the Pico:
 waiting for the computer
 ```
 
-Now plug in the USB plug, into a port directly on the computer for the
-first try (see the note about hubs below). The Pico should print
-`bus reset`, then a line for each request. On the computer, look for a new device:
+Now plug in the USB plug. Going through the powered hub is the safer
+habit: a wiring mistake then meets the hub and not your computer's port.
+The Pico should print `bus reset`, then a line for each request. On the computer, look for a new device:
 
 | System | Where |
 | --- | --- |
@@ -188,11 +188,11 @@ sent by the four state machines inside the FPGA at USB's timing.
 In rough order of likelihood:
 
 1. **Wiring.** D+ and D- swapped is the classic. The pull-up must be on D-.
-2. **A hub in between.** A hub is allowed to shorten the start of each
-   packet, and the USB programs do not handle that yet (it is the next thing
-   on our list). Try a port directly on the computer. Once that fix is in,
-   going through the powered hub is the safer habit, because a wiring
-   mistake then meets the hub and not your computer.
+2. **The hub, or the port.** In simulation the programs take a line as
+   bad as USB allows, with or without a hub in between. A real line has not
+   been tried. If it fails through the hub, try a port directly on the
+   computer, and the other way round; a difference between the two is
+   worth knowing about.
 3. **The Pico answering too slowly.** The state machines answer every
    packet in time by themselves, but the *content* of an answer comes from
    the Python on the Pico. If the computer gives up before that arrives, the
