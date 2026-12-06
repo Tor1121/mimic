@@ -70,8 +70,15 @@ Total           683729        459154           67.15%            13 /  4 / 12994
 [INFO GRT-0018] Total wirelength: 4620621 um
 
 ## Detailed routing
-violations per iteration: (none yet)
-elapsed per report: 00:01:36 00:00:00 00:00:15 00:00:00
+violations per iteration: 56202 25639 23227 3770
+current iteration: 80% with 1874 violations
+elapsed per report: 00:01:36 00:00:00 00:00:15 00:00:00 00:20:55 00:17:22 00:16:04 00:11:53
+Viol/Layer      Metal2 Metal3 Metal4
+Metal Spacing     1132     86     42
+NS Metal             1      0      0
+Off Grid             1      0      0
+Recheck              4      1      0
+Short             1565    643    295
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -125,28 +132,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+Short              567    197    120                                            
+[INFO DRT-0267] cpu time = 00:17:26, elapsed time = 00:05:10, memory = 2094.53  
 (MB), peak = 2243.35 (MB)                                                       
-Total wire length = 3253560 um.                                                 
+Total wire length = 3252969 um.                                                 
 Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 927417 um.                                  
-Total wire length on LAYER Metal3 = 1640586 um.                                 
-Total wire length on LAYER Metal4 = 685556 um.                                  
+Total wire length on LAYER Metal2 = 923432 um.                                  
+Total wire length on LAYER Metal3 = 1640864 um.                                 
+Total wire length on LAYER Metal4 = 688672 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 364779.                                                  
-Up-via summary (total 364779):                                                  
+Total number of vias = 365263.                                                  
+Up-via summary (total 365263):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    134272                                                              
-  Metal2    179931                                                              
-  Metal3     50576                                                              
+  Metal1    134277                                                              
+  Metal2    179929                                                              
+  Metal3     51057                                                              
   Metal4         0                                                              
 ------------------                                                              
-        364779                                                                  
+        365263                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 4th optimization iteration.                               
-    Completing 10% with 3770 violations.                                        
-    elapsed time = 00:00:02, memory = 2096.11 (MB).                             
-    Completing 20% with 3770 violations.                                        
-    elapsed time = 00:00:40, memory = 2107.48 (MB).
+[INFO DRT-0195] Start 5th optimization iteration.                               
+    Completing 10% with 1372 violations.                                        
+    elapsed time = 00:00:00, memory = 2094.53 (MB).
