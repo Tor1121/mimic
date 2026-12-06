@@ -1,7 +1,7 @@
 """A CAN node on three state machines (sw/examples/can.pio: transmitter,
 arbiter, receiver), with the line coder stuffing on levels and the CRC unit
 checking CRC-15, against a bus model written from the specification
-(mimic/peers_can.py). EXPERIMENT: needs CODER_CTRL.LEVELS."""
+(mimic/peers_can.py)."""
 import random
 
 import pytest

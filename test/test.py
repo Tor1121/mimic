@@ -619,7 +619,7 @@ async def ethernet_frame(dut):
 
 @cocotb.test()
 async def can_node(dut):
-    """EXPERIMENT (needs CODER_CTRL.LEVELS). The chip as a CAN node at
+    """The chip as a CAN node at
     1 Mbit/s on three machines (sw/examples/can.pio: transmitter, receiver,
     arbiter), a transceiver's TXD on uio[4] and RXD on uio[5], and on the
     bus one other node, written from the specification, with its clock a

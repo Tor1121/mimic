@@ -1,7 +1,6 @@
 ; A CAN node (11-bit identifiers) on three state machines, a transceiver's
 ; TXD and RXD on two neighbouring pads (TXD the lower): 0 is dominant, 1 is
-; recessive. EXPERIMENT: needs CODER_CTRL.LEVELS, which is not in the
-; signed-off chip.
+; recessive. Notes: docs/can-notes.md.
 ;
 ; What the chip's units do. The line coder (LEVELS, a stuff bit after five
 ; equal bits of either kind) adds the stuff bits when sending and takes them

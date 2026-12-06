@@ -1,6 +1,7 @@
 """CAN with 11-bit identifiers: host drivers for sw/examples/can.pio, a
-node on three state machines (transmitter, arbiter, receiver).
-EXPERIMENT: needs CODER_CTRL.LEVELS, which is not in the signed-off chip."""
+node on three state machines (transmitter, arbiter, receiver). It needs
+the line coder's LEVELS setting, in the chip since December 6, 2026
+(docs/can-notes.md)."""
 from .. import regs as R
 from ..host import SMConfig
 

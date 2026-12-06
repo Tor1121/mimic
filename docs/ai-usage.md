@@ -231,10 +231,13 @@ lookup tables. The AI:
 - wrote `docs/tour.md`, a short tour for a reader who has to judge the
   project quickly, at its own suggestion (the idea of such a page came
   from looking at another entry, as recorded above);
-- built, on branch `can` and not on `main`, an experiment in CAN: one new
-  coder setting (hardware) and a node on three state machines. Whether
-  the setting goes into the chip is Arsenii's decision; he was shown the
-  trial builds;
+- built CAN: one new coder setting (hardware) and a node on three state
+  machines, first on a branch. The AI had planned CAN "on the existing
+  coder" and was wrong about that; it said so, laid out two ways on, and
+  recommended the setting. Whether it went into the chip was Arsenii's
+  decision: shown the trial builds, he asked what reason there was not to
+  merge it if it was clean, and it was merged when the complete build of
+  the branch had passed;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

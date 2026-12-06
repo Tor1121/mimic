@@ -37,7 +37,7 @@ RP2040 PIO are identical to the RP2040's.
 | 0x17 | `CRC_RES_B` | Set B |
 | 0x18 | `CRC_CTRL` | [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read only: [18:16] the control pins 26..24 |
 | 0x19 | `CRC_REG` | [31:0] the CRC register as stored: the result of the last run stays readable after the unit is switched off (read only) |
-| 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS (experiment, branch `can`) |
+| 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS |
 
 ## Per state machine
 
@@ -189,7 +189,7 @@ anything but a pin write. `NRZI` does not apply while `MANCH` is set.
 `sw/examples/ethernet_tx.pio` sends 10BASE-T frames with it at two clocks a
 bit.
 
-**Levels (`LEVELS`). Experiment, on branch `can` only.** For CAN, whose
+**Levels (`LEVELS`).** For CAN, whose
 stuffing counts equal levels of either kind. With `NRZI` off and `LEVELS`
 set, the bits a program shifts are the levels on the line, as without the
 coder; what changes is the stuffing. A stuff bit is due after `STUFF` bits

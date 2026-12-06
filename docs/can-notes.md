@@ -1,8 +1,8 @@
 # CAN: a node on three state machines
 
-**Experiment, on branch `can`.** It needs one new setting of the line coder
-(`CODER_CTRL.LEVELS`), which is a change to the hardware and is not in the
-signed-off chip. Nothing here is on `main`.
+It needs one setting of the line coder, `CODER_CTRL.LEVELS`, which went
+into the chip on December 6, 2026, after the trial builds at the end of
+this page. Everything else is programs.
 
 *New here? Read [start-here.md](start-here.md) first; words like "state
 machine", "tick" and "FIFO" are explained there and in the
@@ -58,8 +58,9 @@ A frame, for reference:
   drops the bit that follows five equal ones;
 - hands the CRC unit the levels themselves.
 
-It costs a few gates per machine. Whether the chip still routes with it is
-what the trial builds are for ("Does the chip still route", below).
+It costs a few gates per machine. Whether the chip would still route with
+it was the open question, and the trial builds answered it ("Does the chip
+still route", below).
 
 Everything else below is programs and driver: no further hardware.
 
@@ -191,8 +192,8 @@ differ.
 
 The design is tight: after Ethernet sending it routes well at two densities
 only (section 7 of the architecture notes). So the setting was built on its
-own, with the sign-off flow, before anything else was written (explore runs
-47667305184 and 47669276994, sources of commit 4c28b1d).
+own, on a branch, with the sign-off flow, before the programs above were
+finished (explore runs 47667305184 and 47669276994).
 
 *Overflow* is how much wire the router could not place on its first plan;
 it works the rest out later, and a few hundred is healthy for this design.
@@ -207,12 +208,10 @@ the build fails.
 | 46 | 2,340 | (quick build, to global routing only) | | | | |
 | `main` as signed off, 42 | 664 | 565,500 | 27.3 ns | 166 ps | 0 | clean |
 
-At density 42, the setting the signed-off chip already uses, the chip with
+At density 42, the setting the signed-off chip already used, the chip with
 `LEVELS` is as fast and as large as without it, and has 125 ps of hold
-slack where the signed-off build has 166. These builds stop after the
-design-rule check; the complete build with layout-versus-schematic, Tiny
-Tapeout's precheck and the fifteen whole-chip tests on the routed netlist
-is `gds` run 47680974386 on this branch.
+slack where the build before it had 166. Arsenii was shown this table and
+decided that the setting goes in if the complete build is clean too.
 
 ## What it does not do
 

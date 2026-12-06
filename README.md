@@ -6,7 +6,7 @@
 
 **A chip that learns protocols after it is made.** Mimic contains four tiny
 processors whose only job is to set pins, read pins and count time exactly.
-A protocol (UART, SPI, I2C, LED strips, USB, ...) is a short program that you
+A protocol (UART, SPI, I2C, LED strips, USB, CAN, ...) is a short program that you
 load into the chip over a serial link. A new protocol is a new program, not a
 new chip.
 
@@ -133,6 +133,10 @@ And the things a neighbouring processor would otherwise have to do:
   10 Mbit Ethernet frames of up to 144 bytes in one burst, and the stall
   watchdog doubles as the timer for the link pulses in between. (Sending only,
   and in simulation; receiving needs a faster clock than this chip has.)
+- **CAN:** the line coder also stuffs the way CAN does, and with that
+  three machines are a CAN node: it sends, receives, checks the CRC as the
+  frame arrives, acknowledges in the bit after it, and gives way when
+  another node wins the bus ([docs/can-notes.md](docs/can-notes.md)).
 - **Loopback, pad inverts, readable registers, 8/16/32-bit data words** for
   testing and for running standard programs unmodified.
 
@@ -150,8 +154,8 @@ Each of these is explained, with the reason for it, in
   packet; 22 more third-party programs behave as on a real PIO.
 - **Programs written for this project:** JTAG master, PS/2 keyboard
   receiver, DMX512 transmitter and receiver, a DMX512-to-LED-strip bridge
-  that runs without a host, a 10 Mbit Ethernet transmitter, and a low-speed
-  USB device that answers a computer's requests.
+  that runs without a host, a 10 Mbit Ethernet transmitter, a low-speed
+  USB device that answers a computer's requests, and a CAN node.
 
 "Shown to work" means in simulation: on the software model, on the Verilog,
 and on the gate-level circuit. The chip has not been manufactured yet.

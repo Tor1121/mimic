@@ -62,6 +62,7 @@ tells how each came about and what it cost in area).
 | --- | --- | --- |
 | USB, low-speed device | Four programs answer every packet inside USB's time limit: tokens, data with CRC16, handshakes. The host over SPI only fills in *what* to answer | A modelled computer enumerates the device (reset, descriptors, address, configuration). It still does with the line as bad as the USB tables allow, and with the driver looking only every 4 ms: `sw/tests/test_usb_device.py`, `sw/tests/usb_margins.py`. One request also on the Verilog and the gate-level circuit |
 | 10 Mbit Ethernet, sending | A frame of up to 144 bytes with preamble and CRC-32, Manchester coded, from four linked FIFOs; link pulses in between, timed by the stall watchdog | `sw/tests/test_ethernet.py`, whole-chip test `ethernet_frame`; a UDP packet decoded from the FPGA wrapper's pins in `flow/fpga/de10_standard/sim` |
+| CAN (11-bit identifiers) | Three machines are a node: stuff bits removed and added, CRC-15 checked as the frame arrives, the ACK in the bit after it, and arbitration against another node | `sw/tests/test_can.py` against a second node written from the specification; whole-chip test `can_node`; [can-notes.md](can-notes.md) |
 | Protocol bridge with no host | DMX512 in, WS2812 out, through a FIFO link | `sw/tests/test_dmx.py`, whole-chip test `dmx_to_led_strip` |
 
 ### "The circuit does what the model does"
@@ -69,7 +70,7 @@ tells how each came about and what it cost in area).
 | Layer | What it compares | Result |
 | --- | --- | --- |
 | Lockstep | Every register of the Verilog against the model, on every clock, under random programs and random host traffic; once with flip-flops and once with the real latch cell of the library | no mismatch; coverage items are required, not hoped for |
-| Whole chip | Fourteen scenarios through the pins and over SPI | pass on the Verilog, on a gate-level netlist, and on the netlist that came out of place and route |
+| Whole chip | Fifteen scenarios through the pins and over SPI | pass on the Verilog, on a gate-level netlist, and on the netlist that came out of place and route |
 | Formal | The FIFO pair, the write sequencer and the SPI block, proven for all inputs | proven; `verif/formal/` |
 | Planted faults | Scripts put known faults in and check that the tests notice | SPI: 11 of 11. USB: 24 of 26, the other two change nothing a computer can observe |
 
@@ -101,7 +102,7 @@ build.
 | Stall watchdog | A program waiting on a dead bus recovers by itself |
 | FIFO links | Data moves from one machine to the next without a host: bridges, and long frames |
 | CRC unit | A checksum must be checked before the answer is due; SPI is too slow for that |
-| Edge-following clock divider, line coder | The other end's clock is not ours (USB); NRZI, bit stuffing, Manchester |
+| Edge-following clock divider, line coder | The other end's clock is not ours (USB, CAN); NRZI, bit stuffing of both kinds, Manchester |
 | Loopback, pad inverts, readable state | The chip can be tested with nothing connected |
 
 ## 5. What has not been shown
@@ -111,7 +112,8 @@ build.
   build for a DE10-Standard board is written (`flow/fpga/`); the scripts
   for it run against the wrapper in simulation, through its header pins,
   but nobody has built it. The USB device has never met a real computer.
-- **USB beyond one low-speed device** with one endpoint.
+- **USB beyond one low-speed device** with one endpoint. **CAN error
+  frames** and 29-bit identifiers.
 - **Ethernet receiving.** It needs a faster clock than this chip has.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no
   reflections.

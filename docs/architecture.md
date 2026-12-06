@@ -1120,6 +1120,10 @@ lengths are 40 ns minus the reported slack.
 > Ethernet** frames: the FIFO links hold the frame, the line coder (with a
 > Manchester setting added) codes it, and the CRC unit appends the checksum.
 > Sending only; receiving needs a faster clock than this chip has.
+>
+> And in a third combination they make a **CAN** node on three machines:
+> it sends, receives, acknowledges in the right bit, and gives way when
+> another node wins the bus.
 
 ### Why USB, and what makes it hard without a processor
 
@@ -1938,12 +1942,42 @@ in a row.
   takes up to 26.7 ns per step. A receiver would need a small separate part
   of the chip running from a faster clock, and that clock would have to
   come in through a pin, because the chip cannot multiply a clock
-  internally. We are trying this separately on an FPGA.
+  internally. That has not been built.
 - *The electrical side.* A real Ethernet port needs a small transformer
   between the chip and the cable. This has not been on hardware at all.
 - *If the queue runs dry mid-frame* (the host raised the flag before
   queueing the whole frame), the frame is corrupted and the line is left
   driven. The driver prevents this; the program does not defend against it.
+
+### CAN: a third protocol from the same parts
+
+CAN is the bus that connects the computers in a car. It asks for three
+things at once that no host over SPI can do in time: remove stuff bits as
+they arrive, check a CRC by the end of the frame's last bit, and pull the
+bus low in the very next bit to acknowledge. The line coder and the CRC
+unit were built for exactly this kind of job, for USB.
+
+One thing did not fit. USB stuffs a bit after six 1s. CAN stuffs after
+five equal bits *of either kind*. The coder got one more setting,
+`CODER_CTRL.LEVELS`, a few gates per machine, and it is the only hardware
+CAN needed. Before it went in it was built on a branch at four densities;
+at the density the chip already used it changed neither speed nor area and
+cost 40 ps of hold slack.
+
+With it, three state machines are a CAN node: one sends, one receives and
+acknowledges, and a ten-instruction "arbiter" takes the sender off the bus
+the moment another node wins it (CAN's rule for two nodes that start at
+once: whoever sends a 1 and sees a 0 has lost). The node has its own page,
+[can-notes.md](can-notes.md), with the programs, the six things that went
+wrong on the way, and what it does not do (error frames, 29-bit
+identifiers).
+
+Two of those six are worth knowing even if you never touch CAN, because
+they are about the coder and not about the bus: where a stuff bit may fall
+*between two loops* of a program, and what a counting jump does while one
+is due. The first had been wrong in the USB sending program since the day
+it was written ("A stuff bit between the data and its checksum", above).
+Building a second protocol on the same unit is what exposed it.
 
 ### Not done
 

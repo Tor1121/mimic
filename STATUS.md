@@ -8,7 +8,7 @@ Last updated: 2026-12-06, 19:40 UTC (session 3).
 | --- | --- |
 | Architecture and ISA | PIO-compatible core plus what a chip with no CPU next to it needs. Redesigned this session around what the block can route: one 32-word program memory per machine, all host-written state in latches |
 | Toolchain | Assembler identical to `pioasm` on the official examples; reference model; host library; desk-top bench with waveform output (`mimic.sim`); the SPI bus class shared by the simulations and the board; I2C, JTAG and DMX512 drivers; board code for the demo board's MicroPython (connection, self-test), run under MicroPython against recorded traffic but not on hardware |
-| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, FIFO links (a chain, machine 0 to 3), CRC unit, and the units for USB: a clock divider that follows the line's edges and a line coder in each machine. `EXTCTRL.STATIRQ`, STATUS held by an IRQ flag (one AND and one OR per machine), and `CODER_CTRL.MANCH`, a Manchester setting of the line coder, with which the chip sends 10BASE-T Ethernet frames (both signed off on Dec 6) |
+| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, FIFO links (a chain, machine 0 to 3), CRC unit, and the units for USB: a clock divider that follows the line's edges and a line coder in each machine. `EXTCTRL.STATIRQ`, STATUS held by an IRQ flag (one AND and one OR per machine), and `CODER_CTRL.MANCH`, a Manchester setting of the line coder, with which the chip sends 10BASE-T Ethernet frames (both signed off on Dec 6); and `CODER_CTRL.LEVELS`, stuffing on equal levels of either kind, for CAN (on `main` since Dec 6) |
 | Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO pair, write sequencer and SPI block proven formally (the SPI block against a description of the protocol written from the pins, for every master that keeps the timing rules) |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver, DMX512 transmitter (`docs/tutorial.md`: written from the timing diagram, run on the model, the RTL and the gate-level netlist); a DMX512 receiver and, with it, a lighting desk driving a WS2812 strip through two linked machines with no host (`sw/examples/dmx_rx.pio`, model, RTL, gate level) |
@@ -129,22 +129,19 @@ assume.
    USB turned out not to need them.
    **Order agreed with Arsenii on Dec 5 and 6, and where it stands:**
    (a) Ethernet sending: done, signed off. (b) FPGA kit for his
-   DE10-Standard: written, not built (item 8). (c) CAN: **not started, and
-   the plan's premise was wrong.** The line coder stuffs after a run of
-   ones (USB's rule); CAN stuffs after five equal levels of either kind. On
-   the chip as it is: a transmitter whose frame the driver stuffs and
-   checks in software, and a listen-only receiver. With a coder option
-   "stuff on levels" (a few gates per machine, but hardware: trial builds
-   first, the design routes at two densities only): stuffing and CRC-15 by
-   the chip and a receiver that acknowledges by itself. Arsenii was asked
-   on Dec 6 which he wants; the trial builds can be run before he answers,
-   nothing goes to `main` without him. **The experiment is on branch `can`
-   (`docs/can-notes.md` there): the coder option, and a CAN node on three
-   machines (transmitter, receiver with ACK, arbiter) that passes its
-   tests on the model, the Verilog and the gate-level circuit. Quick trial
-   builds: overflow 504 / 552 / 895 / 2,340 at densities 40 / 42 / 44 / 46
-   (`main`: 664 at 42). Full builds started Dec 6 (explore run
-   47669276994).** (d) A host-free bridge, DMX512 to an
+   DE10-Standard: written, not built (item 8). (c) CAN: **done Dec 6, as a node on three machines**
+   (`docs/can-notes.md`). The plan's premise was wrong: the line coder
+   stuffed after a run of ones (USB's rule), and CAN stuffs after five
+   equal levels of either kind. Arsenii was shown two ways (framing in
+   software and a listen-only receiver; or one more coder setting,
+   `CODER_CTRL.LEVELS`) and the trial builds of the second (explore runs
+   47667305184 and 47669276994: clean at densities 42 and 44, one hold
+   violation at 40), and decided for the setting if the complete build was
+   clean. Transmitter, receiver with ACK, and an arbiter; 54 tests against
+   a second node written from the specification; whole-chip test
+   `can_node`. Not done: error frames, 29-bit identifiers, a filter; no
+   real transceiver yet.
+   (d) A host-free bridge, DMX512 to an
    LED strip: done Dec 6 (`sw/examples/dmx_rx.pio`, "FIFO links" in the
    architecture notes). (e) Ethernet receiving, on a branch and on the FPGA
    first. Then: the remaining documents in the plain style
