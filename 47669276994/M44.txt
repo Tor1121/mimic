@@ -29,7 +29,15 @@
  28 openroad-globalplacement               done            +   2.2 min
  29 odb-writeverilogheader                 done            +   2.2 min
  30 checker-powergridviolations            done            +   2.2 min
- 31 openroad-stamidpnr                     RUNNING/FAILED  +   2.4 min
+ 31 openroad-stamidpnr                     done            +   2.6 min
+ 32 openroad-repairdesignpostgpl           done            +   2.8 min
+ 33 odb-manualglobalplacement              done            +   2.9 min
+ 34 openroad-detailedplacement             done            +   2.9 min
+ 35 openroad-cts                           done            +   3.1 min
+ 36 openroad-stamidpnr-1                   done            +   3.3 min
+ 37 openroad-resizertimingpostcts          done            +   4.5 min
+ 38 openroad-stamidpnr-2                   done            +   4.7 min
+ 39 openroad-globalrouting                 RUNNING/FAILED  +   4.7 min
 
 ## Area
 synthesis: 434,784 um^2
@@ -41,79 +49,85 @@ synthesis: 434,784 um^2
      [INFO GPL-0023] Placement target density:       0.4400
      [INFO GPL-0057] Target density at minimum routing congestion: 0.5001
      [INFO GPL-1012] Total routability artificial inflation: 120740.12 (+24.98%)
+ 32 openroad-repairdesignpostgpl             36096 cells      502,122 um^2
+ 34 openroad-detailedplacement               36096 cells      502,122 um^2
+ 35 openroad-cts                             36507 cells      513,130 um^2
+ 37 openroad-resizertimingpostcts            39573 cells      563,197 um^2
+
+## Global routing
 
 ## Metrics
-clock__skew__worst_setup                                     1.1243351012895353
-design__instance__area                                       434854
-design__instance__area__stdcell                              434854
-design__instance__count                                      28668
-design__instance__count__stdcell                             28668
-design__instance__utilization                                0.359927
-design__instance__utilization__stdcell                       0.359927
-design__max_cap_violation__count                             49
-design__max_fanout_violation__count                          970
-design__max_slew_violation__count                            9167
-power__total                                                 0.0037382571026682854
-timing__hold__tns                                            -76.53449290950495
+clock__skew__worst_setup                                     0.332117
+design__instance__area                                       563197
+design__instance__area__stdcell                              563197
+design__instance__count                                      39573
+design__instance__count__stdcell                             39573
+design__instance__utilization                                0.466156
+design__instance__utilization__stdcell                       0.466156
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.00466368
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -76.53449290950495
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -0.8898789734744397
-timing__hold__wns                                            -0.1090761817297475
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.04424430391734434
-timing__hold__ws                                             -0.1090761817297475
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.354742
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.04424430391734434
-timing__hold_vio__count                                      2139
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.354742
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2118
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            21
-timing__setup__tns                                           -174106.17639512572
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
+timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -28401.437596749
 timing__setup__tns__corner:nom_slow_1p08V_125C               -174106.17639512572
-timing__setup__tns__corner:nom_typ_1p20V_25C                 -91195.27643255134
-timing__setup__wns                                           -75.69834040526916
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -12.348451499739264
 timing__setup__wns__corner:nom_slow_1p08V_125C               -75.69834040526916
-timing__setup__wns__corner:nom_typ_1p20V_25C                 -39.6501189770538
-timing__setup__ws                                            -75.69834040526916
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            23.6606
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -12.348451499739264
 timing__setup__ws__corner:nom_slow_1p08V_125C                -75.69834040526916
-timing__setup__ws__corner:nom_typ_1p20V_25C                  -39.6501189770538
-timing__setup_r2r__ws                                        -75.698341
+timing__setup__ws__corner:nom_typ_1p20V_25C                  23.6606
+timing__setup_r2r__ws                                        30.3128
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -12.348452
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -75.698341
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -39.65012
-timing__setup_vio__count                                     6900
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.3128
+timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2300
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
-timing__setup_vio__count__corner:nom_typ_1p20V_25C           2300
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-b'…                                                                             
-+ read_liberty -corner nom_typ_1p20V_25C                                        
-/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
-26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/28-openroad-globalplacement/tt_um_tor1
-121_mimic.odb'…                                                                 
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/28-openroad-globalplacement/tt_um_tor11
-21_mimic.odb                                                                    
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 8.0                                             
-[INFO] Setting input delay to: 8.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-+ estimate_parasitics -placement
+                    congestion) for net: clknet_2_1_0_clk                       
+[INFO GRT-0102] Start extra iteration 1/50                                      
+[INFO GRT-0102] Start extra iteration 2/50                                      
+[INFO GRT-0102] Start extra iteration 3/50                                      
+[INFO GRT-0102] Start extra iteration 4/50                                      
+[INFO GRT-0102] Start extra iteration 5/50                                      
+[INFO GRT-0102] Start extra iteration 6/50                                      
+[INFO GRT-0102] Start extra iteration 7/50                                      
+[INFO GRT-0102] Start extra iteration 8/50                                      
+[INFO GRT-0102] Start extra iteration 9/50                                      
+[INFO GRT-0102] Start extra iteration 10/50                                     
+[INFO GRT-0102] Start extra iteration 11/50                                     
+[INFO GRT-0102] Start extra iteration 12/50                                     
+[INFO GRT-0102] Start extra iteration 13/50                                     
+[INFO GRT-0102] Start extra iteration 14/50                                     
+[INFO GRT-0102] Start extra iteration 15/50                                     
+[15:58:12] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_3_0_clk                       
+[INFO GRT-0102] Start extra iteration 1/50                                      
+[INFO GRT-0102] Start extra iteration 2/50                                      
+[INFO GRT-0102] Start extra iteration 3/50                                      
+[INFO GRT-0102] Start extra iteration 4/50                                      
+[INFO GRT-0102] Start extra iteration 5/50                                      
+[INFO GRT-0102] Start extra iteration 6/50                                      
+[INFO GRT-0102] Start extra iteration 7/50
