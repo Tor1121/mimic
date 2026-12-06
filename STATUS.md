@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-06, 17:50 UTC (session 3).
+Last updated: 2026-12-06, 19:10 UTC (session 3).
 
 ## Where it stands
 
@@ -119,7 +119,10 @@ assume.
    (`docs/architecture.md`, "How much a real line may wobble" and "A driver
    as slow as a real one"). Also Dec 6: a fault as old as the sending
    program, found and fixed: a payload ending in six ones went out one CRC
-   bit short ("A stuff bit between the data and its checksum"). Open on
+   bit short ("A stuff bit between the data and its checksum"); and the
+   driver's test for a bus reset, which ends of packet could fool ("An end
+   of packet taken for a reset"; found by simulating the FPGA wrapper with
+   the board's scripts, `flow/fpga/de10_standard/sim`). Open on
    USB: OUT data that is not a multiple of four bytes, a
    second endpoint; it has not met a real host.
    Pin lookup tables (once next on his list): postponed by him on Dec 5,

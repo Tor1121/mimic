@@ -4,11 +4,15 @@ This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
 
-**Status: written, not yet built or run.** The files were written without
-Quartus or the board at hand. The Verilog passes a lint check with a
-stand-in for the PLL; the pin numbers are from the board's user manual.
-Expect to fix something on the first try, and please report what Quartus
-says.
+**Status: tried in simulation, not yet built or run on the board.** The
+files were written without Quartus or the board at hand; the pin numbers
+are from the board's user manual. What has been done instead: the wrapper,
+with the chip inside it and a stand-in for the PLL, is simulated, and the
+two scripts of steps 2 and 3 below run against it through the header pins
+named on this page ("Tried in simulation", at the end). That has already
+found one fault, in the USB driver. It cannot find what only Quartus or
+real pins would show, so still expect to fix something on the first try,
+and please report what Quartus says.
 
 *New here? [docs/start-here.md](../../../docs/start-here.md) explains what
 the chip is. This page assumes you have read it.*
@@ -224,3 +228,31 @@ In rough order of likelihood:
 
 Whatever happens, please keep the Pico's printout and, if you can, a logic
 analyzer capture.
+
+## Tried in simulation
+
+`sim/` holds a test bench for this directory (cocotb with Icarus Verilog,
+the tools the rest of the repository uses):
+
+```
+source ~/mimic-tools/env.sh
+make -C flow/fpga/de10_standard/sim        # about ten minutes
+```
+
+| Test | What runs | What it shows |
+| --- | --- | --- |
+| `selftest_through_the_header` | `sw/board/selftest.py`, unchanged, over SPI on `GPIO[0]` to `GPIO[3]` | Reset, clock, the four SPI pins and their directions are wired as this page says |
+| `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it |
+
+What is real in it: `de10_mimic.v`, the chip's Verilog, the header's pin
+numbers, the SPI framing, both scripts. What is not: the PLL (replaced by
+a 24 MHz clock), Quartus and its timing, the Pico, the cable, and the
+computer. The modelled computer keeps USB's rules but is far more patient
+and far quicker to retry than a real one.
+
+The first run of the second test failed. With every register access taking
+as long as it does over SPI, the driver mistook two ends of packet for a
+bus reset ("An end of packet taken for a reset" in
+[docs/architecture.md](../../../docs/architecture.md)). The fix has one
+consequence for the wiring: keep the Pico's SPI clock at 100 kHz or more
+(`pico_fpga.connect()` uses 1 MHz).

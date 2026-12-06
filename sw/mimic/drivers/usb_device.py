@@ -37,6 +37,7 @@ def token_word(name, addr, endp=0):
 class UsbDevice:
     TOKEN, DATA, IN, HS = 0, 1, 2, 3          # which machine runs which program
     HOLD, STALLED = 7, 6                      # IRQ flags: machine 0 raises HOLD and clears STALLED at every token for this device
+    PACKET = 4                                # IRQ flag: machine 1 raises it whenever a packet has ended
 
     def __init__(self, host, progs, dp, clk_hz=24e6, addr=0):
         """progs: the four programs of usb_device.pio by name. dp: the pad of
@@ -44,6 +45,7 @@ class UsbDevice:
         the bit rate, 24 MHz for low speed."""
         self.host, self.dp, self.addr, self.rx_addr = host, dp, None, None
         div = int(round(clk_hz / 1.5e6 / 2))                      # clocks per tick, at two ticks a bit
+        self._bit = 2 * div                                      # clocks per bit
         host.coder_config(nrzi=True, stuff=6, idle=0, pair=dp)
         host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True, send_inverted=True)
         for sm, name in ((0, "usb_token"), (1, "usb_data"), (2, "usb_in"), (3, "usb_hs")):
@@ -196,20 +198,33 @@ class UsbDevice:
         self.host.bus.write(R.IRQ_FORCE, 1 << self.STALLED)
 
     def reset_seen(self):
-        """True when both lines were low at this call and at the one before
-        it. Called no more often than every three bit times (an end of
-        packet is two), that is a bus reset.
+        """True while the host holds both lines low: a bus reset.
 
-        On a real bus that alone is not enough: both lines are also low for
-        two bit times at the end of every packet and once a millisecond in
-        between (the host's keep-alive), and two calls a millisecond apart
-        can each land on one of those. So when both calls say low the pins
-        are read once more. Over SPI that read comes tens of microseconds
-        after the one before it; both lines still low then is a reset, which
-        lasts 10 ms, and nothing shorter."""
-        low = (self.host.bus.read(R.PINS) >> self.dp) & 3 == 0
-        was, self._se0 = getattr(self, "_se0", False), low
-        return low and was and (self.host.bus.read(R.PINS) >> self.dp) & 3 == 0
+        One look at the pins is not enough. Both lines are also low for two
+        bit times at the end of every packet, and once a millisecond in
+        between (the host's keep-alive). Two looks are not enough either:
+        each can land on one of those. A host that keeps asking and a
+        device that keeps saying NAK put two ends of packet about 24 bit
+        times apart, and reads over SPI can be exactly that far apart.
+
+        So: lower the flag that machine 1 raises whenever a packet has
+        ended; look; let more time pass than any end of packet lasts (USB
+        says a device may take 2.5 us of this for a reset: five bit times
+        here); look again; read the flag. Both lines low at both looks and
+        no packet ended in between: that was one stretch of low, and only a
+        reset is that long.
+
+        On a real board the wait is the SPI transactions themselves. The
+        two looks must be less than a millisecond apart, or each could land
+        on a keep-alive: keep SCK at 100 kHz or more."""
+        bus, pair = self.host.bus, 3 << self.dp
+        if bus.read(R.PINS) & pair:
+            return False                                # nearly always: one read
+        bus.write(R.IRQ, 1 << self.PACKET)
+        if bus.read(R.PINS) & pair:
+            return False
+        bus.idle(5 * self._bit)
+        return not bus.read(R.PINS) & pair and not (bus.read(R.IRQ) >> self.PACKET) & 1
 
     def request(self):
         """What arrived for this device since the last call: None, or

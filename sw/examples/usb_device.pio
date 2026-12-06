@@ -73,9 +73,17 @@ second:
 ; beginning of the next). `wait 1 gpio 24` (CRC_OK) is the verdict; the stall
 ; watchdog, with the idle wait as its vector, is the "else". Side-set
 ; (optional): the CRC controls. JMP_PIN: pin 27.
+;
+; It also raises IRQ flag 4 whenever a packet has ended. The driver's test
+; for a bus reset needs that: both lines low at two looks is a reset only if
+; no packet ended in between. (The watchdog's vector is one instruction
+; further on: it fires all the time while the bus is quiet, and must not
+; raise the flag.)
 .program usb_data
 .side_set 3 opt
 .wrap_target
+ended:
+    irq set 4               ; "a packet has ended"
 public idle:
     wait 1 pin 0            ; a packet begins
     in pins, 1              ; bit 0
@@ -92,7 +100,7 @@ head:
 skip:
     jmp pin skip            ; not for this device: spin to the end of the packet
     mov isr, null           ; (a WAIT here would be cut short by the watchdog)
-    jmp idle
+    jmp ended
 mine:
     in pins, 1              ; bit 14
     pull                    ; take the token

@@ -1110,7 +1110,7 @@ lengths are 40 ns minus the reported slack.
 >   machine's "is my data ready?" test say no. USB needs it so that a new
 >   request cancels the answer to an old one.
 >
-> With these, four programs (91 instructions in total, one per machine)
+> With these, four programs (92 instructions in total, one per machine)
 > make the chip a low-speed USB device. It answers a computer's requests
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
@@ -1422,7 +1422,7 @@ device should send data now). The receiver of data answers with a
 | Machine | Program, instructions | Its job |
 | --- | --- | --- |
 | 0 | `usb_token`, 17 | **Recognise tokens addressed to us.** It shifts every packet through its ISR, so at the end of any packet the ISR holds the last 32 bits, and a token is exactly 32 bits. It compares them with two constants (the SETUP and OUT tokens for our address, checksum included). On a match it passes the token to machine 1 through the FIFO link, and raises a flag that says "a new exchange has begun" |
-| 1 | `usb_data`, 25 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
+| 1 | `usb_data`, 26 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
 | 2 | `usb_in`, 32 | **Answer IN tokens.** If the SPI host has queued a complete packet, it sends it, with the CRC appended by the CRC unit. If not, it asks machine 3 for a NAK |
 | 3 | `usb_hs`, 17 | **Send handshakes.** ACK, NAK or STALL, on request from the other machines |
 
@@ -1492,10 +1492,10 @@ not show:
 - A packet still queued when the computer abandoned a transfer came back as
   the answer to the *next* request.
 
-Each of these is now one of twenty-two faults that
-`sw/tests/plant_usb_faults.py` deliberately plants, sixteen in the driver
-and six in the programs. The tests catch twenty. The other two change
-nothing a computer could observe.
+Each of these is now one of twenty-six faults that
+`sw/tests/plant_usb_faults.py` deliberately plants, eighteen in the driver
+and eight in the programs. The tests catch twenty-four. The other two
+change nothing a computer could observe.
 
 ### A flag that can veto "ready" (`EXTCTRL.STATIRQ`)
 
@@ -1695,6 +1695,9 @@ each land on one of those. The driver now looks a third time straight away.
 Over SPI that third look comes tens of microseconds after the second, and
 only a reset lasts that long.
 
+*That reasoning was wrong, and the next part but one says how it was found
+out.*
+
 ### A stuff bit between the data and its checksum
 
 This one had been in the sending program since it was written, and none of
@@ -1730,6 +1733,53 @@ in every awkward way, and undoing this fix is one of the planted faults.
 
 What we take from it: the tests were thorough about timing and thin about
 data. The enumeration sends the same few descriptors every time.
+
+### An end of packet taken for a reset
+
+Found on December 6, the first time the script written for the Pico
+(`sw/board/usb_demo.py`) ran against the FPGA wrapper in simulation, with
+every register access a real SPI transaction (`flow/fpga/de10_standard/sim`).
+Ten requests into an enumeration the device decided that the computer had
+reset the bus, went back to address 0, and stopped answering.
+
+The driver's test for a reset was three looks at the pins: both lines low
+at one poll, and at the next, and once more straight after. The thought
+was that only a reset keeps the lines low that long. But three looks are
+three instants, and say nothing about the time between them. While the
+driver has not yet queued an answer, the computer asks again and again and
+the device says NAK each time. That puts two ends of packet, each two bit
+times of "both lines low", about 24 bit times apart: the end of the
+computer's token, and the end of the device's NAK. One register read over
+SPI at the wrapper's speed takes 24 bit times. So the second and third look
+fell on those two ends of packet, not by bad luck but by arithmetic.
+
+No number of looks fixes this, because some pattern of traffic fits any
+spacing. What separates a reset from two ends of packet is that *nothing
+happens in between*. The chip knows that; the driver did not ask it.
+
+Now machine 1, which follows every packet anyway, raises IRQ flag 4
+whenever a packet has ended (one instruction). The driver lowers the flag,
+looks at the pins, lets five bit times pass, looks again and reads the
+flag. Both lines low at both looks and no packet ended in between is one
+unbroken stretch of low, longer than any end of packet. USB allows a
+device to call that a reset after 2.5 microseconds.
+
+One trap on the way: machine 1's stall watchdog fires again and again
+while the bus is quiet, and its vector was the program's first
+instruction. With the flag raised there, a reset would have raised it
+sixteen ticks later by itself. The vector is now the instruction after.
+
+Tests: the driver's looks placed, to the clock, on two and on three ends
+of packet in a row; a computer that asks seventy times while the driver
+looks whenever it likes; a reset looked at from every moment; an idle bus
+with keep-alives. Four planted faults take the mechanism apart piece by
+piece. The first of these tests was written second: the planted faults
+showed that looking at random never hit the coincidence, so the test that
+was meant to guard against it guarded nothing.
+
+What we take from it: the model tests gave the driver register accesses
+that cost nothing, or a round number of clocks. The real cost of an SPI
+access is a number like any other, and it happened to be the wrong one.
 
 ### Ethernet, sending
 

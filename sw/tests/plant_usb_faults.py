@@ -14,7 +14,7 @@ import sys
 SW = pathlib.Path(__file__).resolve().parent.parent
 DRIVER = SW / "mimic" / "drivers" / "usb_device.py"
 PROGRAMS = SW / "examples" / "usb_device.pio"
-TESTS = ("enumerates or address_is_changed or new_address or ends_early or holds_back or stall_ends or any_clock or any_bits"
+TESTS = ("enumerates or address_is_changed or new_address or ends_early or holds_back or stall_ends or any_clock or any_bits or reset or three_looks"
          )   # (enumerates: also on bad lines and with a slow driver)
 
 FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
@@ -30,6 +30,9 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("an empty packet after every full last one (dropped at the next SETUP)",
      "(len(data) < length and len(parts[-1]) == self.packet)", "len(parts[-1]) == self.packet", False),
     ("a bus reset is ignored", "        if dev.reset_seen():", "        if False:", True),
+    ("the reset test does not ask whether a packet ended between its two looks",
+     " and not (bus.read(R.IRQ) >> self.PACKET) & 1", "", True),
+    ("the reset test does not wait between its two looks", "        bus.idle(5 * self._bit)\n", "", True),
     ("the data stage starts with DATA0", '("DATA0" if i % 2 else "DATA1", part)', '("DATA1" if i % 2 else "DATA0", part)', True),
     ("machine 0 runs while its address is replaced",
      "        bit = 1 << self.TOKEN\n        on = self.host._enable & bit\n        self.host.set_enabled(bit, False)\n",
@@ -56,6 +59,10 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("machine 2 does not wait for the second bit to get in step",
      "    in pins, 1          side 0          ; its first bit\n    wait 0 pin 0        side 0          ; the second begins; a quarter of a bit in\n", "", True),
     ("machine 1 asks for an answer without saying ACK", "    irq set 1               ; an ACK ...\n", "", True),
+    ("machine 1 does not say when a packet has ended", '    irq set 4               ; "a packet has ended"\n', "", True),
+    ("machine 1 also says so each time its watchdog fires",
+     'ended:\n    irq set 4               ; "a packet has ended"\npublic idle:\n',
+     'ended:\npublic idle:\n    irq set 4               ; "a packet has ended"\n', True),
     ("machine 2 sends without looking whether the whole packet is there", "    jmp !x send         side 0 ", "    jmp send            side 0 ", True),
     ("the check is switched on a bit late", "    set y, 16           side 0b101      ; CRC16 on (set B) for what follows", "    set y, 16           side 0     ", True),
     ("a stuff bit due after the last payload bit takes a turn of the check (the jump there does not count)",

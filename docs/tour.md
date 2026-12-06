@@ -71,7 +71,7 @@ tells how each came about and what it cost in area).
 | Lockstep | Every register of the Verilog against the model, on every clock, under random programs and random host traffic; once with flip-flops and once with the real latch cell of the library | no mismatch; coverage items are required, not hoped for |
 | Whole chip | Fourteen scenarios through the pins and over SPI | pass on the Verilog, on a gate-level netlist, and on the netlist that came out of place and route |
 | Formal | The FIFO pair, the write sequencer and the SPI block, proven for all inputs | proven; `verif/formal/` |
-| Planted faults | Scripts put known faults in and check that the tests notice | SPI: 11 of 11. USB: 20 of 22, the other two change nothing a computer can observe |
+| Planted faults | Scripts put known faults in and check that the tests notice | SPI: 11 of 11. USB: 24 of 26, the other two change nothing a computer can observe |
 
 All of it is in [verification.md](verification.md), with a dated record of
 every run.
@@ -108,8 +108,9 @@ build.
 
 - **Silicon.** The chip has not been manufactured.
 - **Real hardware of any kind.** Everything above is simulation. An FPGA
-  build for a DE10-Standard board is written (`flow/fpga/`) and has not
-  been run. The USB device has never met a real computer.
+  build for a DE10-Standard board is written (`flow/fpga/`); the scripts
+  for it run against the wrapper in simulation, through its header pins,
+  but nobody has built it. The USB device has never met a real computer.
 - **USB beyond one low-speed device** with one endpoint.
 - **Ethernet receiving.** It needs a faster clock than this chip has.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no
@@ -131,6 +132,6 @@ he was shown.
 
 | File | Why |
 | --- | --- |
-| `sw/examples/usb_device.pio` | Four programs, 91 instructions, a USB device. The comments say why each line is where it is |
+| `sw/examples/usb_device.pio` | Four programs, 92 instructions, a USB device. The comments say why each line is where it is |
 | `src/mimic_sm.v` | One state machine, the whole of it |
 | `verif/formal/spi_props.vh` | What "the SPI block is correct" means, written without describing how it is built |

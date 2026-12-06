@@ -216,6 +216,13 @@ lookup tables. The AI:
   data ends in six ones went out one bit short. It surfaced in a first CAN
   transmitter on an experiment branch. The AI's tests had varied timing
   far more than data; a test over awkward endings is there now;
+- simulated the FPGA wrapper with the scripts written for the Pico, before
+  anybody has the board, and so found a second fault in its own USB
+  driver the same day: three looks at the pins, which the AI had argued
+  only a bus reset could satisfy, fell on three ends of packet. The fix
+  asks the chip whether a packet ended in between. The AI's first test for
+  it did not reproduce the failure; its own planted-fault script showed
+  that, and a test made to order replaced it;
 - wrote `docs/tour.md`, a short tour for a reader who has to judge the
   project quickly, at its own suggestion (the idea of such a page came
   from looking at another entry, as recorded above);

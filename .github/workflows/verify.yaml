@@ -75,6 +75,23 @@ jobs:
           make -C verif/lockstep STORAGE=latch PDK_CELLS=$PWD/cells SEEDS=20 CYCLES=5000
           python -m cocotb_tools.check_results verif/lockstep/results.xml
 
+  fpga:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: The FPGA wrapper with the board's scripts, through its header pins
+        run: |
+          make -C flow/fpga/de10_standard/sim
+          python -m cocotb_tools.check_results flow/fpga/de10_standard/sim/results.xml
+
   formal:
     runs-on: ubuntu-24.04
     steps:

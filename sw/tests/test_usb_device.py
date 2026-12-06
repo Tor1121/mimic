@@ -672,3 +672,112 @@ def test_status_held_by_an_irq_flag():
     b.host.set_enabled(1)
     b.run(8)
     assert b.host.get(0) == 0
+
+
+# ---- telling a bus reset from the ends of packets ------------------------------
+
+def quiet_then(*steps):
+    """A host script from (what, bit times) steps: idle, reset, or IN tokens
+    to this device a few bit times apart."""
+    def script(h):
+        for what, n in steps:
+            if what == "idle":
+                yield from h.idle(n)
+            elif what == "reset":
+                yield from h.reset(n)
+            else:
+                for _ in range(n):
+                    yield from h.idle(6)
+                    yield from h.send(usb_ls.token("IN", ADDR, 0))
+                    yield from h.receive()
+    return script
+
+
+@pytest.mark.parametrize("pause", [0, 40, 150, 250, 265, 280, 295, 310, 325, 400])
+def test_ends_of_packet_are_not_taken_for_a_reset(pause):
+    """The host asks and asks, the device says NAK: both lines are low for
+    two bit times at the end of each token and of each NAK, about 24 bit
+    times apart, and the driver looks at the pins whenever it likes, with
+    register accesses that take from no time to 400 clocks. (The failure
+    this is about was found by running the board's script through a
+    simulated SPI port: the device took ends of packet for a reset and went
+    back to address 0 in the middle of an enumeration. Looking at random
+    does not reproduce it; test_three_looks_on_three_ends_of_packet does.)"""
+    host = usb_ls.Host(quiet_then(("idle", 8), ("in", 70)), BIT)
+    bus = Bus(host, pause=pause)
+    looks, k = 0, 0
+    while not host.done:
+        bus.b.run((5, 11, 3, 17, 7, 23, 13)[k % 7])
+        k += 1
+        assert not bus.dev.reset_seen(), (pause, bus.i)
+        looks += 1
+    assert looks > 20 and len(host.turnaround) == 70
+
+
+def test_three_looks_on_three_ends_of_packet():
+    """The case made to order. The driver's looks at the pins are placed,
+    to the clock, on ends of packet of a host that asks while the device
+    says NAK: the first and second in one end of packet and the third in
+    the next; or on three in a row; or with one skipped. Both lines are
+    low at every look, and it is still not a reset, because packets ended
+    in between."""
+    def asking():
+        return usb_ls.Host(quiet_then(("idle", 8), ("in", 12)), BIT)
+    probe = Bus(asking())
+    while not probe.line.done:
+        probe.b.run(8)
+    low = [s[:2] == (0, 0) for s in probe.seen]
+    ends = [i for i in range(1, len(low)) if low[i] and not low[i - 1]]         # the first clock of each
+    assert len(ends) >= 24
+    for k in range(3, len(ends) - 3, 2):
+        for a, b, c in ((k, k, k + 1), (k, k + 1, k + 2), (k, k + 1, k + 3), (k, k + 2, k + 3)):
+            bus = Bus(asking())
+            when = [ends[a] + 6, ends[b] + (16 if b == a else 6), ends[c] + 6]
+
+            def read(addr, read=bus.b.bus.read, bus=bus, when=when):
+                if addr == R.PINS and when:
+                    t = when.pop(0)
+                    if bus.i < t:
+                        bus.b.run(t - bus.i)
+                return read(addr)
+            bus.b.bus.read = read
+            assert not bus.dev.reset_seen(), (a, b, c)
+            assert not when, "a look did not find both lines low: the test is not testing what it says"
+
+
+@pytest.mark.parametrize("pause", [0, 100, 300])
+def test_a_reset_is_seen_whenever_the_driver_looks(pause):
+    """Both lines low for a hundred bit times, after traffic and before
+    more: every look that begins a little after its start and ends before
+    its end says reset, and none says so that does not overlap it by at
+    least the five bit times the driver waits."""
+    host = usb_ls.Host(quiet_then(("idle", 8), ("in", 3), ("idle", 20), ("reset", 100), ("idle", 30), ("in", 3)), BIT)
+    bus = Bus(host, pause=pause)
+    said, k = [], 0
+    while not host.done:
+        bus.b.run((5, 11, 3, 17, 7, 23, 13)[k % 7])
+        k += 1
+        before = bus.i
+        said.append((before, bus.i if not bus.dev.reset_seen() else -bus.i))
+    low = [i for i, (p, m, _) in enumerate(bus.seen) if (p, m) == (0, 0)]
+    start = next(i for i in low if all(bus.seen[j][:2] == (0, 0) for j in range(i, i + 4 * BIT)))
+    end = start + 100 * BIT
+    for before, after in said:
+        if after < 0:
+            assert -after >= start + 5 * BIT and before < end, (before, after, start, end)
+        elif start + 2 * BIT <= before and after <= end - 2 * BIT:
+            raise AssertionError("a look from %d to %d, inside the reset (%d to %d), did not see it" % (before, after, start, end))
+    assert any(after < 0 for _, after in said)
+
+
+def test_keep_alives_are_not_a_reset():
+    """An idle bus: both lines low for two bit times, once a millisecond."""
+    host = usb_ls.Host(quiet_then(("idle", 9000)), BIT, frame=1500)
+    bus = Bus(host, pause=20)
+    k, lows = 0, 0
+    while not host.done:
+        bus.b.run((397, 1201, 89, 2003, 599)[k % 5])
+        k += 1
+        lows += (bus.b.bus.read(R.PINS) >> DP) & 3 == 0
+        assert not bus.dev.reset_seen()
+    assert k > 50

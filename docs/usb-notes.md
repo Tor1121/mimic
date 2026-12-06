@@ -324,5 +324,27 @@ only while it is being sent);
 over whole enumerations with the last bit 0 to 458 ns long, 2.4 to 4.9.
 The line margins are what they were.
 
-Four programs, 91 instructions: `usb_token` 17, `usb_data` 25, `usb_in` 32,
+**The reset test was three looks at the pins, and three looks prove
+nothing.** `reset_seen()` wanted both lines low at one poll, at the next,
+and once more straight after. Through the FPGA wrapper in simulation
+(`flow/fpga/de10_standard/sim`, the board's own `usb_demo.py`, every
+register access an SPI transaction of 24 bit times) the second and third
+look fell on the end of an IN token and the end of the NAK that answers
+it, which are 22 to 24 bit times apart; the first on some other end of
+packet; and the device took that for a reset in the middle of an
+enumeration (`set_address(0)`, no more answers at the address the host
+had given it). Now: `usb_data` begins with `irq set 4` ("a packet has
+ended"; label `ended`, the wrap target and where `skip` jumps to; the
+watchdog's vector `idle` is the instruction after it, since the watchdog
+fires every sixteen ticks on a quiet bus and must not raise the flag).
+`reset_seen()`: one read of the pins, nearly always not low, and done;
+else lower flag 4, read the pins, `bus.idle(5 bit times)`, read the pins,
+read the flag: reset if low, low, and flag still down. The two looks must
+be under a millisecond apart on a real board (or each could land on a
+keep-alive with no packet between): SCK of 100 kHz or more. Machine 0
+would have been the natural place for the flag (it also sees every
+packet) but its path from the end of a packet to the next wait is already
+4.25 bit times of the 5 a host may leave.
+
+Four programs, 92 instructions: `usb_token` 17, `usb_data` 26, `usb_in` 32,
 `usb_hs` 17.
