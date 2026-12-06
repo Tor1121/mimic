@@ -19,7 +19,6 @@ dense on purpose: it is the record of what was tried.
 
 ## 1. The design question
 
-
 > **In short.** We kept the Raspberry Pi Pico's instruction set (PIO) exactly,
 > because it is proven and hundreds of programs exist for it. But PIO was
 > designed to sit next to a fast processor that helps it: the processor
@@ -32,26 +31,44 @@ dense on purpose: it is the record of what was tried.
 The competition brief points at the RP2040's PIO and asks what you would do
 differently. Two observations set the direction.
 
-**PIO's instruction set is already right.** Nine instructions, one per clock,
-with a side-set field that changes pins in the same cycle as any instruction
-and a delay field that pads an instruction to an exact number of cycles. It has
-been proven on hundreds of protocols and there is a body of existing programs
-for it, including the competition's stretch goals (USB, CAN and 10BASE-T
-transmitters all exist as PIO programs). Inventing a new instruction set would
-throw that away and would have to be proven from nothing.
+The competition brief points at the PIO block of the Raspberry Pi Pico's
+RP2040 chip and asks: what would you do differently? Two observations set the
+direction of the whole project.
 
-**But PIO was designed to sit next to a CPU.** On an RP2040 a 133 MHz
-dual-core processor with DMA is one bus cycle away from the state machines. It
-relocates programs when it loads them, computes CRCs, inserts stuff bits,
-recovers from a stuck bus by resetting the state machine, and moves data in and
-out of the FIFOs as fast as they can take it. A protocol emulator chip has none
-of that: its host is on the other side of a serial link, hundreds of clock
-cycles away. Everything PIO leaves to the CPU either has to move into the chip
-or has to stop being necessary.
+**First: PIO's instruction set is already right, so we kept it.** PIO has
+nine instructions, and each takes exactly one tick. Two small fields on every
+instruction do most of the work of making protocols compact:
 
-So Mimic is **PIO-compatible at the binary level** (it runs the output of the
-unmodified `pioasm`), and what it does differently is exactly the list of
-things a remote host cannot do for it:
+- *side-set* changes pins in the same tick as the instruction, whatever the
+  instruction is;
+- *delay* makes the instruction last a chosen number of extra ticks.
+
+It has been used for hundreds of protocols, and programs already exist for
+the competition's own stretch goals (USB, CAN and Ethernet transmitters have
+all been written for PIO). A new instruction set would throw that library
+away and would have to earn trust from zero.
+
+**Second: PIO was designed to sit next to a processor, and our chip has
+none.** On an RP2040, a 133 MHz dual-core processor is one bus cycle away
+from the state machines. It does a lot for them that is easy to overlook:
+
+- When it loads a program, it adjusts the jump addresses so that several
+  programs can share one memory (this is called *relocation*).
+- It computes checksums and handles the line coding that some protocols
+  need.
+- If a program gets stuck waiting on a pin, the processor notices and
+  resets it.
+- It moves data in and out of the state machines' queues as fast as they
+  can take it, using *DMA* (hardware that copies data without the processor
+  executing an instruction per word).
+
+A protocol emulator chip has none of that. Its host is at the far end of a
+serial link, hundreds of clock cycles away. So everything PIO leaves to the
+processor must either move into the chip or stop being necessary.
+
+That gives the design rule. Mimic is **binary-compatible with PIO**: it runs
+exactly what the standard assembler `pioasm` produces. What it does
+differently is the list of things a far-away host cannot do for it:
 
 | The CPU next to PIO does this | Mimic |
 | --- | --- |
@@ -62,15 +79,16 @@ things a remote host cannot do for it:
 | Feeds FIFOs with DMA, one bus cycle per word; writes bytes and half-words that the bus repeats across the 32-bit word | Streamed SPI transactions with 1, 2 or 4 bytes per FIFO word, repeated the same way; narrow reads from either end of the word. Built. |
 | Inverts a pad's level or output enable in the GPIO override muxes (open-drain I2C, SPI clock polarity, inverted UART) | Per-pad invert of level, output enable and input. Built. |
 | Takes what one machine received and hands it to another (a protocol bridge is a loop in C) | FIFO links: a machine's TX FIFO can be fed by the RX FIFO of the machine before it, a word a clock, with no host in the path. Built. |
-| Computes CRCs, bit-stuffs, NRZI/Manchester encodes | Planned: CRC unit and line coder controlled through virtual pins (section 7). |
-| Combines pins in software (SE0 = both lines low) | Planned: small lookup tables on the pins (section 7). |
-| Captures traces with DMA into RAM | Planned: edge capture with timestamps (section 7). |
+| Computes checksums (CRCs), inserts stuff bits, does NRZI coding | A CRC unit and a line coder, controlled and read through pin numbers 24 to 27 (section 7). Built. |
+| Combines pins in software (USB's "both lines low") | One dedicated pin number for that case (section 7). Built. General lookup tables on the pins were considered and postponed: USB turned out not to need them. |
+| Captures traces with DMA into RAM | Not planned: a program can time edges by counting. |
 
-All extensions are reached through configuration registers and through pin
-numbers 16 to 31, never through new opcodes, so `pioasm` stays the assembler.
+One rule kept all of this compatible: **every addition is reached through
+a setting or a pin number, never through a new instruction.** Pin numbers 16
+to 31 do not exist on the chip's package, so we use them for internal
+signals (section 4). The assembler never needs to know.
 
 ## 2. Block diagram
-
 
 > **In short.** A serial (SPI) interface on the left turns the host's
 > messages into reads and writes of numbered registers. Behind it are four
@@ -103,12 +121,26 @@ numbers 16 to 31, never through new opcodes, so `pioasm` stays the assembler.
                     GPIO0..7 (uio)        GPIO8..15 out (uo)   GPIO8..15 in (ui)
 ```
 
-Source files: `src/mimic_sm.v` (one state machine), `src/mimic_fifo.v` (a
-TX/RX FIFO pair), `src/mimic_core.v` (everything behind the register bus),
-`src/mimic_spi.v` (host interface), `src/tt_um_tor1121_mimic.v` (pins).
+Reading the diagram from the top: the host's SPI signals enter `mimic_spi`,
+which turns each transaction into one access on an internal *register bus*
+(an address of 7 bits, a data word of 32 bits, at most one access per
+clock). Everything else, `mimic_core`, hangs off that bus: the four program
+memories, the four state machines with their FIFOs, and a few registers
+that belong to no machine in particular. At the bottom the machines' pin
+writes are merged and go out to the pads, and the pads' values come back in
+through synchronisers.
+
+Where each part lives in the source:
+
+| File | What it is |
+| --- | --- |
+| `src/mimic_sm.v` | One state machine |
+| `src/mimic_fifo.v` | One pair of queues (TX and RX) |
+| `src/mimic_core.v` | Everything behind the register bus |
+| `src/mimic_spi.v` | The host interface |
+| `src/tt_um_tor1121_mimic.v` | The top level: which signal is on which pin |
 
 ## 3. The state machine
-
 
 > **In short.** A state machine does one instruction per tick, start to
 > finish, with nothing carried over to the next tick. That is the whole
@@ -131,79 +163,109 @@ TX/RX FIFO pair), `src/mimic_core.v` (everything behind the register bus),
 > - **A watchdog.** If a program has been waiting on a pin for too long, it
 >   jumps to a recovery point instead of hanging forever.
 
-One instruction per tick. A tick is a system clock on which the machine's
-fractional divider (16.8 bits, the RP2040 layout) fires. Each machine has:
+### What a machine has
 
-- a 5-bit program counter with a programmable wrap (free unconditional loop),
-- two 32-bit scratch registers X and Y (loop counters, comparison values),
-- a 32-bit input shift register (ISR) and output shift register (OSR) with
-  bit counters, optional automatic push/pull at a threshold,
-- a 4-word TX FIFO and a 4-word RX FIFO, joinable into one 8-word FIFO,
-- a 5-bit delay counter.
+A machine executes one instruction per *tick*. A tick is a clock cycle on
+which the machine's clock divider fires; the divider has a 16-bit whole part
+and an 8-bit fraction, the same layout as on the RP2040, so a tick can be
+any length from one clock up to 65,536 clocks. Each machine has:
 
-The instruction set is in [isa.md](isa.md). The hardware evaluates an
-instruction entirely combinationally in one cycle: fetch from its program memory,
-decode, read sources (pins, registers, FIFO head), shift, decide whether the
-instruction stalls, and produce the next state plus requests on shared state
-(pin writes, IRQ flag sets and clears, FIFO push and pop). Nothing is
-pipelined, because one instruction per clock with zero latency is the feature:
-a program's cycle count is its timing.
+- a 5-bit program counter, with a programmable *wrap*: when it reaches a
+  chosen last instruction it continues at a chosen first one, which gives
+  every program one free loop;
+- two 32-bit registers, X and Y, for counting loops and holding values to
+  compare against;
+- a 32-bit input shift register (ISR) and output shift register (OSR), each
+  with a counter of how many bits have been shifted, and the option to push
+  or pull automatically when the count reaches a threshold;
+- a 4-word TX FIFO and a 4-word RX FIFO, which can be joined into one
+  8-word FIFO in either direction;
+- a 5-bit counter for the delay field.
 
-Two instructions cannot be finished in the cycle they start in and need one
-bit of memory (`phase`): an `IN` whose automatic push finds the RX FIFO full
-(the shift has happened, the push is pending) and an `IRQ ... wait` (the flag
-has been raised, now wait for someone to clear it).
+The instructions themselves are in [isa.md](isa.md).
 
-### Shared state and arbitration
+### One instruction, one clock, nothing left over
 
-- **Pins.** There is one output latch and one direction latch per pad, shared
-  by all machines, as on the RP2040. If several machines write the same pin in
-  the same cycle the highest-numbered machine wins; inside one machine,
-  side-set wins over the instruction's own write.
-- **IRQ flags.** Eight flags. A set wins over a clear in the same cycle, so an
-  event is never lost.
-- **Timing between machines.** Every machine evaluates against the state at
-  the start of the cycle. A flag raised in cycle t is visible to the others in
-  cycle t+1; a pin written in cycle t is on the pad in t+1.
+The hardware does an entire instruction as combinational logic within one
+clock cycle: fetch it from the program memory, decode it, read what it
+needs (pins, registers, the front of a FIFO), shift, decide whether it has
+to wait, and work out the machine's next state.
+
+Most processors split this work across several clock cycles (a *pipeline*)
+to run at a higher clock frequency. We deliberately do not. In a pipeline,
+an instruction's effect appears some cycles after it starts, and a jump
+costs extra cycles. Here an instruction that sets a pin sets it on that
+tick, always. **A program's instruction count is its timing**, and that
+only holds if nothing is in flight between ticks.
+
+Two instructions genuinely cannot finish in the tick they start in, and
+each needs one bit of memory (called `phase`) to remember that it is
+half-done:
+
+- an `in` that fills the ISR and must push it automatically, but finds the
+  RX FIFO full: the shift has happened, the push is still owed;
+- an `irq ... wait`, which raises a flag and then waits for someone to
+  clear it.
+
+### What the machines share, and who wins
+
+- **Pins.** Each pad has one output value and one direction, shared by all
+  machines, as on the RP2040. If several machines write the same pin on the
+  same clock, the highest-numbered machine wins. Within one machine,
+  side-set wins over the instruction's own pin write.
+- **IRQ flags.** Eight single-bit flags. If one machine sets a flag on the
+  same clock that another clears it, the set wins, so an event is never
+  lost.
+- **Timing between machines.** Every machine decides what to do based on
+  the state at the start of the clock. A flag raised on clock *t* is seen
+  by the others on clock *t*+1. A pin written on clock *t* is on the pad on
+  clock *t*+1.
 
 ### FIFO links
 
-On an RP2040 a protocol converter is a loop on the CPU: read a word from one
-machine's RX FIFO, write it to another's TX FIFO. Mimic's host cannot do
-that at any speed worth having, and should not have to be there at all.
+**The need.** Suppose you want to receive bytes on a serial port and send
+them to an LED strip. On an RP2040 that is a few lines of C: read a word
+from the UART machine's RX FIFO, write it to the LED machine's TX FIFO,
+repeat. Mimic's host could do the same over SPI, but far too slowly, and it
+should not have to be there at all.
 
-With `SMx_EXTCTRL.TXLINK` set, machine x takes the words for its TX FIFO
-from the RX FIFO of machine x-1 (the four form a chain; machine 0 has no
-machine before it). In any clock in which that RX FIFO has a word and the TX FIFO has
-room, the word moves: at most one a clock, which is as fast as a machine can
-produce or consume them. Nothing else changes: the receiving program pushes
-as it always did, the sending program pulls as it always did, and each
-stalls on a full or empty FIFO as it always did, so back-pressure runs the
-whole length of a chain and no word is lost or repeated.
+**What we built.** A setting, `SMx_EXTCTRL.TXLINK`, connects machine x's TX
+FIFO to the RX FIFO of the machine before it. The four machines form a
+chain (machine 0 has no machine before it, so its bit does nothing). On any
+clock on which the earlier RX FIFO holds a word and the later TX FIFO has
+room, one word moves across.
 
-The word is moved as it is, 32 bits. Where the two programs disagree about
-where the data sits in the word (a receiver that shifts right leaves a byte
-at the top; a transmitter that shifts right wants it at the bottom) a
-program fixes it in one instruction, or a machine in between does something
-more: `sw/examples/bridge.pio` has a UART transmitter that takes its byte
-from the top, and `pack3`, seven instructions that turn three bytes into one
-24-bit word. With those, a UART receiver, `pack3` and the official
-`ws2812.pio` on three linked machines are a serial-to-LED-strip converter
-that needs the host only to set it up (`sw/tests/test_fifo_link.py`).
+Nothing else changes, and that is what makes it safe. The receiving program
+pushes as it always did; the sending program pulls as it always did; each
+one waits on a full or empty FIFO as it always did. So if the last machine
+in a chain is slow, the wait travels back up the chain (this is called
+*back-pressure*), and no word is lost or duplicated.
 
-The host keeps its access. It can still write a linked TX FIFO (to send a
-header before the stream, say) and read a linked RX FIFO; a clock in which
-it does either is the host's, and the link waits for the next. Nothing
-moves in a clock in which either FIFO is flushed.
+**A worked example.** The word moves unchanged, all 32 bits. Sometimes the
+two programs disagree about where in the word the data sits: a receiver
+that shifts right leaves its byte at the top of the word, and a transmitter
+that shifts right wants it at the bottom. A program can fix that in one
+instruction, or a machine in the middle can do something more useful.
+`sw/examples/bridge.pio` contains `pack3`, seven instructions that collect
+three bytes into one 24-bit word. With it, three linked machines running a
+UART receiver, `pack3` and the official `ws2812.pio` are a serial-to-LED
+converter that needs the host only to set it up
+(`sw/tests/test_fifo_link.py`).
 
-The cost is one multiplexer on each TX FIFO's write data and 32 wires
-between neighbours: 4,300 um^2 in synthesis, 1% of the chip.
+**The host is not locked out.** It can still write to a linked TX FIFO (to
+send a header before the stream, for example) and read from a linked RX
+FIFO. On a clock on which the host does either, the host goes first and the
+link waits one clock.
 
-**Why a chain and not a ring.** The first version closed the ring: machine 0
-took its words from machine 3. In logic that is one more multiplexer. In
-layout it was the difference between a design that routes with room to
-spare and one at the router's margin. Nine builds, each to the end of
-detailed routing, same settings except as shown:
+**Cost.** One multiplexer on each TX FIFO's input and 32 wires between
+neighbours: 4,300 um^2 in synthesis, 1% of the chip.
+
+**Why a chain and not a ring.** The first version closed the loop, so that
+machine 0 took its words from machine 3. In logic that is one more
+multiplexer. In layout it made the difference between a design that wires
+up comfortably and one that barely does. We built it nine ways to find out
+(three link styles at three placement densities, each all the way through
+routing):
 
 | Link | Density | Global-routing overflow | Track demand | Wire | Cells after routing | Hold slack |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -211,86 +273,147 @@ detailed routing, same settings except as shown:
 | ring of four | 48 / 50 / 52 | 4,746 / 4,693 / 5,448 | 60 to 63% | 2.78 to 2.89 m | 530,400 to 533,300 um^2 | 131 to 175 ps |
 | chain, 0 to 3 | 48 / 50 / 52 | 80 / 33 / 31 | 53 to 55% | 2.56 to 2.61 m | 533,400 to 535,700 um^2 | 82 to 172 ps |
 
-(The first row was built with the smaller hold margin, which is why it has
-fewer cells and less hold slack; three more ring builds with that margin had
-overflow 4,550 to 5,342.) All nine finished with no routing, timing or
-antenna violation, so this is margin, not pass or fail: the ring builds took
-19 to 28 repair rounds in detailed routing, the chain builds 16 to 18.
+How to read this table: *overflow* is the routing tool's count of places
+where more wires want to pass than there is room for, so lower is better.
+The ring is around 5,000; the chain is under 100.
 
-A chain routes better than no link at all, with the same cells. The
-likely reason, not proven: the links tell the placer which machines are
-neighbours, and a chain can be laid out in a row with short wires between
-each pair, while a ring has to bring its two ends together again across
-everything in between. What a ring would add is a program whose last stage
-feeds its first, and no protocol in the test set wants that; a pipeline
-of four still works. One caution on the measure itself: overflow moves a
-lot between builds that should be alike (the ring with the CRC unit added
-came out at 1,719), so only a difference this size, repeated at three
-densities, is read as real.
+All nine builds finished with no violations, so this is a difference in
+margin, not pass against fail. But margin is what a later feature has to
+live on, and the ring builds also needed 19 to 28 repair rounds in routing
+where the chain needed 16 to 18. (The first row was built with a smaller
+hold margin, which is why it has fewer cells and less hold slack; three
+more ring builds with that margin had overflow 4,550 to 5,342.)
+
+Notice that the chain routes *better than having no link at all*, with the
+same cells. Our explanation, which we have not proven: the links tell the
+placement tool which machines are neighbours. A chain can be laid out in a
+row with short wires between each pair. A ring has to bring its two ends
+back together across everything in between.
+
+What a ring would add is a pipeline whose last stage feeds its first. No
+protocol we have tried wants that, and a pipeline of four still works.
+
+A caution about the measurement: overflow varies a lot between builds that
+ought to be alike (a ring build with the CRC unit added came out at 1,719).
+We treat a difference as real only when it is this large and repeats at all
+three densities.
 
 ### Program memories
 
-Each machine fetches from a 32-word memory of its own. A program assembled at
-origin 0 is loaded at address 0 of the machine that runs it, so there is no
-relocation, programs that use computed jumps (`mov pc, x`, jump tables at
-origin 0) are not limited to one per chip, and a program can use all 32 words
-whatever the other machines run. The RP2040 has 32 words for four machines;
-real multi-machine protocols (USB with separate transmit and receive programs)
-do not fit in that. A load is addressed to any set of machines at once, so
-running one program on all four costs one load, as it does on PIO.
+Each machine fetches its instructions from a 32-word memory of its own.
 
-The first design had one 64-word memory with a movable 32-word window per
-machine. It did the same job on paper and was unroutable in practice: every
-bit of the memory had to reach four 64-to-1 multiplexers spread over the
-block (section 6). Four memories with one reader each hold twice as much and
-route.
+On the RP2040, all four machines share one 32-word memory. That has three
+consequences, all of which go away here:
 
-### Host-written state lives in latches
+- **No relocation.** A program is assembled to start at address 0 and is
+  loaded at address 0 of the machine that runs it. Nobody has to adjust its
+  jump addresses.
+- **Computed jumps work for everyone.** Some programs calculate a jump
+  target (`mov pc, x`, or a jump table). Those only work when the program
+  sits at address 0, so on a shared memory only one such program fits. Here
+  every machine can run one.
+- **A program can be 32 instructions long whatever the others are doing.**
+  Real multi-machine protocols need this: our USB device uses four programs
+  of 13, 24, 32 and 13 instructions, 82 in total, which is far more than 32.
 
-Half of the chip's state never changes while a program runs: the program
-memories (2048 bits) and the configuration registers (about 500). In this
-cell library a flip-flop that holds its value costs 49 um^2, an 18 um^2
-multiplexer to feed its output back to its input, and in practice a 16 um^2
-delay cell, because that feedback path is shorter than the hold margin the
-flow requires. A latch costs 27 um^2.
+Loading the same program into several machines is still one operation: a
+load can be addressed to any set of machines at once.
 
-All of that state is therefore kept in latches (`src/mimic_cfg.v`), and every
-write to it goes through one sequencer in `mimic_core`: the word and its
-address are captured into flip-flops and held still for three clocks; during
-the middle one a single flip-flop output (`sw_go`) opens the addressed latch.
-The data does not move while a latch is open or closing, and a latch enable
-is `sw_go` ANDed with a decode of signals that are not moving, so it rises
-once and falls once. Nothing depends on clock skew or on delays being
-matched. The cost is that these writes land one clock later than a flip-flop
-would take them, and need two clocks each, which the SPI interface (at least
-sixteen clocks per word) cannot notice. The reference model has the same
-sequencer, so lockstep checks it clock by clock, with the real cell model
-(`make -C verif/lockstep STORAGE=latch`).
+This is not the design we started with. The first one had a single 64-word
+memory with a movable 32-word window per machine. On paper it did the same
+job. In practice it could not be wired: every bit of the memory had to
+reach four large multiplexers spread across the chip (section 6). Four
+small memories, each next to the one machine that reads it, hold twice as
+much and wire up easily.
 
-The latch is the library's resettable latch instantiated by name. An inferred
-latch with a reset turns into a plain latch with the reset multiplexed into
-both data and enable; for a bit that resets to 1 those two then change
-together when reset is released, and which one wins is a race. A gate-level
-simulation of the first attempt caught exactly that (`EXECCTRL` read 0 after
-reset instead of `0x1F000`). With the reset on the cell's own pin there is
-nothing to race; bits that reset to 1 are stored inverted. Builds that do not
-name the cell library (FPGA, plain RTL simulation) use flip-flops loaded by
-the same sequencer, which behave identically at every clock edge.
+### Settings and programs are stored in latches
+
+**The observation.** About half of the chip's storage never changes while a
+program runs: the program memories (2,048 bits) and the configuration
+registers (about 500 bits). The host writes them once, before anything
+starts.
+
+**Why that matters.** The usual storage element is a flip-flop, which takes
+a new value on every clock edge. To make a flip-flop *keep* its value, its
+output is fed back to its input through a multiplexer. In this cell library
+that costs:
+
+| | Area |
+| --- | --- |
+| The flip-flop | 49 um^2 |
+| The multiplexer that feeds its output back | 18 um^2 |
+| A delay cell, needed in practice because that feedback path is so short it violates the hold requirement | 16 um^2 |
+| **Total per stored bit** | **83 um^2** |
+| A latch instead | 27 um^2 |
+
+A *latch* is a simpler element: it passes its input through while an enable
+signal is high and holds the value when the enable goes low. It needs no
+feedback path. For 2,500 bits the saving is large, and the reduction in
+wiring matters even more than the area.
+
+**The risk, and how it is handled.** Latches have a bad reputation because
+they are easy to get wrong: if the data changes while the latch is closing,
+or the enable signal glitches, the stored value is unpredictable. So every
+write to this storage goes through one small controller in `mimic_core`
+(the *write sequencer*), which makes the timing trivially safe:
+
+1. The word to write and its address are captured into ordinary flip-flops
+   and held still for three clocks.
+2. During the middle clock, one flip-flop output (`sw_go`) opens the
+   addressed latch.
+3. So the data is not moving while a latch is open or closing, and the
+   enable rises once and falls once.
+
+Nothing here depends on matched delays or on clock skew. The price is that
+such a write lands one clock later than it would with flip-flops, and each
+takes two clocks. The SPI interface needs at least sixteen clocks per word,
+so the host cannot tell.
+
+**How we know it is right.** The reference model contains the same
+sequencer, so the lockstep comparison checks it clock by clock, including a
+run that uses the factory's simulation model of the real latch cell
+(`make -C verif/lockstep STORAGE=latch`). The sequencer is also one of the
+three blocks proven formally, and a separate script checks every latch
+enable in the final gate-level circuit.
+
+**A bug this caught, worth knowing about.** The latch is the library's own
+latch-with-reset cell, placed by name in the Verilog. Our first attempt let
+the synthesis tool infer latches from ordinary Verilog instead. The tool
+built each one from a plain latch, with the reset mixed into both the data
+and the enable. For a bit that should reset to 1, those two signals then
+change at the same moment when reset is released, and which one wins is a
+race. A gate-level simulation caught exactly that: the `EXECCTRL` register
+read 0 after reset instead of `0x1F000`. With the reset on the cell's own
+pin there is nothing to race. (Bits that reset to 1 are simply stored
+inverted.)
+
+Builds that do not use the factory's cell library, such as an FPGA build or
+a plain Verilog simulation, use flip-flops driven by the same sequencer.
+They behave identically at every clock edge.
 
 ### Stall watchdog
 
-Per machine: enable, a 5-bit vector and a timeout exponent N. When a `WAIT` or
-an `IRQ ... wait` has stalled for 2^N consecutive ticks, the machine abandons
-it, loads the vector into the program counter, and sets a sticky flag that can
-interrupt the host. FIFO stalls do not count: waiting for the host to supply
-data is normal.
+**The problem.** A program often waits for something: `wait 1 pin 0` means
+"do nothing until pin 0 goes high". If the other device never responds, the
+program waits forever. An I2C device that holds the clock line low, or a
+UART byte that is cut off halfway, would hang a program until someone
+noticed. On an RP2040 the processor notices. Here nobody would.
 
-This is what makes unattended protocol programs robust. An I2C master whose
-slave holds SCL low, or a UART receiver that sees half a frame, would
-otherwise hang until the host noticed.
+**What we built.** Each machine has a watchdog with three settings: on or
+off, a timeout of 2^N ticks, and a recovery address. When a `wait` (or an
+`irq ... wait`) has been stuck for 2^N ticks in a row, the machine gives
+up, jumps to the recovery address, and sets a flag that the host can read
+or be interrupted by.
+
+Waiting on a FIFO does not count. Waiting for the host to supply data is
+normal and may take arbitrarily long.
+
+In the USB device this does real work. The receiving program waits for
+the CRC unit to say "the checksum was right". For a damaged packet that
+never happens, and the watchdog takes the program back to its "wait for the
+next packet" instruction.
 
 ## 4. Pins
-
 
 > **In short.** A program sees 32 numbered "pins". Numbers 0 to 15 are the
 > chip's real pads. Numbers 16 and up are not pads at all: they are signals
@@ -304,7 +427,7 @@ otherwise hang until the host noticed.
 > moment cannot confuse the logic), and loopback (outputs wired to inputs
 > inside the chip, for testing without hardware).
 
-The state machines see a 32-bit pin vector:
+A program sees 32 pin numbers:
 
 | Pin numbers | Reading | Writing |
 | --- | --- | --- |
@@ -315,34 +438,65 @@ The state machines see a 32-bit pin vector:
 | 27 | "the pair is driven": not both pads of the pair named in `CODER_CTRL` are low | ignored |
 | 28 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
 
-Pins 8 to 10 as inputs are the host SPI lines, pin 11 as an output is replaced
-by HOST_MISO, and pin 10 as an output can be replaced by the host interrupt.
+Four of the real pads are needed for the host's SPI link: pins 8 to 10 as
+inputs are the host's three SPI inputs (chip select, clock and data-in),
+and pin 11 as an output is replaced by the SPI data-out. Pin 10 as an output can be replaced by an
+interrupt signal to the host.
 
-**Overrides.** Each pad has three invert bits (`PAD_OUT_INV`, `PAD_OE_INV`,
-`PAD_IN_INV`), the part of the RP2040's GPIO override muxes that PIO programs
-actually depend on. The official I2C program writes 1 to a pin's direction to
-release the line and 0 to pull it low, and relies on the output enable being
-inverted outside PIO; the official SPI program gets clock polarity the same
-way. Without these three registers those programs would have to be rewritten.
+### Why internal signals are presented as pins
 
-Inputs pass through a two-flop synchroniser, with a per-pin bypass for signals
-that are synchronous to the chip's own clock (an SPI slave's MISO, for
-example). Reading IRQ flags as pins means `jmp pin` and `wait` can test a flag
-without consuming it, which PIO cannot do.
+A PIO program can only ask questions about pins: `jmp pin` ("jump if this
+pin is high") and `wait` ("wait until this pin has this value"). By giving
+internal signals pin numbers, those same instructions can ask about things
+inside the chip. Two examples:
 
-**Loopback.** With `SYSCFG.LOOPBACK` set, every pad reads what the chip drives
-instead of the outside world; a bidirectional pad that no machine drives reads
-1, like a line with a pull-up. A transmitter on one machine can then be tested
-against a receiver on another with no hardware at all, and open-drain protocols
-(I2C) behave correctly. The first thing to run on real silicon is a loopback
-self-test.
+- Pin 24 reads "the CRC came out right". A receiving program ends with
+  `jmp pin good_packet`.
+- Pins 16 to 23 read the eight IRQ flags. PIO's own way of testing a flag
+  also clears it. Reading it as a pin tests it and leaves it alone, which
+  PIO cannot do.
 
-The pin assignment matches the Tiny Tapeout demo board: the host SPI pins are a
-hardware SPI port of the board's RP2 microcontroller, and `ui_in[3]`/`uo_out[4]`
-are its usual UART pins.
+### Pad inverts
+
+Each pad has three settings that flip a signal: its output level
+(`PAD_OUT_INV`), its direction (`PAD_OE_INV`) and its input level
+(`PAD_IN_INV`). They exist because standard programs depend on them.
+
+The official I2C program is the clearest case. An I2C line is *open-drain*:
+a device either pulls the line low or lets go of it, and never drives it
+high. The program expresses this by writing 1 to a pin's direction to let
+go and 0 to pull low, and relies on the RP2040 inverting the direction
+signal outside PIO. Without `PAD_OE_INV` that program would have to be
+rewritten. The official SPI program gets its clock polarity the same way.
+
+### Synchronisers
+
+An outside signal can change at any moment, including the instant a
+flip-flop is sampling it, which can leave the flip-flop briefly undecided.
+Every input therefore passes through two flip-flops in a row (a
+*synchroniser*) before any logic sees it. That costs two clocks of delay.
+For a signal that is already timed by the chip's own clock (the data line
+of an SPI device we are clocking, for example) the delay is unnecessary and
+harmful, so each pin has a bypass setting.
+
+### Loopback
+
+With `SYSCFG.LOOPBACK` set, every pad reads what the chip itself is driving
+instead of the outside world. A bidirectional pad that no machine is
+driving reads 1, like a line with a pull-up resistor.
+
+A transmitter on one machine can then be tested against a receiver on
+another with no hardware at all, and open-drain protocols like I2C behave
+correctly. The first thing to run on the manufactured chip is a loopback
+self-test: it tells us the logic works before any wiring is involved.
+
+### The pin assignment
+
+The pins are chosen to match the Tiny Tapeout demo board. The host SPI pins
+land on a hardware SPI port of the board's own microcontroller, and
+`ui_in[3]` and `uo_out[4]` are its usual UART pins.
 
 ## 5. Host interface
-
 
 > **In short.** The host talks to the chip over SPI: one byte that says
 > "read or write register number N", then the data. Two details matter in
@@ -351,26 +505,42 @@ are its usual UART pins.
 > actually clocks the data out, so an interrupted read never loses data
 > from a queue.
 
-SPI mode 0, sampled by the system clock (SCK up to clk/8). A transaction is one
-command byte, `{write, address[6:0]}`, then data words, least significant byte
-first, for as long as chip select is low; every word goes to the same register.
-While the command byte is clocked in, the chip returns a status byte (TX-not-full
-and RX-not-empty for each machine), so polling costs one byte.
+The link is SPI mode 0. The chip samples the SPI signals with its own
+clock, so the SPI clock may run at up to one eighth of the chip clock.
 
-- Words are 4 bytes, except the instruction memory port (2) and the FIFOs,
-  whose width is set per machine to 4, 1 or 2 bytes. A UART byte stream then
-  costs one SPI byte per data byte. A narrow word written to a TX FIFO is
-  repeated to fill 32 bits, which is what the RP2040's bus does with a byte or
-  half-word write and what the official drivers rely on: the data is at the
-  top for a program that shifts left and at the bottom for one that shifts
-  right. A narrow read takes the bottom of the RX word or, per machine, the
-  top.
-- A read has no side effect until the host clocks the first bit of the word.
-  An aborted or over-long read never loses FIFO data.
+**A transaction** is one command byte followed by data for as long as chip
+select stays low:
 
-The register map is in [registers.md](registers.md). Registers that exist on
-the RP2040 keep the RP2040's bit layout, so pico-sdk configuration code ports
-directly (`sw/mimic/host.py` mirrors the pico-sdk function names).
+```
+  command byte:   1 bit: write or read      7 bits: register address
+  then:           data words, least significant byte first, all to that same register
+```
+
+So writing 100 words to a FIFO is one transaction, not 100. While the
+command byte is being clocked in, the chip sends back a status byte that
+says, for each machine, whether its TX FIFO has room and its RX FIFO has
+data. Polling the chip therefore costs one byte.
+
+**Word sizes.** Most registers are 4 bytes. Instructions are 2. The FIFOs
+are 4, 1 or 2 bytes, set per machine, so that a stream of UART bytes costs
+one SPI byte per byte and not four.
+
+A narrow word written to a TX FIFO is repeated to fill all 32 bits (the
+byte `0x41` becomes `0x41414141`). That looks odd but is exactly what the
+RP2040's bus does with a byte write, and the official drivers rely on it:
+the data is then in the right place whether the program shifts left (takes
+bits from the top) or right (takes them from the bottom). A narrow read
+takes the bottom of the RX word or, per machine, the top.
+
+**Reads are safe to abandon.** Reading a FIFO removes a word from it. The
+chip does that only when the host actually clocks out the first bit of the
+word, not when the transaction starts. A read that is cut short, or one
+that asks for more words than there are, never loses data.
+
+**Compatibility.** The register map is in [registers.md](registers.md).
+Registers that exist on the RP2040 keep the RP2040's bit layout, and
+`sw/mimic/host.py` uses the same function names as the official SDK, so
+configuration code written for a Pico carries over almost line for line.
 
 ## 6. Size, speed and the physical build
 
