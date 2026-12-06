@@ -77,13 +77,15 @@ class Line:
         self.send_symbols([(0, 1)] * bit_times)
         return self
 
-    def send(self, packet_bits):
-        self.send_symbols(symbols(packet_bits))
+    def send(self, packet_bits, last_bit=0.0):
+        """last_bit: clocks added to the last bit before both lines go low."""
+        syms = symbols(packet_bits)
+        self.send_symbols(syms, {len(syms) - 4: last_bit})
         return self
 
-    def send_symbols(self, syms):
-        for s in syms:
-            self.t += self.cpb
+    def send_symbols(self, syms, longer=None):
+        for k, s in enumerate(syms):
+            self.t += self.cpb + (longer or {}).get(k, 0.0)
             while len(self.wave) < round(self.t):
                 self.wave.append(s)
 
@@ -126,7 +128,7 @@ class Host:
     and gets what the host drives."""
 
     def __init__(self, script, clocks_per_bit=16.0, device_clocks_per_bit=16,
-                 first_bit=0.0, last_bit=0.0, jitter=0.0, seed=1):
+                 first_bit=0.0, last_bit=0.0, jitter=0.0, seed=1, frame=0):
         """first_bit, last_bit: clocks added to the first bit of each packet
         the host sends and to the last one before the end of packet.
         jitter: every edge inside a packet is moved by up to this many
@@ -136,10 +138,14 @@ class Host:
         passes the end of packet on up to 200 ns later than the data), and a
         device has to take edges that are 75 ns from where the edge before
         them says they should be. A bit time is 667 ns; at sixteen clocks a
-        bit a clock is 42 ns."""
+        bit a clock is 42 ns.
+        frame: while the host is idle, both lines go low for two bit times
+        every `frame` bit times, as a low-speed host does once a millisecond
+        (1,500 bit times) to keep the device awake. 0: never."""
         self.cpb, self.dev_cpb = clocks_per_bit, device_clocks_per_bit
         self.first_bit, self.last_bit, self.jitter = first_bit, last_bit, jitter
         self._rng = random.Random(seed)
+        self.frame, self._idle_bits = frame, 0
         self.t, self.n = 0.0, 0                 # where the next bit time begins; clocks so far
         self.turnaround = []                    # bit times from the host's end of packet to each answer
         self.done, self.babble = False, False
@@ -168,7 +174,12 @@ class Host:
                 yield s
 
     def idle(self, bit_times):
-        yield from self._symbols([(0, 1)] * bit_times)
+        syms = []
+        for k in range(bit_times):
+            self._idle_bits += 1
+            low = self.frame and self._idle_bits % self.frame < 2 and k < bit_times - 2   # never right before a packet
+            syms.append((0, 0) if low else (0, 1))
+        yield from self._symbols(syms)
 
     def reset(self, bit_times):
         """Both lines low (on a real bus for at least 10 ms, 15,000 bit times)."""
@@ -306,13 +317,17 @@ def get_descriptor(kind, index, length):
     return [0x80, 6, index, kind, 0, 0, length & 0xFF, length >> 8]
 
 
-def enumerate_device(log, addr, reset_bits=100, recovery_bits=200):
+def enumerate_device(log, addr, reset_bits=100, recovery_bits=200, **how):
     """What a host does with a device it has just found: reset; the device
     descriptor at address 0, of which it takes the first packet and leaves
     the rest; reset; SET_ADDRESS; the whole device descriptor at the new
     address, once left after two packets and asked again; the configuration
     descriptor, first its head, then all of it; two strings; two requests
-    the device does not know; SET_CONFIGURATION; and GET_CONFIGURATION to see that it took. `log` gets (step, result)."""
+    the device does not know; SET_CONFIGURATION; and GET_CONFIGURATION to see that it took. `log` gets (step, result).
+    how: `tries` and `gap` for every transfer, as in control()."""
+    def control(h, addr, request, **more):
+        return globals()["control"](h, addr, request, **how, **more)
+
     def script(h):
         yield from h.idle(8)
         yield from h.reset(reset_bits)

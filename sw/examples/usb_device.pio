@@ -60,25 +60,30 @@ second:
     jmp mine
 .wrap
 
-; Machine 1 listens to the start of every packet. Fourteen bits in, it looks
+; Machine 1 listens to the start of every packet. Twelve bits in, it looks
 ; whether machine 0 has handed it a token (its TX FIFO, MOV STATUS); if so
-; this packet is the data for it: the rest goes through the CRC unit into the
-; RX FIFO, autopush at 32, and a good packet is followed there by its token,
-; which ends it and says which kind it was. `wait 1 gpio 24` (CRC_OK) is the
-; verdict; the stall watchdog, with the idle wait as its vector, is the
-; "else". SET pins: the CRC controls. JMP_PIN: pin 27.
+; this packet is the data for it. Its payload goes through the CRC unit into
+; the RX FIFO, autopush at 32, and a good packet is followed there by its
+; token, which ends it and says which kind it was. Sync and identifier are
+; not passed on (the ISR is emptied after them), and the sixteen bits of the
+; CRC never fill a word, so the eight bytes of a SETUP are two words and its
+; token the third, and an OUT with an empty packet is its token alone: four
+; words, which is what the FIFO holds, for the two that can follow each other
+; faster than the far side of SPI reads (the end of one request and the
+; beginning of the next). `wait 1 gpio 24` (CRC_OK) is the verdict; the stall
+; watchdog, with the idle wait as its vector, is the "else". Side-set
+; (optional): the CRC controls. JMP_PIN: pin 27.
 .program usb_data
+.side_set 3 opt
 .wrap_target
 public idle:
     wait 1 pin 0            ; a packet begins
     in pins, 1              ; bit 0
     wait 0 pin 0            ; the second bit begins
     in pins, 1              ; bit 1
-    set x, 8
-    in pins, 1              ; bit 2
-    set pins, 0             ; CRC off, in case the last packet went wrong
+    set x, 9        side 0  ; CRC off, in case the last packet went wrong
 head:
-    in pins, 1              ; nine more bits of sync and identifier
+    in pins, 1              ; ten more bits of sync and identifier
     jmp x-- head
     in pins, 1              ; bit 12
     mov x, status           ; zero: machine 0 has handed over a token
@@ -92,7 +97,7 @@ mine:
     in pins, 1              ; bit 14
     pull                    ; take the token
     in pins, 1              ; bit 15, the last of the identifier
-    set pins, 0b101         ; CRC16 on (set B)
+    mov isr, null   side 0b101      ; none of that is passed on; CRC16 on (set B)
 payload:
     in pins, 1
     jmp pin payload         ; until both lines are low

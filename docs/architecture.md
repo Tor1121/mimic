@@ -1080,7 +1080,7 @@ lengths are 40 ns minus the reported slack.
 >   machine's "is my data ready?" test say no. USB needs it so that a new
 >   request cancels the answer to an old one.
 >
-> With these, four programs (92 instructions in total, one per machine)
+> With these, four programs (90 instructions in total, one per machine)
 > make the chip a low-speed USB device. It answers a computer's requests
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
@@ -1392,7 +1392,7 @@ device should send data now). The receiver of data answers with a
 | Machine | Program, instructions | Its job |
 | --- | --- | --- |
 | 0 | `usb_token`, 17 | **Recognise tokens addressed to us.** It shifts every packet through its ISR, so at the end of any packet the ISR holds the last 32 bits, and a token is exactly 32 bits. It compares them with two constants (the SETUP and OUT tokens for our address, checksum included). On a match it passes the token to machine 1 through the FIFO link, and raises a flag that says "a new exchange has begun" |
-| 1 | `usb_data`, 27 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
+| 1 | `usb_data`, 25 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
 | 2 | `usb_in`, 31 | **Answer IN tokens.** If the SPI host has queued a complete packet, it sends it, with the CRC appended by the CRC unit. If not, it asks machine 3 for a NAK |
 | 3 | `usb_hs`, 17 | **Send handshakes.** ACK, NAK or STALL, on request from the other machines |
 
@@ -1409,10 +1409,14 @@ fast (the allowed window is 2 to 6.5 bit times):
 | Answer | Starts after |
 | --- | --- |
 | ACK | 2.4 to 2.8 bit times |
-| Data | 2.9 to 3.5 |
-| NAK | 3.0 to 3.8 |
-| STALL | 3.3 to 4.0 |
-| NAK while a packet from an older request is held back | 4.0 to 4.8 |
+| Data | 2.9 to 3.0 |
+| NAK | 3.0 to 3.3 |
+| STALL | 3.3 to 3.5 |
+| NAK while a packet from an older request is held back | 4.0 to 4.3 |
+
+On a line at the limits of what USB allows ("How much a real line may
+wobble", below) the latest answer in a whole enumeration starts after 3.9
+bit times.
 
 This runs on the reference model (`sw/tests/test_usb_device.py`) and, for a
 single request, on the pins of the Verilog and of the gate-level circuit
@@ -1458,9 +1462,9 @@ not show:
 - A packet still queued when the computer abandoned a transfer came back as
   the answer to the *next* request.
 
-Each of these is now one of twenty-one faults that
-`sw/tests/plant_usb_faults.py` deliberately plants, sixteen in the driver
-and five in the programs. The tests catch nineteen. The other two change
+Each of these is now one of twenty-two faults that
+`sw/tests/plant_usb_faults.py` deliberately plants, seventeen in the driver
+and five in the programs. The tests catch twenty. The other two change
 nothing a computer could observe.
 
 ### A flag that can veto "ready" (`EXTCTRL.STATIRQ`)
@@ -1575,7 +1579,7 @@ sent by the same two instructions whether it is the last bit of the data
 or, in a packet with no data, the last bit of the header. Machine 3 only
 sends, so it went the other way, to four ticks per bit: the instructions
 between "an answer is wanted" and its first bit now take half as long,
-which is why the answer times in the table above improved.
+which is why the answer times in the table further up improved.
 
 **Result**, for a complete enumeration on the reference model:
 
@@ -1587,14 +1591,76 @@ which is why the answer times in the table above improved.
 | All three at their limits together, and with the edges a third further off | | not tried | 48 of 48 runs pass |
 
 The limits are now tests (`test_a_host_enumerates_the_device_on_a_line_as_bad_as_usb_allows`),
-and removing the second wait from a receiver is one of the planted faults
-that the tests must catch. What this does not cover: the model's line is
+another test starts a packet on each of the eight clocks of a tick, and
+removing the second wait from a receiver is one of the planted faults that
+the tests must catch. What this does not cover: the model's line is
 still digital. Slow edges, reflections and noise are for the FPGA test.
 
 We had also believed that a hub may shorten the start-of-packet pattern,
 and had "handle a shortened pattern" on the list. That rule is for
 high-speed USB only. At low speed a hub may change the *width* of the first
 bit, by the 60 ns in the table.
+
+### A driver as slow as a real one
+
+The other thing a real set-up has that our tests did not: time. In the
+tests the driver (the Python on the far side of SPI) looked at the chip
+every few bit times, and the modelled computer left 0.1 ms where a real one
+leaves 10 ms. On the FPGA the driver will be MicroPython on a Pico, which
+gets round about once a millisecond. So we ran the enumeration again at
+real time scales: the driver looking every 1, 2.3 and 4.1 ms, resets of
+10 ms, and the computer keeping the bus alive in between as a real one does
+(both lines low for two bit times, once a millisecond).
+
+**It failed, at the fifth request, every time.** The cause was the size of
+a queue.
+
+Machine 1 hands what it receives to the driver through its RX FIFO, which
+holds four words. A request arrives as a SETUP packet, and the request
+before it ends with a short OUT packet. A computer may send the two a
+fraction of a millisecond apart, so a slow driver finds both waiting. As
+the programs stood, the OUT took two words and the SETUP four: six words
+for a queue of four. The fifth word stalled machine 1 in the middle of the
+SETUP, bits were lost, the checksum failed, and the computer got no ACK.
+
+Of those six words, three carried nothing the driver uses: each packet's
+start pattern and type, and its checksum, which the chip has already
+checked. Machine 1 now empties its ISR after the type bits, and the 16
+checksum bits never fill a word, so they are not passed on either:
+
+| | Before | Now |
+| --- | --- | --- |
+| A SETUP with its 8 bytes | 3 words and the token | 2 words and the token |
+| An OUT with an empty packet | 1 word and the token | the token |
+| The two together | 6 words | 4 words: they fit |
+
+The instruction that empties the ISR had no tick of its own: every tick
+around it was taken. It shares one with switching the CRC unit on, which
+became possible by giving machine 1's instructions a side-set field for the
+CRC controls (`mov isr, null side 0b101`). The program got two instructions
+shorter in the process.
+
+A second thing depended on the driver's speed. After SET_ADDRESS a computer
+starts using the device's new address, at the earliest 2 ms later. The
+driver used to change the address once it saw that the request was
+complete, which is a race against those 2 ms. Now it gives machine 0 the
+new address as soon as it reads the request. That is safe, because until
+the request is complete the computer sends only IN tokens to the old
+address, and machine 0 does not handle IN. The first SETUP to the new
+address is then heard however slow the driver is.
+
+With both changes the enumeration passes at all three speeds, on a line at
+the allowed limits. Two tests keep it that way: one with the driver looking
+once a millisecond, and one where the driver goes to sleep in the middle of
+SET_ADDRESS.
+
+One more change for the real bus, in the driver: a reset is "both lines low
+for 10 ms". The driver recognised it by finding both lines low on two
+looks in a row. But both lines are also low for two bit times at the end of
+every packet and in every keep-alive, and two looks a millisecond apart can
+each land on one of those. The driver now looks a third time straight away.
+Over SPI that third look comes tens of microseconds after the second, and
+only a reset lasts that long.
 
 ### Ethernet, sending
 

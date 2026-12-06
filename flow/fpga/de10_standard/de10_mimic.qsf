@@ -75,3 +75,14 @@ set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LEDR[*]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to GPIO[*]
 # the chip-select input idles high when nothing is connected
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to GPIO[0]
+
+# Low-speed USB asks for slow edges (75 to 300 ns). An FPGA pin's edges take a
+# few nanoseconds, which a short cable forgives. If a computer does not take
+# the device, or the logic analyzer shows ringing on D+ and D-, take the "#"
+# off these four lines (weakest drive, slow slew, for GPIO[12] and GPIO[13])
+# and build again. They are comments because they have not been through
+# Quartus yet: if it rejects one, that line can go.
+# set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to GPIO[12]
+# set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to GPIO[13]
+# set_instance_assignment -name SLEW_RATE 0 -to GPIO[12]
+# set_instance_assignment -name SLEW_RATE 0 -to GPIO[13]

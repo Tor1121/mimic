@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-06, 13:00 UTC (session 3).
+Last updated: 2026-12-06, 14:20 UTC (session 3).
 
 ## Where it stands
 
@@ -115,9 +115,10 @@ assume.
    requests it does not know, and a token for the device now ends the
    transfer before it in hardware (`EXTCTRL.STATIRQ`). Since Dec 6 the
    programs take a line as bad as the USB tables allow (edges 75 ns off,
-   the last bit 300 ns long, the first 60 ns wide or narrow; before that
-   they did not: `docs/architecture.md`, "How much a real line may
-   wobble"). Open on USB: OUT data that is not a multiple of four bytes, a
+   the last bit 300 ns long, the first 60 ns wide or narrow) and a driver
+   that looks only every few milliseconds; before that they did neither
+   (`docs/architecture.md`, "How much a real line may wobble" and "A driver
+   as slow as a real one"). Open on USB: OUT data that is not a multiple of four bytes, a
    second endpoint; it has not met a real host.
    Next on his list: pin lookup tables (USB turned out not to need them).
 4. **Speed, after the features.** 42 MHz in the slow corner at the last

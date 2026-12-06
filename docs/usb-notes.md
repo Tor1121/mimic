@@ -237,6 +237,7 @@ one before puts them: 10 or 11 of 12 transfers).
    one short of time. ACK 2.4 to 2.8, data 2.9 to 3.5, NAK 3.0 to 3.8,
    STALL 3.3 to 4.0, NAK with a packet held 4.0 to 4.8 bit times, over the
    host's clock 1% slow to 0.5% fast and every phase of machine 3's ticks.
+   (The upper ends were a fault of the test bench; see below.)
 
 **After.** Last bit: passes to 11 clocks long (458 ns). Jitter: passes at
 1.5 clocks (125 ns between neighbouring edges), fails at 1.75. First bit:
@@ -255,5 +256,43 @@ each land on the end of a packet or on a keep-alive (both lines low for
 two bit times, once a millisecond); the second read comes tens of
 microseconds after the first over SPI, and only a reset lasts that long.
 
-Four programs, 92 instructions: `usb_token` 17, `usb_data` 27, `usb_in` 31,
+**Later the same day: time scales.** The tests' driver looked every 64 to
+2,400 clocks and the host's model waited 200 bit times where a real one
+waits 15,000. With the driver looking every 24,000 clocks (1 ms; also 2.3
+and 4.1 ms), 10 ms resets and recovery, IN retried once a frame and
+keep-alives (`Host(frame=1500)`), the enumeration failed at the fifth
+request, always.
+
+- *Machine 1's RX FIFO.* The OUT that ends a request (one word of sync,
+  identifier and CRC, then the token) and the SETUP of the next (three
+  words, then the token) are six words when the driver has not read the
+  first before the second arrives; the FIFO holds four. The fifth stalled
+  `in pins` in the payload, the CRC failed, no ACK. Now the ISR is emptied
+  after the identifier (`mov isr, null side 0b101`: the CRC controls moved
+  from SET pins to an optional side-set, so that emptying the ISR and
+  switching the CRC on share bit 15's spare tick; `set x, 9 side 0` took
+  over "CRC off" at the start of every packet), and the CRC's sixteen bits
+  never fill a word. SETUP: two words and the token. OUT with an empty
+  packet: the token. Four in all. `UsbDevice.request()` follows. 25
+  instructions. The stall watchdog does not count a stall on a full FIFO,
+  so a token that has to wait for room (after a packet with a bad CRC, whose
+  two words are still there) is pushed when the driver has read.
+- *SET_ADDRESS.* `Control` gave both machines the new address when it saw
+  the status stage gone, which has to happen before the host uses the
+  address (2 ms at the earliest). Now machine 0 (SETUP, OUT) gets it when
+  the request is read, machine 2 (IN) when the status stage is over or when
+  a SETUP arrives at the new address, whichever the driver sees first.
+  `set_rx_address`, `set_tx_address`.
+- *The test bench.* `Bus` replayed the start of a fixed line while the
+  device was being set up, so the machines were enabled in the middle of a
+  token and took the first real packet in whichever phase they happened to
+  be in. The answer times measured on fixed lines had three outliers half a
+  bit late from this. The line is now idle until the device is set up.
+
+Answer times after all of this, on a clean line: ACK 2.4 to 2.8, data 2.9
+to 3.0, NAK 3.0 to 3.3, STALL 3.3 to 3.5, NAK with a packet held 4.0 to
+4.3 bit times; at the allowed limits of the line, 2.5 to 3.9 over a whole
+enumeration.
+
+Four programs, 90 instructions: `usb_token` 17, `usb_data` 25, `usb_in` 31,
 `usb_hs` 17.

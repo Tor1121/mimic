@@ -28,10 +28,28 @@ def token_word(name, addr=ADDR, endp=ENDP):
 class Bus:
     """The host's line and the device's pads on one pair of wires."""
 
-    def __init__(self, line, addr=ADDR):
-        """line: a usb_ls.Line (a fixed sequence) or a usb_ls.Host (one that reacts)."""
+    def __init__(self, line, addr=ADDR, pause=0):
+        """line: a usb_ls.Line (a fixed sequence) or a usb_ls.Host (one that reacts).
+        pause: clocks that pass after each register access of the driver,
+        once the device is set up. 0: the driver does everything in no time,
+        which no real one does."""
         self.line, self.i, self.seen = line, -1, []
         self.b = Bench(pads=self.pads)
+        if pause:
+            reg = self.b.bus
+            write, read = reg.write, reg.read
+
+            def slow_write(addr, data):
+                write(addr, data)
+                if hasattr(self, "dev"):
+                    self.b.run(pause)
+
+            def slow_read(addr):
+                value = read(addr)
+                if hasattr(self, "dev"):
+                    self.b.run(pause)
+                return value
+            reg.write, reg.read = slow_write, slow_read
         progs = assemble((EXAMPLES / "usb_device.pio").read_text())
         self.dev = UsbDevice(self.b.host, progs, DP, clk_hz=24e6, addr=addr)
         self.i, self.seen = -1, []
@@ -49,8 +67,8 @@ class Bus:
         if isinstance(self.line, usb_ls.Host):
             sample = (dev[0] or 0, dev[1] or 0) if driven else None
             p, m = self.line.clock(sample) if self.i >= 0 and hasattr(self, "dev") else (0, 1)
-        else:
-            p, m = self.line.wave[self.i] if 0 <= self.i < len(self.line.wave) else (0, 1)
+        else:                                   # (idle while the device is being set up: the wave starts when that is done)
+            p, m = self.line.wave[self.i] if hasattr(self, "dev") and 0 <= self.i < len(self.line.wave) else (0, 1)
         p = dev[0] if dev[0] is not None else p
         m = dev[1] if dev[1] is not None else m
         self.seen.append((p, m, driven))
@@ -104,9 +122,9 @@ def test_a_setup_and_its_data_are_received_and_acknowledged_in_time(payload, off
     line, packet, end_of_host = setup_then_data(off, payload)
     bus = Bus(line).run()
     words = bus.rx_words(1)
-    assert len(words) == 4 and words[3] == token_word("SETUP")   # three words of packet, then its token
-    got = [(w >> k) & 1 for w in words[:3] for k in range(32)]
-    assert got == usb_ls.SYNC + packet                           # stuff bits gone, CRC included
+    assert len(words) == 3 and words[2] == token_word("SETUP")   # two words of payload, then its token
+    got = [(w >> k) & 1 for w in words[:2] for k in range(32)]
+    assert got == packet[8:-16]                                  # stuff bits gone; identifier and CRC not passed on
     (edge, syms), = bus.answers()
     assert syms == usb_ls.symbols(usb_ls.handshake("ACK"))       # sync, ACK, both low twice, idle
     assert 2.0 <= (edge - end_of_host) / BIT <= 6.5              # the answer starts inside the allowed window
@@ -117,11 +135,29 @@ def test_an_out_token_with_an_empty_data_packet():
     line, packet, _ = setup_then_data(0.0, [], token=("OUT", ADDR, ENDP), data="DATA1")
     bus = Bus(line).run()
     words = bus.rx_words(1)
-    assert len(words) == 2 and words[1] == token_word("OUT")
-    assert [(words[0] >> k) & 1 for k in range(32)] == usb_ls.SYNC + packet
+    assert words == [token_word("OUT")]                          # nothing but the token: the packet was empty and good
     assert [s for _, s in bus.answers()] == [usb_ls.symbols(usb_ls.handshake("ACK"))]
     m0 = bus.b.model.sm[0]
     assert {m0.y, m0.osr} == {token_word("SETUP"), token_word("OUT")}        # the two constants, in either order
+
+
+@pytest.mark.parametrize("lead", range(8))
+def test_a_packet_may_begin_on_any_clock_of_a_tick_and_end_with_a_long_last_bit(lead):
+    """A tick is eight clocks. On one of the eight a packet's first edge is
+    seen in the very clock of a tick, and the machine's first wait is over a
+    tick early. Each receiver has to get back in step on the second bit, or
+    it looks for the end of the packet seven eighths into a bit instead of a
+    quarter into the next, and takes a last bit that is 7 clocks too long
+    (as a hub may make it) twice. All three receivers: an IN (machine 2
+    answers NAK), a SETUP with its data (machines 0 and 1: ACK and the
+    request)."""
+    line = usb_ls.Line(BIT, DP, DM).idle(8)
+    line.send(usb_ls.token("IN", ADDR, ENDP), last_bit=7).idle(40)
+    line.send(usb_ls.token("SETUP", ADDR, ENDP), last_bit=7).idle(3).send(usb_ls.data("DATA0", REQUEST), last_bit=7).idle(40)
+    line.wave[:0] = [(0, 1)] * lead                     # the same line, begun `lead` clocks later
+    bus = Bus(line).run()
+    assert [s for _, s in bus.answers()] == [usb_ls.symbols(usb_ls.handshake(n)) for n in ("NAK", "ACK")]
+    assert bus.dev.request() == ("SETUP", bytes(REQUEST))
 
 
 @pytest.mark.parametrize("token", [("SETUP", ADDR ^ 1, ENDP), ("SETUP", ADDR, 1), ("IN", ADDR ^ 0x40, ENDP)])
@@ -138,7 +174,7 @@ def test_a_damaged_data_packet_gets_no_answer(damage):
     line, _, _ = setup_then_data(0.0, REQUEST, damage=damage)
     bus = Bus(line).run()
     assert bus.answers() == []
-    assert len(bus.rx_words(1)) == 3                             # its words, but no token after them
+    assert len(bus.rx_words(1)) == 2                             # its words, but no token after them
 
 
 def test_requests_one_after_the_other_and_the_host_s_own_handshakes_in_between():
@@ -266,11 +302,11 @@ def test_a_whole_control_transfer():
     while bus.i < len(line.wave):
         bus.b.run(8)
         # the host on SPI: when the request has arrived (its token is the
-        # fourth word), take it, and some time later queue the answer
-        if request is None and len(bus.b.model.fifo[1].rx) == 4:
+        # third word), take it, and some time later queue the answer
+        if request is None and len(bus.b.model.fifo[1].rx) == 3:
             words = bus.rx_words(1)
-            assert words[3] == token_word("SETUP")
-            request = [(w >> k) & 1 for w in words[:3] for k in range(32)][16:80]
+            assert words[2] == token_word("SETUP")
+            request = [(w >> k) & 1 for w in words[:2] for k in range(32)]
             bus.b.host.bus.write(R.IRQ, 1 << UsbDevice.HOLD)             # IRQ: the request is taken, IN may be answered again
             ready_at = bus.i + 260 * BIT
         if request is not None and ready_at is not None and bus.i >= ready_at:
@@ -280,7 +316,7 @@ def test_a_whole_control_transfer():
     ack, nak = (usb_ls.symbols(usb_ls.handshake(n)) for n in ("ACK", "NAK"))
     assert [s for _, s in bus.answers()] == [ack, nak, nak, usb_ls.symbols(usb_ls.data("DATA1", DESCRIPTOR)), ack]
     words = bus.rx_words(1)
-    assert len(words) == 2 and words[1] == token_word("OUT")                 # the status stage's empty packet
+    assert words == [token_word("OUT")]                                      # the status stage's empty packet
 
 
 # ---- with the driver, against a host that reacts ---------------------------
@@ -396,20 +432,84 @@ def test_a_host_enumerates_the_device_on_a_line_as_bad_as_usb_allows(first, last
     assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
 
 
-@pytest.mark.parametrize("k", range(-16, 104, 3))
-def test_the_address_is_changed_while_a_packet_for_somebody_else_ends(k):
+def test_a_host_enumerates_the_device_through_a_driver_as_slow_as_a_real_one():
+    """The driver looks once a millisecond (24,000 clocks), as MicroPython
+    over SPI will, and the host keeps the bus alive in between (both lines
+    low for two bit times every 1,500).
+
+    A request then begins before the driver has read the end of the one
+    before: the OUT that ended that one and the SETUP of this one are both
+    in machine 1's RX FIFO, which holds four words. They were six words
+    until machine 1 stopped passing on sync, identifier and CRC; the fifth
+    stalled it in the middle of the SETUP and the host got no ACK.
+
+    The host uses the new address 3,000 bit times (2 ms) after
+    SET_ADDRESS, the least USB allows."""
+    log, resets, every = [], 0, 24000
+    host = usb_ls.Host(usb_ls.enumerate_device(log, 0x2C, reset_bits=3 * every // BIT, recovery_bits=3000, tries=400),
+                       BIT * 1.0025, frame=1500)
+    bus = Bus(host, addr=0)
+    ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
+    was = None
+    while not host.done and bus.i < 4_000_000:
+        bus.b.run(every)
+        e = ep0.poll()
+        resets += e == ("RESET",) and was != e
+        was = e
+        assert len(bus.b.model.fifo[1].rx) <= 4
+    assert host.done and not host.babble
+    assert log == ENUMERATION and resets == 2
+    assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
+
+
+def test_the_first_setup_at_a_new_address_is_heard_with_the_driver_asleep():
+    """SET_ADDRESS; the driver queues the empty packet of the status stage
+    and is not heard of again. The host finishes the request and sends a
+    SETUP to the new address at once: ACK. Machine 0 was given the new
+    address when the request was read, before the status stage, not after
+    it (when it would have depended on how soon the driver looks again)."""
+    log, cpu = [], {"awake": True}
+
+    def script(h):
+        yield from h.idle(8)
+        log.append((yield from usb_ls.control(h, 0, [0x00, 5, 0x2C, 0, 0, 0, 0, 0])))
+        yield from h.idle(8)
+        yield from h.send(usb_ls.token("SETUP", 0x2C, 0))
+        yield from h.idle(3)
+        yield from h.send(usb_ls.data("DATA0", REQUEST))
+        log.append((yield from h.receive()) == usb_ls.handshake("ACK"))
+        yield from h.idle(20)
+
+    host = usb_ls.Host(script, BIT)
+    bus = Bus(host, addr=0)
+    ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
+    while not host.done and bus.i < 100_000:
+        bus.b.run(64)
+        if cpu["awake"]:
+            ep0.poll()
+            cpu["awake"] = ep0._then is None or bool(ep0._tx)       # asleep from the poll that queued the status stage's packet
+    assert log == [b"", True]
+    assert bus.dev.rx_addr == 0x2C and bus.dev.addr == 0            # IN is still answered at the old address: nobody switched it
+
+
+@pytest.mark.parametrize("k,pause", [(k, 0) for k in range(-16, 104, 3)] + [(k, 3) for k in range(14, 42)])
+def test_the_address_is_changed_while_a_packet_for_somebody_else_ends(k, pause):
     """Machine 0 moves its two constants around at the end of every packet;
-    the driver replaces them at any moment it likes. Whatever the moment,
-    the device must answer to the new address afterwards."""
+    the driver replaces them at any moment it likes, and takes its time over
+    it (`pause` clocks between one register access and the next; with a
+    driver that does it all in no time a machine left running while its
+    constants are replaced is never caught halfway). Whatever the moment,
+    the device must answer SETUP and OUT at the new address afterwards."""
     line = usb_ls.Line(BIT, DP, DM).idle(8).send(usb_ls.token("IN", 0x11, 0))
     end = len(line.wave) - 3 * BIT                       # where both lines go low
     line.idle(60).send(usb_ls.token("SETUP", 0x33, 0)).idle(3).send(usb_ls.data("DATA0", REQUEST)).idle(30)
-    bus = Bus(line)
+    line.send(usb_ls.token("OUT", 0x33, 0)).idle(3).send(usb_ls.data("DATA1", [])).idle(30)
+    bus = Bus(line, pause=pause)
     while bus.i < end + k:
         bus.b.run(1)
     bus.dev.set_address(0x33)
     bus.run()
-    assert [s for _, s in bus.answers()] == [usb_ls.symbols(usb_ls.handshake("ACK"))]
+    assert [s for _, s in bus.answers()] == [usb_ls.symbols(usb_ls.handshake("ACK"))] * 2
     assert bus.dev.request() == ("SETUP", bytes(REQUEST))
 
 

@@ -159,7 +159,11 @@ The 1.5 kΩ resistor from D- to 3.3 V is how a low-speed USB device
 announces itself: the computer sees D- pulled high and knows something slow
 has been plugged in.
 
-Do not plug the USB plug into the computer yet. On the Pico:
+With the resistor on 3.3 V the computer believes a device is there from the
+moment the plug is in, also before the chip has been set up, and it gives
+up on a device that does not answer. So do not plug the USB plug into the
+computer yet. (There is a way around the plugging and unplugging: see "The
+pull-up on a pad" below.) On the Pico:
 
 ```python
 >>> import pico_fpga, usb_demo
@@ -183,6 +187,20 @@ as having no function. Seeing it listed with its name means the computer
 reset it, gave it an address and read its descriptors, with every answer
 sent by the four state machines inside the FPGA at USB's timing.
 
+### The pull-up on a pad
+
+Instead of 3.3 V, connect the far end of the 1.5 kΩ resistor to `GPIO[16]`
+(header pin 19; chip GPIO6), leave the USB plug in the computer, and start
+the demo with
+
+```python
+>>> usb_demo.run(host, attach=6)
+```
+
+The script then switches that pad to 3.3 V when the chip is ready. Each
+time you start it, it first lets the pad float for a moment, which the
+computer takes for unplugging the device and plugging it in again.
+
 ### If it does not appear
 
 In rough order of likelihood:
@@ -195,9 +213,11 @@ In rough order of likelihood:
    worth knowing about.
 3. **The Pico answering too slowly.** The state machines answer every
    packet in time by themselves, but the *content* of an answer comes from
-   the Python on the Pico. If the computer gives up before that arrives, the
-   Pico's output shows the same request repeating.
-4. **Something we have not thought of.** This design has only ever met a
+   the Python on the Pico. In simulation the device enumerates with the
+   Pico's side looking only every 4 ms. If the real one is slower than a
+   computer's patience, the Pico's output shows the same request repeating.
+4. **Edges that are too sharp.** See the last lines of `de10_mimic.qsf`.
+5. **Something we have not thought of.** This design has only ever met a
    simulated computer. The logic analyzer on D+ and D- (PulseView decodes
    USB low-speed) will show what was actually sent, and that capture is
    exactly what is needed to fix it.

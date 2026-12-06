@@ -83,3 +83,20 @@ def test_selftest_under_micropython(tmp_path):
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert f"{len(log)} transactions identical" in r.stdout
+
+
+def test_the_usb_demo_sets_the_device_up_and_switches_the_pull_up_on():
+    """sw/board/usb_demo.py up to its loop: the four machines run, and the
+    pad named as `attach` drives 1 (it feeds the pull-up resistor that tells
+    a computer a device is there) until it is switched off again."""
+    import usb_demo
+    sim = Sim()
+    usb_demo._sleep_ms = lambda ms: None
+    said = []
+    usb_demo.run(sim.host, seconds=0, attach=6, log=said.append)
+    sim.run(4)
+    assert sim.model.pads_oe >> 6 & 1 and sim.model.pads_out >> 6 & 1
+    assert sim.model.sm_enable == 0b1111 and said == ["waiting for the computer"]
+    usb_demo.pull_up(sim.host, 6, False)
+    sim.run(4)
+    assert not sim.model.pads_oe >> 6 & 1

@@ -42,7 +42,7 @@ class UsbDevice:
         """progs: the four programs of usb_device.pio by name. dp: the pad of
         D+ (D- is the next one; both bidirectional). clk_hz: sixteen times
         the bit rate, 24 MHz for low speed."""
-        self.host, self.dp, self.addr = host, dp, None
+        self.host, self.dp, self.addr, self.rx_addr = host, dp, None, None
         div = int(round(clk_hz / 1.5e6 / 2))                      # clocks per tick, at two ticks a bit
         host.coder_config(nrzi=True, stuff=6, idle=0, pair=dp)
         host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True, send_inverted=True)
@@ -56,7 +56,7 @@ class UsbDevice:
 
         p = progs["usb_data"]
         c = SMConfig.for_program(p)
-        c.set_in_pins(dp).set_jmp_pin(R.VPIN_LINE).set_set_pins(R.VPIN_CRC_LSB, 3)
+        c.set_in_pins(dp).set_jmp_pin(R.VPIN_LINE).set_sideset_pins(R.VPIN_CRC_LSB)
         c.set_in_shift(True, True, 32).set_mov_status(False, 1).set_tx_link()
         c.set_clkdiv_int_frac(div).set_edgesync().set_coder().set_crc()
         c.set_watchdog(p.public["idle"], 4)                      # sixteen ticks
@@ -94,22 +94,42 @@ class UsbDevice:
         self._exec(sm, isa.encode(isa.OP_MOV, ({"x": 1, "y": 2, "isr": 6}[reg] << 5) | 7, 0))   # mov x/y/isr, osr
 
     def set_address(self, addr):
-        """The address the device answers to (0 after a bus reset, then what
-        SET_ADDRESS said, once that request's status stage is over). The two
-        machines that hold the address are stopped while their constants are
-        replaced and start again at their first instruction: machine 0 moves
-        its two constants around at the end of every packet, and must not be
-        caught halfway."""
-        both = (1 << self.TOKEN) | (1 << self.IN)
-        on = self.host._enable & both
-        self.host.set_enabled(both, False)
+        """The address the device answers to: 0 after a bus reset, then what
+        SET_ADDRESS said. Both halves at once; a SET_ADDRESS is better
+        served by the two calls below, one after the other."""
+        self.set_rx_address(addr)
+        self.set_tx_address(addr)
+
+    def set_rx_address(self, addr):
+        """The address at which machine 0 hears SETUP and OUT. It is stopped
+        while its constants are replaced and starts again at its first
+        instruction: it moves the two around at the end of every packet, and
+        must not be caught halfway.
+
+        After a SET_ADDRESS this can be done at once, before the status
+        stage: the host sends nothing but IN to the old address from then
+        on, and no SETUP to the new one until the status stage is over. So
+        the first SETUP at the new address is heard however slow this side
+        of SPI is."""
+        bit = 1 << self.TOKEN
+        on = self.host._enable & bit
+        self.host.set_enabled(bit, False)
         self._load(self.TOKEN, "y", token_word("SETUP", addr))
         self.host.put(self.TOKEN, token_word("OUT", addr))
         self._exec(self.TOKEN, isa.encode(isa.OP_PUSHPULL, 0xA0, 0))                 # pull: stays in the OSR
+        self._exec(self.TOKEN, isa.encode(isa.OP_JMP, 0, 0))                         # jmp start
+        self.host.set_enabled(on)
+        self.rx_addr = addr
+
+    def set_tx_address(self, addr):
+        """The address at which machine 2 answers IN: after a SET_ADDRESS,
+        once the status stage (an IN at the old address) has been answered."""
+        bit = 1 << self.IN
+        on = self.host._enable & bit
+        self.host.set_enabled(bit, False)
         self._load(self.IN, "y", token_word("IN", addr))
         self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))                 # out null, 32: OSR empty again
-        for sm in (self.TOKEN, self.IN):
-            self._exec(sm, isa.encode(isa.OP_JMP, 0, 0))                             # jmp start
+        self._exec(self.IN, isa.encode(isa.OP_JMP, 0, 0))                            # jmp start
         self.host.set_enabled(on)
         self.addr = addr
 
@@ -190,7 +210,10 @@ class UsbDevice:
     def request(self):
         """What arrived for this device since the last call: None, or
         ("SETUP", eight bytes) or ("OUT", b"") (the status stage of a
-        request). Words of packets whose CRC was wrong are dropped.
+        request). Machine 1 passes on a packet's payload, then, if its CRC
+        was right, the token it came after: two words and the token for a
+        SETUP, the token alone for an OUT with an empty packet. Words of
+        packets whose CRC was wrong are dropped.
 
         A token for this device ends whatever transfer came before it:
         machine 0 raises the HOLD flag when it sees one, and machine 2
@@ -202,17 +225,16 @@ class UsbDevice:
         while not self.host.rx_empty(self.DATA):
             words.append(self.host.get(self.DATA))
         self._pending = getattr(self, "_pending", []) + words
-        for kind, n in (("SETUP", 3), ("OUT", 1)):
-            tok = token_word(kind, self.addr)
-            if tok in self._pending:
-                i = self._pending.index(tok)
-                data, self._pending = self._pending[max(0, i - n):i], self._pending[i + 1:]
-                if len(data) < n:
-                    return None
+        for kind, n in (("SETUP", 2), ("OUT", 0)):
+            tok = token_word(kind, self.rx_addr)
+            where = [i for i, w in enumerate(self._pending) if w == tok and i >= n]    # a payload word may look like a token
+            if where:
+                i = where[0]
+                data, self._pending = self._pending[i - n:i], self._pending[i + 1:]
                 raw = b"".join(bytes((w >> s) & 0xFF for s in (0, 8, 16, 24)) for w in data)
                 self.cancel()
                 self.host.bus.write(R.IRQ, 1 << self.HOLD)
-                return kind, raw[2:-2]                          # without sync, identifier and CRC
+                return kind, raw
         return None
 
 
@@ -250,13 +272,15 @@ class Control:
         if dev.reset_seen():
             self._tx, self._then = [], None
             dev.cancel()
-            if dev.addr or self.configuration:
+            if dev.addr or dev.rx_addr or self.configuration:
                 self.configuration = 0
                 dev.set_address(0)
             return ("RESET",)
         r = dev.request()
         if r is not None and r[0] == "SETUP":
             kind, request, value, index, length = struct.unpack("<BBHHH", r[1])
+            if self._then is not None:
+                self._then()                # the host has moved on: so has the status stage this was waiting for
             self._tx, self._then = [], None
             if (kind, request) == (0x80, self.GET_DESCRIPTOR) and (value >> 8, value & 0xFF) in self.descriptors:
                 self._tx = self._answer(self.descriptors[value >> 8, value & 0xFF], length)
@@ -265,7 +289,8 @@ class Control:
             elif (kind, request) == (0x80, self.GET_CONFIGURATION):
                 self._tx = self._answer(bytes([self.configuration]), length)
             elif (kind, request) == (0x00, self.SET_ADDRESS):
-                self._tx, self._then = [("DATA1", b"")], lambda: dev.set_address(value & 0x7F)
+                dev.set_rx_address(value & 0x7F)        # SETUP and OUT: now; IN: when the status stage is over
+                self._tx, self._then = [("DATA1", b"")], lambda: dev.set_tx_address(value & 0x7F)
             elif (kind, request) == (0x00, self.SET_CONFIGURATION):
                 self._tx = [("DATA1", b"")]
                 self.configuration = value & 0xFF

@@ -199,7 +199,12 @@ lookup tables. The AI:
   model, once the modelled computer was given such edges; the cause and
   the fix are in `docs/architecture.md`, "How much a real line may
   wobble". Nothing in the chip changed. The diagnosis, the rewrite and the
-  choice not to change the chip's divider for it are the AI's;
+  choice not to change the chip's divider for it are the AI's. The same
+  day it ran the enumeration with a driver as slow as MicroPython over SPI
+  will be, which no test had done, and that failed too (a FIFO of four
+  words for six; the fourth program rewritten, and the order in which the
+  driver changes the address). All of this is simulation: whether it holds
+  on a real line is what Arsenii's FPGA test will show;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

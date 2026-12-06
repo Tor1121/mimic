@@ -14,21 +14,29 @@ import sys
 SW = pathlib.Path(__file__).resolve().parent.parent
 DRIVER = SW / "mimic" / "drivers" / "usb_device.py"
 PROGRAMS = SW / "examples" / "usb_device.pio"
-TESTS = "enumerates or address_is_changed or ends_early or holds_back or stall_ends"
+TESTS = ("enumerates or address_is_changed or new_address or ends_early or holds_back or stall_ends or any_clock"
+         )   # (enumerates: also on bad lines and with a slow driver)
 
 FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("the rest of a word is left in the OSR", "        if 0 < self._osr_count() < 32:", "        if False:", True),
     ("sent() does not look at the OSR", "self.host.tx_empty(self.IN) and self._osr_count() != 0", "self.host.tx_empty(self.IN)", True),
-    ("the address changes before the status stage is over",
-     'self._tx, self._then = [("DATA1", b"")], lambda: dev.set_address(value & 0x7F)',
-     'self._tx = [("DATA1", b"")]; dev.set_address(value & 0x7F)', True),
+    ("the address for IN changes before the status stage is over",
+     'self._tx, self._then = [("DATA1", b"")], lambda: dev.set_tx_address(value & 0x7F)',
+     'self._tx = [("DATA1", b"")]; dev.set_tx_address(value & 0x7F)', True),
+    ("the address for SETUP changes only after the status stage (too late for a slow driver)",
+     "                dev.set_rx_address(value & 0x7F)        # SETUP and OUT: now; IN: when the status stage is over\n"
+     "                self._tx, self._then = [(\"DATA1\", b\"\")], lambda: dev.set_tx_address(value & 0x7F)",
+     "                self._tx, self._then = [(\"DATA1\", b\"\")], lambda: dev.set_address(value & 0x7F)", True),
     ("no empty packet after a full last one", "if not parts or (len(data) < length and len(parts[-1]) == self.packet):", "if not parts:", True),
     ("an empty packet after every full last one (dropped at the next SETUP)",
      "(len(data) < length and len(parts[-1]) == self.packet)", "len(parts[-1]) == self.packet", False),
     ("a bus reset is ignored", "        if dev.reset_seen():", "        if False:", True),
     ("the data stage starts with DATA0", '("DATA0" if i % 2 else "DATA1", part)', '("DATA1" if i % 2 else "DATA0", part)', True),
-    ("the machines run while the address is replaced", "        self.host.set_enabled(both, False)\n", "        pass\n", True),
-    ("no jump to the start after the new address", "            self._exec(sm, isa.encode(isa.OP_JMP, 0, 0))", "            pass", True),
+    ("machine 0 runs while its address is replaced",
+     "        bit = 1 << self.TOKEN\n        on = self.host._enable & bit\n        self.host.set_enabled(bit, False)\n",
+     "        bit = 1 << self.TOKEN\n        on = self.host._enable & bit\n", True),
+    ("machine 0 does not start again at its first instruction after the new address",
+     "        self._exec(self.TOKEN, isa.encode(isa.OP_JMP, 0, 0))                         # jmp start\n", "", True),
     ("a queued packet is kept when the next request is read",
      "                self.cancel()\n                self.host.bus.write(R.IRQ, 1 << self.HOLD)",
      "                self.host.bus.write(R.IRQ, 1 << self.HOLD)", True),
