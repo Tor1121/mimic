@@ -570,14 +570,14 @@ configuration code written for a Pico carries over almost line for line.
 
 ### Where the design stands
 
-The build that is signed off today (commit ae78e72, December 5):
+The build that is signed off today (commit 325aa3c, December 6):
 
 | | |
 | --- | --- |
-| Logic after synthesis | 438,000 um^2, about 28,000 cells |
-| Cells after place and route (the tools add buffers) | 557,900 um^2, 46% of the block |
-| Slowest path: slow / typical / fast corner | 26.7 / 19.6 / 15.5 ns. The requirement is 40 ns (25 MHz) |
-| Hold slack, fast corner | 57 ps |
+| Logic after synthesis | 438,700 um^2, about 28,000 cells |
+| Cells after place and route (the tools add buffers) | 559,400 um^2, 46% of the block |
+| Slowest path: slow / typical / fast corner | 25.6 / 19.1 / 15.2 ns. The requirement is 40 ns (25 MHz) |
+| Hold slack, fast corner | 167 ps |
 | DRC, LVS, antenna, precheck | all pass |
 | Whole-chip tests on the manufactured circuit's netlist | 12 of 12 |
 
@@ -1025,7 +1025,8 @@ sign-off will do:
 | Slew / capacitance warnings | 0 / 0 | 5 / 0 | 2 / 1 |
 
 Density 54 is best on every row but the warnings, so `src/config.json`
-uses it from here. Notice also what the first column says about the 57 ps
+uses it from here, and the sign-off build at 54 (commit 325aa3c) passed
+every job with exactly the figures of that column. Notice also what the first column says about the 57 ps
 above: the same density, with a change of a few gates, now gives 144 ps.
 Hold slack moves this much between layouts that ought to be alike, which
 is why the margin has to be judged over several builds and not from one.
@@ -1046,7 +1047,9 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | The build that failed on one Metal2 shape (rule M2.d, minimum area 0.144 um^2, at 1598.8, 85.2 um) | 9b677ef, density 50 | 47473309756 |
 | Sign-off with FIFO links and CRC unit (the "Dec 5" column) | b485c77, density 48 | 47496124798 |
 | First experiment run with the sign-off's flow version | | 47522634291 |
-| Sign-off with the USB units (current) | ae78e72, density 48 | 47524402088 |
+| Sign-off with the USB units | ae78e72, density 48 | 47524402088 |
+| The status flag at three densities (experiment) | 73df408 | 47575443858 |
+| Sign-off with the status flag (current) | 325aa3c, density 54 | 47596298458 |
 
 In the three-column table of lesson 2, the default column's slew and area
 figures come from experiment build H1 and its timing from the five-build

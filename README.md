@@ -148,11 +148,11 @@ and on the gate-level circuit. The chip has not been manufactured yet.
 
 ## Status
 
-**2026-12-05:** the design passes the whole Tiny Tapeout build (commit
-ae78e72): place and route, the manufacturing rule checks (DRC, LVS), timing
+**2026-12-06:** the design passes the whole Tiny Tapeout build (commit
+325aa3c): place and route, the manufacturing rule checks (DRC, LVS), timing
 in every corner, Tiny Tapeout's precheck, and the whole-chip tests on the
-circuit that came out of the build. The slowest path is 26.7 ns, so the chip
-could run at 37 MHz where 25 MHz is required, and the cells fill 46% of the
+circuit that came out of the build. The slowest path is 25.6 ns, so the chip
+could run at 39 MHz where 25 MHz is required, and the cells fill 46% of the
 block. [STATUS.md](STATUS.md) has the details and what is next.
 
 ## Repository layout
