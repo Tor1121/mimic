@@ -615,3 +615,70 @@ async def ethernet_frame(dut):
     assert got[8:-4] == sent[0] == frame
     assert got[-4:] == zlib.crc32(frame).to_bytes(4, "little")
 
+
+
+@cocotb.test()
+async def can_node(dut):
+    """EXPERIMENT (needs CODER_CTRL.LEVELS). The chip as a CAN node at
+    1 Mbit/s on three machines (sw/examples/can.pio: transmitter, receiver,
+    arbiter), a transceiver's TXD on uio[4] and RXD on uio[5], and on the
+    bus one other node, written from the specification, with its clock a
+    fifth of a percent off. Frames go both ways; the stuff bits are the
+    chip's in both directions, it checks the CRC of what it hears and
+    acknowledges the good frames in the bit after them. A frame with a
+    wrong CRC gets no ACK and does not reach the host. Twice both nodes
+    start in the same bit: once the chip has the lower identifier and goes
+    on, once the higher, and then it leaves the bus, receives the other
+    node's frame, and sends its own after it."""
+    from mimic import peers_can as can
+    from mimic.asm import assemble
+    from mimic.drivers.can import CanNode
+    spi, bus, host = await start(dut)
+    TXD, RXD, BIT = 4, 5, 24
+    other = can.Node(BIT * 1.002)
+    level = {"bus": 1}
+
+    async def wires():
+        while True:
+            await RisingEdge(dut.clk)
+            try:
+                oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            except ValueError:
+                continue
+            ours = (out >> TXD) & 1 if (oe >> TXD) & 1 else 1        # a transceiver pulls its TXD up
+            level["bus"] = ours & other.clock(level["bus"])
+            dut.uio_in.value = (level["bus"] << RXD) | (ours << TXD)
+    cocotb.start_soon(wires())
+    theirs = [(0x000, b""), (0x7FF, bytes([0xFF] * 8)), (0x155, b"\x00\x00\x00\x1f"), (0x2AA, b"Mimic"), (0x2AB, b"wins")]
+    ours = [(0x123, b"\x01\x02\x03"), (0x000, bytes(8)), (0x2A9, b"\xff"), (0x2AC, b"waits")]
+    got, state = [], {}
+
+    def body():
+        node = CanNode(host, assemble((EXAMPLES / "can.pio").read_text()), TXD, RXD, clk_hz=24e6, bitrate=1e6)
+        bus.idle(BIT * 10)
+
+        def spend(bits):
+            for _ in range(bits // 30):
+                bus.idle(BIT * 30)
+                got.extend(node.poll())
+        other.send(*theirs[0])                          # each alone on the bus
+        spend(120)
+        node.send(*ours[0])
+        spend(150)
+        other.send(*theirs[1])                          # theirs, a bad one of theirs, ours
+        other.send_levels(can.frame_bad_crc(0x3C3, b"bad"))
+        node.send(*ours[1])
+        spend(600)
+        for mine, yours in ((ours[2], theirs[3]), (ours[3], theirs[4])):
+            other.send(*theirs[1])                      # while this long one is on the bus, both get a frame ready,
+            other.send(*yours)                          # so they start in the same bit when it ends:
+            node.send(*mine)                            # first ours has the lower identifier, then theirs
+            got.extend(node.poll())
+            spend(600)
+        state.update(acked=node.tx.acked, lost=node.tx.lost, own=node.rx.own, bad=node.rx.bad)
+    await bridge(body)()
+    assert other.errors == [], other.errors
+    assert got == [(i, d, False) for i, d in theirs[:2] + [theirs[1], theirs[3], theirs[1], theirs[4]]], got
+    assert other.heard == [(i, d, False) for i, d in ours], other.heard
+    assert state == {"acked": [True] * 4, "lost": 1, "own": 4, "bad": 1}, state
+    assert other.lost >= 1 and other.acked.count(False) == 1 and len(other.acked) == 7, (other.lost, other.acked)

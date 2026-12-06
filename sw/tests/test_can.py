@@ -1,30 +1,33 @@
-"""CAN on the line coder (stuffing on levels) and the CRC unit, against a bus
-model written from the specification (mimic/peers_can.py).
-EXPERIMENT: needs CODER_CTRL.LEVELS."""
+"""A CAN node on three state machines (sw/examples/can.pio: transmitter,
+arbiter, receiver), with the line coder stuffing on levels and the CRC unit
+checking CRC-15, against a bus model written from the specification
+(mimic/peers_can.py). EXPERIMENT: needs CODER_CTRL.LEVELS."""
 import random
 
 import pytest
 
 from mimic import peers_can as can
 from mimic.asm import assemble
-from mimic.drivers.can import CanTx, setup_units
+from mimic.drivers.can import CanNode, CanRx, CanTx
 from mimic.sim import Sim
 
 from util import EXAMPLES
 
 TXD, RXD = 4, 5
-BIT = 16                            # chip clocks a bit
+BIT = 24                            # chip clocks a bit: 1 Mbit/s from 24 MHz
+RX_BIT = BIT
 PROGS = assemble((EXAMPLES / "can.pio").read_text())
 
 
 class Bus:
     """The chip's TXD and RXD and one other node on a bus: the bus is
-    dominant when either drives it so."""
+    dominant when either drives it so. A transceiver pulls its TXD up, and
+    takes `delay` clocks to show the bus on RXD."""
 
-    def __init__(self, node):
+    def __init__(self, node, delay=0):
         self.node, self.level, self.seen = node, 1, []
+        self.rxd = [1] * (delay + 1)
         self.sim = Sim(pads=self.pads)
-        setup_units(self.sim.host)
 
     def pads(self):
         m = self.sim.model if hasattr(self, "sim") else None
@@ -34,7 +37,8 @@ class Bus:
         theirs = self.node.clock(self.level)
         self.level = ours & theirs
         self.seen.append((ours, theirs))
-        return self.level << RXD
+        self.rxd.append(self.level)
+        return (self.rxd.pop(0) << RXD) | (ours << TXD)
 
 
 def frames(seed, n):
@@ -46,28 +50,317 @@ def frames(seed, n):
     return out
 
 
+# ---- the transmitter (with its arbiter) ----------------------------------------
+
+def transmitter(node=None, bit=BIT, delay=0):
+    bus = Bus(node or can.Node(bit), delay)
+    tx = CanTx(bus.sim.host, 0, 2, PROGS, TXD, RXD, clk_hz=24e6, bitrate=24e6 / bit)
+    return bus, tx
+
+
+def send_all(bus, tx, clocks):
+    for _ in range(clocks // 100):
+        bus.sim.run(100)
+        tx.poll()
+
+
 @pytest.mark.parametrize("seed", range(4))
 def test_frames_sent_are_heard_and_acknowledged(seed):
-    """The host writes identifier and data; stuff bits and CRC are the
+    """The host writes identifier, data and CRC; the stuff bits are the
     chip's. Another node hears every frame, finds nothing wrong with it,
     and its acknowledgement is seen."""
-    bus = Bus(can.Node(BIT))
-    tx = CanTx(bus.sim.host, 0, PROGS["can_tx"], TXD, RXD, clk_hz=BIT * 1e6, bitrate=1e6)
+    bus, tx = transmitter()
     sent = [(0, b""), (0x7FF, bytes([0xFF] * 8)), (0x555, bytes(8)), (0x0F0, b"\x00\x00\x00\x1f")] + frames(seed, 6)
-    acks = []
     for ident, data in sent:
         tx.send(ident, data)
-        bus.sim.run(BIT * 150)
-        acks += tx.acknowledged()
+    send_all(bus, tx, BIT * 150 * len(sent))
     assert bus.node.errors == []
     assert bus.node.heard == [(i, d, False) for i, d in sent]
-    assert acks == [True] * len(sent)
+    assert tx.acked == [True] * len(sent) and tx.lost == 0 and tx.idle()
+
+
+def test_every_length_goes_out_and_a_remote_request():
+    """Among them the lengths for which count and frame fill whole words."""
+    bus, tx = transmitter()
+    sent = [(0x100 + n, bytes(range(0x30, 0x30 + n))) for n in range(9)]
+    for ident, data in sent:
+        tx.send(ident, data)
+    tx.send(0x321, b"", rtr=True)
+    send_all(bus, tx, BIT * 150 * 10)
+    assert bus.node.heard == [(i, d, False) for i, d in sent] + [(0x321, b"", True)]
+    assert tx.acked == [True] * 10
+
+
+@pytest.mark.parametrize("off", [-0.01, 0.01])
+def test_the_listener_s_clock_is_off(off):
+    """Our bits are as long as our clock makes them; a listener follows
+    their edges. The longest frames there are."""
+    bus, tx = transmitter(can.Node(BIT * (1 + off)))
+    sent = [(0, bytes(8)), (0x7FF, bytes([0xFF] * 8)), (0x2AA, bytes([0x55] * 8)), (0x0F0, bytes([0x0F] * 8))]
+    for ident, data in sent:
+        tx.send(ident, data)
+    send_all(bus, tx, BIT * 160 * len(sent))
+    assert bus.node.errors == []
+    assert bus.node.heard == [(i, d, False) for i, d in sent]
+    assert tx.acked == [True] * len(sent)
 
 
 def test_a_frame_nobody_acknowledges():
-    bus = Bus(can.Node(BIT, ack=False))
-    tx = CanTx(bus.sim.host, 0, PROGS["can_tx"], TXD, RXD, clk_hz=BIT * 1e6, bitrate=1e6)
+    bus, tx = transmitter(can.Node(BIT, ack=False))
     tx.send(0x123, b"\x01\x02")
-    bus.sim.run(BIT * 150)
+    send_all(bus, tx, BIT * 150)
     assert bus.node.heard == [(0x123, b"\x01\x02", False)]
-    assert tx.acknowledged() == [False]
+    assert tx.acked == [False]
+
+
+def test_it_waits_for_a_frame_on_the_bus_to_end():
+    """Queued at every moment of another node's frame: ours never cuts in."""
+    for late in range(0, BIT * 70, BIT * 9 + 7):
+        bus, tx = transmitter()
+        bus.node.send(0x2AA, bytes([0x55, 0, 0, 0xFF, 0x12]))
+        bus.sim.run(BIT * 12 + late)
+        tx.send(0x111, b"us")
+        send_all(bus, tx, BIT * 300)
+        assert bus.node.errors == [] and bus.node.heard == [(0x111, b"us", False)], late
+        assert tx.acked == [True] and tx.lost == 0, late
+
+
+# ---- the receiver ------------------------------------------------------------
+
+RX_BIT = 24                         # 1 Mbit/s from 24 MHz: three clocks a tick, eight ticks a bit
+
+
+def receiver(node=None, bit=RX_BIT, delay=0, node_bit=None):
+    """The chip at `bit` clocks a bit (24: 1 Mbit/s from 24 MHz) and another node."""
+    bus = Bus(node or can.Node(node_bit or bit), delay)
+    rx = CanRx(bus.sim.host, 1, PROGS["can_rx"], TXD, RXD, clk_hz=24e6, bitrate=24e6 / bit)
+    bus.sim.run(bit * 10)                           # eight quiet bit times, and it knows the bus is idle
+    return bus, rx
+
+
+def hear(bus, rx, clocks):
+    """Run, with the host reading the FIFO every hundred clocks."""
+    got = []
+    for _ in range(clocks // 100):
+        bus.sim.run(100)
+        got += rx.frames()
+    return got
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_frames_are_received_and_acknowledged(seed):
+    bus, rx = receiver()
+    sent = [(0, b""), (0x7FF, bytes([0xFF] * 8)), (0x555, bytes(8)), (0x0F0, b"\x00\x00\x00\x1f")] + frames(seed, 8)
+    for ident, data in sent:
+        bus.node.send(ident, data)
+    got = hear(bus, rx, RX_BIT * 160 * len(sent))
+    assert got == [(i, d, False) for i, d in sent]
+    assert bus.node.acked == [True] * len(sent)
+    assert rx.bad == 0
+
+
+def test_every_length_and_a_remote_request():
+    bus, rx = receiver()
+    sent = [(0x100 + n, bytes(range(0xA0, 0xA0 + n))) for n in range(9)]
+    for ident, data in sent:
+        bus.node.send(ident, data)
+    bus.node.send(0x321, b"", rtr=True)
+    got = hear(bus, rx, RX_BIT * 160 * 10)
+    assert got == [(i, d, False) for i, d in sent] + [(0x321, b"", True)]
+    assert bus.node.acked == [True] * 10
+
+
+def stuffed_at(where):
+    """Frames with a stuff bit right after the given bit of the frame
+    (counted before stuffing; 18 is the last bit of the length)."""
+    rng = random.Random(where)
+    out = []
+    while len(out) < 3:
+        ident, data = rng.randrange(0x800), bytes(rng.choice([0, 255, rng.randrange(256)]) for _ in range(rng.randrange(9)))
+        body = can.fields(ident, data)
+        body += can.msb_first(can.crc15(body), 15)
+        at = {-1: len(body) - 1, -2: len(body) - 16}.get(where, where)
+        if len(can.stuff(body[:at + 1])) - (at + 1) > len(can.stuff(body[:at])) - at:
+            out.append((ident, data))
+    return out
+
+
+@pytest.mark.parametrize("where", [18, -2, -1, 11, 14])
+def test_a_stuff_bit_wherever_the_program_changes_loops(where):
+    """After the last bit of the length, of the data, of the CRC: the places
+    where the program leaves one loop for another."""
+    bus, rx = receiver()
+    sent = stuffed_at(where)
+    for ident, data in sent:
+        bus.node.send(ident, data)
+    got = hear(bus, rx, RX_BIT * 160 * len(sent))
+    assert got == [(i, d, False) for i, d in sent]
+    assert bus.node.acked == [True] * len(sent)
+
+
+def test_a_bad_frame_is_not_acknowledged_and_the_next_is_received():
+    bus, rx = receiver()
+    bus.node.send(0x111, b"abc")
+    bus.node.send_levels(can.frame_bad_crc(0x222, b"defgh"))
+    bus.node.send(0x333, b"ijklmnop")
+    got = hear(bus, rx, RX_BIT * 160 * 3)
+    assert got == [(0x111, b"abc", False), (0x333, b"ijklmnop", False)]
+    assert bus.node.acked == [True, False, True]
+    assert rx.bad == 1
+
+
+def test_a_frame_with_a_29_bit_identifier_is_a_bad_frame():
+    """The program does not know them. It takes other bits for the length,
+    so it may still be counting when the frame is over: the frame after such
+    a one is only safe after a pause."""
+    bus, rx = receiver()
+    bus.node.send_levels(can.frame29(0x1234567, b"qr"))
+    got = hear(bus, rx, RX_BIT * 300)
+    bus.node.send(0x444, b"s")
+    got += hear(bus, rx, RX_BIT * 160)
+    assert got == [(0x444, b"s", False)]
+    assert bus.node.acked == [False, True]
+    assert rx.bad == 1
+
+
+@pytest.mark.parametrize("late", range(0, RX_BIT * 60, RX_BIT * 7 + 5))
+def test_started_in_the_middle_of_a_frame(late):
+    """The machine is switched on while a frame is on the bus: it must not
+    take part of it for a frame, and must have found its feet by the next."""
+    bus = Bus(can.Node(RX_BIT))
+    bus.node.send(0x2AA, bytes([0x55, 0, 0, 0xFF, 0x12]))
+    bus.node.send(0x2AB, b"next")
+    bus.sim.run(RX_BIT * 12 + late)
+    rx = CanRx(bus.sim.host, 1, PROGS["can_rx"], TXD, RXD, clk_hz=24e6, bitrate=1e6)
+    got = hear(bus, rx, RX_BIT * 300)
+    assert got == [(0x2AB, b"next", False)]
+    assert bus.node.acked[-1] is True
+
+
+@pytest.mark.parametrize("bit,off", [(96, -0.01), (96, 0.01), (48, -0.006), (48, 0.006), (24, -0.003), (24, 0.003)])
+def test_the_other_node_s_clock_is_off(bit, off):
+    """The ticks follow the edges of the bus, so what counts is how far the
+    two clocks drift apart between two edges, which is five bit times at
+    most: half a tick, a sixteenth of a bit, less the one clock by which an
+    edge can be seen late. 250 kbit/s, 500 kbit/s and 1 Mbit/s from 24 MHz."""
+    bus, rx = receiver(bit=bit, node_bit=bit * (1 + off))
+    sent = frames(bit, 8) + [(0x7FF, bytes([0xFF] * 8)), (0, bytes(8)), (0x2AA, bytes([0, 0xFF] * 4))]
+    for ident, data in sent:
+        bus.node.send(ident, data)
+    got = hear(bus, rx, bit * 165 * len(sent))
+    assert got == [(i, d, False) for i, d in sent]
+    assert bus.node.acked == [True] * len(sent)
+
+
+@pytest.mark.parametrize("delay,sample", [(1, 0.6), (3, 0.75), (6, 0.75), (9, 0.875), (0, 0.875)])
+def test_a_transceiver_that_takes_its_time(delay, sample):
+    """RXD shows the bus, our own ACK included, some clocks late (6 clocks
+    are a quarter of a bit here), so the ACK is late by as much. The other
+    node looks at the ACK slot where it looks at every bit."""
+    bus, rx = receiver(node=can.Node(RX_BIT, sample=sample), delay=delay)
+    sent = frames(delay, 6)
+    for ident, data in sent:
+        bus.node.send(ident, data)
+    got = hear(bus, rx, RX_BIT * 160 * len(sent))
+    assert got == [(i, d, False) for i, d in sent]
+    assert bus.node.acked == [True] * len(sent)
+
+
+def test_a_bus_stuck_low_is_not_a_frame():
+    class Stuck:
+        def clock(self, level):
+            return 0
+    bus, rx = receiver(node=Stuck())
+    assert hear(bus, rx, RX_BIT * 600) == []
+
+
+def test_the_ack_is_one_bit_time_in_the_slot():
+    bus, rx = receiver()
+    bus.node.send(0x123, b"\x01\x02")
+    hear(bus, rx, RX_BIT * 160)
+    f = can.frame(0x123, b"\x01\x02")
+    low = [i for i, (ours, _) in enumerate(bus.seen) if ours == 0]
+    start = next(i for i, (_, theirs) in enumerate(bus.seen) if theirs == 0)
+    slot = start + (len(f) - 9) * RX_BIT
+    assert low and low == list(range(low[0], low[-1] + 1))
+    assert slot - 2 <= low[0] <= slot + RX_BIT // 4
+    assert slot + RX_BIT * 3 // 4 <= low[-1] <= slot + RX_BIT + RX_BIT // 4
+
+
+# ---- transmitter, arbiter and receiver together: a node ------------------------
+
+def node(other=None, bit=BIT, delay=0):
+    bus = Bus(other or can.Node(bit), delay)
+    n = CanNode(bus.sim.host, PROGS, TXD, RXD, clk_hz=24e6, bitrate=24e6 / bit)
+    bus.sim.run(bit * 10)
+    return bus, n
+
+
+def run(bus, n, clocks):
+    got = []
+    for _ in range(clocks // 100):
+        bus.sim.run(100)
+        got += n.poll()
+    return got
+
+
+def test_a_node_reads_its_own_frame_back_and_does_not_acknowledge_it():
+    bus, n = node(can.Node(BIT, ack=False))
+    n.send(0x123, b"\x01\x02")
+    got = run(bus, n, BIT * 200)
+    assert bus.node.heard == [(0x123, b"\x01\x02", False)]
+    assert got == [] and n.rx.bad == 0 and n.rx.own == 1
+    assert n.tx.acked == [False]
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_traffic_both_ways(seed):
+    """Both ends have frames to send all the time. Every frame arrives
+    once, at the other end, and is acknowledged."""
+    bus, n = node()
+    rng = random.Random(seed)
+    ours, theirs = frames(seed, 6), frames(seed + 100, 6)
+    got = []
+    for k in range(6):
+        bus.node.send(*theirs[k])
+        bus.sim.run(rng.randrange(BIT * 140))         # ours is queued at any moment of theirs
+        n.send(*ours[k])
+        got += run(bus, n, BIT * 400)
+    assert bus.node.errors == []
+    assert got == [(i, d, False) for i, d in theirs]
+    assert bus.node.heard == [(i, d, False) for i, d in ours]
+    assert n.tx.acked == [True] * 6 and bus.node.acked == [True] * 6
+    assert n.rx.own == 6 and n.rx.bad == 0
+
+
+@pytest.mark.parametrize("ours,theirs", [(0x555, 0x554), (0x400, 0x3FF), (0x7FF, 0x000), (0x123, 0x122)])
+def test_both_start_at_once_and_the_lower_identifier_goes_first(ours, theirs):
+    """Both nodes have a frame ready when the bus falls quiet, so they
+    start together. Ours has the higher identifier: we leave the bus at the
+    first bit that differs, their frame comes through whole and is received
+    and acknowledged by us, and ours follows it."""
+    bus, n = node()
+    bus.node.send(0x100, b"first")                    # something to wait for, so that both are ready together
+    bus.sim.run(BIT * 20)
+    bus.node.send(theirs, b"theirs")
+    n.send(ours, b"ours")
+    got = run(bus, n, BIT * 500)
+    assert bus.node.errors == []
+    assert got == [(0x100, b"first", False), (theirs, b"theirs", False)]
+    assert bus.node.heard == [(ours, b"ours", False)]
+    assert bus.node.acked == [True, True] and n.tx.acked == [True]
+    assert n.tx.lost == 1 and n.rx.own == 1 and n.rx.bad == 0
+
+
+@pytest.mark.parametrize("ours,theirs", [(0x554, 0x555), (0x000, 0x7FF), (0x122, 0x123)])
+def test_both_start_at_once_and_ours_is_the_lower(ours, theirs):
+    bus, n = node()
+    bus.node.send(0x100, b"first")
+    bus.sim.run(BIT * 20)
+    bus.node.send(theirs, b"theirs")
+    n.send(ours, b"ours")
+    got = run(bus, n, BIT * 500)
+    assert bus.node.errors == []
+    assert got == [(0x100, b"first", False), (theirs, b"theirs", False)]
+    assert bus.node.heard == [(ours, b"ours", False)]
+    assert n.tx.lost == 0 and n.tx.acked == [True] and bus.node.acked == [True, True]

@@ -74,6 +74,24 @@ def frame(ident, data, rtr=False):
     return stuff(body + msb_first(crc15(body), 15)) + [1, 1, 1] + [1] * 7
 
 
+def frame_bad_crc(ident, data):
+    """A frame as frame() makes it, but with the last bit of the CRC wrong."""
+    body = fields(ident, data)
+    crc = msb_first(crc15(body) ^ 1, 15)
+    return stuff(body + crc) + [1, 1, 1] + [1] * 7
+
+
+def frame29(ident, data):
+    """A data frame with a 29-bit identifier (CAN 2.0 part B), for a
+    receiver that does not know them to stumble over."""
+    assert 0 <= ident < (1 << 29) and len(data) <= 8
+    body = [0] + msb_first(ident >> 18, 11) + [1, 1] + msb_first(ident & 0x3FFFF, 18) + [0, 0, 0]
+    body += msb_first(len(data), 4)
+    for byte in data:
+        body += msb_first(byte, 8)
+    return stuff(body + msb_first(crc15(body), 15)) + [1, 1, 1] + [1] * 7
+
+
 def parse(levels):
     """What a listener makes of the levels of one frame, from its start bit:
     (identifier, data, RTR, where the ACK slot is), or a string saying what
@@ -119,56 +137,90 @@ def parse(levels):
 
 
 class Node:
-    """Another node on the bus, at `clocks` chip clocks a bit. clock(level)
-    is called once a chip clock with the bus level and returns what this
-    node drives (0 dominant, 1 recessive). It acknowledges every good frame
-    it hears (unless `ack` is False) and keeps it in `heard`; frames queued
-    with send() go out when the bus has been idle for eleven bit times, and
-    `acked` then says for each whether somebody acknowledged it."""
+    """Another node on the bus, at `clocks` chip clocks a bit (not
+    necessarily a whole number: its clock is its own), looking at each bit
+    `sample` of the way through it (CAN nodes are usually set to 0.75 or
+    0.875). clock(level) is called once a chip clock with the bus level and
+    returns what this node drives (0 dominant, 1 recessive). While it
+    listens it gets in step at the start bit and again at every edge from
+    recessive to dominant, by up to a quarter of a bit, as CAN nodes do.
 
-    def __init__(self, clocks=16, ack=True):
-        self.n, self.ack = clocks, ack
-        self.heard, self.errors, self.acked = [], [], []
-        self._queue, self._out = [], []           # frames to send; levels still to drive, one per clock
+    It acknowledges every good frame it hears (unless `ack` is False) and
+    keeps it in `heard`. Frames queued with send() go out when the bus has
+    been idle for eleven bit times, or together with another node's frame
+    that starts in the last of those bit times; if this node then sends a
+    recessive bit and sees a dominant one, it stops sending, listens to the
+    rest, and tries again later (`lost` counts these). `acked` says for
+    each frame that went out whole whether somebody acknowledged it."""
+
+    def __init__(self, clocks=16, ack=True, sample=0.75):
+        self.n, self.ack, self.s = clocks, ack, sample
+        self.heard, self.errors, self.acked, self.lost = [], [], [], 0
+        self._queue = []                          # frames to send
+        self._tx = None                           # sending: [first clock, levels, ACK slot looked at, bus as sampled]
+        self._rx = None                           # receiving: [first clock, levels sampled so far]
+        self._ack = None                          # acknowledging: (from this clock, to this one)
         self._was, self._idle = 1, 0              # the bus a clock ago; clocks it has been recessive
-        self._rx = None                           # receiving: [clocks into the frame, levels sampled so far]
-        self._ack_at = None                       # sending: the clock at which to look for the ACK
         self._t = 0
 
     def send(self, ident, data, rtr=False):
         self._queue.append(frame(ident, data, rtr))
 
+    def send_levels(self, levels):
+        """Any frame, as a level per bit time, ending as frame() ends."""
+        self._queue.append(list(levels))
+
     def clock(self, level):
         self._t += 1
         drive = 1
-        if self._out:                             # sending
-            drive = self._out.pop(0)
-            if self._ack_at is not None and self._t == self._ack_at:
-                self.acked.append(level == 0)
-                self._ack_at = None
-        elif self._rx is not None:                # receiving: a sample in the middle of each bit
-            t, levels = self._rx
-            if t % self.n == self.n // 2:
+        if self._tx is None and self._rx is None and self._ack is None:
+            if self._was == 1 and level == 0 and self._idle >= 3 * self.n:
+                if self._queue and self._idle >= 10 * self.n:
+                    # somebody's start bit in the third bit of the intermission: ours goes with it
+                    self._tx = [self._t, self._queue.pop(0), False, []]
+                else:
+                    self._rx = [self._t, []]      # a start bit: this clock is its first
+            elif self._queue and self._idle >= 11 * self.n:
+                self._tx = [self._t, self._queue.pop(0), False, []]
+        if self._tx is not None:                  # sending
+            t0, levels, looked, seen = self._tx
+            bit = (self._t - t0) / self.n
+            if len(seen) < len(levels) - 10 and bit >= len(seen) + self.s:
+                seen.append(level)                # the bus, where this node looks at each bit
+                if levels[len(seen) - 1] == 1 and level == 0:
+                    self.lost += 1                # somebody else's dominant bit: off the bus, and listen
+                    self._queue.insert(0, levels)
+                    self._rx, self._tx = [t0, [0] + seen[1:]], None
+            if self._tx is not None:
+                if not looked and bit >= len(levels) - 9 + self.s:
+                    self.acked.append(level == 0) # the ACK slot (the bus as it was a clock ago)
+                    self._tx[2] = True
+                if bit >= len(levels):
+                    self._tx = None
+                else:
+                    drive = levels[int(bit)]
+        elif self._rx is not None:                # receiving: one look at each bit
+            if self._was == 1 and level == 0:     # an edge: it should be where a bit begins
+                phase = (self._t - self._rx[0]) / self.n
+                self._rx[0] += max(-0.25, min(0.25, phase - round(phase))) * self.n
+            t0, levels = self._rx
+            if (self._t - t0) / self.n >= len(levels) + self.s:
                 levels.append(level)
                 p = parse(levels)
                 if isinstance(p, tuple):          # complete and good: the next bit time is the ACK slot
                     ident, data, rtr, _ = p
                     self.heard.append((ident, data, rtr))
                     if self.ack:
-                        self._out = [1] * (self.n - self.n // 2 - 1) + [0] * self.n
+                        self._ack = (t0 + len(levels) * self.n, t0 + (len(levels) + 1) * self.n)
                     self._rx = None
                 elif p != "the frame is cut short":
                     self.errors.append(p)
                     self._rx = None
-            if self._rx is not None:
-                self._rx[0] = t + 1
-        elif self._was == 1 and level == 0 and self._idle >= 3 * self.n:
-            self._rx = [1, []]                    # a start bit: this clock is its first
-        elif self._queue and self._idle >= 11 * self.n:
-            f = self._queue.pop(0)
-            self._out = [b for b in f for _ in range(self.n)]
-            self._ack_at = self._t + (len(f) - 9) * self.n + self.n // 2 + 1
-            drive = self._out.pop(0)
+        if self._ack is not None:
+            if self._t >= self._ack[1]:
+                self._ack = None
+            elif self._t >= self._ack[0]:
+                drive = 0
         self._idle = self._idle + 1 if level else 0
         self._was = level
         return drive

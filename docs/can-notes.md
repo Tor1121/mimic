@@ -1,0 +1,206 @@
+# CAN: a node on three state machines
+
+**Experiment, on branch `can`.** It needs one new setting of the line coder
+(`CODER_CTRL.LEVELS`), which is a change to the hardware and is not in the
+signed-off chip. Nothing here is on `main`.
+
+*New here? Read [start-here.md](start-here.md) first; words like "state
+machine", "tick" and "FIFO" are explained there and in the
+[glossary](glossary.md).*
+
+> **In short.** CAN is the bus that connects the computers in a car. With
+> one small addition to the line coder, three of the chip's four state
+> machines form a CAN node: one sends frames, one receives them and
+> acknowledges the good ones, and one watches for the moment another node
+> wins the bus. The programs are in `sw/examples/can.pio`, the driver in
+> `sw/mimic/drivers/can.py`, the tests in `sw/tests/test_can.py` and
+> `test/test.py` (`can_node`).
+
+## What CAN asks for
+
+A CAN bus is two wires that every node is connected to through a small
+chip called a *transceiver*. Towards our chip the transceiver has two pins:
+`TXD` (what we want to send) and `RXD` (what is on the bus right now).
+
+Four things make CAN different from the protocols the chip already speaks.
+
+1. **A 0 beats a 1.** If any node sends a 0, the bus is 0. A 0 is called
+   *dominant*, a 1 *recessive*. An idle bus is recessive.
+2. **Bit stuffing on levels.** After five equal bits in a row, the sender
+   inserts one bit of the opposite level, and every receiver removes it.
+   This guarantees an edge at least every five bits, which is what the
+   receivers use to stay in step. (USB also stuffs bits, but only after
+   six 1s. That is why the coder needed a new setting.)
+3. **The receivers answer inside the frame.** A frame ends with a 15-bit
+   checksum (CRC-15), one recessive bit, and then one bit time, the *ACK
+   slot*, in which every node that received the frame correctly pulls the
+   bus to 0. So a receiver must have checked the CRC by the end of the
+   frame's last bit. No computer on the far side of SPI can do that.
+4. **Arbitration.** If two nodes start at the same moment, both send their
+   identifier, bit for bit, and both watch the bus. A node that sends a 1
+   and sees a 0 has lost: it stops at once, and the other node's frame
+   goes on undamaged. The lower identifier always wins.
+
+A frame, for reference:
+
+```
+ start | identifier | RTR IDE r0 | length | data          | CRC  | del | ACK | del | end
+   0   |  11 bits   |  3 bits    | 4 bits | 0 to 8 bytes  | 15   |  1  |     |  1  | 1111111
+       |<---------------- stuffed, and covered by the CRC ------>|
+```
+
+## The one change to the hardware
+
+`CODER_CTRL.LEVELS` (bit 11). With it set, the line coder of a machine
+
+- counts equal *levels* of either kind (not 1s) towards a stuff bit;
+- sends the opposite level as the stuff bit, and on the receiving side
+  drops the bit that follows five equal ones;
+- hands the CRC unit the levels themselves.
+
+It costs a few gates per machine. Whether the chip still routes with it is
+what the trial builds are for (see the end of this page).
+
+Everything else below is programs and driver: no further hardware.
+
+## The three programs
+
+### The receiver (31 instructions, eight ticks per bit)
+
+It listens to every frame on the bus.
+
+- **Finding the start.** Inside a frame the bus is never recessive for more
+  than five bit times; between frames it is, for at least eleven. So the
+  program waits for the bus to go low, over and over, and the stall
+  watchdog (a timer that fires when a `wait` lasts too long) is set to
+  eight bit times. When it fires, the bus is idle, and the next falling
+  edge is a start bit. This also finds the next frame after a bad one, and
+  when the machine is switched on in the middle of a frame.
+- **Staying in step.** The machine's clock divider follows the edges of
+  `RXD` (EDGESYNC), and each bit is read three quarters of the way through.
+- **Counting the bits.** The first 18 bits (identifier to length) go to
+  the host as one word. The program then takes the length out of them,
+  multiplies it by eight by shifting, and uses that as the count for its
+  loop over the data. Every bit passes through the coder (which removes
+  the stuff bits) and the CRC unit.
+- **The verdict and the ACK.** One tick after the bit that follows the
+  CRC, the program asks the CRC unit "good?" with a `jmp pin`. If yes, it
+  switches `TXD` to output for one bit time. `TXD`'s latch holds a 0, so
+  that is the ACK.
+- **What the host gets.** For every frame, good or bad: the header word,
+  then the data, CRC and one more bit as a string cut into 32-bit words.
+  The last word is 0xFFFFFFFF if the frame was bad. Because the program
+  always pushes the same number of words for a given length, the driver
+  never loses its place, whatever happens on the bus.
+
+### The transmitter (21 instructions, eight ticks per bit)
+
+- The host writes a count and the frame's bits (identifier to CRC; the
+  host computes the CRC, it has the frame anyway) into the TX FIFO, at most
+  four words, and then raises an IRQ flag: "it is all there". The machine
+  does not start before that, so a slow host can never leave it without
+  bits in the middle of a frame.
+- It looks at the bus once per bit time and starts only after eleven
+  recessive looks in a row. Its start bit begins one tick after the last
+  look.
+- The coder adds the stuff bits.
+- Three quarters into the ACK slot it reads the pins and pushes them: bit 0
+  tells the host whether anybody acknowledged.
+
+### The arbiter (10 instructions, a tick every clock)
+
+In the middle of every bit the transmitter sends, it raises an IRQ flag.
+The arbiter wakes, reads `TXD` and `RXD`, and if `TXD` is 1 and `RXD` is 0
+(we send recessive, the bus is dominant), it
+
+1. raises the flag "we lost the bus", at which the transmitter stops where
+   it is;
+2. switches `TXD` off, well before the next bit begins;
+3. lowers the flag "the frame on the bus is ours".
+
+The other node's frame goes on, the receiver receives and acknowledges it
+like any other, and the driver, when it sees the "lost" flag, restarts the
+transmitter and sends the frame again.
+
+Our own frames come back through `RXD` like everybody else's. The receiver
+checks them too (that is why the CRC unit is not used for sending: it is
+busy checking). It does not acknowledge them: while our transmitter drives
+the pad there is a 1 in `TXD`'s latch, so switching the pad to output
+changes nothing. It marks them for the driver with a last word of 2.
+
+## What went wrong on the way
+
+Each of these was found by a test before it was written down here.
+
+- **A stuff bit between two loops.** The coder sends (or drops) a stuff bit
+  on the *next* bit instruction, and a counting jump (`jmp x--`) that knows
+  a stuff bit is due jumps without counting. That only works if the
+  instruction between two bit instructions *is* a counting jump. The first
+  transmitter had a plain `set` there, between the last data bit and the
+  CRC, and sent the CRC one bit short when the data ended in five equal
+  bits. The USB sending program, written days before, had the same fault;
+  it is fixed on `main` ("A stuff bit between the data and its checksum" in
+  the architecture notes).
+- **A counting jump where none was wanted.** The receiver tested "is this
+  frame ours?" with `mov x, status` and `jmp x--`. After a CRC that ends in
+  four 1s, the recessive bit behind it makes five, a stuff bit is "due",
+  and the counting jump jumped whatever X held: the frame was taken for
+  our own and not acknowledged. Now `jmp !x`.
+- **A one-tick blind spot.** The first version of "finding the start" had
+  an extra `wait 1 pin 0` at the watchdog's vector. The watchdog fires
+  again and again while the bus is idle; if a start bit arrived in the one
+  tick in which that extra wait was being executed, the wait stalled on the
+  dominant start bit and the frame was lost. About one frame in sixty.
+- **A bus stuck low looked like a frame.** All zeros, with a CRC of zero,
+  is a valid frame as far as the CRC is concerned. The bit after the CRC
+  (which must be recessive) now goes through the CRC unit as well, and the
+  "good" value is set to what the register holds after it.
+- **Two nodes ready at once.** The first transmitter only waited for a
+  quiet bus. When both nodes had a frame waiting, both started when the bus
+  fell quiet, and both frames were lost. This is the normal case on a busy
+  bus, and what the arbiter is for.
+- **A slow host.** A frame is up to five words with a 32-bit count, and the
+  FIFO holds four. The count is now 8 bits (four words always suffice),
+  and the "it is all there" flag was added.
+
+## What the tests show
+
+On the reference model, against a second node written from the CAN
+specification (`sw/mimic/peers_can.py`), 54 tests; and one whole-chip test
+on the Verilog and on the gate-level circuit, with frames both ways, a bad
+frame, and both nodes starting in the same bit with either outcome.
+
+| What | Result |
+| --- | --- |
+| Frames of every length, both directions | received, acknowledged |
+| A stuff bit at each place where a program changes loops | received |
+| A frame with a wrong CRC | not acknowledged, not passed on; the next frame is received |
+| Switched on in the middle of a frame | that frame ignored, the next received |
+| A bus stuck low | no frames |
+| Both nodes start in the same bit | the lower identifier goes first, the other follows; nothing lost |
+| The other node's clock off | receiving: fine at ±1% at 250 kbit/s, ±0.6% at 500 kbit/s, ±0.3% at 1 Mbit/s (limits found: about 1.2%, 0.9%, 0.5%). Sending: fine at ±1% |
+| A slow transceiver | our ACK is seen with `RXD` a quarter of a bit late by a node that looks at 75% of each bit, and three eighths late by one that looks at 87.5% |
+
+The clock tolerance comes from the way the ticks follow the bus: between
+two edges, which are five bit times apart at most, the two clocks may drift
+by half a tick, a sixteenth of a bit. That is about what an ordinary CAN
+controller allows when set generously, and far more than two crystals
+differ.
+
+## What it does not do
+
+- **Error frames.** A real node that sees a broken frame says so by
+  sending six dominant bits. Ours stays silent and does not acknowledge.
+- **29-bit identifiers**, a length field above 8, and remote frames with a
+  length other than 0. Each comes out as a bad frame. The program may still
+  be counting bits when such a frame is over, and then misses the next one
+  too.
+- **Filtering.** Every frame goes to the host. The RX FIFO holds four
+  words, one long frame or two short ones; if the host is slower than the
+  bus, the receiver stops until it is read, and misses what comes
+  meanwhile.
+- **A late start.** If another node's start bit falls in the one tick
+  between our last look at the bus and our own start bit, we start an
+  eighth of a bit after it. The arbiter still sorts the two out; the only
+  evidence for that is a sweep of start times on the model.
+- It has not met a real transceiver or a real CAN node.

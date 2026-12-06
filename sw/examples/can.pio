@@ -1,46 +1,187 @@
-; CAN (11-bit identifiers), on the line coder with CODER_CTRL.LEVELS (a
-; stuff bit after five equal bits of either kind) and the CRC unit (CRC-15).
-; The pins are a transceiver's TXD and RXD: 0 is dominant, 1 recessive.
-; EXPERIMENT: needs the LEVELS setting, which is not in the signed-off chip.
+; A CAN node (11-bit identifiers) on three state machines, a transceiver's
+; TXD and RXD on two neighbouring pads (TXD the lower): 0 is dominant, 1 is
+; recessive. EXPERIMENT: needs CODER_CTRL.LEVELS, which is not in the
+; signed-off chip.
+;
+; What the chip's units do. The line coder (LEVELS, a stuff bit after five
+; equal bits of either kind) adds the stuff bits when sending and takes them
+; out when receiving. The CRC unit (CRC-15) checks every frame on the bus,
+; so that a good one can be acknowledged in the bit right after it; no host
+; on the far side of SPI could answer that fast. When sending, the CRC is
+; the host's: it has the frame in front of it anyway, and the one CRC unit
+; is busy checking our own frame as it goes out.
+;
+; The coder's idle level is 0: both programs leave the start bit out of the
+; coder's sight, and after a start bit the last level was 0.
+;
+; IRQ flags: 4, transmitter to arbiter, "compare the pins now"; 5, "we lost
+; the bus" (arbiter; stops the transmitter; lowered by the host); 6, "the
+; frame on the bus is ours" (transmitter up, arbiter down; read by the
+; receiver); 7, host to transmitter, "a whole frame is in your FIFO".
+;
+; TXD's latch holds a 0 whenever nobody is sending, so that either program
+; starts a dominant bit by switching the pad to output.
 
-; The transmitter. Two ticks a bit: set the divider to f_clk / (2 * bit rate).
+; ---- the transmitter. Eight ticks a bit: divider f_clk / (8 * bit rate).
 ;
-;   OUT pin 0 and SET pin 0: TXD. IN pin 0: RXD. Side-set (optional, two
-;   pins): CRC_EN and CRC_SEND. OSR shifts left (most significant bit
-;   first), autopull at 32. ISR: no autopush.
+;   OUT and SET pin 0: TXD. IN pin 0 and JMP_PIN: RXD. OSR shifts left (most
+;   significant bit first), autopull at 32. ISR: no autopush. Coder on.
 ;
-; The host writes, for each frame: the number of bits from the start bit to
-; the end of the data, minus 2; then those bits (start bit, identifier, RTR,
-; IDE, r0, length, data), first bit in the top bit of the first word. The
-; chip adds the stuff bits and the CRC, and for each frame pushes one word
-; whose lowest bit is what RXD showed in the ACK slot: 0, somebody
-; acknowledged.
+; A frame from the host: eight bits, the number of bits that follow less
+; one; then the frame from its identifier to the end of its CRC (identifier,
+; RTR, IDE, r0, length, data, CRC), first bit first; then IRQ flag 7, when
+; all of that is in the FIFO. For each frame that goes out whole, one word
+; comes back: the pins as they were three quarters into the ACK slot. Its
+; lowest bit is RXD: 0, somebody acknowledged.
 ;
-; TXD is released between frames (a transceiver pulls its TXD up), which is
-; also what starts the coder's sending side afresh for the next frame. What
-; this does not do: wait for the bus to be idle, give way when another node
-; sends at the same time (arbitration), or send an error frame.
+; It waits for eleven recessive bit times before it starts, so it never cuts
+; into a frame. If another node starts at the same moment, the two send
+; their identifiers bit for bit together; the arbiter below takes us off the
+; bus at the first bit where ours is recessive and the bus is dominant, and
+; raises IRQ flag 5. This program then stops where it is. The host sees the
+; flag, starts the machine afresh and sends the frame again. What this does
+; not do: send an error frame.
 
 .program can_tx
-.side_set 2 opt
 .wrap_target
-    out x, 32                   ; the count; waits here for a frame
-    set y, 15                   ; for the check: fifteen bits, and the jump before them counts one
-    set pindirs, 1  side 1      ; drive TXD (recessive still); CRC on for what follows
+    wait 1 irq 7                ; a whole frame is in the FIFO (the wait lowers the flag)
+    out x, 8                    ; the count
+quiet:
+    set y, 9
+look:
+    jmp pin high    [6]         ; a look at the bus, once a bit time
+    jmp quiet                   ; dominant: count again
+high:
+    jmp y-- look                ; ten recessive in a row ...
+    jmp pin go                  ; ... and the eleventh
+    jmp quiet
+go:
+    set pindirs, 1              ; the start bit (TXD's latch holds a 0), from the tick after that last look
+    irq set 6       [6]         ; "the frame on the bus is ours"
 bits:
-    out pins, 1                 ; coded: after five equal bits the coder sends the opposite one first ...
+    out pins, 1     [2]         ; coded: after five equal bits the coder sends the opposite one first ...
+    irq set 4       [2]         ; (the arbiter compares TXD and RXD)
+    wait 0 irq 5                ; it has taken us off the bus: stop here
     jmp x-- bits                ; ... and this jump does not count that turn
-    out pins, 1                 ; the last bit before the check
-    jmp y-- crc     side 3      ; from here the bits come from the CRC unit. (A counting jump, so that
-crc:                            ; a stuff bit due after the last data bit does not take a turn of the check.)
-    out pins, 1
-    jmp y-- crc                 ; (a stuff bit that is due after the last one gets its turn too)
-    set pins, 1     side 0 [1]  ; CRC delimiter
-    out null, 32                ; the ACK slot: recessive from here; and whatever is left of the last word goes
-    mov isr, pins               ; half-way through it: has somebody pulled the bus down?
+    set pins, 1     [7]         ; CRC delimiter
+    out null, 32    [5]         ; the ACK slot, recessive; what is left of the last word goes
+    mov isr, pins               ; three quarters into it
     push
-    set pindirs, 0              ; ACK delimiter, end of frame, intermission: ten bit times, TXD released
-    set x, 8
-rest:
-    jmp x-- rest    [1]
+    set pindirs, 0              ; TXD released ...
+    set pins, 0     [7]         ; ... with a 0 in its latch
+    irq clear 6                 ; (a bit time later: the receiver looks at this flag after the ACK slot)
+.wrap
+
+; ---- the arbiter. A tick every clock (divider 1).
+;
+;   IN pin 0: TXD (a pad reads its own level), IN pin 1: RXD. SET pin 0:
+;   TXD. ISR shifts left, no autopush.
+;
+; Asked by the transmitter in each bit it sends: if TXD is recessive and RXD
+; dominant, somebody else is sending a dominant bit where ours is recessive.
+; That is how CAN decides who goes on (the lower identifier, since a 0 is
+; dominant). We stop driving at once, and the frame on the bus is no longer
+; ours, so the receiver will acknowledge it and hand it to the host.
+
+.program can_arb
+    set y, 1                    ; TXD 1, RXD 0
+.wrap_target
+again:
+    wait 1 irq 4                ; (the wait lowers the flag)
+    mov isr, null
+    in pins, 2
+    mov x, isr
+    jmp x!=y again              ; anything else is in order
+    irq set 5                   ; first, because the transmitter looks at it before its next bit
+    set pindirs, 0              ; off the bus
+    set pins, 0                 ; a 0 in TXD's latch, as when nobody is sending
+    irq clear 6                 ; not ours any more
+.wrap
+
+; ---- the receiver. Eight ticks a bit: divider f_clk / (8 * bit rate).
+; EDGESYNC, so the ticks follow the edges of the bus; a bit is looked at
+; three quarters of the way through.
+;
+;   IN pin 0: RXD. SET pin 0: TXD. JMP_PIN: pin 24, CRC_OK. Side-set
+;   (optional, one pin): CRC_EN. ISR shifts left, autopush at 32. OSR shifts
+;   right, no autopull. STATUS: IRQ flag 6 alone (STATIRQ, N = 0). Stall
+;   watchdog: 64 ticks (eight bit times), vector `idle`. Coder and CRC unit
+;   on. CRC set A with the residue 0x4599: what the register holds when a
+;   good frame's CRC and the recessive bit after it have gone through.
+;
+; For every frame it follows, good or bad, ours or not, the RX FIFO gets:
+;
+;   one word, the eighteen bits from the identifier to the length
+;   (identifier, RTR, IDE, r0, four bits of length);
+;
+;   then the data, the CRC and the CRC delimiter as one string of bits cut
+;   into words of 32, most significant bit first, the last word holding what
+;   is left over (possibly nothing) in its low bits. That is (8 * length +
+;   16) / 32 words, rounded down, and one more;
+;
+;   except that the last of these words is 0xFFFFFFFF if the frame was bad,
+;   and 2 if it was good and our own. For a good frame of somebody else's
+;   that word is empty (0) or ends in the delimiter, a 1.
+;
+; A good frame that is not ours is acknowledged: TXD low in the bit time
+; after the CRC delimiter.
+;
+; Getting in step with the bus. A frame may only begin after the bus has
+; been recessive for some time, and inside a frame it never is for more than
+; five bit times (that is what stuffing is for). So `hunt` waits for the bus
+; to be low, again and again; when that wait has lasted eight bit times, the
+; watchdog moves the machine to `idle`, and the next falling edge is a start
+; bit. After a bad frame, after an ACK, and when started in the middle of a
+; frame, this finds the next one. (The watchdog goes on firing while the
+; machine waits at `idle`, which changes nothing: its vector is where the
+; machine already is.)
+;
+; What it does not do: frames with 29-bit identifiers, a length above 8, or
+; a remote frame with a length other than 0 (each comes out as a bad frame
+; and is not acknowledged; the program may still be counting bits when such
+; a frame is over, and then misses the next one too); error frames. And the
+; RX FIFO holds four words, one long frame or two short ones: if the host
+; does not read them in time the machine stops until it does, and what the
+; bus sends meanwhile is lost.
+
+.program can_rx
+.side_set 1 opt
+.wrap_target
+hunt:
+    wait 0 pin 0                ; the bus is low, or has just gone low, in somebody's frame ...
+    jmp hunt                    ; ... so not yet
+public idle:                    ; the watchdog's vector: the wait above has seen eight quiet bit times
+    wait 0 pin 0    [4]         ; a start bit; this is tick 0 of it
+    set y, 7
+    set x, 16       side 1 [7]  ; CRC on
+head:
+    in pins, 1      [3]         ; tick 6 of each bit, from the identifier's first. Coded: a stuff bit is not shifted in ...
+    jmp x-- head    [3]         ; ... and this jump does not count that turn
+    in pins, 1                  ; the eighteenth bit, the last of the length. Seven ticks to the next:
+    mov osr, isr
+    push                        ; the first word
+    out isr, 4                  ; the length ...
+    in x, 3                     ; ... times eight, and seven (X is all ones after the loop)
+    mov x, isr
+    mov isr, null
+    jmp x-- bits                ; always taken. (A counting jump, for a stuff bit after the eighteenth bit.)
+bits:
+    in pins, 1      [3]         ; the data and the first seven bits of the CRC
+    jmp x-- bits    [3]
+last:
+    in pins, 1      [3]         ; its other eight
+    jmp y-- last    [3]
+    in pins, 1                  ; the CRC delimiter
+    jmp pin ack                 ; CRC_OK: a good CRC and a recessive delimiter
+    mov isr, !null              ; no: the last word is all ones
+    jmp done
+ack:
+    set pindirs, 1  [7]         ; the ACK slot: TXD low, since its latch holds a 0. (Not for a frame of our
+    set pindirs, 0              ;  own: the transmitter is driving the pad then, with a 1 in the latch.)
+    mov x, status               ; all ones: the frame was our own transmitter's
+    jmp !x done                 ; (not `jmp x--`: a stuff bit may be "due" after the delimiter, and a
+    set x, 2                    ;  counting jump would then jump whatever X holds)
+    mov isr, x                  ; ours: the last word is 2
+done:
+    push            side 0      ; the last word; CRC off
 .wrap
