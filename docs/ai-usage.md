@@ -154,6 +154,11 @@ lookup tables. The AI:
   has not yet seen, `EXTCTRL.STATIRQ` (STATUS held by an IRQ flag), which
   closes it and gives STALL; it is on branch `usb` until he has looked and
   a build is clean;
+- rewrote the documents for a first-time reader at Arsenii's request (Dec
+  5: he found the design explanations hard to read and asked for concrete
+  examples, defined terms and a reading order; he approved the style of
+  `docs/start-here.md` before the rest was rewritten). The facts and tables
+  are the same; the wording is the AI's;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

@@ -1032,12 +1032,11 @@ figures come from experiment build H1 and its timing from the five-build
 table; the other two columns are each one sign-off run's own figures. Path
 lengths are 40 ns minus the reported slack.
 
-## 7. Extensions for USB, and what is planned
-
+## 7. Extensions for USB
 
 > **In short.** USB was the stretch goal that showed what was still
 > missing. A PIO program can wiggle the USB lines, but on a Pico the
-> processor does the hard parts. We moved three of them into the chip:
+> processor does the hard parts. We moved four of them into the chip:
 >
 > - **A CRC unit.** USB packets end in a checksum (a CRC). The unit
 >   computes it on the bits as a program shifts them, and the program asks
@@ -1048,225 +1047,267 @@ lengths are 40 ns minus the reported slack.
 > - **A clock divider that follows the line.** The host's clock and ours
 >   are never exactly equal, so the receiver re-aligns itself at every edge
 >   it sees.
+> - **A flag that can veto "ready".** One machine can make another
+>   machine's "is my data ready?" test say no. USB needs it so that a new
+>   request cancels the answer to an old one.
 >
-> With these, four programs (82 instructions in total, one per machine)
-> make the chip a low-speed USB device that answers a computer's requests
-> with correct timing while the host library only supplies the data. It
-> works in simulation and has not yet met a real computer.
+> With these, four programs (87 instructions in total, one per machine)
+> make the chip a low-speed USB device. It answers a computer's requests
+> with correct timing while the host library only supplies the data, and
+> a modelled computer can enumerate it (reset it, read what it is, give it
+> an address). It works in simulation and has not yet met a real computer.
 
-The order, set by what USB needs: the CRC unit (built, below) and the line
-coder (next), then the pin lookup tables. Each is added with its model,
-lockstep coverage and a protocol program that needs it.
+### Why USB, and what makes it hard without a processor
 
-### What USB leaves to the CPU, and what that asks of the chip
+USB is a good test of a protocol emulator because it is strict about
+*time*. When a computer sends a packet to a device, the device must start
+its answer between 2 and 6.5 bit times later. At low speed (1.5 million
+bits per second) that is no later than about 4 microseconds after the
+packet ends. A processor on
+the same chip can make that. A host at the far end of an SPI link cannot
+come close. So the answer has to be decided and sent by the state machines
+themselves.
 
-Pico-PIO-USB is the reference for USB on PIO, and reading it settles what
-the two units are for.
+The reference for USB on PIO is the open-source project Pico-PIO-USB.
+Reading it shows exactly what a processor normally contributes:
 
-- **Receiving.** It already decodes NRZI and drops stuff bits in PIO: an
-  edge detector (17 instructions, eight samples a bit) and a decoder (15
-  instructions) on two machines. What it leaves to the CPU is the CRC check,
-  the packet identifier and the address, and the decision what to answer.
-  A USB device has about seven bit times to begin its answer. A CPU on the
-  same chip can; a host on the far side of SPI cannot.
-- **Transmitting.** The CPU prepares the whole packet before it starts:
-  NRZI, stuff bits and CRC are computed in C and written to the FIFO as two
-  bits per symbol. Mimic's host can do the same in advance, for packets it
-  can foresee, but two bits per symbol in a FIFO of eight words is at most
-  128 symbols: a packet of about eleven bytes.
+- **Receiving.** Its PIO programs find the bits and undo the line coding,
+  using 32 instructions on two machines. Everything after that is left to
+  the processor: checking the checksum, recognising the packet type and the
+  address, and deciding what to answer.
+- **Transmitting.** The processor prepares the whole packet in advance in
+  C, including the line coding and the checksum, and writes it to the FIFO
+  as two bits per signal level. Our host could do that too for packets it
+  can foresee, but at two bits per level a FIFO holds a packet of about
+  eleven bytes at most.
 
-So the units have to do two things a prepared FIFO cannot: **tell the
-program, in time, whether what it just received was good**, and **let the
-FIFO hold plain data bits** (twice as many per word, and no CRC to compute
-anywhere).
+So the chip needs to do two things a prepared FIFO cannot: **tell the
+program, in time, whether the packet it just received was good**, and **let
+the FIFO hold plain data** (twice as much per word, and no checksum to
+compute anywhere).
 
-Low-speed USB (1.5 Mbit/s) is the target: eight samples a bit is 12 MHz.
-Full speed needs 48 to 96 MHz, above what this chip is signed off for.
+We target *low-speed* USB, the variant keyboards and mice use. Full speed
+is eight times faster and would need the chip to run at 48 to 96 MHz, well
+above what it is signed off for.
 
-### CRC unit (built)
+The budget shaped everything that follows: four machines of 32
+instructions each, for finding the bits, the line coding, the checksum,
+the packet types, the address, and the answers. For each piece the question
+was "can a program do this in a few instructions?". Where it could not, we
+added a small general-purpose unit.
 
-`src/mimic_crc.v`; the programmer's view is in `docs/registers.md`. One
-unit, shared, bit-serial: it takes one bit per instruction from a machine
-that shifts one bit at a time, which is how every program that puts a CRC on
-a wire already works.
+### The CRC unit
 
-**The register.** 32 bits, shifting left: `fb = reg[31] ^ bit;
-reg = (reg << 1) ^ (fb ? POLY : 0)`. A CRC of width W is held in the top W
-bits, with its polynomial written left-aligned; the bits below stay zero by
-themselves, so there is no width setting. Bits enter in the order they are
-on the wire, which is what makes "reflected" CRCs (USB, Modbus, 1-Wire) and
-unreflected ones (CAN, SD cards, CCITT) the same hardware.
+Source: `src/mimic_crc.v`. The programmer's reference is in
+[registers.md](registers.md).
 
-**Two parameter sets**, A and B, each a polynomial, a residue to compare
-with, whether the register starts as ones or zeros, and whether the CRC is
-sent inverted. Two, because a USB token carries a 5-bit CRC and the data
-packet that follows it a microsecond later a 16-bit one, and the host cannot
-reconfigure in between.
+**What a CRC is.** A checksum computed one bit at a time with a shift
+register. For each data bit: compare it with the top bit of the register;
+shift the register left; and if the comparison said "different", XOR a
+fixed pattern (the *polynomial*) into it. The sender transmits what is left
+in the register after the last data bit. The receiver runs the same
+procedure over the data *and* the transmitted checksum, and if nothing was
+corrupted its register ends at a known constant (the *residue*).
 
-**Which bits.** A machine with `EXTCTRL.CRC` set can use the unit; the one
-that switches it on owns it, and every `IN` or `OUT` that machine executes
-with a bit count of one steps the register with that bit. Stuff bits will never reach it, because the
-program does not shift them.
+In Verilog terms: `fb = reg[31] ^ bit; reg = (reg << 1) ^ (fb ? POLY : 0)`.
 
-**The program's side is pins.** Three control pins, 24 to 26 (`CRC_EN`,
-`CRC_SEND`, `CRC_SET`), written by `set pins` or side-set; two status pins,
-24 and 25 as inputs (`CRC_OK`, `CRC_BIT`), read by anything that reads pins.
-`jmp pin` on `CRC_OK` is the whole of "acknowledge only good packets". No
-new instruction and no change to an existing encoding: the official
-assembler produces these programs.
+**One unit, shared, one bit at a time.** A program that puts a CRC on a
+wire already handles one bit per instruction, so the unit takes one bit per
+instruction.
 
-**What changed while building it**, each found by writing the test before
-the hardware:
+**Any width, either bit order, with no extra settings.** The register is 32
+bits. A shorter CRC (USB uses 5 and 16 bits) lives in the top bits, with
+its polynomial written left-aligned; the lower bits stay zero by
+themselves. Bits enter the unit in the order they are on the wire, and that
+turns out to make the two families of CRC found in the wild ("reflected"
+ones like USB's, and the others like CAN's) the same hardware.
 
-- *A CRC-sending `OUT` does not use the OSR.* As first written it sent the
-  unit's bit but still counted as an `OUT`: it used up OSR positions, and
-  with autopull it stopped for a TX FIFO that had nothing more to give,
-  halfway through the CRC. Now it leaves the OSR, its count and the FIFO
-  alone.
-- *Nothing changes for a machine that is not attached.* The first model let
-  any machine drive the control pins, and `CRC_OK` read 1 on a unit nobody
-  had configured (0 equals 0). Random programs then behaved differently from
-  the RP2040 emulator the model is compared with. Now only attached machines
-  drive the controls, and both status pins read 0 while the unit is off, so
-  with `EXTCTRL` = 0 the pin map is the old one. The emulator comparison
-  runs with the unit present and is clean.
-- *One `set pins` selects the set and starts the unit.* The start value
-  depends on the set, and the first model took it from the set selected
-  before the instruction that raised `CRC_EN`. The register now reads as the
-  start value of the set selected at that moment until `CRC_EN` has been 1
-  for a whole clock.
-- *The controls have their own narrow path.* They were first taken from the
-  general pin write, which made pins 24 to 26 reachable by any instruction
-  with any base, and cost three more outputs on two 32-bit rotators in each
-  machine: 6,500 um^2 for the four, half as much again as the unit itself.
-  `set pins` and side-set with a base of 24, 25 or 26 are what programs use;
-  those are decoded directly, and the unit's total fell from 19,200 to
-  12,600 um^2.
-- *The host reads the stored register,* not the value the next step would
-  use. The difference shows only while the unit is off: the result of the
-  last run stays readable until the next run begins.
+**Two sets of parameters, A and B.** Each set is a polynomial, a residue,
+whether the register starts as all ones or all zeros, and whether the CRC
+is sent inverted. Two, because of how USB works: a *token* packet carries a
+5-bit CRC, and the data packet that follows it a microsecond later carries
+a 16-bit one. The host cannot reconfigure in between.
 
-- *The unit has an owner* (added for USB, Dec 5). As first built, every
-  attached machine's shifts stepped it and every attached machine could
-  write its controls, the higher-numbered machine winning a tie. The USB
-  device has several machines attached that listen to the same line: while
-  one sends a packet with its CRC, the others shift the same bits on other
-  clocks, and one that loses interest executes its `set pins, 0`. The unit
-  now belongs to the machine that raised `CRC_EN` until it is low again;
-  only that machine's shifts and control writes count.
+**How a program uses it: through pins.** A machine with `EXTCTRL.CRC` set
+is attached to the unit. Three pin numbers control it and two report back:
 
-**Cost after routing.** Three builds of the whole design with the unit
-(chain links, densities 48 / 50 / 52), all without violations: 538,400 to
-543,700 um^2 of cells against 533,400 to 535,700 without it, wire 2.62 to
-2.88 m against 2.56 to 2.61 m, global-routing overflow 705 / 799 / 1,224
-against 80 / 33 / 31, hold slack 146 to 168 ps, and 15.7 to 16.2 ns of
-slack at 40 ns in the slow corner. So the unit costs about 6,000 um^2 of
-cells after buffering and takes back some of the routing room the chain
-gave; the overflow is still below that of the design before any link.
+| Pin | Written by the program | Read by the program |
+| --- | --- | --- |
+| 24 | `CRC_EN`: switch the unit on | `CRC_OK`: the register equals the residue |
+| 25 | `CRC_SEND`: output the CRC instead of taking in data | `CRC_BIT`: the next CRC bit |
+| 26 | `CRC_SET`: use parameter set B | |
 
-**Cost in synthesis.** By itself the unit synthesizes to 10,600 um^2: 132 latches (four
-parameter words and the control bits), 36 flip-flops, and about 500 gates
-for the shift, the two multiplexed parameter sets, the comparison and the
-start value. In the chip it adds 12,600 um^2 (3.0%). The options were
-measured by removing them one at a time (`flow/ablate.py`): a 16-bit
-register saves about 3,300 um^2; one parameter set instead of two, no send
-mode, or a start value of zero only each change the total by less than
-synthesis varies from run to run (about 3,000 um^2 here). None is worth
-giving up.
+Here is the end of our USB data receiver, to show how little it takes:
 
-**Checked.** Ten published CRCs from their check values (CRC-16/USB,
-MODBUS, XMODEM, CCITT-FALSE, CRC-32, CRC-32/MPEG-2, CRC-8/MAXIM, CRC-7/MMC,
-CRC-15/CAN, CRC-5/USB), bits shifted in and bits shifted out, the two USB
-residues, and a sender and receiver (`sw/examples/crc.pio`) that exchange a
-packet whose CRC is never in a FIFO, on the model and through the pins of
-the chip. In lockstep the register, the control bits and every read of the
-unit's registers are compared with the model on every clock, with a
-stimulus profile that aims programs at the unit.
+```
+    set pins, 0b101         ; CRC on, parameter set B (the 16-bit CRC)
+payload:
+    in pins, 1              ; each bit shifted in also steps the CRC
+    jmp pin payload         ; ... until the packet ends
+    wait 1 gpio 24          ; continue only if the CRC came out right
+    irq set 0               ; ask for an ACK to be sent
+```
 
-**Limit.** One register: one CRC in progress at a time. That is a
-half-duplex bus, which USB, 1-Wire, CAN and SD commands are; two machines
-that need CRCs at the same moment (a full-duplex link) would need a second
-unit.
+No new instruction and no changed encoding. The official assembler produces
+this.
 
-### Bit timing and line coding (built)
+**What changed while building it.** Each of these was found by writing the
+test before the hardware:
 
-The budget decided the design. A USB device that answers by itself has four
-machines of 32 instructions for everything: finding the bits, NRZI, stuff
-bits, CRC, packet types, the address, and the answers. Pico-PIO-USB spends
-27 instructions on two machines to find the bits and undo NRZI and stuffing,
-and leaves all the rest to a CPU that Mimic does not have next to it. So the
-question for each piece was whether a program can do it in a few
-instructions; where it cannot, a small general unit does it.
+- *Sending the CRC must not use up the output shift register.* As first
+  written, an `out` that sent a CRC bit still counted as a normal `out`. It
+  consumed positions in the OSR, and with autopull it stopped to wait for
+  more data from the FIFO halfway through the CRC. Now a CRC-sending `out`
+  leaves the OSR and the FIFO alone.
+- *A machine that is not attached must see no difference.* The first model
+  let any machine drive the control pins, and `CRC_OK` read 1 on a unit
+  nobody had set up (because 0 equals 0). Random programs then behaved
+  differently from the RP2040 emulator we compare against. Now only
+  attached machines drive the controls and both status pins read 0 while
+  the unit is off.
+- *One instruction can select the set and start the unit.* The register's
+  starting value depends on the set. The first model took it from the set
+  that was selected *before* the instruction that switched the unit on.
+- *The control pins got their own narrow path.* At first they were handled
+  by the general pin-writing logic, which made them reachable by any
+  instruction and cost 6,500 um^2 across the four machines, half as much
+  again as the unit itself. Programs only ever use `set pins` and side-set
+  for this, so those are decoded directly. The unit's total fell from
+  19,200 to 12,600 um^2.
+- *The host reads the stored result.* After a run, the result stays
+  readable until the next run begins.
+- *The unit has an owner.* In the USB device several attached machines
+  listen to the same line. While one sends a packet with its CRC, the
+  others shift the same bits on other clocks, and would step the unit too.
+  The unit now belongs to the machine that switched it on until it is
+  switched off; only that machine's shifts and control writes count.
 
-**1. A divider that follows the line (`EXTCTRL.EDGESYNC`), per machine.**
-What costs Pico-PIO-USB its first 13 instructions is staying in step with a
-transmitter whose clock is not the receiver's: a program can wait for an
-edge, but not "for an edge or for a bit time, whichever comes first". When
-the machine's first IN pin changes, its clock divider is put half a period
-before its next tick. The ticks are then tied to the line's edges, with no
-instruction spent: a receive loop of two ticks per bit samples three
-quarters of a bit after the last edge, and every edge corrects it by up to a
-quarter of a bit either way. Nothing in it is about USB: it is what a UART
-receiver does at each start bit, done at every edge, and CAN calls it
-resynchronisation. Edges on a pad the chip itself is driving are ignored, so
-a machine that receives and then answers does not retime itself on its own
-output.
+**Cost.** In synthesis the unit adds 12,600 um^2 to the chip, 3.0%. By
+itself it is 132 latches (the parameters), 36 flip-flops and about 500
+gates. We measured what each option costs by removing it (`flow/ablate.py`):
+a 16-bit register would save about 3,300 um^2; a single parameter set, no
+send mode, or a fixed start value would each save less than synthesis
+varies from run to run. None is worth giving up. After place and route, in
+three builds with and three without: about 6,000 um^2 more cells, and
+routing overflow of 705 to 1,224 against 31 to 80, still below the design
+before FIFO links.
 
-Measured in the model before any RTL (`sw/tests/test_edgesync.py`): a
-receiver that is `wait 0 pin 0 [1]` and then `in pins, 1 [1]` for ever,
-against a 416-bit stream with runs of up to six equal bits, receives every
-bit from a transmitter between 4% fast and 3% slow (16 clocks a bit; 4% and
-2% at 8 clocks a bit). Without it the same program needs the two clocks to
-be equal: at 1% off it is lost within a hundred bits. A USB host is within
-0.25%. Lockstep found one thing when the RTL arrived: the model looked at
-which pads the chip drives after the instruction of that clock had changed
-them, the RTL before; the model was wrong.
+**How it was checked.** Ten published CRCs against their published check
+values (CRC-16/USB, MODBUS, XMODEM, CCITT-FALSE, CRC-32, CRC-32/MPEG-2,
+CRC-8/MAXIM, CRC-7/MMC, CRC-15/CAN, CRC-5/USB), both checking and
+generating; a sender and a receiver (`sw/examples/crc.pio`) that exchange a
+packet whose CRC is never in a FIFO, on the model and through the chip's
+pins; and in lockstep, where the unit's register and controls are compared
+with the model on every clock.
 
-**2. A line coder in each machine (`EXTCTRL.CODER`),** on the machine's
-shifts of one bit to or from pins. Receiving, `in pins, 1` shifts in the
-decoded bit (with NRZI: did the line stay as it was); after six ones the
-next bit is a stuff bit and is dropped, as is a bit taken while both lines
-of the pair are low. Sending, `out pins, 1` writes a pin pair that changes
-for a 0, and after six ones sends a stuff bit without touching the OSR. NRZI
-on or off, the stuff length and the idle level are settings (`CODER_CTRL`),
-so that it is not a USB block: HDLC stuffs after five. The CRC unit sits on
-the data side of the coder.
+**Limit.** There is one register, so one CRC can be in progress at a time.
+That suits any bus where only one side talks at once (USB, 1-Wire, CAN, SD
+card commands). Two machines needing CRCs at the same moment would need a
+second unit.
 
-The state is a level and a 3-bit count for each direction, in each machine.
-The first model had one shared coder with an enable pin, like the CRC unit.
-That needs every listener to take each bit on the same clock, and broke as
-soon as one machine ran at four ticks a bit and the others at two. With the
-state per machine there is nothing to share and nothing to enable: the
-receiving side starts afresh while both IN pins are low, the sending side
-while the chip is not driving the first OUT pin.
+### Staying in step with the sender (`EXTCTRL.EDGESYNC`)
 
-**3. A stuff bit is one uncounted turn of the bit loop.** The loop is a
-one-bit shift and `jmp x-- loop`. While a stuff bit is due, the counting
-jump jumps without counting. The alternative, a status pin for the program
-to test, costs five to seven instructions in a transmit loop (the stuff bit
-has to be sent from a second place, and again after the last bit), which the
-budget does not have. A first version skipped the count after the stuff bit
-had gone by; that misses a stuff bit due after the very last data bit,
-because the loop has already run out.
+**The problem.** The sender and the receiver each have their own clock, and
+no two clocks agree exactly. A receiver that simply counts "one bit time,
+sample, one bit time, sample" drifts, and after enough bits it samples the
+wrong one. Real receivers fix this by re-aligning to the signal's edges.
 
-**4. Pin 27, "the pair is driven"** (not both lines low): where a packet
-ends. One pin for one pair of pads named in `CODER_CTRL`.
+A PIO program can wait for an edge. What it cannot do is wait "for an edge
+*or* for one bit time, whichever comes first", and that is what following a
+signal with long runs of equal bits needs. Pico-PIO-USB spends its first 13
+instructions working around this.
 
-What was planned and turned out not to be needed: a lookup table to let
-`jmp pin` test several conditions, and a pin with the last decoded bit. They
-were for telling packet kinds apart bit by bit. The programs below compare a
-whole token instead.
+**What we built.** With `EDGESYNC` set, whenever the machine's first input
+pin changes, its clock divider is restarted so that the next tick comes
+half a tick period later. The machine's ticks are thereby tied to the
+line's edges, and no instruction is spent on it. A receive loop of two
+ticks per bit then samples three quarters of the way through each bit, and
+every edge corrects any drift.
 
-**Cost.** Edge-locked divider, coder, the jump rule, pin 27 and the CRC
-unit's owner together: 5,200 um^2 in synthesis, 1.2% of the chip (433,200
-to 438,400 um^2; synthesis varies by about 3,000 from run to run, so this
-is "a few thousand").
+Nothing in this is specific to USB. It is what a UART receiver does at
+each start bit, done at every edge instead; CAN calls it
+resynchronisation. Edges on a pad that the chip itself is driving are
+ignored, so a machine that receives and then answers does not retime
+itself on its own output.
 
-After place and route, three builds with the units against three without,
-at the same densities, all through Magic's design rule check or to timing
-after routing, all clean. These are experiment builds with the older flow
-version (section 6 says why that matters), so they compare with each other
-and not with the sign-off figures:
+**Measured** (in the model, before any Verilog was written:
+`sw/tests/test_edgesync.py`). A two-instruction receiver, against a stream
+of 416 bits with runs of up to six equal bits:
+
+| | Clock mismatch it tolerates |
+| --- | --- |
+| With `EDGESYNC`, 16 clocks per bit | sender 4% fast to 3% slow |
+| With `EDGESYNC`, 8 clocks per bit | 4% fast to 2% slow |
+| Without | lost within a hundred bits at 1% |
+
+A USB host is within 0.25%.
+
+When the Verilog arrived, lockstep found one disagreement: the model
+decided "is the chip driving this pad?" after that clock's instruction had
+changed it, the Verilog before. The model was wrong and was fixed.
+
+### The line coder (`EXTCTRL.CODER`)
+
+USB does not put data bits directly on the wire. It uses two rules, and the
+coder applies both to a machine's one-bit shifts:
+
+- **NRZI.** A 0 is sent as a change of level, a 1 as no change.
+  Receiving, `in pins, 1` therefore shifts in "did the line stay the same?"
+  and not the level itself.
+- **Bit stuffing.** After six 1s in a row (six bit times without a change),
+  the sender inserts a 0 that is not data, so the receiver always has edges
+  to follow. Receiving, the coder drops that bit: the `in` executes but
+  shifts nothing. Sending, the coder emits the extra bit without touching
+  the OSR.
+
+Sending also drives *two* pins with opposite levels, because USB is a
+differential pair.
+
+Whether NRZI is on, the run length that triggers a stuff bit, and the idle
+level are settings (`CODER_CTRL`). So this is not a USB block: HDLC, for
+example, stuffs after five 1s.
+
+**Where the state lives.** Each machine keeps, for each direction, the last
+level and a 3-bit count of consecutive 1s. Our first model had one coder
+shared by all machines, like the CRC unit. That requires every listening
+machine to take each bit on the same clock, and it broke as soon as one
+machine ran at four ticks per bit and the others at two. With the state
+kept per machine there is nothing to share.
+
+**Stuff bits and loop counters.** A typical bit loop is a one-bit shift
+followed by `jmp x-- loop`, which counts the bits. A stuff bit is an extra
+trip around the loop that must not be counted. So while a stuff bit is due,
+the counting jump jumps *without decrementing*. The alternative (giving the
+program a status pin to test) costs five to seven instructions in a
+transmit loop, which the budget does not have.
+
+The first version of this rule skipped the count *after* the stuff bit had
+gone by. That misses a stuff bit that is due after the very last data bit,
+because by then the loop has already finished. The test for exactly that
+case is what caught it.
+
+**Pin 27: "the pair is being driven".** USB marks the end of a packet by
+pulling both lines low. Pin 27 reads 1 when the two pads named in
+`CODER_CTRL` are not both low, so `jmp pin` on it is "keep going until the
+packet ends".
+
+**What we planned and did not need.** A lookup table that would let one
+`jmp pin` test several conditions, and a pin carrying the last decoded bit.
+Both were for telling packet types apart bit by bit. The programs below
+compare a whole 32-bit token against a constant instead, which is simpler
+and much shorter.
+
+### What the USB units cost
+
+In synthesis, the edge-following divider, the coder, the jump rule, pin 27
+and CRC ownership together add 5,200 um^2, 1.2% of the chip. (Synthesis
+varies by about 3,000 um^2 from run to run, so read this as "a few
+thousand".)
+
+After place and route, three builds with the units against three without.
+These are experiment builds made with the older flow version (lesson 4 in
+section 6 explains why that matters), so compare the columns with each
+other, not with the sign-off figures:
 
 | Density 48 / 50 / 52 | Without (9b677ef) | With the USB units (908ce59) |
 | --- | --- | --- |
@@ -1278,135 +1319,173 @@ and not with the sign-off figures:
 | Slew / capacitance warnings | 6 / 3 / 6 slew | 0 / 5 / 2 slew, 0 / 2 / 1 capacitance |
 | Magic DRC | clean at 50, 51 and 52 (48 stopped before it) | clean at 48, 50 and 52 |
 
-So the units cost 12,000 to 17,000 um^2 once the flow has buffered them,
-1.0 to 1.4% of the block, and 2 to 5 ns of slack. The sign-off builds say
-the same (density 48, without and with: 545,900 and 557,900 um^2, 16.6 and
-13.3 ns of slack in the slow corner; section 6 has the table). The slack goes to a path of
-a new kind. Without the units the slowest path ran from flip-flop to
-flip-flop. With them it starts on an input pad (one of the bidirectional
-pins, in all three builds): the timing analysis assumes a signal that arrives 8 ns after the
-clock edge on a pin whose synchroniser is bypassed, and 18 to 21 ns of logic
-follow it. Which of the new pieces lengthened it (the decoder in front of
-the shift register is the likely one) has not been traced. A USB receiver
-does not bypass the synchroniser, so the path that matters in use is shorter
-than the one reported; it is still the one the clock has to be chosen by,
-and the first place to look when speed gets its turn.
+So the units cost 12,000 to 17,000 um^2 once the tools have added their
+buffers (1.0 to 1.4% of the block) and 2 to 5 ns of slack. The sign-off
+builds agree: without and with, 545,900 and 557,900 um^2, and 16.6 and
+13.3 ns of slack in the slow corner.
+
+**The slowest path changed character.** Before the units, the slowest path
+ran from one flip-flop to another. Now it starts at an *input pad*: the
+timing analysis assumes an outside signal that arrives 8 ns after the clock
+edge, on a pin whose synchroniser is bypassed, followed by 18 to 21 ns of
+logic. We have not traced which of the new pieces lengthened it (the
+decoder in front of the shift register is the likely one). A USB receiver
+does not bypass the synchroniser, so the path that matters in real use is
+shorter than the one reported. But the reported one is what limits the
+clock, and it is the first place to look when we work on speed.
 
 ### A low-speed USB device in four programs
 
-`sw/examples/usb_device.pio` with its driver
-(`sw/mimic/drivers/usb_device.py`), against a host written from the
-specification (`sw/mimic/peers_usb.py`) on one pair of wires with the
-device's own pad drivers: on the reference model
-(`sw/tests/test_usb_device.py`) and, loaded over SPI, on the pins of the RTL
-and of the gate-level netlist (`usb_control_read` in `test/test.py`). 82
-instructions:
+The programs are in `sw/examples/usb_device.pio`, their driver in
+`sw/mimic/drivers/usb_device.py`, and a test host written from the USB
+specification in `sw/mimic/peers_usb.py`.
 
-| Machine | Program | What it does |
+Some USB vocabulary first. The computer (the *host*; not to be confused
+with Mimic's SPI host) starts every exchange with a short **token** packet
+that says who is being addressed and what should happen next: **SETUP** (a
+request follows), **OUT** (data for the device follows) or **IN** (the
+device should send data now). The receiver of data answers with a
+**handshake**: **ACK** (received), **NAK** (not ready, ask again) or
+**STALL** (not supported).
+
+| Machine | Program, instructions | Its job |
 | --- | --- | --- |
-| 0 | `usb_token`, 13 | Shifts every packet through its ISR without autopush, so at each end of packet the ISR holds the last 32 bits; a token is exactly 32 bits. Compares with two constants (SETUP and OUT to this address, CRC5 included) in Y and OSR, which change places after a miss on Y. On a match pushes the token; its RX FIFO feeds machine 1's TX FIFO through the FIFO link |
-| 1 | `usb_data`, 24 | Listens to the start of every packet. Fourteen bits in it looks (MOV STATUS) whether machine 0 has handed it a token. If so the packet is that token's data: the rest goes through the CRC unit into the RX FIFO. `wait 1 gpio 24` (CRC_OK) is the verdict and the stall watchdog its "else". Good: IRQ flag 0, and the token is pushed after the data, which ends the packet for the host and says SETUP or OUT |
-| 2 | `usb_in`, 32 | Compares like machine 0, with the IN token. Nothing ready: IRQ flags 1 and 0 (a NAK from machine 3). A packet ready (first word in the OSR and the rest in the TX FIFO, so a packet half written over SPI is never sent): sends sync, identifier, payload, CRC16 from the unit, end of packet |
-| 3 | `usb_hs`, 13 | On flag 0 sends sync and ACK (or NAK if flag 1 is set), both lines low for two bit times, idle, release |
+| 0 | `usb_token`, 15 | **Recognise tokens addressed to us.** It shifts every packet through its ISR, so at the end of any packet the ISR holds the last 32 bits, and a token is exactly 32 bits. It compares them with two constants (the SETUP and OUT tokens for our address, checksum included). On a match it passes the token to machine 1 through the FIFO link, and raises a flag that says "a new exchange has begun" |
+| 1 | `usb_data`, 24 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
+| 2 | `usb_in`, 32 | **Answer IN tokens.** If the SPI host has queued a complete packet, it sends it, with the CRC appended by the CRC unit. If not, it asks machine 3 for a NAK |
+| 3 | `usb_hs`, 16 | **Send handshakes.** ACK, NAK or STALL, on request from the other machines |
 
-A whole control transfer runs: SETUP and its request, ACK; IN answered by
-NAK until the host on the far side of SPI has queued the answer, then the
-answer with its CRC16; the host's ACK; the status stage. Every answer
-starts 2 to 6.5 bit times after the host's end of packet, with the host's
-clock 0.25% fast to 1% slow. The host on SPI only empties one FIFO and
-fills another; USB lets a device say NAK for as long as that takes.
+A whole exchange then runs like this. The computer sends SETUP and its
+request; the chip ACKs. The computer sends IN; the chip answers NAK until
+the SPI host has read the request and queued the answer, then sends the
+answer with its CRC. The computer ACKs, and a final short exchange closes
+the transfer. The SPI host only empties one FIFO and fills another, as
+slowly as it likes: USB allows a device to say NAK for as long as it needs.
 
-What made it fit is in `docs/usb-notes.md`, with the versions that did not.
-In short: compare, do not decode (a tree on the identifier's bits, then the
-address, then CRC5, was sixty instructions; one comparison of the whole
-token does all three); start again at every end of packet instead of
-counting header bits; hand the token to the data machine through the FIFO
-link; and use the watchdog the chip already had as the other branch of a
-test.
+Measured answer times, with the computer's clock between 1% slow and 0.5%
+fast (the allowed window is 2 to 6.5 bit times):
 
-**Enumeration.** `usb_device.Control` is endpoint 0 on the far side of SPI:
-it reads the requests, cuts an answer into eight-byte packets (DATA1 first,
-an empty one where the rules ask for it), changes the address when
-SET_ADDRESS is over and goes back to address 0 on a bus reset (both lines
-low at two readings of the pin register). Against a modelled host that does
-what a host does with a new device (reset, device descriptor, reset,
-SET_ADDRESS, device and configuration descriptors, two strings,
-SET_CONFIGURATION, GET_CONFIGURATION; two of the ten transfers left
-unfinished) every transfer returns the right bytes, with this side polling
-every four or every forty bit times. Model only; the pins of the RTL have
-seen the single control read above.
+| Answer | Starts after |
+| --- | --- |
+| ACK | 2.5 to 2.9 bit times |
+| Data | 2.8 to 3.5 |
+| NAK | 4.2 to 5.4 |
+| STALL | 4.7 to 5.9 |
 
-Building it found four faults in the driver that the single control read
-could not show. Each is now among the sixteen faults that
-`sw/tests/plant_usb_faults.py` plants in the driver; the tests catch
-fourteen, and the other two change nothing a host can see:
+This runs on the reference model (`sw/tests/test_usb_device.py`) and, for a
+single request, on the pins of the Verilog and of the gate-level circuit
+(`usb_control_read` in `test/test.py`).
 
-- An empty packet looked sent before it was (its only word is in the OSR
-  at once, and the FIFO empty). "Sent" now also asks for the OSR.
-- A packet that does not end on a word left the rest of the word in the
-  OSR, and the next packet would have started with it. The driver clears
-  it before it queues the next.
-- Replacing machine 0's two constants while it is swapping them at the end
-  of a packet leaves it deaf to one kind of token. The address is now
-  changed with the two machines stopped, and they restart at their first
-  instruction; a test changes the address at forty moments around a
-  packet's end.
-- A packet still queued when the host ends a transfer early came back as
-  the answer to the next request.
+**What made it fit in the instruction budget.** The full story, including
+the versions that did not work, is in [usb-notes.md](usb-notes.md). The
+four ideas:
 
-Software could only narrow the last one: the packet was dropped when this
-side of SPI saw the status stage or the next SETUP, and an IN that came
-sooner (about a hundred bit times after the SETUP token, 70 us) still got
-the old packet. A real device controller drops the waiting packet in
-hardware when a SETUP arrives. Here that needed machine 2 to test one more
-thing before it sends, and its program is full at 32 instructions.
+- *Compare, do not decode.* Recognising a token by examining its type bits,
+  then its address, then its checksum took sixty instructions. One
+  comparison of all 32 bits with a constant does all three.
+- *Start again at the end of every packet* instead of counting header bits.
+- *Hand the token to the data machine through the FIFO link.*
+- *Use the watchdog as the "else" branch.* "Wait for the CRC to be right"
+  has no else. The watchdog timing out is the else.
 
-**A flag that holds STATUS (`SMx_EXTCTRL.STATIRQ`, built Dec 5).** Machine
-2 already asks "is a packet ready" with `mov x, status`, which compares its
-TX FIFO level with a number. With `STATIRQ` set, STATUS is all-ones also
-while one chosen IRQ flag (4 to 7) is up. So:
+### Enumeration, and four faults it found
 
-- Machine 0 raises flag 7 at every token for this device (one instruction).
-  From that clock on machine 2's test says "not ready" and it answers NAK,
-  whatever is queued. No instruction was added to machine 2.
-- The host library, when it has read the request that came with the token,
-  drops what was queued and lowers the flag. What it queues after that
-  belongs to the new request.
-- The same option gives STALL: the handshake machine's STATUS is flag 6
-  alone (N = 0). The host library raises it for a request it does not
-  know, the handshake machine then sends STALL where it would send NAK,
-  and machine 0 lowers it at the next token, so a stall ends at the next
-  SETUP without help from this side.
+*Enumeration* is what a computer does with a newly connected device: reset
+it, ask for its descriptors (blocks of data that say what it is), assign it
+an address, and select a configuration.
 
-In the RTL it is one AND and one OR per machine and three configuration
-bits; synthesis cannot tell the chip with it from the chip without (438,700
-against 438,400 um^2, inside the run-to-run variation). The RP2350's PIO can
-take an IRQ flag as the source of STATUS in place of a FIFO level; here it is
-in addition to the level, because the program has room for one test.
+`usb_device.Control` handles the device's side of this from the SPI host.
+It reads each request, cuts the answer into eight-byte packets, changes the
+address when told to, answers STALL to requests it does not know, and goes
+back to address 0 on a bus reset. Against a modelled computer that performs
+a complete enumeration (twelve transfers, two of them deliberately
+abandoned halfway, two for requests the device does not support) every
+transfer returns the right bytes. This is on the reference model only.
 
-Tests: with this side of SPI asleep, three INs straight after a SETUP that
-follows an unfinished read all get NAK, and the answer after waking is the
-new one; a stalled endpoint answers NAK, not STALL, to the IN after the
-next SETUP; and the enumeration (now with two requests the device does not
-know) passes with this side polling only every 150 bit times, slower than
-a SETUP and the IN after it, which it could not before.
+Writing it exposed four faults in the driver that a single request could
+not show:
 
-The answers got slower by the handshake machine's extra test, and were
-made faster again by taking four idle ticks out of machine 2's way to its
-decision. Over clocks from 1% slow to 0.5% fast, NAK comes 4.2 to 5.4 bit
-times after the token, STALL 4.7 to 5.9, ACK 2.5 to 2.9, data 2.8 to 3.5
-(the limits are 2 and 6.5).
+- An empty packet was reported as sent before it had been.
+- A packet whose length was not a multiple of four bytes left the unused
+  part of its last word behind, and the next packet would have started
+  with it.
+- The driver replaced two constants in machine 0 at a moment when machine 0
+  might be in the middle of swapping them, leaving it deaf to one kind of
+  token. The address is now changed with the machines stopped, and a test
+  changes it at forty different moments around the end of a packet.
+- A packet still queued when the computer abandoned a transfer came back as
+  the answer to the *next* request.
 
-Not done: OUT data that is not a multiple of four bytes; a sync field
-shortened by a hub; sending a packet again when the host's ACK did not
-come; an endpoint besides endpoint 0 (the four machines are all taken);
-and none of it has met a real host.
+Each of these is now one of sixteen faults that
+`sw/tests/plant_usb_faults.py` deliberately plants in the driver. The tests
+catch fourteen. The other two change nothing a computer could observe.
 
-### Later
+### A flag that can veto "ready" (`EXTCTRL.STATIRQ`)
 
-- **Pin lookup tables.** Two or four 4-input LUTs over any pins, readable as
-  pins 28 and up: USB's SE0 (both lines low), differential decoding, trigger
-  patterns.
-- Not planned: timer and edge capture (a program can time edges by
-  counting); OUT_STICKY and INLINE_OUT_EN (no program in any of the example
-  sets uses them).
+The fourth fault above could only be narrowed in software. The driver
+could drop the stale packet as soon as it noticed the new request, but an
+IN token arriving sooner than that (within about 70 microseconds) would
+still be answered with the old packet. It has a valid checksum, so the
+computer would accept wrong data.
+
+A real USB controller prevents this in hardware: a SETUP blocks anything
+waiting to be sent. For us that meant machine 2 testing one more condition
+before it sends, and its program is full at 32 instructions.
+
+**What we built.** Machine 2 already asks "is a packet ready?" with one
+instruction, `mov x, status`, which compares its FIFO level with a number.
+With `STATIRQ` set, that same test also says "not ready" while a chosen IRQ
+flag (one of flags 4 to 7) is raised. Then:
+
+- Machine 0 raises flag 7 at every token addressed to us (one instruction;
+  it had room). From that clock on, machine 2 answers NAK whatever is
+  queued. Nothing was added to machine 2's program.
+- The driver, once it has read the new request, discards whatever was
+  queued and lowers the flag.
+- The same mechanism gives **STALL**. Machine 3's status test is set to
+  look at flag 6 alone. The driver raises it for a request it does not
+  support; machine 3 then sends STALL where it would send NAK; and machine
+  0 lowers it at the next token, so a stall ends by itself.
+
+In the hardware this is one AND gate and one OR gate per machine and three
+configuration bits. Synthesis cannot tell the chip with it from the chip
+without (438,700 against 438,400 um^2).
+
+For comparison: the newer RP2350's PIO lets a program use an IRQ flag
+*instead of* a FIFO level as its status. Ours is *in addition to* the
+level, because machine 2 has room for only one test.
+
+**Tests.** With the driver deliberately doing nothing, three IN tokens sent
+straight after a SETUP that follows an abandoned transfer all get NAK, and
+the answer after the driver wakes up is the new one. A stalled device
+answers NAK, not STALL, to the IN after the next SETUP. And the whole
+enumeration passes with the driver polling only every 150 bit times, which
+is slower than a SETUP and the IN after it. Before this change it could
+not.
+
+The extra test made machine 3's answers slower. We won the time back by
+removing four idle ticks from machine 2's path to its decision; the table
+of answer times above is after both changes.
+
+### Not done
+
+- Data sent *to* the device whose length is not a multiple of four bytes.
+- A slightly shortened start-of-packet pattern, which a USB hub can
+  produce.
+- Sending a packet again when the computer's ACK did not arrive.
+- A second endpoint (a second channel of data, as a keyboard would need).
+  All four machines are used by the one we have.
+- **None of it has met a real computer.** Everything above is simulation.
+
+### Considered and postponed
+
+- **Pin lookup tables.** Two or four small tables, each computing any
+  function of four pins and presenting the result as a pin (numbers 28 and
+  up). Useful for differential decoding and trigger patterns. USB turned
+  out not to need them, and we checked whether one would have closed the
+  stale-packet problem above: it would have cost three more instructions
+  in a program that has none to spare. Postponed until a protocol needs
+  one.
+- Not planned: a timer with edge capture (a program can time edges by
+  counting), and two rarely used PIO options (`OUT_STICKY`,
+  `INLINE_OUT_EN`) that no program in any of our example sets uses.
