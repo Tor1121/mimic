@@ -218,7 +218,7 @@ module mimic_core #(
                 .restart(ctrl_restart[g]),
                 .clkdiv_restart(ctrl_div_restart[g]), .pad_oe(drv_oe),
                 .cod_nrzi(cod_ctrl[CODER_NRZI_LSB]), .cod_stuff(cod_ctrl[CODER_STUFF_LSB +: 3]),
-                .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(cod_ctrl[CODER_MANCH_LSB]),
+                .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(1'b0),
                 .force_valid(force_v), .force_instr(bus_wdata[15:0]),
                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
