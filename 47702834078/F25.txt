@@ -1,0 +1,119 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.7 min
+  7 checker-yosysunmappedcells             done            +   1.7 min
+  8 checker-yosyssynthchecks               done            +   1.7 min
+  9 checker-netlistassignstatements        done            +   1.7 min
+ 10 openroad-checksdcfiles                 done            +   1.7 min
+ 11 openroad-checkmacroinstances           done            +   1.7 min
+ 12 openroad-staprepnr                     done            +   2.0 min
+ 13 openroad-floorplan                     done            +   2.0 min
+ 14 openroad-dumprcvalues                  done            +   2.0 min
+ 15 odb-checkmacroantennaproperties        done            +   2.0 min
+ 16 odb-setpowerconnections                done            +   2.0 min
+ 17 odb-manualmacroplacement               done            +   2.0 min
+ 18 openroad-cutrows                       done            +   2.0 min
+ 19 openroad-tapendcapinsertion            done            +   2.0 min
+ 20 odb-addpdnobstructions                 done            +   2.0 min
+ 21 openroad-generatepdn                   done            +   2.0 min
+ 22 odb-removepdnobstructions              done            +   2.0 min
+ 23 odb-addroutingobstructions             done            +   2.0 min
+ 24 openroad-globalplacementskipio         done            +   2.0 min
+ 25 openroad-ioplacement                   done            +   2.0 min
+ 26 odb-customioplacement                  done            +   2.0 min
+ 27 odb-applydeftemplate                   done            +   2.1 min
+ 28 openroad-globalplacement               done            +   2.3 min
+ 29 odb-writeverilogheader                 done            +   2.3 min
+ 30 checker-powergridviolations            done            +   2.3 min
+ 31 openroad-stamidpnr                     RUNNING/FAILED  +   2.3 min
+
+## Area
+synthesis: 434,784 um^2
+ 13 openroad-floorplan                       28668 cells      434,854 um^2  util 0.360
+ 18 openroad-cutrows                         28668 cells      434,854 um^2
+ 19 openroad-tapendcapinsertion              28668 cells      434,854 um^2
+ 21 openroad-generatepdn                     28668 cells      434,854 um^2
+ 28 openroad-globalplacement                 28668 cells      434,854 um^2
+     [INFO GPL-0023] Placement target density:       0.4200
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.5001
+     [INFO GPL-1012] Total routability artificial inflation: 120751.86 (+24.98%)
+
+## Metrics
+clock__skew__worst_setup                                     1.1243351012895353
+design__instance__area                                       434854
+design__instance__area__stdcell                              434854
+design__instance__count                                      28668
+design__instance__count__stdcell                             28668
+design__instance__utilization                                0.359927
+design__instance__utilization__stdcell                       0.359927
+design__max_cap_violation__count                             49
+design__max_fanout_violation__count                          970
+design__max_slew_violation__count                            9167
+power__total                                                 0.005978170316666365
+timing__hold__tns                                            -76.53449290950495
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -76.53449290950495
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -0.8898789734744397
+timing__hold__wns                                            -0.1090761817297475
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.04424430391734434
+timing__hold__ws                                             -0.1090761817297475
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.04424430391734434
+timing__hold_vio__count                                      2139
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2118
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            21
+timing__setup__tns                                           -208821.604695533
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -62901.43388105448
+timing__setup__tns__corner:nom_slow_1p08V_125C               -208821.604695533
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -125695.27089786736
+timing__setup__wns                                           -90.69833851788997
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -27.348449612360067
+timing__setup__wns__corner:nom_slow_1p08V_125C               -90.69833851788997
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -54.6501170896746
+timing__setup__ws                                            -90.69833851788997
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -27.348449612360067
+timing__setup__ws__corner:nom_slow_1p08V_125C                -90.69833851788997
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -54.6501170896746
+timing__setup_r2r__ws                                        -90.698341
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -27.34845
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -90.698341
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -54.650116
+timing__setup_vio__count                                     7187
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2300
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2587
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2300
+
+## Tail of the flow log
+b'…                                                                             
++ read_liberty -corner nom_typ_1p20V_25C                                        
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/28-openroad-globalplacement/tt_um_tor1
+121_mimic.odb'…                                                                 
++ read_db                                                                       
+/home/runner/work/mimic/mimic/runs/wokwi/28-openroad-globalplacement/tt_um_tor11
+21_mimic.odb                                                                    
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 5.0                                             
+[INFO] Setting input delay to: 5.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ estimate_parasitics -placement
