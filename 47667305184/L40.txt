@@ -1,0 +1,126 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.2 min
+  7 checker-yosysunmappedcells             done            +   1.2 min
+  8 checker-yosyssynthchecks               done            +   1.2 min
+  9 checker-netlistassignstatements        done            +   1.2 min
+ 10 openroad-checksdcfiles                 done            +   1.2 min
+ 11 openroad-checkmacroinstances           done            +   1.2 min
+ 12 openroad-staprepnr                     done            +   1.5 min
+ 13 openroad-floorplan                     done            +   1.5 min
+ 14 openroad-dumprcvalues                  done            +   1.5 min
+ 15 odb-checkmacroantennaproperties        done            +   1.5 min
+ 16 odb-setpowerconnections                done            +   1.5 min
+ 17 odb-manualmacroplacement               done            +   1.5 min
+ 18 openroad-cutrows                       done            +   1.5 min
+ 19 openroad-tapendcapinsertion            done            +   1.5 min
+ 20 odb-addpdnobstructions                 done            +   1.5 min
+ 21 openroad-generatepdn                   done            +   1.5 min
+ 22 odb-removepdnobstructions              done            +   1.5 min
+ 23 odb-addroutingobstructions             done            +   1.5 min
+ 24 openroad-globalplacementskipio         done            +   1.5 min
+ 25 openroad-ioplacement                   done            +   1.5 min
+ 26 odb-customioplacement                  done            +   1.5 min
+ 27 odb-applydeftemplate                   done            +   1.6 min
+ 28 openroad-globalplacement               done            +   1.7 min
+ 29 odb-writeverilogheader                 done            +   1.7 min
+ 30 checker-powergridviolations            done            +   1.7 min
+ 31 openroad-stamidpnr                     done            +   2.0 min
+ 32 openroad-repairdesignpostgpl           done            +   2.3 min
+ 33 odb-manualglobalplacement              done            +   2.3 min
+ 34 openroad-detailedplacement             done            +   2.3 min
+ 35 openroad-cts                           RUNNING/FAILED  +   2.5 min
+
+## Area
+synthesis: 434,784 um^2
+ 13 openroad-floorplan                       28668 cells      434,854 um^2  util 0.360
+ 18 openroad-cutrows                         28668 cells      434,854 um^2
+ 19 openroad-tapendcapinsertion              28668 cells      434,854 um^2
+ 21 openroad-generatepdn                     28668 cells      434,854 um^2
+ 28 openroad-globalplacement                 28668 cells      434,854 um^2
+     [INFO GPL-0023] Placement target density:       0.4100
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.5001
+     [INFO GPL-1012] Total routability artificial inflation: 120753.36 (+24.98%)
+ 32 openroad-repairdesignpostgpl             36135 cells      502,400 um^2
+ 34 openroad-detailedplacement               36135 cells      502,400 um^2
+ 35 openroad-cts                             36544 cells      513,415 um^2
+
+## Metrics
+clock__skew__worst_setup                                     3.13285
+design__instance__area                                       502400
+design__instance__area__stdcell                              502400
+design__instance__count                                      36135
+design__instance__count__stdcell                             36135
+design__instance__utilization                                0.415835
+design__instance__utilization__stdcell                       0.415835
+design__max_cap_violation__count                             120
+design__max_fanout_violation__count                          971
+design__max_slew_violation__count                            13866
+power__total                                                 0.0116951
+timing__hold__tns                                            -2567.95
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -76.53449290950495
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -2567.95
+timing__hold__wns                                            -1.83497
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -1.83497
+timing__hold__ws                                             -1.83497
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -1.83497
+timing__hold_vio__count                                      2301
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2118
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            2301
+timing__setup__tns                                           -123747
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -28401.437596749
+timing__setup__tns__corner:nom_slow_1p08V_125C               -174106.17639512572
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -123747
+timing__setup__wns                                           -55.352
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -12.348451499739264
+timing__setup__wns__corner:nom_slow_1p08V_125C               -75.69834040526916
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -55.352
+timing__setup__ws                                            -55.352
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -12.348451499739264
+timing__setup__ws__corner:nom_slow_1p08V_125C                -75.69834040526916
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -55.352
+timing__setup_r2r__ws                                        -55.352
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -12.348452
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -75.698341
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -55.352
+timing__setup_vio__count                                     2300
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2300
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2300
+
+## Tail of the flow log
+[INFO DPL-0393]   height 1 row(s): 36544 cells                                  
+          |      Total |  Illegal |  Illegal                                    
+Iteration | Violations |    Cells |    Sites                                    
+---------------------------------------------                                   
+        0 |       1509 |       219 |      1290                                  
+        1 |         75 |        13 |        62                                  
+        2 |          8 |         2 |         6                                  
+        3 |          0 |         0 |         0                                  
+Negotiation phase 1 converged at iteration 3.                                   
+[INFO DPL-0500] Runtime: 0.35s                                                  
+Detailed Placement Analysis                                                     
+---------------------------------                                               
+legalizer            negotiation                                                
+total moves               10303                                                 
+total displacement      47497.3 u                                               
+average displacement        1.3 u                                               
+max displacement           20.5 u                                               
+original HPWL         2463648.6 u                                               
+legalized HPWL        2486928.3 u                                               
+delta HPWL                    1 %                                               
+                                                                                
+[INFO DPL-0020] Mirrored 15600 instances                                        
+[INFO DPL-0021] HPWL before          2486928.3 u                                
+[INFO DPL-0022] HPWL after           2463959.0 u                                
+[INFO DPL-0023] HPWL delta               -0.9 %
