@@ -544,7 +544,6 @@ configuration code written for a Pico carries over almost line for line.
 
 ## 6. Size, speed and the physical build
 
-
 > **In short.** This is the story of getting the design to fit on the
 > silicon, and it did not go the way we expected.
 >
@@ -569,8 +568,56 @@ configuration code written for a Pico carries over almost line for line.
 > If you read only one part of the detail, read "What these say" under the
 > first table.
 
-Synthesis estimates, Yosys against the IHP SG13CMOS5L typical library
-(`make synth`, `make gl`):
+### Where the design stands
+
+The build that is signed off today (commit ae78e72, December 5):
+
+| | |
+| --- | --- |
+| Logic after synthesis | 438,000 um^2, about 28,000 cells |
+| Cells after place and route (the tools add buffers) | 557,900 um^2, 46% of the block |
+| Slowest path: slow / typical / fast corner | 26.7 / 19.6 / 15.5 ns. The requirement is 40 ns (25 MHz) |
+| Hold slack, fast corner | 57 ps |
+| DRC, LVS, antenna, precheck | all pass |
+| Whole-chip tests on the manufactured circuit's netlist | 12 of 12 |
+
+The rest of this section is how it got there. It is organised as five
+lessons, in the order we learned them.
+
+### Words used in this section
+
+All of these are in the [glossary](glossary.md); the ones that carry the
+argument here:
+
+| Word | Meaning here |
+| --- | --- |
+| **Density** | A setting of the placement tool: how tightly, in percent, it packs the cells. We change it often |
+| **Overflow** | The routing tool's count of places where more wires want to pass than fit. Zero is ideal; a few thousand can still be routed, with effort |
+| **Slack** | By how much a timing requirement is met. We quote it against the 40 ns clock: a slack of 13.3 ns means the slowest path takes 26.7 ns |
+| **Corner** | Slow (hot, low voltage), typical, or fast (cold, high voltage). Setup is tightest in the slow corner, hold in the fast one |
+| **Hold margin** | How much extra hold slack we ask the tool to create by inserting delay cells. More margin is safer and costs area |
+| **Slew** | How long a signal takes to switch. The cell library is only characterised up to 2.51 ns; slower than that is a warning |
+| **Repair margin** | How early the tool starts strengthening weak signals. Explained in lesson 2 |
+| **Sign-off build** | The full official build on `main`, about four hours, with every check |
+| **Experiment build** | The same flow run on the side with one setting changed, to compare. Many run at once |
+
+### The block, and why wires were the limit
+
+The block we may use is 8 by 4 Tiny Tapeout tiles: 1,724 by 711 um, which
+is 1.21 mm^2.
+
+A chip's wires run in stacked layers of metal, and by convention each layer
+runs in one direction only. This process gives a Tiny Tapeout design three
+layers for signals. Metal2 and Metal4 run vertically. **Metal3 is the only
+horizontal layer**, and the block is two and a half times wider than it is
+tall. One row of cells is only nine Metal3 tracks high.
+
+Everything below follows from that. The design was never too big in cell
+area. It needed more horizontal wire than exists.
+
+For orientation, this is where the logic was at the first sign-off (four
+machines, before FIFO links, the CRC unit and the USB units), from
+synthesis:
 
 | Block | Cells | Area (um^2) |
 | --- | --- | --- |
@@ -579,26 +626,16 @@ Synthesis estimates, Yosys against the IHP SG13CMOS5L typical library
 | Program memories (4 x 32 words), configuration, sequencer, pin merge, bus read mux | 6,800 | 129,000 |
 | **Whole chip, flattened, with the SPI interface** | **26,400** | **415,500** |
 
-2,224 flip-flops and 2,554 latches. Most of the logic in a state machine is
-its 32-bit datapath: the shift registers take any shift of 1 to 32 bits in
-either direction in one cycle, and pin mapping is a rotation.
+Most of a state machine is its 32-bit datapath: the shift registers can
+shift by any amount from 1 to 32 bits in either direction in one tick, and
+mapping a program's "pin 0" onto a real pin is a 32-bit rotation.
 
-### The block
+### Lesson 1: getting it to fit at all
 
-The 8x4 Tiny Tapeout block is 1724 x 711 um, 1.21 mm^2 of core. This process
-gives a Tiny Tapeout design three signal layers: Metal2 and Metal4 run
-vertically, and **Metal3 is the only horizontal layer**, in a block two and a
-half times wider than it is tall. A standard-cell row is nine Metal3 tracks
-high. Everything below follows from that: the design was never too big in
-cell area, it needed more horizontal wire than there is.
-
-### What was tried, in order
-
-All builds are the Tiny Tapeout flow (LibreLane 3.1, OpenROAD) on GitHub's
-runners; the later ones through `.github/workflows/explore.yaml`, which runs
-several configurations side by side and publishes a report while each is
-still running. "Overflow" is the global router's count of routing cells that
-need more tracks than they have.
+Every row below is one complete build with the Tiny Tapeout flow on
+GitHub's servers. The later ones ran through our experiment workflow
+(`.github/workflows/explore.yaml`), which builds several configurations
+side by side.
 
 | # | Design | Flow settings | Cells after hold fixing | Metal3 use, overflow | Detailed routing |
 | --- | --- | --- | --- | --- | --- |
@@ -617,52 +654,60 @@ need more tracks than they have.
 | 13 | same | density 60, hold margin 0.03 | | 73%, 4,200 | still running |
 | 14 | same, 3 machines | density 42 | 403,000 | 66%, 0 | clean after 6 passes |
 
-What these say:
+What the fourteen builds taught us:
 
-- **Rows 3 to 6: the placement density setting was the first mistake.**
-  `PL_TARGET_DENSITY_PCT` is not a limit the design stays under; the placer
-  packs the cells to that density and leaves the rest of the block empty. At
-  the default of 60, a design that fills a quarter of the block is routed as
-  if the block were full. Two machines failed at 60 and were nearly free of
-  overflow at 35.
-- **The density the router sees is a fifth higher than the one asked for.**
-  After placement the flow adds buffers for fanout (about 5,600 cells), a
-  clock tree, and delay cells for hold (2,000 to 2,500: almost every flip-flop
-  that feeds itself through an enable multiplexer gets one, because that loop
-  is shorter than the 0.25 ns of clock uncertainty the flow requires). They
-  are dropped into the region the placer chose and it is not spread again.
-  A lower density setting is not always better either, and the result is
-  noisy (rows 10 to 13: overflow 4,700, 5,900, 1,377 and 4,200 at 50, 45, 55
-  and 60): below what the netlist needs, the placer's congestion-driven mode
-  inflates cells and the wires get longer.
-- **Rows 7 and 8: storage that the host writes belongs in latches.** A
-  flip-flop that holds its value costs a flip-flop, a multiplexer and a hold
-  buffer: 83 um^2 a bit. A latch is 27. The same design with its program
-  memories in flip-flops is 122,000 um^2 larger after hold fixing.
-- **Rows 2 and 7: the shape of the memory mattered more than its size.** A
-  64-word memory read by four machines sends every one of its 1,024 bits to
-  four multiplexer trees spread over the block. Four 32-word memories, each
-  next to its only reader, hold twice as much and use less wire.
-- Reducing the global router's safety margin (`GRT_ADJUSTMENT` 0.2 instead of
-  0.3) makes its report look perfect (no overflow) without making the
-  detailed router's job easier: at density 55 that build began detailed
-  routing with 57,500 violations against 48,900. Left at the default.
+**1. The density setting was our first mistake (rows 3 to 6).** We assumed
+`PL_TARGET_DENSITY_PCT` was a ceiling the design would stay under. It is
+not: the placement tool packs the cells *to* that density and leaves the
+rest of the block empty. At the default of 60, a design that needs a
+quarter of the block is squeezed into a corner and wired as if the block
+were full. A two-machine design failed at 60 and was nearly free of
+overflow at 35.
 
-The local scripts in `flow/local/` (OpenROAD on the Yosys netlist, six minutes
-per run) show where the remaining congestion is. About 1,100 nets cross any
-vertical line drawn through the placed design, against roughly 1,180 Metal3
-tracks at the router's margin. Two thirds of them are the internal wiring of
-whichever machine the line passes through, not buses between machines: a
-32-bit datapath placed as a cloud is wide in the one direction this process
-is short of. That is the limit on this block, and it is why row 12 has little
-room to spare. (The local tool is an older OpenROAD without the power grid,
-and it does not reproduce the flow's numbers: it is for finding out where and
-why, not for deciding whether a build will pass.)
+**2. The tools add a fifth more cells after placement.** Once the cells are
+placed, the flow adds buffers for signals with many destinations (about
+5,600 cells), the clock distribution network, and delay cells to fix hold
+(2,000 to 2,500). These are dropped into the already-chosen region, which
+is not spread out again. So the density the routing tool faces is about a
+fifth higher than the one we asked for.
 
-### Speed
+Lower density is not always better, and the result is noisy. Rows 10 to 13
+are the same design at densities 50, 45, 55 and 60, with overflow 4,700,
+5,900, 1,377 and 4,200. Below what the design needs, the placement tool
+starts spreading cells to relieve congestion and the wires get longer.
 
-Static timing after routing (40 ns clock constraint, with the flow's 0.25 ns
-uncertainty and 5% derating):
+**3. Storage that the host writes belongs in latches (rows 7 and 8).** This
+is the measurement behind section 3: a flip-flop that holds its value costs
+83 um^2 per bit once its feedback multiplexer and hold buffer are counted,
+a latch 27. The same design with its program memories in flip-flops came
+out 122,000 um^2 larger.
+
+**4. The shape of a memory mattered more than its size (rows 2 and 7).** A
+single 64-word memory read by four machines sends every one of its 1,024
+bits to four large multiplexers spread over the block. Four 32-word
+memories, each next to its only reader, hold twice as much and use less
+wire.
+
+**5. Making the report look better is not the same as making routing
+easier.** The routing tool has a safety margin setting (`GRT_ADJUSTMENT`).
+Reducing it from 0.3 to 0.2 made the overflow report read zero, and the
+real routing step then started with *more* violations to fix (57,500
+against 48,900). We left it at the default.
+
+**Where the remaining congestion is.** We ran the routing tool locally on
+the placed design (`flow/local/`, six minutes per run) to look. About 1,100
+wires cross any vertical line drawn through the design, and there are
+roughly 1,180 Metal3 tracks available. Two thirds of those wires are the
+internal wiring of whichever state machine the line passes through, not
+buses between machines. A 32-bit datapath is wide in exactly the direction
+this process is short of. (The local tool is an older version without the
+power grid and does not reproduce the official numbers. It is for finding
+out *where* and *why*, not for predicting whether a build passes.)
+
+### Lesson 2: a warning we could have ignored was hiding a quarter of the speed
+
+**Starting point.** Timing after routing for the first designs that fitted,
+against the 40 ns clock:
 
 | Corner | Four machines (row 12) | Three machines (row 14) |
 | --- | --- | --- |
@@ -670,23 +715,18 @@ uncertainty and 5% derating):
 | typical, 1.20 V, 25 C | 20.9 ns (47 MHz) | 17.4 ns (57 MHz) |
 | fast, 1.32 V, -40 C | 16.4 ns | 13.8 ns |
 
-The slow-corner figure moves with the placement: 30.6 to 34.2 ns across the
-four-machine builds, 33.3 ns for row 10.
-These are the builds of the table above, made with the flow's default repair
-margin. The current setting is faster (24.3 ns in the slow corner); see "The
-slew warnings" below.
+The slow-corner figure moved with placement: 30.6 to 34.2 ns across the
+four-machine builds.
 
-**Hold.** The first sign-off run used row 12's settings. It routed, passed
-Magic DRC (70 minutes) and LVS, and then stopped: one register-to-register
-path missed hold by 23 ps in the fast corner. The cause was the hold margin,
-lowered from the template's 0.1 ns to 0.03 to save delay cells: 7,000 um^2
-saved, and no slack left for what routing does to a short path. The builds
-with the margin at 0.1 (rows 10 and 14) have 87 ps and 108 ps of hold slack
-after routing and no violations. `src/config.json` is row 10.
+**A hold failure, 23 ps wide.** The first attempt at a sign-off build
+routed, passed the design rule check (70 minutes by itself) and LVS, and
+then stopped: one path between two flip-flops missed its hold requirement
+by 23 ps in the fast corner.
 
-**Sign-off.** With the margin back at 0.1, five four-machine builds went
-through the whole flow, and all five passed routing, Magic DRC, LVS and
-timing in every corner:
+The cause was ours. To save area we had lowered the hold margin from the
+template's 0.1 ns to 0.03 ns. That saved 7,000 um^2 of delay cells and left
+no room for what routing does to a short path. With the margin back at 0.1,
+five builds went through the whole flow and all five passed everything:
 
 | Build | Cells after hold fixing | Slow-corner path | Hold slack, fast corner | Antenna nets left |
 | --- | --- | --- | --- | --- |
@@ -696,29 +736,31 @@ timing in every corner:
 | density 50, hold margin 0.15 | 537,800 | 32.2 ns | 170 ps | 0 |
 | density 50, timing repair after global routing | 527,800 | 34.2 ns | 72 ps | 0 |
 
-(The `gds` workflow's log truncates its timing table; the second row is the
-same build up to antenna repair and is where the figures in this section
-come from.) A full build takes a little over four hours on GitHub's runners,
-70 minutes of it Magic DRC. Every one of these builds also reported 550 to
-760 slew and 80 to 120 capacitance warnings; the next paragraphs are about
-those.
+A full build takes a little over four hours, 70 minutes of it the design
+rule check.
 
-**The slew warnings.** They are counted per pin, in the slow corner, against
-the library's limit of 2.51 ns. In the first signed-off build the 606 pins
-belonged to roughly 200 nets; the worst had a transition of 6.3 ns. The
-drivers were almost all single-strength inverting gates in the datapaths
-(plus two fanout buffers), each driving a wire that turned out long once it
-was routed. The library has few larger versions of those gates, so the
-remedy is a buffer, and the flow's repair step had not added one: it works on
-estimated wires, before routing. They did not break timing (setup was met
-with 6 to 8 ns to spare at 40 ns, slow corner, with these slews in the
-analysis), but beyond 2.5 ns the cell delays are extrapolated from the
-library's tables, so those paths are known less well than the rest.
+**The warnings.** Every one of those passing builds also printed 550 to 760
+*slew* warnings and 80 to 120 *capacitance* warnings. Nothing failed, and
+it would have been easy to move on. We asked what they meant instead.
 
-The repair step takes a margin: at the default of 20% it repairs whatever
-its estimate puts above 80% of the limit. Since the estimate is what is
-wrong, the margin is the handle. Fourteen builds, all four machines, all else
-as in the first signed-off build, each run to static timing after routing:
+Slew is how long a signal takes to switch between low and high. The cell
+library's delay tables only go up to a slew of 2.51 ns. In the first
+signed-off build, 606 pins were slower than that, the worst at 6.3 ns. The
+cause in almost every case: a small, weak gate in a datapath driving a wire
+that turned out to be long once it was routed. The cure is a buffer (a cell
+that re-drives the signal), and the flow has a step that adds buffers. But
+that step runs *before* routing, on estimated wire lengths, and its
+estimates were too optimistic.
+
+Why it matters even though timing passed: beyond 2.51 ns the tools
+extrapolate the delays instead of looking them up, so those paths are known
+less accurately than the rest. And a slow edge is a slow path.
+
+**The handle.** The buffering step has a margin. At its default of 20% it
+fixes anything it estimates to be above 80% of the limit. Since the
+estimate is what is wrong, raising the margin makes it act sooner. We built
+fourteen variants, identical except for this setting (and density, where
+shown):
 
 | Build | Margin | Other | Slew / cap warnings | Worst slew | Slack at 40 ns, slow / typical | Hold slack, fast | Cells, um^2 | Global-routing overflow |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -737,44 +779,28 @@ as in the first signed-off build, each run to static timing after routing:
 | J4 | 85% | | 9 / 0 | 3.13 ns | 18.4 / 23.4 ns | 98 ps | 597,200 | 6,993 |
 | I5 | 90% | | 2 / 0 | 2.84 ns | 15.9 / 21.8 ns | 98 ps | 657,000 | 8,290 |
 
-Every finished build routed with no violations left and has no setup or hold
-violation in any corner. What the table says:
+All fourteen routed cleanly with no timing violation. What the table shows:
 
-- The margin works, and steeply: 50% removes three warnings in five, 70%
-  nine in ten, 80% all but a dozen at most, 90% all but two.
-- It also buys speed: with the long nets buffered the slow-corner path is
-  about 5 ns shorter at 70% (roughly 27 to 28 ns, 35 to 37 MHz) and 8 ns or
-  more at 90%.
-- It is nearly free up to 70% (14,000 um^2, 3% more cells), still cheap at
-  80% (36,000 um^2, 7%) and then steep: 69,000 um^2 at 85% and 129,000 um^2,
-  a quarter more cells, at 90%, with nothing gained over 80% in warnings and
-  little in speed.
-- Repairing a second time after global routing (I2, I6) changes nothing
-  worth its extra routing rounds.
+- **It works, and steeply.** A margin of 50% removes three warnings in
+  five; 70%, nine in ten; 80%, all but a dozen; 90%, all but two.
+- **It buys speed.** With the long wires buffered, the slowest path is
+  about 5 ns shorter at 70% and 8 ns or more at 90%.
+- **It is cheap up to a point.** 3% more cells at 70%, 7% at 80%. Then it
+  gets expensive: a quarter more cells at 90%, with nothing more gained
+  than at 80%.
+- **Doing the repair a second time later in the flow** (builds I2, I6)
+  changed nothing worth the extra time.
 
-The setting was chosen in two steps. First 70%, when I4 and I6 were still
-routing, because three builds at three densities agreed on it. The `gds`
-workflow passed every job with it (commit 2dcf754, run 47095477189: routing
-clean, Magic DRC, LVS, no antenna, precheck, the pin-level tests on the
-netlist, the latch check). That build's own figures, read from its metrics:
-543,000 um^2 of cells (45% of the block), 74 slew and 9 capacitance
-warnings, worst slew 4.68 ns; slack at 40 ns of 13.4 ns slow (a 26.6 ns
-path, 37 MHz), 20.6 ns typical (19.4 ns, 51 MHz) and 24.7 ns fast; hold
-slack 101 ps in the fast corner.
+**Choosing the setting.** We first adopted 70%, because three builds at
+three densities agreed on it, and that version passed a full sign-off
+(commit 2dcf754). Then build I4 finished: at 80% it had five warnings and
+was the fastest build so far, for 21,000 um^2 more. One build is not enough
+to change a setting, so we ran 80% at three more densities, with 75% and
+85% on either side. All four 80% builds were clean, with 3 to 12 warnings
+and 23 to 26 ns in the slow corner. `src/config.json` has used 80% since.
 
-Then I4 came in: five warnings and the fastest build so far, for 21,000 um^2
-more than 70%. One build is not a setting, so 80% was run at three more
-densities (J1, J2, J5) with 75% and 85% on either side. All four 80% builds
-route clean and meet timing, with 3 to 12 slew warnings, 23 to 26 ns in the
-slow corner (39 to 43 MHz) and hold slack of 99 to 105 ps. `src/config.json`
-now uses 80%. The handful of pins that remain over the limit differ from
-build to build; they are what is left when the estimate before routing and
-the wire after it disagree most.
-
-The `gds` workflow passed every job at 80% as well (commit 0eb1b37, run
-47187083364, and again at dab4e59, run 47248053275, with every figure the
-same), and that is the build the numbers elsewhere in this repository refer
-to:
+The three sign-off builds side by side. The logic is the same in all
+three; only the setting changed:
 
 | | Flow default (first sign-off) | 70% | 80% (current) |
 | --- | --- | --- | --- |
@@ -788,32 +814,26 @@ to:
 | Hold slack, fast corner | 62 to 170 ps | 101 ps | 90 ps |
 | Antenna violations, DRC, LVS | none | none | none |
 
-(The default column's slew and area figures are from experiment build H1 and
-its timing from the five builds of the table further up; the other two
-columns are each one `gds` run's own metrics. Path lengths are 40 ns minus
-the reported slack.) So a setting of the flow, found by asking why it warned,
-was worth a quarter of the cycle time. The logic is the same in all three
-columns; the only RTL change in between was moving the write sequencer into
-a module of its own.
+**So a tool setting, found by asking why a warning was printed, was worth a
+quarter of the cycle time** (32 to 34 ns down to 24.3 ns).
 
-On the build of `main` the Tiny Tapeout precheck passes, the pin-level tests
-pass on the placed-and-routed netlist, and `verif/netlist/check_latches.py`
-passes on it: 2,554 latches, whose enables are 444 nets after buffering, each
-depending on `sw_go` with one polarity and on the 16 address flip-flops. The path starts at a program counter and
-runs through the instruction fetch, decode, the source multiplexer, the
-shared rotator and the FIFO decision. `CLOCK_PERIOD` is set to 40 ns (25 MHz),
-which every corner meets. Relaxing the clock from 20 ns to 40 ns
-did not change the area: the buffers added after the clock tree are for
-hold, not for speed.
+Two more facts from this stage:
 
-### Where the area is, and taking some of it back
+- The slowest path at this point started at a program counter and ran
+  through the instruction fetch, the decoder, the source multiplexer, the
+  shifter and the FIFO decision. That is one instruction, end to end, as
+  section 3 describes.
+- Relaxing the clock requirement from 20 ns to 40 ns did not change the
+  area. The buffers the flow adds are for hold, not for speed.
 
-With the build signed off, the question became what the next feature would
-have to displace. `flow/ablate.py` answers it by synthesizing the chip with
-one thing cut out at a time and printing the difference. These variants
-change what the chip does, so they are measurements, not proposals; anything
-under about 2,000 um^2 is within the noise of the synthesis heuristics
-(removing MOV altogether came out as +1,700).
+### Lesson 3: finding where the area is, and taking some back
+
+With a signed-off design, the next question was what a new feature would
+have to displace. The script `flow/ablate.py` answers it directly: it
+synthesizes the chip with one thing removed at a time and prints the
+difference. (These variants change what the chip does, so they are
+measurements, not proposals. Differences under about 2,000 um^2 are within
+the noise of synthesis.)
 
 | Cut out (in all four machines) | Cells saved, um^2 | Of the chip |
 | --- | --- | --- |
@@ -833,38 +853,34 @@ under about 2,000 um^2 is within the noise of the synthesis heuristics
 | Read-back of the five configuration registers | 4,800 | 1% |
 | JMP X!=Y | 3,900 | 1% |
 
-A quarter of the area is flip-flops and a sixth is the latches of the
-program memories; both are as small as this library makes them. The rest is
-spread thin: no single part of a state machine is worth more than a few
-percent, which is what an instruction set of nine instructions that all
-share one datapath should look like.
+A quarter of the area is flip-flops and a sixth is the program memories'
+latches; both are as small as this library makes them. The rest is spread
+thin. No single part of a state machine is worth more than a few percent,
+which is what you would expect of nine instructions that all share one
+datapath.
 
-Three rewrites keep the behaviour and were adopted:
+**Three rewrites that change nothing the chip does**, and were adopted:
 
-- **The FIFO pair as two banks** (15,200 um^2). The eight words were one
-  memory with two write ports and two read ports, because a joined FIFO may
-  use any word. But in every mode a bank of four words has exactly one
-  writer: bank A is the TX FIFO or the first half of a joined RX FIFO, bank
-  B the RX FIFO or the second half of a joined TX FIFO. So the choice between
-  the TX side and the RX side can be made once per bank, by the join bits,
-  instead of once per stored bit, and each bank needs one read multiplexer.
-  Half of what joining cost is gone. The proof of the FIFO pair was extended
-  to the read ports and passes.
-- **Masks that were applied twice** (5,800 um^2). Data headed for the pins
-  was cut to the pin count, rotated to the base pin, and then masked with the
-  pin mask, which already drops every bit the first cut dropped.
-- **One decrementer and one zero test for X and Y** (2,800 um^2). JMP looks at
-  X or at Y, never both.
+- **The FIFO pair as two banks (saved 15,200 um^2).** The eight words had
+  been one memory that both sides could write and read anywhere, because a
+  joined FIFO may use all eight. But in every mode, each half of four words
+  has exactly one writer. So the choice "is this the TX side or the RX
+  side?" can be made once per half instead of once per stored bit. The
+  formal proof of the FIFO pair was extended to cover the change and
+  passes.
+- **Masks that were applied twice (5,800 um^2).** Data headed for the pins
+  was trimmed to the pin count, rotated into position, and then masked
+  again with a mask that already removed everything the first trim removed.
+- **One decrementer shared by X and Y (2,800 um^2).** A jump looks at X or
+  at Y, never both.
 
-Two were measured and left: a watchdog that counts periods of one shared
-timebase saves 5,400 um^2 but times in system clocks, to within a period,
-where it now counts the machine's own cycles exactly; and reading the
-program memory through an AND-OR of a decoded program counter saves 1,100.
+Two candidates were measured and *not* adopted: a cheaper watchdog (saves
+5,400 um^2 but would no longer count the machine's own ticks exactly), and
+a different way of reading the program memory (saves only 1,100).
 
-In synthesis this is 439,000 to 415,100 um^2, 5.4%. After place and route it
-is worth more, because every cell that goes takes wires and buffers with it
-(three builds of the changed design at densities 48, 50, 52 against four of
-the old one at 45 to 52, all at the 80% repair margin):
+In synthesis the three rewrites took the chip from 439,000 to 415,100
+um^2, 5.4%. After place and route they are worth more, because every cell
+removed takes its wires and buffers with it:
 
 | | Before | After |
 | --- | --- | --- |
@@ -875,17 +891,16 @@ the old one at 45 to 52, all at the 80% repair margin):
 | Pins over the slew limit | 3 to 12 | 12 to 16 |
 | Hold slack, fast corner | 99 to 105 ps | 89 to 109 ps |
 
-The overflow figure is the one that matters for what comes next: the first
-builds of this design failed on routing at 52% utilization, and it is
-routing room, not cell area, that an extension needs.
+The row that matters is overflow. It is routing room, not cell area, that
+a new feature needs.
 
-**Hold slack after the rewrites.** The full flow on the smaller design
-(run 47393454475) passed every job: 532,350 um^2 of cells, 22.5 ns in the
-slow corner. But its hold slack in the fast corner was 35 ps, against 90 ps
-at the last sign-off and 89 to 109 ps in the three experiment builds of the
-same design: nothing is violated, and the spread between builds that should
-be alike is larger than what is left. The margins the flow repairs hold
-violations to were tried one at a time:
+**A side effect: less hold slack.** The full build of the smaller design
+passed everything, but its hold slack in the fast corner was 35 ps, where
+the previous sign-off had 90 ps and three experiment builds of the same
+design had 89 to 109 ps. Nothing was violated. But the variation between
+builds that ought to be alike was larger than the margin left, which is
+not comfortable for a failure that cannot be fixed after manufacture. We
+tried larger hold margins one at a time:
 
 | Hold margin after placement / after global routing | Hold slack, fast corner | Cells |
 | --- | --- | --- |
@@ -894,23 +909,25 @@ violations to were tried one at a time:
 | 0.15 / 0.10 | 169 ps | + 6,700 um^2 |
 | 0.20 / 0.15 | 203 to 212 ps | + 29,000 um^2 |
 
-0.15 / 0.10 is in `src/config.json` now. The seven later experiment builds
-with it that have finished (FIFO links as a ring and as a chain, and the
-ring with the CRC unit) have 82 to 175 ps.
+0.15 / 0.10 costs 6,700 um^2 and is what `src/config.json` uses now. Seven later
+experiment builds with it had 82 to 175 ps.
 
-**The sign-off of the merged design, and the build that failed before it.**
-The rewrites, the FIFO links as a chain and the CRC unit went to `main`
-together. The first full build (commit 9b677ef, density 50) passed routing,
-antennas, LVS and timing in every corner, and then Magic's design rule check
-found one Metal2 shape under the minimum area (rule M2.d, 0.144 um^2) at
-(1598.8, 85.2) um. The detailed router had reported no
-violations; it is a piece of metal under a via that the router did not
-enlarge. Nothing in the design causes it and nothing in the design can fix
-it; the flow is reproducible to the last digit, so the same commit would
-fail the same way every time. The density was moved from 50 to 48, which
-experiment builds had shown to be equal by every other measure, and that
-build (commit b485c77, run 47496124798) passed every job. Both columns are
-the sign-off builds themselves:
+### Lesson 4: one bad shape, and what an experiment can and cannot tell you
+
+The rewrites, the FIFO links and the CRC unit went to `main` together. The
+first full build of that version (commit 9b677ef, density 50) passed
+routing, the antenna check, LVS and timing in every corner. Then the design
+rule check found **one** piece of Metal2 smaller than the minimum area
+allowed.
+
+The routing tool had reported no violations. The shape is a scrap of metal
+under a connection between layers that the tool did not enlarge. Nothing in
+our design causes it and nothing in our design can fix it. The flow is
+exactly repeatable, so the same commit would fail the same way every time.
+
+The practical fix is to make the tools produce a different layout. We
+changed the density from 50 to 48, and that build (commit b485c77) passed
+everything:
 
 | | dab4e59 (sign-off of Dec 4) | b485c77 (sign-off of Dec 5) |
 | --- | --- | --- |
@@ -922,20 +939,19 @@ the sign-off builds themselves:
 | Hold slack, fast corner | 90 ps | 153 ps |
 | Slew / capacitance warnings | 2 / 1 | 4 / 0 |
 
-So the chip has two more features than the one signed off a day earlier and
-is smaller, faster and far easier to route. The lesson of the failed build
-is about the method: experiment builds stopped at timing after routing,
-which is an hour short of the one check that failed. They now run through
-Magic's design rule check.
+So the chip had two more features than the day before and was smaller,
+faster and far easier to route.
 
-**Experiment builds were not the sign-off flow (found Dec 5).** Looking for
-that failure again in experiment builds turned up something else. The
-experiment workflow installed LibreLane 3.1.0.dev4, the version the sign-off
-action used when the workflow was written; the action has since moved to
-3.1.0.dev8. Each flow repeats itself exactly (the merged design at density
-52 was built twice by the experiment workflow, to the same cell area, the
-same overflow of 1,224 and the same 146 ps of hold slack), but the two do
-not give the same layout as each other:
+**The lesson about method.** Our experiment builds had been stopping after
+the timing analysis, one hour short of the one check that failed. They now
+run through the design rule check as well.
+
+**And a mistake in our own tooling.** When we tried to reproduce that
+failure in an experiment build, it would not fail. The reason: the
+experiment workflow installed a fixed version of the flow software
+(LibreLane 3.1.0.dev4), and the official build had since moved to a newer
+one (dev8). Each version repeats itself exactly, but they do not produce
+the same layout as each other:
 
 | Merged design (9b677ef / b485c77) | Experiment workflow (dev4) | Sign-off build (dev8) |
 | --- | --- | --- |
@@ -947,32 +963,27 @@ not give the same layout as each other:
 | Density 50: Magic DRC | clean | 1 error |
 | Densities 51, 52: Magic DRC | clean, clean | not built |
 
-What this changes and what it does not. Every comparison in this document
-between experiment builds stands as a comparison: ring against chain, the
-repair margins, the hold margins, the densities were each measured inside
-one flow. The two flows agree on the size of things (cells within 2%,
-slow-corner slack within 1 ns). What does not carry over is anything that
-depends on the exact layout: one leftover shape, the overflow, and hold
-slack, which differs by 15 ps at one density and by 81 ps at the other. The
-hold margins were chosen from experiment builds (169 ps at 0.15 / 0.10);
-the two sign-off-flow builds with them have 153 and 85 ps, so the margins
-do their job there too, with less room than the table above suggests. An
-experiment build that was clean through Magic's check made a clean
-sign-off build likely, not certain. The
-workflow now reads the version from the action each time it runs and warns
-when it differs from its own fallback (`.github/workflows/explore.yaml`).
-The first run with it (47522634291) built b485c77 and 9b677ef again. The
-first came out as its sign-off build in every figure (545,949 um^2 of
-cells, overflow 10, 153 ps of hold slack, 16.62 ns of slack in the slow
-corner, clean in Magic). The second came out as the sign-off build that
-failed, with the same error in Magic's check. So an experiment build is
-now the build the sign-off will do, including the one bad shape.
+What this means for everything above:
 
-**The sign-off with the USB units (commit ae78e72, `gds` run 47524402088,
-Dec 5).** Every job passed: the build with Magic DRC and LVS, the
-precheck, the gate-level test on the flow's netlist (12/12, the USB
-control read among them), the latch check. The same run of experiments
-built its sources at three densities with the sign-off flow:
+- **Comparisons still hold.** Ring against chain, the repair margins, the
+  hold margins, the densities: each was measured within one version of the
+  flow, and the two versions agree on the size of things (cell area within
+  2%, slowest path within 1 ns).
+- **Exact outcomes do not carry over.** One leftover shape, the overflow
+  count, and hold slack (which differs by 15 ps at one density and 81 ps at
+  the other) depend on the exact layout. A clean experiment build made a
+  clean sign-off likely, not certain.
+
+The workflow now reads the version from the official build action every
+time it runs. The first run after the fix rebuilt both commits: b485c77
+matched its sign-off build in every figure, and 9b677ef failed with the
+same single error. An experiment build is now the build the sign-off will
+do.
+
+### Lesson 5: the current sign-off, and two cautions
+
+The USB units (section 7) were added next. The sign-off build is commit
+ae78e72, and alongside it we built the same design at two other densities:
 
 | USB units, sign-off flow | Density 48 (signed off) | 50 | 52 |
 | --- | --- | --- | --- |
@@ -984,15 +995,42 @@ built its sources at three densities with the sign-off flow:
 | Hold slack, fast corner | 57 ps | | 159 ps |
 | Slew / capacitance warnings | 9 / 1 | | 6 / 3 |
 
-Two things to take from it. Density 50, the setting of every sign-off
-before today, does not build this design at all: the detailed router
-stops at once ("guide is not connected to design" for two nets, an error
-of the tool and not a rule the design breaks). And the hold slack at
-density 48 is 57 ps where the design without the units had 153 ps. It is
-positive in every corner and the flow's check passes, but it is the
-smallest margin a sign-off of this chip has had (the first one had 90 ps),
-and density 52 has 159 ps for the same area and speed. The next change to
-`src/` should be built at 52 as well as 48 before a density is chosen.
+Two things to take from this:
+
+- **Density 50 no longer builds at all.** Every sign-off before this one
+  used 50. With the USB units, the routing tool stops immediately with an
+  internal error at that density. It is a failure of the tool, not a rule
+  our design breaks, but it shows how sensitive the result is to this one
+  setting.
+- **Hold slack is the smallest any sign-off of this chip has had.** 57 ps,
+  where the version before had 153 ps. To keep this in proportion: the
+  flow's hold check already assumes 0.25 ns of clock uncertainty, and 57 ps
+  is what is left after that. It passes in every corner. But density 52
+  gives 159 ps for the same area and speed, so the next change to `src/`
+  should be built at 52 as well as 48 before a density is chosen.
+
+### Record: the builds referred to above
+
+For anyone who wants to check a figure. A `gds` run is a full sign-off
+build on GitHub (`gh run view <run> -R Tor1121/mimic`); the figures of a
+finished run can be printed with `gh workflow run explore.yaml --ref
+exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
+
+| What | Commit | Run |
+| --- | --- | --- |
+| Sign-off with the flow's default repair margin (rows of the five-build table) | 3ee4b14 | |
+| Sign-off at 70% repair margin | 2dcf754 | 47095477189 |
+| Sign-off at 80% repair margin (the "Dec 4" column) | 0eb1b37, again at dab4e59 with every figure identical | 47187083364, 47248053275 |
+| Full build after the three rewrites (hold slack 35 ps) | | 47393454475 |
+| The build that failed on one Metal2 shape (rule M2.d, minimum area 0.144 um^2, at 1598.8, 85.2 um) | 9b677ef, density 50 | 47473309756 |
+| Sign-off with FIFO links and CRC unit (the "Dec 5" column) | b485c77, density 48 | 47496124798 |
+| First experiment run with the sign-off's flow version | | 47522634291 |
+| Sign-off with the USB units (current) | ae78e72, density 48 | 47524402088 |
+
+In the three-column table of lesson 2, the default column's slew and area
+figures come from experiment build H1 and its timing from the five-build
+table; the other two columns are each one sign-off run's own figures. Path
+lengths are 40 ns minus the reported slack.
 
 ## 7. Extensions for USB, and what is planned
 
