@@ -21,7 +21,9 @@
   "//": "under the minimum area (Magic DRC; the router had reported none). The flow repeats to the",
   "//": "last digit, so the way to another layout is another setting; 48, 50 and 52 are equally good",
   "//": "by every other measure.",
-  "PL_TARGET_DENSITY_PCT": 48,
+  "//": "Dec 6: with the status flag (EXTCTRL.STATIRQ) three builds with the sign-off flow, at 48, 52 and",
+  "//": "54, were all clean; 54 had the most hold slack (167 ps), the shortest path and the least overflow.",
+  "PL_TARGET_DENSITY_PCT": 54,
 
   "//": "SYNTH_STRATEGY - the flow default here (DELAY 4) buffers every net for fanout inside ABC,",
   "//": "which more than doubled this design (1.22 mm^2 of cells, 101% of the block). AREA 0 maps",

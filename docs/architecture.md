@@ -1009,6 +1009,27 @@ Two things to take from this:
   gives 159 ps for the same area and speed, so the next change to `src/`
   should be built at 52 as well as 48 before a density is chosen.
 
+**That is what was done for the next change.** The status flag of section 7
+(`EXTCTRL.STATIRQ`, a few gates per machine) was built at three densities
+before it went to `main`, now that an experiment build is the build the
+sign-off will do:
+
+| With the status flag | Density 48 | 52 | 54 (chosen) |
+| --- | --- | --- | --- |
+| Outcome | clean | clean | clean |
+| Cells, um^2 | 562,700 | 561,600 | 559,400 |
+| Wire | 3.11 m | 3.04 m | 2.93 m |
+| Global-routing overflow | 74 | 15 | 2 |
+| Slack at 40 ns, slow corner | 13.7 ns | 13.3 ns | 14.4 ns |
+| Hold slack, fast corner | 144 ps | 154 ps | 167 ps |
+| Slew / capacitance warnings | 0 / 0 | 5 / 0 | 2 / 1 |
+
+Density 54 is best on every row but the warnings, so `src/config.json`
+uses it from here. Notice also what the first column says about the 57 ps
+above: the same density, with a change of a few gates, now gives 144 ps.
+Hold slack moves this much between layouts that ought to be alike, which
+is why the margin has to be judged over several builds and not from one.
+
 ### Record: the builds referred to above
 
 For anyone who wants to check a figure. A `gds` run is a full sign-off

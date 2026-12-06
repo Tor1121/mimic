@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-05, 22:15 UTC (session 3).
+Last updated: 2026-12-06, 02:15 UTC (session 3).
 
 ## Where it stands
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-05, 22:15 UTC (session 3).
 | --- | --- |
 | Architecture and ISA | PIO-compatible core plus what a chip with no CPU next to it needs. Redesigned this session around what the block can route: one 32-word program memory per machine, all host-written state in latches |
 | Toolchain | Assembler identical to `pioasm` on the official examples; reference model; host library; desk-top bench with waveform output (`mimic.sim`); the SPI bus class shared by the simulations and the board; I2C, JTAG and DMX512 drivers; board code for the demo board's MicroPython (connection, self-test), run under MicroPython against recorded traffic but not on hardware |
-| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, FIFO links (a chain, machine 0 to 3), CRC unit, and the units for USB: a clock divider that follows the line's edges and a line coder in each machine. On branch `usb`, not yet on `main`: `EXTCTRL.STATIRQ`, STATUS held by an IRQ flag (one AND and one OR per machine) |
+| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, FIFO links (a chain, machine 0 to 3), CRC unit, and the units for USB: a clock divider that follows the line's edges and a line coder in each machine. `EXTCTRL.STATIRQ`, STATUS held by an IRQ flag (one AND and one OR per machine; on `main` since Dec 6, sign-off build pending) |
 | Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO pair, write sequencer and SPI block proven formally (the SPI block against a description of the protocol written from the pins, for every master that keeps the timing rules) |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver, DMX512 transmitter (`docs/tutorial.md`: written from the timing diagram, run on the model, the RTL and the gate-level netlist) |
@@ -19,7 +19,7 @@ Last updated: 2026-12-05, 22:15 UTC (session 3).
 
 ## Check first
 
-1. **Branch `usb` changes `src/` (`EXTCTRL.STATIRQ`; verified in simulation, see `docs/verification.md`) and is waiting for experiment builds at densities 48 and 52** (the explore run started on Dec 5 at about 22:15 UTC; `gh run list --workflow explore`). When one is clean through Magic's check, set that density, merge into `main`, and let that `gds` run be the sign-off. Until then: ae78e72 is signed off and
+1. **The `gds` run of the commit that set density 54 and brought `EXTCTRL.STATIRQ` to `main` (Dec 6, about 02:15 UTC) is the pending sign-off.** Three experiment builds of the same sources with the sign-off flow were clean at densities 48, 52 and 54 (run 47575443858; 54 was the best: hold slack 167 ps, slow-corner path 25.6 ns, overflow 2), and the one at 54 is the same build as the `gds` run, so it should pass. If every job passed, record it (Physical, Area, Timing rows, README, the record table in section 6 of the architecture notes). Until then: ae78e72 is signed off and
    `main` differs from it in documents and `sw/` only (`git diff ae78e72
    -- src test` is empty). Before the next change to `src/` goes to
    `main`, build it as an experiment at densities 48 and 52 through
@@ -114,7 +114,7 @@ assume.
    the route there). A whole enumeration runs on the model
    (`usb_device.Control` against a modelled host), with STALL for
    requests it does not know, and a token for the device now ends the
-   transfer before it in hardware (`EXTCTRL.STATIRQ`, on branch `usb`). Open on USB: OUT data that
+   transfer before it in hardware (`EXTCTRL.STATIRQ`). Open on USB: OUT data that
    is not a multiple of four bytes, a sync field shortened by a hub,
    a second endpoint, an example for the demo board; it has not met a real
    host.
