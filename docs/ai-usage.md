@@ -150,10 +150,19 @@ lookup tables. The AI:
 - after Arsenii asked (Dec 5) whether pin lookup tables were still worth
   building and chose to put USB first, looked at whether a lookup table
   would close the hole above: it would not (three more instructions in a
-  program that is full). Proposed and built instead a smaller addition he
-  has not yet seen, `EXTCTRL.STATIRQ` (STATUS held by an IRQ flag), which
-  closes it and gives STALL; it is on branch `usb` until he has looked and
-  a build is clean;
+  program that is full). Proposed and built instead a smaller addition,
+  `EXTCTRL.STATIRQ` (STATUS held by an IRQ flag), which closes it and
+  gives STALL. It explained the addition to him when he asked what it was
+  and why it should not simply be pushed; he did not object, and it went to
+  `main` on December 6 after three clean experiment builds, at the density
+  the AI chose from them (54);
+- at Arsenii's request (Dec 6) read another entry's public repository to
+  see how this one compares and what could be learned. Nothing was copied.
+  Two ideas were noted for later, as ideas: sampling an input on both clock
+  edges (for an Ethernet receiver) and a walkthrough page for judges. He
+  asked whether to make this repository private; the AI pointed out that
+  the free builds this project runs on are for public repositories, and he
+  chose to stay public;
 - rewrote the documents for a first-time reader at Arsenii's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of
