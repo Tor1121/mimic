@@ -37,7 +37,7 @@ RP2040 PIO are identical to the RP2040's.
 | 0x17 | `CRC_RES_B` | Set B |
 | 0x18 | `CRC_CTRL` | [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read only: [18:16] the control pins 26..24 |
 | 0x19 | `CRC_REG` | [31:0] the CRC register as stored: the result of the last run stays readable after the unit is switched off (read only) |
-| 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH |
+| 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS (experiment, branch `can`) |
 
 ## Per state machine
 
@@ -188,6 +188,19 @@ bit takes two ticks and one instruction, and the second tick is free for
 anything but a pin write. `NRZI` does not apply while `MANCH` is set.
 `sw/examples/ethernet_tx.pio` sends 10BASE-T frames with it at two clocks a
 bit.
+
+**Levels (`LEVELS`). Experiment, on branch `can` only.** For CAN, whose
+stuffing counts equal levels of either kind. With `NRZI` off and `LEVELS`
+set, the bits a program shifts are the levels on the line, as without the
+coder; what changes is the stuffing. A stuff bit is due after `STUFF` bits
+that each equal the one before them (so `STUFF` = 4 for CAN's five equal
+bits). Sending, the stuff bit is the opposite of the last level, and it
+counts as the first bit of the next run. Receiving, the bit after such a
+run is dropped. Two low IN pins are not taken for the end of a packet. The
+receiving side starts afresh (last level `IDLE`, count zero) while its
+machine is stalled in a `WAIT`, which is where a CAN receiver waits for a
+start bit; the sending side, as always, while the chip is not driving
+OUT_BASE. `docs/can-notes.md` has the node built on it.
 
 **Pin 27, "the pair is driven".** With `PAIR_EN`, input pin 27 reads 1 unless
 pads `PAIR` and `PAIR` + 1 are both low. `jmp pin` on it ends a receive loop
