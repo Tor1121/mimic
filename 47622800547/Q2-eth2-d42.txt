@@ -36,7 +36,8 @@
  35 openroad-cts                           done            +   4.4 min
  36 openroad-stamidpnr-1                   done            +   4.6 min
  37 openroad-resizertimingpostcts          done            +   6.3 min
- 38 openroad-stamidpnr-2                   RUNNING/FAILED  +   6.4 min
+ 38 openroad-stamidpnr-2                   done            +   6.6 min
+ 39 openroad-globalrouting                 RUNNING/FAILED  +   6.6 min
 
 ## Area
 synthesis: 434,436 um^2
@@ -53,8 +54,10 @@ synthesis: 434,436 um^2
  35 openroad-cts                             36894 cells      510,775 um^2
  37 openroad-resizertimingpostcts            40165 cells      564,189 um^2
 
+## Global routing
+
 ## Metrics
-clock__skew__worst_setup                                     0.328549
+clock__skew__worst_setup                                     0.328014
 design__instance__area                                       564189
 design__instance__area__stdcell                              564189
 design__instance__count                                      40165
@@ -64,23 +67,23 @@ design__instance__utilization__stdcell                       0.466978
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
-power__total                                                 0.00468679
-timing__hold__tns                                            -1.52703
+power__total                                                 0.00470281
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -87.18619672997121
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -1.52703
-timing__hold__wns                                            -0.123578
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.123578
-timing__hold__ws                                             -0.123578
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.356198
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.123578
-timing__hold_vio__count                                      22
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.356198
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2116
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            22
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -28384.02622968583
 timing__setup__tns__corner:nom_slow_1p08V_125C               -174067.22091695765
@@ -89,42 +92,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -12.340880666675622
 timing__setup__wns__corner:nom_slow_1p08V_125C               -75.68140106596957
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            24.0962
+timing__setup__ws                                            24.0969
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -12.340880666675622
 timing__setup__ws__corner:nom_slow_1p08V_125C                -75.68140106596957
-timing__setup__ws__corner:nom_typ_1p20V_25C                  24.0962
-timing__setup_r2r__ws                                        30.3019
+timing__setup__ws__corner:nom_typ_1p20V_25C                  24.0969
+timing__setup_r2r__ws                                        28.9225
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -12.34088
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -75.681404
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              30.3019
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              28.9225
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2300
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-b'…                                                                             
-+ read_liberty -corner nom_typ_1p20V_25C                                        
-/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
-26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/37-openroad-resizertimingpostcts/tt_um
-_tor1121_mimic.odb'…                                                            
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/37-openroad-resizertimingpostcts/tt_um_
-tor1121_mimic.odb                                                               
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 8.0                                             
-[INFO] Setting input delay to: 8.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-+ estimate_parasitics -placement
+[INFO GRT-0199] Via filling finished.                                           
+[INFO GRT-0111] Final number of vias: 336280                                    
+[INFO GRT-0112] Final usage 3D: 1421280                                         
+                                                                                
+[INFO GRT-0096] Final congestion report:                                        
+Layer         Resource        Demand        Usage (%)    Max H / Max V / Total  
+Congestion                                                                      
+--------------------------------------------------------------------------------
+-------                                                                         
+Metal1               0             0            0.00%             0 /  0 /  0   
+Metal2          212597        146891           69.09%             1 /  0 /  5   
+Metal3          261030        206498           79.11%             3 /  0 / 650  
+Metal4          210102         59051           28.11%             1 /  0 /  9   
+--------------------------------------------------------------------------------
+-------                                                                         
+Total           683729        412440           60.32%             5 /  0 / 664  
+                                                                                
+[INFO GRT-0018] Total wirelength: 3984494 um                                    
+[INFO GRT-0014] Routed nets: 40149                                              
+[07:38:10] WARNING  [GRT-0704] Try reduce the layer adjustment   openroad.py:323
+                    from 30.000002% to 16%                                      
+[07:38:10] WARNING  [GRT-0115] Global routing finished with      openroad.py:323
+                    congestion. Check the congestion regions in                 
+                    the DRC Viewer.                                             
+[INFO GRT-0303] Global routing runtime = 00:03:54
