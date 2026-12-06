@@ -42,7 +42,9 @@
  41 odb-diodesonports                      done            +   9.2 min
  42 openroad-repairantennas                done            +  11.1 min
  43 openroad-stamidpnr-3                   done            +  11.3 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  66.6 min
+ 44 openroad-detailedrouting               done            +  71.4 min
+ 45 odb-removeroutingobstructions          done            +  71.4 min
+ 46 openroad-checkantennas-1               RUNNING/FAILED  +  71.4 min
 
 ## Area
 synthesis: 434,784 um^2
@@ -60,6 +62,7 @@ synthesis: 434,784 um^2
  37 openroad-resizertimingpostcts            39573 cells      563,197 um^2
  39 openroad-globalrouting                   39573 cells      563,197 um^2
  42 openroad-repairantennas                  39770 cells      564,269 um^2
+ 44 openroad-detailedrouting                 39813 cells      564,503 um^2
 
 ## Global routing
 Metal2          212597        158203           74.41%             1 /  0 /  3
@@ -70,27 +73,29 @@ Total           683729        438256           64.10%             5 /  1 / 895
 [INFO GRT-0018] Total wirelength: 4272876 um
 
 ## Detailed routing
-violations per iteration: 46545 21264 18599 1180 55 1 0 2948 541 472 11 0
+violations per iteration: 46545 21264 18599 1180 55 1 0 2948 541 472 11 0 84 14 0
 current iteration: 100% with 0 violations
-elapsed per report: 00:00:00 00:00:12 00:00:00 00:01:42 00:01:25 00:00:37 00:00:39 00:00:03
+elapsed per report: 00:01:56 00:00:00 00:00:14 00:00:00 00:01:12 00:01:09 00:00:01 00:02:23
 Viol/Layer      Metal2 Metal3
-Metal Spacing        2      0
-Short                4      5
+Metal Spacing       12      0
+Short                1      1
 
 ## Metrics
 antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.525903
-design__instance__area                                       564269
-design__instance__area__stdcell                              564269
-design__instance__count                                      39770
-design__instance__count__stdcell                             39770
-design__instance__utilization                                0.467044
-design__instance__utilization__stdcell                       0.467044
+design__instance__area                                       564503
+design__instance__area__stdcell                              564503
+design__instance__count                                      39813
+design__instance__count__stdcell                             39813
+design__instance__utilization                                0.467237
+design__instance__utilization__stdcell                       0.467237
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.00472638
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            3154396
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -76.53449290950495
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -129,28 +134,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO ANT-0001] Found 1 pin violations.                                         
-[INFO] Running antenna repair iteration 2…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 1 antenna violations.                                     
-[INFO DPL-0501] Legalized with 0 moves: displacement total 0.0 u, max 0.0 u;    
-HPWL 2551149.5 -> 2551149.5 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.30s                                                  
-[INFO GRT-0015] Inserted 1 diodes.                                              
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/drt-run-2/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 489 pins.                                            
-[INFO DRT-0081]   Complete 89 unique inst patterns.
+21_mimic.odb                                                                    
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 8.0                                             
+[INFO] Setting input delay to: 8.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
+───────────────────────── Routing Design Rule Checker ──────────────────────────
+[17:03:26] VERBOSE  Running 'Checker.TrDRC' at                      step.py:1140
+                    'runs/wokwi/47-checker-trdrc'…                              
+[17:03:26] INFO     Check for Routing DRC errors clear.           checker.py:131
+─────────────────────────── Report Disconnected Pins ───────────────────────────
+[17:03:26] VERBOSE  Running 'Odb.ReportDisconnectedPins' at         step.py:1140
+                    'runs/wokwi/48-odb-reportdisconnectedpins'…                 
+[17:03:26] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/48-odb-reportdisconnectedpins/odb-r             
+                    eportdisconnectedpins.log'…
