@@ -2,6 +2,8 @@
 Here: a machine that recognises the tokens addressed to this device, a
 machine that receives the data packet after one, and a machine that sends
 the handshake, against a host whose clock is a little off the chip's."""
+import random
+
 import pytest
 
 from mimic import peers_usb as usb_ls
@@ -203,15 +205,18 @@ DESCRIPTOR = [0x12, 0x01, 0x10, 0x01, 0x00, 0x00, 0x00, 0x08]   # the first eigh
 
 
 def queue_data(bus, name, payload, pause=0):
-    """What the host library would write to machine 2's TX FIFO for one data packet."""
-    bits = [b for byte in payload for b in usb_ls.lsb_first(byte, 8)]
-    head = word(usb_ls.SYNC + usb_ls.pid_bits(name))
-    words = [word(bits[i:i + 32]) for i in range(0, len(bits), 32)]
+    """What the host library would write to machine 2's TX FIFO for one data
+    packet: from the test host's description of a packet, not the driver's."""
+    bits = usb_ls.SYNC + usb_ls.pid_bits(name) + [b for byte in payload for b in usb_ls.lsb_first(byte, 8)]
+    count = len(bits) - 16 - 2 if payload else 0
+    first = [(count >> k) & 1 for k in range(17)] + bits[:15]      # the count, then fifteen bits of sync and identifier
+    rest = bits[15:]                                               # the sixteenth, then the payload
+    words = [word(rest[i:i + 32]) for i in range(0, len(rest), 32)]
     m = bus.b.model.sm[2]                                    # STATUS_N: how many words follow the first
     bus.b.bus.write(R.sm_reg(2, R.SM_EXECCTRL),
                     (m.execctrl & ~(0xF << R.EXECCTRL_STATUS_N_LSB)) | (len(words) << R.EXECCTRL_STATUS_N_LSB))
     bus.b.run(4)
-    for w in [(len(bits) - 2 if bits else 0) | (head << 16)] + words:    # the count first, then sync and identifier
+    for w in [word(first)] + words:
         bus.b.host.put(2, w)
         bus.b.run(pause)
 
@@ -254,6 +259,31 @@ def test_an_in_with_a_packet_queued_sends_it_with_its_crc(name, payload, off):
     assert 2.0 <= (edge - end) / BIT <= 6.5
     m = bus.b.model
     assert bus.b.host.tx_empty(2) and m.sm[2].y == token_word("IN") and m.vpin_out == 0 and m.pads_oe & 0xC == 0
+
+
+def test_a_payload_may_end_in_any_bits():
+    """Payloads whose last bits matter: above all the ones that end a run of
+    six ones on the very last bit (a last byte of 0xFC, for one), where a
+    stuff bit is due between the payload and its CRC. Until December 6 the
+    first turn of the CRC went to that stuff bit and the packet came out one
+    bit short. And sixty payloads full of ones, of every length."""
+    rng = random.Random(6)
+    payloads = [before + [last] for before in ([], [0x5A], [0xFF, 0x80, 0x7F])
+                for last in (0xFC, 0xFD, 0xFE, 0xFF, 0x7E, 0x3F, 0xF8, 0x00, 0x80, 0xA5)]
+    payloads += [[0xFF] * n for n in range(1, 9)]
+    payloads += [[rng.choice([0xFF, 0xFF, 0xFC, 0x7F, 0xFE, rng.randrange(256)]) for _ in range(rng.randrange(1, 9))]
+                 for _ in range(60)]
+    stuffed_at_the_end = 0
+    for payload in payloads:
+        bits = [b for byte in payload for b in usb_ls.lsb_first(byte, 8)]
+        stuffed_at_the_end += len(usb_ls.stuff(bits)) > len(usb_ls.stuff(bits[:-1])) + 1
+        line, _ = in_token()
+        bus = Bus(line)
+        queue_data(bus, "DATA0", payload)
+        bus.run()
+        answers = bus.answers()
+        assert len(answers) == 1 and answers[0][1] == usb_ls.symbols(usb_ls.data("DATA0", payload)), payload
+    assert stuffed_at_the_end >= 10                 # the case is in there, more than once
 
 
 def test_nak_until_the_host_has_queued_a_packet_then_the_packet_then_nak_again():

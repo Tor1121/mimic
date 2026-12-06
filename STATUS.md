@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-06, 14:50 UTC (session 3).
+Last updated: 2026-12-06, 17:00 UTC (session 3).
 
 ## Where it stands
 
@@ -117,7 +117,10 @@ assume.
    the last bit 300 ns long, the first 60 ns wide or narrow) and a driver
    that looks only every few milliseconds; before that they did neither
    (`docs/architecture.md`, "How much a real line may wobble" and "A driver
-   as slow as a real one"). Open on USB: OUT data that is not a multiple of four bytes, a
+   as slow as a real one"). Also Dec 6: a fault as old as the sending
+   program, found and fixed: a payload ending in six ones went out one CRC
+   bit short ("A stuff bit between the data and its checksum"). Open on
+   USB: OUT data that is not a multiple of four bytes, a
    second endpoint; it has not met a real host.
    Pin lookup tables (once next on his list): postponed by him on Dec 5,
    USB turned out not to need them.

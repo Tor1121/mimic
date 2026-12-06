@@ -111,19 +111,30 @@ payload:
 ; Machine 2. Like machine 0 it compares the last 32 bits at each end of
 ; packet, here with the IN token for this address (Y). No packet ready: it
 ; asks the handshake machine for a NAK. Otherwise it sends the packet in the
-; FIFO: first word, low half the payload's bit count minus 2 (0 for an empty
-; packet), high half sync and identifier; then the payload. Autopull moves
-; the first word into the OSR as soon as it is written, so "a packet is
-; ready" is two tests: the OSR is not empty, and the TX FIFO holds the rest
-; (MOV STATUS with N set by the host to the number of payload words, before
-; it writes the packet). A packet half written over SPI is then never sent.
-; The CRC unit appends CRC16. Side-set: the three unit controls (CRC_EN,
-; CRC_SEND, CRC_SET), each raised one tick before the bit it is for; OUT and
-; SET pins: the pair. A bit is an OUT and one more instruction, so the last
-; bit before the check is sent by the same two instructions whether it is
-; the last of the payload or, in an empty packet, the last of the
-; identifier. Y counts while sending and is restored from the ISR, which
-; still holds the token.
+; FIFO. First word: the payload's bit count minus 2 (0 for an empty packet)
+; in the low 17 bits, and above it the first fifteen bits of sync and
+; identifier. After that a stream of bits: the sixteenth, then the payload.
+; So every packet is two words at least, and "a packet is ready" is one
+; test: the TX FIFO holds what follows the first word (MOV STATUS with N set
+; by the host to the number of those words, before it writes the packet; the
+; first word is moved into the OSR as soon as it is written). A packet half
+; written over SPI is then never sent. The CRC unit appends CRC16.
+;
+; Side-set: the three unit controls (CRC_EN, CRC_SEND, CRC_SET), each raised
+; one tick before the bit it is for; OUT and SET pins: the pair. A bit is an
+; OUT and one more instruction.
+;
+; The instruction after the last bit before the check is a counting jump,
+; and that matters. If that bit completes six ones, a stuff bit is due, and
+; the next coded OUT sends it instead of its own bit. Inside a loop the
+; counting jump before that OUT knows (it jumps without counting while a
+; stuff bit is due), so the turn is not lost. A plain instruction in that
+; place, as there was until December 6, let the first turn of the check go
+; to the stuff bit and the packet came out one bit short: for every payload
+; that ends in six ones. Y is set to 16, not 15, because that jump counts.
+;
+; Y counts while sending and is restored from the ISR, which still holds the
+; token.
 .program usb_in
 .side_set 3
 .wrap_target
@@ -136,31 +147,31 @@ bits:
     jmp pin bits        side 0          ; until both lines are low
     mov x, isr          side 0
     jmp x!=y start      side 0          ; not an IN for this device
-    jmp !osre ready     side 0          ; the first word of a packet is in the OSR ...
-nak:
+    mov x, status       side 0          ; zero: a whole packet is waiting
+    jmp !x send         side 0          ; (and no token since the host library last looked: IRQ flag 7)
     irq set 0           side 0          ; no: a NAK from the handshake machine
     jmp start           side 0
-public ready:
-    mov x, status       side 0          ; ... zero: and the rest of it is in the TX FIFO
-    jmp x-- nak         side 0          ; (and no token since the host library last looked: IRQ flag 7)
-    set pindirs, 3      side 0          ; drive the pair (its latches hold the idle level)
-    out x, 16           side 0          ; the count
+public send:
+    set pindirs, 3      side 0 [1]      ; drive the pair (its latches hold the idle level)
+    out x, 17           side 0          ; the count
     set y, 13           side 0
 head:
     out pins, 1         side 0          ; sync and identifier: fourteen bits ...
     jmp y-- head        side 0
-    out pins, 1         side 0          ; ... the fifteenth ...
-    jmp !x last         side 0          ; (an empty packet: the sixteenth is the last bit before the check)
+    out pins, 1         side 0          ; ... the fifteenth, the last of the first word ...
+    jmp !x empty        side 0
     out pins, 1         side 0          ; ... and the sixteenth
-    nop                 side 0b101      ; CRC16 on (set B) for what follows
+    set y, 16           side 0b101      ; CRC16 on (set B) for what follows
 payload:
     out pins, 1         side 0b101      ; all but the last payload bit
     jmp x-- payload     side 0b101
-last:
-    out pins, 1         side 0b101      ; the last bit before the check
-    set y, 15           side 0b111      ; from here the bits come from the CRC unit
+    out pins, 1         side 0b101      ; the last
+    jmp y-- crc         side 0b111      ; (always taken; it is a counting jump for the stuff bit's sake)
+empty:
+    out pins, 1         side 0b101      ; an empty packet: the sixteenth bit of the identifier
+    set y, 15           side 0b111      ; (no stuff bit can be due after an identifier)
 crc:
-    out pins, 1         side 0b111
+    out pins, 1         side 0b111      ; from here the bits come from the CRC unit
     jmp y-- crc         side 0b111
     set pins, 0         side 0 [3]      ; both lines low for two bit times
     set pins, 2         side 0 [1]      ; idle for one

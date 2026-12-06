@@ -14,12 +14,11 @@ import sys
 SW = pathlib.Path(__file__).resolve().parent.parent
 DRIVER = SW / "mimic" / "drivers" / "usb_device.py"
 PROGRAMS = SW / "examples" / "usb_device.pio"
-TESTS = ("enumerates or address_is_changed or new_address or ends_early or holds_back or stall_ends or any_clock"
+TESTS = ("enumerates or address_is_changed or new_address or ends_early or holds_back or stall_ends or any_clock or any_bits"
          )   # (enumerates: also on bad lines and with a slow driver)
 
 FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("the rest of a word is left in the OSR", "        if 0 < self._osr_count() < 32:", "        if False:", True),
-    ("sent() does not look at the OSR", "self.host.tx_empty(self.IN) and self._osr_count() != 0", "self.host.tx_empty(self.IN)", True),
     ("the address for IN changes before the status stage is over",
      'self._tx, self._then = [("DATA1", b"")], lambda: dev.set_tx_address(value & 0x7F)',
      'self._tx = [("DATA1", b"")]; dev.set_tx_address(value & 0x7F)', True),
@@ -57,8 +56,11 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("machine 2 does not wait for the second bit to get in step",
      "    in pins, 1          side 0          ; its first bit\n    wait 0 pin 0        side 0          ; the second begins; a quarter of a bit in\n", "", True),
     ("machine 1 asks for an answer without saying ACK", "    irq set 1               ; an ACK ...\n", "", True),
-    ("machine 2 sends without looking whether the whole packet is there", "    jmp x-- nak         side 0 ", "    nop                 side 0 ", True),
-    ("the check is switched on a bit late", "    nop                 side 0b101      ; CRC16 on (set B) for what follows", "    nop                 side 0     ", True),
+    ("machine 2 sends without looking whether the whole packet is there", "    jmp !x send         side 0 ", "    jmp send            side 0 ", True),
+    ("the check is switched on a bit late", "    set y, 16           side 0b101      ; CRC16 on (set B) for what follows", "    set y, 16           side 0     ", True),
+    ("a stuff bit due after the last payload bit takes a turn of the check (the jump there does not count)",
+     "    set y, 16           side 0b101      ; CRC16 on (set B) for what follows\npayload:\n    out pins, 1         side 0b101      ; all but the last payload bit\n    jmp x-- payload     side 0b101\n    out pins, 1         side 0b101      ; the last\n    jmp y-- crc         side 0b111 ",
+     "    set y, 15           side 0b101      ; CRC16 on (set B) for what follows\npayload:\n    out pins, 1         side 0b101      ; all but the last payload bit\n    jmp x-- payload     side 0b101\n    out pins, 1         side 0b101      ; the last\n    jmp crc             side 0b111 ", True),
 ]
 
 

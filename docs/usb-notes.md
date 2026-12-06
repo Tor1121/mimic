@@ -301,5 +301,28 @@ to 3.0, NAK 3.5 to 3.8, STALL 3.8 to 4.0, NAK with a packet held 4.5 to
 4.5 over whole enumerations. `sw/tests/usb_margins.py` (line, corners,
 time, answers) makes every figure in this part.
 
-Four programs, 90 instructions: `usb_token` 17, `usb_data` 25, `usb_in` 31,
+**And a fault that was older than all of this.** `usb_in` sent the last
+payload bit with an OUT of its own, then `set y, 15 side 0b111`, then the
+CRC loop. A stuff bit left due by that last bit (the payload ends in six
+ones: a last byte of 0xFC and up, among others) was sent by the CRC loop's
+first OUT, and nothing uncounted that turn, because the instruction before
+it was not a counting jump: fifteen CRC bits went out, not sixteen. Found
+when a first CAN transmitter (experiment branch `can`), built the same
+way, sent a frame with a CRC one bit short. Now: `set y, 16` in the spare
+tick of the sixteenth header bit, and `jmp y-- crc side 0b111` after the
+last payload bit (always taken; it counts one, or holds while a stuff bit
+is due). The empty packet, whose identifier cannot leave a stuff bit due,
+has a tail of its own (`out`, `set y, 15`). The two instructions this cost
+came from the readiness test: the first word is now the count in 17 bits
+and fifteen bits of sync and identifier, the sixteenth bit leads the second
+word, so every packet has a second word and "the TX FIFO holds the rest"
+(MOV STATUS) is the whole test; `jmp !osre` went. 32 instructions. NAK and
+STALL start half a bit later for it (4.0 to 4.3 and 4.3 to 4.5 bit times),
+a NAK with a packet held back half a bit sooner (the same as any NAK now);
+`sent()` no longer looks at the OSR (a packet's last word leaves the FIFO
+only while it is being sent);
+over whole enumerations with the last bit 0 to 458 ns long, 2.4 to 4.9.
+The line margins are what they were.
+
+Four programs, 91 instructions: `usb_token` 17, `usb_data` 25, `usb_in` 32,
 `usb_hs` 17.

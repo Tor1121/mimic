@@ -69,7 +69,7 @@ class UsbDevice:
         c.set_status_irq(self.HOLD)                              # "no packet ready" also while a new transfer has not been looked at
         c.set_clkdiv_int_frac(div).set_edgesync().set_coder().set_crc()
         self._in_cfg = c
-        self._deciding = progs["usb_in"].public["ready"]          # from here on machine 2 is about to send, or sending
+        self._deciding = progs["usb_in"].public["send"]           # from here on machine 2 is sending
         host.sm_init(self.IN, c)
 
         c = SMConfig.for_program(progs["usb_hs"])
@@ -139,28 +139,32 @@ class UsbDevice:
     def queue(self, name, payload=b""):
         """Queue one data packet ("DATA0" or "DATA1", up to eight bytes) as
         the answer to the next IN. Until it is all in the FIFO the device
-        answers NAK; the CRC is appended by the chip."""
-        bits = len(payload) * 8
+        answers NAK; the CRC is appended by the chip.
+
+        The first word is the count and the first fifteen bits of sync and
+        identifier; the sixteenth bit and the payload follow as a stream of
+        bits, so there is always a second word."""
         if 0 < self._osr_count() < 32:
             # the last packet did not end on a word: drop what is left of it
             self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))            # out null, 32
-        words = []
-        for i in range(0, len(payload), 4):
-            chunk = payload[i:i + 4]
-            words.append(sum(b << (8 * k) for k, b in enumerate(chunk)))
+        head = SYNC | (PID[name] << 8)                           # sixteen bits, the first to go out lowest
+        stream = (head >> 15) | (int.from_bytes(payload, "little") << 1)
+        nbits = 1 + 8 * len(payload)
+        words = [(stream >> k) & 0xFFFFFFFF for k in range(0, nbits, 32)]
         # STATUS_N: the number of words that follow the first, so that a
         # packet half written is not taken for a whole one
         self._in_cfg.set_mov_status(False, len(words))
         self.host.bus.write(R.sm_reg(self.IN, R.SM_EXECCTRL), self._in_cfg.execctrl)
-        head = (bits - 2 if bits else 0) | (SYNC << 16) | (PID[name] << 24)
-        for w in [head] + words:
+        count = 8 * len(payload) - 2 if payload else 0
+        for w in [count | ((head & 0x7FFF) << 17)] + words:
             self.host.put(self.IN, w)
 
     def sent(self):
         """True when the queued packet has gone out (or none was queued):
-        nothing in the FIFO, no first word waiting in the OSR, and the
-        machine back at listening."""
-        return (self.host.tx_empty(self.IN) and self._osr_count() != 0
+        nothing in the FIFO and the machine back at listening. (Every packet
+        has a second word, and the last word of a packet leaves the FIFO
+        only while the machine is sending it.)"""
+        return (self.host.tx_empty(self.IN)
                 and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < self._deciding)
 
     def cancel(self):

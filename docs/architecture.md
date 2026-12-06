@@ -1110,7 +1110,7 @@ lengths are 40 ns minus the reported slack.
 >   machine's "is my data ready?" test say no. USB needs it so that a new
 >   request cancels the answer to an old one.
 >
-> With these, four programs (90 instructions in total, one per machine)
+> With these, four programs (91 instructions in total, one per machine)
 > make the chip a low-speed USB device. It answers a computer's requests
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
@@ -1423,7 +1423,7 @@ device should send data now). The receiver of data answers with a
 | --- | --- | --- |
 | 0 | `usb_token`, 17 | **Recognise tokens addressed to us.** It shifts every packet through its ISR, so at the end of any packet the ISR holds the last 32 bits, and a token is exactly 32 bits. It compares them with two constants (the SETUP and OUT tokens for our address, checksum included). On a match it passes the token to machine 1 through the FIFO link, and raises a flag that says "a new exchange has begun" |
 | 1 | `usb_data`, 25 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
-| 2 | `usb_in`, 31 | **Answer IN tokens.** If the SPI host has queued a complete packet, it sends it, with the CRC appended by the CRC unit. If not, it asks machine 3 for a NAK |
+| 2 | `usb_in`, 32 | **Answer IN tokens.** If the SPI host has queued a complete packet, it sends it, with the CRC appended by the CRC unit. If not, it asks machine 3 for a NAK |
 | 3 | `usb_hs`, 17 | **Send handshakes.** ACK, NAK or STALL, on request from the other machines |
 
 A whole exchange then runs like this. The computer sends SETUP and its
@@ -1440,13 +1440,12 @@ fast (the allowed window is 2 to 6.5 bit times):
 | --- | --- |
 | ACK | 2.9 to 3.3 bit times |
 | Data | 2.9 to 3.0 |
-| NAK | 3.5 to 3.8 |
-| STALL | 3.8 to 4.0 |
-| NAK while a packet from an older request is held back | 4.5 to 4.8 |
+| NAK | 4.0 to 4.3 |
+| STALL | 4.3 to 4.5 |
 
 On a line at the limits of what USB allows ("How much a real line may
 wobble", below) the answers of a whole enumeration start between 2.4 and
-4.5 bit times after the computer's packet. `sw/tests/usb_margins.py`
+4.9 bit times after the computer's packet. `sw/tests/usb_margins.py`
 measures all of this.
 
 This runs on the reference model (`sw/tests/test_usb_device.py`) and, for a
@@ -1494,8 +1493,8 @@ not show:
   the answer to the *next* request.
 
 Each of these is now one of twenty-two faults that
-`sw/tests/plant_usb_faults.py` deliberately plants, seventeen in the driver
-and five in the programs. The tests catch twenty. The other two change
+`sw/tests/plant_usb_faults.py` deliberately plants, sixteen in the driver
+and six in the programs. The tests catch twenty. The other two change
 nothing a computer could observe.
 
 ### A flag that can veto "ready" (`EXTCTRL.STATIRQ`)
@@ -1695,6 +1694,42 @@ every packet and in every keep-alive, and two looks a millisecond apart can
 each land on one of those. The driver now looks a third time straight away.
 Over SPI that third look comes tens of microseconds after the second, and
 only a reset lasts that long.
+
+### A stuff bit between the data and its checksum
+
+This one had been in the sending program since it was written, and none of
+our tests had the data to show it. It turned up on December 6 in a first
+CAN transmitter, which uses the same line coder, and then we looked for it
+in USB and found it there.
+
+Recall how a stuff bit gets sent. The program's loop is `out pins, 1` and a
+counting jump. After six 1s the coder makes the *next* `out` send the stuff
+bit instead of its own bit, and the counting jump before that `out` knows a
+stuff bit is due and does not count that turn. So the loop still sends
+exactly as many real bits as it was told to.
+
+The last data bit was not sent from the loop. It was sent by an `out` of
+its own, followed by an instruction that switched the CRC unit to sending,
+and then the CRC loop. If that last data bit happened to complete six 1s,
+the stuff bit was due at the first `out` of the CRC loop. It was sent, as
+it should be. But the instruction before that `out` was not a counting
+jump, so nothing uncounted the turn: the loop sent the stuff bit and then
+fifteen CRC bits instead of sixteen. **Any packet whose data ended in six
+1s went out one bit short**, and a computer would have thrown it away. A
+last byte of 0xFC to 0xFF does it.
+
+The fix: the instruction between the last data bit and the CRC is now a
+counting jump too (`jmp y-- crc`, with Y one higher to make up for the
+count it takes). There was no instruction to spare for it; the room came
+from moving one bit of the packet header into the second word the host
+writes, which made one of the program's two "is a packet ready?" tests
+unnecessary.
+
+`test_a_payload_may_end_in_any_bits` sends a hundred payloads chosen to end
+in every awkward way, and undoing this fix is one of the planted faults.
+
+What we take from it: the tests were thorough about timing and thin about
+data. The enumeration sends the same few descriptors every time.
 
 ### Ethernet, sending
 

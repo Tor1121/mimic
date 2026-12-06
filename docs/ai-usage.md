@@ -211,6 +211,11 @@ lookup tables. The AI:
   gateway, and it was on the order of work agreed with him. The design
   (forwarding byte by byte, so that the desk's break becomes the strip's
   latch, and the limit that follows from storing nothing) is the AI's;
+- found, the same day, a fault in the USB sending program that the AI had
+  written days before and that its own tests had not shown: a packet whose
+  data ends in six ones went out one bit short. It surfaced in a first CAN
+  transmitter on an experiment branch. The AI's tests had varied timing
+  far more than data; a test over awkward endings is there now;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back
