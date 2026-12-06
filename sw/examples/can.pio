@@ -1,0 +1,46 @@
+; CAN (11-bit identifiers), on the line coder with CODER_CTRL.LEVELS (a
+; stuff bit after five equal bits of either kind) and the CRC unit (CRC-15).
+; The pins are a transceiver's TXD and RXD: 0 is dominant, 1 recessive.
+; EXPERIMENT: needs the LEVELS setting, which is not in the signed-off chip.
+
+; The transmitter. Two ticks a bit: set the divider to f_clk / (2 * bit rate).
+;
+;   OUT pin 0 and SET pin 0: TXD. IN pin 0: RXD. Side-set (optional, two
+;   pins): CRC_EN and CRC_SEND. OSR shifts left (most significant bit
+;   first), autopull at 32. ISR: no autopush.
+;
+; The host writes, for each frame: the number of bits from the start bit to
+; the end of the data, minus 2; then those bits (start bit, identifier, RTR,
+; IDE, r0, length, data), first bit in the top bit of the first word. The
+; chip adds the stuff bits and the CRC, and for each frame pushes one word
+; whose lowest bit is what RXD showed in the ACK slot: 0, somebody
+; acknowledged.
+;
+; TXD is released between frames (a transceiver pulls its TXD up), which is
+; also what starts the coder's sending side afresh for the next frame. What
+; this does not do: wait for the bus to be idle, give way when another node
+; sends at the same time (arbitration), or send an error frame.
+
+.program can_tx
+.side_set 2 opt
+.wrap_target
+    out x, 32                   ; the count; waits here for a frame
+    set y, 15                   ; for the check: fifteen bits, and the jump before them counts one
+    set pindirs, 1  side 1      ; drive TXD (recessive still); CRC on for what follows
+bits:
+    out pins, 1                 ; coded: after five equal bits the coder sends the opposite one first ...
+    jmp x-- bits                ; ... and this jump does not count that turn
+    out pins, 1                 ; the last bit before the check
+    jmp y-- crc     side 3      ; from here the bits come from the CRC unit. (A counting jump, so that
+crc:                            ; a stuff bit due after the last data bit does not take a turn of the check.)
+    out pins, 1
+    jmp y-- crc                 ; (a stuff bit that is due after the last one gets its turn too)
+    set pins, 1     side 0 [1]  ; CRC delimiter
+    out null, 32                ; the ACK slot: recessive from here; and whatever is left of the last word goes
+    mov isr, pins               ; half-way through it: has somebody pulled the bus down?
+    push
+    set pindirs, 0              ; ACK delimiter, end of frame, intermission: ten bit times, TXD released
+    set x, 8
+rest:
+    jmp x-- rest    [1]
+.wrap
