@@ -48,6 +48,10 @@ New to this kind of chip? Read in this order.
 | 3 | [docs/tutorial.md](docs/tutorial.md) | 20 min | A protocol nobody gave us (DMX512, stage lighting) built from its timing diagram, including the mistake the tests caught |
 | 4 | [docs/architecture.md](docs/architecture.md) | 1 h+ | Why the chip is built the way it is. Each section starts with a short plain summary; read just those for the 10-minute version |
 
+Short of time, or here to judge it? [docs/tour.md](docs/tour.md) is a
+fifteen-minute tour: each claim with the evidence for it, and a list of
+what has not been shown.
+
 Reference material, for when you need it:
 
 | | |

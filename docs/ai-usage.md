@@ -216,6 +216,13 @@ lookup tables. The AI:
   data ends in six ones went out one bit short. It surfaced in a first CAN
   transmitter on an experiment branch. The AI's tests had varied timing
   far more than data; a test over awkward endings is there now;
+- wrote `docs/tour.md`, a short tour for a reader who has to judge the
+  project quickly, at its own suggestion (the idea of such a page came
+  from looking at another entry, as recorded above);
+- built, on branch `can` and not on `main`, an experiment in CAN: one new
+  coder setting (hardware) and a node on three state machines. Whether
+  the setting goes into the chip is Arsenii's decision; he was shown the
+  trial builds;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

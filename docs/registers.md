@@ -166,6 +166,16 @@ machine's `jmp x--` and `jmp y--` jump without changing the register. In the
 usual bit loop, a one-bit shift and a counting jump, a stuff bit so takes one
 turn that is not counted, and the count stays the number of data bits.
 
+Two rules follow for a program, and both have been broken once in this
+repository. *Between two coded shifts there must be a counting jump on the
+counter of the loop that takes the second one*, also where the program
+leaves one loop for another: with a plain instruction in that place, a
+stuff bit that is due takes a turn of the next loop and one bit goes
+missing (`sw/examples/usb_device.pio`, the comment above `usb_in`). And
+*while a stuff bit may be due, a counting jump must not be used for
+anything else*, such as testing a register: it jumps whatever the register
+holds.
+
 **Manchester (`MANCH`).** For sending only. A coded `out pins, 1` drives
 the first half of the bit: for a 1 the first line low and the second high,
 for a 0 the other way round (the convention of IEEE 802.3). One tick later
