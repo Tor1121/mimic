@@ -1408,15 +1408,16 @@ fast (the allowed window is 2 to 6.5 bit times):
 
 | Answer | Starts after |
 | --- | --- |
-| ACK | 2.4 to 2.8 bit times |
+| ACK | 2.9 to 3.3 bit times |
 | Data | 2.9 to 3.0 |
-| NAK | 3.0 to 3.3 |
-| STALL | 3.3 to 3.5 |
-| NAK while a packet from an older request is held back | 4.0 to 4.3 |
+| NAK | 3.5 to 3.8 |
+| STALL | 3.8 to 4.0 |
+| NAK while a packet from an older request is held back | 4.5 to 4.8 |
 
 On a line at the limits of what USB allows ("How much a real line may
-wobble", below) the latest answer in a whole enumeration starts after 3.9
-bit times.
+wobble", below) the answers of a whole enumeration start between 2.4 and
+4.5 bit times after the computer's packet. `sw/tests/usb_margins.py`
+measures all of this.
 
 This runs on the reference model (`sw/tests/test_usb_device.py`) and, for a
 single request, on the pins of the Verilog and of the gate-level circuit
@@ -1579,7 +1580,10 @@ sent by the same two instructions whether it is the last bit of the data
 or, in a packet with no data, the last bit of the header. Machine 3 only
 sends, so it went the other way, to four ticks per bit: the instructions
 between "an answer is wanted" and its first bit now take half as long,
-which is why the answer times in the table further up improved.
+which is why the answer times in the table further up improved. (That made
+one answer too quick: with the last bit of the computer's packet a little
+long, an ACK started 1.995 bit times after it, and 2 is the minimum.
+Machine 3 now waits half a bit more before it starts.)
 
 **Result**, for a complete enumeration on the reference model:
 

@@ -407,6 +407,7 @@ def test_a_host_enumerates_the_device(off, every):
     (1.44, 7.2, 0.9, 0),        # after a hub: first bit 60 ns long, last bit 300 ns long, every edge up to 75 ns from where the one before puts it
     (-1.44, 7.2, 0.9, 1),       # the same with the first bit 60 ns short
     (-1.44, -0.96, 0.9, 2),     # a host whose end of packet comes 40 ns early
+    (0.0, 4.0, 0.0, 1),         # the last bit 167 ns long: seen as ended on time, so the answer comes soonest after the real end
     (0.0, 10.0, 0.0, 3),        # beyond what is allowed: the last bit 417 ns long
     (0.0, 0.0, 1.5, 4),         # beyond what is allowed: edges up to 125 ns from where the one before puts them
 ])

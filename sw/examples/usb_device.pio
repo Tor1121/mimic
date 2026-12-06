@@ -183,7 +183,7 @@ crc:
     out null, 16
 go:
     set x, 15
-    set pindirs, 3   [3]    ; drive the pair (its latches hold the idle level)
+    set pindirs, 3   [5]    ; drive the pair (its latches hold the idle level); not before two bit times are over
 bits:
     out pins, 1      [1]    ; coded: sync and identifier
     jmp x-- bits     [1]

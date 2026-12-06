@@ -289,10 +289,17 @@ request, always.
   be in. The answer times measured on fixed lines had three outliers half a
   bit late from this. The line is now idle until the device is set up.
 
-Answer times after all of this, on a clean line: ACK 2.4 to 2.8, data 2.9
-to 3.0, NAK 3.0 to 3.3, STALL 3.3 to 3.5, NAK with a packet held 4.0 to
-4.3 bit times; at the allowed limits of the line, 2.5 to 3.9 over a whole
-enumeration.
+- *An answer before its time.* With the handshake machine at four ticks a
+  bit an ACK could start 1.995 bit times after the host's packet, when that
+  packet's last bit was 3 or 4 clocks long: the end is then still seen at
+  the usual tick, but the real end, from which the two bit times count, is
+  later. `set pindirs, 3 [5]` (was `[3]`): half a bit more.
+
+Answer times after all of this, on a clean line: ACK 2.9 to 3.3, data 2.9
+to 3.0, NAK 3.5 to 3.8, STALL 3.8 to 4.0, NAK with a packet held 4.5 to
+4.8 bit times; with the last bit anything from 0 to 458 ns long, 2.4 to
+4.5 over whole enumerations. `sw/tests/usb_margins.py` (line, corners,
+time, answers) makes every figure in this part.
 
 Four programs, 90 instructions: `usb_token` 17, `usb_data` 25, `usb_in` 31,
 `usb_hs` 17.
