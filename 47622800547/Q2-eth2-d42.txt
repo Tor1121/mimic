@@ -53,7 +53,12 @@
  52 openroad-fillinsertion                 done            +  99.6 min
  53 odb-cellfrequencytables                done            +  99.6 min
  54 openroad-rcx                           done            +  99.8 min
- 55 openroad-stapostpnr                    RUNNING/FAILED  +  99.8 min
+ 55 openroad-stapostpnr                    done            + 100.8 min
+ 56 openroad-irdropreport                  done            + 102.1 min
+ 57 magic-streamout                        done            + 103.3 min
+ 58 klayout-streamout                      done            + 103.4 min
+ 59 klayout-render                         done            + 103.4 min
+ 60 magic-writelef                         RUNNING/FAILED  + 104.1 min
 
 ## Area
 synthesis: 434,436 um^2
@@ -91,59 +96,59 @@ Short               10
 
 ## Metrics
 antenna__violating__nets                                     0
-clock__skew__worst_setup                                     0.41789
+clock__skew__worst_setup                                     0.414580270736774
 design__instance__area                                       1208170
 design__instance__area__stdcell                              565507
 design__instance__count                                      111023
 design__instance__count__stdcell                             40407
 design__instance__utilization                                0.468068
 design__instance__utilization__stdcell                       0.468068
-design__max_cap_violation__count                             0
+design__max_cap_violation__count                             1
 design__max_fanout_violation__count                          2
-design__max_slew_violation__count                            0
-power__total                                                 0.00475486
+design__max_slew_violation__count                            2
+power__total                                                 0.0049917493015527725
 route__antenna_violation__count                              0
 route__drc_errors                                            0
 route__wirelength                                            3029172
 timing__hold__tns                                            0
-timing__hold__tns__corner:nom_fast_1p32V_m40C                -87.18619672997121
+timing__hold__tns__corner:nom_fast_1p32V_m40C                0
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
 timing__hold__tns__corner:nom_typ_1p20V_25C                  0
 timing__hold__wns                                            0
-timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_fast_1p32V_m40C                0
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.371974
-timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
-timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.371974
+timing__hold__ws                                             0.1660644446736438
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 0.1660644446736438
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.7413704304745571
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.37104931288850174
 timing__hold_vio__count                                      0
-timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2116
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          0
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
 timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
-timing__setup__tns__corner:nom_fast_1p32V_m40C               -28384.02622968583
-timing__setup__tns__corner:nom_slow_1p08V_125C               -174067.22091695765
+timing__setup__tns__corner:nom_fast_1p32V_m40C               0
+timing__setup__tns__corner:nom_slow_1p08V_125C               0
 timing__setup__tns__corner:nom_typ_1p20V_25C                 0
 timing__setup__wns                                           0
-timing__setup__wns__corner:nom_fast_1p32V_m40C               -12.340880666675622
-timing__setup__wns__corner:nom_slow_1p08V_125C               -75.68140106596957
+timing__setup__wns__corner:nom_fast_1p32V_m40C               0
+timing__setup__wns__corner:nom_slow_1p08V_125C               0
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            23.1585
-timing__setup__ws__corner:nom_fast_1p32V_m40C                -12.340880666675622
-timing__setup__ws__corner:nom_slow_1p08V_125C                -75.68140106596957
-timing__setup__ws__corner:nom_typ_1p20V_25C                  23.1585
-timing__setup_r2r__ws                                        27.9453
-timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -12.34088
-timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -75.681404
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              27.9453
+timing__setup__ws                                            12.748739313964307
+timing__setup__ws__corner:nom_fast_1p32V_m40C                24.17546586902321
+timing__setup__ws__corner:nom_slow_1p08V_125C                12.748739313964307
+timing__setup__ws__corner:nom_typ_1p20V_25C                  19.93058041684213
+timing__setup_r2r__ws                                        16.898651
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            30.363766
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            16.898651
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              25.40629
 timing__setup_vio__count                                     0
-timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2300
-timing__setup_vio__count__corner:nom_slow_1p08V_125C         2300
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         0
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Check reports in openroad-stapostpnr
-files: COMMANDS config.json nom_fast_1p32V_m40C/_env_ThreadPoolExecutor-4_0.tcl nom_fast_1p32V_m40C/checks.rpt nom_fast_1p32V_m40C/clock.rpt nom_fast_1p32V_m40C/max.rpt nom_fast_1p32V_m40C/min.rpt nom_fast_1p32V_m40C/power.rpt nom_fast_1p32V_m40C/resolved.sdc nom_fast_1p32V_m40C/skew.max.rpt nom_fast_1p32V_m40C/skew.min.rpt nom_fast_1p32V_m40C/sta.log nom_fast_1p32V_m40C/tns.max.rpt nom_fast_1p32V_m40C/tns.min.rpt nom_fast_1p32V_m40C/tt_um_tor1121_mimic__nom_fast_1p32V_m40C.sdf nom_fast_1p32V_m40C/unpropagated.rpt nom_fast_1p32V_m40C/violator_list.rpt nom_fast_1p32V_m40C/wns.max.rpt nom_fast_1p32V_m40C/wns.min.rpt nom_fast_1p32V_m40C/ws.max.rpt nom_fast_1p32V_m40C/ws.min.rpt nom_slow_1p08V_125C/_env_ThreadPoolExecutor-4_1.tcl nom_slow_1p08V_125C/checks.rpt nom_slow_1p08V_125C/max.rpt nom_slow_1p08V_125C/min.rpt nom_slow_1p08V_125C/power.rpt nom_slow_1p08V_125C/resolved.sdc nom_slow_1p08V_125C/skew.max.rpt nom_slow_1p08V_125C/skew.min.rpt nom_slow_1p08V_125C/sta.log nom_slow_1p08V_125C/ws.min.rpt nom_typ_1p20V_25C/_env_ThreadPoolExecutor-4_2.tcl nom_typ_1p20V_25C/checks.rpt nom_typ_1p20V_25C/max.rpt nom_typ_1p20V_25C/min.rpt nom_typ_1p20V_25C/power.rpt nom_typ_1p20V_25C/resolved.sdc nom_typ_1p20V_25C/skew.min.rpt nom_typ_1p20V_25C/sta.log state_in.json
+files: COMMANDS config.json nom_fast_1p32V_m40C/_env_ThreadPoolExecutor-4_0.tcl nom_fast_1p32V_m40C/checks.rpt nom_fast_1p32V_m40C/clock.rpt nom_fast_1p32V_m40C/filter_unannotated.log nom_fast_1p32V_m40C/filter_unannotated.process_stats.json nom_fast_1p32V_m40C/max.rpt nom_fast_1p32V_m40C/min.rpt nom_fast_1p32V_m40C/power.rpt nom_fast_1p32V_m40C/resolved.sdc nom_fast_1p32V_m40C/skew.max.rpt nom_fast_1p32V_m40C/skew.min.rpt nom_fast_1p32V_m40C/sta.log nom_fast_1p32V_m40C/sta.process_stats.json nom_fast_1p32V_m40C/tns.max.rpt nom_fast_1p32V_m40C/tns.min.rpt nom_fast_1p32V_m40C/tt_um_tor1121_mimic__nom_fast_1p32V_m40C.lib nom_fast_1p32V_m40C/tt_um_tor1121_mimic__nom_fast_1p32V_m40C.sdf nom_fast_1p32V_m40C/unpropagated.rpt nom_fast_1p32V_m40C/violator_list.rpt nom_fast_1p32V_m40C/wns.max.rpt nom_fast_1p32V_m40C/wns.min.rpt nom_fast_1p32V_m40C/ws.max.rpt nom_fast_1p32V_m40C/ws.min.rpt nom_slow_1p08V_125C/_env_ThreadPoolExecutor-4_1.tcl nom_slow_1p08V_125C/checks.rpt nom_slow_1p08V_125C/clock.rpt nom_slow_1p08V_125C/filter_unannotated.log nom_slow_1p08V_125C/filter_unannotated.process_stats.json nom_slow_1p08V_125C/max.rpt nom_slow_1p08V_125C/min.rpt nom_slow_1p08V_125C/power.rpt nom_slow_1p08V_125C/resolved.sdc nom_slow_1p08V_125C/skew.max.rpt nom_slow_1p08V_125C/skew.min.rpt nom_slow_1p08V_125C/sta.log nom_slow_1p08V_125C/sta.process_stats.json nom_slow_1p08V_125C/tns.max.rpt nom_slow_1p08V_125C/tns.min.rpt nom_slow_1p08V_125C/tt_um_tor1121_mimic__nom_slow_1p08V_125C.lib nom_slow_1p08V_
 
 ### nom_slow_1p08V_125C/checks.rpt (5769 lines)
 
@@ -547,29 +552,35 @@ Warning: There are 2725 unclocked register/latch pins.
   u_core.g_sm[0].g_word[14].u_word.g_bit[0].genblk1.g_latch.u_latch/GATE
   u_core.g_sm[0].g_word[14].u_word.g_bit[10].genblk1.g_latch.u_latch/GATE
 
+### nom_slow_1p08V_125C/violator_list.rpt (4 lines)
+
+===========================================================================
+Violator List
+============================================================================
+
 ## Tail of the flow log
-[09:07:19] INFO     Running RCX for corners matching nom_*      openroad.py:2252
-                    (/home/runner/work/mimic/mimic/runs/wokwi/5                 
-                    4-openroad-rcx/nom/rcx.log)…                                
-[09:07:19] VERBOSE  OpenROAD will use 4 threads                  openroad.py:571
-[09:07:19] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/54-openroad-rcx/nom/rcx.log'…                   
-[09:07:29] INFO     Finished RCX for corners matching nom_*.    openroad.py:2261
-────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
-[09:07:29] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1140
-                    'runs/wokwi/55-openroad-stapostpnr'…                        
-[09:07:29] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:810
-                    timing corner…                                              
-[09:07:29] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:810
-                    timing corner…                                              
-[09:07:29] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:810
-                    timing corner…                                              
-[09:07:29] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/55-openroad-stapostpnr/nom_fast_1p3             
-                    2V_m40C/sta.log'…                                           
-[09:07:29] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/55-openroad-stapostpnr/nom_slow_1p0             
-                    8V_125C/sta.log'…                                           
-[09:07:29] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/55-openroad-stapostpnr/nom_typ_1p20             
-                    V_25C/sta.log'…
+No such file or directory                                                       
+Creating new cell                                                               
+> def read                                                                      
+/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor112
+1_mimic.def -noblockage                                                         
+Reading DEF data from file                                                      
+/home/runner/work/mimic/mimic/runs/wokwi/53-odb-cellfrequencytables/tt_um_tor112
+1_mimic.def.                                                                    
+This action cannot be undone.                                                   
+  Processed 3 vias total.                                                       
+  Processed 1 non-default rules total.                                          
+  Processed 111023 subcell instances total.                                     
+  Processed 45 pins total.                                                      
+  Processed 2 special nets total.                                               
+  Processed 40150 nets total.                                                   
+DEF read: Processed 955136 lines.                                               
+[INFO] Ignoring 'VPWR VGND'                                                     
+[INFO] Writing abstract LEF…                                                    
+[INFO] Specifying -pinonly (nets connected to pins on the same layer are        
+declared as obstructions)…                                                      
+Generating LEF output                                                           
+/home/runner/work/mimic/mimic/runs/wokwi/60-magic-writelef/tt_um_tor1121_mimic.l
+ef for cell tt_um_tor1121_mimic:                                                
+Diagnostic:  Write LEF header for cell tt_um_tor1121_mimic                      
+Diagnostic:  Writing LEF output for cell tt_um_tor1121_mimic
