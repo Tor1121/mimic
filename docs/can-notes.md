@@ -59,7 +59,7 @@ A frame, for reference:
 - hands the CRC unit the levels themselves.
 
 It costs a few gates per machine. Whether the chip still routes with it is
-what the trial builds are for (see the end of this page).
+what the trial builds are for ("Does the chip still route", below).
 
 Everything else below is programs and driver: no further hardware.
 
@@ -186,6 +186,33 @@ two edges, which are five bit times apart at most, the two clocks may drift
 by half a tick, a sixteenth of a bit. That is about what an ordinary CAN
 controller allows when set generously, and far more than two crystals
 differ.
+
+## Does the chip still route with the new setting?
+
+The design is tight: after Ethernet sending it routes well at two densities
+only (section 7 of the architecture notes). So the setting was built on its
+own, with the sign-off flow, before anything else was written (explore runs
+47667305184 and 47669276994, sources of commit 4c28b1d).
+
+*Overflow* is how much wire the router could not place on its first plan;
+it works the rest out later, and a few hundred is healthy for this design.
+*Hold slack* is the margin against a signal arriving too early; below zero
+the build fails.
+
+| Density | Overflow | Cells, um^2 | Slowest path, slow corner | Hold slack, fast corner | Design-rule errors | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 40 | 504 | 564,500 | 26.0 ns | **-4 ps** (one violation) | 0 | fails on hold |
+| **42** | 552 | 562,900 | 27.4 ns (36 MHz) | 125 ps | 0 | **clean** |
+| 44 | 895 | 564,500 | 27.8 ns | 54 ps | 0 | clean, less margin |
+| 46 | 2,340 | (quick build, to global routing only) | | | | |
+| `main` as signed off, 42 | 664 | 565,500 | 27.3 ns | 166 ps | 0 | clean |
+
+At density 42, the setting the signed-off chip already uses, the chip with
+`LEVELS` is as fast and as large as without it, and has 125 ps of hold
+slack where the signed-off build has 166. These builds stop after the
+design-rule check; the complete build with layout-versus-schematic, Tiny
+Tapeout's precheck and the fifteen whole-chip tests on the routed netlist
+is `gds` run 47680974386 on this branch.
 
 ## What it does not do
 
