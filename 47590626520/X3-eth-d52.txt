@@ -60,7 +60,7 @@
  59 klayout-render                         done            + 134.8 min
  60 magic-writelef                         done            + 136.6 min
  61 odb-checkdesignantennaproperties       done            + 136.6 min
- 62 magic-drc                              RUNNING/FAILED  + 136.6 min
+ 62 magic-drc                              done            + 210.6 min
 
 ## Area
 synthesis: 437,073 um^2
@@ -108,6 +108,7 @@ design__instance__utilization__stdcell                       0.468903
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          3
 design__max_slew_violation__count                            2
+magic__drc_error__count                                      0
 power__total                                                 0.005005129612982273
 route__antenna_violation__count                              0
 route__drc_errors                                            0
@@ -561,28 +562,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-    395000 uses                                                                 
-    400000 uses                                                                 
-    405000 uses                                                                 
-    410000 uses                                                                 
-    415000 uses                                                                 
-    420000 uses                                                                 
-    425000 uses                                                                 
-    430000 uses                                                                 
-    435000 uses                                                                 
-    440000 uses                                                                 
-    445000 uses                                                                 
-    450000 uses                                                                 
-    455000 uses                                                                 
-    460000 uses                                                                 
-    465000 uses                                                                 
-    470000 uses                                                                 
-    475000 uses                                                                 
-    480000 uses                                                                 
-    485000 uses                                                                 
-    490000 uses                                                                 
-    495000 uses                                                                 
-[INFO] Loading tt_um_tor1121_mimic                                              
-                                                                                
-DRC style is now "drc(full)"                                                    
-Loading DRC CIF style.
+[04:31:06] WARNING  [OpenROAD.GlobalPlacement] [GRT-0281] Net clk    flow.py:701
+                    has a large fanout of 2303 terminals. (and 1                
+                    similar warnings)                                           
+[04:31:06] WARNING  [OpenROAD.GlobalRouting] [GRT-0273] Disabled NDR flow.py:701
+                    (to reduce congestion) for net: clknet_0_clk                
+                    (and 4 similar warnings)                                    
+[04:31:06] WARNING  [OpenROAD.GlobalRouting] [GRT-0115] Global       flow.py:701
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.                       
+[04:31:06] WARNING  [OpenROAD.DiodeInsertion] [GRT-0296] Disabled    flow.py:701
+                    NDR (to reduce congestion) for net: clk (and 4              
+                    similar warnings)                                           
+[04:31:06] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:701
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[04:31:06] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[04:31:06] WARNING  [OpenROAD.IRDropReport] 'VSRC_LOC_FILES' was not flow.py:701
+                    given a value, which may make the results of IR             
+                    drop analysis inaccurate. If you are not                    
+                    integrating a top-level chip for manufacture,               
+                    you may ignore this warning, otherwise, see the             
+                    documentation for 'VSRC_LOC_FILES'.
