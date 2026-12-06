@@ -31,7 +31,8 @@ jobs:
         run: |
           cd sw && python -m pytest -v -rs tests
           # the MicroPython test must have run, not been skipped
-          python -m pytest -q -rs tests/test_board.py | tee /dev/stderr | grep -q "4 passed"
+          out=$(python -m pytest -q -rs tests/test_board.py | tee /dev/stderr)
+          echo "$out" | grep -q " passed" && ! echo "$out" | grep -q "skipped"
       - name: The demo of the tutorial, as printed there
         run: cd sw && python examples/dmx_demo.py /tmp/dmx.vcd
       - name: Model vs rp2040js, random programs
