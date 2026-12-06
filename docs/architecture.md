@@ -1025,8 +1025,13 @@ sign-off will do:
 | Slew / capacitance warnings | 0 / 0 | 5 / 0 | 2 / 1 |
 
 Density 54 is best on every row but the warnings, so `src/config.json`
-uses it from here, and the sign-off build at 54 (commit 325aa3c) passed
-every job with exactly the figures of that column. Notice also what the first column says about the 57 ps
+used it for that version, and the sign-off build at 54 (commit 325aa3c)
+passed every job with exactly the figures of that column.
+
+The change after that one, the Manchester setting for Ethernet (section
+7), turned this around: with it the design routes well only at densities
+42 and 44, and stops in the router at 46, 52 and 54. The table and what it
+means are in section 7 under "Ethernet, sending". Notice also what the first column says about the 57 ps
 above: the same density, with a change of a few gates, now gives 144 ps.
 Hold slack moves this much between layouts that ought to be alike, which
 is why the margin has to be judged over several builds and not from one.
@@ -1550,14 +1555,51 @@ to put two bits on the right pair. In synthesis that was 3,300 um^2, under
 | Global-routing overflow | 13,114 | 12,994 | 8,396 |
 | For comparison, the same design without it | 74 | 15 | 2 |
 
-Under 1% more cells, and several hundred times the routing overflow. The
-reason is the one from section 6: a rotator is 32 wires wide in the
-direction this block is short of, and the pin path is where all four
-machines' wide buses already meet. The second version sends the second
-half through the pin-write path that every instruction already has (the
-tick's instruction is not using it, by definition), at the cost of the
-exception above. It adds one flip-flop and a few multiplexer inputs per
-machine: 1,600 um^2 in synthesis.
+Under 1% more cells, and several hundred times the routing overflow.
+
+Our first explanation was the rotator: 32 wires wide in the direction this
+block is short of, on the pin path where all four machines' wide buses
+already meet. So the second version sends the second half through the
+pin-write path that every instruction already has (the tick's instruction
+is not using it, by definition), at the cost of the exception above. It
+adds one flip-flop and a few multiplexer inputs per machine: 1,600 um^2 in
+synthesis, half the first version.
+
+**That explanation was wrong, or at least not the whole of it.** The second
+version, at the same three densities, was no better. What the builds that
+followed showed is that the result depends on the density setting far more
+than on which version of the logic is used:
+
+| Second version, density | 42 | 44 | 46 | 48 | 50 | 52 | 54 | 58 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Global-routing overflow | 664 | 627 | 11,899 | 10,168 | 9,652 | 10,809 | 10,642 | 10,503 |
+| Outcome of the full build | clean | clean | router stops | clean | (not run) | router stops | router stops | (not run) |
+| Hold slack, fast corner | 166 ps | 145 ps | | 43 ps | | | | |
+| Slack at 40 ns, slow corner | 12.7 ns | 13.5 ns | | 13.1 ns | | | | |
+
+There are two regimes with nothing in between: an overflow of about 650,
+or about 10,000. Below density 46 the placement tool spreads the cells
+enough for the wires; from 46 up it does not, and the routing tool then
+either gets through with almost no hold margin (density 48) or gives up
+with an internal error. As a control we built the design with the setting
+tied off: overflow about 2,000 at densities 52 and 54, where the design
+without the setting at all has 15 and 2. So the setting does cost routing
+room, the cost is not proportional to its size, and where exactly the
+design falls over depends on the density.
+
+What we take from this:
+
+- **The design is now close to what this block can wire.** Before the
+  Manchester setting, every density from 48 to 54 worked. Now only 42 and
+  44 do. The next addition to the hardware will have to be paid for, by
+  removing something or by finding a cheaper form for it.
+- **Synthesis area says nothing about this.** Both versions looked nearly
+  free.
+- **Quick builds make it manageable.** A build that stops after global
+  routing takes twenty minutes and already shows which regime a density is
+  in. We now run a handful of those before any four-hour build.
+
+`src/config.json` uses density 42, which has the most hold slack.
 
 It is a setting of the existing coder, next to NRZI and bit stuffing, not
 an Ethernet block. Manchester coding is also used by other protocols (RFID
@@ -1577,8 +1619,7 @@ equal the one Python's `zlib.crc32` computes for the same bytes
 and checked the same way on the chip's pins (`ethernet_frame` in
 `test/test.py`). The new setting is compared between Verilog and model on
 every clock in lockstep, like everything else, and the whole-chip tests
-(now thirteen) pass on the gate-level circuit too. It has not been placed
-and routed yet.
+(now thirteen) pass on the gate-level circuit too.
 
 **What is not done, and matters for a real cable.**
 

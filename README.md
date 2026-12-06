@@ -124,6 +124,10 @@ And the things a neighbouring processor would otherwise have to do:
 - **USB helpers:** a clock divider that follows the incoming signal, and a
   line coder for USB's bit encoding. With them, four programs make a
   low-speed USB device.
+- **Ethernet, sending:** the same line coder with a Manchester setting, the
+  FIFO links as a frame buffer and the CRC unit for the checksum send
+  10 Mbit Ethernet frames of up to 144 bytes in one burst. (Sending only,
+  and in simulation; receiving needs a faster clock than this chip has.)
 - **Loopback, pad inverts, readable registers, 8/16/32-bit data words** for
   testing and for running standard programs unmodified.
 
@@ -153,7 +157,8 @@ and on the gate-level circuit. The chip has not been manufactured yet.
 in every corner, Tiny Tapeout's precheck, and the whole-chip tests on the
 circuit that came out of the build. The slowest path is 25.6 ns, so the chip
 could run at 39 MHz where 25 MHz is required, and the cells fill 46% of the
-block. [STATUS.md](STATUS.md) has the details and what is next.
+block. Ethernet sending has been added since; its build is running.
+[STATUS.md](STATUS.md) has the details and what is next.
 
 ## Repository layout
 

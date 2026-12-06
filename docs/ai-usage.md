@@ -178,6 +178,11 @@ lookup tables. The AI:
   proposed a FIFO crossbar and an event fabric; the AI advised against
   both, on the ring-against-chain measurements, and for the review's third
   idea, a host-free gateway demonstration;
+- brought Ethernet sending to `main` on December 6. Its first place and
+  route was bad (two of three builds stopped in the router); the AI's
+  explanation, an extra rotator, was wrong, as the rewrite without the
+  rotator showed; what found a way through was building at more
+  densities. The density (42) is the AI's choice from those builds;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

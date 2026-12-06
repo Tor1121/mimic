@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated: 2026-12-06, 07:00 UTC (session 3).
+Last updated: 2026-12-06, 12:00 UTC (session 3).
 
 ## Where it stands
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-06, 07:00 UTC (session 3).
 | --- | --- |
 | Architecture and ISA | PIO-compatible core plus what a chip with no CPU next to it needs. Redesigned this session around what the block can route: one 32-word program memory per machine, all host-written state in latches |
 | Toolchain | Assembler identical to `pioasm` on the official examples; reference model; host library; desk-top bench with waveform output (`mimic.sim`); the SPI bus class shared by the simulations and the board; I2C, JTAG and DMX512 drivers; board code for the demo board's MicroPython (connection, self-test), run under MicroPython against recorded traffic but not on hardware |
-| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, FIFO links (a chain, machine 0 to 3), CRC unit, and the units for USB: a clock divider that follows the line's edges and a line coder in each machine. `EXTCTRL.STATIRQ`, STATUS held by an IRQ flag (one AND and one OR per machine; on `main` since Dec 6, sign-off build pending) On branch `eth`, not on `main`: `CODER_CTRL.MANCH`, a Manchester setting of the line coder, with which the chip sends 10BASE-T Ethernet frames (verified in simulation; its place and route is not good enough yet, see "Check first") |
+| RTL | 4 machines, FIFOs, program memories, write sequencer, watchdog, loopback, pad overrides, SPI host with narrow FIFO words, FIFO links (a chain, machine 0 to 3), CRC unit, and the units for USB: a clock divider that follows the line's edges and a line coder in each machine. `EXTCTRL.STATIRQ`, STATUS held by an IRQ flag (one AND and one OR per machine; on `main` since Dec 6, sign-off build pending) `CODER_CTRL.MANCH`, a Manchester setting of the line coder, with which the chip sends 10BASE-T Ethernet frames (on `main` since Dec 6; sign-off build pending) |
 | Is the model PIO? | Compared with rp2040js on random programs and the 34 official ones: every difference explained (`docs/verification.md`) |
 | Is the RTL the model? | Lockstep clean with flip-flop storage and with the real IHP latch cell; whole-chip tests pass in RTL and on a gate-level netlist; FIFO pair, write sequencer and SPI block proven formally (the SPI block against a description of the protocol written from the pins, for every master that keeps the timing rules) |
 | Protocols demonstrated | **All 34 programs of the official pico-examples, unmodified**: UART TX and RX, SPI (both phases, with and without chip select), I2C master, WS2812 (serial and parallel), Manchester, differential Manchester, quadrature decoders (plain and sub-step), PWM, APA102 (both programs), ST7789 serial, clocked input, NEC infrared (transmit and receive), one-wire, HUB75. By other people: the Raspberry Pi Debug Probe's SWD program against a target model; Pico-PIO-USB sending and receiving a full-speed USB packet on three machines, checked by a separate line decoder; 22 third-party programs (Pico-PIO-USB, pico-extras audio, SD card and video) agree with the reference emulator instruction by instruction. Our own: JTAG master, PS/2 receiver, DMX512 transmitter (`docs/tutorial.md`: written from the timing diagram, run on the model, the RTL and the gate-level netlist) |
@@ -19,8 +19,7 @@ Last updated: 2026-12-06, 07:00 UTC (session 3).
 
 ## Check first
 
-1. **Branch `eth` (Ethernet sending) does not route well enough yet, and must not go to `main` as it is.** Its three experiment builds (run 47590626520): densities 48 and 54 stopped in detailed routing (the tool's error DRT-0218), 52 is clean but with a global-routing overflow of 12,994 where `main` has 2. The Manchester setting writes the pin pair through a third 32-bit rotator in every machine, and wide logic on the pin path is what this block has no wiring for. That has been changed (Dec 6, 07:00 UTC): the second half of a bit now goes through the instruction's own pin-write path, verified again in simulation, and three new experiment builds at 48, 52 and 54 are running (`gh run list --workflow explore`). If one is clean with an overflow near `main`'s, set its density, merge `eth` into `main`, and let that `gds` run be the sign-off. Meanwhile nothing is waiting on `main`: 325aa3c is signed off and
-   `main` differs from it in documents and `sw/` only (`git diff ae78e72
+1. **The `gds` run of the commit that brought Ethernet sending to `main` at density 42 (Dec 6, about 12:00 UTC) is the pending sign-off.** An experiment build of the same sources at that density with the sign-off flow was clean through Magic DRC (run 47622800547, Q2: cells 565,500 um^2, overflow 664, slow-corner path 27.3 ns, hold slack 166 ps), so it should pass; the gate-level test should be 13/13. If every job passed, record it (Physical, Area, Timing rows, README, the record table in section 6 of the architecture notes). **The design now routes well only at densities 42 and 44** (46, 52 and 54 stop in the router; table in section 7 of the architecture notes, "Ethernet, sending"): before any further change to `src/`, run quick builds to global routing (`-f to=OpenROAD.GlobalRouting`, twenty minutes) at several densities, and expect to have to pay for what is added. Until this run passes: 325aa3c is signed off and    `main` differs from it in documents and `sw/` only (`git diff ae78e72
    -- src test` is empty). Before the next change to `src/` goes to
    `main`, build it as an experiment at densities 48 and 52 through
    Magic's check (`gh workflow run explore.yaml --ref exp/report -f
@@ -157,7 +156,7 @@ assume.
   covered by lockstep with the cell model and by the gate-level tests.
 - `SpiModel` in `sw/mimic/spi.py` reproduces transactions, not clocks. The
   RTL's SPI block is covered by its proof (`verif/formal/spi.sby`) and the
-  twelve whole-chip tests; what neither covers is metastability and pad delay
+  thirteen whole-chip tests; what neither covers is metastability and pad delay
   on the SPI pins.
 - The SPI proof is included into `src/mimic_spi.v` by three lines inside
   `ifdef FORMAL`, which no build defines. The signed-off build is of a
