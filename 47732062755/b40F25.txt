@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  10.1 min
  42 openroad-repairantennas                done            +  11.8 min
  43 openroad-stamidpnr-3                   done            +  12.0 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  66.6 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  71.4 min
 
 ## Area
 synthesis: 437,323 um^2
@@ -60,6 +60,7 @@ synthesis: 437,323 um^2
  37 openroad-resizertimingpostcts            39731 cells      565,264 um^2
  39 openroad-globalrouting                   39731 cells      565,264 um^2
  42 openroad-repairantennas                  39914 cells      566,260 um^2
+ 44 openroad-detailedrouting                 39959 cells      566,505 um^2
 
 ## Global routing
 Metal2          212597        150946           71.00%             1 /  0 /  4
@@ -70,12 +71,12 @@ Total           683729        418755           61.25%             5 /  0 / 456
 [INFO GRT-0018] Total wirelength: 4076251 um
 
 ## Detailed routing
-violations per iteration: 42307 19947 17785 880 10 6 6 0 2508 493 282 15
-current iteration: 100% with 15 violations
-elapsed per report: 00:01:56 00:00:00 00:00:12 00:00:00 00:01:37 00:01:20 00:00:32 00:00:23
+violations per iteration: 42307 19947 17785 880 10 6 6 0 2508 493 282 15 10 10 0 308 28 26 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:00 00:00:12 00:00:00 00:01:10 00:01:07 00:00:03 00:00:08 00:02:31
 Viol/Layer      Metal2 Metal3
-Metal Spacing        4      0
-Short                9      2
+Metal Spacing        7      0
+Short               14      5
 
 ## Metrics
 antenna__violating__nets                                     1
@@ -129,28 +130,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2340
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO ANT-0001] Found 3 pin violations.                                         
-[INFO] Running antenna repair iteration 2…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 3 antenna violations.                                     
-[INFO DPL-0501] Legalized with 0 moves: displacement total 4.3 u, max 4.3 u;    
-HPWL 2470769.5 -> 2470769.5 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.23s                                                  
-[INFO GRT-0015] Inserted 3 diodes.                                              
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/drt-run-2/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 476 pins.                                            
-[INFO DRT-0081]   Complete 87 unique inst patterns.
+a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
+b'…                                                                             
++ read_liberty -corner nom_typ_1p20V_25C                                        
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/tt_um_tor1
+121_mimic.odb'…                                                                 
++ read_db                                                                       
+/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/tt_um_tor11
+21_mimic.odb                                                                    
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 5.0                                             
+[INFO] Setting input delay to: 5.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%
