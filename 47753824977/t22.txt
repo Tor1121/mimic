@@ -1,0 +1,39 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.1 min
+  6 yosys-synthesis                        RUNNING/FAILED  +   0.5 min
+
+## Area
+synthesis: 74,191 um^2
+
+## Metrics
+
+## Tail of the flow log
+G =   89                                                                        
+ABC: Path  7 --    8570 : 3   51 sg13cmos5l_a21o_1   A =  12.70  Df             
+=5646.5-1631.7 ps  S =1143.7 ps  Cin =  2.7 ff  Cout = 282.1 ff  Cmax = 300.0 ff
+G = 9361                                                                        
+ABC: Path  8 --    8571 : 1   39 sg13cmos5l_inv_1    A =   5.44  Df             
+=6699.8-1597.8 ps  S =1061.8 ps  Cin =  2.9 ff  Cout = 249.4 ff  Cmax = 300.0 ff
+G = 7744                                                                        
+ABC: Path  9 --    8731 : 4    4 sg13cmos5l_nor4_1   A =  10.89  Df             
+=7090.3-1662.0 ps  S = 343.4 ps  Cin =  2.9 ff  Cout =  11.6 ff  Cmax = 300.0 ff
+G =  383                                                                        
+ABC: Path 10 --    8768 : 4    7 sg13cmos5l_and4_1   A =  14.52  Df             
+=7385.9-1759.1 ps  S = 107.3 ps  Cin =  2.5 ff  Cout =  19.8 ff  Cmax = 300.0 ff
+G =  796                                                                        
+ABC: Path 11 --   12790 : 2    3 sg13cmos5l_nand2_1  A =   7.26  Df             
+=7482.0-1788.3 ps  S = 142.2 ps  Cin =  2.9 ff  Cout =   9.3 ff  Cmax = 300.0 ff
+G =  312                                                                        
+ABC: Path 12 --   12795 : 2    5 sg13cmos5l_nor2b_1  A =   9.07  Df             
+=7643.9-1864.6 ps  S = 152.5 ps  Cin =  2.6 ff  Cout =  14.8 ff  Cmax = 300.0 ff
+G =  568                                                                        
+ABC: Path 13 --   12801 : 3    4 sg13cmos5l_nor3_1   A =   9.07  Df             
+=7745.8-1792.3 ps  S = 175.9 ps  Cin =  3.0 ff  Cout =  10.9 ff  Cmax = 300.0 ff
+G =  359                                                                        
+ABC: Path 14 --   13331 : 2    4 sg13cmos5l_nand2b_1 A =   9.07  Df             
+=7875.3-1782.3 ps  S = 160.9 ps  Cin =  2.6 ff  Cout =  12.0 ff  Cmax = 300.0 ff
+G =  448
