@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +   7.1 min
  42 openroad-repairantennas                done            +   8.2 min
  43 openroad-stamidpnr-3                   done            +   8.4 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  43.7 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  43.9 min
 
 ## Area
 synthesis: 437,323 um^2
@@ -70,11 +70,13 @@ Total           683729        351972           51.48%             0 /  0 /  0
 [INFO GRT-0018] Total wirelength: 3378585 um
 
 ## Detailed routing
-violations per iteration: 32185 15638 14604 689 5
-current iteration: 100% with 5 violations
-elapsed per report: 00:00:00 00:00:10 00:00:00 00:10:29 00:09:04 00:08:37 00:04:44 00:00:21
-Viol/Layer      Metal2
-Metal Spacing        5
+violations per iteration: 32185 15638 14604 689 5 0 1902
+current iteration: 100% with 1524 violations
+elapsed per report: 00:00:21 00:00:00 00:33:18 00:01:53 00:00:00 00:00:10 00:00:00 00:01:22
+Viol/Layer      Metal1   Via1 Metal2 Metal3 Metal4
+Metal Spacing        0      0    198     10      0
+Recheck              2      0     96    268     12
+Short                0      2    424    874     16
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -128,28 +130,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         3286
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length = 2647087 um.                                                 
 Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 851311 um.                                  
-Total wire length on LAYER Metal3 = 1428376 um.                                 
-Total wire length on LAYER Metal4 = 367400 um.                                  
+Total wire length on LAYER Metal2 = 852538 um.                                  
+Total wire length on LAYER Metal3 = 1428729 um.                                 
+Total wire length on LAYER Metal4 = 364923 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 307982.                                                  
-Up-via summary (total 307982):                                                  
+Total number of vias = 308202.                                                  
+Up-via summary (total 308202):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    131521                                                              
-  Metal2    154302                                                              
-  Metal3     22159                                                              
+  Metal1    131570                                                              
+  Metal2    154524                                                              
+  Metal3     22108                                                              
   Metal4         0                                                              
 ------------------                                                              
-        307982                                                                  
+        308202                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0267] cpu time = 02:08:52, elapsed time = 00:33:18, memory = 1902.04  
-(MB), peak = 1937.68 (MB)                                                       
-                                                                                
-[INFO DRT-0180] Post processing.                                                
-[INFO DRT-0501] Runtime: 2119.16s                                               
-+ check_antennas
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 1902 violations.                                        
+    elapsed time = 00:00:05, memory = 2346.25 (MB).                             
+    Completing 20% with 1902 violations.                                        
+    elapsed time = 00:00:11, memory = 2346.25 (MB).                             
+    Completing 30% with 1560 violations.                                        
+    elapsed time = 00:00:17, memory = 2346.25 (MB).
