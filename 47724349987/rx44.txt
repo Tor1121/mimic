@@ -1,0 +1,90 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   2.1 min
+  7 checker-yosysunmappedcells             done            +   2.1 min
+  8 checker-yosyssynthchecks               done            +   2.1 min
+  9 checker-netlistassignstatements        done            +   2.1 min
+ 10 openroad-checksdcfiles                 done            +   2.1 min
+ 11 openroad-checkmacroinstances           done            +   2.1 min
+ 12 openroad-staprepnr                     done            +   2.4 min
+ 13 openroad-floorplan                     RUNNING/FAILED  +   2.4 min
+
+## Area
+synthesis: 438,920 um^2
+ 13 openroad-floorplan                       29521 cells      438,989 um^2  util 0.363
+
+## Metrics
+clock__skew__worst_setup                                     1.5944153115746638
+design__instance__area                                       438919.614
+design__instance__count                                      29521
+design__max_cap_violation__count                             56
+design__max_fanout_violation__count                          988
+design__max_slew_violation__count                            9569
+power__total                                                 0.0038080625236034393
+timing__hold__tns                                            -82.9961616258284
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -82.9961616258284
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -0.896983845921468
+timing__hold__wns                                            -0.1090761817297475
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.04424430391734434
+timing__hold__ws                                             -0.1090761817297475
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.04424430391734434
+timing__hold_vio__count                                      2133
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2112
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            21
+timing__setup__tns                                           -176442.7483855969
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -29120.886124976256
+timing__setup__tns__corner:nom_slow_1p08V_125C               -176442.7483855969
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -92611.68714136326
+timing__setup__wns                                           -96.17562840567861
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -32.565147944438664
+timing__setup__wns__corner:nom_slow_1p08V_125C               -96.17562840567861
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -59.97913802059885
+timing__setup__ws                                            -96.17562840567861
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -32.565147944438664
+timing__setup__ws__corner:nom_slow_1p08V_125C                -96.17562840567861
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -59.97913802059885
+timing__setup_r2r__ws                                        -96.175629
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -32.565147
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -96.175629
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -59.979137
+timing__setup_vio__count                                     6948
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2316
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2316
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2316
+
+## Tail of the flow log
+15 layers, 52 vias                                                              
+Reading cell LEF file at                                                        
+'/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6
+a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef'…     
++ read_lef                                                                      
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef        
+[INFO ODB-0227] LEF file:                                                       
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef,       
+created 84 library cells                                                        
+Reading gpio pad LEF file at                                                    
+'/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6
+a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef'…               
++ read_lef                                                                      
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef                  
+[INFO ODB-0227] LEF file:                                                       
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef, created 22      
+library cells                                                                   
+[INFO ODB-0127] Reading DEF file:                                               
+/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mim
+ic.def                                                                          
+[INFO ODB-0128] Design: tt_um_tor1121_mimic
