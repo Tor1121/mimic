@@ -214,6 +214,13 @@ lookup tables. The AI:
   margins, a fanout limit) changed nothing; timing-driven placement, tried
   in the third round after the AI read where the slow path's time went,
   met it; its complete build passed and the owner decided to merge it;
+- ran sigrok's protocol decoders over the model's waveforms (Dec 7), an
+  idea noted from other entries and on the list the owner had agreed to.
+  The point is that these decoders are not the AI's: every decoder used
+  before was written by the AI from the same reading of the specification
+  as the program it checked. All fifteen protocol families tried were read
+  correctly. Where a sigrok decoder could not cope (two cases), the
+  document says what was done instead;
 - rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of

@@ -97,6 +97,19 @@ loopback: the receiver's verdict for a good packet and for five damaged ones.
 "Defined behaviour" in [isa.md](isa.md): the corners the datasheet leaves
 open, where a silent change would break programs that rely on them.
 
+**A decoder nobody here wrote.** The decoders and device models used above
+were written for this project from the specifications, so a misreading
+could sit on both sides of a test. `sw/tests/test_sigrok.py` therefore
+gives the waveforms of fifteen protocol families to
+[sigrok](https://sigrok.org)'s decoders, written by other people for real
+captures: UART, SPI (both roles), I2C (both roles), WS2812, APA102, 1-Wire,
+NEC infrared, PWM, JTAG, SWD, DMX512, CAN (both directions), a whole USB
+enumeration, I2S and S/PDIF. Each test reruns a scenario from another test
+file and compares what sigrok reads with what was sent.
+[protocols.md](protocols.md#read-by-a-decoder-nobody-here-wrote) has the
+table and what sigrok's decoders could not do. The waveforms are still the
+model's, not a real wire's.
+
 ### 3. Model against rp2040js (`make oracle`)
 
 Layer 4 proves the RTL is the model. It cannot say whether the model is PIO.
@@ -371,9 +384,6 @@ minutes.
   It has been written but not yet run on hardware.
 - Formal properties for the rest: the pad merge, the watchdog (always fires
   within its bound).
-- sigrok protocol decoders as oracles for UART, SPI and I2C waveforms (the
-  decoders used now were written for this project).
-- More protocols: CAN framing, a USB device that answers.
 - Metastability and pad delays on the SPI pins: the proof and the tests work
   on sampled values.
 - The lockstep test covers the core at the register bus, not through SPI;

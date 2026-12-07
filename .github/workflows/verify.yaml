@@ -26,7 +26,7 @@ jobs:
           echo "PIO_EXAMPLES=$HOME/pico-examples/pio" >> "$GITHUB_ENV"
       - run: pip install pytest==8.4.2
       - name: MicroPython, to run the board's code as the board will
-        run: sudo apt-get update -y && sudo apt-get install -y micropython
+        run: sudo apt-get update -y && sudo apt-get install -y micropython sigrok-cli
       - name: Assembler vs pioasm, model tests, official examples, drivers, the board's self-test
         run: |
           cd sw && python -m pytest -v -rs tests
@@ -44,6 +44,12 @@ jobs:
           tools/fetch_third_party.sh "$HOME/third"
           (cd sw && PIO_EXAMPLES="$HOME/third" python -m pytest -q tests/test_asm_vs_pioasm.py)
           (cd sw && PIO_THIRD_PARTY="$HOME/third" python -m pytest -v -rs tests/test_third_party.py)
+      - name: sigrok's decoders read the waveforms (none of these may be skipped)
+        run: |
+          sigrok-cli --version | head -1
+          cd sw
+          out=$(PIO_THIRD_PARTY="$HOME/third" python -m pytest -q -rs tests/test_sigrok.py | tee /dev/stderr)
+          echo "$out" | grep -q " passed" && ! echo "$out" | grep -q "skipped"
           cd verif/oracle && python differential.py --examples "$HOME/third" --cases 3000
 
   lockstep:

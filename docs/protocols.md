@@ -7,11 +7,14 @@ simulation, at the levels named below.
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 
-> **In short.** 21 protocol families have a test that checks the protocol
+> **In short.** 23 protocol families have a test that checks the protocol
 > itself: nine of them with programs written for this project, the rest with
 > programs written by Raspberry Pi and others for the Pico, running here
-> unchanged. Five more families run as other people's programs and are
+> unchanged. Three more families run as other people's programs and are
 > compared, instruction by instruction, with an emulator of the real Pico.
+> For 15 of the families the waveforms were also given to **sigrok**, the
+> open-source logic analyser software, whose decoders nobody here wrote:
+> it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
 
 ## How to read the evidence columns
 
@@ -87,11 +90,63 @@ compared with the emulator.
 | --- | --- | --- | --- | --- |
 | Serial Wire Debug (SWD) | the Raspberry Pi Debug Probe | `probe` (11), `probe` with output enable (15), `autobaud` (8) | yes: `probe`, driven as the probe's firmware drives it, against a model of a debug target: line reset, ID code, registers written and read back | yes |
 | USB, full speed | Pico-PIO-USB | `usb_tx_dpdm` (5) and three variants, `usb_nrzi_decoder` (10), `usb_edge_detector` (17) and their debug variants | yes: a packet sent by the transmitter and taken in by the receivers | yes |
-| I2S audio | pico-extras | `audio_i2s` (8), `audio_i2s_swapped` (8) | | yes |
-| S/PDIF audio | pico-extras | `audio_spdif` (4) | | yes |
+| I2S audio | pico-extras | `audio_i2s` (8), `audio_i2s_swapped` (8) | yes: `audio_i2s`, its samples read back by sigrok's I2S decoder | yes |
+| S/PDIF audio | pico-extras | `audio_spdif` (4) | yes: frames built from the standard, read back by sigrok's S/PDIF decoder | yes |
 | PWM audio | pico-extras | `pwm_one_bit_dither` (10), `pwm_two_bit_dither` (12) | | yes |
 | SD card, bus mode | pico-extras | `sd_clk` (2), `sd_cmd_or_dat` (19) | | yes |
 | VGA video timing and scanlines | pico-extras | `video_htiming` (6), `video_htiming_states` (4), two `video_24mhz_composable` (16 each) | | yes |
+
+## Read by a decoder nobody here wrote
+
+The decoders and device models in the tables above were written for this
+project, from the specifications. If the specification was misread, it was
+probably misread on both sides, and the test would pass all the same.
+[sigrok](https://sigrok.org)'s protocol decoders were written by other
+people, for captures from real hardware. `sw/tests/test_sigrok.py` reruns
+scenarios from the other test files and hands the waveforms to
+`sigrok-cli` (version 0.7.2, decoders 0.5.3). It runs in the automatic
+tests on every change.
+
+| Protocol | What was on the wires | sigrok decoder | What it read |
+| --- | --- | --- | --- |
+| UART | Raspberry Pi's transmitter | `uart` | the seven bytes sent |
+| SPI controller, both clock phases, with and without chip select | Raspberry Pi's four programs | `spi` | the bytes sent, only while selected |
+| SPI target | the chip answering a modelled controller | `spi` | the controller's bytes on MOSI and the chip's answers on MISO |
+| I2C controller | Raspberry Pi's program writing to and reading from a modelled target | `i2c` | START, address, every byte, every ACK and the final NACK, STOP |
+| I2C target | the chip (three machines) answering Raspberry Pi's controller | `i2c` | the chip's acknowledgements and the byte it sent |
+| WS2812 LED strip | Raspberry Pi's program | `rgb_led_ws281x` | the five colours |
+| APA102 LED strip | Raspberry Pi's program | `spi`, 32-bit words | the three frames |
+| 1-Wire | Raspberry Pi's program and a modelled device | `onewire_link`, `onewire_network` | reset, presence, "Skip ROM", the bytes both ways |
+| Infrared remote control (NEC) | the three NEC programs through a modelled IR receiver | `ir_nec` | leader, address, command and their inverses, for two frames |
+| PWM | Raspberry Pi's program | `pwm` | the duty cycle |
+| JTAG | this project's controller walking a modelled TAP | `jtag` | the TAP's states and what went through the instruction and data registers, both directions |
+| Serial Wire Debug | the Raspberry Pi Debug Probe's program and a modelled target | `swd` | line reset, IDCODE, register writes and reads by name, and "no reply" for the request sent with wrong parity on purpose |
+| DMX512 | this project's transmitter, two frames | `dmx512`, `uart` | break, mark and start code; every slot (see the note) |
+| CAN | the chip sending to another node; another node sending to the chip | `can` | identifier, length, data and CRC-15 of every frame with the chip's stuff bits removed; every frame acknowledged, in both directions |
+| USB, low speed | a modelled computer enumerating the device (twelve control transfers) | `usb_signalling`, `usb_packet` | every packet well formed with a good CRC; the device's descriptor in its DATA packets; its ACKs and STALLs; the change of address |
+| I2S audio | `audio_i2s` from pico-extras | `i2s` | every sample, left and right in turn |
+| S/PDIF audio | `audio_spdif` from pico-extras, with frames built from the standard | `spdif` | 22 of the 24 samples sent, in order (see the note) |
+| The chip's own logic analyser | a UART recorded by the chip itself | `uart` | the three bytes |
+
+Notes, so that nothing here is read as more than it is:
+
+- **The waveforms are still the model's.** sigrok replaces the project's
+  decoder, not the project's model of the chip and not real wires.
+- **Two decoders needed the recording to start in a particular place.**
+  sigrok's DMX512 decoder takes any quiet stretch of 88 microseconds for a
+  break, and loses its place on slots sent with no pause between them
+  (which the standard allows and our transmitter does); it is used for the
+  break, mark and start code, and the slots are read with the UART
+  decoder. Its S/PDIF decoder measures its first pulse from the first
+  sample; the recording is cut so that this is a true pulse, which costs
+  the first subframe.
+- **sigrok found one thing we had not:** CAN identifiers whose seven
+  highest bits are all 1 are not allowed on a real bus, and the tests use
+  0x7FF. The chip sends and receives it correctly; the test frame is the
+  odd one.
+- **No sigrok decoder exists** for 10 Mbit Ethernet, HUB75 panels or
+  quadrature encoders. PS/2 has one, but there the chip only receives, so
+  the waveform would be the test's own.
 
 ## Controller and target, and more than one at a time
 
@@ -111,6 +166,6 @@ compared with the emulator.
   FIFO); a fifth is acknowledged and lost. It does not stretch the clock.
 - **USB**: one low-speed device with one endpoint. No host.
 - **CAN**: no error frames, no 29-bit identifiers.
-- A decoder that nobody here wrote (sigrok) has not yet been run over the
-  waveforms; the decoders above were written for this project, the devices
-  at the other end from the specifications.
+- The devices at the other end of each protocol are models written for
+  this project from the specifications. sigrok checks the waveforms, not
+  those models.
