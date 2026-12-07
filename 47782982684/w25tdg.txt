@@ -41,7 +41,9 @@
  40 openroad-checkantennas                 done            +   9.8 min
  41 odb-diodesonports                      done            +   9.8 min
  42 openroad-repairantennas                done            +  11.1 min
- 43 openroad-resizertimingpostgrt          RUNNING/FAILED  +  14.2 min
+ 43 openroad-resizertimingpostgrt          done            +  15.3 min
+ 44 openroad-stamidpnr-3                   done            +  15.6 min
+ 45 openroad-detailedrouting               RUNNING/FAILED  +  15.6 min
 
 ## Area
 synthesis: 437,323 um^2
@@ -59,6 +61,7 @@ synthesis: 437,323 um^2
  37 openroad-resizertimingpostcts            38707 cells      555,382 um^2
  39 openroad-globalrouting                   38707 cells      555,382 um^2
  42 openroad-repairantennas                  38829 cells      556,046 um^2
+ 43 openroad-resizertimingpostgrt            38829 cells      556,046 um^2
 
 ## Global routing
 Metal2          212597        125118           58.85%             0 /  0 /  0
@@ -68,9 +71,12 @@ Total           683729        345596           50.55%             0 /  0 /  0
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 3319905 um
 
+## Detailed routing
+violations per iteration: (none yet)
+
 ## Metrics
 antenna__violating__nets                                     0
-clock__skew__worst_setup                                     0.339983
+clock__skew__worst_setup                                     0.400296
 design__instance__area                                       556046
 design__instance__area__stdcell                              556046
 design__instance__count                                      38829
@@ -78,9 +84,9 @@ design__instance__count__stdcell                             38829
 design__instance__utilization                                0.460238
 design__instance__utilization__stdcell                       0.460238
 design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          0
+design__max_fanout_violation__count                          2
 design__max_slew_violation__count                            0
-power__total                                                 0.00747525
+power__total                                                 0.00753808
 route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -76.34860781914556
@@ -90,10 +96,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.35253
+timing__hold__ws                                             0.327456
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.35253
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.327456
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2111
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
@@ -106,42 +112,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -40.065147000749064
 timing__setup__wns__corner:nom_slow_1p08V_125C               -103.67562746198901
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            6.27596
+timing__setup__ws                                            6.17057
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -40.065147000749064
 timing__setup__ws__corner:nom_slow_1p08V_125C                -103.67562746198901
-timing__setup__ws__corner:nom_typ_1p20V_25C                  6.27596
-timing__setup_r2r__ws                                        11.9178
+timing__setup__ws__corner:nom_typ_1p20V_25C                  6.17057
+timing__setup_r2r__ws                                        11.9124
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -40.065147
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -103.675629
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              11.9178
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              11.9124
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2316
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2340
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[08:59:59] WARNING  [EST-0026] Missing route to pin _37993_/Y in openroad.py:323
-                    net _00027_.                                                
-[08:59:59] WARNING  [EST-0026] Missing route to pin _24166_/Y in openroad.py:323
-                    net _10106_.                                                
-[08:59:59] WARNING  [EST-0026] Missing route to pin _37727_/A1   openroad.py:323
-                    in net _20140_.                                             
-[08:59:59] WARNING  [EST-0026] Missing route to pin _37720_/Y in openroad.py:323
-                    net _20140_.                                                
-[08:59:59] WARNING  [EST-0026] Missing route to pin              openroad.py:323
-                    max_cap14630/A in net _10106_.                              
-[08:59:59] WARNING  [EST-0026] Missing route to pin _49605_/D in openroad.py:323
-                    net _00028_.                                                
-[08:59:59] WARNING  [EST-0026] Missing route to pin _37727_/A1   openroad.py:323
-                    in net _20140_.                                             
-[08:59:59] WARNING  [EST-0026] Missing route to pin _37720_/Y in openroad.py:323
-                    net _20140_.                                                
-[08:59:59] WARNING  [EST-0026] message limit (1000) reached.     openroad.py:323
-                    This message will no longer print.                          
-[08:59:59] WARNING  [EST-0026] Missing route to pin _29477_/B in openroad.py:323
-                    net _10106_.                                                
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 103360.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 56195.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 3194.                          
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 415.21   
+(MB), peak = 414.87 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 106554 vertical wires in 5 frboxes and 168450         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 33901 vertical wires in 5 frboxes and 23602 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:24, elapsed time = 00:00:11, memory = 1026.01  
+(MB), peak = 1025.74 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1026.07  
+(MB), peak = 1025.87 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.
