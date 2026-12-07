@@ -119,18 +119,29 @@ module mimic_crc #(
 
     wire [31:0] poly      = setb ? poly_b : poly_a;
     wire [31:0] residue   = setb ? res_b  : res_a;
-    wire        init_ones = setb ? ctrl[8] : ctrl[0];
     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
 
-    // ones from the polynomial's lowest term upward
-    reg [31:0] span;
-    integer i;
-    always @* begin
-        span[0] = poly[0];
-        for (i = 1; i < 32; i = i + 1)
-            span[i] = span[i-1] | poly[i];
-    end
-    wire [31:0] init = init_ones ? span : 32'd0;
+    // The start value: ones from the polynomial's lowest term upward, or
+    // zero. It is worked out for each set from its own polynomial, which
+    // the host wrote long ago, and the set is chosen last; and "any term at
+    // or below this bit" is built in five levels (1, 2, 4, 8, 16 bits to
+    // the right) instead of bit by bit. Both keep this off the slow path
+    // that leads from the SET pin through OK into a machine's JMP PIN.
+    function [31:0] span(input [31:0] p);
+        reg [31:0] v;
+        begin
+            v = p;
+            v = v | (v << 1);
+            v = v | (v << 2);
+            v = v | (v << 4);
+            v = v | (v << 8);
+            v = v | (v << 16);
+            span = v;
+        end
+    endfunction
+    wire [31:0] init_a = ctrl[0] ? span(poly_a) : 32'd0;
+    wire [31:0] init_b = ctrl[8] ? span(poly_b) : 32'd0;
+    wire [31:0] init   = setb ? init_b : init_a;
 
     // ----------------------------------------------------------- register
     reg [31:0] crc;
