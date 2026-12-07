@@ -2,7 +2,7 @@
 """Plant faults in the Ethernet receiving program, in the driver for both
 directions and in the model's Manchester decoder, one at a time, and see
 whether the tests notice. Run from sw/:
-python3 tests/plant_eth_faults.py
+python3 tests/plant_eth_faults.py [number of the first fault to plant, from 0]
 
 Exit code 0 when every fault makes a test fail. The files are restored
 afterwards.
@@ -78,17 +78,19 @@ FAULTS = [   # (what, file, text, what it becomes)
 
 def main():
     missed = []
-    for what, path, old, new in FAULTS:
+    for what, path, old, new in FAULTS[int(sys.argv[1]) if len(sys.argv) > 1 else 0:]:
         text = path.read_text()
         assert text.count(old) == 1, (what, text.count(old))
         path.write_text(text.replace(old, new))
         try:
             r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"] + TESTS,
-                               cwd=SW, capture_output=True, text=True)
+                               cwd=SW, capture_output=True, text=True, timeout=600)
+            caught = r.returncode != 0
+            tail = [ln for ln in r.stdout.splitlines() if ln.startswith("FAILED") or ln.startswith("ERROR")]
+        except subprocess.TimeoutExpired:
+            caught, tail = True, ["FAILED the tests never finish: a driver waits for ever"]
         finally:
             path.write_text(text)
-        caught = r.returncode != 0
-        tail = [ln for ln in r.stdout.splitlines() if ln.startswith("FAILED") or ln.startswith("ERROR")]
         print("%-7s %s%s" % ("caught" if caught else "MISSED", what, ("   [" + tail[0][7:90] + "]") if tail else ""), flush=True)
         if not caught:
             missed.append(what)

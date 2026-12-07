@@ -74,7 +74,11 @@ with at least six alternating bits before them, the next bit is the first
 of the frame. Anything else sends it back to waiting. So noise, and the
 *link pulses* that a port sends in the quiet, are not taken for a frame.
 
-**Handing over.** The receiver keeps the latest bit. For a program:
+**Handing over.** The receiver keeps the latest bit, for machine 0. (It
+was first wired to all four machines. The trial builds showed that those
+wires alone cost more routing than the chip has to give, and only the
+machine at the head of the FIFO chain can make use of the bits anyway.)
+For a program on machine 0:
 
 - `in pins, 1` on a machine attached to the line coder takes that bit. If
   there is none, the machine waits.
@@ -130,9 +134,9 @@ host asks. What arrives meanwhile goes by.
 | Model | 46 tests of receiving and of sending beside it (`sw/tests/test_ethernet_rx.py`) | pass |
 | Model | The board's ping script against a modelled computer: ARP, three pings of different sizes, and seven frames that must get no answer (`sw/tests/test_eth_ping.py`) | pass |
 | Verilog against model | Every flip-flop of the receiver compared every clock, under random lines, programs and settings (lockstep, new profile `eth`) | no mismatch; nine new coverage items, all reached |
-| Whole chip, through the pins | Frames on a line that is not synchronous to the clock, a frame sent in between, link pulses throughout (`test/test.py`, `ethernet_both_ways`) | passes on the Verilog. GATE_LEVEL |
-| FPGA wrapper | `sw/board/eth_ping.py` as it is; a computer asks for the address and pings (`flow/fpga/de10_standard/sim`) | WRAPPER |
-| Planted faults | PLANTED | |
+| Whole chip, through the pins | Frames on a line that is not synchronous to the clock, a frame sent in between, link pulses throughout (`test/test.py`, `ethernet_both_ways`) | passes on the Verilog and on the gate-level circuit |
+| FPGA wrapper | `sw/board/eth_ping.py` as it is; a computer asks for the address and pings (`flow/fpga/de10_standard/sim`) | passes: the address is answered, then `64 bytes from 169.254.77.77: icmp_seq=1`, with the computer starting its ping as soon as the standard allows after the chip's answer |
+| Planted faults | 25 faults put into the program, the driver and the decoder, one at a time (`sw/tests/plant_eth_faults.py`) | all 25 make a test fail. The first run missed five: a line of the driver that did nothing (removed), three things no test can show (the script says which and why), and one hole in a test (closed) |
 
 What the model tests cover, in the terms a network engineer would ask:
 
@@ -198,6 +202,13 @@ BUILD_SECTION
   negotiates half duplex with us may see some.
 - **Sending and receiving share the queue,** so a frame that arrives while
   the chip sends is lost.
+- **Deaf for a moment after its own frame.** The host has to take machine 3
+  off the queue and ask for the next frame: three register accesses. With
+  SPI at an eighth of the clock and a host that loses no time, the chip
+  listens again 2 to 6 microseconds after its last bit, inside the 9.6
+  microseconds the standard leaves between frames. A slower host is deaf
+  for longer, and a computer that pings the moment it has the chip's
+  address then loses that first ping.
 - **40 MHz in the worst case** is not shown yet (above).
 
 ## How it came about
@@ -216,5 +227,12 @@ Recorded for [ai-usage.md](ai-usage.md), because the competition asks.
   a port it takes for dead. No test said so; it was noticed while writing
   the driver for the reply. The arrangement above replaced it the same
   night.
+- The simulated board found the "deaf for a moment" problem above: the
+  modelled computer pinged at once and got no answer. The driver now frees
+  the queue before the frame has left; what remains is in the list of
+  limits.
+- A test that asks for the next frame and looks at once found four clocks
+  in which the driver took "not yet waiting" for "a frame has ended". The
+  program now lowers the host's flag last.
 - One false alarm: a whole-chip test "failed" because the driver file was
   edited while the test run that had already loaded it was still going.

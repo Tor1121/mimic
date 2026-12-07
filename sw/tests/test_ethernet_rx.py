@@ -280,7 +280,7 @@ def test_pin_27_is_up_from_the_start_of_a_frame_to_its_end():
 
 def test_the_receiver_is_off_without_the_setting():
     b, cable, rx = bench()
-    b.host.coder_config(nrzi=False, stuff=0, idle=0, manchester=True)           # no pad named
+    b.bus.write(R.CODER_CTRL, (1 << R.CODER_MANCH_LSB) | (RD << R.CODER_PAIR_LSB))  # the pad named, but not switched on
     cable.send(frame_of(60))
     assert receive(b, rx) is None
     assert b.model.mrx[1] == MRX_IDLE and not b.model.mrx_valid
