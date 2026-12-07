@@ -104,7 +104,7 @@ module mimic_core #(
     // With MANCH the pad named there is the receive line of the Manchester
     // receiver, and pin 27 reads "a frame is arriving".
     wire        mrx_valid, mrx_bit, mrx_frame;
-    wire [N_SM-1:0] mrx_take;
+    wire [N_SM-1:0] mrx_take;       // (only machine 0's can be 1)
     wire        cod_manch = cod_ctrl[CODER_MANCH_LSB];
     wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB]
                           & (cod_manch ? mrx_frame : (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]));
@@ -218,7 +218,10 @@ module mimic_core #(
                 .rx_level(rxl)
             );
 
-            mimic_sm #(.SM_ID(g)) u_sm (
+            // only machine 0, the head of the FIFO chain, is wired to the
+            // Manchester receiver: to all four, the wires alone cost routing
+            // the chip does not have
+            mimic_sm #(.SM_ID(g), .MRX(g == 0)) u_sm (
                 .clk(clk), .rst_n(rst_n),
                 .en(sm_enable[g]),
                 .restart(ctrl_restart[g]),
@@ -379,7 +382,7 @@ module mimic_core #(
         .clk(clk), .rst_n(rst_n),
         .on(cod_manch & cod_ctrl[CODER_PAIR_EN_LSB]),
         .line(raw_in[cod_pair[3:0]]), .line_s(sync1[cod_pair[3:0]]),
-        .take(|mrx_take),
+        .take(mrx_take[0]),
         .valid(mrx_valid), .bit_o(mrx_bit), .frame(mrx_frame));
 
     // -------------------------------------------------------------- CRC unit

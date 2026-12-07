@@ -231,8 +231,9 @@ analyzer capture.
 
 ## Step 4: Ethernet packets on a real cable
 
-The chip can send 10 Mbit Ethernet (not receive it). For this step the
-FPGA must be built with the 20 MHz clock (step 1, last paragraph).
+The signed-off chip can send 10 Mbit Ethernet (receiving is step 5, on a
+branch). For this step the FPGA must be built with the 20 MHz clock (step
+1, last paragraph).
 
 You need an Ethernet cable you are willing to cut, and two resistors of
 about 47 ohms. Cut the cable in the middle and strip one end. Of its eight
@@ -280,7 +281,100 @@ Honest limits of this wiring:
 - **If there is a link but the wires are crossed,** the port usually sorts
   that out by itself. If it does not, swap to the white/green and green
   wires (pins 3 and 6).
-- The chip only talks. It does not answer a ping.
+- The chip only talks in this step. Step 5 makes it listen.
+
+## Step 5: answering a ping (branch `eth-rx`)
+
+**This step is for the branch `eth-rx`, whose chip can also receive. It is
+not in the signed-off design, and nothing of it has been tried on
+hardware. Expect to adjust the receive circuit.**
+
+Build the FPGA from that branch with a 40 MHz clock: `CLOCK` at the top of
+`de10_mimic.v` set to `"40.000000 MHz"`. The receiver looks at the line on
+both edges of the clock, eight times in each 100 ns bit, and 20 MHz gives
+it only four.
+
+**Which wires.** Step 4 sends on pins 1 and 2 of the plug. The computer's
+port notices that and sends on the other pair, pins 3 and 6: white/green
+and green (white/orange and orange on a T568A cable). Those two are the
+receive line.
+
+**The receive circuit.** What arrives is not a logic signal. The
+computer's port drives the pair through a small transformer: the two
+wires swing against each other by about 2.5 V each way, and neither is
+tied to our ground. The circuit gives the pair a resting level a little
+below the FPGA pin's switching point (about 1.4 V), so that a silent line
+reads 0 and a signal swings the pin well to both sides of it:
+
+```
+                          about 1.0 V
+   3.3 V ---[ 2.2 k ]---+---[ 1 k ]--- GND
+                        |
+                        +---[ 100 nF ]--- GND
+                        |
+   green (pin 6) -------+
+                        |
+                     [ 100 ohm ]          (the cable expects this across the pair)
+                        |
+   white/green (pin 3) -+---[ 330 ohm ]--- GPIO[16] (header pin 19, chip GPIO6)
+```
+
+The 330 ohm resistor limits the current when the signal swings past 3.3 V
+or below ground, where the board's protection diodes take over. Parts: one
+100 ohm, one 330 ohm, one 1 k, one 2.2 k, one 100 nF capacitor. Keep the
+wires short. (If the 1.5 k resistor of step 3 is still on `GPIO[16]`, take
+it off.)
+
+If you have a Schmitt-trigger buffer (74LVC1G17, or one gate of a 74HC14
+followed by another to undo its inversion) put it between the 330 ohm
+resistor and the pin and make the resting level 1.6 V (two equal
+resistors): its two switching points on either side of the resting level
+keep noise on a silent line from looking like edges. That is the better
+circuit.
+
+Copy `board/eth_ping.py` to the Pico as well (step 2), then:
+
+```python
+>>> import pico_fpga, eth_ping
+>>> host = pico_fpga.connect(clk_hz=40000000)
+>>> eth_ping.run(host)
+answered ARP from 169.254.77.1
+answered ping from 169.254.77.1
+```
+
+On the computer, give the port an address next to the chip's and ping:
+
+```
+sudo ip addr add 169.254.77.1/16 dev eth0       # Linux; the port's name varies
+ping 169.254.77.77
+```
+
+(Windows and macOS give a port without a network a `169.254` address by
+themselves after about a minute; `ping 169.254.77.77` then works as it
+is.)
+
+What you should see: `64 bytes from 169.254.77.77: icmp_seq=2 ...` once a
+second. The first ping is usually lost: the computer sends it the moment
+it has learnt the chip's address, and the chip is deaf for a moment after
+each frame of its own, until the Pico has told it to listen again.
+
+What can go wrong, most likely first:
+
+- **Nothing is answered, but step 4 worked.** The receive circuit. Look at
+  `GPIO[16]` with the logic analyzer while the computer pings: there should
+  be bursts of pulses 50 and 100 ns wide (a 24 MHz analyzer shows only that
+  something is there; a 100 MHz one shows the bits). No bursts: wrong
+  pair, or the resting level is above the pin's switching point. Bursts
+  all the time, also when nothing is sent: the resting level is too close
+  to the switching point; lower it (1.5 k in place of 2.2 k raises it,
+  3.3 k lowers it).
+- **`answered ARP` but never `answered ping`.** The ARP question is 60
+  bytes, a ping 98: longer frames need the receiver to follow the
+  computer's clock for longer, and a line that is nearly good enough
+  shows here first. `eth.poll()` returns `(frame, False)` for a frame that
+  arrived damaged; count those.
+- **Pings are lost now and then.** Expected: one frame at a time, and other
+  traffic (the computer looking for printers and routers) gets in the way.
 
 ## Tried in simulation
 

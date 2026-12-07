@@ -733,7 +733,8 @@ class Mimic:
                 data = src & _mask(n)
                 coded = sm.coder and n == 1 and hi == isa.SRC_PINS
                 dropped = False
-                if coded and self.cod_manch and not self.mrx_valid:
+                mrx = bool(self.cod_manch and sm.index == 0)     # only machine 0 is wired to the Manchester receiver
+                if coded and mrx and not self.mrx_valid:
                     # Manchester: the bit is the receiver's, and it has none.
                     # A wait like any other, so the watchdog ends it: that
                     # is how a program finds the end of a frame
@@ -743,11 +744,10 @@ class Mimic:
                 if coded:
                     # line coder: the bit is whether the line stayed as it was;
                     # a stuff bit is not shifted, not counted and not CRC'd
-                    level, end = in_pins & 1, int(in_pins & 3 == 0 and not self.cod_levels
-                                                  and not self.cod_manch)
+                    level, end = in_pins & 1, int(in_pins & 3 == 0 and not self.cod_levels and not mrx)
                     same = int(level == sm.cod_rx_level)
-                    data = self.mrx_bit if self.cod_manch else same if self.cod_nrzi else level
-                    e.mrx_take = bool(self.cod_manch)
+                    data = self.mrx_bit if mrx else same if self.cod_nrzi else level
+                    e.mrx_take = mrx
                     # LEVELS: the run is of equal levels, whichever they are,
                     # and what is shifted in is the level
                     counted = same if self.cod_nrzi or self.cod_levels else level
@@ -758,7 +758,7 @@ class Mimic:
                     e.coded = "rx stuff" if dropped and not end else "rx end" if dropped else "rx bit"
                     if self.cod_levels and not self.cod_nrzi and dropped:
                         e.coded = "rx stuff of a level"
-                    if self.cod_manch:
+                    if mrx:
                         e.coded = "rx manchester"
                 if dropped:
                     n = 0

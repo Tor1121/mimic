@@ -12,7 +12,8 @@
 `default_nettype none
 
 module mimic_sm #(
-    parameter [1:0] SM_ID = 2'd0
+    parameter [1:0] SM_ID = 2'd0,
+    parameter MRX = 0                  // this machine can take bits from the Manchester receiver
 ) (
     input  wire        clk,
     input  wire        rst_n,
@@ -259,10 +260,11 @@ module mimic_sm #(
     // unit. While both IN pins are low the level and the run start afresh.
     // With LEVELS two low IN pins mean nothing; the level and the run start
     // afresh while the machine is stalled in a WAIT.
-    // With MANCH the bit is the Manchester receiver's (mimic_mrx), whatever
-    // the pins are. If the receiver has none the machine waits, and that
-    // wait counts for the stall watchdog like a WAIT: the watchdog is how a
-    // program finds the end of a frame.
+    // With MANCH, on the one machine that has the connection (MRX; machine 0
+    // in the chip), the bit is the Manchester receiver's (mimic_mrx),
+    // whatever the pins are. If the receiver has none the machine waits, and
+    // that wait counts for the stall watchdog like a WAIT: the watchdog is
+    // how a program finds the end of a frame.
     reg         cod_rx_level, cod_tx_level, cod_tx_flip;
     reg  [2:0]  cod_rx_run, cod_tx_run;
     wire        one_bit  = (idx == 5'd1);
@@ -272,12 +274,13 @@ module mimic_sm #(
     wire        cod_in   = coder & is_in & one_bit & (hi == 3'd0);
     wire        rx_end   = ~in_pins[0] & ~in_pins[1] & ~cod_lvl;
     wire        rx_same  = ~(in_pins[0] ^ cod_rx_level);
-    wire        rx_bit   = cod_manch ? mrx_bit : cod_nrzi ? rx_same : in_pins[0];
-    wire        mrx_wait = cod_in & cod_manch & ~mrx_valid;
+    wire        cod_mrx  = cod_manch & (MRX != 0);
+    wire        rx_bit   = cod_mrx ? mrx_bit : cod_nrzi ? rx_same : in_pins[0];
+    wire        mrx_wait = cod_in & cod_mrx & ~mrx_valid;
     // LEVELS: the run is of equal levels, whichever they are; what is
     // shifted in is still the level
     wire        rx_cnt   = (cod_nrzi | cod_lvl) ? rx_same : in_pins[0];
-    wire        rx_drop  = cod_in & (rx_due | (rx_end & ~cod_manch));
+    wire        rx_drop  = cod_in & (rx_due | (rx_end & ~cod_mrx));
     wire [31:0] in_val   = cod_in ? {src_val[31:1], rx_bit} : src_val;
 
     wire [31:0] in_merge = (isr & ~mask_n) | (in_val & mask_n);
@@ -558,7 +561,7 @@ module mimic_sm #(
     assign crc_step     = crc_step_r;
     assign crc_step_bit = is_in ? in_val[0] : out_data[0];
     assign crc_sent     = crc_sent_r;
-    assign mrx_take     = evaluate & is_in & ~phase & cod_in & cod_manch & mrx_valid;
+    assign mrx_take     = evaluate & is_in & ~phase & cod_in & cod_mrx & mrx_valid;
 
     // -------------------------------------------- pin writes and side-set
     wire [4:0]  w_base  = (w_setmap & ~fl_go) ? set_base : out_base;     // (SET X and SET Y also set w_setmap)

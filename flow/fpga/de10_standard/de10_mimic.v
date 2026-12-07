@@ -31,8 +31,10 @@
 
 module de10_mimic #(
     // The chip's clock.  24 MHz for the USB device (1.5 Mbit/s is clock / 16),
-    // 20 MHz for Ethernet sending (10 Mbit/s is clock / 2).  Both come out of
-    // the same PLL setting: 50 MHz * 12 = 600 MHz, / 25 = 24 MHz, / 30 = 20 MHz.
+    // 20 MHz for Ethernet sending (10 Mbit/s is clock / 2), 40 MHz for
+    // Ethernet both ways (the receiver takes eight samples of a bit, two a
+    // clock).  All three come out of the same PLL setting: 50 MHz * 12 =
+    // 600 MHz, / 25 = 24 MHz, / 30 = 20 MHz, / 15 = 40 MHz.
     parameter CLOCK = "24.000000 MHz"
 ) (
     input  wire        CLOCK_50,
