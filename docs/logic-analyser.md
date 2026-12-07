@@ -94,10 +94,18 @@ machine can record what another sends with no wire between them.
 
 ## How it was tested
 
-All on the software model of the chip (`sw/tests/test_logic_analyser.py`,
+Mostly on the software model of the chip (`sw/tests/test_logic_analyser.py`,
 72 tests). The Verilog is compared with that model clock by clock under
-random programs ([verification.md](verification.md), "Lockstep"), but no
-whole-chip test of the analyser exists yet, and it has not run on a board.
+random programs ([verification.md](verification.md), "Lockstep").
+
+One run goes through the chip's Verilog itself. `sw/board/la_demo.py` is a
+script for a board: a UART machine sends eight bytes, the analyser records
+the pad, and the script decodes the bytes from the samples. It runs on the
+model, under MicroPython, and in the simulation of the FPGA board
+(`flow/fpga/de10_standard/sim`), where it reaches the chip's Verilog
+through the SPI pins only and reads back what was sent. It has not run on
+a board yet; the [board instructions](../flow/fpga/de10_standard/README.md)
+have it as part of step 2.
 
 | Question | Test |
 | --- | --- |

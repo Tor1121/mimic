@@ -1,6 +1,7 @@
-"""Run under MicroPython by test_board.py: the board self-test against a
-recording of the SPI traffic it produced on the reference model. Every byte
-the library sends must be the byte it sent under CPython."""
+"""Run under MicroPython by test_board.py: a board script (the self-test,
+or the one named as third argument) against a recording of the SPI traffic
+it produced on the reference model. Every byte the library sends must be
+the byte it sent under CPython."""
 import json
 import sys
 
@@ -10,7 +11,7 @@ sys.path.insert(0, sw + "/board")
 
 from mimic.host import Host
 from mimic.spi import SpiBus
-import selftest
+script = __import__(sys.argv[3] if len(sys.argv) > 3 else "selftest")
 
 with open(sys.argv[1]) as f:
     log = json.load(f)
@@ -27,8 +28,8 @@ def xfer(tx):
 
 
 lines = []
-ok = selftest.run(Host(SpiBus(xfer)), lines.append)
+ok = script.run(Host(SpiBus(xfer)), lines.append)
 print("\n".join(lines))
 if not ok or pos[0] != len(log):
-    raise SystemExit("self-test failed, or stopped after %d of %d transactions" % (pos[0], len(log)))
+    raise SystemExit("the script failed, or stopped after %d of %d transactions" % (pos[0], len(log)))
 print("MicroPython replay: %d transactions identical" % pos[0])

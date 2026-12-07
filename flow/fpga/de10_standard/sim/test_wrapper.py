@@ -119,6 +119,21 @@ async def selftest_through_the_header(dut):
 
 
 @cocotb.test()
+async def la_demo_through_the_header(dut):
+    """sw/board/la_demo.py, as it is, over the four SPI pins of the header:
+    the chip records a UART it sends itself, and the script reads the bytes
+    back from the recording."""
+    import la_demo
+    board, bus, host, clk = await power_up(dut)
+    lines = []
+    ok = await bridge(lambda: la_demo.run(host, log=lambda *a: lines.append(" ".join(map(str, a)))))()
+    for line in lines:
+        dut._log.info("la_demo: " + line)
+    assert ok is True, lines
+    assert lines[0].startswith("896 samples") and "what was sent" in lines[-1], lines
+
+
+@cocotb.test()
 async def usb_demo_meets_a_computer(dut):
     """sw/board/usb_demo.py, as it is, with the pull-up resistor on chip
     GPIO6 (`attach=6`, "The pull-up on a pad" in the README). A modelled

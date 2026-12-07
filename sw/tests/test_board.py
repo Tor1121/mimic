@@ -7,6 +7,7 @@ import sys
 
 import pytest
 
+from mimic import regs as R
 from mimic.asm import assemble
 from mimic.sim import Sim
 
@@ -83,6 +84,81 @@ def test_selftest_under_micropython(tmp_path):
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert f"{len(log)} transactions identical" in r.stdout
+
+
+def recorded_la_demo(spoil=None, timeout=10000):
+    import la_demo
+    sim = Sim(spi=True)
+    log = []
+    inner = sim.bus.xfer
+
+    def xfer(tx):
+        rx = inner(tx)
+        log.append([bytes(tx).hex(), bytes(rx).hex()])
+        return rx
+    sim.bus.xfer = xfer
+    if spoil:
+        spoil(sim)
+    lines = []
+    ok = la_demo.run(sim.host, lines.append, timeout=timeout)
+    return ok, lines, log, sim
+
+
+def test_la_demo_reads_back_what_the_chip_sent():
+    """sw/board/la_demo.py on the model behind its SPI port: a UART machine
+    sends eight bytes, the chip records its own pad, and the script's own
+    decoder reads the bytes from the recording."""
+    import la_demo
+    ok, lines, log, sim = recorded_la_demo()
+    assert ok, lines
+    assert lines[0].startswith("896 samples")
+    assert [l[-2] for l in lines[2:10]] == list(la_demo.TEXT.decode())       # a line a byte, in order
+    assert lines[2].startswith("________--____--__--")                       # 'H' = 0x48, least significant bit first
+    assert sim.model.sm_enable == 0 and sim.model.syscfg & 1 == 0            # leaves the chip quiet
+
+
+def test_la_demo_notices_a_recording_that_is_wrong():
+    """It is only worth running if it can fail: with the loopback stuck off
+    the pad never falls and nothing is recorded; with a UART machine at the
+    wrong speed the recording does not read as the text."""
+    import la_demo
+
+    def no_loopback(sim):
+        write = sim.model_bus.write
+        sim.model_bus.write = lambda addr, data: write(addr, 0 if addr == R.SYSCFG else data)
+    ok, lines, log, sim = recorded_la_demo(no_loopback, timeout=200)
+    assert ok is False and "never started" in lines[-1], lines
+
+    tick = la_demo.TICK
+    try:
+        la_demo.PER_BIT = 6                 # the decoder told a wrong bit length
+        ok, lines, log, sim = recorded_la_demo()
+    finally:
+        la_demo.PER_BIT = tick
+    assert ok is False and "the recording reads" in lines[-1], lines
+
+
+def test_la_demo_writes_a_vcd(tmp_path):
+    import la_demo
+    sim = Sim(spi=True)
+    out = tmp_path / "la.vcd"
+    assert la_demo.run(sim.host, lambda *a: None, save=str(out))
+    text = out.read_text()
+    assert "$var wire 1 ! uart $end" in text and text.count("\n1!") >= 16
+
+
+@pytest.mark.skipif(shutil.which("micropython") is None, reason="micropython not installed")
+def test_la_demo_under_micropython(tmp_path):
+    """The logic analyser's driver and the demo run under MicroPython and
+    put the same traffic on the wire as under CPython."""
+    ok, lines, log, sim = recorded_la_demo()
+    path = tmp_path / "traffic.json"
+    path.write_text(json.dumps(log))
+    r = subprocess.run(["micropython", str(SW / "tests" / "upy_replay.py"), str(path), str(SW), "la_demo"],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"{len(log)} transactions identical" in r.stdout
+    assert "what was sent" in r.stdout
 
 
 def test_the_usb_demo_sets_the_device_up_and_switches_the_pull_up_on():

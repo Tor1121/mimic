@@ -124,7 +124,7 @@ inside the FPGA is alive and that the Pico can talk to it.
    mpremote mkdir :mimic
    mpremote cp mimic/__init__.py mimic/isa.py mimic/regs.py mimic/program.py mimic/host.py mimic/spi.py :mimic/
    mpremote cp -r mimic/drivers :mimic/
-   mpremote cp board/programs.py board/selftest.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
+   mpremote cp board/programs.py board/selftest.py board/la_demo.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
    ```
 
 3. Open a prompt on the Pico (`mpremote`) and run:
@@ -141,6 +141,45 @@ machines, 32-word program memories"), then the self-test's steps, ending in
 
 If the first line reports a wrong identity register, the SPI wiring is the
 first thing to check: all four wires, and the common ground.
+
+### The chip records itself
+
+With the same five wires and nothing more, a second script shows the chip
+doing two things at once. One state machine sends eight bytes as a UART on
+a pad. Another records that pad, as a logic analyser would, starting at the
+first falling edge; two more lengthen its memory. The chip's loopback
+stands in for the wire between them.
+
+```python
+>>> import la_demo
+>>> la_demo.run(host)
+896 samples of pad 4, one every 8 clocks, from the first falling edge
+start 0 1 2 3 4 5 6 7 stop
+________--____--__--   0x48 'H'
+__--____--__----__--   0x69 'i'
+...
+the recording reads b'Hi Mimic': what was sent
+True
+```
+
+Each line is one byte as recorded: two characters a bit, `_` for low and
+`-` for high, the start bit first and the stop bit last. The bytes are read
+from the samples by a decoder in the script, which knows nothing of the
+chip.
+
+`la_demo.run(host, save="la.vcd")` also writes the recording to the Pico as
+a waveform file. `mpremote cp :la.vcd .` brings it to the computer, where
+PulseView, GTKWave or Surfer open it (a UART at 375,000 baud).
+
+To record a signal of your own, bring it to a chip pad on a jumper wire
+(3.3 V only) and call, for chip pad 5 (`GPIO[15]`, pin 18 of the header):
+
+```python
+>>> samples = la_demo.record(host, pin=5, trigger="rising")
+```
+
+It returns `None` if the edge never came. [logic-analyser.md](../../../docs/logic-analyser.md)
+says how many samples there are and how fast they can be taken.
 
 ## Step 3: a USB device on a real computer
 
@@ -393,6 +432,7 @@ make -C flow/fpga/de10_standard/sim        # about ten minutes
 | Test | What runs | What it shows |
 | --- | --- | --- |
 | `selftest_through_the_header` | `sw/board/selftest.py`, unchanged, over SPI on `GPIO[0]` to `GPIO[3]` | Reset, clock, the four SPI pins and their directions are wired as this page says |
+| `la_demo_through_the_header` | `sw/board/la_demo.py`, unchanged, over the same four pins | The chip's Verilog records a UART it sends itself, and the script reads the eight bytes back from the recording |
 | `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it |
 | `eth_demo_sends_udp` | `sw/board/eth_demo.py`, unchanged; what leaves `GPIO[14]` and `GPIO[15]` decoded as a network card would | Two frames with preamble and a right CRC-32, each a UDP packet with a right IP checksum and the expected text; the pair let go in between |
 

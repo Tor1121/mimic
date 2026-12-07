@@ -236,6 +236,10 @@ lookup tables. The AI:
   no difference; for the holes it wrote two checks (state compared while
   reset is held; a whole-chip test that holds reset) and made the proofs
   a stage of the tool;
+- wrote a board script that shows the logic analyser with no wiring
+  beyond the self-test (Dec 7; the owner picked it from five next steps
+  the AI listed, and set the plan: finish and test this design this week,
+  try the redesign for speed next week on a branch);
 - tried for 48 MHz with a change that keeps the behaviour (Dec 7, the
   owner's choice among three ways the AI put to him: stay at 40 MHz, this
   try, or a redesign). It reached 45 MHz in trial builds, and the AI
