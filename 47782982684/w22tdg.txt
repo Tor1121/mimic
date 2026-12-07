@@ -43,7 +43,7 @@
  42 openroad-repairantennas                done            +   9.5 min
  43 openroad-resizertimingpostgrt          done            +  16.8 min
  44 openroad-stamidpnr-3                   done            +  17.0 min
- 45 openroad-detailedrouting               RUNNING/FAILED  +  17.0 min
+ 45 openroad-detailedrouting               RUNNING/FAILED  +  57.5 min
 
 ## Area
 synthesis: 437,323 um^2
@@ -72,12 +72,12 @@ Total           683729        351688           51.44%             2 /  0 / 48
 [INFO GRT-0018] Total wirelength: 3404145 um
 
 ## Detailed routing
-violations per iteration: 31854 17011 15615 662 12
-current iteration: 100% with 12 violations
-elapsed per report: 00:01:56 00:00:00 00:00:10 00:00:00 00:10:50 00:09:21 00:08:52 00:04:27
-Viol/Layer      Metal2 Metal3 Metal4
-Metal Spacing      328     11      1
-Short              306     15      1
+violations per iteration: 31854 17011 15615 662 12 10 5 5 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:04:27 00:00:21 00:00:01 00:00:01 00:00:02 00:04:06 00:38:05 00:02:01
+Viol/Layer      Metal2
+Metal Spacing        2
+Short                3
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -131,28 +131,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         3190
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 304632.                                                  
-Up-via summary (total 304632):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    131532                                                              
-  Metal2    151663                                                              
-  Metal3     21437                                                              
-  Metal4         0                                                              
-------------------                                                              
-        304632                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 8th stubborn tiles iteration.                             
-    Completing 10% with 5 violations.                                           
-    elapsed time = 00:00:38, memory = 1866.35 (MB).                             
-    Completing 20% with 5 violations.                                           
-    elapsed time = 00:01:01, memory = 1868.17 (MB).                             
-    Completing 30% with 5 violations.                                           
-    elapsed time = 00:01:26, memory = 1871.99 (MB).                             
-    Completing 40% with 5 violations.                                           
-    elapsed time = 00:01:42, memory = 1849.65 (MB).                             
-    Completing 50% with 5 violations.                                           
-    elapsed time = 00:02:07, memory = 1833.49 (MB).
+[INFO DRT-0035]   Complete Metal2 (guide).                                      
+[INFO DRT-0035]   Complete Via2 (guide).                                        
+[INFO DRT-0035]   Complete Metal3 (guide).                                      
+[INFO DRT-0035]   Complete Via3 (guide).                                        
+[INFO DRT-0035]   Complete Metal4 (guide).                                      
+[INFO DRT-0035]   Complete TopVia1 (guide).                                     
+[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
+[INFO DRT-0036] GatPoly guide region query size = 0.                            
+[INFO DRT-0036] Cont guide region query size = 0.                               
+[INFO DRT-0036] Metal1 guide region query size = 112050.                        
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 107988.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 60331.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 3119.                          
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 1885.54  
+(MB), peak = 1899.70 (MB)                                                       
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 111107 vertical wires in 5 frboxes and 172381         
+horizontal wires in 2 frboxes.
