@@ -210,7 +210,7 @@ the build fails.
 
 At density 42, the setting the signed-off chip already used, the chip with
 `LEVELS` is as fast and as large as without it, and has 125 ps of hold
-slack where the build before it had 166. Arsenii was shown this table and
+slack where the build before it had 166. The project owner was shown this table and
 decided that the setting goes in if the complete build is clean too.
 
 It was: `gds` run 47680974386 built the branch with the sign-off flow and

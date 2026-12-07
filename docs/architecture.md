@@ -599,7 +599,8 @@ configuration code written for a Pico carries over almost line for line.
 ### Where the design stands
 
 The design as it is today, with the coder setting for CAN (complete build
-of December 6, `gds` run 47680974386):
+of December 6: `gds` run 47703655657 on `main`, and before the merge
+run 47680974386 on the branch, with the same figures to the last digit):
 
 | | |
 | --- | --- |
@@ -1091,7 +1092,8 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | Ethernet sending at eight densities (experiment) | 7ab89af | 47619906067, 47622800547, 47621353293 |
 | Sign-off with Ethernet sending | aee6edc, density 42 | 47645219092 |
 | The CAN setting at four densities (experiment) | branch `can` | 47667305184, 47669276994 |
-| Complete build with the CAN setting (current design) | branch `can`, d9a9f7c, density 42 | 47680974386 |
+| Complete build with the CAN setting, before the merge | branch `can`, d9a9f7c, density 42 | 47680974386 |
+| Sign-off with the CAN setting (current design) | 89159bf, density 42 | 47703655657 |
 
 In the three-column table of lesson 2, the default column's slew and area
 figures come from experiment build H1 and its timing from the five-build

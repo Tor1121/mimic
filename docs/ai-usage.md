@@ -1,13 +1,14 @@
 # Use of AI tools
 
 The competition asks entrants to describe how AI tools were used. This file is
-the running record.
+the running record. "The owner" in it is the person who entered the
+competition and owns this repository.
 
 ## 2026-12-01: first implementation session
 
 Tool: Claude (Anthropic), working as a coding agent with a shell.
 
-In this session the AI produced, from Arsenii's brief and the architecture
+In this session the AI produced, from the project owner's brief and the architecture
 discussion that preceded it:
 
 - the architecture decisions recorded in `docs/architecture.md`,
@@ -28,7 +29,7 @@ What has **not** been independently checked yet is listed in
 
 ## 2026-12-01: second session
 
-Tool: the same. Arsenii created the GitHub repository and asked the AI to keep
+Tool: the same. The owner created the GitHub repository and asked the AI to keep
 going. The AI:
 
 - built the comparison with rp2040js (`verif/oracle/`) and worked through
@@ -45,7 +46,7 @@ going. The AI:
 
 ## Session 3 (2026-12-02): making it route
 
-Tool: the same, working unattended; Arsenii approved running a prebuilt
+Tool: the same, working unattended; the owner approved running a prebuilt
 OpenROAD in the AI's workspace. The AI:
 
 - diagnosed why the design did not route (placement density, post-placement
@@ -86,7 +87,7 @@ Later in the same session, while the sign-off builds ran, the AI also:
   fourteen builds with different repair margins and set the margin in
   `src/config.json` from their results (first 70%, then 80% once four
   builds at 80% agreed; section 6 of the architecture notes), without
-  asking Arsenii first; the choice is two lines to undo.
+  asking the owner first; the choice is two lines to undo.
 - wrote the formal proof of the SPI block (`verif/formal/spi_props.vh`):
   first as a bounded check, which was too slow to reach a whole word, then
   an attempt at an automatic unbounded proof (PDR), which did not converge
@@ -94,7 +95,7 @@ Later in the same session, while the sign-off builds ran, the AI also:
   takes a second. The planted-fault script exists because a proof that
   passes in a second deserves suspicion.
 
-Session 3, from December 4. Arsenii set the order of work: reduce the area,
+Session 3, from December 4. The owner set the order of work: reduce the area,
 then add features, speed last; and chose the features and their order: FIFO
 links first, then the CRC unit and line coder (he wants USB), then pin
 lookup tables. The AI:
@@ -105,7 +106,7 @@ lookup tables. The AI:
 - proposed the FIFO link (it was not on the earlier list of planned
   extensions), designed it, and wrote the RTL, the model, the tests and the
   two bridge programs;
-- designed the CRC unit and laid out for Arsenii what could be done
+- designed the CRC unit and laid out for the owner what could be done
   differently and at what cost (width, number of parameter sets, the send
   mode, how the program controls it). He chose to keep the design as
   written and change it only if it did not work. The AI then built it,
@@ -116,19 +117,19 @@ lookup tables. The AI:
   side-set only, not by every instruction that writes pins, which saved a
   third of the unit's area;
 - worked out, in the software model first, what a low-speed USB device
-  needs from the chip (Arsenii had asked for USB compatibility and agreed
+  needs from the chip (the owner had asked for USB compatibility and agreed
   that the coder would be settled against a device program before any RTL).
   The AI proposed and built, without further review: the edge-locked clock
   divider, the per-machine line coder, the counting jump that does not
   count while a stuff bit is due, pin 27, and ownership of the CRC unit; and
   dropped two things from its own earlier proposal (a shared coder with an
   enable pin, a lookup table for branching). The four device programs, the
-  driver and the test host are the AI's. Arsenii was told what was added
+  driver and the test host are the AI's. The owner was told what was added
   and why in the session's reports; the work stayed on branch `usb` until
   place and route showed that it fits;
 - changed the FIFO link from a ring to a chain after six builds showed the
   ring cost at least sixty times the routing overflow (table in section 3 of the
-  architecture notes). Arsenii had been told this would be decided by that
+  architecture notes). The owner had been told this would be decided by that
   measurement; the ring's one extra ability (machine 0 fed by machine 3) is
   gone;
 - made a mistake in its own tooling and found it a day late: the workflow
@@ -147,7 +148,7 @@ lookup tables. The AI:
   driver that way (section 7 of the architecture notes); one of them, a
   packet that outlives its transfer, it could only narrow in software and
   says so there;
-- after Arsenii asked (Dec 5) whether pin lookup tables were still worth
+- after the owner asked (Dec 5) whether pin lookup tables were still worth
   building and chose to put USB first, looked at whether a lookup table
   would close the hole above: it would not (three more instructions in a
   program that is full). Proposed and built instead a smaller addition,
@@ -156,19 +157,19 @@ lookup tables. The AI:
   and why it should not simply be pushed; he did not object, and it went to
   `main` on December 6 after three clean experiment builds, at the density
   the AI chose from them (54);
-- at Arsenii's request (Dec 6) read another entry's public repository to
+- at the owner's request (Dec 6) read another entry's public repository to
   see how this one compares and what could be learned. Nothing was copied.
   Two ideas were noted for later, as ideas: sampling an input on both clock
   edges (for an Ethernet receiver) and a walkthrough page for judges. He
   asked whether to make this repository private; the AI pointed out that
   the free builds this project runs on are for public repositories, and he
   chose to stay public;
-- rewrote the documents for a first-time reader at Arsenii's request (Dec
+- rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of
   `docs/start-here.md` before the rest was rewritten). The facts and tables
   are the same; the wording is the AI's;
-- on Arsenii's instruction (Dec 5: "start working on the sending
+- on the owner's instruction (Dec 5: "start working on the sending
   ethernet", with receiving to be tried on a separate branch and on his
   FPGA board), worked out how the chip can send 10BASE-T at all (the FIFO
   chain as the frame buffer, the CRC unit for the checksum) and added the
@@ -183,16 +184,16 @@ lookup tables. The AI:
   explanation, an extra rotator, was wrong, as the rewrite without the
   rotator showed; what found a way through was building at more
   densities. The density (42) is the AI's choice from those builds;
-- wrote the FPGA test kit for Arsenii's DE10-Standard board
+- wrote the FPGA test kit for the owner's DE10-Standard board
   (`flow/fpga/de10_standard/`, `sw/board/pico_fpga.py`,
   `sw/board/usb_demo.py`) on December 6, without Quartus or the board: it
   has not been compiled or run, and its README says so. The pin numbers
   are from the board's manual. The first build and the first run on a real
-  USB port are Arsenii's;
+  USB port are the owner's;
 - found on December 6, while preparing that test, that the USB programs
   would not have been reliable on a real line, and rewrote three of the
   four. The AI had carried "a hub may shorten the start-of-packet pattern"
-  as an open item for two days and had told Arsenii so. That was wrong for
+  as an open item for two days and had told the owner so. That was wrong for
   low speed: it is a high-speed rule, which the AI saw when it read the
   specification's tables to do the work. What those tables do allow
   (edges 75 ns off, a last bit 300 ns long) the programs failed, in the
@@ -204,10 +205,10 @@ lookup tables. The AI:
   will be, which no test had done, and that failed too (a FIFO of four
   words for six; the fourth program rewritten, and the order in which the
   driver changes the address). All of this is simulation: whether it holds
-  on a real line is what Arsenii's FPGA test will show;
+  on a real line is what the owner's FPGA test will show;
 - wrote the DMX512 receiver and the host-free bridge from a lighting desk
   to an LED strip (December 6). The AI had proposed such a bridge to
-  Arsenii in answer to an outside review that asked for an autonomous
+  the owner in answer to an outside review that asked for an autonomous
   gateway, and it was on the order of work agreed with him. The design
   (forwarding byte by byte, so that the desk's break becomes the strip's
   latch, and the limit that follows from storing nothing) is the AI's;
@@ -234,7 +235,7 @@ lookup tables. The AI:
 - built CAN: one new coder setting (hardware) and a node on three state
   machines, first on a branch. The AI had planned CAN "on the existing
   coder" and was wrong about that; it said so, laid out two ways on, and
-  recommended the setting. Whether it went into the chip was Arsenii's
+  recommended the setting. Whether it went into the chip was the owner's
   decision: shown the trial builds, he asked what reason there was not to
   merge it if it was clean, and it was merged when the complete build of
   the branch had passed;
@@ -254,7 +255,7 @@ lookup tables. The AI:
   more routing than the chip has;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
-  Arsenii's review of what the branch adds. The last commit he can go back
+  the owner's review of what the branch adds. The last commit he can go back
   to without them is b485c77, which is signed off.
 
 Commits made by the AI are authored as "Claude" in the git history.
@@ -263,6 +264,6 @@ Additional checks that do not rest on the AI's say-so: the programs under
 test are Raspberry Pi's own, unmodified; the second opinion on instruction
 semantics is an emulator written by other people.
 
-Arsenii's role so far: project direction and scope, the decision to build on
+The project owner's role so far: project direction and scope, the decision to build on
 PIO compatibility, review. To be updated as he takes over the RTL and the
-physical flow after finals.
+physical flow.
