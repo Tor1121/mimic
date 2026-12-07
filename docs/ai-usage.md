@@ -238,6 +238,20 @@ lookup tables. The AI:
   decision: shown the trial builds, he asked what reason there was not to
   merge it if it was clean, and it was merged when the complete build of
   the branch had passed;
+- built Ethernet receiving on branch `eth-rx` (December 6 and 7), after
+  first advising against it. Arsenii asked for it, and asked how another
+  entry could receive if this one could not; that question was the right
+  one. He also set the rule it was built under: features go on, each on a
+  branch, each merged only if its builds are clean and he says yes. The
+  AI's part: the study of how many samples a bit it takes (its own first
+  guess, four, was wrong, and it said so); the block, the program, the
+  driver, the tests. Two things it got wrong on the way, both recorded in
+  [eth-rx-notes.md](eth-rx-notes.md): an arrangement that used the
+  transmitting machine as part of the receive queue, so that no link
+  pulses were sent while listening (no test caught it; it was noticed
+  while writing the driver for the reply), and a block wired to all four
+  machines where one was enough, which the trial builds showed to cost
+  more routing than the chip has;
 - merged branch `usb` into `main` on December 5, after experiment builds
   with the USB units routed clean at three densities, without waiting for
   Arsenii's review of what the branch adds. The last commit he can go back

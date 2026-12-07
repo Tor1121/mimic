@@ -146,7 +146,9 @@ class Ethernet:
         n = self.ROOM - left if left <= self.ROOM else self.ROOM + 1     # too long: X ran through
         words = [host.get_blocking(2) for _ in range(n // 32 + 2)]
         good = words.pop() >> 30 & 1                                     # the last word: the CRC unit's verdict
-        words[-1] >>= (32 - n % 32) % 32                                 # the bits of the last word are at its top
+        # (A last word that is not full has its bits at the top, not where
+        # these bytes are taken from. It holds at most three bytes, and they
+        # are bytes of the CRC, which is cut off here.)
         data = b"".join(w.to_bytes(4, "little") for w in words)[:n // 8]
         self.listening = False
         return data[:-4], bool(good and n % 8 == 0 and 32 <= n <= self.ROOM)
