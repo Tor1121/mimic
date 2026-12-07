@@ -39,7 +39,9 @@
  38 openroad-stamidpnr-2                   done            +   7.0 min
  39 openroad-globalrouting                 done            +  14.3 min
  40 openroad-checkantennas                 done            +  14.5 min
- 41 openroad-repairdesignpostgrt           RUNNING/FAILED  +  22.0 min
+ 41 openroad-repairdesignpostgrt           done            +  29.1 min
+ 42 odb-diodesonports                      done            +  29.1 min
+ 43 openroad-repairantennas                RUNNING/FAILED  +  29.1 min
 
 ## Area
 synthesis: 437,323 um^2
@@ -56,6 +58,7 @@ synthesis: 437,323 um^2
  35 openroad-cts                             36582 cells      513,842 um^2
  37 openroad-resizertimingpostcts            39731 cells      565,264 um^2
  39 openroad-globalrouting                   39731 cells      565,264 um^2
+ 41 openroad-repairdesignpostgrt             39731 cells      565,264 um^2
 
 ## Global routing
 Metal2          212597        150946           71.00%             1 /  0 /  4
@@ -117,28 +120,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2340
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ repair_antennas sg13cmos5l_antennanp -iterations 3 -ratio_margin 10           
+-allow_congestion                                                               
+[08:16:47] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
                     congestion) for net: clk                                    
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[INFO GRT-0102] Start extra iteration 16/50                                     
-[INFO GRT-0102] Start extra iteration 17/50                                     
-[INFO GRT-0102] Start extra iteration 18/50                                     
-[INFO GRT-0102] Start extra iteration 19/50                                     
-[INFO GRT-0102] Start extra iteration 20/50                                     
-[INFO GRT-0102] Start extra iteration 21/50                                     
-[INFO GRT-0102] Start extra iteration 22/50                                     
-[INFO GRT-0102] Start extra iteration 23/50                                     
-[INFO GRT-0102] Start extra iteration 24/50
+[08:16:47] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_0_clk                           
+[08:16:47] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_1_0_clk                       
+[08:16:47] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_2_0_clk                       
+[08:16:47] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_3_0_clk                       
+[INFO GRT-0012] Found 121 antenna violations.                                   
+[INFO GRT-0302] Inserted 13 jumpers for 11 nets.                                
+[INFO GRT-0012] Found 110 antenna violations.                                   
+[INFO DPL-0501] Legalized with 1313 moves: displacement total 57870.7 u, max    
+14.4 u; HPWL 2437170.6 -> 2470495.2 u (+1.4 %).                                 
+[INFO DPL-0500] Runtime: 0.54s                                                  
+[INFO GRT-0015] Inserted 138 diodes.                                            
+[08:17:30] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_0_0_clk
