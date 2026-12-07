@@ -26,7 +26,10 @@
   "//": "Dec 6, later: with the Manchester setting (Ethernet sending) the design routes well only at low",
   "//": "densities: 42 and 44 are clean with an overflow of about 650; 46, 52 and 54 stop in detailed routing,",
   "//": "48 is clean but with an overflow of 10,168 and 43 ps of hold slack.  42 has the most hold slack (166 ps).",
-  "PL_TARGET_DENSITY_PCT": 42,
+  "//": "Dec 7, branch eth-rx: with the Manchester receiver (wired to machine 0 only) 42 has the least",
+  "//": "overflow of all (67) and then stops in detailed routing (DRT-0218, one net's guide); 40 is clean:",
+  "//": "overflow 285, hold slack 145 ps, wire 3.05 m (explore run 47732062755, b40full).",
+  "PL_TARGET_DENSITY_PCT": 40,
 
   "//": "SYNTH_STRATEGY - the flow default here (DELAY 4) buffers every net for fanout inside ABC,",
   "//": "which more than doubled this design (1.22 mm^2 of cells, 101% of the block). AREA 0 maps",
