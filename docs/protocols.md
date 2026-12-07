@@ -36,6 +36,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | UART | send | `uart_tx` (4) | start bit, eight bits, stop bit | yes | yes | yes |
 | UART | receive | `uart_rx` (9) | finds the start bit, samples mid-bit, checks the stop bit | yes | yes | yes |
 | SPI, mode 0 | controller | `spi_mode0` (2) | clock and data both ways | yes | | |
+| SPI, mode 0 | target | `spi_target` (22) | answers on MISO while taking MOSI; lets MISO go when not selected; the watchdog notices a transfer that was cut short, so the next one starts on a byte | yes: against a modelled controller at many clock rates, and against the chip's own controller through the loopback | | |
 | JTAG | controller | `jtag` (2) | TCK, TMS, TDI out and TDO in; a driver walks the TAP | yes, against a TAP model | yes | |
 | PS/2 | receive | `ps2_rx` (8) | a frame on the keyboard's clock; the watchdog drops a half frame | yes | | |
 | DMX512 (stage lighting) | send | `dmx_tx` (8) | break, mark, 513 slots | yes | yes | |
@@ -97,15 +98,15 @@ compared with the emulator.
 
 | Question | Answer |
 | --- | --- |
-| Both roles of a protocol? | UART both ways; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet sending (receiving on a branch); I2C, SPI, JTAG and SWD as controller only |
+| Both roles of a protocol? | UART both ways; SPI as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet sending (receiving on a branch); I2C, JTAG and SWD as controller only |
 | Several protocols at once? | Four machines, each with its own 32-instruction memory, run independently. The whole-chip tests run a UART transmitter and receiver together, DMX512 in and LED data out, and three machines as one CAN node |
 | One machine feeding the next without a host? | Yes, through FIFO links: the DMX512-to-LED bridge, and the frame queues of Ethernet |
 
 ## What is missing
 
 - **Real hardware.** No program on this page has met a real device.
-- **Targets for the clocked buses**: an I2C target, an SPI target, a JTAG
-  or SWD target. Each is a program; none is written.
+- **Targets for the other clocked buses**: an I2C target, a JTAG or SWD
+  target. Each is a program; none is written yet. (The SPI target is.)
 - **USB**: one low-speed device with one endpoint. No host.
 - **CAN**: no error frames, no 29-bit identifiers.
 - A decoder that nobody here wrote (sigrok) has not yet been run over the
