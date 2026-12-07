@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +  11.7 min
  42 openroad-repairantennas                done            +  14.1 min
  43 openroad-stamidpnr-3                   done            +  14.4 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  14.4 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  17.1 min
 
 ## Area
 synthesis: 438,920 um^2
@@ -71,6 +71,7 @@ Total           683729        438900           64.19%             6 /  2 / 1891
 
 ## Detailed routing
 violations per iteration: (none yet)
+elapsed per report: 00:02:42
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +125,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2316
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0168] Init region query.                                              
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0033] GatPoly shape region query size = 0.                            
-[INFO DRT-0033] Cont shape region query size = 0.                               
-[INFO DRT-0033] Metal1 shape region query size = 1026027.                       
-[INFO DRT-0033] Via1 shape region query size = 32725.                           
-[INFO DRT-0033] Metal2 shape region query size = 13090.                         
-[INFO DRT-0033] Via2 shape region query size = 32725.                           
-[INFO DRT-0033] Metal3 shape region query size = 13090.                         
-[INFO DRT-0033] Via3 shape region query size = 32725.                           
-[INFO DRT-0033] Metal4 shape region query size = 6728.                          
-[INFO DRT-0033] TopVia1 shape region query size = 0.                            
-[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 482 pins.
+                    similar warnings)                                           
+[01:03:35] WARNING  [OpenROAD.CTS] [CTS-0041] Net "net7472" has 1    flow.py:701
+                    sinks. Skipping...                                          
+[01:03:35] WARNING  [OpenROAD.GlobalRouting] [GRT-0273] Disabled NDR flow.py:701
+                    (to reduce congestion) for net: clk (and 2                  
+                    similar warnings)                                           
+[01:03:35] WARNING  [OpenROAD.GlobalRouting] [GRT-0704] Try reduce   flow.py:701
+                    the layer adjustment from 30.000002% to 11%                 
+[01:03:35] WARNING  [OpenROAD.GlobalRouting] [GRT-0115] Global       flow.py:701
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.                       
+[01:03:35] WARNING  [OpenROAD.DiodeInsertion] [GRT-0296] Disabled    flow.py:701
+                    NDR (to reduce congestion) for net: clk (and 2              
+                    similar warnings)                                           
+[01:03:35] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:701
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[01:03:35] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    OpenROAD.DetailedRouting failed with the                    
+                    following errors:                                           
+                    [DRT-0218] Guide is not connected to design                 
+                    for net net6255                                             
+[01:03:35] ERROR    LibreLane will now quit.                     __main__.py:190
