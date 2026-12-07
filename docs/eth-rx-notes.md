@@ -16,7 +16,28 @@ signal.*
 | What is needed instead? | A small fixed block: it samples the line on both edges of the clock, finds the bits, and hands them to a state machine, as the line coder does for USB |
 | How many samples per bit does it take? | **Four are not enough. Six work with edges up to about 8 ns out of place, eight up to about 12 ns** (prototype, below) |
 | What clock is that? | Six samples: 30 MHz. Eight: 40 MHz. Sending needs a whole number of clocks per half-bit, which 20 and 40 MHz have and 30 MHz has not |
-| Can the chip run at 40 MHz? | Its slowest path is 27.4 ns, so today: no, by 2.4 ns. Trial builds with a 25 ns target are running (explore run 47702834078) |
+| Can the chip run at 40 MHz? | **At room temperature and nominal voltage, with 7.6 ns to spare. In the worst case the tools check (125 C, 1.08 V), it misses by 1.0 ns, on eight paths** (trial builds, below) |
+
+### The 40 MHz trial builds
+
+The current design, built with a tighter clock target (explore run
+47702834078, through timing after routing). *Slack* is how much time is
+left over on the slowest path; below zero the path is too slow.
+
+| Clock target | Slack, worst case (slow corner) | Slack, typical | Hold slack | Routing errors |
+| --- | --- | --- | --- | --- |
+| 27 ns (37 MHz) | +0.4 ns | +8.3 ns | 132 ps | 0 |
+| **25 ns (40 MHz)** | **-1.0 ns** (8 paths) | +7.6 ns | 78 ps | 0 |
+| 25 ns, density 44 | -1.5 ns (21 paths) | +6.9 ns | 123 ps | 0 |
+
+So: the chip as it is can be signed off at 37 MHz. At 40 MHz it works with
+a wide margin under ordinary conditions and is 1 ns short of a guarantee
+under the worst ones. The sign-off requirement is 25 MHz and is not
+affected by any of this; 40 MHz would be the clock for Ethernet only.
+
+What follows: the receiver is being built for eight samples per bit. The
+missing nanosecond is on a handful of paths, and making the chip faster is
+the third item on the list of things to try anyway.
 
 ## Why four samples per bit are not enough
 
@@ -64,7 +85,7 @@ out of place. A short cable from a laptop will be far better than that.
 Our input pin is not a real Ethernet receiver and will add distortion of
 its own; how much is one of the things the FPGA test is for.
 
-## The plan, if the 40 MHz builds are clean
+## The plan
 
 1. The block: sampler on both clock edges, the decoder above, detection of
    the start pattern, and a one-bit hand-over to a state machine's `in`.
@@ -75,13 +96,11 @@ its own; how much is one of the things the FPGA test is for.
 4. The demo: the board answers `ping`. The four machines are loaded as a
    receiver, then as a transmitter for the answer, then as a receiver
    again.
-
-If 40 MHz does not close: six samples per bit at 30 MHz for receiving, and
-the clock switched to 20 MHz for sending. Clumsier, and worth less.
+5. Then the missing nanosecond, so that 40 MHz can be signed off and not
+   only observed.
 
 ## What is not known yet
 
-- Whether the chip meets timing at 25 ns. (Running.)
 - What the block costs in area and whether the chip still routes with it.
 - What a real cable through a real input pin looks like. The prototype's
   line is an idealisation.
