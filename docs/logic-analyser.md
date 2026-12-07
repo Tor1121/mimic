@@ -1,0 +1,115 @@
+# A logic analyser that is only a program
+
+The chip can record its own pins: up to 1,216 samples of one pin, a sample
+a clock, starting at a level or an edge of any pin. Nothing in the chip was
+built for this. It is a program of one instruction and settings that were
+already there.
+
+*New here? [start-here.md](start-here.md) explains what a program for this
+chip is.*
+
+> **Why it is in this repository.** The competition asks whether the chip
+> can do things it was not designed for. A logic analyser on such a chip is
+> not a new idea: other entries build one in hardware. Here the question
+> came up when the hardware was finished, and the answer needed no change
+> to it.
+
+## Using it
+
+```python
+from mimic.drivers.logic_analyser import LogicAnalyser, to_vcd
+
+la = LogicAnalyser(host, first_pin=2, pins=2, div=2)   # pins 2 and 3, every second clock
+la.arm("falling", 2)                                   # start when pin 2 falls
+...                                                    # whatever makes the pins move
+if la.done():
+    samples = la.read()                                # numbers, two bits each, oldest first
+    open("capture.vcd", "w").write(to_vcd(samples, pins=2, period_ns=50, first_pin=2))
+```
+
+The VCD file opens in GTKWave, Surfer or PulseView.
+
+| Setting | Choices |
+| --- | --- |
+| Pins | 1 to 32 next to each other, from any first pin |
+| Rate | The clock divided by anything from 1 to 65,536, fractions allowed |
+| Trigger | None; a pin high or low; a pin rising or falling. Any pin, not only a recorded one |
+| Machines used | The one that samples and as many after it as you give it; the rest keep running |
+
+"Pins" here are everything a program can read: the 16 pads, the eight IRQ
+flags (pins 16 to 23) and four signals of the CRC unit and line coder (24
+to 27). So a recording can start when another machine raises a flag, and
+can show the flags next to the pads.
+
+With `SYSCFG.LOOPBACK` set, a pad reads what the chip itself drives, so one
+machine can record what another sends with no wire between them.
+
+## How it works
+
+```
+.program logic_analyser
+    wait 1 gpio 0       ; the trigger: pad 0 high ...
+    wait 0 gpio 0       ; ... and then low
+.wrap_target
+    in pins, 1          ; a sample every tick, until the queue is full
+.wrap
+```
+
+- **Sampling** is `in pins, N` wrapped onto itself. An instruction takes one
+  tick, so there is a sample at every tick and no instruction between two
+  samples. With autopush the machine hands over a word whenever one is full.
+- **The trigger** is one or two `wait` instructions in front. A level needs
+  one; an edge needs two (wait for the other level first).
+- **Memory** is the FIFOs. The sampling machine joins its two into one of
+  8 words. Each machine after it runs the two-instruction `relay` with its
+  FIFO link on, and adds 10 words. [architecture.md](architecture.md)
+  explains FIFO links.
+- **The end.** When the queue is full the sampling machine waits for room.
+  The chip notes that in a register (`FDEBUG`), the host sees it, stops the
+  machine, and reads the words at its own pace.
+
+| Machines used | Words | Samples of 1 pin | of 2 pins | of 8 pins | of all 32 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 8 | 256 | 128 | 32 | 8 |
+| 2 | 18 | 576 | 288 | 72 | 18 |
+| 3 | 28 | 896 | 448 | 112 | 28 |
+| 4 | 38 | 1,216 | 608 | 152 | 38 |
+
+## What it cannot do
+
+- **It is short.** 38 words is enough for a few UART bytes or an I2C
+  address and a byte. A bench instrument holds millions of samples. A slower
+  rate stretches the time covered, not the number of samples.
+- **Nothing before the trigger is kept.** The first sample shows the pins
+  one clock after the trigger pin changed.
+- **Wide and fast at once needs the short queue.** A relay passes a word
+  every two clocks. Up to sixteen pins a word lasts at least that long, so
+  any rate is fine. With more than sixteen pins a word is one sample, so
+  the fastest rate with relays is every second clock; at every clock only
+  the sampling machine's own 8 words can be used. The driver refuses the
+  combination that would lose samples.
+- **The machines it uses do nothing else** until the words are read.
+- **A pad is seen two clocks late**, like every input of the chip (the
+  synchroniser). All pins are late by the same amount.
+
+## How it was tested
+
+All on the software model of the chip (`sw/tests/test_logic_analyser.py`,
+72 tests). The Verilog is compared with that model clock by clock under
+random programs ([verification.md](verification.md), "Lockstep"), but no
+whole-chip test of the analyser exists yet, and it has not run on a board.
+
+| Question | Test |
+| --- | --- |
+| Is any sample missing, doubled or out of place? | The pads carry a pattern that differs at every clock; every recording is compared with it, at 1 to 16 pins with 0 to 3 relays, at slower rates, with a fractional divider, and with all 32 pins |
+| Is the rule about relays needed? | The refused combination is forced, and samples are lost |
+| Do the triggers start at the right clock? | Level and edge, both polarities; an edge trigger ignores a level that is already there and the wrong edge |
+| A UART recorded | One machine sends three bytes, another records the line through the loopback from the start bit on; the bytes are decoded from the recording |
+| An I2C transfer recorded | Raspberry Pi's own I2C controller writes to a modelled target; the recording, started by SDA falling, is read by the I2C decoder and says the same as the wires |
+| Eight pins of a running chip | A counter on eight pads, recorded every clock |
+| A slow host on the real bus | Through the SPI port, with the host looking thousands of clocks late: the words wait |
+| Are the tests alive? | 20 faults planted in the driver one at a time (`sw/tests/plant_la_faults.py`): all 20 make a test fail |
+
+One thing the tests showed that was not planned: a relay's pace. The first
+design note said "the relays must keep up" without a number. The tests gave
+it (a word every two clocks), and the driver's rule comes from that.

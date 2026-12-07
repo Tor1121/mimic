@@ -180,6 +180,21 @@ lookup tables. The AI:
 - at the owner's request (Dec 7) took his name out of the documents and
   the notes written to him out of the status file. What this file records
   is unchanged; it now says "the owner";
+- wrote an SPI target and an I2C target as programs (Dec 7), from the list
+  of ideas the owner had agreed to, in the order he chose (after the
+  Ethernet receiver's trial builds). Both designs are the AI's. Its tests
+  found three faults in its own first versions (two races between the
+  SPI target's watchdog and the bus, and an address bit taken twice);
+- wrote a logic analyser as a program (Dec 7). Two other entries have a
+  logic analyser in hardware; the owner asked whether this chip would get
+  one. The AI proposed doing it with a one-instruction program and the
+  FIFO links, with no change to the hardware, and he said yes. He then
+  passed on a review of the idea by another AI assistant. Most of what it
+  asked for was already there (level and edge triggers kept apart, an end
+  that is predictable, the sample rate stated); its suggestion to show an
+  I2C transfer was taken up as a test. The limit on wide, fast recordings
+  through the relays was not in the AI's plan or in that review: the tests
+  found it;
 - rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of
