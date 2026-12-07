@@ -40,7 +40,8 @@
  39 openroad-globalrouting                 done            +   9.7 min
  40 openroad-checkantennas                 done            +   9.8 min
  41 odb-diodesonports                      done            +   9.8 min
- 42 openroad-repairantennas                RUNNING/FAILED  +   9.8 min
+ 42 openroad-repairantennas                done            +  11.1 min
+ 43 openroad-resizertimingpostgrt          RUNNING/FAILED  +  14.2 min
 
 ## Area
 synthesis: 437,323 um^2
@@ -57,6 +58,7 @@ synthesis: 437,323 um^2
  35 openroad-cts                             35497 cells      502,964 um^2
  37 openroad-resizertimingpostcts            38707 cells      555,382 um^2
  39 openroad-globalrouting                   38707 cells      555,382 um^2
+ 42 openroad-repairantennas                  38829 cells      556,046 um^2
 
 ## Global routing
 Metal2          212597        125118           58.85%             0 /  0 /  0
@@ -67,19 +69,19 @@ Total           683729        345596           50.55%             0 /  0 /  0
 [INFO GRT-0018] Total wirelength: 3319905 um
 
 ## Metrics
-antenna__violating__nets                                     83
+antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.339983
-design__instance__area                                       555382
-design__instance__area__stdcell                              555382
-design__instance__count                                      38707
-design__instance__count__stdcell                             38707
-design__instance__utilization                                0.459688
-design__instance__utilization__stdcell                       0.459688
+design__instance__area                                       556046
+design__instance__area__stdcell                              556046
+design__instance__count                                      38829
+design__instance__count__stdcell                             38829
+design__instance__utilization                                0.460238
+design__instance__utilization__stdcell                       0.460238
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.00747525
-route__antenna_violation__count                              83
+route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -76.34860781914556
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -118,28 +120,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2340
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 5.0                                             
-[INFO] Setting input delay to: 5.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-+ repair_antennas sg13cmos5l_antennanp -iterations 3 -ratio_margin 10           
--allow_congestion                                                               
-[08:55:22] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_2_0_clk                       
-[INFO GRT-0012] Found 83 antenna violations.                                    
-[INFO GRT-0302] Inserted 7 jumpers for 7 nets.                                  
-[INFO GRT-0012] Found 76 antenna violations.                                    
-[INFO DPL-0501] Legalized with 662 moves: displacement total 56982.2 u, max 13.0
-u; HPWL 2174938.6 -> 2209082.4 u (+1.6 %).                                      
-[INFO DPL-0500] Runtime: 0.45s                                                  
-[INFO GRT-0015] Inserted 98 diodes.                                             
-[08:55:49] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_0_clk
+[08:59:59] WARNING  [EST-0026] Missing route to pin _37993_/Y in openroad.py:323
+                    net _00027_.                                                
+[08:59:59] WARNING  [EST-0026] Missing route to pin _24166_/Y in openroad.py:323
+                    net _10106_.                                                
+[08:59:59] WARNING  [EST-0026] Missing route to pin _37727_/A1   openroad.py:323
+                    in net _20140_.                                             
+[08:59:59] WARNING  [EST-0026] Missing route to pin _37720_/Y in openroad.py:323
+                    net _20140_.                                                
+[08:59:59] WARNING  [EST-0026] Missing route to pin              openroad.py:323
+                    max_cap14630/A in net _10106_.                              
+[08:59:59] WARNING  [EST-0026] Missing route to pin _49605_/D in openroad.py:323
+                    net _00028_.                                                
+[08:59:59] WARNING  [EST-0026] Missing route to pin _37727_/A1   openroad.py:323
+                    in net _20140_.                                             
+[08:59:59] WARNING  [EST-0026] Missing route to pin _37720_/Y in openroad.py:323
+                    net _20140_.                                                
+[08:59:59] WARNING  [EST-0026] message limit (1000) reached.     openroad.py:323
+                    This message will no longer print.                          
+[08:59:59] WARNING  [EST-0026] Missing route to pin _29477_/B in openroad.py:323
+                    net _10106_.                                                
+[INFO GRT-0102] Start extra iteration 4/50                                      
+[INFO GRT-0102] Start extra iteration 5/50                                      
+[INFO GRT-0102] Start extra iteration 6/50                                      
+[INFO GRT-0102] Start extra iteration 7/50                                      
+[INFO GRT-0102] Start extra iteration 8/50
