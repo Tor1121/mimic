@@ -56,7 +56,15 @@
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
-  "CLOCK_PERIOD": 40,
+  "//": "Mimic, Dec 7: 25 ns (40 MHz), which Ethernet receiving needs. Met in the slow corner only with",
+  "//": "timing-driven placement (below); without it the best of fourteen other settings missed by 0.8 ns.",
+  "CLOCK_PERIOD": 25,
+
+  "//": "Timing-driven placement (flow default: off). The placer weighs the nets of slow paths and keeps",
+  "//": "their cells together. At 25 ns: +0.77 ns slack in the slow corner where every other setting",
+  "//": "missed, and 10,000 um^2 fewer cells, no overflow, 2.60 m of wire instead of 3.05 m",
+  "//": "(explore run 47782982684, case w25td; docs/eth-rx-notes.md, \"Towards 40 MHz\").",
+  "PL_TIMING_DRIVEN": true,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "//": "Mimic: 0.03 here saved 7,000 um^2 of delay cells and left one path 23 ps short of hold",
