@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +   8.6 min
  42 openroad-repairantennas                done            +  10.4 min
  43 openroad-stamidpnr-3                   done            +  10.6 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  10.6 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  61.9 min
 
 ## Area
 synthesis: 437,323 um^2
@@ -70,15 +70,11 @@ Total           683729        416909           60.98%             4 /  0 / 399
 [INFO GRT-0018] Total wirelength: 4043124 um
 
 ## Detailed routing
-violations per iteration: 42993 21050 18116 1102
-current iteration: 80% with 377 violations
-elapsed per report: 00:01:51 00:00:00 00:00:12 00:00:00 00:14:26 00:11:59 00:11:35 00:05:48
-Viol/Layer      Metal2   Via2 Metal3 Metal4
-Cut Spacing          0      1      0      0
-Metal Spacing      504      0     10      0
-Off Grid             1      0      0      0
-Recheck              5      0      0      0
-Short              482      0     79     20
+violations per iteration: 42993 21050 18116 1102 174 100 10 2 2 1 1
+current iteration: 100% with 1 violations
+elapsed per report: 00:11:35 00:05:48 00:00:44 00:00:26 00:00:17 00:00:02 00:00:01 00:01:45
+Viol/Layer      Metal2
+Metal Spacing        1
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -132,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         3359
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0199]   Number of violations = 1.                                     
-Viol/Layer      Metal2                                                          
-Metal Spacing        1                                                          
-[INFO DRT-0267] cpu time = 00:06:43, elapsed time = 00:01:45, memory = 1936.51  
-(MB), peak = 2088.60 (MB)                                                       
-Total wire length = 3040909 um.                                                 
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 920115 um.                                  
-Total wire length on LAYER Metal3 = 1552064 um.                                 
-Total wire length on LAYER Metal4 = 568729 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 338385.                                                  
-Up-via summary (total 338385):                                                  
+[INFO DRT-0156] guideIn read 100000 guides.                                     
+[INFO DRT-0156] guideIn read 200000 guides.                                     
+[INFO DRT-0156] guideIn read 300000 guides.                                     
+[INFO DRT-0156] guideIn read 400000 guides.                                     
                                                                                 
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    133678                                                              
-  Metal2    170237                                                              
-  Metal3     34470                                                              
-  Metal4         0                                                              
-------------------                                                              
-        338385                                                                  
+[INFO DRT-0157] Number of guides:     433314                                    
                                                                                 
-                                                                                
-[INFO DRT-0195] Start 10th guides tiles iteration.
+[INFO DRT-0169] Post process guides.                                            
+[INFO DRT-0176] GCELLGRID X 0 DO 239 STEP 7200 ;                                
+[INFO DRT-0177] GCELLGRID Y 0 DO 98 STEP 7200 ;                                 
+[INFO DRT-0026]   Complete 100000 origin guides.                                
+[INFO DRT-0026]   Complete 200000 origin guides.                                
+[INFO DRT-0026]   Complete 300000 origin guides.                                
+[INFO DRT-0026]   Complete 400000 origin guides.                                
+[INFO DRT-0028]   Complete GatPoly.                                             
+[INFO DRT-0028]   Complete Cont.                                                
+[INFO DRT-0028]   Complete Metal1.                                              
+[INFO DRT-0028]   Complete Via1.                                                
+[INFO DRT-0028]   Complete Metal2.                                              
+[INFO DRT-0028]   Complete Via2.                                                
+[INFO DRT-0028]   Complete Metal3.                                              
+[INFO DRT-0028]   Complete Via3.                                                
+[INFO DRT-0028]   Complete Metal4.                                              
+[INFO DRT-0028]   Complete TopVia1.                                             
+[INFO DRT-0028]   Complete TopMetal1.
