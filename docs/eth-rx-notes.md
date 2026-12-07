@@ -21,9 +21,9 @@ signal.*
 | Question | Answer |
 | --- | --- |
 | Does it work? | In simulation, at every level there is: the model, the Verilog compared with the model clock by clock, the whole chip through its pins, and the FPGA wrapper running the board's script |
-| What does it cost? | BUILD_COST |
-| Does the chip still route with it? | BUILD_ROUTE |
-| What clock does it need? | 40 MHz. The signed-off chip guarantees 36 MHz in the worst case (125 C, 1.08 V) and has 7.6 ns to spare at 40 MHz under ordinary conditions. BUILD_CLOCK |
+| What does it cost? | About 3,500 um^2 of cells, 0.6% more than the chip without it (566,400 against 562,900), and no more wire |
+| Does the chip still route with it? | Yes, at density 40: no routing or design-rule error, no timing violation, and less overflow than the chip without it has at its own setting. At density 42, which `main` uses, the router stops. The complete build of the branch, with the precheck and the whole-chip tests on the routed circuit, was started on December 7 (run 47745599249) |
+| What clock does it need? | 40 MHz. The signed-off chip guarantees 36 MHz in the worst case (125 C, 1.08 V) and has 7.6 ns to spare at 40 MHz under ordinary conditions. With the receiver a build aimed at 40 MHz misses the worst case by 0.8 ns on eleven paths, about what the chip without it misses (1.0 ns on eight), and has 5 ns to spare under ordinary conditions |
 | Has it met a real cable? | No. The FPGA board test is the next step |
 | Is it in the chip? | No. That is the project owner's decision, after the builds and the board test |
 
@@ -183,7 +183,56 @@ the two give the same bits on the same samples.
 
 ## The trial builds
 
-BUILD_SECTION
+All with the sign-off flow. *Overflow* is the wire the router could not
+place on its first plan; *hold slack* is the margin against a signal
+arriving too early. "First version" is the receiver wired to all four
+machines (commit 26d5871); "machine 0 only" is what the branch has now
+(4df23da).
+
+| Version | Density | Overflow | Cells, um^2 | Hold slack, fast corner | Result |
+| --- | --- | --- | --- | --- | --- |
+| `main`, without the receiver | 42 | 552 | 562,900 | 125 ps | clean (the sign-off) |
+| First version | 40 | 1,281 | 570,100 | 130 ps | clean |
+| First version | 42 | 1,379 | | | **complete build 47724318452: every job passed** (layout, precheck, the fifteen older whole-chip tests on the routed circuit, latch check) |
+| First version | 44 | 1,891 | | | the router stops (DRT-0218) |
+| **Machine 0 only** | **40** | **285** | **566,400** | **145 ps** | **clean**; wire 3.05 m (`main`: 3.11 m) |
+| Machine 0 only | 42 | 67 | 566,300 | | the router stops (DRT-0218), in the complete build 47730199191 too |
+| Machine 0 only, antenna repair by diodes only | 42 | 67 | 567,500 | 102 ps | clean; 11 pins over the slew limit |
+| Machine 0 only | 44 | 1,931 | | | the router stops, with either kind of antenna repair |
+| Machine 0 only | 46 | 7,643 | | | the router stops, with either kind of antenna repair |
+
+Aimed at 40 MHz (a 25 ns clock in place of 40 ns):
+
+| Version | Density | Slack, worst case | Slack, typical | Routing |
+| --- | --- | --- | --- | --- |
+| `main`, without the receiver | 42 | -1.0 ns (8 paths) | +7.6 ns | clean |
+| First version | 42 | -2.5 ns (24 paths) | +5.4 ns | clean |
+| Machine 0 only | 40 | **-0.8 ns** (11 paths) | +5.1 ns | clean |
+| Machine 0 only | 42 | -3.7 ns (24 paths) | +5.6 ns | clean |
+
+What the tables say:
+
+- **Wiring the receiver to one machine in place of four** took the
+  overflow at density 42 from 1,379 to 67. The block is twenty flip-flops
+  either way; what cost the routing was three wires to each of four
+  machines and the logic at their ends.
+- **Low overflow does not mean the build finishes.** The lowest overflow
+  of any build (67) is the one where the detailed router stops, with the
+  error "guide is not connected to design" for a single net. The same
+  layout with antenna repair by diodes only (no "jumpers") routes clean;
+  at densities 44 and 46 that did not help. So the error belongs to a
+  particular layout, not to congestion, and the way round it is still the
+  one section 6 of the architecture notes arrived at: another density.
+- **The receiver does not make 40 MHz harder.** With it, the worst-case
+  miss at density 40 is 0.8 ns; without it, 1.0 ns. Closing that gap is
+  the speed work that was planned anyway.
+- The slowest path of the 40 ns builds is now one that only looks slow:
+  from the receive pad to the flip-flop on the falling edge, which has
+  half a clock and is charged the flow's 8 ns of assumed delay outside the
+  chip. It has 7.5 ns to spare.
+
+Runs: explore 47724349987, 47724353242 (first version); 47730198795,
+47732062755, 47734244751 (machine 0 only).
 
 ## What it does not do
 
