@@ -42,7 +42,7 @@
  41 odb-diodesonports                      done            +   8.4 min
  42 openroad-repairantennas                done            +  10.3 min
  43 openroad-stamidpnr-3                   done            +  10.5 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  10.5 min
+ 44 openroad-detailedrouting               RUNNING/FAILED  +  60.6 min
 
 ## Area
 synthesis: 438,920 um^2
@@ -70,12 +70,12 @@ Total           683729        435676           63.72%             5 /  0 / 1260
 [INFO GRT-0018] Total wirelength: 4227494 um
 
 ## Detailed routing
-violations per iteration: 43219 21682 18995 881
-current iteration: 100% with 29 violations
-elapsed per report: 00:01:50 00:00:00 00:00:13 00:00:00 00:14:45 00:12:34 00:11:48 00:05:24
-Viol/Layer      Metal2   Via2 Metal3 Metal4
-Metal Spacing      412      0      7      2
-Short              393      1     58      8
+violations per iteration: 43219 21682 18995 881 29 13 13 5 5 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:05:24 00:00:31 00:00:02 00:00:01 00:01:24 00:00:00 00:01:11 00:47:45
+Viol/Layer      Metal2
+Metal Spacing        3
+Short                2
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -129,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2666
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Viol/Layer      Metal2                                                          
-Metal Spacing        3                                                          
-Short                2                                                          
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2016.59  
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 9584.                          
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 2063.67  
 (MB), peak = 2164.61 (MB)                                                       
-Total wire length = 3168449 um.                                                 
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 945771 um.                                  
-Total wire length on LAYER Metal3 = 1597851 um.                                 
-Total wire length on LAYER Metal4 = 624826 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 349168.                                                  
-Up-via summary (total 349168):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    135894                                                              
-  Metal2    175652                                                              
-  Metal3     37622                                                              
-  Metal4         0                                                              
-------------------                                                              
-        349168                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 9th stubborn tiles iteration.
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 135014 vertical wires in 5 frboxes and 197965         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 44150 vertical wires in 5 frboxes and 33619 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:26, elapsed time = 00:00:12, memory = 2304.31  
+(MB), peak = 2303.87 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2304.31  
+(MB), peak = 2303.87 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:09, memory = 2304.31 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:17, memory = 2338.02 (MB).
