@@ -46,6 +46,9 @@ microcontroller next to the real chip will run (`sw/board/`).
 | Programs by other people: the Debug Probe's SWD program, Pico-PIO-USB, 22 more | `sw/tests/test_third_party.py`, [verification.md](verification.md) |
 | The model compared instruction by instruction with an emulator of the real RP2040, on 100,000 random programs (11.8 million instructions): no unexplained difference | `make oracle`; [verification.md](verification.md), layer 3 |
 
+[protocols.md](protocols.md) lists every one of them, and the other
+protocols below, with its program and how far it was tested.
+
 ### "A new protocol is a new program, not a new chip"
 
 | Evidence | Where |
