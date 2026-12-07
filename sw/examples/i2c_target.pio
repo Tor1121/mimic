@@ -1,0 +1,110 @@
+; I2C, the other side: a target (the device a controller addresses).
+;
+; Two wires, SDA and SCL, each pulled up by a resistor; anybody may pull one
+; low. The controller makes the clock. It begins with a START (SDA falls
+; while SCL is high), sends seven address bits and one bit that says "I will
+; write" (0) or "I will read" (1), and the addressed target answers in the
+; ninth clock by pulling SDA low: the ACK. Then bytes follow, each with its
+; ACK from the side that received it, until a STOP (SDA rises while SCL is
+; high) or another START.
+;
+; Three machines, because three things go on at once:
+;
+;   i2c_watch    sees every START and STOP, whatever the others are doing
+;   i2c_target   takes the address, acknowledges it, and takes the bytes
+;                written to us
+;   i2c_answer   sends the bytes read from us
+;
+; IRQ flags: 4 = a START (i2c_target reads it as pin 20), 5 = "our address,
+; to be read: send", 0 = a STOP (for the host).
+;
+; SDA and SCL are two pads in a row. Nobody ever drives a pad high: the
+; latches hold 0 and a machine pulls low by making the pad an output.
+
+; IN base: SDA. JMP pin: SCL. A tick every clock.
+.program i2c_watch
+.wrap_target
+    wait 0 pin 0            ; SDA falls ...
+    jmp pin start           ; ... while SCL is high: a START
+back:
+    wait 1 pin 0            ; SDA rises ...
+    jmp pin stop            ; ... while SCL is high: a STOP
+.wrap
+start:
+    irq set 4
+    jmp back
+stop:
+    irq set 0
+    jmp 0
+
+; IN base, OUT and SET pin: SDA. JMP pin: 20 (IRQ flag 4). ISR and OSR shift
+; left, no autopush, no autopull, pull threshold 9. Y: our address times two
+; (what the address byte is when the controller writes to us).
+;
+; One loop serves every byte. Each turn puts a bit of the OSR on SDA's
+; direction (1 pulls low), waits for the clock to rise, takes SDA, waits for
+; the clock to fall. For the address the OSR is zeros and the loop runs
+; eight times. For a byte written to us it runs nine times with the OSR
+; holding a 1 and then zeros: the first turn is the ACK of what came before,
+; the other eight take the byte. Whether eight or nine bits left the OSR is
+; how the program knows which it was (JMP !OSRE with the threshold at 9).
+.program i2c_target
+.wrap_target
+public idle:
+    wait 1 gpio 20          ; a START
+restart:
+    irq clear 4
+    wait 0 pin 1            ; SCL is still high at a START: the first bit comes after it has fallen
+    mov osr, null           ; zeros: SDA let go
+    mov isr, null
+    set x, 7
+bit:
+    out pindirs, 1
+    wait 1 pin 1            ; SCL rises
+    in pins, 1
+    wait 0 pin 1            ; SCL falls
+    jmp pin restart         ; a START came in that clock: begin again
+    jmp x-- bit
+    jmp !osre addr          ; eight bits: that was the address
+    push noblock            ; nine: a byte for the host (our ACK in front of it, which the host cuts off)
+ours:
+    set x, 1
+    mov osr, ::x            ; a 1 at the top, then zeros: ACK, then let go
+    set x, 8
+    jmp bit
+addr:
+    mov x, isr
+    mov isr, null
+    jmp x!=y other
+    jmp ours                ; our address, to be written to
+other:
+    jmp x-- less            ; (X - 1)
+less:
+    jmp x!=y idle           ; not ours to be read either: wait for the next START
+    set pindirs, 1          ; ours, to be read: ACK ...
+    wait 1 pin 1
+    wait 0 pin 1
+    irq set 5               ; ... and the answering machine takes over
+.wrap
+
+; IN base, OUT and SET pin: SDA. JMP pin: SDA. OSR shifts left, no autopull.
+; The host queues each byte inverted, in the top eight bits of a word (a 0
+; bit must pull the line low, and a 1 on a direction does that). With
+; nothing queued the answer is 0xFF.
+.program i2c_answer
+top:
+    wait 1 irq 5            ; our address was called for reading and acknowledged; SCL is low
+byte:
+    set x, 0
+    pull noblock            ; the next byte; none queued: X, zeros, which lets the line go
+    set x, 7
+rbit:
+    out pindirs, 1          ; (the first of these also ends the ACK)
+    wait 1 pin 1
+    wait 0 pin 1
+    jmp x-- rbit
+    set pindirs, 0          ; let go: the controller answers
+    wait 1 pin 1
+    jmp pin top             ; SDA high: "no more"
+    wait 0 pin 1
+    jmp byte                ; SDA low: "another byte"
