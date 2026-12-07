@@ -1,0 +1,113 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   0.6 min
+  7 checker-yosysunmappedcells             done            +   0.6 min
+  8 checker-yosyssynthchecks               done            +   0.6 min
+  9 checker-netlistassignstatements        done            +   0.6 min
+ 10 openroad-checksdcfiles                 done            +   0.6 min
+ 11 openroad-checkmacroinstances           done            +   0.6 min
+ 12 openroad-staprepnr                     done            +   0.9 min
+ 13 openroad-floorplan                     done            +   0.9 min
+ 14 openroad-dumprcvalues                  done            +   1.0 min
+ 15 odb-checkmacroantennaproperties        done            +   1.0 min
+ 16 odb-setpowerconnections                done            +   1.0 min
+ 17 odb-manualmacroplacement               done            +   1.0 min
+ 18 openroad-cutrows                       done            +   1.0 min
+ 19 openroad-tapendcapinsertion            done            +   1.0 min
+ 20 odb-addpdnobstructions                 done            +   1.0 min
+ 21 openroad-generatepdn                   done            +   1.0 min
+ 22 odb-removepdnobstructions              done            +   1.0 min
+ 23 odb-addroutingobstructions             done            +   1.0 min
+ 24 openroad-globalplacementskipio         done            +   1.0 min
+ 25 openroad-ioplacement                   done            +   1.0 min
+ 26 odb-customioplacement                  done            +   1.0 min
+ 27 odb-applydeftemplate                   done            +   1.0 min
+ 28 openroad-globalplacement               RUNNING/FAILED  +   1.0 min
+
+## Area
+synthesis: 455,543 um^2
+ 13 openroad-floorplan                       28409 cells      455,596 um^2  util 0.377
+ 18 openroad-cutrows                         28409 cells      455,596 um^2
+ 19 openroad-tapendcapinsertion              28409 cells      455,596 um^2
+ 21 openroad-generatepdn                     28409 cells      455,596 um^2
+     [INFO GPL-0023] Placement target density:       0.4300
+
+## Metrics
+clock__skew__worst_setup                                     1.5944135352177742
+design__instance__area                                       455596
+design__instance__area__stdcell                              455596
+design__instance__count                                      28409
+design__instance__count__stdcell                             28409
+design__instance__utilization                                0.377095
+design__instance__utilization__stdcell                       0.377095
+design__max_cap_violation__count                             55
+design__max_fanout_violation__count                          1235
+design__max_slew_violation__count                            9835
+power__total                                                 0.007288897410035133
+timing__hold__tns                                            -81.8450326233494
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -81.8450326233494
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -0.896960642259597
+timing__hold__wns                                            -0.1090761817297475
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.04424430391734434
+timing__hold__ws                                             -0.1090761817297475
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.04424430391734434
+timing__hold_vio__count                                      2095
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2074
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            21
+timing__setup__tns                                           -221436.50029271032
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -73115.37253701179
+timing__setup__tns__corner:nom_slow_1p08V_125C               -221436.50029271032
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -136606.1808293566
+timing__setup__wns                                           -105.67562768403363
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -42.06514722279368
+timing__setup__wns__corner:nom_slow_1p08V_125C               -105.67562768403363
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -69.47913729895387
+timing__setup__ws                                            -105.67562768403363
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -42.06514722279368
+timing__setup__ws__corner:nom_slow_1p08V_125C                -105.67562768403363
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -69.47913729895387
+timing__setup_r2r__ws                                        -105.675629
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -42.065147
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -105.675629
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -69.479134
+timing__setup_vio__count                                     7764
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2316
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         3132
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2316
+
+## Tail of the flow log
+     1030 |   0.4441 |  2.136616e+06 |   +1.66% |  3.15e-09 |                   
+     1040 |   0.4061 |  2.304848e+06 |   +7.87% |  4.57e-09 |                   
+     1050 |   0.3639 |  2.260174e+06 |   -1.94% |  6.71e-09 |                   
+     1060 |   0.3412 |  2.224654e+06 |   -1.57% |  9.80e-09 |                   
+     1070 |   0.3038 |  2.240010e+06 |   +0.69% |  1.43e-08 |                   
+     1080 |   0.2723 |  2.239462e+06 |   -0.02% |  2.11e-08 |                   
+     1090 |   0.2347 |  2.244558e+06 |   +0.23% |  3.10e-08 |                   
+     1100 |   0.2038 |  2.245853e+06 |   +0.06% |  4.57e-08 |                   
+[INFO GPL-0100] Timing-driven iteration 2/2, virtual: false.                    
+[INFO GPL-0101]    Iter: 1104, overflow: 0.194, keep resizer changes at: 1,     
+HPWL: 2247630944                                                                
+Iteration |   Area    | Resized | Buffers | Nets repaired | Remaining           
+---------------------------------------------------------------------           
+        0 |     +0.0% |       0 |       0 |             0 |     33537           
+    final |     +0.0% |       0 |       0 |             0 |         0           
+---------------------------------------------------------------------           
+   Iter   |    Area   | Removed | Inserted |   Pins                             
+          |           | Buffers | Buffers  | Remaining                          
+-------------------------------------------------------                         
+        0 |     +0.0% |       0 |        0 |     28406                          
+     2800 |     +0.0% |      15 |       15 |     25606                          
+     5600 |     -0.0% |     291 |      290 |     22806                          
+     8400 |     -0.0% |     478 |      471 |     20006                          
+    11200 |     -0.0% |     778 |      766 |     17206                          
+    14000 |     -0.0% |    1124 |     1099 |     14406
