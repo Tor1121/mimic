@@ -195,6 +195,16 @@ lookup tables. The AI:
   I2C transfer was taken up as a test. The limit on wide, fast recordings
   through the relays was not in the AI's plan or in that review: the tests
   found it;
+- rewrote the README's framing (Dec 7) after the owner passed on two more
+  reviews by other AI assistants, one of this repository and one comparing
+  it with other entries. Taken from them: say first what the chip does that
+  a PIO cannot do alone, state the cost of 32 instructions per machine, of
+  the clock and of the half-empty block up front, and move the record of
+  runs out of the document a reader lands on (`verification-log.md`). Not
+  taken: their estimate of the entry's chances, which the AI thinks too
+  high. "Stop adding hardware", which one review and the AI both
+  proposed, is not settled: the owner asked for the speed work to go ahead,
+  and trial builds for it were started the same night;
 - rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of
