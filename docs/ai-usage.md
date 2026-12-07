@@ -164,6 +164,18 @@ lookup tables. The AI:
   asked whether to make this repository private; the AI pointed out that
   the free builds this project runs on are for public repositories, and he
   chose to stay public;
+- at the owner's request (Dec 7) read the front pages of four more public
+  entries, as stored copies some weeks old; none was run and nothing was
+  copied. Ideas noted, as ideas: decoding this chip's waveforms with a
+  decoder nobody here wrote (sigrok); a page that lists every protocol
+  with its program and how far it was tested; a table in the README that
+  sets each judging criterion beside its evidence; protocols drawn at
+  random from a list published beforehand and written after the feature
+  freeze, as a test of "a new protocol is a new program"; captures from the
+  board test kept in the repository and checked by the automatic tests;
+- at the owner's request (Dec 7) took his name out of the documents and
+  the notes written to him out of the status file. What this file records
+  is unchanged; it now says "the owner";
 - rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of
