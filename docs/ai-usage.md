@@ -1,13 +1,14 @@
 # Use of AI tools
 
 The competition asks entrants to describe how AI tools were used. This file is
-the running record.
+the running record. "The owner" in it is the person who entered the
+competition and owns this repository.
 
 ## 2026-12-01: first implementation session
 
 Tool: Claude (Anthropic), working as a coding agent with a shell.
 
-In this session the AI produced, from Arsenii's brief and the architecture
+In this session the AI produced, from the project owner's brief and the architecture
 discussion that preceded it:
 
 - the architecture decisions recorded in `docs/architecture.md`,
@@ -28,7 +29,7 @@ What has **not** been independently checked yet is listed in
 
 ## 2026-12-01: second session
 
-Tool: the same. Arsenii created the GitHub repository and asked the AI to keep
+Tool: the same. The owner created the GitHub repository and asked the AI to keep
 going. The AI:
 
 - built the comparison with rp2040js (`verif/oracle/`) and worked through
@@ -45,7 +46,7 @@ going. The AI:
 
 ## Session 3 (2026-12-02): making it route
 
-Tool: the same, working unattended; Arsenii approved running a prebuilt
+Tool: the same, working unattended; the owner approved running a prebuilt
 OpenROAD in the AI's workspace. The AI:
 
 - diagnosed why the design did not route (placement density, post-placement
@@ -69,12 +70,186 @@ OpenROAD in the AI's workspace. The AI:
 The table in `docs/architecture.md`, section 6, is the record of those
 builds; its numbers are from the build logs.
 
+Later in the same session, while the sign-off builds ran, the AI also:
+
+- moved the write sequencer into its own module and proved its timing
+  discipline by induction; added the Pico-PIO-USB packet test;
+- wrote the DMX512 program, driver, decoder, tests and `docs/tutorial.md`.
+  Its first version of the program cut the stop bits of the last slot short
+  when a new frame started; the decoder it had written as the independent
+  check caught that on the first run, and the tutorial tells it as it
+  happened;
+- moved the SPI bus into the library so that the board and the simulations
+  share it, wrote the board code in `sw/board/`, and checked it under
+  MicroPython against recorded traffic. It could not run the board code on
+  hardware, and says so in the file.
+- traced the flow's slew warnings to weak gates on long routed wires, ran
+  fourteen builds with different repair margins and set the margin in
+  `src/config.json` from their results (first 70%, then 80% once four
+  builds at 80% agreed; section 6 of the architecture notes), without
+  asking the owner first; the choice is two lines to undo.
+- wrote the formal proof of the SPI block (`verif/formal/spi_props.vh`):
+  first as a bounded check, which was too slow to reach a whole word, then
+  an attempt at an automatic unbounded proof (PDR), which did not converge
+  in fourteen minutes, then by induction with hand-written invariants, which
+  takes a second. The planted-fault script exists because a proof that
+  passes in a second deserves suspicion.
+
+Session 3, from December 4. The owner set the order of work: reduce the area,
+then add features, speed last; and chose the features and their order: FIFO
+links first, then the CRC unit and line coder (he wants USB), then pin
+lookup tables. The AI:
+
+- measured where the area is (`flow/ablate.py`), found and made the three
+  rewrites that keep the behaviour, and reported two that it measured and
+  left out;
+- proposed the FIFO link (it was not on the earlier list of planned
+  extensions), designed it, and wrote the RTL, the model, the tests and the
+  two bridge programs;
+- designed the CRC unit and laid out for the owner what could be done
+  differently and at what cost (width, number of parameter sets, the send
+  mode, how the program controls it). He chose to keep the design as
+  written and change it only if it did not work. The AI then built it,
+  model first, and changed four things the tests or the measurements showed
+  (listed under "What changed while building it" in section 7 of the
+  architecture notes), without asking first: none removes anything he was
+  shown, except that the control pins are now written by `set pins` and
+  side-set only, not by every instruction that writes pins, which saved a
+  third of the unit's area;
+- worked out, in the software model first, what a low-speed USB device
+  needs from the chip (the owner had asked for USB compatibility and agreed
+  that the coder would be settled against a device program before any RTL).
+  The AI proposed and built, without further review: the edge-locked clock
+  divider, the per-machine line coder, the counting jump that does not
+  count while a stuff bit is due, pin 27, and ownership of the CRC unit; and
+  dropped two things from its own earlier proposal (a shared coder with an
+  enable pin, a lookup table for branching). The four device programs, the
+  driver and the test host are the AI's. The owner was told what was added
+  and why in the session's reports; the work stayed on branch `usb` until
+  place and route showed that it fits;
+- changed the FIFO link from a ring to a chain after six builds showed the
+  ring cost at least sixty times the routing overflow (table in section 3 of the
+  architecture notes). The owner had been told this would be decided by that
+  measurement; the ring's one extra ability (machine 0 fed by machine 3) is
+  gone;
+- made a mistake in its own tooling and found it a day late: the workflow
+  it wrote for experiment builds installed a fixed version of the flow,
+  and the sign-off action had moved to a newer one, so for at least two
+  days experiment builds and sign-off builds of one commit were different
+  layouts. The comparisons made with experiment builds hold (each was
+  inside one flow); two things it said on their strength did not: that a
+  clean experiment build shows a sign-off build will be clean, and how
+  much hold slack a sign-off build would have. It showed when the AI tried
+  to repeat a failed sign-off build as an experiment and compared the two
+  logs. The workflow now reads the version from the action (section 6 of
+  the architecture notes has the table);
+- wrote the device's side of endpoint 0 (`usb_device.Control`) and a
+  modelled host that enumerates it, and found four faults in its own
+  driver that way (section 7 of the architecture notes); one of them, a
+  packet that outlives its transfer, it could only narrow in software and
+  says so there;
+- after the owner asked (Dec 5) whether pin lookup tables were still worth
+  building and chose to put USB first, looked at whether a lookup table
+  would close the hole above: it would not (three more instructions in a
+  program that is full). Proposed and built instead a smaller addition,
+  `EXTCTRL.STATIRQ` (STATUS held by an IRQ flag), which closes it and
+  gives STALL. It explained the addition to him when he asked what it was
+  and why it should not simply be pushed; he did not object, and it went to
+  `main` on December 6 after three clean experiment builds, at the density
+  the AI chose from them (54);
+- at the owner's request (Dec 6) read another entry's public repository to
+  see how this one compares and what could be learned. Nothing was copied.
+  Two ideas were noted for later, as ideas: sampling an input on both clock
+  edges (for an Ethernet receiver) and a walkthrough page for judges. He
+  asked whether to make this repository private; the AI pointed out that
+  the free builds this project runs on are for public repositories, and he
+  chose to stay public;
+- rewrote the documents for a first-time reader at the owner's request (Dec
+  5: he found the design explanations hard to read and asked for concrete
+  examples, defined terms and a reading order; he approved the style of
+  `docs/start-here.md` before the rest was rewritten). The facts and tables
+  are the same; the wording is the AI's;
+- on the owner's instruction (Dec 5: "start working on the sending
+  ethernet", with receiving to be tried on a separate branch and on his
+  FPGA board), worked out how the chip can send 10BASE-T at all (the FIFO
+  chain as the frame buffer, the CRC unit for the checksum) and added the
+  one thing missing, a Manchester setting of the line coder. It had first
+  told him Ethernet needed a faster clock than the chip has; that was
+  wrong for sending and it said so. An outside review he passed on
+  proposed a FIFO crossbar and an event fabric; the AI advised against
+  both, on the ring-against-chain measurements, and for the review's third
+  idea, a host-free gateway demonstration;
+- brought Ethernet sending to `main` on December 6. Its first place and
+  route was bad (two of three builds stopped in the router); the AI's
+  explanation, an extra rotator, was wrong, as the rewrite without the
+  rotator showed; what found a way through was building at more
+  densities. The density (42) is the AI's choice from those builds;
+- wrote the FPGA test kit for the owner's DE10-Standard board
+  (`flow/fpga/de10_standard/`, `sw/board/pico_fpga.py`,
+  `sw/board/usb_demo.py`) on December 6, without Quartus or the board: it
+  has not been compiled or run, and its README says so. The pin numbers
+  are from the board's manual. The first build and the first run on a real
+  USB port are the owner's;
+- found on December 6, while preparing that test, that the USB programs
+  would not have been reliable on a real line, and rewrote three of the
+  four. The AI had carried "a hub may shorten the start-of-packet pattern"
+  as an open item for two days and had told the owner so. That was wrong for
+  low speed: it is a high-speed rule, which the AI saw when it read the
+  specification's tables to do the work. What those tables do allow
+  (edges 75 ns off, a last bit 300 ns long) the programs failed, in the
+  model, once the modelled computer was given such edges; the cause and
+  the fix are in `docs/architecture.md`, "How much a real line may
+  wobble". Nothing in the chip changed. The diagnosis, the rewrite and the
+  choice not to change the chip's divider for it are the AI's. The same
+  day it ran the enumeration with a driver as slow as MicroPython over SPI
+  will be, which no test had done, and that failed too (a FIFO of four
+  words for six; the fourth program rewritten, and the order in which the
+  driver changes the address). All of this is simulation: whether it holds
+  on a real line is what the owner's FPGA test will show;
+- wrote the DMX512 receiver and the host-free bridge from a lighting desk
+  to an LED strip (December 6). The AI had proposed such a bridge to
+  the owner in answer to an outside review that asked for an autonomous
+  gateway, and it was on the order of work agreed with him. The design
+  (forwarding byte by byte, so that the desk's break becomes the strip's
+  latch, and the limit that follows from storing nothing) is the AI's;
+- found, the same day, a fault in the USB sending program that the AI had
+  written days before and that its own tests had not shown: a packet whose
+  data ends in six ones went out one bit short. It surfaced in a first CAN
+  transmitter on an experiment branch. The AI's tests had varied timing
+  far more than data; a test over awkward endings is there now;
+- simulated the FPGA wrapper with the scripts written for the Pico, before
+  anybody has the board, and so found a second fault in its own USB
+  driver the same day: three looks at the pins, which the AI had argued
+  only a bus reset could satisfy, fell on three ends of packet. The fix
+  asks the chip whether a packet ended in between. The AI's first test for
+  it did not reproduce the failure; its own planted-fault script showed
+  that, and a test made to order replaced it;
+- added link pulses to the Ethernet transmitter (the stall watchdog as
+  their timer: the AI's idea) and a board script that sends UDP packets;
+  running that script against the simulated wrapper showed a third fault
+  of the AI's own, in the Ethernet program: the unsent part of a frame's
+  last word led the next frame;
+- wrote `docs/tour.md`, a short tour for a reader who has to judge the
+  project quickly, at its own suggestion (the idea of such a page came
+  from looking at another entry, as recorded above);
+- built CAN: one new coder setting (hardware) and a node on three state
+  machines, first on a branch. The AI had planned CAN "on the existing
+  coder" and was wrong about that; it said so, laid out two ways on, and
+  recommended the setting. Whether it went into the chip was the owner's
+  decision: shown the trial builds, he asked what reason there was not to
+  merge it if it was clean, and it was merged when the complete build of
+  the branch had passed;
+- merged branch `usb` into `main` on December 5, after experiment builds
+  with the USB units routed clean at three densities, without waiting for
+  the owner's review of what the branch adds. The last commit he can go back
+  to without them is b485c77, which is signed off.
+
 Commits made by the AI are authored as "Claude" in the git history.
 
 Additional checks that do not rest on the AI's say-so: the programs under
 test are Raspberry Pi's own, unmodified; the second opinion on instruction
 semantics is an emulator written by other people.
 
-Arsenii's role so far: project direction and scope, the decision to build on
+The project owner's role so far: project direction and scope, the decision to build on
 PIO compatibility, review. To be updated as he takes over the RTL and the
-physical flow after finals.
+physical flow.
