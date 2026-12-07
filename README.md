@@ -33,9 +33,54 @@ add up to 8. Change the program and the same chip speaks a different
 protocol. [docs/start-here.md](docs/start-here.md) walks through this
 program line by line.
 
-The instruction set is that of the Raspberry Pi Pico's PIO block, so existing
-PIO programs run unchanged. What Mimic adds is everything a PIO program
-normally relies on a neighbouring processor for, because this chip has none.
+## What is new here
+
+The instruction set is that of the Raspberry Pi Pico's PIO block, on
+purpose: years of programs written for it run here unchanged, bit for bit
+as the official assembler emits them. 56 of them are tested, among them
+Raspberry Pi's own debug probe and a full-speed USB transceiver by other
+people.
+
+But a PIO block sits next to a fast processor that does the hard parts.
+This chip has no processor, only a slow serial link to a host. Everything
+below is something a PIO cannot do without its processor, and Mimic does by
+itself:
+
+| What the chip does by itself | Why a PIO alone cannot | Shown by |
+| --- | --- | --- |
+| Answers a USB packet with ACK, NAK or data inside USB's limit of 6.5 bit times | The answer depends on a CRC and an address; a host over SPI is far too slow to decide | A low-speed USB device in four programs, enumerated by a modelled computer |
+| Acknowledges a CAN frame in the bit after its CRC, and gives way when another node wins the bus | Same: the CRC verdict is needed one bit time (1 to 8 microseconds) after the last bit | A CAN node in three programs, 54 tests against a second node |
+| Turns one protocol into another with no host taking part | A PIO's machines can only hand data to the processor | A stage-lighting signal (DMX512) in, an LED-strip signal out, through a FIFO link |
+| Sends an Ethernet frame of 144 bytes in one burst, with its checksum | A machine's queue holds 16 bytes, which last 13 microseconds on the wire; the processor has to keep refilling it | The machines' queues linked into one; the CRC unit appends CRC-32 |
+| Gets a program off a bus that has gone dead | A stuck program waits for ever; the processor has to notice and restart it | The stall watchdog; it also drops a half-received PS/2 frame and times Ethernet's link pulses |
+| Records its own pins like a logic analyser | Nothing was built for this: it is a one-instruction program and the FIFO links | [docs/logic-analyser.md](docs/logic-analyser.md) |
+
+[docs/tour.md](docs/tour.md), section 4, has the list of additions;
+[docs/architecture.md](docs/architecture.md), section 7, has the reason and
+the cost of each.
+
+### What that choice costs
+
+Three numbers will look small next to other designs. Each is a consequence
+of a decision, not an oversight.
+
+- **32 instructions per machine.** A PIO jump holds a 5-bit address, so a
+  machine that runs existing programs unchanged can address 32 words and no
+  more. (A real PIO shares 32 among its four machines; here each has its
+  own.) The memories are built from latches, not an SRAM macro: a machine
+  reads its instruction and executes it in the same clock, which is what
+  makes timing a matter of counting instructions, and a clocked memory
+  would put a clock between the two. We did not try a macro. The cost is
+  real: a long protocol is split over several machines (the USB device
+  takes all four, the CAN node three), so fewer things run at once.
+- **The clock.** The build guarantees 36 MHz in the worst case; 8 ns of
+  that 27.4 ns path is time the build assumes a signal spends outside the
+  chip. Making it faster is being worked on.
+- **47% of the block is cells.** The limit is wiring, not ideas: the
+  process gives this block one metal layer for horizontal wires, and the
+  first design needed more horizontal wire than exists.
+  [docs/architecture.md](docs/architecture.md), section 6, has the
+  experiments.
 
 ## Start here
 
@@ -60,7 +105,7 @@ Reference material, for when you need it:
 | [docs/glossary.md](docs/glossary.md) | Every term used here, in plain language |
 | [docs/isa.md](docs/isa.md) | The instruction set, precisely |
 | [docs/registers.md](docs/registers.md) | Every setting of the chip |
-| [docs/verification.md](docs/verification.md) | What has been checked, how, and the record of each run |
+| [docs/verification.md](docs/verification.md) | What has been checked and how; [the record of each run](docs/verification-log.md) is kept apart |
 | [docs/ai-usage.md](docs/ai-usage.md) | What the AI did and what the human decided |
 | [STATUS.md](STATUS.md) | Where the project stands today and what is next |
 
@@ -73,7 +118,7 @@ The left column is the competition's own wording
 | --- | --- | --- |
 | "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
 | Which protocols are demonstrated | 21 protocol families tested against the protocol itself, among them a USB device, a CAN node and Ethernet sending | [docs/protocols.md](docs/protocols.md) |
-| Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7 |
+| Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Six layers, from the official assembler's output to proofs, each run recorded with its date | [docs/verification.md](docs/verification.md) |
 | A passing GDS and precheck from the Tiny Tapeout flow | Run 47703655657: every job passed | [Status](#status) below |
@@ -153,7 +198,8 @@ And the things a neighbouring processor would otherwise have to do:
   FIFO links as a frame buffer and the CRC unit for the checksum send
   10 Mbit Ethernet frames of up to 144 bytes in one burst, and the stall
   watchdog doubles as the timer for the link pulses in between. (Sending only,
-  and in simulation; receiving needs a faster clock than this chip has.)
+  and in simulation; receiving is built on a branch and needs the chip at
+  40 MHz: [docs/protocols.md](docs/protocols.md).)
 - **CAN:** the line coder also stuffs the way CAN does, and with that
   three machines are a CAN node: it sends, receives, checks the CRC as the
   frame arrives, acknowledges in the bit after it, and gives way when

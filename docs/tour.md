@@ -77,8 +77,8 @@ tells how each came about and what it cost in area).
 | Formal | The FIFO pair, the write sequencer and the SPI block, proven for all inputs | proven; `verif/formal/` |
 | Planted faults | Scripts put known faults in and check that the tests notice | SPI: 11 of 11. USB: 24 of 26, the other two change nothing a computer can observe |
 
-All of it is in [verification.md](verification.md), with a dated record of
-every run.
+All of it is in [verification.md](verification.md); the dated record of
+every run is in [verification-log.md](verification-log.md).
 
 ### "It can be manufactured"
 
@@ -117,7 +117,9 @@ build.
   but nobody has built it. The USB device has never met a real computer.
 - **USB beyond one low-speed device** with one endpoint. **CAN error
   frames** and 29-bit identifiers.
-- **Ethernet receiving.** It needs a faster clock than this chip has.
+- **Ethernet receiving** in the chip. It is built and tested on a branch
+  (`eth-rx`) and needs the chip at 40 MHz, which the build does not yet
+  guarantee in the worst case.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no
   reflections.
 

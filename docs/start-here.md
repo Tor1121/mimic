@@ -304,7 +304,8 @@ Some terms from that table:
   test notices. A test that still passes on a broken design is not testing
   what we thought.
 
-Details and the record of every run are in [verification.md](verification.md).
+Details are in [verification.md](verification.md), and the record of every run in
+[verification-log.md](verification-log.md).
 
 ## 8. From Verilog to a chip
 

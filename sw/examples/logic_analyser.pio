@@ -1,0 +1,27 @@
+; Logic analyser: the chip records its own pins. One instruction does the
+; sampling; the rest is settings.
+;
+;   IN base: the first pin to record. ISR shifts right, autopush at the
+;   largest multiple of the sample width that fits in 32 bits, RX FIFO
+;   joined (eight words). The clock divider is the sample rate.
+;
+; The machines after this one run `relay` (ethernet_tx.pio) with their FIFO
+; links on, which makes the queue 38 words long: 1,216 samples of one pin.
+; When the queue is full this machine waits for room, the chip notes that
+; in FDEBUG, and the host stops the machine and reads the words.
+;
+; The host's driver (sw/mimic/drivers/logic_analyser.py) builds this program
+; itself, because the trigger and the sample width are part of it. Shown
+; here: one pin, starting at a falling edge of pad 0. With no trigger the
+; program is the last instruction alone.
+;
+; A WAIT on a `gpio` names a pin by its number whatever the IN base is, so
+; the trigger can be any pad, an IRQ flag (pins 16 to 23: start when another
+; machine raises it) or the CRC unit's verdict (pin 24).
+
+.program logic_analyser
+    wait 1 gpio 0       ; the trigger: pad 0 high ...
+    wait 0 gpio 0       ; ... and then low
+.wrap_target
+    in pins, 1          ; a sample every tick, until the queue is full
+.wrap

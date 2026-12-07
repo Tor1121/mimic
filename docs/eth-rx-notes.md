@@ -22,7 +22,7 @@ signal.*
 | --- | --- |
 | Does it work? | In simulation, at every level there is: the model, the Verilog compared with the model clock by clock, the whole chip through its pins, and the FPGA wrapper running the board's script |
 | What does it cost? | About 3,500 um^2 of cells, 0.6% more than the chip without it (566,400 against 562,900), and no more wire |
-| Does the chip still route with it? | Yes, at density 40: no routing or design-rule error, no timing violation, and less overflow than the chip without it has at its own setting. At density 42, which `main` uses, the router stops. The complete build of the branch, with the precheck and the whole-chip tests on the routed circuit, was started on December 7 (run 47745599249) |
+| Does the chip still route with it? | Yes, at density 40: no routing or design-rule error, no timing violation, and less overflow than the chip without it has at its own setting. At density 42, which `main` uses, the router stops. **The complete build of the branch passed every job on December 7 (run 47745599249, commit 93b9b43):** layout with DRC, LVS and antenna checks, Tiny Tapeout's precheck, all sixteen whole-chip tests on the routed circuit (sending and receiving a frame among them), the latch check (2,726 latches) and the viewer |
 | What clock does it need? | 40 MHz. The signed-off chip guarantees 36 MHz in the worst case (125 C, 1.08 V) and has 7.6 ns to spare at 40 MHz under ordinary conditions. With the receiver a build aimed at 40 MHz misses the worst case by 0.8 ns on eleven paths, about what the chip without it misses (1.0 ns on eight), and has 5 ns to spare under ordinary conditions |
 | Has it met a real cable? | No. The FPGA board test is the next step |
 | Is it in the chip? | No. That is the project owner's decision, after the builds and the board test |
@@ -195,7 +195,7 @@ machines (commit 26d5871); "machine 0 only" is what the branch has now
 | First version | 40 | 1,281 | 570,100 | 130 ps | clean |
 | First version | 42 | 1,379 | | | **complete build 47724318452: every job passed** (layout, precheck, the fifteen older whole-chip tests on the routed circuit, latch check) |
 | First version | 44 | 1,891 | | | the router stops (DRT-0218) |
-| **Machine 0 only** | **40** | **285** | **566,400** | **145 ps** | **clean**; wire 3.05 m (`main`: 3.11 m) |
+| **Machine 0 only** | **40** | **285** | **566,400** | **145 ps** | **clean**; wire 3.05 m (`main`: 3.11 m). **Complete build 47745599249: every job passed**, the sixteen whole-chip tests on the routed circuit among them; same figures (the flow repeats itself exactly): hold slack 145 / 376 / 748 ps fast / typical / slow, 6 pins over the slew limit, 1 over the capacitance limit |
 | Machine 0 only | 42 | 67 | 566,300 | | the router stops (DRT-0218), in the complete build 47730199191 too |
 | Machine 0 only, antenna repair by diodes only | 42 | 67 | 567,500 | 102 ps | clean; 11 pins over the slew limit |
 | Machine 0 only | 44 | 1,931 | | | the router stops, with either kind of antenna repair |
@@ -233,6 +233,40 @@ What the tables say:
 
 Runs: explore 47724349987, 47724353242 (first version); 47730198795,
 47732062755, 47734244751 (machine 0 only).
+
+### Towards 40 MHz: what the first tries showed
+
+The eleven paths that miss all start at one flip-flop, bit 1 of machine
+0's program counter, and end at the registers that drive the pads. In one
+clock the chip reads the instruction out of the program memory, decodes it,
+executes it, maps the result to pins and merges it with the other
+machines' outputs. That is about sixty gates, and some twenty of them are
+the library's weakest buffer, put in by the flow to carry a signal to many
+places; they are about 8 ns of the 26.
+
+The flow has a setting for "repair timing until there is this much to
+spare". Five builds tried it (explore run 47753824977):
+
+| Aimed at | Margin asked for | Slack, worst case | Slack, typical |
+| --- | --- | --- | --- |
+| 40 MHz (25 ns) | 0.05 ns (the default) | -0.84 ns | +5.1 ns |
+| 40 MHz | 1.0 ns | -0.84 ns, the same layout to the last digit | +5.1 ns |
+| 40 MHz | 2.0 ns | -0.84 ns, the same layout | +5.1 ns |
+| 45 MHz (22 ns) | 1.0 ns | -4.1 ns (58 paths) | +4.4 ns |
+| 50 MHz (20 ns) | 1.0 ns | -6.9 ns (287 paths) | +3.1 ns |
+
+Asking for more margin changed nothing at all. The repair step runs after
+placement, on wires it has to guess, and by its guess these paths have
+more than 2 ns to spare; after routing they are 0.8 ns short. So the step
+never touches them. A faster target did not help the worst case either:
+the worst path stays near 26 ns whatever is asked for, while the typical
+case gets faster (19.9, 17.6, 16.9 ns).
+
+Being tried next (explore run 47774421836): a margin larger than the
+guess is wrong by (4 and 6 ns), and a second repair after global routing,
+where the wires are known better. If no setting moves these paths, the
+change has to be in the design: several copies of the program counter, so
+that the program memory is not behind a chain of buffers.
 
 ## What it does not do
 
