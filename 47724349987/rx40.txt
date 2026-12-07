@@ -37,7 +37,7 @@
  36 openroad-stamidpnr-1                   done            +   3.7 min
  37 openroad-resizertimingpostcts          done            +   5.1 min
  38 openroad-stamidpnr-2                   done            +   5.4 min
- 39 openroad-globalrouting                 RUNNING/FAILED  +   5.4 min
+ 39 openroad-globalrouting                 done            +   9.0 min
 
 ## Area
 synthesis: 438,920 um^2
@@ -53,8 +53,15 @@ synthesis: 438,920 um^2
  34 openroad-detailedplacement               37033 cells      506,778 um^2
  35 openroad-cts                             37444 cells      517,784 um^2
  37 openroad-resizertimingpostcts            40566 cells      568,765 um^2
+ 39 openroad-globalrouting                   40566 cells      568,765 um^2
 
 ## Global routing
+Metal2          212597        156030           73.39%             1 /  0 /  5
+Metal3          261030        216826           83.07%             3 /  0 / 1261
+Metal4          210102         65155           31.01%             1 /  0 / 15
+Total           683729        438011           64.06%             5 /  0 / 1281
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4255891 um
 
 ## Metrics
 clock__skew__worst_setup                                     0.336368
@@ -106,28 +113,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2316
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[00:52:39] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_0_0_clk                       
-[00:52:39] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clk                                    
-[00:52:39] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_0_clk                           
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50
+                    PnR steps.                                                  
+[00:55:27] WARNING  [OpenROAD.CheckSDCFiles] 'SIGNOFF_SDC_FILE' is   flow.py:701
+                    not defined. Using generic fallback SDC for                 
+                    OpenROAD PnR steps.                                         
+[00:55:27] WARNING  [OpenROAD.GeneratePDN] [PDN-1051] No instances   flow.py:701
+                    found for grid (macro).                                     
+[00:55:27] WARNING  [Odb.ApplyDEFTemplate] Bterm VPWR is declared as flow.py:701
+                    a 'POWER' pin. It will be ignored. (and 1                   
+                    similar warnings)                                           
+[00:55:27] WARNING  [OpenROAD.GlobalPlacement] [GPL-0302] Target     flow.py:701
+                    density 0.4000 is too low for the available free            
+                    area.                                                       
+[00:55:27] WARNING  [OpenROAD.GlobalPlacement] [GRT-0281] Net clk    flow.py:701
+                    has a large fanout of 2319 terminals. (and 1                
+                    similar warnings)                                           
+[00:55:27] WARNING  [OpenROAD.CTS] [CTS-0041] Net "net7513" has 1    flow.py:701
+                    sinks. Skipping...                                          
+[00:55:27] WARNING  [OpenROAD.GlobalRouting] [GRT-0273] Disabled NDR flow.py:701
+                    (to reduce congestion) for net: clknet_2_0_0_clk            
+                    (and 2 similar warnings)                                    
+[00:55:27] WARNING  [OpenROAD.GlobalRouting] [GRT-0704] Try reduce   flow.py:701
+                    the layer adjustment from 30.000002% to 12%                 
+[00:55:27] WARNING  [OpenROAD.GlobalRouting] [GRT-0115] Global       flow.py:701
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.
