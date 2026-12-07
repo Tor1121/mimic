@@ -14,7 +14,8 @@ signal.*
 > them, and the FIFO chain holds the frame until the host has read it. The
 > transmitter goes on beside it. In simulation a computer asks "who has
 > 169.254.77.77?", gets an answer, pings, and gets its reply. It needs a
-> 40 MHz clock, which the chip does not yet guarantee in the worst case.
+> 40 MHz clock, which the chip guarantees in the worst case since
+> December 7.
 
 ## Where it stands
 
@@ -23,7 +24,7 @@ signal.*
 | Does it work? | In simulation, at every level there is: the model, the Verilog compared with the model clock by clock, the whole chip through its pins, and the FPGA wrapper running the board's script |
 | What does it cost? | About 3,500 um^2 of cells, 0.6% more than the chip without it (566,400 against 562,900), and no more wire |
 | Does the chip still route with it? | Yes, at density 40: no routing or design-rule error, no timing violation, and less overflow than the chip without it has at its own setting. At density 42, which `main` uses, the router stops. **The complete build of the branch passed every job on December 7 (run 47745599249, commit 93b9b43):** layout with DRC, LVS and antenna checks, Tiny Tapeout's precheck, all sixteen whole-chip tests on the routed circuit (sending and receiving a frame among them), the latch check (2,726 latches) and the viewer |
-| What clock does it need? | 40 MHz. The signed-off chip guarantees 36 MHz in the worst case (125 C, 1.08 V) and has 7.6 ns to spare at 40 MHz under ordinary conditions. With the receiver a build aimed at 40 MHz misses the worst case by 0.8 ns on eleven paths, about what the chip without it misses (1.0 ns on eight), and has 5 ns to spare under ordinary conditions |
+| What clock does it need? | 40 MHz. The chip is signed off at 40 MHz in the worst case (125 C, 1.08 V) since December 7, with timing-driven placement; before that it was guaranteed only to 36 MHz. "Towards 40 MHz" below tells how |
 | Has it met a real cable? | No. The FPGA board test is the next step |
 | Is it in the chip? | Yes: merged into `main` on December 7, at the project owner's decision, after the complete build passed. The board test is still to come |
 
@@ -296,10 +297,11 @@ What the other rows say:
 - Aiming at 45 or 50 MHz makes the typical case faster but not the worst
   case.
 
-Not yet done: a complete build with timing-driven placement (the check
-for design rules in Magic, the precheck, the whole-chip tests on the routed
-circuit). Until that passes, `main` keeps the 40 ns clock it was signed
-off at.
+The complete build with timing-driven placement at 25 ns passed every job
+(`gds` run 47836899335, commit 8245324: Magic's design-rule check, LVS,
+the precheck, all sixteen whole-chip tests on the routed circuit), with
+the same figures as the trial build, and went into `main` on December 7
+at the project owner's decision. The chip is now signed off at 40 MHz.
 
 ## What it does not do
 

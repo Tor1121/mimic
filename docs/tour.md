@@ -88,9 +88,9 @@ precheck, and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | run 47703655657 (December 6, commit 89159bf), every job passed |
-| Slowest path | 27.4 ns in the slow corner: 36 MHz, where 25 MHz is required |
-| Area | cells fill 47% of the 8x4-tile block |
+| Complete build | run 47836899335 (December 7, commit 8245324), every job passed |
+| Clock | 40 MHz guaranteed in the slow corner (125 C, 1.08 V), where 25 MHz is required; 52 MHz typical |
+| Area | cells fill 46% of the 8x4-tile block |
 
 How it got there is the most instructive part of the project: the first
 design did not fit, and the route to one that does is section 6 of
@@ -117,9 +117,6 @@ build.
   but nobody has built it. The USB device has never met a real computer.
 - **USB beyond one low-speed device** with one endpoint. **CAN error
   frames** and 29-bit identifiers.
-- **Ethernet receiving at the worst case.** Receiving needs the chip at
-  40 MHz; the signed-off build guarantees that under ordinary conditions,
-  not yet at 125 C and low voltage.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no
   reflections.
 

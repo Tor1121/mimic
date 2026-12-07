@@ -5,13 +5,14 @@ Last updated: 2026-12-06, 21:30 UTC (session 3); the box below on Dec 7.
 > **Dec 7: Ethernet receiving is in `main`.** Branch `eth-rx` was merged
 > after its complete build passed every job (`gds` run 47745599249: layout,
 > precheck, all sixteen whole-chip tests on the routed circuit). Density
-> 40. `main`'s own `gds` run of the merge is the sign-off of record once it
-> passes. Since the table below was written, programs were added too (SPI
+> 40. Since the table below was written, programs were added too (SPI
 > and I2C targets, the logic analyser): see
-> [docs/protocols.md](docs/protocols.md). Speed: a build with timing-driven
-> placement meets 40 MHz in the worst case
-> ([docs/eth-rx-notes.md](docs/eth-rx-notes.md), "Towards 40 MHz"); it is
-> not yet in `main`.
+> [docs/protocols.md](docs/protocols.md). `main`'s run 47836804872 passed
+> every job. **Then the clock went to 40 MHz:** with timing-driven
+> placement the complete build at 25 ns passed every job (`gds` run
+> 47836899335, commit 8245324; 0.77 ns to spare in the slow corner, 108 ps
+> of hold slack, 556,300 um^2, no overflow), and it was merged the same
+> day. That run is the sign-off of record. The tables below are older.
 
 ## Where it stands
 

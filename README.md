@@ -73,9 +73,11 @@ of a decision, not an oversight.
   would put a clock between the two. We did not try a macro. The cost is
   real: a long protocol is split over several machines (the USB device
   takes all four, the CAN node three), so fewer things run at once.
-- **The clock.** The build guarantees 36 MHz in the worst case; 8 ns of
-  that 27.4 ns path is time the build assumes a signal spends outside the
-  chip. Making it faster is being worked on.
+- **The clock.** The build guarantees 40 MHz in the worst case (125 C,
+  1.08 V) and reaches 52 MHz under ordinary conditions. The slowest path
+  is a machine fetching, decoding and executing an instruction and driving
+  a pad in one clock; faster than that would need the instruction fetched
+  a clock ahead, which no program could notice but which we have not built.
 - **47% of the block is cells.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.
@@ -121,7 +123,7 @@ The left column is the competition's own wording
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Six layers, from the official assembler's output to proofs, each run recorded with its date | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 47703655657: every job passed | [Status](#status) below |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 47836899335: every job passed | [Status](#status) below |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -233,12 +235,12 @@ and on the gate-level circuit. The chip has not been manufactured yet.
 
 ## Status
 
-**2026-12-06:** the design passes the whole Tiny Tapeout build (run
-47703655657, with the coder setting for CAN): place and route, the
-manufacturing rule checks (DRC, LVS), timing in every corner, Tiny
-Tapeout's precheck, and the whole-chip tests on the circuit that came out
-of the build. The slowest path is 27.4 ns, so the chip could run at 36 MHz
-where 25 MHz is required, and the cells fill 47% of the block. It has not been manufactured, and
+**2026-12-07:** the design, with Ethernet both ways, passes the whole Tiny
+Tapeout build at a 40 MHz clock (run 47836899335, commit 8245324): place
+and route, the manufacturing rule checks (DRC, LVS), timing in every
+corner, Tiny Tapeout's precheck, and all sixteen whole-chip tests on the
+circuit that came out of the build. The chip is guaranteed at 40 MHz in
+the worst case (25 MHz is required) and the cells fill 46% of the block. It has not been manufactured, and
 nothing has run on real hardware yet; an FPGA build for that is in
 `flow/fpga/`.
 [STATUS.md](STATUS.md) has the details and what is next.

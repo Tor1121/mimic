@@ -598,9 +598,30 @@ configuration code written for a Pico carries over almost line for line.
 
 ### Where the design stands
 
-The design as it is today, with the coder setting for CAN (complete build
-of December 6: `gds` run 47703655657 on `main`, and before the merge
-run 47680974386 on the branch, with the same figures to the last digit):
+The design as it is today, with Ethernet both ways and a 40 MHz clock
+(complete build of December 7: `gds` run 47836899335, commit 8245324):
+
+| | |
+| --- | --- |
+| Cells after place and route (the tools add buffers) | 556,300 um^2, 46% of the block |
+| Clock | 25 ns (40 MHz); the requirement is 40 ns (25 MHz) |
+| Slack at 25 ns: slow / typical / fast corner | 0.77 / 6.0 / 6.5 ns, so the slowest path is 24.2 ns in the worst case, 19.0 ns typical |
+| Hold slack, fast corner | 108 ps |
+| Wire; overflow after global routing | 2.60 m; 0 |
+| DRC, LVS, antenna, precheck | all pass |
+| Whole-chip tests on the manufactured circuit's netlist | 16 of 16 |
+
+Two settings made 40 MHz possible: density 40 (the Ethernet receiver
+routes there and not at 42) and *timing-driven placement*, which the flow
+leaves off. Fourteen other settings were tried first and none met 25 ns;
+[eth-rx-notes.md](eth-rx-notes.md), "Towards 40 MHz", has the table. The
+design at a 40 ns clock before that (with the receiver, `gds` run
+47836804872, commit 4079130): 566,400 um^2, slowest path in the slow
+corner 32.5 ns including the flow's 8 ns of assumed delay outside the
+chip, 145 ps of hold slack.
+
+The sign-off before the receiver, with the coder setting for CAN
+(`gds` run 47703655657, commit 89159bf):
 
 | | |
 | --- | --- |
@@ -1093,7 +1114,11 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | Sign-off with Ethernet sending | aee6edc, density 42 | 47645219092 |
 | The CAN setting at four densities (experiment) | branch `can` | 47667305184, 47669276994 |
 | Complete build with the CAN setting, before the merge | branch `can`, d9a9f7c, density 42 | 47680974386 |
-| Sign-off with the CAN setting (current design) | 89159bf, density 42 | 47703655657 |
+| Sign-off with the CAN setting | 89159bf, density 42 | 47703655657 |
+| Ethernet receiving: complete build on the branch | `eth-rx`, 93b9b43, density 40 | 47745599249 |
+| Sign-off with Ethernet receiving, 40 ns clock | 4079130, density 40 | 47836804872 |
+| Eighteen settings towards 40 MHz (experiment) | 93b9b43 | 47753824977, 47774421836, 47782982684, 47783130962 |
+| Sign-off at 40 MHz, timing-driven placement (current design) | 8245324, density 40 | 47836899335 |
 
 In the three-column table of lesson 2, the default column's slew and area
 figures come from experiment build H1 and its timing from the five-build

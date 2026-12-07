@@ -213,7 +213,7 @@ lookup tables. The AI:
   builds in four rounds, chosen by the AI. Its first guesses (repair
   margins, a fanout limit) changed nothing; timing-driven placement, tried
   in the third round after the AI read where the slow path's time went,
-  met it;
+  met it; its complete build passed and the owner decided to merge it;
 - rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of
