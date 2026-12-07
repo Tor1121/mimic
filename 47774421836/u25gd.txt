@@ -75,6 +75,7 @@ Total           683729        418755           61.25%             5 /  0 / 456
 
 ## Detailed routing
 violations per iteration: (none yet)
+elapsed per report: 00:02:27 00:00:00 00:00:14 00:00:00
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -128,28 +129,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2340
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0033] GatPoly shape region query size = 0.                            
-[INFO DRT-0033] Cont shape region query size = 0.                               
-[INFO DRT-0033] Metal1 shape region query size = 1020654.                       
-[INFO DRT-0033] Via1 shape region query size = 32725.                           
-[INFO DRT-0033] Metal2 shape region query size = 13090.                         
-[INFO DRT-0033] Via2 shape region query size = 32725.                           
-[INFO DRT-0033] Metal3 shape region query size = 13090.                         
-[INFO DRT-0033] Via3 shape region query size = 32725.                           
-[INFO DRT-0033] Metal4 shape region query size = 6728.                          
-[INFO DRT-0033] TopVia1 shape region query size = 0.                            
-[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 926 pins.                                            
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 169 unique inst patterns.
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 70436.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 6803.                          
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 444.27   
+(MB), peak = 443.85 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 122328 vertical wires in 5 frboxes and 184049         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 39973 vertical wires in 5 frboxes and 29106 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:32, elapsed time = 00:00:14, memory = 1194.68  
+(MB), peak = 1194.22 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1194.73  
+(MB), peak = 1194.22 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:01:55, memory = 1252.80 (MB).
