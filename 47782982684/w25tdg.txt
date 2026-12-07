@@ -35,7 +35,12 @@
  34 openroad-detailedplacement             done            +   5.8 min
  35 openroad-cts                           done            +   6.2 min
  36 openroad-stamidpnr-1                   done            +   6.5 min
- 37 openroad-resizertimingpostcts          RUNNING/FAILED  +   6.5 min
+ 37 openroad-resizertimingpostcts          done            +   8.4 min
+ 38 openroad-stamidpnr-2                   done            +   8.7 min
+ 39 openroad-globalrouting                 done            +   9.7 min
+ 40 openroad-checkantennas                 done            +   9.8 min
+ 41 odb-diodesonports                      done            +   9.8 min
+ 42 openroad-repairantennas                RUNNING/FAILED  +   9.8 min
 
 ## Area
 synthesis: 437,323 um^2
@@ -50,35 +55,47 @@ synthesis: 437,323 um^2
  32 openroad-repairdesignpostgpl             35086 cells      491,958 um^2
  34 openroad-detailedplacement               35086 cells      491,958 um^2
  35 openroad-cts                             35497 cells      502,964 um^2
+ 37 openroad-resizertimingpostcts            38707 cells      555,382 um^2
+ 39 openroad-globalrouting                   38707 cells      555,382 um^2
+
+## Global routing
+Metal2          212597        125118           58.85%             0 /  0 /  0
+Metal3          261030        187439           71.81%             0 /  0 /  0
+Metal4          210102         33039           15.73%             0 /  0 /  0
+Total           683729        345596           50.55%             0 /  0 /  0
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 3319905 um
 
 ## Metrics
-clock__skew__worst_setup                                     0.340001
-design__instance__area                                       502964
-design__instance__area__stdcell                              502964
-design__instance__count                                      35497
-design__instance__count__stdcell                             35497
-design__instance__utilization                                0.416302
-design__instance__utilization__stdcell                       0.416302
+antenna__violating__nets                                     83
+clock__skew__worst_setup                                     0.339983
+design__instance__area                                       555382
+design__instance__area__stdcell                              555382
+design__instance__count                                      38707
+design__instance__count__stdcell                             38707
+design__instance__utilization                                0.459688
+design__instance__utilization__stdcell                       0.459688
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
-power__total                                                 0.00745223
-timing__hold__tns                                            -1.49848
+power__total                                                 0.00747525
+route__antenna_violation__count                              83
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -76.34860781914556
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -1.49848
-timing__hold__wns                                            -0.0905834
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
 timing__hold__wns__corner:nom_slow_1p08V_125C                0
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.0905834
-timing__hold__ws                                             -0.0905834
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.35253
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
 timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.0905834
-timing__hold_vio__count                                      24
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.35253
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2111
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            24
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -63853.38382242915
 timing__setup__tns__corner:nom_slow_1p08V_125C               -211225.2173613573
@@ -87,30 +104,20 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -40.065147000749064
 timing__setup__wns__corner:nom_slow_1p08V_125C               -103.67562746198901
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            6.59154
+timing__setup__ws                                            6.27596
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -40.065147000749064
 timing__setup__ws__corner:nom_slow_1p08V_125C                -103.67562746198901
-timing__setup__ws__corner:nom_typ_1p20V_25C                  6.59154
-timing__setup_r2r__ws                                        11.917
+timing__setup__ws__corner:nom_typ_1p20V_25C                  6.27596
+timing__setup_r2r__ws                                        11.9178
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -40.065147
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -103.675629
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              11.917
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              11.9178
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2316
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2340
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-+ read_liberty -corner nom_typ_1p20V_25C                                        
-/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
-26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/35-openroad-cts/tt_um_tor1121_mimic.od
-b'…                                                                             
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/35-openroad-cts/tt_um_tor1121_mimic.odb
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
 '/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
 site-packages/librelane/scripts/base.sdc'…                                      
 + read_sdc                                                                      
@@ -123,6 +130,16 @@ ite-packages/librelane/scripts/base.sdc
 [INFO] Setting clock uncertainty to: 0.25                                       
 [INFO] Setting clock transition to: 0.15                                        
 [INFO] Setting timing derate to: 5.0%                                           
-+ repair_timing -verbose -setup -setup_margin                                   
-0.05000000000000000277555756156289135105907917022705078125 -max_buffer_percent  
-50.0
++ repair_antennas sg13cmos5l_antennanp -iterations 3 -ratio_margin 10           
+-allow_congestion                                                               
+[08:55:22] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_2_0_clk                       
+[INFO GRT-0012] Found 83 antenna violations.                                    
+[INFO GRT-0302] Inserted 7 jumpers for 7 nets.                                  
+[INFO GRT-0012] Found 76 antenna violations.                                    
+[INFO DPL-0501] Legalized with 662 moves: displacement total 56982.2 u, max 13.0
+u; HPWL 2174938.6 -> 2209082.4 u (+1.6 %).                                      
+[INFO DPL-0500] Runtime: 0.45s                                                  
+[INFO GRT-0015] Inserted 98 diodes.                                             
+[08:55:49] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_0_clk
