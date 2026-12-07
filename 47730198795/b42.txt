@@ -4,36 +4,125 @@
   3 checker-linterrors                     done            +   0.0 min
   4 checker-lintwarnings                   done            +   0.0 min
   5 yosys-jsonheader                       done            +   0.0 min
-  6 yosys-synthesis                        RUNNING/FAILED  +   0.4 min
+  6 yosys-synthesis                        done            +   2.4 min
+  7 checker-yosysunmappedcells             done            +   2.4 min
+  8 checker-yosyssynthchecks               done            +   2.4 min
+  9 checker-netlistassignstatements        done            +   2.4 min
+ 10 openroad-checksdcfiles                 done            +   2.4 min
+ 11 openroad-checkmacroinstances           done            +   2.4 min
+ 12 openroad-staprepnr                     done            +   2.7 min
+ 13 openroad-floorplan                     done            +   2.8 min
+ 14 openroad-dumprcvalues                  done            +   2.8 min
+ 15 odb-checkmacroantennaproperties        done            +   2.8 min
+ 16 odb-setpowerconnections                done            +   2.8 min
+ 17 odb-manualmacroplacement               done            +   2.8 min
+ 18 openroad-cutrows                       done            +   2.8 min
+ 19 openroad-tapendcapinsertion            done            +   2.8 min
+ 20 odb-addpdnobstructions                 done            +   2.8 min
+ 21 openroad-generatepdn                   done            +   2.8 min
+ 22 odb-removepdnobstructions              done            +   2.8 min
+ 23 odb-addroutingobstructions             done            +   2.8 min
+ 24 openroad-globalplacementskipio         done            +   2.8 min
+ 25 openroad-ioplacement                   done            +   2.8 min
+ 26 odb-customioplacement                  done            +   2.8 min
+ 27 odb-applydeftemplate                   done            +   2.9 min
+ 28 openroad-globalplacement               done            +   3.1 min
+ 29 odb-writeverilogheader                 done            +   3.1 min
+ 30 checker-powergridviolations            done            +   3.1 min
+ 31 openroad-stamidpnr                     done            +   3.6 min
+ 32 openroad-repairdesignpostgpl           done            +   4.0 min
+ 33 odb-manualglobalplacement              done            +   4.0 min
+ 34 openroad-detailedplacement             done            +   4.1 min
+ 35 openroad-cts                           done            +   4.4 min
+ 36 openroad-stamidpnr-1                   done            +   4.7 min
+ 37 openroad-resizertimingpostcts          RUNNING/FAILED  +   4.7 min
 
 ## Area
-synthesis: 74,191 um^2
+synthesis: 437,323 um^2
+ 13 openroad-floorplan                       28856 cells      437,394 um^2  util 0.362
+ 18 openroad-cutrows                         28856 cells      437,394 um^2
+ 19 openroad-tapendcapinsertion              28856 cells      437,394 um^2
+ 21 openroad-generatepdn                     28856 cells      437,394 um^2
+ 28 openroad-globalplacement                 28856 cells      437,394 um^2
+     [INFO GPL-0023] Placement target density:       0.4200
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.5039
+     [INFO GPL-1012] Total routability artificial inflation: 121677.40 (+24.98%)
+ 32 openroad-repairdesignpostgpl             36242 cells      503,990 um^2
+ 34 openroad-detailedplacement               36242 cells      503,990 um^2
+ 35 openroad-cts                             36653 cells      515,012 um^2
 
 ## Metrics
+clock__skew__worst_setup                                     0.329607
+design__instance__area                                       515012
+design__instance__area__stdcell                              515012
+design__instance__count                                      36653
+design__instance__count__stdcell                             36653
+design__instance__utilization                                0.426274
+design__instance__utilization__stdcell                       0.426274
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.00468773
+timing__hold__tns                                            -1.43214
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -76.34860781914556
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -1.43214
+timing__hold__wns                                            -0.107839
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.1090761817297475
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.107839
+timing__hold__ws                                             -0.107839
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.1090761817297475
+timing__hold__ws__corner:nom_slow_1p08V_125C                 0.05787750997840727
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.107839
+timing__hold_vio__count                                      24
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2111
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            24
+timing__setup__tns                                           0
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -29120.886124976256
+timing__setup__tns__corner:nom_slow_1p08V_125C               -176442.7483855969
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -32.565147944438664
+timing__setup__wns__corner:nom_slow_1p08V_125C               -96.17562840567861
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            10.8005
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -32.565147944438664
+timing__setup__ws__corner:nom_slow_1p08V_125C                -96.17562840567861
+timing__setup__ws__corner:nom_typ_1p20V_25C                  10.8005
+timing__setup_r2r__ws                                        18.3391
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -32.565147
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -96.175629
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              18.3391
+timing__setup_vio__count                                     0
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2316
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2316
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                                                                                
-   Area for cell type $_ANDNOT_ is unknown!                                     
-   Area for cell type $_AND_ is unknown!                                        
-   Area for cell type $_MUX_ is unknown!                                        
-   Area for cell type $_NAND_ is unknown!                                       
-   Area for cell type $_NOR_ is unknown!                                        
-   Area for cell type $_NOT_ is unknown!                                        
-   Area for cell type $_ORNOT_ is unknown!                                      
-   Area for cell type $_OR_ is unknown!                                         
-   Area for cell type $_XNOR_ is unknown!                                       
-   Area for cell type $_XOR_ is unknown!                                        
-                                                                                
-   Chip area for module '\tt_um_tor1121_mimic': 187746.854400                   
-     of which used for sequential elements: 113556.038400 (60.48%)              
-                                                                                
-[INFO] Using generated ABC strategy script                                      
-'/home/runner/work/mimic/mimic/runs/wokwi/06-yosys-synthesis/AREA_0.abc'…       
-                                                                                
-156. Executing ABC pass (technology mapping using ABC).                         
-                                                                                
-156.1. Summary of detected clock domains:                                       
-  37824 cells in clk={ }, en={ }, arst={ }, srst={ }                            
-                                                                                
-156.2. Extracting gate netlist of module `\tt_um_tor1121_mimic' to              
-`/tmp/yosys-abc-Q1Oa4B/input.blif'..
+_48854_/D                                                                       
+     1990 |       0 |    2793 |            0 |    +8.9% |   0.013 |   0.000 |   
+_47646_/D                                                                       
+     2000 |       0 |    2803 |            0 |    +8.9% |   0.014 |   0.000 |   
+_47774_/D                                                                       
+     2010 |       0 |    2815 |            0 |    +8.9% |   0.015 |   0.000 |   
+_47598_/D                                                                       
+     2020 |       0 |    2825 |            0 |    +9.0% |   0.016 |   0.000 |   
+_47563_/D                                                                       
+     2030 |       0 |    2836 |            0 |    +9.0% |   0.017 |   0.000 |   
+_48798_/D                                                                       
+     2040 |       0 |    2846 |            0 |    +9.0% |   0.018 |   0.000 |   
+_47556_/D                                                                       
+     2050 |       0 |    2857 |            0 |    +9.1% |   0.019 |   0.000 |   
+_47633_/D                                                                       
+     2060 |       0 |    2869 |            0 |    +9.1% |   0.021 |   0.000 |   
+_49171_/D                                                                       
+     2070 |       0 |    2884 |            0 |    +9.1% |   0.023 |   0.000 |   
+_48414_/D                                                                       
+     2080 |       0 |    2895 |            0 |    +9.2% |   0.024 |   0.000 |   
+_48051_/D                                                                       
+     2090 |       0 |    2906 |            0 |    +9.2% |   0.026 |   0.000 |   
+_47408_/D                                                                       
+     2100 |       0 |    2917 |            0 |    +9.2% |   0.029 |   0.000 |   
+_47694_/D
