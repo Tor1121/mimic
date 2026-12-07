@@ -117,28 +117,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2340
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    in net net1959.                                             
-[08:10:02] WARNING  [EST-0026] Missing route to pin _38065_/B2   openroad.py:323
-                    in net _10440_.                                             
-[08:10:02] WARNING  [EST-0026] Missing route to pin _28263_/A in openroad.py:323
-                    net _10440_.                                                
-[08:10:02] WARNING  [EST-0026] Missing route to pin fanout1958/A openroad.py:323
-                    in net net1959.                                             
-[08:10:02] WARNING  [EST-0026] Missing route to pin _28259_/B in openroad.py:323
-                    net _10440_.                                                
-[08:10:02] WARNING  [EST-0026] Missing route to pin _41893_/A2   openroad.py:323
-                    in net net1959.                                             
-[08:10:02] WARNING  [EST-0026] Missing route to pin _27872_/A in openroad.py:323
-                    net _10440_.                                                
-[08:10:02] WARNING  [EST-0026] Missing route to pin _24546_/A in openroad.py:323
-                    net _10440_.                                                
-[08:10:02] WARNING  [EST-0026] message limit (1000) reached.     openroad.py:323
-                    This message will no longer print.                          
-[08:10:02] WARNING  [EST-0026] Missing route to pin hold10341/A  openroad.py:323
-                    in net _00060_.                                             
+                    congestion) for net: clk                                    
+[INFO GRT-0102] Start extra iteration 1/50                                      
+[INFO GRT-0102] Start extra iteration 2/50                                      
+[INFO GRT-0102] Start extra iteration 3/50                                      
 [INFO GRT-0102] Start extra iteration 4/50                                      
 [INFO GRT-0102] Start extra iteration 5/50                                      
 [INFO GRT-0102] Start extra iteration 6/50                                      
 [INFO GRT-0102] Start extra iteration 7/50                                      
 [INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50
+[INFO GRT-0102] Start extra iteration 9/50                                      
+[INFO GRT-0102] Start extra iteration 10/50                                     
+[INFO GRT-0102] Start extra iteration 11/50                                     
+[INFO GRT-0102] Start extra iteration 12/50                                     
+[INFO GRT-0102] Start extra iteration 13/50                                     
+[INFO GRT-0102] Start extra iteration 14/50                                     
+[INFO GRT-0102] Start extra iteration 15/50                                     
+[INFO GRT-0102] Start extra iteration 16/50                                     
+[INFO GRT-0102] Start extra iteration 17/50                                     
+[INFO GRT-0102] Start extra iteration 18/50                                     
+[INFO GRT-0102] Start extra iteration 19/50                                     
+[INFO GRT-0102] Start extra iteration 20/50                                     
+[INFO GRT-0102] Start extra iteration 21/50                                     
+[INFO GRT-0102] Start extra iteration 22/50                                     
+[INFO GRT-0102] Start extra iteration 23/50                                     
+[INFO GRT-0102] Start extra iteration 24/50
