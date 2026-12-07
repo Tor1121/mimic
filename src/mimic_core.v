@@ -101,7 +101,13 @@ module mimic_core #(
     wire [11:0] cod_ctrl;
     wire [16:0] phys_x = {1'b0, phys};
     wire [4:0]  cod_pair = {1'b0, cod_ctrl[CODER_PAIR_LSB +: 4]};
-    wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB] & (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]);
+    // With MANCH the pad named there is the receive line of the Manchester
+    // receiver, and pin 27 reads "a frame is arriving".
+    wire        mrx_valid, mrx_bit, mrx_frame;
+    wire [N_SM-1:0] mrx_take;
+    wire        cod_manch = cod_ctrl[CODER_MANCH_LSB];
+    wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB]
+                          & (cod_manch ? mrx_frame : (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]));
     wire [31:0] pins   = {4'd0, line_on, 1'b0, crc_send_bit, crc_ok, irq, phys};
 
     // --------------------------------------------------------- state machines
@@ -220,6 +226,7 @@ module mimic_core #(
                 .cod_nrzi(cod_ctrl[CODER_NRZI_LSB]), .cod_stuff(cod_ctrl[CODER_STUFF_LSB +: 3]),
                 .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(cod_ctrl[CODER_MANCH_LSB]),
                 .cod_lvl(cod_ctrl[CODER_LEVELS_LSB]),
+                .mrx_valid(mrx_valid), .mrx_bit(mrx_bit), .mrx_take(mrx_take[g]),
                 .force_valid(force_v), .force_instr(bus_wdata[15:0]),
                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
@@ -366,6 +373,14 @@ module mimic_core #(
     mimic_cfg #(.W(12), .LATCH(LATCH)) u_cod_ctrl (
         .clk(clk), .rst_n(rst_n), .d(sw_data[11:0]), .q(cod_ctrl),
         .setup(sw_glob_setup & (sw_addr == A_CODER_CTRL)), .go(sw_glob_go & (sw_addr == A_CODER_CTRL)));
+
+    // --------------------------------------------------- Manchester receiver
+    mimic_mrx u_mrx (
+        .clk(clk), .rst_n(rst_n),
+        .on(cod_manch & cod_ctrl[CODER_PAIR_EN_LSB]),
+        .line(raw_in[cod_pair[3:0]]), .line_s(sync1[cod_pair[3:0]]),
+        .take(|mrx_take),
+        .valid(mrx_valid), .bit_o(mrx_bit), .frame(mrx_frame));
 
     // -------------------------------------------------------------- CRC unit
     wire [31:0] crc_value, crc_ctrl_rd;

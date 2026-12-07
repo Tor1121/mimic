@@ -9,7 +9,7 @@ SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
 ROOT = $(CURDIR)/../../../..
 SRC_DIR = $(ROOT)/src
-PROJECT_SOURCES = tt_um_tor1121_mimic.v mimic_spi.v mimic_core.v mimic_sm.v mimic_fifo.v mimic_cfg.v mimic_seq.v mimic_crc.v
+PROJECT_SOURCES = tt_um_tor1121_mimic.v mimic_spi.v mimic_core.v mimic_sm.v mimic_fifo.v mimic_cfg.v mimic_seq.v mimic_crc.v mimic_mrx.v
 
 SIM_BUILD = sim_build
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))

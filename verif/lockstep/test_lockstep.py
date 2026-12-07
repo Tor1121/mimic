@@ -45,6 +45,9 @@ def rtl_snapshot(dut, model):
          "crc": u(dut.v_crc_now), "crc_reg": u(dut.v_crc_reg),
          "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
          "crc_owner": u(dut.v_crc_ctl) >> 4}
+    m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
+    d["mrx"] = (m & 1, (m >> 1) & 3, (m >> 3) & 7, (m >> 6) & 1, (m >> 7) & 7, (m >> 10) & 1,
+                (m >> 11) & 1, (m >> 12) & 1, (m >> 13) & 1)
     fields = {"pc": (dut.v_pc, 5), "x": (dut.v_x, 32), "y": (dut.v_y, 32),
               "isr": (dut.v_isr, 32), "osr": (dut.v_osr, 32),
               "isr_cnt": (dut.v_isr_cnt, 6), "osr_cnt": (dut.v_osr_cnt, 6),
@@ -98,10 +101,18 @@ class Lockstep:
         dut.rst_n.value = 1
         self.model.reset()
         self.history.clear()
+        # a step begins just after a rising edge (so that it can set the pads
+        # for the falling edge): let the first clock out of reset go by here
+        await RisingEdge(dut.clk)
+        await Timer(1, unit="ns")
 
-    async def step(self, pads=0, bus=None, peek=None):
-        """One clock. Returns the bus read data for a read."""
+    async def step(self, pads=0, bus=None, peek=None, mid=None):
+        """One clock. Returns the bus read data for a read. mid: the pads at
+        the falling edge in the middle of it, where the Manchester receiver
+        takes its second sample; left out, they are still as they were."""
         dut, model = self.dut, self.model
+        if mid is not None:
+            dut.pads_in.value = mid
         await FallingEdge(dut.clk)
         dut.pads_in.value = pads
         dut.bus_we.value = int(bus is not None and bus[0] == "w")
@@ -121,7 +132,7 @@ class Lockstep:
         irq_rtl, irq_model = u(dut.host_irq), int(model.host_irq())
         assert irq_rtl == irq_model, self.report(f"host_irq rtl={irq_rtl} model={irq_model}", pads, bus)
 
-        model.step(pads, bus)
+        model.step(pads, bus, mid)
         self.cover(bus)
         self.history.append((self.cycles, pads, bus))
         del self.history[:-12]
@@ -148,6 +159,11 @@ class Lockstep:
             if what:
                 c["coder " + what] += 1
         m = self.model
+        for what in m.mrx_did:
+            c["mrx " + what] += 1
+        for e in m.last:
+            if e is not None and e.wdt_fire and e.coded == "rx wait":
+                c["mrx end by watchdog"] += 1
         if m.crc_was_en:                    # the unit was enabled during this clock
             c["crc_enabled"] += 1
             if m.crc_ok:
@@ -259,8 +275,8 @@ async def random_lockstep(dut):
             for op in stim.setup():
                 await ls.step(0, op)
             for _ in range(CYCLES):
-                pads, bus, peek = stim.cycle()
-                await ls.step(pads, bus, peek)
+                pads, bus, peek, mid = stim.cycle()
+                await ls.step(pads, bus, peek, mid)
         except AssertionError as e:
             raise AssertionError(f"seed {seed} ({stim.profile}): {e}") from None
         total += ls.cycles
@@ -277,7 +293,9 @@ async def random_lockstep(dut):
                  "crc_enabled", "crc_ok", "crc_send", "crc_data", "crc_not_the_owner", "crc_set_b",
                  "crc_ctl_by_set", "crc_ctl_by_sideset", "edge_sync", "status_held",
                  "coder rx bit", "coder rx stuff", "coder rx end", "coder tx bit", "coder tx stuff",
-                 "coder jmp held", "coder tx flip", "coder rx stuff of a level", "coder tx stuff of a level"]
+                 "coder jmp held", "coder tx flip", "coder rx stuff of a level", "coder tx stuff of a level",
+                 "coder rx manchester", "coder rx wait", "mrx start", "mrx bit", "mrx end", "mrx bit lost",
+                 "mrx early", "mrx late", "mrx end by watchdog"]
                 + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]
                 + [f"out.dst{i}" for i in range(8)] + [f"mov.dst{i}" for i in range(8)])
     holes = [k for k in expected if cov[k] == 0]

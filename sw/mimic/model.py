@@ -151,6 +151,53 @@ class _Effects:
     instr: int = 0
     crc_bit: int = -1           # 0 or 1: a data bit for the CRC unit; -1: none
     crc_sent: bool = False      # an OUT took its bit from the CRC unit
+    mrx_take: bool = False      # a coded IN took the Manchester receiver's bit
+
+
+MRX_IDLE, MRX_PRE, MRX_DATA = 0, 1, 2
+
+
+def mrx_sample(state, x):
+    """The Manchester receiver, one sample of the line (eight to a bit).
+
+    state: (prev, st, q, seen, alt, last). Returns the next state, what the
+    sample brought: None, "start" (the start of a frame has been seen: what
+    follows is its bits), ("bit", value), or "end"; and which way q was moved
+    to follow the sender: "early", "late" or None.
+
+    q counts the samples of a bit; the edge in the middle of a bit belongs at
+    q = 0 or 1. An edge seen there, or one sample to either side (q = 7, 2),
+    is that edge, and gives the bit: the level after it. One sample to either
+    side also moves q a sample towards the edge, which is how the receiver
+    follows a sender whose clock is not ours. An edge anywhere else is the
+    edge between two bits. A bit with no edge in its middle ends the frame.
+    A frame starts with a 1 after a 1 at the end of at least six bits that
+    alternate (IEEE 802.3: 62 of them, then 1 1)."""
+    prev, st, q, seen, alt, last = state
+    edge, what = x != prev, None
+    if st == MRX_IDLE:
+        if edge:
+            st, q, seen, alt, last = MRX_PRE, 1, 1, 0, x
+        return (x, st, q, seen, alt, last), None, None
+    take = edge and not seen and q in (7, 0, 1, 2)
+    if q == 3:
+        if not seen:
+            what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
+        seen = 0
+    if take:
+        seen = 1
+        if st == MRX_DATA:
+            what = ("bit", x)
+        elif x != last:
+            alt = min(alt + 1, 7)
+        elif x and alt >= 6:
+            st, what = MRX_DATA, "start"
+        else:
+            st = MRX_IDLE
+        last = x
+    moved = None if not take else "late" if q == 2 else "early" if q == 7 else None
+    q = (q + (0 if moved == "late" else 2 if moved == "early" else 1)) & 7
+    return (x, st, q, seen, alt, last), what, moved
 
 
 class Mimic:
@@ -200,6 +247,14 @@ class Mimic:
         self.pad_oe = 0             # 8 output enables (bidirectional pads only)
         self.sync0 = 0
         self.sync1 = 0
+        # Manchester receiver: the line sampled on the falling edge of the
+        # clock too, the decoder's state (mrx_sample), and the bit it holds
+        # for a machine's coded IN
+        self.mrx_n1 = 0
+        self.mrx = (0, MRX_IDLE, 0, 0, 0, 0)
+        self.mrx_valid = self.mrx_bit = 0
+        self.mrx_did = []           # what the receiver did in this clock (for coverage)
+        self.pads_before = 0        # the pads as they were a clock ago (model only: see step)
         self.cycle = 0
         self.last = [None] * self.n_sm   # last _Effects per machine, for tracing
         self.linked = {}                 # destination machine -> word moved by a FIFO link this clock
@@ -233,9 +288,11 @@ class Mimic:
         phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
         v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
              | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT))
-        # pin 27: the pair is driven (not both of its lines low)
+        # pin 27: the pair is driven (not both of its lines low); with
+        # Manchester, a frame is arriving
         if self.cod_pair is not None:
-            v |= int((phys >> self.cod_pair) & 3 != 0) << R.VPIN_LINE
+            on = self.mrx[1] == MRX_DATA if self.cod_manch else (phys >> self.cod_pair) & 3 != 0
+            v |= int(on) << R.VPIN_LINE
         return v
 
     cod_nrzi = property(lambda s: (s.cod_ctrl >> R.CODER_NRZI_LSB) & 1)
@@ -291,14 +348,23 @@ class Mimic:
         return (self.crc >> 31) ^ ((self.crc_ctrl >> (8 * self.crc_set + 1)) & 1)
 
     # -------------------------------------------------------------- one cycle
-    def step(self, pads_in=0, bus=None):
+    def step(self, pads_in=0, bus=None, mid=None):
         """Advance one clock.
 
-        pads_in: 16-bit value at the pads ({ui_in[7:0], uio_in[7:0]}).
+        pads_in: 16-bit value at the pads ({ui_in[7:0], uio_in[7:0]}) at the
+                 clock edge that ends this clock.
         bus:     None, ("w", addr, data) or ("r", addr).
+        mid:     the pads half a clock earlier, at the falling edge, where
+                 the Manchester receiver takes a sample of its own. Left
+                 out: as they were at the edge before (pads that change once
+                 a clock, just after the rising edge).
         Returns the bus read data for a read, else None.
         """
         raw = self._pad_inputs(pads_in)
+        raw_mid = self._pad_inputs(self.pads_before if mid is None else mid)
+        self.pads_before = pads_in
+        mrx_pair = (self.cod_ctrl >> R.CODER_PAIR_LSB) & 15      # the receiver's pad, whether it is on or not
+        mrx_on = self.cod_pair is not None and self.cod_manch
         pins = self.pin_vector(pads_in)
         oe_start = self.pads_oe             # which pads the chip is driving, as this clock begins
         cod_idle, cod_levels = self.cod_idle, self.cod_levels
@@ -513,6 +579,26 @@ class Mimic:
         if "imem_ptr" in host:
             self.imem_ptr, self.imem_mask = host["imem_ptr"]
 
+        # Manchester receiver: two samples of its pad a clock, the one the
+        # synchroniser holds and the one taken half a clock after it
+        st, did = self.mrx, []
+        got = None
+        for x in ((self.sync1 >> mrx_pair) & 1, self.mrx_n1):
+            st, what, moved = mrx_sample(st, x)
+            did.append(moved)
+            if what:
+                did.append(what if isinstance(what, str) else "bit")
+                got = what
+        if any(e.mrx_take for e in effects) or got == "start":
+            self.mrx_valid = 0
+        if isinstance(got, tuple):
+            did.append("bit lost" if self.mrx_valid else "")
+            self.mrx_valid, self.mrx_bit = 1, got[1]
+        if not mrx_on:
+            st, self.mrx_valid = (st[0], MRX_IDLE) + st[2:], 0
+        self.mrx, self.mrx_did = st, [d for d in did if d]
+        self.mrx_n1 = (raw_mid >> mrx_pair) & 1
+
         # input synchronisers
         self.sync1 = self.sync0
         self.sync0 = raw
@@ -647,12 +733,21 @@ class Mimic:
                 data = src & _mask(n)
                 coded = sm.coder and n == 1 and hi == isa.SRC_PINS
                 dropped = False
+                if coded and self.cod_manch and not self.mrx_valid:
+                    # Manchester: the bit is the receiver's, and it has none.
+                    # A wait like any other, so the watchdog ends it: that
+                    # is how a program finds the end of a frame
+                    stall = wait_stall = dropped = True
+                    e.coded = "rx wait"
+                    coded = False
                 if coded:
                     # line coder: the bit is whether the line stayed as it was;
                     # a stuff bit is not shifted, not counted and not CRC'd
-                    level, end = in_pins & 1, int(in_pins & 3 == 0 and not self.cod_levels)
+                    level, end = in_pins & 1, int(in_pins & 3 == 0 and not self.cod_levels
+                                                  and not self.cod_manch)
                     same = int(level == sm.cod_rx_level)
-                    data = same if self.cod_nrzi else level
+                    data = self.mrx_bit if self.cod_manch else same if self.cod_nrzi else level
+                    e.mrx_take = bool(self.cod_manch)
                     # LEVELS: the run is of equal levels, whichever they are,
                     # and what is shifted in is the level
                     counted = same if self.cod_nrzi or self.cod_levels else level
@@ -663,6 +758,8 @@ class Mimic:
                     e.coded = "rx stuff" if dropped and not end else "rx end" if dropped else "rx bit"
                     if self.cod_levels and not self.cod_nrzi and dropped:
                         e.coded = "rx stuff of a level"
+                    if self.cod_manch:
+                        e.coded = "rx manchester"
                 if dropped:
                     n = 0
                 elif sm.crc_attach and n == 1:
@@ -1113,7 +1210,8 @@ class Mimic:
              "fdebug": self.fdebug, "sm_enable": self.sm_enable,
              "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB),
              "crc": self.crc, "crc_reg": self.crc_reg, "crc_was_en": int(self.crc_was_en),
-             "vpin_out": self.vpin_out, "crc_owner": self.crc_owner}
+             "vpin_out": self.vpin_out, "crc_owner": self.crc_owner,
+             "mrx": self.mrx + (self.mrx_n1, self.mrx_valid, self.mrx_bit)}
         for sm in self.sm:
             i = sm.index
             f = self.fifo[i]

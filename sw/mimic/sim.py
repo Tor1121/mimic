@@ -21,9 +21,11 @@ class Sim:
     """`pads` is a callable returning the 16 pad input levels for the coming
     clock; without one, the attribute `pads_in` is used. Pads the chip drives
     read back as driven only if the caller arranges it (or sets
-    SYSCFG.LOOPBACK, which does it inside the chip)."""
+    SYSCFG.LOOPBACK, which does it inside the chip). `mid`: a callable for
+    the pads half a clock before that, called first; only the Manchester
+    receiver looks at it."""
 
-    def __init__(self, pads=None, spi=False, clk_per_bit=8, **model_args):
+    def __init__(self, pads=None, spi=False, clk_per_bit=8, mid=None, **model_args):
         self.model = Mimic(**model_args)
         self.pads_in = 0
         self._pads = pads or (lambda: self.pads_in)
@@ -32,7 +34,7 @@ class Sim:
         self.inp = []            # pad input as given, per clock
         self.pc = []             # program counters, per clock
         self._seen = 0
-        self.model_bus = ModelBus(self.model, self._sample, self._trace)
+        self.model_bus = ModelBus(self.model, self._sample, self._trace, mid)
         if spi:
             self.spi = SpiModel(self.model_bus, clk_per_bit)
             self.bus = SpiBus(self.spi.xfer, self.model_bus.idle, self.model.n_sm)

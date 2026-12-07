@@ -27,9 +27,14 @@ class Stimulus:
         self.p_bus = r.choice([0.15, 0.3, 0.5, 0.8])
         self.p_pad = r.choice([0.02, 0.1, 0.4])
         self.fast_clk = r.random() < 0.8
-        self.profile = profile or r.choice(["mixed", "mixed", "fifo", "irq", "exec", "link", "crc"])
+        self.profile = profile or r.choice(["mixed", "mixed", "fifo", "irq", "exec", "link", "crc", "eth"])
         if self.profile == "link":
             self.p_bus = 0.15            # leave the FIFOs to the links most of the time
+        # the Manchester receiver's line: a pad of its own, and what is on it,
+        # one level per half clock
+        self.eth_pad = r.randrange(16)
+        self.eth_line = self.manchester() if self.profile == "eth" else None
+        self.p_mid = r.choice([0.0, 0.0, 0.05, 0.3])     # pads that move between the two edges of a clock
 
     # ----------------------------------------------------------- instructions
     def instr(self):
@@ -75,7 +80,56 @@ class Stimulus:
             arg = (r.choice([4, 5]) << 5) | (arg & 0x1F)
         return isa.encode(op, arg, ds)
 
+    def manchester(self):
+        """Levels on a 10BASE-T line, sample by sample (eight to a bit, give
+        or take): frames with a preamble (now and then too short a one),
+        their bits, their end; quiet, noise and link pulses in between.
+        Edges wander by a sample, and the sender's clock is a little off."""
+        r = self.rng
+        level = 0
+        while True:
+            for _ in range(r.choice([0, 0, 1, 3])):                 # quiet, with something in it
+                for _ in range(r.randrange(4, 60)):
+                    yield level
+                level ^= r.random() < 0.5
+            pre = r.choice([62, 30, 12, 8, 7, 6, 5, 3])
+            bits = [1, 0] * (pre // 2) + [1] * (pre % 2) + [1, 1]
+            bits += [r.getrandbits(1) for _ in range(r.choice([3, 8, 20, 64, 200]))]
+            wobble = r.choice([0.0, 0.0, 0.1, 0.3])                 # how often an edge is a sample out
+            slow = r.choice([0, 0, 0, 40, -40])                     # a bit in so many is a sample longer (or shorter)
+            late = 0                                                # this bit's middle edge was moved by so much
+            for k, b in enumerate(bits):
+                half = [4, 4]
+                if slow and k % abs(slow) == 0:
+                    half[1] += 1 if slow > 0 else -1
+                move = r.choice([-1, 1]) if r.random() < wobble else 0
+                half[0] += move - late
+                half[1] -= move
+                late = 0
+                for _ in range(max(1, half[0])):
+                    yield 1 - b
+                for _ in range(max(1, half[1])):
+                    yield b
+            level = 1                                               # end of frame: high, then rest
+            for _ in range(r.choice([24, 24, 9, 2])):
+                yield level
+            level = r.choice([0, 0, 1])
+
+    def mrx_user(self):
+        """A machine that takes bits from the Manchester receiver: a loop of
+        `in pins, 1` and a jump, as the receiving program is."""
+        r = self.rng
+        body = [self.instr() for _ in range(r.randrange(0, 3))]
+        top = len(body)
+        body.append(isa.encode(isa.OP_IN, 1, r.choice([0, 0, 0, 1])))                       # in pins, 1
+        if r.random() < 0.2:
+            body.append(self.instr())
+        body.append(isa.encode(isa.OP_JMP, (r.choice([0, 0, 2, 4, 6]) << 5) | top, 0))
+        return body + [self.instr() for _ in range(self.imem - len(body))]
+
     def program(self):
+        if self.profile == "eth" and self.rng.random() < 0.7:
+            return self.mrx_user()
         if self.profile == "link" and self.rng.random() < 0.7:
             return self.pipeline_stage()
         if self.profile == "crc" and self.rng.random() < 0.5:
@@ -162,6 +216,7 @@ class Stimulus:
             lo, hi = hi, lo
         return r.getrandbits(4) | (r.getrandbits(1) << 4) | (lo << 7) | (hi << 12) \
             | ((r.choice([24, 24, 25]) if self.profile == "crc" and r.random() < 0.7
+                else 27 if self.profile == "eth" and r.random() < 0.7
                 else r.choice([r.randrange(24), r.getrandbits(5)])) << 24) \
             | (r.getrandbits(1) << 29) | (r.getrandbits(1) << 30) \
             | (r.getrandbits(7) << 17)        # unimplemented bits: must read as 0
@@ -178,7 +233,9 @@ class Stimulus:
     def extctrl(self):
         r = self.rng
         v = r.getrandbits(6) | (r.getrandbits(2) << 8)
-        if r.random() < 0.4:
+        if self.profile == "eth" and r.random() < 0.7:
+            v |= (1 << 16) | (r.getrandbits(5) << 17) | (r.choice([2, 3, 3, 4]) << 24)   # a watchdog of a few bit times
+        elif r.random() < 0.4:
             v |= (1 << 16) | (r.getrandbits(5) << 17) | (r.choice([0, 1, 2, 3, 4, 6, 9, 31]) << 24)
         else:
             v |= (r.getrandbits(5) << 17) | (r.getrandbits(5) << 24)
@@ -188,7 +245,7 @@ class Stimulus:
             v |= 1 << R.EXTCTRL_CRC_LSB                   # attached to the CRC unit
         if r.random() < 0.3:
             v |= 1 << R.EXTCTRL_EDGESYNC_LSB              # divider follows the first IN pin
-        if r.random() < (0.7 if self.profile == "crc" else 0.3):
+        if r.random() < (0.7 if self.profile == "crc" else 0.85 if self.profile == "eth" else 0.3):
             v |= 1 << R.EXTCTRL_CODER_LSB                 # one-bit shifts through the line coder
         if r.random() < 0.3:
             v |= 1 << R.EXTCTRL_STATIRQ_LSB               # STATUS also follows an IRQ flag ...
@@ -198,6 +255,10 @@ class Stimulus:
         """A write to one of the CRC unit's registers, or to the line coder's."""
         r = self.rng
         reg = r.choice([R.CRC_POLY_A, R.CRC_POLY_B, R.CRC_RES_A, R.CRC_RES_B, R.CRC_CTRL, R.CODER_CTRL])
+        if self.profile == "eth" and r.random() < 0.8:
+            # the Manchester receiver on, on the pad that has the line; now and then with stuffing
+            return ("w", R.CODER_CTRL, (1 << R.CODER_MANCH_LSB) | (1 << R.CODER_PAIR_EN_LSB)
+                    | (self.eth_pad << R.CODER_PAIR_LSB) | (r.choice([0, 0, 0, 0, 2]) << R.CODER_STUFF_LSB))
         if reg == R.CODER_CTRL:
             # short stuff lengths, so that random data reaches them
             v = (r.getrandbits(1) | (r.choice([0, 1, 1, 2, 2, 3, 6, 7]) << R.CODER_STUFF_LSB)
@@ -254,7 +315,7 @@ class Stimulus:
         if self.rng.random() < 0.3:
             for reg in (R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV):
                 ops.append(("w", reg, self.rng.getrandbits(16) & self.rng.getrandbits(16)))
-        if self.rng.random() < (1.0 if self.profile == "crc" else 0.3):
+        if self.rng.random() < (1.0 if self.profile in ("crc", "eth") else 0.3):
             for _ in range(self.rng.choice([2, 5, 8])):
                 ops.append(self.crc_write())
         ops.append(("w", R.INTE, self.rng.getrandbits(16)))
@@ -272,10 +333,18 @@ class Stimulus:
 
     # ------------------------------------------------------------- per cycle
     def cycle(self):
-        """Returns (pads_in, bus_op or None, peek_addr)."""
+        """Returns (pads_in, bus_op or None, peek_addr, pads at the falling
+        edge before or None for "as they were")."""
         r = self.rng
+        mid = None
+        if r.random() < self.p_mid:
+            mid = self.pads ^ (r.getrandbits(16) & r.getrandbits(16))
         if r.random() < self.p_pad:
             self.pads ^= r.getrandbits(16) & r.getrandbits(16)
+        if self.eth_line is not None:
+            bit = 1 << self.eth_pad
+            mid = ((self.pads if mid is None else mid) & ~bit) | (next(self.eth_line) << self.eth_pad)
+            self.pads = (self.pads & ~bit) | (next(self.eth_line) << self.eth_pad)
         bus = None
         if r.random() < self.p_bus:
             k = r.random()
@@ -307,10 +376,10 @@ class Stimulus:
             elif k < 0.85:
                 bus = ("w", r.choice([R.SYSCFG, R.INPUT_SYNC_BYPASS, R.INTE, R.PAD_OUT_INV,
                                       R.PAD_OE_INV, R.PAD_IN_INV]), r.getrandbits(32))
-                if r.random() < (0.7 if self.profile == "crc" else 0.2):
+                if r.random() < (0.7 if self.profile == "crc" else 0.3 if self.profile == "eth" else 0.2):
                     bus = self.crc_write()
             elif k < 0.93:
                 bus = ("r", r.randrange(128))
             else:
                 bus = ("w", r.randrange(128), r.getrandbits(32))
-        return self.pads, bus, r.randrange(128)
+        return self.pads, bus, r.randrange(128), mid

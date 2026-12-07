@@ -47,6 +47,10 @@ module tb_core;
     wire [31:0]  v_crc_now   = dut.u_crc.now;
     wire [5:0]   v_crc_ctl   = {dut.u_crc.owner, dut.u_crc.was_en, dut.u_crc.vpin};
 
+    // Manchester receiver: {bit, valid, n1, last, alt, seen, q, st, prev}
+    wire [13:0]  v_mrx       = {dut.u_mrx.bit_o, dut.u_mrx.valid, dut.u_mrx.n1, dut.u_mrx.last,
+                                dut.u_mrx.alt, dut.u_mrx.seen, dut.u_mrx.q, dut.u_mrx.st, dut.u_mrx.prev};
+
     wire [N*5-1:0]   v_pc, v_delay;
     wire [N*32-1:0]  v_x, v_y, v_isr, v_osr;
     wire [N*6-1:0]   v_isr_cnt, v_osr_cnt;

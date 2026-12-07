@@ -15,6 +15,7 @@ set_global_assignment -name VERILOG_FILE ../../../src/mimic_fifo.v
 set_global_assignment -name VERILOG_FILE ../../../src/mimic_cfg.v
 set_global_assignment -name VERILOG_FILE ../../../src/mimic_seq.v
 set_global_assignment -name VERILOG_FILE ../../../src/mimic_crc.v
+set_global_assignment -name VERILOG_FILE ../../../src/mimic_mrx.v
 set_global_assignment -name SDC_FILE de10_mimic.sdc
 
 set_location_assignment PIN_AF14 -to CLOCK_50

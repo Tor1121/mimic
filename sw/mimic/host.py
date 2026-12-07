@@ -326,15 +326,20 @@ class ModelBus:
 
     `pads` is a callable returning the 16-bit pad input value for the coming
     cycle; `trace`, if given, receives (cycle, pad_out, pad_oe) after each cycle.
+    `mid`, if given, is called before `pads` and returns the pads as they are
+    half a clock earlier, at the falling edge (the Manchester receiver takes a
+    sample there too).
     """
 
-    def __init__(self, model, pads=None, trace=None):
+    def __init__(self, model, pads=None, trace=None, mid=None):
         self.model = model
         self.pads = pads or (lambda: 0)
         self.trace = trace
+        self.mid = mid
 
     def _step(self, bus):
-        r = self.model.step(self.pads(), bus)
+        mid = self.mid() if self.mid is not None else None
+        r = self.model.step(self.pads(), bus, mid)
         if self.trace is not None:
             self.trace(self.model.cycle, self.model.pads_out, self.model.pads_oe)
         return r

@@ -1,0 +1,46 @@
+; 10BASE-T Ethernet, receiving: one frame of up to 131 bytes with its CRC.
+;
+; A bit lasts 100 ns and the sender's clock is not ours, so finding the bits
+; is not work for a program. The chip's Manchester receiver does it (the
+; line coder with MANCH, on the pad named in CODER_CTRL.PAIR): it samples the
+; line eight times a bit, on both edges of a 40 MHz clock, follows the edge
+; in the middle of each bit, and knows the start of a frame when it sees one.
+; What is left for a program:
+;
+;   in pins, 1      takes the receiver's next bit, and waits if there is none
+;   pin 27          reads 1 from the start of a frame to its end
+;
+; and the question "when is the frame over?", which the stall watchdog
+; answers: a wait for a bit that lasts 8 ticks (two bit times) ends at `end`.
+;
+; Machine 0 runs this; machines 1 to 3 run `relay` (ethernet_tx.pio), so the
+; four FIFOs are one queue, 34 words long, that the host empties at its own
+; pace. The CRC unit checks the frame as it passes. When the machine is back
+; at `park`, the host reads from the debug registers how far X counted (the
+; frame's length) and from pin 24 whether the CRC was good, takes that many
+; words from machine 3, and writes one word to machine 0: "the next one".
+;
+; Machine 0: a tick every clock. JMP pin 27, SET pin 24 (the CRC unit's
+; switch), autopush at 32, shift right, STATUS = "TX FIFO empty", attached
+; to coder and CRC unit, watchdog 2^3 ticks to `end`.
+
+.program ethernet_rx
+.wrap_target
+park:
+    mov y, status       ; all ones while the TX FIFO is empty:
+    jmp y-- park        ;   the host has not asked for a frame
+    pull                ; its word: the longest frame it takes, in bits
+    mov x, osr
+    set pins, 0         ; CRC unit off and on again:
+    set pins, 1         ;   it starts from its start value
+idle:
+    jmp pin bits        ; pin 27: the start of a frame has gone by
+    jmp idle
+bits:
+    in pins, 1          ; the next bit, when the receiver has it
+    jmp x-- bits
+drop:
+    jmp pin drop        ; longer than the host takes: let the rest go by
+public end:             ; (the watchdog's vector) two bit times and no bit: the frame is over
+    push                ; what is left of its last word
+.wrap
