@@ -56,12 +56,33 @@ Reference material, for when you need it:
 
 | | |
 | --- | --- |
+| [docs/protocols.md](docs/protocols.md) | Every protocol, the program that speaks it, and how far it was tested |
 | [docs/glossary.md](docs/glossary.md) | Every term used here, in plain language |
 | [docs/isa.md](docs/isa.md) | The instruction set, precisely |
 | [docs/registers.md](docs/registers.md) | Every setting of the chip |
 | [docs/verification.md](docs/verification.md) | What has been checked, how, and the record of each run |
 | [docs/ai-usage.md](docs/ai-usage.md) | What the AI did and what the human decided |
 | [STATUS.md](STATUS.md) | Where the project stands today and what is next |
+
+## What the competition asks, and where the answer is
+
+The left column is the competition's own wording
+([announcement](https://blog.janestreet.com/protocol-emulator-asic-competition/)).
+
+| The competition asks | The answer in one line | Where to look |
+| --- | --- | --- |
+| "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
+| Which protocols are demonstrated | 21 protocol families tested against the protocol itself, among them a USB device, a CAN node and Ethernet sending | [docs/protocols.md](docs/protocols.md) |
+| Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7 |
+| How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
+| How it was verified | Six layers, from the official assembler's output to proofs, each run recorded with its date | [docs/verification.md](docs/verification.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 47703655657: every job passed | [Status](#status) below |
+| Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
+| Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
+| An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
+| Running protocols at once; controller and target | Four independent machines; both roles for UART, DMX512, CAN, and USB as a device | [docs/protocols.md](docs/protocols.md), last table |
+| How AI was used | An AI wrote the code and the documents; what it decided, what it got wrong, and what checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
+| What has not been shown | No silicon, and nothing on real hardware yet | [docs/tour.md](docs/tour.md), section 5 |
 
 ## Try it
 
