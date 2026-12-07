@@ -1,7 +1,7 @@
 # Ethernet receiving: the chip answers a ping
 
-**On branch `eth-rx`. Not in the signed-off chip.** Arsenii asked for it on
-December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
+**On branch `eth-rx`. Not in the signed-off chip.** The project owner asked
+for it on December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
 stronger claim than "it can talk". This page says what was built, what the
 tests show, and what the trial builds say about putting it in the chip.
 
@@ -25,7 +25,7 @@ signal.*
 | Does the chip still route with it? | BUILD_ROUTE |
 | What clock does it need? | 40 MHz. The signed-off chip guarantees 36 MHz in the worst case (125 C, 1.08 V) and has 7.6 ns to spare at 40 MHz under ordinary conditions. BUILD_CLOCK |
 | Has it met a real cable? | No. The FPGA board test is the next step |
-| Is it in the chip? | No. That is Arsenii's decision, after the builds and the board test |
+| Is it in the chip? | No. That is the project owner's decision, after the builds and the board test |
 
 ## Why a program cannot do it
 
@@ -204,7 +204,7 @@ BUILD_SECTION
 
 Recorded for [ai-usage.md](ai-usage.md), because the competition asks.
 
-- Arsenii asked for receiving after Claude had advised against it (too
+- The owner asked for receiving after Claude had advised against it (too
   fast for the chip's clock). His question, "how does another submission
   make receiving work and we can't?", was the right one.
 - Claude first said four samples per bit were "thin, but worth trying".

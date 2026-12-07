@@ -240,7 +240,7 @@ lookup tables. The AI:
   merge it if it was clean, and it was merged when the complete build of
   the branch had passed;
 - built Ethernet receiving on branch `eth-rx` (December 6 and 7), after
-  first advising against it. Arsenii asked for it, and asked how another
+  first advising against it. The owner asked for it, and asked how another
   entry could receive if this one could not; that question was the right
   one. He also set the rule it was built under: features go on, each on a
   branch, each merged only if its builds are clean and he says yes. The
