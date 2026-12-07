@@ -264,3 +264,132 @@ async def eth_demo_sends_udp(dut):
         text = frame[42:14 + length]
         assert text == ("Hello from Mimic, packet %d\n" % n).encode(), text
         dut._log.info("computer: UDP from %s: %r" % (".".join(map(str, ip[12:16])), text))
+
+
+@cocotb.test()
+async def eth_ping_answers_a_computer(dut):
+    """sw/board/eth_ping.py, as it is. A computer on the cable asks who has
+    169.254.77.77 and then pings it. Its frames arrive on header pin
+    GPIO[16] (the chip's GPIO6) with edges that fall where they fall against
+    the chip's clock; the answers are taken from GPIO[14] and GPIO[15] and
+    decoded as a network card would: Manchester, preamble, frame, CRC-32;
+    then as a computer would: an ARP reply naming the chip's address, and
+    an echo reply with good checksums and the data that was sent.
+
+    The computer is as quick as the standard lets it be: its ping starts 96
+    bit times after the last bit of the chip's ARP answer. The chip is
+    listening again by then only because the driver frees the queue before
+    the answer has left, and because SPI here runs at an eighth of the
+    clock with no time lost in the host. A Pico running MicroPython is
+    slower than that; see the limits in sw/board/eth_ping.py.
+
+    (The stand-in PLL makes 24 MHz where this wants 40 MHz. In a simulation
+    that changes nothing as long as the line keeps step: a bit is four
+    clocks either way. Link pulses every 2^12 ticks here, 2^18 on a cable.)"""
+    import struct
+    import zlib
+
+    from cocotb.utils import get_sim_time
+
+    import eth_ping
+    from mimic.peers_eth import Cable
+    board, bus, host, clk = await power_up(dut)
+    TDP, TDM, RDP = PAD0 + 4, PAD0 + 5, PAD0 + 6
+    scale = 4 * 2 * 20.833 / 100.0                   # the cable's 100 ns bit is four clocks of the stand-in PLL
+    board.out(RDP, 0)
+    cable = Cable(seed=21)                           # here only the maker of edges
+    wave = []
+
+    async def watch():
+        while True:
+            await RisingEdge(clk)
+            wave.append((board.read(TDP), board.read(TDM)))
+    cocotb.start_soon(watch())
+
+    async def play(frame, **how):
+        first = len(cable.edges)
+        cable.send(frame, **how)
+        edges = cable.edges[first:]
+        t0 = get_sim_time("ps") - (edges[0][0] - 9600.0) * scale * 1000      # the standard's gap after what was last on the cable
+        for when, level in edges:
+            wait = round(t0 + when * scale * 1000 - get_sim_time("ps"))
+            if wait > 0:
+                await Timer(wait, unit="ps")
+            board.out(RDP, level)
+
+    def frames():
+        """What the chip has sent so far: its frames, and how many link pulses."""
+        out, pulses, i = [], 0, 0
+        while i < len(wave):
+            if wave[i][0] is None:
+                i += 1
+                continue
+            j = i
+            while j < len(wave) and wave[j][0] is not None:
+                j += 1
+            burst = wave[i:j]
+            i = j
+            if burst == [(1, 0)] * 4:
+                pulses += 1
+                continue
+            if j == len(wave):
+                break                                # still going
+            bits, k = [], 2                          # (low and low for a tick, then the preamble)
+            while k + 4 <= len(burst):
+                h = burst[k:k + 4]
+                if not (h[0] == h[1] and h[2] == h[3] and h[0][0] != h[0][1] and h[2][0] != h[2][1] and h[0][0] != h[2][0]):
+                    break
+                bits.append(h[2][0])                 # a 1 is low, then high
+                k += 4
+            assert burst[k:] == [(1, 0)] * 12 + [(0, 0)] * 2, "the end of a frame is TD+ high for three bit times"
+            raw = bytes(sum(b << n for n, b in enumerate(bits[m:m + 8])) for m in range(0, len(bits), 8))
+            assert raw[:8] == bytes([0x55] * 7 + [0xD5]) and raw[-4:] == zlib.crc32(raw[8:-4]).to_bytes(4, "little")
+            out.append(raw[8:-4])
+        return out, pulses
+
+    def sum16(data):
+        total = sum(struct.unpack(">%dH" % (len(data) // 2), data))
+        while total >> 16:
+            total = (total & 0xFFFF) + (total >> 16)
+        return total ^ 0xFFFF
+    pc_mac, pc_ip = bytes.fromhex("3c22fb112233"), bytes([169, 254, 77, 1])
+    arp = (b"\xff" * 6 + pc_mac + b"\x08\x06" + b"\x00\x01\x08\x00\x06\x04\x00\x01"
+           + pc_mac + pc_ip + bytes(6) + eth_ping.IP + bytes(18))
+    data = bytes(range(56))
+    icmp = struct.pack(">BBHHH", 8, 0, 0, 0xBEEF, 1) + data
+    icmp = icmp[:2] + struct.pack(">H", sum16(icmp)) + icmp[4:]
+    head = struct.pack(">BBHHHBBH", 0x45, 0, 20 + len(icmp), 1, 0x4000, 64, 1, 0) + pc_ip + eth_ping.IP
+    head = head[:10] + struct.pack(">H", sum16(head)) + head[12:]
+    ping = eth_ping.MAC + pc_mac + b"\x08\x00" + head + icmp
+    log = []
+
+    def body():
+        eth_ping.run(host, count=2, log=lambda *a: log.append(" ".join(a)), wait=lambda: bus.idle(200),
+                     pulse_log2=12)
+    script = cocotb.start_soon(bridge(body)())
+
+    async def heard(n):
+        for _ in range(4000):
+            await ClockCycles(clk, 100)
+            got, pulses = frames()
+            if len(got) >= n:
+                return got, pulses
+        raise AssertionError("no answer from the chip")
+    while frames()[1] < 2:                           # the link is up: two link pulses seen
+        await ClockCycles(clk, 500)
+    await play(arp, jitter=4, distortion=4)
+    got, _ = await heard(1)
+    reply = got[0]
+    assert reply[:6] == pc_mac and reply[6:12] == eth_ping.MAC and reply[12:14] == b"\x08\x06"
+    assert reply[14:22] == b"\x00\x01\x08\x00\x06\x04\x00\x02"
+    assert reply[22:32] == eth_ping.MAC + eth_ping.IP and reply[32:42] == pc_mac + pc_ip
+    dut._log.info("computer: 169.254.77.77 is at %s" % ":".join("%02x" % v for v in reply[22:28]))
+    await play(ping, jitter=4)
+    got, pulses = await heard(2)
+    await script
+    reply = got[1]
+    assert reply[:6] == pc_mac and reply[6:12] == eth_ping.MAC and reply[12:14] == b"\x08\x00"
+    assert sum16(reply[14:34]) == 0 and reply[26:30] == eth_ping.IP and reply[30:34] == pc_ip
+    assert reply[34] == 0 and sum16(reply[34:98]) == 0 and reply[38:98] == icmp[4:]
+    assert log == ["answered ARP from 169.254.77.1", "answered ping from 169.254.77.1"], log
+    dut._log.info("computer: 64 bytes from 169.254.77.77: icmp_seq=1 (%d link pulses seen)" % pulses)

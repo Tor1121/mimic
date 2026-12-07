@@ -83,7 +83,8 @@ class Ethernet:
 
         eth.listen()                    take the next frame that arrives
         eth.poll()                      None, or (frame, good)
-        eth.send(frame); eth.sent()     send one; True when it has gone
+        eth.send(frame)                 send one; then listen() may follow at once
+        eth.sent()                      True when it has gone, all of it
     """
     GO, NEXT = 4, 5                      # IRQ flags: "a frame is queued" (machine 3), "the next frame, please" (machine 0)
     ROOM = 26 * 32                       # bits of a frame the queue holds (`set x, 26` in ethernet_rx.pio)
@@ -124,14 +125,11 @@ class Ethernet:
             host.crc_config(which, 32, 0x04C11DB7, residue=0xC704DD7B, init_ones=True, send_inverted=True)
         host.coder_config(nrzi=False, stuff=0, idle=0, pair=rd, manchester=True)
         host.set_enabled(0b1111)
-        self.listening = self.sending = False
+        self.listening = False
 
     # ---- receiving -----------------------------------------------------
     def listen(self):
-        """Take the next frame that arrives. Not while a frame is being
-        sent: the queue is the same one."""
-        if self.sending:
-            raise RuntimeError("a frame is still being sent")
+        """Take the next frame that arrives."""
         self.host.bus.write(R.IRQ_FORCE, 1 << self.NEXT)
         self.listening = True
 
@@ -173,32 +171,42 @@ class Ethernet:
 
     # ---- sending ---------------------------------------------------------
     def send(self, frame):
-        """Queue one frame (destination address first, no CRC) and start
+        """Queue one frame (destination address first, no CRC) and send
         it. Shorter than the standard's 60 bytes: padded with zeros.
-        Returns it as sent. `sent()` says when it has gone."""
+        Returns it as sent.
+
+        This returns when the queue is free again, which is a little before
+        the frame's end: its last 36 bytes are in machine 3 by then. So
+        `listen()` can follow at once; `sent()` says when the frame has
+        gone, all of it."""
         host, bus = self.host, self.host.bus
         frame = bytes(frame) + bytes(max(0, self.TX_MIN - len(frame)))
         if len(frame) > self.TX_MAX:
             raise ValueError("a frame of %d bytes does not fit the queue (%d)" % (len(frame), self.TX_MAX))
-        while self.sending and not self.sent():
+        while not self.sent():
             pass
         self.stop_listening()
         bus.write(R.sm_reg(3, R.SM_EXTCTRL), self._tx_cfg.extctrl | (1 << R.EXTCTRL_TXLINK_LSB))
-        self.sending = True
         for w in frame_words(frame):
             while host.tx_full(1):
                 pass
             host.put(1, w)
         bus.write(R.IRQ_FORCE, 1 << self.GO)
+        # Machine 3 must leave the queue before a frame can arrive, or it
+        # would take that frame's words for its own. It may leave as soon as
+        # machines 1 and 2 are empty: twice, a few clocks apart, because a
+        # word on its way through a relay is in neither of its FIFOs.
+        while True:
+            if not bus.read(R.FLEVEL) & self._QUEUE:
+                bus.idle(16)
+                if not bus.read(R.FLEVEL) & self._QUEUE:
+                    break
+        bus.write(R.sm_reg(3, R.SM_EXTCTRL), self._tx_cfg.extctrl)
         return frame
+
+    _QUEUE = 0x00FFFF00                  # FLEVEL: the four FIFOs of machines 1 and 2
 
     def sent(self):
         """The frame given to `send()` has gone out, all of it."""
         bus = self.host.bus
-        if not self.sending:
-            return True
-        if (bus.read(R.IRQ) >> self.GO) & 1 or bus.read(R.sm_reg(3, R.SM_ADDR)) != 0:
-            return False
-        bus.write(R.sm_reg(3, R.SM_EXTCTRL), self._tx_cfg.extctrl)       # machine 3 off the queue again
-        self.sending = False
-        return True
+        return not ((bus.read(R.IRQ) >> self.GO) & 1 or bus.read(R.sm_reg(3, R.SM_ADDR)) != 0)

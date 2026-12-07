@@ -120,6 +120,21 @@ def test_nothing_is_reported_while_nothing_arrives():
     assert b.host.rx_empty(2)
 
 
+def test_asking_and_looking_at_once():
+    """The host asks for the next frame and looks straight away, before the
+    machine has even seen the request: there is no frame yet."""
+    b, cable, rx = bench()
+    cable.send(frame_of(60))
+    assert receive(b, rx)[1]
+    for _ in range(5):
+        rx.listen()
+        assert rx.poll() is None
+        b.run(3)
+        assert rx.poll() is None
+        cable.send(frame_of(61))
+        assert receive(b, rx) == (frame_of(61), True)
+
+
 def test_a_frame_with_a_wrong_crc_is_given_as_bad():
     b, cable, rx = bench()
     frame = frame_of(80)
@@ -401,6 +416,7 @@ def test_sending_while_listening_gives_up_the_listening():
         assert frame_in(burst)[8:-4] == sent, when
         while cable.busy():
             b.run(16)
+        assert eth.sent()
         eth.listen()
         assert eth.poll() is None
         cable.send(frame_of(64, 3))
@@ -425,11 +441,21 @@ def test_a_frame_that_arrives_while_we_send_goes_by():
     assert receive(b, eth) == (frame_of(64, 3), True)
 
 
-def test_listen_is_refused_while_a_frame_is_being_sent():
-    b, cable, eth = bench()
-    eth.send(frame_of(60))
-    with pytest.raises(RuntimeError):
-        eth.listen()
+def test_listening_again_before_our_frame_has_gone():
+    """send() returns a little before the frame's end, and listen() may
+    follow at once: a frame that arrives 9.6 microseconds after ours (the
+    standard's smallest gap) is received."""
+    b, cable, eth = bench(pulse_log2=None)
+    since = len(b.out)
+    sent = eth.send(frame_of(104, 1))
+    eth.listen()
+    assert not eth.sent()                               # ours is still going out
+    while not eth.sent():
+        b.run(1)
+    cable.send(frame_of(98, 2), gap=9600 - 300)         # (sent() is true 300 ns after the last bit: the end of frame)
+    assert receive(b, eth) == (frame_of(98, 2), True)
+    (start, burst), = bursts(pair(b, since))
+    assert frame_in(burst)[8:-4] == sent
 
 
 def test_two_chips_talk():

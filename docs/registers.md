@@ -72,7 +72,7 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | 11 | `TXLINK` | The TX FIFO is fed by the RX FIFO of the machine before this one. The machines form a chain, 0 to 3: on machine 0 the bit does nothing. One word moves in every clock in which that RX FIFO is not empty and this TX FIFO is not full, unless the host writes this `TXF` or reads that `RXF` in that clock (the host's access goes ahead and the link waits) or either FIFO is being flushed |
 | 16 | `WDT_EN` | Enable the stall watchdog |
 | 21:17 | `WDT_VEC` | Program counter loaded when the watchdog fires |
-| 28:24 | `WDT_LOG2` | Timeout is 2^N ticks stalled on a WAIT or IRQ wait (N up to 23) |
+| 28:24 | `WDT_LOG2` | Timeout is 2^N ticks stalled on a WAIT or IRQ wait (N up to 23). On branch `eth-rx` also: on a coded `IN` waiting for a bit from the Manchester receiver |
 
 ### CRC unit
 
@@ -176,7 +176,7 @@ missing (`sw/examples/usb_device.pio`, the comment above `usb_in`). And
 anything else*, such as testing a register: it jumps whatever the register
 holds.
 
-**Manchester (`MANCH`).** For sending only. A coded `out pins, 1` drives
+**Manchester (`MANCH`), sending.** A coded `out pins, 1` drives
 the first half of the bit: for a 1 the first line low and the second high,
 for a 0 the other way round (the convention of IEEE 802.3). One tick later
 the chip inverts the pair by itself, whatever the machine executes in that
@@ -186,8 +186,32 @@ instruction writes pins or directions itself (`out pins`, `set pins`,
 the same pin-write path. Side-set on the same pins wins, as always. So a
 bit takes two ticks and one instruction, and the second tick is free for
 anything but a pin write. `NRZI` does not apply while `MANCH` is set.
-`sw/examples/ethernet_tx.pio` sends 10BASE-T frames with it at two clocks a
+`sw/examples/ethernet_tx.pio` sends 10BASE-T frames with it at two ticks a
 bit.
+
+**Manchester (`MANCH`), receiving.** *(On branch `eth-rx`; not in the
+signed-off chip.)* At 10 Mbit/s a bit lasts 100 ns and the sender's clock
+is not ours, so a program cannot find the bits. With `MANCH` and `PAIR_EN`
+both set, a small fixed block, the *Manchester receiver*, does it, on the
+one pad named in `PAIR`:
+
+- It samples the pad on both edges of the clock. The clock must be 40 MHz:
+  eight samples of a bit.
+- It follows the edge in the middle of each bit and moves by one sample
+  when the sender's clock has drifted that far.
+- It takes a frame to begin with a 1 after a 1 that follow six or more
+  alternating bits (Ethernet's preamble is 62 of them), and to end with
+  the first bit that has no edge in its middle.
+- It keeps the latest bit until a machine takes it.
+
+For a program this changes two things. A coded `in pins, 1` shifts in the
+receiver's next bit, whatever the IN pins are, and *waits* if the receiver
+has none; that wait counts for the stall watchdog exactly as a `WAIT` does,
+which is how a program learns that a frame is over (a watchdog of 2^3
+ticks: two bit times without a bit). And pin 27 reads 1 from the start of
+a frame to its end. A bit that no machine takes before the next one comes
+is lost. `sw/examples/ethernet_rx.pio` is the program, and
+[eth-rx-notes.md](eth-rx-notes.md) the story.
 
 **Levels (`LEVELS`).** For CAN, whose
 stuffing counts equal levels of either kind. With `NRZI` off and `LEVELS`
@@ -204,7 +228,8 @@ OUT_BASE. `docs/can-notes.md` has the node built on it.
 
 **Pin 27, "the pair is driven".** With `PAIR_EN`, input pin 27 reads 1 unless
 pads `PAIR` and `PAIR` + 1 are both low. `jmp pin` on it ends a receive loop
-at the end of a packet; `wait 0 gpio 27` waits for one.
+at the end of a packet; `wait 0 gpio 27` waits for one. (With `MANCH` set as
+well, pin 27 is the Manchester receiver's "a frame is arriving", above.)
 
 The receiving and the sending side of a machine have separate state, and
 machines do not share any: several can listen to one line, each on its own

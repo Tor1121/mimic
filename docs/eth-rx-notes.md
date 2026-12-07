@@ -1,72 +1,164 @@
-# Ethernet receiving: notes of a feature being tried
+# Ethernet receiving: the chip answers a ping
 
-**On branch `eth-rx`. Nothing here is in the chip.** Arsenii asked for it on
-December 6: the chip already sends 10 Mbit Ethernet, and "both ways" would
-be a stronger claim. This page is the working record, newest state first.
+**On branch `eth-rx`. Not in the signed-off chip.** Arsenii asked for it on
+December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
+stronger claim than "it can talk". This page says what was built, what the
+tests show, and what the trial builds say about putting it in the chip.
 
 *New here? [start-here.md](start-here.md) explains the chip, and
 "Ethernet, sending" in [architecture.md](architecture.md) explains the
 signal.*
 
-## Where it stands (December 6)
+> **In short.** A block of about twenty flip-flops finds the bits of an
+> arriving frame, a 17-instruction program takes them, the CRC unit checks
+> them, and the FIFO chain holds the frame until the host has read it. The
+> transmitter goes on beside it. In simulation a computer asks "who has
+> 169.254.77.77?", gets an answer, pings, and gets its reply. It needs a
+> 40 MHz clock, which the chip does not yet guarantee in the worst case.
 
-| Question | Answer so far |
+## Where it stands
+
+| Question | Answer |
 | --- | --- |
-| Can a program on a state machine do it? | No. A bit lasts 100 ns and the machine needs two instructions per bit; nothing is left for finding the sender's edges |
-| What is needed instead? | A small fixed block: it samples the line on both edges of the clock, finds the bits, and hands them to a state machine, as the line coder does for USB |
-| How many samples per bit does it take? | **Four are not enough. Six work with edges up to about 8 ns out of place, eight up to about 12 ns** (prototype, below) |
-| What clock is that? | Six samples: 30 MHz. Eight: 40 MHz. Sending needs a whole number of clocks per half-bit, which 20 and 40 MHz have and 30 MHz has not |
-| Can the chip run at 40 MHz? | **At room temperature and nominal voltage, with 7.6 ns to spare. In the worst case the tools check (125 C, 1.08 V), it misses by 1.0 ns, on eight paths** (trial builds, below) |
+| Does it work? | In simulation, at every level there is: the model, the Verilog compared with the model clock by clock, the whole chip through its pins, and the FPGA wrapper running the board's script |
+| What does it cost? | BUILD_COST |
+| Does the chip still route with it? | BUILD_ROUTE |
+| What clock does it need? | 40 MHz. The signed-off chip guarantees 36 MHz in the worst case (125 C, 1.08 V) and has 7.6 ns to spare at 40 MHz under ordinary conditions. BUILD_CLOCK |
+| Has it met a real cable? | No. The FPGA board test is the next step |
+| Is it in the chip? | No. That is Arsenii's decision, after the builds and the board test |
 
-### The 40 MHz trial builds
+## Why a program cannot do it
 
-The current design, built with a tighter clock target (explore run
-47702834078, through timing after routing). *Slack* is how much time is
-left over on the slowest path; below zero the path is too slow.
+At 10 Mbit/s a bit lasts 100 ns. Ethernet codes each bit as an edge in the
+middle of it (*Manchester coding*: a 1 is low then high, a 0 high then
+low), and the sender's clock is not ours. To read the bits one has to find
+those edges, tell them from the edges that sometimes fall *between* two
+bits, and keep following them as the two clocks drift apart.
 
-| Clock target | Slack, worst case (slow corner) | Slack, typical | Hold slack | Routing errors |
-| --- | --- | --- | --- | --- |
-| 27 ns (37 MHz) | +0.4 ns | +8.3 ns | 132 ps | 0 |
-| **25 ns (40 MHz)** | **-1.0 ns** (8 paths) | +7.6 ns | 78 ps | 0 |
-| 25 ns, density 44 | -1.5 ns (21 paths) | +6.9 ns | 123 ps | 0 |
+A state machine executes one instruction per clock. Even at 40 MHz that is
+four instructions per bit, and "look at the pin and jump" already takes
+two. There is no room for finding edges.
 
-So: the chip as it is can be signed off at 37 MHz. At 40 MHz it works with
-a wide margin under ordinary conditions and is 1 ns short of a guarantee
-under the worst ones. The sign-off requirement is 25 MHz and is not
-affected by any of this; 40 MHz would be the clock for Ethernet only.
+USB had the same problem in a milder form, and the answer was the same:
+a small piece of fixed hardware does the part that is too fast, and hands
+the program something it can handle. For USB that is the line coder. For
+Ethernet it is the *Manchester receiver*.
 
-What follows: the receiver is being built for eight samples per bit. The
-missing nanosecond is on a handful of paths, and making the chip faster is
-the third item on the list of things to try anyway.
+## The Manchester receiver
 
-## Why four samples per bit are not enough
+`src/mimic_mrx.v`, about 120 lines.
 
-Manchester coding puts an edge in the middle of every bit, and sometimes
-one between two bits. The two kinds are 50 ns apart. A receiver has to
-tell them apart by *when* they come, so it must know where the middle of
-the bit is to much better than 50 ns.
+**Sampling.** The chip's clock is 40 MHz, one edge every 25 ns. That is
+only four looks at a bit, and four are not enough (see "How many samples",
+below). So the receiver looks on *both* edges of the clock: every 12.5 ns,
+eight times a bit. One flip-flop in the whole chip is clocked on the
+falling edge, for this.
 
-With a sample every 25 ns, all the receiver knows about an edge is which
-25 ns slot it fell into. Four slots per bit: two belong to "mid-bit edge",
-two to "edge between bits", and there is nothing in between. When the true
-edges sit near the border of two slots, the smallest wobble moves them
-from one to the other, and the receiver cannot tell a mid-bit edge that
-came a little late from the other kind that came a little early.
+**Finding the bits.** A counter `q` runs from 0 to 7 with the samples. The
+edge in the middle of a bit should come at `q` = 0 or 1.
 
-With six or eight slots per bit there are slots in between. Edges that land
-there say "you are drifting", and the receiver shifts by one sample before
-anything is misread.
+| Where an edge is seen | What the receiver does |
+| --- | --- |
+| `q` = 0 or 1 | This is the bit's edge. The bit is the level after it |
+| `q` = 7 or 2 (one sample early or late) | Also the bit's edge. And `q` moves one sample towards it |
+| anywhere else | The edge between two bits. Nothing |
+| nowhere by `q` = 3 | No edge in the middle of the bit: the frame is over |
 
-## The prototype
+The second row is how the receiver follows a sender whose clock is faster
+or slower: it moves a sample at a time, as soon as it is a sample out.
 
-`verif/ethrx/study.py`: the receiver written as the hardware would work
-(one step per sample, a few small counters), against a line modelled to a
-fraction of a nanosecond. The line can have *jitter* (each edge moved at
+**Finding the start.** Every Ethernet frame begins with 62 alternating
+bits and then two 1s. The receiver takes the first edge after quiet as the
+middle of a bit, counts alternating bits, and when it sees a 1 after a 1
+with at least six alternating bits before them, the next bit is the first
+of the frame. Anything else sends it back to waiting. So noise, and the
+*link pulses* that a port sends in the quiet, are not taken for a frame.
+
+**Handing over.** The receiver keeps the latest bit. For a program:
+
+- `in pins, 1` on a machine attached to the line coder takes that bit. If
+  there is none, the machine waits.
+- Pin 27 reads 1 from the start of a frame to its end.
+- A wait for a bit counts for the *stall watchdog* (the timer that fires
+  when a machine has waited too long). Set to 8 ticks, two bit times, the
+  watchdog is what tells the program "the frame is over".
+
+It is switched on by two settings that already existed: `MANCH` and
+`PAIR_EN` in `CODER_CTRL`. `PAIR` names the pad. No new register.
+
+## The program and the queue
+
+`sw/examples/ethernet_rx.pio`, 17 instructions, on machine 0:
+
+```
+park:   wait for the host to say "the next frame, please" (IRQ flag 5)
+idle:   wait for pin 27: a frame has started
+        switch the CRC unit on
+bits:   in pins, 1  /  jmp x-- bits        two instructions per bit
+end:    (watchdog) push the last word, push the CRC unit's verdict,
+        switch the CRC unit off, back to park
+```
+
+A frame arrives in 100 microseconds and the host, over SPI, needs
+milliseconds to read it. So the frame has to wait inside the chip. The
+FIFO links make one queue out of several machines' FIFOs; that is how a
+frame is *sent* too.
+
+**Why the transmitter must keep running.** An Ethernet port sends nothing
+to a partner it believes is not there, and it believes that unless it
+hears a link pulse every 16 ms or so. If the chip stopped sending link
+pulses in order to listen, the computer would stop talking. So machine 3
+stays the transmitter the whole time, and the queue is shared:
+
+| Machine | Listening | Sending |
+| --- | --- | --- |
+| 0 | takes the bits, pushes words | waits |
+| 1, 2 | hand words on; the host reads the frame from machine 2 | hand words on; the host writes the frame into machine 1 |
+| 3 | link pulses | takes words from machine 2, sends the frame, then link pulses again |
+
+The switch between the two is one register write (machine 3's FIFO link on
+or off). The queue holds 28 words, so a frame may be up to 100 bytes
+coming in and 104 going out. A ping is 98.
+
+One frame at a time: after a frame, machine 0 takes no other until the
+host asks. What arrives meanwhile goes by.
+
+## What the tests show
+
+| Level | What | Result |
+| --- | --- | --- |
+| Model | 46 tests of receiving and of sending beside it (`sw/tests/test_ethernet_rx.py`) | pass |
+| Model | The board's ping script against a modelled computer: ARP, three pings of different sizes, and seven frames that must get no answer (`sw/tests/test_eth_ping.py`) | pass |
+| Verilog against model | Every flip-flop of the receiver compared every clock, under random lines, programs and settings (lockstep, new profile `eth`) | no mismatch; nine new coverage items, all reached |
+| Whole chip, through the pins | Frames on a line that is not synchronous to the clock, a frame sent in between, link pulses throughout (`test/test.py`, `ethernet_both_ways`) | passes on the Verilog. GATE_LEVEL |
+| FPGA wrapper | `sw/board/eth_ping.py` as it is; a computer asks for the address and pings (`flow/fpga/de10_standard/sim`) | WRAPPER |
+| Planted faults | PLANTED | |
+
+What the model tests cover, in the terms a network engineer would ask:
+
+| Condition | Result |
+| --- | --- |
+| Frames of every length from 60 to 100 bytes | received, CRC good |
+| A wrong CRC; one wrong bit anywhere | given to the host marked bad |
+| A frame longer than the queue (101, 300, 1,514 bytes) | marked bad; the next frame is received |
+| A frame cut off in the middle of a byte | marked bad |
+| Link pulses, a preamble too short, alternating bits that end in 0 0 | ignored |
+| A preamble of only six bits (a switch may eat the rest) | received |
+| Every edge up to 10 ns early or late, rising edges up to 8 ns late against falling ones | received, 25 frames out of 25 at each setting |
+| The sender's clock 1,000 parts per million off (the standard allows 100) | received, over the longest frame |
+| Any phase of our clock against the line | received |
+| A frame arriving while we send, or while the host is not listening | goes by; ours is undamaged; the next is received |
+| Two chips, each one's transmitter on the other's receiver | frames both ways |
+
+## How many samples a bit
+
+Before anything was built, the decoder was tried as a program on a
+computer against a line modelled to a fraction of a nanosecond
+(`verif/ethrx/study.py`). The line could have *jitter* (each edge moved at
 random) and *distortion* (rising edges late and falling edges early, which
-is what an input pin with an off-centre threshold does). A frame counts as
-read only if every bit after the start pattern is right.
+is what an input with an off-centre threshold does).
 
-Frames of 102 bytes (a ping), 200 per point, fraction read right:
+Frames of 102 bytes, 200 per point, fraction read right:
 
 | Samples per bit | Clean line | Jitter ±4 ns, distortion 8 ns | Jitter ±8 ns, distortion 8 ns | Jitter ±12 ns | Jitter ±16 ns |
 | --- | --- | --- | --- | --- | --- |
@@ -74,33 +166,55 @@ Frames of 102 bytes (a ping), 200 per point, fraction read right:
 | 6 | 1.00 | 1.00 | 0.6 | 0.6 | 0.1 |
 | 8 | 1.00 | 1.00 | 1.00 | 1.00 | 0.4 |
 
-With six or eight samples the sender's clock may be off by 1,000 parts per
-million (the standard allows 100) and full-size frames of 1,518 bytes come
-through; the receiver follows the drift. With four samples full-size
-frames almost never did. (The three four-sample decoders were dead ends
-and are not kept in the repository; the file has the decoder that works.)
+Why four fail: the two kinds of edge are 50 ns apart. With a sample every
+25 ns there are two slots for "edge in the middle" and two for "edge
+between bits" and nothing in between; an edge near the border of two slots
+falls on either side at the smallest wobble. With eight samples there are
+slots in between, and an edge that lands there says "you are drifting"
+before anything is misread.
 
-For scale: the standard lets the edges at a receiver be up to about 13 ns
-out of place. A short cable from a laptop will be far better than that.
-Our input pin is not a real Ethernet receiver and will add distortion of
-its own; how much is one of the things the FPGA test is for.
+For scale: the standard lets the edges at a receiver be about 13 ns out of
+place. The decoder in the chip is the one in the study; a test checks that
+the two give the same bits on the same samples.
 
-## The plan
+## The trial builds
 
-1. The block: sampler on both clock edges, the decoder above, detection of
-   the start pattern, and a one-bit hand-over to a state machine's `in`.
-2. The state machine: one instruction per bit into the FIFO chain (the
-   same chain that holds a frame for sending), the CRC unit checking as
-   the bits pass.
-3. Frames of up to about 150 bytes, as for sending. That covers a ping.
-4. The demo: the board answers `ping`. The four machines are loaded as a
-   receiver, then as a transmitter for the answer, then as a receiver
-   again.
-5. Then the missing nanosecond, so that 40 MHz can be signed off and not
-   only observed.
+BUILD_SECTION
 
-## What is not known yet
+## What it does not do
 
-- What the block costs in area and whether the chip still routes with it.
-- What a real cable through a real input pin looks like. The prototype's
-  line is an idealisation.
+- **It has not met a cable.** The modelled line is digital. A real one
+  arrives through a transformer as a signal of a few volts either way, and
+  something has to turn that into a logic level; what the chip then sees
+  depends on that circuit. The FPGA page has a first circuit to try.
+- **One frame at a time,** of up to 100 bytes. Anything longer is marked
+  bad. While the host reads a frame the chip takes no other.
+- **No address filter.** Every frame goes to the host, also those for
+  other machines. On a cable straight to a computer that is a few frames a
+  second.
+- **No collision handling.** The chip does not notice when it sends into a
+  frame that is arriving. On a cable between two ports that both send and
+  receive at once (full duplex) there are no collisions; a port that
+  negotiates half duplex with us may see some.
+- **Sending and receiving share the queue,** so a frame that arrives while
+  the chip sends is lost.
+- **40 MHz in the worst case** is not shown yet (above).
+
+## How it came about
+
+Recorded for [ai-usage.md](ai-usage.md), because the competition asks.
+
+- Arsenii asked for receiving after Claude had advised against it (too
+  fast for the chip's clock). His question, "how does another submission
+  make receiving work and we can't?", was the right one.
+- Claude first said four samples per bit were "thin, but worth trying".
+  The study showed they do not work, with three decoders, and that eight
+  do. Sampling on both clock edges came out of that.
+- The first arrangement used all four machines as the receive queue. It
+  passed its tests and would have failed on any real cable: with machine 3
+  busy relaying, nobody sent link pulses, and a computer sends nothing to
+  a port it takes for dead. No test said so; it was noticed while writing
+  the driver for the reply. The arrangement above replaced it the same
+  night.
+- One false alarm: a whole-chip test "failed" because the driver file was
+  edited while the test run that had already loaded it was still going.

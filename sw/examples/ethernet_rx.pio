@@ -32,11 +32,12 @@
 park:
     mov y, status       ; all ones once the host has raised flag 5:
     jmp !y park         ;   "the next frame, please"
-    irq clear 5
     set x, 26           ; the longest frame the queue holds: 26 words,
     mov osr, x
     out null, 5         ;   times 32, in bits
     mov x, osr
+    irq clear 5         ; the flag comes down last: while it is up, or the machine is
+                        ;   at `idle` or beyond, the host knows there is no frame for it yet
 public idle:
     jmp pin go          ; pin 27: the start of a frame has gone by
     jmp idle
