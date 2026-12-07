@@ -1,0 +1,46 @@
+; Wiegand: the two-wire signal between a card reader and a door controller.
+; Both lines rest high. A bit is one short low pulse: on D0 for a 0, on D1
+; for a 1. Nothing else: no clock, and no frame but the pause after the
+; last bit (the common card format has 26 bits).
+;
+; `wiegand_tx` is the reader's side. SET pins: D0 and D1 (base D0, count 2).
+; OSR shifts left, autopull at 32. From the host: the number of bits minus
+; 1, then the bits, first bit at the top of the first word. With a tick of
+; 25 microseconds a pulse is 50 microseconds and a bit 1 millisecond.
+
+.program wiegand_tx
+.wrap_target
+    out y, 32               ; how many bits, minus 1
+bit:
+    out x, 1
+    jmp !x nought
+    set pins, 0b01          ; a one: D1 low for two ticks (this and the jump)
+    jmp gap
+nought:
+    set pins, 0b10 [1]      ; a zero: D0 low for two ticks
+gap:
+    set pins, 0b11 [31]     ; both high until the next bit: 40 ticks from pulse to pulse
+    jmp y-- bit    [3]
+    out null, 32            ; what is left of the last word is not part of the next card
+.wrap
+
+; `wiegand_rx` is the controller's side. IN base D0 (D1 is the next pin),
+; JMP pin D0. ISR shifts left, autopush at the number of bits of a card
+; (26 for the common format): a word in the RX FIFO is a card.
+
+.program wiegand_rx
+.wrap_target
+top:
+    jmp pin d0_high         ; D0 low: a zero
+    in null, 1
+    wait 1 pin 0            ; (to the end of the pulse)
+    jmp top
+d0_high:
+    mov osr, pins           ; D0 and D1 as they are now
+    out null, 1
+    out x, 1                ; D1
+    jmp x-- top             ; high as well: nothing yet (the count-down does not matter)
+    set x, 1
+    in x, 1                 ; D1 low: a one
+    wait 1 pin 1
+.wrap

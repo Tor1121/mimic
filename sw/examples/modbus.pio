@@ -1,0 +1,38 @@
+; Modbus RTU, the serial protocol of industrial controllers: a frame is
+; UART bytes (8 bits, no parity here) ending in a CRC-16 over all of them,
+; low byte first. The CRC is the chip's: the CRC unit takes each data bit
+; as it is shifted out, and at the end the unit's own bits are sent as two
+; more bytes. The host never computes it.
+;
+; The CRC unit: SET pins are its controls (SET base 24, count 3: on, send,
+; parameter set), the machine has SMx_EXTCTRL.CRC set, and set A holds
+; CRC-16/MODBUS: polynomial 0x8005, start value all ones, sent as it is.
+; Start and stop bits are made by side-set, which the unit does not count.
+;
+; OUT pin and side-set pin: the line. OSR shifts right, no autopull. Eight
+; ticks a bit. From the host: the number of bytes minus 1, then a word for
+; each byte.
+
+.program modbus_tx
+.side_set 1 opt
+.wrap_target
+    pull block          side 1      ; the line at rest; how many bytes
+    out y, 32
+    set pins, 0b001                 ; CRC unit on, from its start value
+byte:
+    pull block          side 1 [6]  ; stop bit of the byte before; the next byte
+    set x, 7            side 0 [7]  ; start bit
+bit:
+    out pins, 1                     ; eight data bits, each through the unit
+    jmp x-- bit                [6]
+    jmp y-- byte        side 1      ; (the first tick of the stop bit)
+    set pins, 0b011     side 1 [6]  ; stop bit of the last byte; the unit sends from here on
+    set y, 1
+crc_byte:
+    set x, 7            side 0 [7]  ; start bit
+crc_bit:
+    out pins, 1                     ; eight bits from the unit, not from the OSR
+    jmp x-- crc_bit            [6]
+    jmp y-- crc_byte    side 1 [7]  ; stop bit
+    set pins, 0         side 1      ; unit off
+.wrap

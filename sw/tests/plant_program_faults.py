@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Plant faults in example programs, one at a time, and see whether their
+tests notice. Run from sw/:
+python3 tests/plant_program_faults.py [name ...]
+
+The faults are made from the program text: every delay one tick shorter
+(or one longer where it is none), every number of a SET, OUT or IN one
+less, every side-set level the other one, every instruction with a delay
+or side-set dropped in turn. Faults that do not assemble are skipped.
+Exit code 0 when every fault makes a test fail. The files are restored
+afterwards."""
+import pathlib
+import re
+import subprocess
+import sys
+
+SW = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SW))
+from mimic.asm import assemble  # noqa: E402
+
+# program file -> (test file, -k expression)
+PROGRAMS = {
+    "wiegand": ("tests/test_more_protocols.py", "wiegand"),
+    "ps2_tx": ("tests/test_more_protocols.py", "ps2"),
+    "lin": ("tests/test_more_protocols.py", "lin"),
+    "modbus": ("tests/test_more_protocols.py", "modbus"),
+    "dali": ("tests/test_more_protocols.py", "dali"),
+}
+
+
+# Faults nothing outside the chip can see: (program file, instruction, what
+# the fault is). A delay while the line is at rest between two frames only
+# makes the rest longer, and a receiver whose tick is a fifth of the
+# sender's has that much room in its own timing.
+INVISIBLE = {
+    ("wiegand", "out y, 32", "a delay"), ("wiegand", "out null, 32", "a delay"),
+    ("wiegand", "out null, 32", "out null, 32 -> 31"),          # whatever is left of the word goes either way
+    ("wiegand", "jmp pin d0_high", "a delay"), ("wiegand", "in null, 1", "a delay"),
+    ("wiegand", "wait 1 pin 0", "a delay"), ("wiegand", "jmp top", "a delay"),
+    ("wiegand", "mov osr, pins", "a delay"), ("wiegand", "out null, 1", "a delay"),
+    ("wiegand", "out x, 1", "a delay"), ("wiegand", "jmp x-- top", "a delay"),
+    ("wiegand", "set x, 1", "a delay"), ("wiegand", "in x, 1", "a delay"), ("wiegand", "wait 1 pin 1", "a delay"),
+    ("ps2_tx", "pull block          side 0", "a delay"), ("ps2_tx", "set x, 10           side 0", "a delay"),
+    ("modbus", "pull block          side 1", "a delay"), ("modbus", "out y, 32", "a delay"),
+    ("modbus", "out y, 32", "out y, 32 -> 31"),                 # the count fits in 31 bits
+    ("modbus", "set pins, 0b001", "a delay"), ("modbus", "set pins, 0         side 1", "a delay"),
+    ("dali", "set pins, 1", "a delay"), ("dali", "pull block", "a delay"),
+}
+
+
+def faults(text):
+    """(line number, what, new line) for every fault of a program text."""
+    out = []
+    for n, line in enumerate(text.split("\n")):
+        code, _, comment = line.partition(";")
+        if not code.strip() or code.strip().startswith(".") or code.strip().endswith(":"):
+            continue
+        tail = (";" + comment) if comment else ""
+        m = re.search(r"\[(\d+)\]", code)
+        if m:
+            d = int(m.group(1))
+            out.append((n, "delay %d -> %d" % (d, d - 1), code[:m.start()] + ("[%d]" % (d - 1) if d > 1 else "") + code[m.end():] + tail))
+        else:
+            out.append((n, "a delay of 1 added", code.rstrip() + " [1] " + tail))
+        m = re.search(r"\b(set|out|in)\s+(\w+)\s*,\s*(0b[01]+|\d+)", code)
+        if m:
+            v = int(m.group(3), 0)
+            if m.group(1) == "set" and m.group(2) in ("pins", "pindirs"):
+                new = v ^ 1
+            else:
+                new = v - 1 if v > 1 else v + 1
+            out.append((n, "%s %s, %s -> %d" % (m.group(1), m.group(2), m.group(3), new),
+                        code[:m.start(3)] + str(new) + code[m.end(3):] + tail))
+        m = re.search(r"\bside\s+([01])\b", code)
+        if m:
+            out.append((n, "side %s -> %d" % (m.group(1), 1 - int(m.group(1))),
+                        code[:m.start(1)] + str(1 - int(m.group(1))) + code[m.end(1):] + tail))
+    return out
+
+
+def main():
+    names = sys.argv[1:] or list(PROGRAMS)
+    missed = total = 0
+    for name in names:
+        path = SW / "examples" / (name + ".pio")
+        tests, expr = PROGRAMS[name]
+        keep = path.read_text()
+        try:
+            for n, what, new in faults(keep):
+                lines = keep.split("\n")
+                lines[n] = new
+                text = "\n".join(lines)
+                try:
+                    assemble(text)
+                except Exception:
+                    continue
+                path.write_text(text)
+                try:
+                    caught = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", tests, "-k", expr], cwd=SW,
+                                            capture_output=True, text=True, timeout=600).returncode != 0
+                except subprocess.TimeoutExpired:
+                    caught = True
+                instr = keep.split("\n")[n].split(";")[0].strip()
+                unseen = any(name == f and instr == i and what.startswith(w) for f, i, w in INVISIBLE)
+                if unseen and not caught:
+                    print("%-9s %s.pio line %d: %s    | %s" % ("invisible", name, n + 1, what, instr), flush=True)
+                    continue
+                total += 1
+                missed += not caught
+                print("%-9s %s.pio line %d: %s    | %s" % ("caught" if caught else "MISSED", name, n + 1, what, instr), flush=True)
+        finally:
+            path.write_text(keep)
+    print("%d of %d caught" % (total - missed, total))
+    return 1 if missed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -7,12 +7,12 @@ simulation, at the levels named below.
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 
-> **In short.** 23 protocol families have a test that checks the protocol
+> **In short.** 28 protocol families have a test that checks the protocol
 > itself: nine of them with programs written for this project, the rest with
 > programs written by Raspberry Pi and others for the Pico, running here
 > unchanged. Three more families run as other people's programs and are
 > compared, instruction by instruction, with an emulator of the real Pico.
-> For 15 of the families the waveforms were also given to **sigrok**, the
+> For 20 of the families the waveforms were also given to **sigrok**, the
 > open-source logic analyser software, whose decoders nobody here wrote:
 > it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
 
@@ -41,8 +41,14 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | SPI, mode 0 | controller | `spi_mode0` (2) | clock and data both ways | yes | | |
 | SPI, mode 0 | target | `spi_target` (22) | answers on MISO while taking MOSI; lets MISO go when not selected; the watchdog notices a transfer that was cut short, so the next one starts on a byte | yes: against a modelled controller at many clock rates, and against the chip's own controller through the loopback | | |
 | I2C | target | `i2c_watch` (8), `i2c_target` (28), `i2c_answer` (13), on three machines | START and STOP seen at any moment; its address acknowledged in the ninth clock; bytes taken and acknowledged; bytes sent; a repeated START | yes: the controller is Raspberry Pi's own `i2c` program on the fourth machine, and a decoder checks the wires | | |
+| MIDI | send and receive | `uart_tx`, `uart_rx` at 31,250 baud | a MIDI stream is UART bytes | yes: note and controller messages sent, read by sigrok's MIDI decoder, and received | | |
+| Modbus RTU (industrial controllers) | send | `modbus_tx` (15) | UART bytes with the frame's CRC-16 appended by the CRC unit; the host never computes it | yes: the CRC against the published example and a calculation; read by sigrok's Modbus decoder ("CRC correct") | | |
+| LIN (car body bus) | master | `lin_tx` (9) | the break of fourteen bit times that starts a frame, and the bytes | yes: break length and bytes; identifier, data and checksum read by sigrok's LIN decoder | | |
+| DALI (building lighting) | controller | `dali_tx` (12) | a command in Manchester code at 1,200 bits a second, and the rest the bus needs before it | yes: every half bit; address and data read by sigrok's DALI decoder | | |
+| Wiegand (card readers) | reader and controller | `wiegand_tx` (10), `wiegand_rx` (11) | a pulse on one of two lines for each bit; the controller's side assembles a 26-bit card | yes: pulse widths, and reader to controller on one chip; cards read by sigrok's Wiegand decoder | | |
 | JTAG | controller | `jtag` (2) | TCK, TMS, TDI out and TDO in; a driver walks the TAP | yes, against a TAP model | yes | |
-| PS/2 | receive | `ps2_rx` (8) | a frame on the keyboard's clock; the watchdog drops a half frame | yes | | |
+| PS/2 | receive (the computer's side) | `ps2_rx` (8) | a frame on the keyboard's clock; the watchdog drops a half frame | yes | | |
+| PS/2 | send (the keyboard's side) | `ps2_tx` (5) | makes the clock and the eleven-bit frame on two open-drain lines | yes: keyboard on one machine, `ps2_rx` on another, two modelled wires | | |
 | DMX512 (stage lighting) | send | `dmx_tx` (8) | break, mark, 513 slots | yes | yes | |
 | DMX512 | receive | `dmx_rx` (21) | finds the break, checks the start code, passes the levels on | yes | yes | |
 | DMX512 to WS2812 bridge | both | `dmx_rx` + `leds` (4) | lighting data in, LED-strip signal out, no host taking part | yes | yes | |
@@ -127,6 +133,11 @@ tests on every change.
 | I2S audio | `audio_i2s` from pico-extras | `i2s` | every sample, left and right in turn |
 | S/PDIF audio | `audio_spdif` from pico-extras, with frames built from the standard | `spdif` | 22 of the 24 samples sent, in order (see the note) |
 | The chip's own logic analyser | a UART recorded by the chip itself | `uart` | the three bytes |
+| MIDI | the project's UART transmitter at 31,250 baud | `uart`, `midi` | note on, note off, control change and program change, with channel, note and value |
+| Modbus RTU | `modbus_tx`, two requests | `uart`, `modbus` | server address, function and data; "CRC correct" for both |
+| LIN | `lin_tx`, three frames | `uart`, `lin` | break, sync, identifier with its parity bits, data and checksum of each |
+| DALI | `dali_tx`, four commands | `dali` | address and data bytes of each |
+| Wiegand | `wiegand_tx`, two cards | `wiegand` | the 26 bits of each |
 
 Notes, so that nothing here is read as more than it is:
 
@@ -145,8 +156,9 @@ Notes, so that nothing here is read as more than it is:
   0x7FF. The chip sends and receives it correctly; the test frame is the
   odd one.
 - **No sigrok decoder exists** for 10 Mbit Ethernet, HUB75 panels or
-  quadrature encoders. PS/2 has one, but there the chip only receives, so
-  the waveform would be the test's own.
+  quadrature encoders. Its PS/2 decoder (0.5.3) prints a frame only at a
+  twelfth clock edge, which it takes from the next frame, and then reads
+  that frame one bit out of place; it is not used.
 
 ## Controller and target, and more than one at a time
 

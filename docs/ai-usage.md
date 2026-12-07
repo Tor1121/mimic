@@ -221,6 +221,16 @@ lookup tables. The AI:
   as the program it checked. All fifteen protocol families tried were read
   correctly. Where a sigrok decoder could not cope (two cases), the
   document says what was done instead;
+- wrote six more protocols as programs (Dec 7: MIDI, Modbus, LIN, DALI,
+  Wiegand, the keyboard's side of PS/2), an option the owner chose from a
+  list the AI put to him. The AI's first tests for them passed while
+  missing 43 of 111 planted timing faults; its own fault-planting script
+  showed that, and the tests were tightened;
+- built a tool that plants faults in the Verilog automatically
+  (`verif/mutation`), also from that list. Its first version counted a
+  check that had not run as a catch, so every mutant looked caught; the
+  AI found this by running the unchanged design through the tool, which
+  is now the first step of every run;
 - rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of

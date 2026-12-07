@@ -1,0 +1,25 @@
+; PS/2, the keyboard's side: the chip sends bytes to a computer. (ps2_rx.pio
+; is the computer's side.) The keyboard makes the clock. A frame is eleven
+; bits: a start bit (0), eight data bits with the least significant first,
+; a parity bit that makes the number of ones odd, a stop bit (1). The data
+; line changes while the clock is high and the computer takes it when the
+; clock falls.
+;
+; Both lines are open drain: a pad either pulls its line low or lets go.
+; So the program writes pin *directions*, with a 0 in both pads' output
+; latches: OUT PINDIRS for the data line, side-set on directions for the
+; clock. A 1 written means "pull low". The host therefore queues the frame
+; inverted: eleven bits, first bit lowest, each the opposite of the level
+; wanted (the driver does this). OSR shifts right, no autopull.
+; Six ticks a bit: with a tick of 13 microseconds the clock is 12.8 kHz.
+
+.program ps2_tx
+.side_set 1 opt pindirs
+.wrap_target
+    pull block          side 0      ; both lines let go
+    set x, 10           side 0
+bit:
+    out pindirs, 1      side 0 [1]  ; the bit, while the clock is high
+    nop                 side 1 [2]  ; clock low: the computer takes the bit as it falls
+    jmp x-- bit         side 0      ; clock high again
+.wrap

@@ -1,0 +1,28 @@
+; LIN, the single-wire bus of car doors, seats and wipers: the master's
+; side. LIN is a UART (one start bit, eight bits, one stop bit, up to
+; 20,000 bits a second) with one addition: every frame begins with a
+; *break*, the line held low for at least thirteen bit times, which no
+; byte can look like. After it come the sync byte 0x55, the identifier,
+; the data and a checksum; the driver puts those in order.
+;
+; OUT pin and side-set pin: the line. OSR shifts right, no autopull. Eight
+; ticks a bit. A word from the host: bit 0 says "a break" (1) or "a byte"
+; (0), and for a byte bits 1 to 8 are the byte.
+
+.program lin_tx
+.side_set 1 opt
+.wrap_target
+top:
+    pull block          side 1 [5]  ; stop bit, or the line at rest
+    out y, 1                        ; break or byte?
+    jmp !y byte
+    set x, 12           side 0 [7]  ; a break: fourteen bit times low ...
+brk:
+    jmp x-- brk                [7]
+    jmp top             side 1      ; ... and high again: at least a bit time before the sync byte
+byte:
+    set x, 7            side 0 [7]  ; start bit
+bit:
+    out pins, 1                     ; eight data bits
+    jmp x-- bit                [6]
+.wrap

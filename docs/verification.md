@@ -100,11 +100,12 @@ open, where a silent change would break programs that rely on them.
 **A decoder nobody here wrote.** The decoders and device models used above
 were written for this project from the specifications, so a misreading
 could sit on both sides of a test. `sw/tests/test_sigrok.py` therefore
-gives the waveforms of fifteen protocol families to
-[sigrok](https://sigrok.org)'s decoders, written by other people for real
-captures: UART, SPI (both roles), I2C (both roles), WS2812, APA102, 1-Wire,
-NEC infrared, PWM, JTAG, SWD, DMX512, CAN (both directions), a whole USB
-enumeration, I2S and S/PDIF. Each test reruns a scenario from another test
+and `test_more_protocols.py` give the waveforms of twenty protocol
+families to [sigrok](https://sigrok.org)'s decoders, written by other
+people for real captures: UART, SPI (both roles), I2C (both roles), WS2812,
+APA102, 1-Wire, NEC infrared, PWM, JTAG, SWD, DMX512, CAN (both
+directions), a whole USB enumeration, I2S, S/PDIF, MIDI, Modbus, LIN, DALI
+and Wiegand. Each test reruns a scenario from another test
 file and compares what sigrok reads with what was sent.
 [protocols.md](protocols.md#read-by-a-decoder-nobody-here-wrote) has the
 table and what sigrok's decoders could not do. The waveforms are still the
