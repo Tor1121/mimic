@@ -163,7 +163,7 @@ and on the gate-level circuit. The chip has not been manufactured yet.
 ## Status
 
 **2026-12-06:** the design passes the whole Tiny Tapeout build (run
-47680974386, with the coder setting for CAN): place and route, the
+47703655657, with the coder setting for CAN): place and route, the
 manufacturing rule checks (DRC, LVS), timing in every corner, Tiny
 Tapeout's precheck, and the whole-chip tests on the circuit that came out
 of the build. The slowest path is 27.4 ns, so the chip could run at 36 MHz
