@@ -1119,6 +1119,7 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | Sign-off with Ethernet receiving, 40 ns clock | 4079130, density 40 | 47836804872 |
 | Eighteen settings towards 40 MHz (experiment) | 93b9b43 | 47753824977, 47774421836, 47782982684, 47783130962 |
 | Sign-off at 40 MHz, timing-driven placement (current design) | 8245324, density 40 | 47836899335 |
+| Nine builds at a 21 ns clock, towards 48 MHz (experiment; the best reaches 45 MHz) | the signed-off sources (8245324) and branch `speed48`, 218a1c7 | 47901617262, 47902486232 |
 
 In the three-column table of lesson 2, the default column's slew and area
 figures come from experiment build H1 and its timing from the five-build

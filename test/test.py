@@ -139,6 +139,37 @@ async def identity_and_reset_values(dut):
 
 
 @cocotb.test()
+async def reset_held_releases_the_pads(dut):
+    """A machine drives pads; then rst_n goes low and stays low. From the
+    first moment, and for as long as it is held, no bidirectional pad is
+    driven and every output is low, clock or no clock edge."""
+    spi, bus, host = await start(dut)
+
+    def body():
+        prog = example("uart_tx")
+        host.load_program(prog, 0)
+        c = SMConfig.for_program(prog)
+        c.set_out_pins(0, 8).set_set_pins(0, 5).set_sideset_pins(UART_TX_PIN)
+        host.sm_init(0, c)
+        host.sm_set_pins(0, 0xFF | 1 << UART_TX_PIN, 0xFF | 1 << UART_TX_PIN)
+        host.sm_set_pindirs(0, 0xFF, 0xFF)          # the eight bidirectional pads driven high
+        bus.idle(10)
+    await bridge(body)()
+    assert int(dut.uio_oe.value) == 0xFF and int(dut.uio_out.value) == 0xFF
+    assert int(dut.uo_out.value) & (1 << UART_TX_PIN - 8)
+    await Timer(3, unit="ns")
+    dut.rst_n.value = 0                             # between two clock edges
+    await Timer(1, unit="ns")
+    assert int(dut.uio_oe.value) == 0 and int(dut.uo_out.value) == 0
+    for _ in range(6):
+        await ClockCycles(dut.clk, 1)
+        await Timer(1, unit="ns")
+        assert int(dut.uio_oe.value) == 0 and int(dut.uo_out.value) == 0
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
+
+
+@cocotb.test()
 async def program_memories(dut):
     """Each machine has its own 32 words. A stream write fills the memories
     selected in IMEM_PTR; what was written is read back through the machine

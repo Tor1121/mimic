@@ -231,6 +231,15 @@ lookup tables. The AI:
   check that had not run as a catch, so every mutant looked caught; the
   AI found this by running the unchanged design through the tool, which
   is now the first step of every run;
+- read the code at each of the twenty faults that survived the tool's
+  first run and sorted them into holes in the tests and changes that make
+  no difference; for the holes it wrote two checks (state compared while
+  reset is held; a whole-chip test that holds reset) and made the proofs
+  a stage of the tool;
+- tried for 48 MHz with a change that keeps the behaviour (Dec 7, the
+  owner's choice among three ways the AI put to him: stay at 40 MHz, this
+  try, or a redesign). It reached 45 MHz in trial builds, and the AI
+  advised leaving the chip at 40 MHz;
 - rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of

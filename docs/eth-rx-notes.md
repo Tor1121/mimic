@@ -303,6 +303,50 @@ the precheck, all sixteen whole-chip tests on the routed circuit), with
 the same figures as the trial build, and went into `main` on December 7
 at the project owner's decision. The chip is now signed off at 40 MHz.
 
+### Past 40 MHz: a try at 48
+
+Why 48: full-speed USB sends 12 million bits a second, and four samples a
+bit need a 48 MHz clock (a period of 20.8 ns). The question was whether a
+small change that leaves the chip's behaviour as it is could get there. Nine
+builds at a 21 ns clock, all with timing-driven placement (explore runs
+47901617262 and 47902486232; nothing here is in `main`):
+
+| Build | Slack at 21 ns, worst case | Slowest path | Hold slack, fast corner | Cells, um^2 |
+| --- | --- | --- | --- | --- |
+| The signed-off sources, synthesis as it is (`AREA 0`) | -2.02 ns | 23.0 ns | 148 ps | 558,200 |
+| Synthesis `AREA 2` | -2.22 ns | 23.2 ns | | |
+| Synthesis `DELAY 0` | -1.59 ns | 22.6 ns | | 588,500 |
+| Synthesis `DELAY 1` | -4.09 ns | 25.1 ns | | |
+| Synthesis `DELAY 3` | -2.95 ns | 24.0 ns | | |
+| Synthesis `AREA 1`, `DELAY 2` | stopped part way: no figure | | | |
+| **CRC start value reshaped (branch `speed48`), `AREA 0`** | **-1.07 ns** | **22.07 ns** | 96 ps | 559,800 |
+| The same with `DELAY 0` | -1.77 ns | 22.8 ns | -10 ps | |
+
+The change on the branch is in the CRC unit. A CRC register starts at zero
+or at "all ones as wide as the polynomial", and the logic that worked out
+that width looked at the polynomial bit by bit, each bit waiting for the one
+above it: thirty-two gates in a row. Five shift-and-OR steps give the same
+value. Lockstep with the model is clean with it (20 seeds of 5,000 cycles),
+so the behaviour is the same.
+
+It gains about 1 ns: the slowest path is 22.07 ns, **45 MHz in the worst
+case**, 1.3 ns short of 48. What is slowest now is no longer the path from
+the program counter. Eighteen of the twenty paths that miss start at one
+input pin, `ui_in[2]` (the host's MOSI, which is also machine pin 10),
+and go through the synchroniser bypass into a machine and on to a pad's
+direction control. Tiny Tapeout says an input may arrive 20% of the clock
+period late (4.2 ns here), and that is part of the path whatever we do
+inside.
+
+No other way of running synthesis helped: `DELAY 0` gains 0.4 ns on the
+signed-off sources and loses 0.7 ns on the branch, which is the noise of
+placement, for 30,000 um^2 more cells.
+
+So the chip stays at 40 MHz. 45 MHz would allow nothing that 40 does not,
+and 48 needs a larger change (reading the next instruction a clock ahead,
+so that fetching and executing are not in one clock), which changes timing
+that programs can see and would have to go through every check again.
+
 ## What it does not do
 
 - **It has not met a cable.** The modelled line is digital. A real one

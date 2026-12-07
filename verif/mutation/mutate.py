@@ -15,6 +15,9 @@ stopping at the first that fails:
              cell, as on the chip (needs PDK_CELLS, the cell library's Verilog
              models; skipped without it). The plain run stores that state in
              flip-flops, which hides faults in what opens the latches
+  formal     for the three blocks that have a proof (the SPI port, the FIFO
+             pair, the write sequencer): the proof (verif/formal; needs
+             SymbiYosys on the path or named by MUTATE_SBY, skipped without it)
   chip       the whole-chip tests through the pins and the SPI port (test/)
 
 A mutant no check notices is a *survivor*. A survivor is either a hole in
@@ -50,9 +53,12 @@ SRC = ROOT / "src"
 CORE = ["mimic_core.v", "mimic_sm.v", "mimic_fifo.v", "mimic_cfg.v", "mimic_seq.v", "mimic_crc.v", "mimic_mrx.v"]
 SHELL = ["mimic_spi.v", "tt_um_tor1121_mimic.v"]
 # The whole-chip tests that take least time (a fifth of the whole set's).
-QUICK = ["identity_and_reset_values", "uart_transmit", "reads_have_no_side_effect_until_clocked",
+QUICK = ["identity_and_reset_values", "reset_held_releases_the_pads", "uart_transmit", "reads_have_no_side_effect_until_clocked",
          "uart_loopback_two_machines", "jtag_through_the_pins", "dmx512_frame", "narrow_fifo_words", "fifo_link_relay"]
 NONE = ("mimic_core.v", 0, 0, "", "none (the design as it is: must survive)")
+# Blocks with a proof (verif/formal): the proof is run on their mutants too.
+PROOFS = {"mimic_spi.v": ["spi.sby", "prove"], "mimic_fifo.v": ["fifo.sby"], "mimic_seq.v": ["seq.sby"]}
+SBY = os.environ.get("MUTATE_SBY") or shutil.which("sby")
 
 SWAP = {"&&": "||", "||": "&&", "&": "|", "|": "&", "^": "&", "==": "!=", "!=": "==",
         "+": "-", "-": "+", "<<": ">>", ">>": "<<", "<": ">=", ">": "<=", ">=": "<"}
@@ -220,9 +226,12 @@ def check(mutant, chip, seeds, cycles):
 
 
 def check_(mutant, chip, seeds, cycles):
-    """'invalid' (does not compile), 'lockstep', 'latch' or 'chip' (the
-    check that caught it), 'timeout', or 'survived'."""
+    """'invalid' (does not compile), 'lockstep', 'latch', 'formal' or 'chip'
+    (the check that caught it), 'timeout', or 'survived'. A check whose
+    bench does not build with the mutant is passed over; if none could be
+    run to the end, Harness is raised."""
     name = mutant[0]
+    ran = 0
     with tempfile.TemporaryDirectory(prefix="mut_") as tmp:
         src = planted(mutant, tmp)
         files = [str(src / f) for f in CORE + SHELL]
@@ -231,23 +240,41 @@ def check_(mutant, chip, seeds, cycles):
             return "invalid"
         env = dict(os.environ, SEEDS=str(seeds), CYCLES=str(cycles))
         if name in CORE:
-            res = os.path.join(tmp, "lockstep.xml")
-            code, out = run(["make", "-C", str(ROOT / "verif/lockstep"), "SRC=%s" % src, "SIM_BUILD=%s/ls" % tmp,
-                             "COCOTB_RESULTS_FILE=%s" % res], tmp, env)
-            if code == "timeout":
-                return "timeout"
-            if failed(res, 3):
-                return "lockstep"
+            stages = [("lockstep", [])]
             if os.environ.get("PDK_CELLS"):
-                res = os.path.join(tmp, "latch.xml")
-                code, out = run(["make", "-C", str(ROOT / "verif/lockstep"), "STORAGE=latch", "SRC=%s" % src,
-                                 "SIM_BUILD=%s/latch" % tmp, "COCOTB_RESULTS_FILE=%s" % res], tmp, env)
+                stages.append(("latch", ["STORAGE=latch"]))
+            for stage, extra in stages:
+                res = os.path.join(tmp, stage + ".xml")
+                code, out = run(["make", "-C", str(ROOT / "verif/lockstep"), "SRC=%s" % src, "SIM_BUILD=%s/%s" % (tmp, stage),
+                                 "COCOTB_RESULTS_FILE=%s" % res] + extra, tmp, env)
                 if code == "timeout":
                     return "timeout"
-                if failed(res, 3):
-                    return "latch"
+                try:
+                    if failed(res, 3):
+                        return stage
+                    ran += 1
+                except Harness:
+                    pass                        # the bench reaches into the design by name: some mutants it cannot build
+        proofs = list(PROOFS.values()) if mutant is NONE else [PROOFS[name]] if name in PROOFS else []
+        if proofs and SBY:
+            work = pathlib.Path(tmp) / "verif" / "formal"
+            work.mkdir(parents=True)
+            for f in (ROOT / "verif" / "formal").iterdir():
+                if f.suffix in (".sby", ".vh"):
+                    shutil.copy(f, work)
+            # SymbiYosys with its own tools in front, for this command only:
+            # the simulations above and below keep the simulator they had.
+            env = dict(os.environ, PATH=os.path.dirname(SBY) + os.pathsep + os.environ["PATH"])
+            for proof in proofs:
+                code, out = run([SBY, "-f"] + proof, work, env, timeout=1800)
+                if code == "timeout":
+                    return "timeout"
+                if code != 0:
+                    if "DONE (FAIL" in out or "DONE (UNKNOWN" in out:
+                        return "formal"         # a property fails, or can no longer be proven
+                    raise Harness("the proof did not run")
+            ran += 1
         if chip or name in SHELL:
-            # the quick tests first, so that most mutants are caught in a minute
             every = chip_tests()
             assert set(QUICK) <= set(every), "the list of quick tests names one that is gone"
             for group, tests in enumerate((QUICK, [t for t in every if t not in QUICK])):
@@ -262,6 +289,9 @@ def check_(mutant, chip, seeds, cycles):
                     return "timeout"
                 if failed(res, len(tests)):
                     return "chip"
+            ran += 1
+        if not ran:
+            raise Harness("no check could be run")
         return "survived"
 
 
@@ -277,6 +307,9 @@ def cmd_list(args):
 def cmd_run(args):
     files = CORE + (SHELL if args.shell else [])
     todo = sample(args.n, args.seed, files)
+    if args.places:                              # these and no others, wherever they are
+        want = [p.strip() for p in args.places.split(";") if p.strip()]
+        todo = [m for m in all_candidates(CORE + SHELL) if any(m[4].startswith(p + " ") for p in want)]
     if args.shard:
         i, k = map(int, args.shard.split("/"))
         todo = todo[i::k]
@@ -312,7 +345,7 @@ def summary(results):
     caught = valid - count.get("survived", 0)
     print("\n%d mutants, %d do not compile; of the other %d: %d caught (%s), %d survived"
           % (len(results), count.get("invalid", 0), valid, caught,
-             ", ".join("%d by %s" % (count[k], k) for k in ("lockstep", "latch", "chip", "timeout") if k in count),
+             ", ".join("%d by %s" % (count[k], k) for k in ("lockstep", "latch", "formal", "chip", "timeout") if k in count),
              count.get("survived", 0)))
     for r in results:
         if r["result"] == "survived":
@@ -343,6 +376,7 @@ def main():
     r.add_argument("--shell", action="store_true", help="also mutate the SPI port and the top level (chip tests only)")
     r.add_argument("--seeds", type=int, default=20)
     r.add_argument("--cycles", type=int, default=5000)
+    r.add_argument("--places", help="file:line:column;... instead of a random choice")
     r.add_argument("--out", default="mutation.json")
     r.set_defaults(fn=cmd_run)
     o = sub.add_parser("one")

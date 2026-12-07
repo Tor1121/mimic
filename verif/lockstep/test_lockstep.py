@@ -101,6 +101,13 @@ class Lockstep:
         dut.rst_n.value = 1
         self.model.reset()
         self.history.clear()
+        # The registers as reset left them, before any clock: a reset value
+        # that the first clock overwrites would otherwise never be looked at.
+        await Timer(1, unit="ns")
+        rtl, ref = rtl_snapshot(dut, self.model), self.model.snapshot()
+        if rtl != ref:
+            raise AssertionError("state in reset\n    " + "\n    ".join(
+                f"{k}: rtl={rtl[k]!r} model={ref[k]!r}" for k in ref if rtl[k] != ref[k]))
         # a step begins just after a rising edge (so that it can set the pads
         # for the falling edge): let the first clock out of reset go by here
         await RisingEdge(dut.clk)
