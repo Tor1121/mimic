@@ -205,6 +205,15 @@ lookup tables. The AI:
   high. "Stop adding hardware", which one review and the AI both
   proposed, is not settled: the owner asked for the speed work to go ahead,
   and trial builds for it were started the same night;
+- merged Ethernet receiving into `main` (Dec 7) at the owner's decision,
+  after its complete build passed; the AI had recommended it, with the
+  open points (40 MHz in the worst case, no real cable yet, a lost first
+  ping on a slow host) stated;
+- searched for flow settings that meet 40 MHz (Dec 7): eighteen trial
+  builds in four rounds, chosen by the AI. Its first guesses (repair
+  margins, a fanout limit) changed nothing; timing-driven placement, tried
+  in the third round after the AI read where the slow path's time went,
+  met it;
 - rewrote the documents for a first-time reader at the owner's request (Dec
   5: he found the design explanations hard to read and asked for concrete
   examples, defined terms and a reading order; he approved the style of

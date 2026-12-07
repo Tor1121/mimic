@@ -117,7 +117,7 @@ The left column is the competition's own wording
 | The competition asks | The answer in one line | Where to look |
 | --- | --- | --- |
 | "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
-| Which protocols are demonstrated | 21 protocol families tested against the protocol itself, among them a USB device, a CAN node and Ethernet sending | [docs/protocols.md](docs/protocols.md) |
+| Which protocols are demonstrated | 21 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Six layers, from the official assembler's output to proofs, each run recorded with its date | [docs/verification.md](docs/verification.md) |
@@ -197,9 +197,13 @@ And the things a neighbouring processor would otherwise have to do:
 - **Ethernet, sending:** the same line coder with a Manchester setting, the
   FIFO links as a frame buffer and the CRC unit for the checksum send
   10 Mbit Ethernet frames of up to 144 bytes in one burst, and the stall
-  watchdog doubles as the timer for the link pulses in between. (Sending only,
-  and in simulation; receiving is built on a branch and needs the chip at
-  40 MHz: [docs/protocols.md](docs/protocols.md).)
+  watchdog doubles as the timer for the link pulses in between.
+- **Ethernet, receiving:** a block of about twenty flip-flops, the
+  *Manchester receiver*, finds the bits of an arriving frame; a
+  17-instruction program takes them while the CRC unit checks them. With
+  sending beside it, the chip answers `ping` from a computer, in
+  simulation. It needs the chip at 40 MHz
+  ([docs/eth-rx-notes.md](docs/eth-rx-notes.md)).
 - **CAN:** the line coder also stuffs the way CAN does, and with that
   three machines are a CAN node: it sends, receives, checks the CRC as the
   frame arrives, acknowledges in the bit after it, and gives way when

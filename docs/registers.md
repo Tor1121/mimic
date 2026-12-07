@@ -72,7 +72,7 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | 11 | `TXLINK` | The TX FIFO is fed by the RX FIFO of the machine before this one. The machines form a chain, 0 to 3: on machine 0 the bit does nothing. One word moves in every clock in which that RX FIFO is not empty and this TX FIFO is not full, unless the host writes this `TXF` or reads that `RXF` in that clock (the host's access goes ahead and the link waits) or either FIFO is being flushed |
 | 16 | `WDT_EN` | Enable the stall watchdog |
 | 21:17 | `WDT_VEC` | Program counter loaded when the watchdog fires |
-| 28:24 | `WDT_LOG2` | Timeout is 2^N ticks stalled on a WAIT or IRQ wait (N up to 23). On branch `eth-rx` also: on a coded `IN` waiting for a bit from the Manchester receiver |
+| 28:24 | `WDT_LOG2` | Timeout is 2^N ticks stalled on a WAIT or IRQ wait (N up to 23), or on a coded `IN` waiting for a bit from the Manchester receiver |
 
 ### CRC unit
 
@@ -189,8 +189,7 @@ anything but a pin write. `NRZI` does not apply while `MANCH` is set.
 `sw/examples/ethernet_tx.pio` sends 10BASE-T frames with it at two ticks a
 bit.
 
-**Manchester (`MANCH`), receiving.** *(On branch `eth-rx`; not in the
-signed-off chip.)* At 10 Mbit/s a bit lasts 100 ns and the sender's clock
+**Manchester (`MANCH`), receiving.** At 10 Mbit/s a bit lasts 100 ns and the sender's clock
 is not ours, so a program cannot find the bits. With `MANCH` and `PAIR_EN`
 both set, a small fixed block, the *Manchester receiver*, does it, on the
 one pad named in `PAIR`:

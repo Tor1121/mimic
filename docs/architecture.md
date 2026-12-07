@@ -1128,7 +1128,7 @@ lengths are 40 ns minus the reported slack.
 > The same building blocks, in a different combination, send **10 Mbit
 > Ethernet** frames: the FIFO links hold the frame, the line coder (with a
 > Manchester setting added) codes it, and the CRC unit appends the checksum.
-> Sending only; receiving needs a faster clock than this chip has.
+> Receiving needed one small fixed block more: [eth-rx-notes.md](eth-rx-notes.md).
 >
 > And in a third combination they make a **CAN** node on three machines:
 > it sends, receives, acknowledges in the right bit, and gives way when

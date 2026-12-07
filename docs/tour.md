@@ -117,9 +117,9 @@ build.
   but nobody has built it. The USB device has never met a real computer.
 - **USB beyond one low-speed device** with one endpoint. **CAN error
   frames** and 29-bit identifiers.
-- **Ethernet receiving** in the chip. It is built and tested on a branch
-  (`eth-rx`) and needs the chip at 40 MHz, which the build does not yet
-  guarantee in the worst case.
+- **Ethernet receiving at the worst case.** Receiving needs the chip at
+  40 MHz; the signed-off build guarantees that under ordinary conditions,
+  not yet at 125 C and low voltage.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no
   reflections.
 

@@ -1,6 +1,17 @@
 # Status
 
-Last updated: 2026-12-06, 21:30 UTC (session 3).
+Last updated: 2026-12-06, 21:30 UTC (session 3); the box below on Dec 7.
+
+> **Dec 7: Ethernet receiving is in `main`.** Branch `eth-rx` was merged
+> after its complete build passed every job (`gds` run 47745599249: layout,
+> precheck, all sixteen whole-chip tests on the routed circuit). Density
+> 40. `main`'s own `gds` run of the merge is the sign-off of record once it
+> passes. Since the table below was written, programs were added too (SPI
+> and I2C targets, the logic analyser): see
+> [docs/protocols.md](docs/protocols.md). Speed: a build with timing-driven
+> placement meets 40 MHz in the worst case
+> ([docs/eth-rx-notes.md](docs/eth-rx-notes.md), "Towards 40 MHz"); it is
+> not yet in `main`.
 
 ## Where it stands
 
@@ -119,8 +130,7 @@ Last updated: 2026-12-06, 21:30 UTC (session 3).
    real transceiver yet.
    (d) A host-free bridge, DMX512 to an
    LED strip: done Dec 6 (`sw/examples/dmx_rx.pio`, "FIFO links" in the
-   architecture notes). (e) Ethernet receiving, on a branch and on the FPGA
-   first. Then: the remaining documents in the plain style
+   architecture notes). (e) Ethernet receiving: merged Dec 7 (see the top). Then: the remaining documents in the plain style
    (`verification.md`, `registers.md`, `isa.md`, this file), a walkthrough
    page for the judges.
 4. **Speed, after the features.** 42 MHz in the slow corner at the last

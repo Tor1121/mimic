@@ -44,15 +44,12 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | DMX512 | receive | `dmx_rx` (21) | finds the break, checks the start code, passes the levels on | yes | yes | |
 | DMX512 to WS2812 bridge | both | `dmx_rx` + `leds` (4) | lighting data in, LED-strip signal out, no host taking part | yes | yes | |
 | USB, low speed | device | `usb_device.pio`: four programs (17, 26, 32, 16) | answers every packet inside USB's time limit: tokens, data with CRC16, handshakes, bit stuffing, NRZI | yes: a modelled computer enumerates it, also on a line as bad as the standard allows | yes: one request | yes: enumeration |
+| 10 Mbit Ethernet | receive, and answer `ping` | `ethernet_rx` (17) + `relay` (2), beside `ethernet_tx` | the Manchester receiver (a fixed block) finds the bits; the program takes them while the CRC unit checks CRC-32; frames up to 100 bytes queue in the linked FIFOs. Needs the chip at 40 MHz ([eth-rx-notes.md](eth-rx-notes.md)) | yes: frames on a line with jitter and distortion; ARP and ping answered | yes: a frame both ways | yes: a modelled computer pings and gets replies |
 | 10 Mbit Ethernet | send | `ethernet_tx` (25) + `relay` (2) | a frame with preamble and CRC-32, Manchester coded, and link pulses in the quiet | yes | yes | yes: a UDP packet decoded from the pins |
 | CAN, 11-bit identifiers | node | `can_tx` (21), `can_arb` (10), `can_rx` (30) | stuff bits both ways, CRC-15 checked as the frame arrives, the ACK in the next bit, arbitration | yes: 54 tests against a second node written from the specification | yes | |
 | A checksum on any stream | both | `crc_send`, `crc_check` (13 each) | appends or checks a CRC of any width up to 32 | yes: ten published CRCs | yes | |
 | Words from one machine to the next | | `bridge.pio` (5, 7) | a three-byte packer feeding a UART through a FIFO link | yes | yes | |
 | Not a protocol: a logic analyser | records | `logic_analyser` (1 to 3) + `relay` (2) | records 1 to 32 of its own pins from a trigger on, a sample a clock, 1,216 samples of one pin; no hardware was added for it ([logic-analyser.md](logic-analyser.md)) | yes: every sample checked against a pattern; a UART and an I2C transfer recorded and decoded from the recording | | |
-
-**Being tried on a branch, not in the chip:** 10 Mbit Ethernet *receiving*,
-with which the chip answers `ping` ([eth-rx-notes.md](eth-rx-notes.md) on
-branch `eth-rx`).
 
 ## Raspberry Pi's own examples, unchanged
 
@@ -100,7 +97,7 @@ compared with the emulator.
 
 | Question | Answer |
 | --- | --- |
-| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet sending (receiving on a branch); JTAG and SWD as controller only |
+| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet both ways; JTAG and SWD as controller only |
 | Several protocols at once? | Four machines, each with its own 32-instruction memory, run independently. The whole-chip tests run a UART transmitter and receiver together, DMX512 in and LED data out, and three machines as one CAN node |
 | One machine feeding the next without a host? | Yes, through FIFO links: the DMX512-to-LED bridge, and the frame queues of Ethernet |
 

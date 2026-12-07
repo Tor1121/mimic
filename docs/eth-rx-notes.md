@@ -1,7 +1,7 @@
 # Ethernet receiving: the chip answers a ping
 
-**On branch `eth-rx`. Not in the signed-off chip.** The project owner asked
-for it on December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
+**In `main` since December 7**, after the complete build below passed. The
+project owner asked for it on December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
 stronger claim than "it can talk". This page says what was built, what the
 tests show, and what the trial builds say about putting it in the chip.
 
@@ -25,7 +25,7 @@ signal.*
 | Does the chip still route with it? | Yes, at density 40: no routing or design-rule error, no timing violation, and less overflow than the chip without it has at its own setting. At density 42, which `main` uses, the router stops. **The complete build of the branch passed every job on December 7 (run 47745599249, commit 93b9b43):** layout with DRC, LVS and antenna checks, Tiny Tapeout's precheck, all sixteen whole-chip tests on the routed circuit (sending and receiving a frame among them), the latch check (2,726 latches) and the viewer |
 | What clock does it need? | 40 MHz. The signed-off chip guarantees 36 MHz in the worst case (125 C, 1.08 V) and has 7.6 ns to spare at 40 MHz under ordinary conditions. With the receiver a build aimed at 40 MHz misses the worst case by 0.8 ns on eleven paths, about what the chip without it misses (1.0 ns on eight), and has 5 ns to spare under ordinary conditions |
 | Has it met a real cable? | No. The FPGA board test is the next step |
-| Is it in the chip? | No. That is the project owner's decision, after the builds and the board test |
+| Is it in the chip? | Yes: merged into `main` on December 7, at the project owner's decision, after the complete build passed. The board test is still to come |
 
 ## Why a program cannot do it
 
@@ -262,11 +262,44 @@ never touches them. A faster target did not help the worst case either:
 the worst path stays near 26 ns whatever is asked for, while the typical
 case gets faster (19.9, 17.6, 16.9 ns).
 
-Being tried next (explore run 47774421836): a margin larger than the
-guess is wrong by (4 and 6 ns), and a second repair after global routing,
-where the wires are known better. If no setting moves these paths, the
-change has to be in the design: several copies of the program counter, so
-that the program memory is not behind a chain of buffers.
+Three more rounds tried other settings (explore runs 47774421836,
+47782982684, 47783130962). All at density 40, all routed with no error:
+
+| Setting, at a 25 ns clock unless named | Slack, worst case | Paths short | Slack, typical | Hold slack, fast corner | Cells, um^2 | Overflow |
+| --- | --- | --- | --- | --- | --- | --- |
+| None (the build above) | -0.84 ns | 11 | +5.1 ns | 129 ps | 566,500 | 456 |
+| Repair margin 4 ns | -0.84 ns, the same layout | 11 | +5.1 ns | 129 ps | 566,500 | 456 |
+| Repair margin 6 ns | -1.71 ns | 55 | +5.5 ns | 93 ps | 566,400 | 263 |
+| A second timing repair after global routing | -0.82 ns | 8 | +5.7 ns | 155 ps | 568,100 | 456 |
+| The same, and design repair after global routing | -1.79 ns | 14 | +5.9 ns | 16 ps | 567,400 | 456 |
+| Second repair, at 22 ns | -2.59 ns | 56 | +5.0 ns | 100 ps | 567,000 | 390 |
+| Second repair, at 20 ns | -1.44 ns | 15 | +4.7 ns | 156 ps | 570,300 | 278 |
+| Gate sizing in synthesis | -0.84 ns, the same layout | 11 | +5.1 ns | 129 ps | 566,500 | 456 |
+| Fanout limit 20, 32 or 64 (the library's is 10) | -0.84 ns, the same layout | 11 | +5.1 ns | 129 ps | 566,500 | 456 |
+| **Timing-driven placement** | **+0.77 ns** | **0** | **+6.0 ns** | **108 ps** | **556,300** | **0** |
+| Timing-driven placement and the second repair | +0.01 ns | 0 | +6.0 ns | 82 ps | 556,400 | 0 |
+| Timing-driven placement and the second repair, at 22 ns | -1.53 ns | 23 | +5.0 ns | 44 ps | 557,600 | 48 |
+
+**Timing-driven placement meets 40 MHz in the worst case**, and is better
+by every other measure as well: 10,000 um^2 fewer cells, no overflow at
+all, 2.60 m of wire in place of 3.05 m. The placer then knows which wires
+are on slow paths and keeps their cells together, so the flow needs fewer
+of the small buffers that took 9 ns of the slow path. The flow leaves it
+off by default.
+
+What the other rows say:
+
+- Most settings changed nothing at all: the flow produced the same layout
+  to the last digit. A margin, sizing or fanout limit only matters if the
+  step that uses it finds something to do, and here it did not.
+- A second repair after global routing moved the worst case by 0.03 ns.
+- Aiming at 45 or 50 MHz makes the typical case faster but not the worst
+  case.
+
+Not yet done: a complete build with timing-driven placement (the check
+for design rules in Magic, the precheck, the whole-chip tests on the routed
+circuit). Until that passes, `main` keeps the 40 ns clock it was signed
+off at.
 
 ## What it does not do
 
