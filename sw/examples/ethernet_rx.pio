@@ -1,4 +1,5 @@
-; 10BASE-T Ethernet, receiving: one frame of up to 131 bytes with its CRC.
+; 10BASE-T Ethernet, receiving: one frame of up to 100 bytes (104 with its
+; CRC), while machine 3 goes on sending link pulses (ethernet_tx.pio).
 ;
 ; A bit lasts 100 ns and the sender's clock is not ours, so finding the bits
 ; is not work for a program. The chip's Manchester receiver does it (the
@@ -13,34 +14,42 @@
 ; and the question "when is the frame over?", which the stall watchdog
 ; answers: a wait for a bit that lasts 8 ticks (two bit times) ends at `end`.
 ;
-; Machine 0 runs this; machines 1 to 3 run `relay` (ethernet_tx.pio), so the
-; four FIFOs are one queue, 34 words long, that the host empties at its own
-; pace. The CRC unit checks the frame as it passes. When the machine is back
-; at `park`, the host reads from the debug registers how far X counted (the
-; frame's length) and from pin 24 whether the CRC was good, takes that many
-; words from machine 3, and writes one word to machine 0: "the next one".
+; Machine 0 runs this, machines 1 and 2 run `relay` (ethernet_tx.pio), and
+; the three machines' FIFOs are one queue of 28 words that the host empties
+; at its own pace, from machine 2. The CRC unit checks the frame as it
+; passes. After a frame the machine waits at `park`: the host reads from the
+; debug registers how far X counted (the frame's length), takes that many
+; words and one more (was the CRC good?), and raises IRQ flag 5 for the next
+; frame. One frame at a time: what arrives in between goes by.
 ;
-; Machine 0: a tick every clock. JMP pin 27, SET pin 24 (the CRC unit's
-; switch), autopush at 32, shift right, STATUS = "TX FIFO empty", attached
-; to coder and CRC unit, watchdog 2^3 ticks to `end`.
+; Machine 0: a tick every clock. JMP pin 27. SET pin 24 (the CRC unit's
+; switch) and IN base 24 (its verdict). Autopush at 32, ISR shifts right, OSR
+; left. RX FIFO joined. STATUS = IRQ flag 5 (EXTCTRL.STATIRQ, N = 0).
+; Attached to coder and CRC unit. Watchdog: 2^3 ticks, to `end`.
 
 .program ethernet_rx
 .wrap_target
 park:
-    mov y, status       ; all ones while the TX FIFO is empty:
-    jmp y-- park        ;   the host has not asked for a frame
-    pull                ; its word: the longest frame it takes, in bits
+    mov y, status       ; all ones once the host has raised flag 5:
+    jmp !y park         ;   "the next frame, please"
+    irq clear 5
+    set x, 26           ; the longest frame the queue holds: 26 words,
+    mov osr, x
+    out null, 5         ;   times 32, in bits
     mov x, osr
-    set pins, 0         ; CRC unit off and on again:
-    set pins, 1         ;   it starts from its start value
-idle:
-    jmp pin bits        ; pin 27: the start of a frame has gone by
+public idle:
+    jmp pin go          ; pin 27: the start of a frame has gone by
     jmp idle
+go:
+    set pins, 1         ; CRC unit on, from its start value
 bits:
     in pins, 1          ; the next bit, when the receiver has it
     jmp x-- bits
 drop:
-    jmp pin drop        ; longer than the host takes: let the rest go by
+    jmp pin drop        ; longer than the queue: let the rest go by
 public end:             ; (the watchdog's vector) two bit times and no bit: the frame is over
     push                ; what is left of its last word
+    in pins, 2          ; pin 24: the CRC unit's verdict
+    push
+    set pins, 0         ; CRC unit off: the transmitter may want it
 .wrap

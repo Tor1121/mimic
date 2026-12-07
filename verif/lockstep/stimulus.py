@@ -16,6 +16,9 @@ N_SM = 4
 IMEM = 32
 
 
+PROFILES = ["mixed", "crc", "fifo", "eth", "irq", "mixed", "link", "crc", "exec", "eth"]
+
+
 class Stimulus:
     def __init__(self, seed, n_sm=N_SM, imem=IMEM, profile=None):
         self.rng = random.Random(seed)
@@ -27,7 +30,8 @@ class Stimulus:
         self.p_bus = r.choice([0.15, 0.3, 0.5, 0.8])
         self.p_pad = r.choice([0.02, 0.1, 0.4])
         self.fast_clk = r.random() < 0.8
-        self.profile = profile or r.choice(["mixed", "mixed", "fifo", "irq", "exec", "link", "crc", "eth"])
+        # ... and every profile gets its share of the seeds, whatever their number
+        self.profile = profile or PROFILES[seed % len(PROFILES)]
         if self.profile == "link":
             self.p_bus = 0.15            # leave the FIFOs to the links most of the time
         # the Manchester receiver's line: a pad of its own, and what is on it,
@@ -251,10 +255,13 @@ class Stimulus:
             v |= 1 << R.EXTCTRL_STATIRQ_LSB               # STATUS also follows an IRQ flag ...
         return v | (r.getrandbits(2) << R.EXTCTRL_STATIRQ_SEL_LSB)   # ... one of flags 4 to 7
 
-    def crc_write(self):
-        """A write to one of the CRC unit's registers, or to the line coder's."""
+    def crc_write(self, coder=False):
+        """A write to one of the CRC unit's registers, or to the line coder's
+        (coder: to the line coder's)."""
         r = self.rng
         reg = r.choice([R.CRC_POLY_A, R.CRC_POLY_B, R.CRC_RES_A, R.CRC_RES_B, R.CRC_CTRL, R.CODER_CTRL])
+        if coder:
+            reg = R.CODER_CTRL
         if self.profile == "eth" and r.random() < 0.8:
             # the Manchester receiver on, on the pad that has the line; now and then with stuffing
             return ("w", R.CODER_CTRL, (1 << R.CODER_MANCH_LSB) | (1 << R.CODER_PAIR_EN_LSB)
@@ -318,6 +325,7 @@ class Stimulus:
         if self.rng.random() < (1.0 if self.profile in ("crc", "eth") else 0.3):
             for _ in range(self.rng.choice([2, 5, 8])):
                 ops.append(self.crc_write())
+            ops.append(self.crc_write(coder=True))      # the line coder set to something, always
         ops.append(("w", R.INTE, self.rng.getrandbits(16)))
         mask = (1 << self.n_sm) - 1
         ops.append(("w", R.CTRL, mask | (mask << 8)))

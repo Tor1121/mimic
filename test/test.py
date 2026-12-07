@@ -682,3 +682,121 @@ async def can_node(dut):
     assert other.heard == [(i, d, False) for i, d in ours], other.heard
     assert state == {"acked": [True] * 4, "lost": 1, "own": 4, "bad": 1}, state
     assert other.lost >= 1 and other.acked.count(False) == 1 and len(other.acked) == 7, (other.lost, other.acked)
+
+
+@cocotb.test()
+async def ethernet_both_ways(dut):
+    """10BASE-T at 40 MHz (a bit is four clocks), both ways. Frames arrive
+    on uio[6], on a line that knows nothing of the chip's clock: every edge
+    falls where it falls, jittered, with rising edges late against falling
+    ones. The chip's Manchester receiver has eight samples of a bit, one on
+    each edge of the clock; machine 0 takes the bits, the CRC unit checks
+    them, the linked FIFOs hold the frame, and the host reads it over SPI
+    afterwards. Machine 3 sends link pulses on uio[4] (TD+) all the while,
+    and a frame of its own in between. A good frame in; a frame out; a frame
+    in with a wrong CRC, after two link pulses from the far end; a frame
+    nobody asked for; and one from a sender whose clock is a thousand parts
+    per million fast."""
+    import zlib
+    from cocotb.utils import get_sim_time
+    from mimic.asm import assemble
+    from mimic.drivers.ethernet import Ethernet
+    from mimic.peers_eth import Cable
+    spi, bus, host = await start(dut)
+    TD, RD = 4, 6
+    scale = 4 * CLK_NS / 100.0                      # the cable's 100 ns bit is four of our clocks
+    cable = Cable(seed=11)                          # here only the maker of edges
+    wave = []
+
+    async def watch():
+        while True:
+            await RisingEdge(dut.clk)
+            try:
+                o, e = int(dut.uio_out.value), int(dut.uio_oe.value)
+            except ValueError:
+                continue
+            wave.append(((o >> TD) & 1, (o >> (TD + 1)) & 1, (e >> TD) & 3 == 3))
+    cocotb.start_soon(watch())
+
+    async def play(edges):
+        t0 = get_sim_time("ps") - (edges[0][0] - 500.0) * scale * 1000
+        for when, level in edges:
+            wait = round(t0 + when * scale * 1000 - get_sim_time("ps"))
+            if wait > 0:
+                await Timer(wait, unit="ps")
+            dut.uio_in.value = level << RD
+
+    def put(frame, pulses=0, **how):
+        first = len(cable.edges)
+        for _ in range(pulses):
+            cable.pulse(gap=3000)
+        cable.send(frame, **how)
+        return cocotb.start_soon(play(cable.edges[first:]))
+
+    def frame_of(n, k):
+        return bytes.fromhex("02004d696d63 0200c0ffee01 0800") + bytes((k * i + 3 * k + 1) & 0xFF for i in range(n - 14))
+    state = {}
+
+    def setup():
+        state["eth"] = Ethernet(host, assemble((EXAMPLES / "ethernet_tx.pio").read_text()),
+                                assemble((EXAMPLES / "ethernet_rx.pio").read_text()), TD, RD, pulse_log2=12)
+        state["eth"].listen()
+
+    def take():
+        for _ in range(60):
+            got = state["eth"].poll()
+            if got is not None:
+                return got
+            bus.idle(300)
+
+    def answer(frame):
+        eth = state["eth"]
+        eth.send(frame)
+        while not eth.sent():
+            bus.idle(100)
+        eth.listen()
+
+    await bridge(setup)()
+    a, b, c, d, ours = frame_of(60, 5), frame_of(77, 7), frame_of(98, 11), frame_of(100, 13), frame_of(104, 3)
+
+    await put(a, jitter=6, distortion=6)
+    assert await bridge(take)() == (a, True)
+    mark = len(wave)
+    await bridge(answer)(ours)
+    sent_until = len(wave)
+
+    await put(b, pulses=2, crc=b"oops", jitter=4)   # two link pulses, then a frame with a wrong CRC
+    assert await bridge(take)() == (b, False)
+
+    await put(c)                                    # the host has not asked: this one goes by
+    await bridge(state["eth"].listen)()
+    await put(d, bit_ns=99.9, jitter=4, distortion=4)
+    assert await bridge(take)() == (d, True)
+
+    # what the chip sent: link pulses, 2^12 ticks of two clocks apart, and one frame
+    bursts, i = [], 0
+    while i < len(wave):
+        if wave[i][2]:
+            j = i
+            while j < len(wave) and wave[j][2]:
+                j += 1
+            bursts.append((i, [w[:2] for w in wave[i:j]]))
+            i = j
+        else:
+            i += 1
+    frames = [(at, lv) for at, lv in bursts if len(lv) > 4]
+    pulses = [at for at, lv in bursts if lv == [(1, 0)] * 4]
+    assert len(frames) == 1 and len(pulses) == len(bursts) - 1 and len(pulses) >= 6, (len(frames), len(pulses))
+    at, lv = frames[0]
+    assert mark < at < sent_until
+    assert all(q - p == 2 * (4096 + 7) for p, q in zip(pulses, pulses[1:]) if not p < at < q), pulses[:6]
+    bits, i = [], 2                                 # (low and low for a tick, then the preamble)
+    while i + 4 <= len(lv):
+        h = lv[i:i + 4]
+        if not (h[0] == h[1] and h[2] == h[3] and h[0][0] != h[0][1] and h[2][0] != h[2][1] and h[0][0] != h[2][0]):
+            break
+        bits.append(h[2][0])
+        i += 4
+    assert lv[i:] == [(1, 0)] * 12 + [(0, 0)] * 2, lv[i:]
+    got = bytes(sum(v << k for k, v in enumerate(bits[j:j + 8])) for j in range(0, len(bits), 8))
+    assert got == bytes([0x55] * 7 + [0xD5]) + ours + zlib.crc32(ours).to_bytes(4, "little")
