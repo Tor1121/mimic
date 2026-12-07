@@ -8,8 +8,10 @@
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
 ROOT := $(abspath $(CURDIR)/../..)
-VERILOG_SOURCES := $(CURDIR)/tb_core.v $(ROOT)/src/mimic_core.v $(ROOT)/src/mimic_sm.v $(ROOT)/src/mimic_fifo.v $(ROOT)/src/mimic_cfg.v $(ROOT)/src/mimic_seq.v $(ROOT)/src/mimic_crc.v $(ROOT)/src/mimic_mrx.v
-COMPILE_ARGS += -I$(ROOT)/src -g2005
+# SRC: where the chip's Verilog is (verif/mutation points this at a copy with a fault planted)
+SRC ?= $(ROOT)/src
+VERILOG_SOURCES := $(CURDIR)/tb_core.v $(SRC)/mimic_core.v $(SRC)/mimic_sm.v $(SRC)/mimic_fifo.v $(SRC)/mimic_cfg.v $(SRC)/mimic_seq.v $(SRC)/mimic_crc.v $(SRC)/mimic_mrx.v
+COMPILE_ARGS += -I$(SRC) -g2005
 ifeq ($(DUMP),1)
 COMPILE_ARGS += -DDUMP
 WAVES = 1

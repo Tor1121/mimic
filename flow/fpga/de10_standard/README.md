@@ -25,8 +25,11 @@ the chip is. This page assumes you have read it.*
 | Quartus Prime Lite (free), with Cyclone V device support | On your computer |
 | A Raspberry Pi Pico (RP2040) with MicroPython | It plays the *host*: it loads programs into the chip over SPI |
 | A USB plug with screw terminals | To connect two FPGA pins to a computer's USB port |
-| Resistors: one 1.5 kΩ, two of about 33 Ω | |
-| Jumper wires, a breadboard | |
+| Resistors: one 1.5 kΩ, two of about 33 Ω | For USB (step 3) |
+| Jumper wires, a breadboard | Female-to-female wires go straight from the board's header pins to a Pico with pins |
+| A multimeter | To check the header's pin numbers before wiring (see "The header") |
+| For Ethernet (steps 4 and 5): an RJ45 breakout board with screw terminals, a short Ethernet cable, two resistors of about 47 Ω; for receiving also 100 Ω, 330 Ω, 1 kΩ, 2.2 kΩ and a 100 nF capacitor | A computer with an Ethernet port, or a USB-to-Ethernet adapter that still speaks 10 Mbit/s |
+| Optional: a powered USB hub, a cheap logic analyser (8 channels, 24 MHz) | The hub keeps a wiring mistake away from the computer's own port; the analyser shows what is on the wires when something does not work |
 
 ## How the pieces connect
 
@@ -231,25 +234,28 @@ analyzer capture.
 
 ## Step 4: Ethernet packets on a real cable
 
-The signed-off chip can send 10 Mbit Ethernet (receiving is step 5, on a
-branch). For this step the FPGA must be built with the 20 MHz clock (step
-1, last paragraph).
+The chip sends 10 Mbit Ethernet (receiving is step 5). For this step the
+FPGA must be built with the 20 MHz clock (step 1, last paragraph).
 
-You need an Ethernet cable you are willing to cut, and two resistors of
-about 47 ohms. Cut the cable in the middle and strip one end. Of its eight
-wires two are used:
+You need two resistors of about 47 ohms and a way to reach the wires of an
+Ethernet cable. The easy way is an *RJ45 breakout board*: a socket with a
+screw terminal for each of its eight contacts, numbered like the plug's
+pins. An ordinary, short cable (a metre or two) then goes from the socket
+to the computer. Of the eight terminals two are used:
 
 ```
-   GPIO[14] (header pin 17) ----[ 47 ohm ]---- white/orange wire   (pin 1 of the plug)
-   GPIO[15] (header pin 18) ----[ 47 ohm ]---- orange wire         (pin 2 of the plug)
+   GPIO[14] (header pin 17) ----[ 47 ohm ]---- terminal 1
+   GPIO[15] (header pin 18) ----[ 47 ohm ]---- terminal 2
 ```
 
-(On a cable with the other colour scheme, T568A, pins 1 and 2 are
-white/green and green. The plug's pins are numbered from the left when you
-hold it with the clip down and the contacts towards you.)
+Without a breakout board, cut a cable in the middle and strip one end:
+pin 1 is the white/orange wire and pin 2 the orange one (white/green and
+green on a cable with the other colour scheme, T568A; pins 3 and 6, used
+in step 5, are white/green and green, or white/orange and orange).
 
-Plug the other end into a computer's Ethernet port, not into a switch you
-care about. On the Pico:
+Plug the cable into a computer's Ethernet port, not into a switch you care
+about. A USB-to-Ethernet adapter does as well, if it still speaks 10 Mbit/s
+(one sold as "10/100/1000" does). On the Pico:
 
 ```python
 >>> import pico_fpga, eth_demo
@@ -283,21 +289,19 @@ Honest limits of this wiring:
   wires (pins 3 and 6).
 - The chip only talks in this step. Step 5 makes it listen.
 
-## Step 5: answering a ping (branch `eth-rx`)
+## Step 5: answering a ping
 
-**This step is for the branch `eth-rx`, whose chip can also receive. It is
-not in the signed-off design, and nothing of it has been tried on
-hardware. Expect to adjust the receive circuit.**
+**Nothing of this step has been tried on hardware. Expect to adjust the
+receive circuit.**
 
-Build the FPGA from that branch with a 40 MHz clock: `CLOCK` at the top of
+Build the FPGA with a 40 MHz clock: `CLOCK` at the top of
 `de10_mimic.v` set to `"40.000000 MHz"`. The receiver looks at the line on
 both edges of the clock, eight times in each 100 ns bit, and 20 MHz gives
 it only four.
 
 **Which wires.** Step 4 sends on pins 1 and 2 of the plug. The computer's
-port notices that and sends on the other pair, pins 3 and 6: white/green
-and green (white/orange and orange on a T568A cable). Those two are the
-receive line.
+port notices that and sends on the other pair, pins 3 and 6: terminals 3
+and 6 of the breakout board. Those two are the receive line.
 
 **The receive circuit.** What arrives is not a logic signal. The
 computer's port drives the pair through a small transformer: the two
@@ -312,11 +316,11 @@ reads 0 and a signal swings the pin well to both sides of it:
                         |
                         +---[ 100 nF ]--- GND
                         |
-   green (pin 6) -------+
+   terminal 6 ----------+
                         |
                      [ 100 ohm ]          (the cable expects this across the pair)
                         |
-   white/green (pin 3) -+---[ 330 ohm ]--- GPIO[16] (header pin 19, chip GPIO6)
+   terminal 3 ----------+---[ 330 ohm ]--- GPIO[16] (header pin 19, chip GPIO6)
 ```
 
 The 330 ohm resistor limits the current when the signal swings past 3.3 V
