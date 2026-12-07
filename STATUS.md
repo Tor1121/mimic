@@ -1,4 +1,4 @@
-# Status and handoff
+# Status
 
 Last updated: 2026-12-06, 21:30 UTC (session 3).
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-06, 21:30 UTC (session 3).
 | Area | The signed-off build (aee6edc, with Ethernet sending): 440,300 um^2 synthesized, 565,500 um^2 of cells after the flow's buffers, 47% of the block. The sign-off before it (325aa3c, with the USB units and the status flag): 438,700 um^2 synthesized, 559,400 um^2 of cells, 46% of the block. The sign-off before it (ae78e72): 438,000 um^2 synthesized, 557,900 um^2 of cells. The sign-off before it (b485c77, without them): 428,000 um^2 synthesized, 545,900 um^2 of cells, 45% of the block. On the way there (Dec 4 and 5): three behaviour-preserving rewrites took 24,000 um^2 off the synthesized design (FIFO pair as two banks, one decrementer and one result value in the state machine, redundant rotate masks; `flow/ablate.py` measures what each part costs); the FIFO links added 4,300 and the CRC unit 12,600. The sign-off before it (dab4e59, without links and CRC unit) was 437,000 synthesized and 566,500 um^2 placed |
 | Physical | **The current design, with `CODER_CTRL.LEVELS`, passed the complete build on Dec 6: `gds` run 47680974386** (made on branch `can` at d9a9f7c, whose `src/` is `main`'s; density 42): build with Magic DRC and LVS clean, no antenna, setup or hold violation, precheck, gate-level test 15/15 on the flow's netlist, latch check (2,726 latches), viewer. Cells 562,900 um^2 (46.6%), wire 3.11 m, overflow 552; paths 27.4 ns slow (36 MHz) / 20.1 typical / 15.8 fast; hold slack 125 ps fast (362 typical, 731 slow); slew 0, cap 1. **`main`'s own `gds` run of the merge, 47703655657 (commit 89159bf), is the sign-off of record:** every job passed (build, precheck, gate-level test 15/15, latch check, viewer), and every figure is the branch build's to the last digit. **The sign-off before it: commit aee6edc, `gds` run 47645219092** (Dec 6): four machines, FIFO links, CRC unit, the USB units, the status flag, and the Manchester setting of the line coder (Ethernet sending); density 42. Every job passed: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the precheck, the gate-level test on the flow's netlist (13/13), the latch check (2,725 latches), the viewer. Global-routing overflow 664, wire 3.03 m. Every figure is that of the experiment build of the same sources (run 47622800547, Q2). `main`'s head differs from aee6edc in documents and in `sw/` only; the gate-level test was repeated on that netlist with the USB programs as rewritten later that day and with the fourteenth test, the DMX512-to-LED bridge (`gl_retest` run 47663469452, 14/14), and again after each later change to the programs that day (runs 47675976211, 47690415232 and 47692679000, 14/14 each). **The sign-off before it: commit 325aa3c, `gds` run 47596298458** (Dec 6): the same without the Manchester setting; density 54. Every job passed (gate-level test 12/12). Global-routing overflow 2, wire 2.93 m. **The sign-off before it: commit ae78e72, `gds` run 47524402088** (Dec 5): the same without the status flag; density 48. Every job passed: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the precheck, the gate-level test on the flow's netlist (12/12, the USB control read among them), the latch check, the viewer. Global-routing overflow 822, wire 3.02 m. `main`'s head differs from ae78e72 in documents and in `sw/` only; the gate-level test was repeated on that netlist with the changed USB driver (`gl_retest` run 47544459234, 12/12). **Two cautions from the experiment builds next to it** (section 6 of the architecture notes): the same sources at density 50 do not build (the detailed router stops with an error), and the hold slack at 48 is 57 ps where density 52 has 159 ps, so build the next change to `src/` at 52 as well. **The sign-off before it: commit b485c77, `gds` run 47496124798** (Dec 5). Four machines, FIFO links, CRC unit; density 48, hold margins 0.15 / 0.10, design repair margin 80%. Every job passed: the build (routing clean, Magic DRC, LVS, no antenna, setup or hold violations), the Tiny Tapeout precheck, the gate-level test on the flow's netlist (11/11), the latch check on that netlist, and the layout viewer. Global-routing overflow 10 (the sign-off build before it had 4,102). **One build before it failed, and why matters:** the same design at density 50 (commit 9b677ef, run 47473309756) passed routing, antennas, LVS and timing, and Magic's design rule check then found one Metal2 shape under the minimum area that the router had not reported. It is a shape the router left, not a fault of the design; the flow repeats exactly, so another layout needed another setting. A build can fail this way after any change to `src/`; the experiment workflow now runs through Magic's check (`-f to=Magic.DRC`). **Until Dec 5, 13:00 UTC the experiment workflow used an older version of the flow than the sign-off build (LibreLane 3.1.0.dev4 against dev8), so its layouts were not the sign-off's**: its comparisons hold, its exact figures and its "clean" do not carry over (section 6 of the architecture notes). From explore run 47522634291 on it reads the version from the sign-off action, and that run's build of b485c77 matches the sign-off build at global routing to the last digit. Earlier sign-offs: dab4e59 (run 47248053275: without links and CRC unit), 2dcf754 (repair margin 70%), 3ee4b14 (the flow's default margin). A commit after b485c77 that touches only documents does not need a new sign-off: `git diff b485c77 -- src test` says whether it does |
 | Timing | The signed-off build (aee6edc), after routing: 27.3 ns in the slow corner (36 MHz), 20.1 ns typical (49 MHz), 15.8 ns fast; hold slack 166 ps in the fast corner (371 ps typical, 741 ps slow); clock constraint 40 ns (25 MHz), met in every corner. Two pins over the slew limit, one over the capacitance limit. The sign-off before it (325aa3c, density 54): 25.6 / 19.1 / 15.2 ns, hold slack 167 ps. The sign-off before it (ae78e72, density 48): 26.7 / 19.6 / 15.5 ns, hold slack 57 ps. The slowest path starts on an input pad and assumes its signal 8 ns late; before the USB units it was 23.4 / 17.0 / 13.9 ns with 153 ps of hold slack. Nine pins over the slew limit, one over the capacitance limit; with the flow's default repair margin there were about 600, and the slow-corner path was 32 to 34 ns |
-| Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins, FIFO links between machines (host-free protocol bridges), a shared CRC unit (any width to 32, two parameter sets, checks and appends; `docs/registers.md`). Merged and signed off on Dec 5: a clock divider that follows the line's edges, a line coder in each machine (NRZI, bit stuffing), and with them a low-speed USB device in four programs that does a control read by itself (`docs/architecture.md`, section 7; 12,000 to 17,000 um^2 after routing). Next, in the order Arsenii chose (Dec 4): pin lookup tables (USB turned out not to need them). Not planned: edge capture |
+| Extensions beyond PIO | Built: per-machine program memories, watchdog, loopback, pad overrides, narrow FIFO words, debug registers, IRQ flags as pins, FIFO links between machines (host-free protocol bridges), a shared CRC unit (any width to 32, two parameter sets, checks and appends; `docs/registers.md`). Merged and signed off on Dec 5: a clock divider that follows the line's edges, a line coder in each machine (NRZI, bit stuffing), and with them a low-speed USB device in four programs that does a control read by itself (`docs/architecture.md`, section 7; 12,000 to 17,000 um^2 after routing). Next, in the order the project owner chose (Dec 4): pin lookup tables (USB turned out not to need them). Not planned: edge capture |
 
 ## Check first
 
@@ -35,22 +35,8 @@ Last updated: 2026-12-06, 21:30 UTC (session 3).
    one. After a change that does not touch `src/`, `test/` or
    `src/config.json`, `gl_retest.yaml` and the earlier build are enough;
    before submitting, the newest commit needs its own passing `gds` run.
-3. Delete the experiment branches and the status branch when no longer
-   wanted: `exp/*`, `ci/explore-status`.
-
-## Things only you can do
-
-1. **Sign up** for the competition if you have not: the form is linked from the
-   blog post. It is not a commitment.
-2. **Run `verif/silicon/pio_corner_cases.py` on a Raspberry Pi Pico** (any
-   RP2040 or RP2350 board with MicroPython; nothing to wire). It asks real
-   silicon the five questions where the model rests on a reading of the
-   datasheet, and prints where they differ. It was written without hardware
-   to try it on, so the first run may need a small fix; send back whatever it
-   prints. This is the cheapest strong evidence the write-up can have.
-3. **The name "Mimic"** is a working title. Change it if you like.
-4. Read `docs/ai-usage.md` and keep it true. The competition requires the
-   write-up to say how AI was used.
+3. Housekeeping: the experiment branches and the status branch (`exp/*`,
+   `ci/explore-status`) can be deleted when no longer wanted.
 
 ## How to iterate on the physical design
 
@@ -68,7 +54,7 @@ Last updated: 2026-12-06, 21:30 UTC (session 3).
 - Every push to any branch starts a full `gds` run; cancel the ones you do
   not need.
 
-## Suggested reading order (to own the design)
+## Reading order for someone new to the code
 
 0. `docs/tutorial.md`: one protocol from timing diagram to netlist. Run
    `sw/examples/dmx_demo.py` and open the waveform; then change the program
@@ -88,16 +74,6 @@ Last updated: 2026-12-06, 21:30 UTC (session 3).
 8. `docs/verification.md`, the table of differences from rp2040js: each row is
    a small story about reading a datasheet carefully.
 
-Questions worth being able to answer in an interview, all answered in the docs:
-why did a design at 52% utilization not route; why does lowering the placement
-density help, and why not always; what does a held flip-flop really cost in
-this library and why does it need a hold buffer; why is a latch safe behind
-the write sequencer and what goes wrong with an inferred latch that resets to
-1; why four small memories beat one large one; why is nothing pipelined; why
-does a set beat a clear on IRQ flags; what does lockstep not prove and what
-covers that gap; what is k-induction and what did the FIFO proof need to
-assume.
-
 ## Next steps, in order
 
 1. **Done: the slew warnings.** Two pins remain, 0.5 ns over the limit.
@@ -105,7 +81,7 @@ assume.
    off the synthesized area, and the global router's overflow fell by two
    thirds; with the FIFO links as a chain it is near zero (section 3 and
    section 6 of the architecture notes).
-3. **Features, in the order Arsenii set on Dec 4.** Done: FIFO links, CRC
+3. **Features, in the order the project owner set on Dec 4.** Done: FIFO links, CRC
    unit, the line coder and what else a low-speed USB device needed (a
    clock divider that follows the line's edges, a counting jump that waits
    for stuff bits, a pin for "the pair is driven"; `docs/usb-notes.md` has
@@ -125,14 +101,14 @@ assume.
    the board's scripts, `flow/fpga/de10_standard/sim`). Open on
    USB: OUT data that is not a multiple of four bytes, a
    second endpoint; it has not met a real host.
-   Pin lookup tables (once next on his list): postponed by him on Dec 5,
+   Pin lookup tables (once next on the list): postponed by the owner on Dec 5,
    USB turned out not to need them.
-   **Order agreed with Arsenii on Dec 5 and 6, and where it stands:**
-   (a) Ethernet sending: done, signed off. (b) FPGA kit for his
+   **Order agreed with the project owner on Dec 5 and 6, and where it stands:**
+   (a) Ethernet sending: done, signed off. (b) FPGA kit for a
    DE10-Standard: written, not built (item 8). (c) CAN: **done Dec 6, as a node on three machines**
    (`docs/can-notes.md`). The plan's premise was wrong: the line coder
    stuffed after a run of ones (USB's rule), and CAN stuffs after five
-   equal levels of either kind. Arsenii was shown two ways (framing in
+   equal levels of either kind. The owner was shown two ways (framing in
    software and a listen-only receiver; or one more coder setting,
    `CODER_CTRL.LEVELS`) and the trial builds of the second (explore runs
    47667305184 and 47669276994: clean at densities 42 and 44, one hold
@@ -152,7 +128,12 @@ assume.
    and is 2 to 5 ns longer in experiment builds (section 7). Fetching the next instruction from both possible addresses in
    parallel with execution would take the memory multiplexer out of the
    longest loop; look at the newest build's timing report first.
-5. **Silicon check** (item 2 above) and any model change it forces.
+5. **Silicon check:** run `verif/silicon/pio_corner_cases.py` on a Raspberry
+   Pi Pico (any RP2040 or RP2350 board with MicroPython; nothing to wire).
+   It asks real silicon the five questions where the model rests on a
+   reading of the datasheet, and prints where they differ. It was written
+   without hardware to try it on, so the first run may need a small fix.
+   Not yet run. Then any model change it forces.
 6. **Write-up**, after a feature freeze around Jan 4.
 7. **Formal:** pad merge, watchdog bound (the FIFO pair, the write
    sequencer and the SPI block are proven).
@@ -165,7 +146,7 @@ assume.
    Quartus project, pins from the board's manual), `sw/board/pico_fpga.py`
    connects a Pico as the host, and `sw/board/usb_demo.py` is a USB device
    to plug into a real computer. The README there has the wiring and the
-   steps. Arsenii's parts arrive Dec 7 to 14.
+   steps. A first try on the board is planned for mid-December.
 9. **Write-up** for the submission; this is weighted heavily by the judges.
    Most of its raw material is already in `docs/`.
 
