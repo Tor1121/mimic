@@ -16,6 +16,7 @@ a lamp answers some of them with eight.
 second the tick is 52 microseconds. A DALI interface circuit has separate
 pins for sending and receiving on the one pair of wires; so have these.
 """
+from .. import regs as R
 from ..host import SMConfig
 
 BROADCAST = 0x7F
@@ -91,6 +92,18 @@ class DaliRx:
         while not self.host.rx_empty(self.sm):
             out.append(frame(self.host.get(self.sm)))
         return out
+
+    def rounds(self):
+        """1 if the stall watchdog has gone round since the last call, else
+        0. While the line rests it goes round every 17 ticks, a little
+        over a bit time. That is a clock for a host that has none: after n
+        calls that returned 1 the line has been quiet for 17 (n - 2) ticks
+        at least, however slowly the host looks."""
+        bit = 1 << (R.FDEBUG_WDT_LSB + self.sm)
+        if self.host.bus.read(R.FDEBUG) & bit:
+            self.host.bus.write(R.FDEBUG, bit)
+            return 1
+        return 0
 
     def poll(self):
         """The same for a listener that only wants commands: (address byte,
@@ -169,17 +182,27 @@ class DaliController:
                 others.append(got)
         return others
 
-    def query(self, address, data, wait=None, tries=2000):
-        """Send a query and return the answer's byte, or None if none came
-        in `tries` looks at the receiver. `wait`: called between looks (a
-        simulation lets time pass there; a real host may sleep a
-        millisecond). An answer has ended at the latest 20 ms after the
-        query."""
+    def query(self, address, data, wait=None, tries=100000):
+        """Send a query and return the answer's byte, or None if no lamp
+        answered. The time is taken from the bus, not from the host: once
+        our own question has come back, the receiver's watchdog goes round
+        every 17 ticks while the line rests, and after 16 rounds (12 ms
+        at least; an answer must begin within 10.5) nobody is going to
+        answer. `wait`: called between looks at the receiver (a simulation
+        lets time pass there). TimeoutError if our question has not come
+        back after `tries` looks: the bus is not working."""
         self.command(address, data)
+        quiet = 0
         for _ in range(tries):
             for value, bits in self.heard():
                 if bits == 8 and not self.sent:
                     return value
+            if self.sent:
+                self.rx.rounds()                           # rounds from before our question do not count
+            else:
+                quiet += self.rx.rounds()
+                if quiet >= 16:
+                    return None
             if wait is not None:
                 wait()
-        return None
+        raise TimeoutError("our own question did not come back from the bus")

@@ -1,5 +1,6 @@
 """Run under MicroPython by test_board.py: a board script (the self-test,
-or the one named as third argument) against a recording of the SPI traffic
+or the one named as third argument, with the keyword arguments given as
+JSON in a fourth) against a recording of the SPI traffic
 it produced on the reference model. Every byte the library sends must be
 the byte it sent under CPython."""
 import json
@@ -28,7 +29,8 @@ def xfer(tx):
 
 
 lines = []
-ok = script.run(Host(SpiBus(xfer)), lines.append)
+how = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}          # keyword arguments for the script
+ok = script.run(Host(SpiBus(xfer)), lines.append, **how)
 print("\n".join(lines))
 if not ok or pos[0] != len(log):
     raise SystemExit("the script failed, or stopped after %d of %d transactions" % (pos[0], len(log)))

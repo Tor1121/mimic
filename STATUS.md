@@ -24,8 +24,9 @@ design are in [docs/architecture.md](docs/architecture.md).
 
 ## What is next
 
-1. **The FPGA board.** Load the build, run the self-test and the
-   logic-analyser demonstration from a Raspberry Pi Pico, then a USB device
+1. **The FPGA board.** Load the build; from a Raspberry Pi Pico run the
+   self-test, the logic-analyser demonstration and the script in which the
+   chip plays both ends of SPI, DMX512 and DALI; then a USB device
    on a real computer, Ethernet packets on a real cable, and answering a
    `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.

@@ -274,6 +274,14 @@ lookup tables. The AI:
   The new driver used a Python call that MicroPython does not have; the
   AI found that only because it tried the driver under MicroPython, which
   no test did until then;
+- wrote a third board script, in which the chip plays both ends of SPI,
+  DMX512 and DALI (Dec 8), so that the newer programs and drivers meet
+  the FPGA with nothing more wired. Its first version decided "no lamp
+  answered" by counting how often the host had looked, which passed at
+  the speed the test used and failed at DALI's real speed on a fast
+  host; the AI found that by running the real speed once, and changed
+  the driver to take the time from the chip (rounds of the stall
+  watchdog);
 - changed the model and the Verilog after the owner ran the Pico script
   on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
   IN with autopush on a full FIFO. The AI had taken that rule from its

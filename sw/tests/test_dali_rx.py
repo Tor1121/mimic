@@ -319,19 +319,27 @@ def test_a_controller_asks_and_a_lamp_answers():
         b.run(64)
         lamp.poll()
 
-    assert bus.query(9, QUERY_GEAR_PRESENT, wait, tries=200) == YES
-    assert bus.query(9, QUERY_ACTUAL_LEVEL, wait, tries=200) == 254
+    assert bus.query(9, QUERY_GEAR_PRESENT, wait) == YES
+    assert bus.query(9, QUERY_ACTUAL_LEVEL, wait) == 254
     bus.level(9, 77)
-    assert bus.query(9, QUERY_ACTUAL_LEVEL, wait, tries=200) == 77
-    assert bus.query(9, QUERY_STATUS, wait, tries=200) == 4
+    assert bus.query(9, QUERY_ACTUAL_LEVEL, wait) == 77
+    assert bus.query(9, QUERY_STATUS, wait) == 4
     bus.command(BROADCAST, OFF)
-    assert bus.query(9, QUERY_ACTUAL_LEVEL, wait, tries=200) == 0
-    assert bus.query(9, QUERY_STATUS, wait, tries=200) == 0
-    assert bus.query(10, QUERY_GEAR_PRESENT, wait, tries=40) is None      # nobody has that address
-    assert bus.query(9, QUERY_GEAR_PRESENT, wait, tries=200) == YES
+    assert bus.query(9, QUERY_ACTUAL_LEVEL, wait) == 0
+    assert bus.query(9, QUERY_STATUS, wait) == 0
+    assert bus.query(10, QUERY_GEAR_PRESENT, wait) is None      # nobody has that address
+    assert bus.query(9, QUERY_GEAR_PRESENT, wait) == YES
     assert bus.garbled == 0 and bus.sent == []
+    mark = len(b.out)
+    assert bus.query(10, QUERY_GEAR_PRESENT, wait) is None                 # "nobody" is decided by the bus's own time:
+    wave = b.wave(0)[mark:]
+    quiet = (wave[::-1].index(0) + 1) / MS                                 # ... so long after the question's last rise,
+    assert 10.5 < quiet < 20, quiet                                        # later than any answer may begin
+    with pytest.raises(TimeoutError):
+        dead = DaliController(Bench().host, PROGS, 1, 0, DIV)              # a bus that does not carry our question
+        dead.query(9, QUERY_GEAR_PRESENT, tries=500)
     for level in (1, 128, 253, 254):                                       # commands one behind the other
         bus.level(9, level)
         bus.level(BROADCAST, 0xFF)
-        assert bus.query(9, QUERY_ACTUAL_LEVEL, wait, tries=200) == level
+        assert bus.query(9, QUERY_ACTUAL_LEVEL, wait) == level
     assert bus.garbled == 0 and bus.sent == []

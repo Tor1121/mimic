@@ -124,7 +124,7 @@ inside the FPGA is alive and that the Pico can talk to it.
    mpremote mkdir :mimic
    mpremote cp mimic/__init__.py mimic/isa.py mimic/regs.py mimic/program.py mimic/host.py mimic/spi.py :mimic/
    mpremote cp -r mimic/drivers :mimic/
-   mpremote cp board/programs.py board/selftest.py board/la_demo.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
+   mpremote cp board/programs.py board/selftest.py board/la_demo.py board/talk_demo.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
    ```
 
 3. Open a prompt on the Pico (`mpremote`) and run:
@@ -180,6 +180,31 @@ To record a signal of your own, bring it to a chip pad on a jumper wire
 
 It returns `None` if the edge never came. [logic-analyser.md](../../../docs/logic-analyser.md)
 says how many samples there are and how fast they can be taken.
+
+### The chip talks to itself
+
+A third script, still with nothing more wired, has the machines play both
+ends of three buses. Each end runs the program and the driver it would use
+on a real bus, and the chip's loopback is the wire:
+
+```python
+>>> import talk_demo
+>>> talk_demo.run(host)
+SPI: a controller and a target exchanged three bytes each way, three times: correct
+DMX512: a desk sent the levels [10, 128, 255, 0] and a receiver took them: correct
+DALI: a controller set a lamp to 77, 200 and off, and the lamp answered [77, 200, 0] when asked; nobody answered for a lamp that is not there: correct
+True
+```
+
+The DALI part is the one to look at. Two machines are a lighting
+controller and two are a lamp, all on one pad, at DALI's real speed of
+1,200 bits a second. The lamp must begin its answer between 5.5 and
+10.5 ms after the question. The Pico reads the question over SPI and tells
+the lamp's sender what to answer, and the sender's program keeps the time.
+The last question goes to a lamp that does not exist. That nobody answers
+is also timed by the chip: the Pico counts the rounds of the receiver's
+stall watchdog, so the script uses no clock of the Pico's at all. A line
+that does not end in "correct" says what was sent and what came back.
 
 ## Step 3: a USB device on a real computer
 
@@ -445,13 +470,14 @@ the tools the rest of the repository uses):
 
 ```
 source ~/mimic-tools/env.sh
-make -C flow/fpga/de10_standard/sim        # about ten minutes
+make -C flow/fpga/de10_standard/sim        # about seventeen minutes
 ```
 
 | Test | What runs | What it shows |
 | --- | --- | --- |
 | `selftest_through_the_header` | `sw/board/selftest.py`, unchanged, over SPI on `GPIO[0]` to `GPIO[3]` | Reset, clock, the four SPI pins and their directions are wired as this page says |
 | `la_demo_through_the_header` | `sw/board/la_demo.py`, unchanged, over the same four pins | The chip's Verilog records a UART it sends itself, and the script reads the eight bytes back from the recording |
+| `talk_demo_through_the_header` | `sw/board/talk_demo.py`, unchanged but for DALI's speed (sixteen times faster, to keep the simulation short) | The chip's Verilog plays both ends of SPI, DMX512 and DALI through its loopback, and each end gets what the other sent |
 | `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it |
 | `eth_demo_sends_udp` | `sw/board/eth_demo.py`, unchanged; what leaves `GPIO[14]` and `GPIO[15]` decoded as a network card would | Two frames with preamble and a right CRC-32, each a UDP packet with a right IP checksum and the expected text; the pair let go in between |
 

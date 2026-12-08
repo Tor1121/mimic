@@ -161,6 +161,76 @@ def test_la_demo_under_micropython(tmp_path):
     assert "what was sent" in r.stdout
 
 
+def recorded_talk_demo(spoil=None, **how):
+    import talk_demo
+    sim = Sim(spi=True)
+    log = []
+    inner = sim.bus.xfer
+
+    def xfer(tx):
+        rx = inner(tx)
+        log.append([bytes(tx).hex(), bytes(rx).hex()])
+        return rx
+    sim.bus.xfer = xfer
+    if spoil:
+        spoil(sim)
+    lines = []
+    ok = talk_demo.run(sim.host, lines.append, **how)
+    return ok, lines, log, sim
+
+
+QUICK = {"dali_bps": 19200}                 # DALI sixteen times its speed: the model is slow
+
+
+def test_talk_demo_three_buses_on_one_chip():
+    """sw/board/talk_demo.py on the model behind its SPI port: the chip
+    plays both ends of SPI, DMX512 and DALI through its loopback."""
+    ok, lines, log, sim = recorded_talk_demo(**QUICK)
+    assert ok, lines
+    assert [l.split(":")[0] for l in lines] == ["SPI", "DMX512", "DALI"] and all(l.endswith("correct") for l in lines)
+    assert "answered [77, 200, 0]" in lines[2]
+    assert sim.model.sm_enable == 0 and sim.model.syscfg & 1 == 0            # leaves the chip quiet
+
+
+def test_talk_demo_notices_what_is_wrong():
+    """It is only worth running if it can fail. A lamp with another address
+    does not answer; with the loopback stuck off nothing arrives anywhere."""
+    import talk_demo
+    try:
+        talk_demo.LAMP = 63
+        def deaf(sim):                      # the lamp is given address 62 whatever the script says
+            from mimic.drivers import dali as d
+            init = d.DaliLamp.__init__
+            deaf.undo = lambda: setattr(d.DaliLamp, "__init__", init)
+            d.DaliLamp.__init__ = lambda self, *a, **k: init(self, *a, **dict(k, address=62))
+        ok, lines, log, sim = recorded_talk_demo(deaf, **QUICK)
+    finally:
+        talk_demo.LAMP = 9
+        deaf.undo()
+    assert ok is False and lines[2].startswith("DALI: the lamp was set to [77, 200, 0] and answered [None, None, None]"), lines
+    assert lines[0].endswith("correct") and lines[1].endswith("correct")     # the other two are not blamed
+
+    def no_loopback(sim):
+        write = sim.model_bus.write
+        sim.model_bus.write = lambda addr, data: write(addr, 0 if addr == R.SYSCFG else data)
+    ok, lines, log, sim = recorded_talk_demo(no_loopback, timeout=100, tries=100, **QUICK)
+    assert ok is False and not any(l.endswith("correct") for l in lines), lines
+
+
+@pytest.mark.skipif(shutil.which("micropython") is None, reason="micropython not installed")
+def test_talk_demo_under_micropython(tmp_path):
+    """The drivers of the three buses run under MicroPython and put the
+    same traffic on the wire as under CPython."""
+    ok, lines, log, sim = recorded_talk_demo(**QUICK)
+    path = tmp_path / "traffic.json"
+    path.write_text(json.dumps(log))
+    r = subprocess.run(["micropython", str(SW / "tests" / "upy_replay.py"), str(path), str(SW), "talk_demo",
+                        json.dumps(QUICK)], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"{len(log)} transactions identical" in r.stdout
+    assert r.stdout.count("correct") == 3
+
+
 def test_the_usb_demo_sets_the_device_up_and_switches_the_pull_up_on():
     """sw/board/usb_demo.py up to its loop: the four machines run, and the
     pad named as `attach` drives 1 (it feeds the pull-up resistor that tells
