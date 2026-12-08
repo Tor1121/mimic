@@ -6,13 +6,29 @@
 
 **A chip that learns protocols after it is made.** Mimic contains four tiny
 processors whose only job is to set pins, read pins and count time exactly.
-A protocol (UART, SPI, I2C, LED strips, USB, CAN, ...) is a short program that you
-load into the chip over a serial link. A new protocol is a new program, not a
-new chip.
+A protocol (UART, SPI, I2C, USB, CAN, Ethernet, ...) is a short program that
+you load into the chip over a serial link. A new protocol is a new program,
+not a new chip.
+
+The instruction set is the Raspberry Pi Pico's PIO, so programs written for
+it over the years run here unchanged. The difference is what stands beside
+it: a PIO has a fast processor to do the hard parts, and this chip has none,
+so the hard parts are built in.
 
 It is an entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
 designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 130 nm process.
+
+| | |
+| --- | --- |
+| Protocols | 30 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet that answers a `ping` |
+| Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
+| At once | four protocols, or one long one spread over the machines |
+| Clock | 40 MHz in the worst case; 25 MHz is required |
+| Build | passes the complete Tiny Tapeout flow and precheck; cells fill 46% of the 8x4-tile block. [See the layout in 3D](https://tor1121.github.io/mimic/) |
+| Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
+
+![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
 
 ## The idea in one example
 
@@ -33,18 +49,17 @@ add up to 8. Change the program and the same chip speaks a different
 protocol. [docs/start-here.md](docs/start-here.md) walks through this
 program line by line.
 
-## What is new here
+## More than a PIO
 
-The instruction set is that of the Raspberry Pi Pico's PIO block, on
-purpose: years of programs written for it run here unchanged, bit for bit
-as the official assembler emits them. 56 of them are tested, among them
+Taking the Pico's instruction set was a choice: 56 existing programs are
+tested here bit for bit as the official assembler emits them, among them
 Raspberry Pi's own debug probe and a full-speed USB transceiver by other
 people.
 
-But a PIO block sits next to a fast processor that does the hard parts.
-This chip has no processor, only a slow serial link to a host. Everything
-below is something a PIO cannot do without its processor, and Mimic does by
-itself:
+But a copy of PIO would not be enough. A PIO block sits next to a fast
+processor; this chip has only a slow serial link to a host. Everything
+below is something a PIO cannot do without its processor, and Mimic does
+by itself:
 
 | What the chip does by itself | Why a PIO alone cannot | Shown by |
 | --- | --- | --- |
@@ -61,7 +76,7 @@ itself:
 [docs/architecture.md](docs/architecture.md), section 7, has the reason and
 the cost of each.
 
-### Checked by things we did not write
+## Checked by things we did not write
 
 A design checked only by its own author's tests proves little. These are
 the outside witnesses:
@@ -79,58 +94,6 @@ the outside witnesses:
 [docs/verification.md](docs/verification.md) has each of these in detail,
 and what they do not show.
 
-### What that choice costs
-
-Three numbers will look small next to other designs. Each is a consequence
-of a decision, not an oversight.
-
-- **32 instructions per machine.** A PIO jump holds a 5-bit address, so a
-  machine that runs existing programs unchanged can address 32 words and no
-  more. (A real PIO shares 32 among its four machines; here each has its
-  own.) The memories are built from latches, not an SRAM macro: a machine
-  reads its instruction and executes it in the same clock, which is what
-  makes timing a matter of counting instructions, and a clocked memory
-  would put a clock between the two. We did not try a macro. The cost is
-  real: a long protocol is split over several machines (the USB device
-  takes all four, the CAN node three), so fewer things run at once.
-- **The clock.** The build guarantees 40 MHz in the worst case (125 C,
-  1.08 V) and reaches 52 MHz under ordinary conditions. The slowest path
-  is a machine fetching, decoding and executing an instruction and driving
-  a pad in one clock; faster than that would need the instruction fetched
-  a clock ahead, which no program could notice but which we have not built.
-- **46% of the block is cells.** The limit is wiring, not ideas: the
-  process gives this block one metal layer for horizontal wires, and the
-  first design needed more horizontal wire than exists.
-  [docs/architecture.md](docs/architecture.md), section 6, has the
-  experiments.
-
-## Start here
-
-New to this kind of chip? Read in this order.
-
-| Step | Read | Time | What you get |
-| --- | --- | --- | --- |
-| 1 | [docs/start-here.md](docs/start-here.md) | 20 min | What the chip is for, how it works, what the words mean. Assumes one digital logic course |
-| 2 | [Try it](#try-it) below | 5 min | The UART program running on your laptop, with a waveform to look at |
-| 3 | [docs/tutorial.md](docs/tutorial.md) | 20 min | A protocol nobody gave us (DMX512, stage lighting) built from its timing diagram, including the mistake the tests caught |
-| 4 | [docs/architecture.md](docs/architecture.md) | 1 h+ | Why the chip is built the way it is. Each section starts with a short plain summary; read just those for the 10-minute version |
-
-Short of time, or here to judge it? [docs/tour.md](docs/tour.md) is a
-fifteen-minute tour: each claim with the evidence for it, and a list of
-what has not been shown.
-
-Reference material, for when you need it:
-
-| | |
-| --- | --- |
-| [docs/protocols.md](docs/protocols.md) | Every protocol, the program that speaks it, and how far it was tested |
-| [docs/glossary.md](docs/glossary.md) | Every term used here, in plain language |
-| [docs/isa.md](docs/isa.md) | The instruction set, precisely |
-| [docs/registers.md](docs/registers.md) | Every setting of the chip |
-| [docs/verification.md](docs/verification.md) | What has been checked and how; [the record of each run](docs/verification-log.md) is kept apart |
-| [docs/ai-usage.md](docs/ai-usage.md) | What the AI did and what the human decided |
-| [STATUS.md](STATUS.md) | Where the project stands today and what is next |
-
 ## What the competition asks, and where the answer is
 
 The left column is the competition's own wording
@@ -143,7 +106,7 @@ The left column is the competition's own wording
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: of 398 small faults planted in the Verilog by a tool, 381 are caught and the other 17 change nothing the chip does | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 47966528228: every job passed | [Status](#status) below |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 47966528228: every job passed | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -193,79 +156,62 @@ Steps 1 to 4 are the same on the real chip. There `host` talks over SPI
 (`sw/board/tt_demo.py`) instead of to the model, and the same code drives the
 simulations of the actual circuit (`test/test.py`).
 
-## What is in the chip
+## What it costs, and what is not shown
 
-- **Four state machines** (the tiny processors), each with two counters, two
-  32-bit shift registers, a clock divider, and a 4-word queue in each
-  direction. Binary-compatible with PIO: programs are assembled with the
-  standard `pioasm`.
-- **A 32-instruction program memory for each machine.** PIO has 32 for all
-  four together.
-- **A serial (SPI) interface** through which the host loads programs,
-  changes settings and moves data.
+Three numbers will look small next to other designs. Each is a consequence
+of a decision, not an oversight.
 
-And the things a neighbouring processor would otherwise have to do:
+- **32 instructions per machine.** A PIO jump holds a 5-bit address, so a
+  machine that runs existing programs unchanged can address 32 words and no
+  more. (A real PIO shares 32 among its four machines; here each has its
+  own.) The memories are built from latches, not an SRAM macro: a machine
+  reads its instruction and executes it in the same clock, which is what
+  makes timing a matter of counting instructions, and a clocked memory
+  would put a clock between the two. We did not try a macro. The cost is
+  real: a long protocol is split over several machines (the USB device
+  takes all four, the CAN node three), so fewer things run at once.
+- **The clock.** The build guarantees 40 MHz in the worst case (125 C,
+  1.08 V) and reaches 52 MHz under ordinary conditions. The slowest path
+  is a machine fetching, decoding and executing an instruction and driving
+  a pad in one clock; faster than that would need the instruction fetched
+  a clock ahead, which no program could notice but which we have not built.
+- **46% of the block is cells.** The limit is wiring, not ideas: the
+  process gives this block one metal layer for horizontal wires, and the
+  first design needed more horizontal wire than exists.
+  [docs/architecture.md](docs/architecture.md), section 6, has the
+  experiments.
 
-- **Watchdog:** a program stuck waiting on a dead bus recovers by itself.
-- **FIFO links:** one machine's output queue feeds the next one's input
-  queue inside the chip, so the chip can turn one protocol into another
-  with no host at all. Two machines make a stage-lighting desk (DMX512)
-  drive an LED strip: `python3 examples/dmx_leds_demo.py`.
-- **CRC unit:** checks and appends checksums (any CRC up to 32 bits: USB,
-  CAN, SD cards, 1-Wire, CRC-32) on the bits a program shifts.
-- **USB helpers:** a clock divider that follows the incoming signal, and a
-  line coder for USB's bit encoding. With them, four programs make a
-  low-speed USB device.
-- **Ethernet, sending:** the same line coder with a Manchester setting, the
-  FIFO links as a frame buffer and the CRC unit for the checksum send
-  10 Mbit Ethernet frames of up to 144 bytes in one burst, and the stall
-  watchdog doubles as the timer for the link pulses in between.
-- **Ethernet, receiving:** a block of about twenty flip-flops, the
-  *Manchester receiver*, finds the bits of an arriving frame; a
-  17-instruction program takes them while the CRC unit checks them. With
-  sending beside it, the chip answers `ping` from a computer, in
-  simulation. It needs the chip at 40 MHz
-  ([docs/eth-rx-notes.md](docs/eth-rx-notes.md)).
-- **CAN:** the line coder also stuffs the way CAN does, and with that
-  three machines are a CAN node: it sends, receives, checks the CRC as the
-  frame arrives, acknowledges in the bit after it, and gives way when
-  another node wins the bus ([docs/can-notes.md](docs/can-notes.md)).
-- **Loopback, pad inverts, readable registers, 8/16/32-bit data words** for
-  testing and for running standard programs unmodified.
+And what has not been shown at all: the chip has not been manufactured,
+and the design has not yet run on real hardware. An FPGA version compiles
+and its board tests are next ([flow/fpga/](flow/fpga/de10_standard/README.md)).
+[STATUS.md](STATUS.md) lists the known gaps.
 
-Each of these is explained, with the reason for it, in
-[docs/architecture.md](docs/architecture.md).
+## Reading order
 
-## What has been shown to work
+New to this kind of chip? Read in this order.
 
-- **All 34 programs of the official Raspberry Pi `pico-examples`**, exactly
-  as the official assembler emits them: UART, SPI, I2C, WS2812 LED strips,
-  Manchester coding, quadrature decoders, PWM, infrared remote control,
-  one-wire, LED matrix panels and the rest. Each has a test in `sw/tests/`.
-- **Programs by other people:** the Raspberry Pi Debug Probe's SWD program
-  reads and writes a modelled target; Pico-PIO-USB sends and receives a USB
-  packet; 22 more third-party programs behave as on a real PIO.
-- **Programs written for this project:** JTAG master, PS/2 keyboard
-  receiver, DMX512 transmitter and receiver, a DMX512-to-LED-strip bridge
-  that runs without a host, a 10 Mbit Ethernet transmitter, a low-speed
-  USB device that answers a computer's requests, and a CAN node.
+| Step | Read | Time | What you get |
+| --- | --- | --- | --- |
+| 1 | [docs/start-here.md](docs/start-here.md) | 20 min | What the chip is for, how it works, what the words mean. Assumes one digital logic course |
+| 2 | [Try it](#try-it) below | 5 min | The UART program running on your laptop, with a waveform to look at |
+| 3 | [docs/tutorial.md](docs/tutorial.md) | 20 min | A protocol nobody gave us (DMX512, stage lighting) built from its timing diagram, including the mistake the tests caught |
+| 4 | [docs/architecture.md](docs/architecture.md) | 1 h+ | Why the chip is built the way it is. Each section starts with a short plain summary; read just those for the 10-minute version |
 
-"Shown to work" means in simulation: on the software model, on the Verilog,
-and on the gate-level circuit. The chip has not been manufactured yet.
+Short of time, or here to judge it? [docs/tour.md](docs/tour.md) is a
+fifteen-minute tour: each claim with the evidence for it, and a list of
+what has not been shown.
 
-## Status
+Reference material, for when you need it:
 
-**2026-12-08:** the design, with Ethernet both ways, passes the whole Tiny
-Tapeout build at a 40 MHz clock (run 47966528228, commit b164134): place
-and route, the manufacturing rule checks (DRC, LVS), timing in every
-corner, Tiny Tapeout's precheck, and the whole-chip tests on the
-circuit that came out of the build. This build has the first change made
-because of a measurement on a real RP2040 (an IN that waits for room in
-its FIFO; [docs/verification.md](docs/verification.md), "A real RP2040"). The chip is guaranteed at 40 MHz in
-the worst case (25 MHz is required) and the cells fill 46% of the block. It has not been manufactured, and
-nothing has run on real hardware yet; an FPGA build for that is in
-`flow/fpga/`.
-[STATUS.md](STATUS.md) has the details and what is next.
+| | |
+| --- | --- |
+| [docs/protocols.md](docs/protocols.md) | Every protocol, the program that speaks it, and how far it was tested |
+| [docs/glossary.md](docs/glossary.md) | Every term used here, in plain language |
+| [docs/isa.md](docs/isa.md) | The instruction set, precisely |
+| [docs/registers.md](docs/registers.md) | Every setting of the chip |
+| [docs/verification.md](docs/verification.md) | What has been checked and how; [the record of each run](docs/verification-log.md) is kept apart |
+| [docs/ai-usage.md](docs/ai-usage.md) | What the AI did and what the human decided |
+| [STATUS.md](STATUS.md) | Where the project stands today and what is next |
 
 ## Repository layout
 
@@ -283,7 +229,7 @@ verif/mutation/  faults planted in the Verilog, to test the checks
 verif/linux/     the Linux kernel pings the model of the chip
 test/         whole-chip tests through the pins
 flow/         synthesis scripts, physical-design experiments, and an FPGA build (flow/fpga/)
-docs/         everything listed under "Start here"
+docs/         everything listed under "Reading order"
 ```
 
 ## Running the checks
