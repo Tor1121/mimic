@@ -41,6 +41,7 @@ import os
 import pathlib
 import random
 import re
+import resource
 import shutil
 import subprocess
 import sys
@@ -188,9 +189,18 @@ def planted(mutant, where):
     return dst
 
 
+def _limit():
+    # A mutant can make a loop endless (`w = w + 1` to `w = w - 1` in a
+    # generate loop): the compiler then takes all the memory there is, and
+    # the machine with it. Six gigabytes is several times what any check
+    # here needs.
+    resource.setrlimit(resource.RLIMIT_AS, (6 << 30, 6 << 30))
+
+
 def run(cmd, cwd, env=None, timeout=1500):
     try:
-        r = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout,
+                           preexec_fn=_limit)
         return r.returncode, r.stdout + r.stderr
     except subprocess.TimeoutExpired:
         return "timeout", ""
@@ -235,8 +245,9 @@ def check_(mutant, chip, seeds, cycles):
     with tempfile.TemporaryDirectory(prefix="mut_") as tmp:
         src = planted(mutant, tmp)
         files = [str(src / f) for f in CORE + SHELL]
-        code, out = run(["iverilog", "-g2005", "-I", str(src), "-o", os.devnull, "-s", "tt_um_tor1121_mimic"] + files, tmp)
-        if code != 0:
+        code, out = run(["iverilog", "-g2005", "-I", str(src), "-o", os.devnull, "-s", "tt_um_tor1121_mimic"] + files, tmp,
+                        timeout=300)
+        if code != 0:                           # also: out of memory or of time, an endless loop while building
             return "invalid"
         env = dict(os.environ, SEEDS=str(seeds), CYCLES=str(cycles))
         if name in CORE:
@@ -343,7 +354,7 @@ def summary(results):
     errors = sum(n for k, n in count.items() if k.startswith("error"))
     valid = len(results) - count.get("invalid", 0) - errors
     caught = valid - count.get("survived", 0)
-    print("\n%d mutants, %d do not compile; of the other %d: %d caught (%s), %d survived"
+    print("\n%d mutants, %d do not build; of the other %d: %d caught (%s), %d survived"
           % (len(results), count.get("invalid", 0), valid, caught,
              ", ".join("%d by %s" % (count[k], k) for k in ("lockstep", "latch", "formal", "chip", "timeout") if k in count),
              count.get("survived", 0)))
