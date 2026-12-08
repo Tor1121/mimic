@@ -1,0 +1,46 @@
+; Modbus RTU, receiving: UART bytes, a CRC-16 over the whole frame, and a
+; silence that ends it. (modbus.pio sends.)
+;
+; Each data bit goes through the chip's CRC unit as it is shifted in. Over
+; a frame and its own CRC the unit ends at zero, so the unit's "OK" pin
+; (input pin 24) is the verdict, and the host never computes a CRC.
+;
+; A frame has no length field: it ends when the line has been quiet for
+; three and a half bytes. The stall watchdog measures that. It is set to
+; 256 ticks (3.2 bytes) and its vector is `end`, so the wait for a start
+; bit gives up after that long. Y remembers whether a frame has begun: if
+; not, the line is just idle and the wait is taken up again. The machine
+; starts at `start`.
+;
+; To the host: a word for every byte (the byte in its top eight bits),
+; the frame's two CRC bytes among them, then one word that ends the frame:
+; 0x3FFFFFFF if the CRC was right, 0xFFFFFFFF if not.
+;
+; IN pin: the line. JMP pin: 24, the CRC unit's verdict. SET pins: base 24,
+; count 3, the unit's controls. The machine has SMx_EXTCTRL.CRC set, and
+; parameter set A holds CRC-16/MODBUS (polynomial 0x8005, start value all
+; ones, residue 0). ISR shifts right, autopush at 8. Eight ticks a bit.
+
+.program modbus_rx
+public end:
+    jmp !y idle                 ; quiet, but nothing had begun: go on waiting
+    mov isr, ~null              ; 0xFFFFFFFF
+    jmp pin good
+    jmp tell
+good:
+    in null, 2                  ; 0x3FFFFFFF
+tell:
+    push noblock
+    set pins, 0                 ; CRC unit off, to be switched on afresh
+public start:
+    set pins, 0b001             ; CRC unit on, from its start value
+    set y, 0                    ; no byte yet
+.wrap_target
+idle:
+    wait 0 pin 0                ; a start bit (the watchdog times this wait)
+    set x, 7            [9]
+    set y, 1                    ; a frame is under way
+bit:
+    in pins, 1                  ; in the middle of a bit, through the CRC unit; the eighth pushes the byte
+    jmp x-- bit         [6]
+.wrap                           ; in the middle of the stop bit: half a bit to spare for a sender that is fast

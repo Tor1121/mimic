@@ -127,7 +127,7 @@ The left column is the competition's own wording
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
-| Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, DMX512, CAN, and USB as a device | [docs/protocols.md](docs/protocols.md), last table |
+| Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, DMX512, CAN, Modbus, LIN and DALI, and USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; what it decided, what it got wrong, and what checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
 | What has not been shown | No silicon, and nothing on real hardware yet | [docs/tour.md](docs/tour.md), section 5 |
 

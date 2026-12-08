@@ -24,6 +24,9 @@ PROGRAMS = {
     "ps2_tx": ("tests/test_more_protocols.py", "ps2"),
     "lin": ("tests/test_more_protocols.py", "lin"),
     "modbus": ("tests/test_more_protocols.py", "modbus"),
+    "modbus_rx": ("tests/test_modbus.py", "test_"),
+    "lin_rx": ("tests/test_lin.py", "test_"),
+    "dali_rx": ("tests/test_dali_rx.py", "test_"),
     "dali": ("tests/test_more_protocols.py", "dali"),
 }
 
@@ -45,6 +48,29 @@ INVISIBLE = {
     ("modbus", "out y, 32", "out y, 32 -> 31"),                 # the count fits in 31 bits
     ("modbus", "set pins, 0b001", "a delay"), ("modbus", "set pins, 0         side 1", "a delay"),
     ("dali", "set pins, 1", "a delay"), ("dali", "pull block", "a delay"),
+    # modbus_rx: a tick more in what is done once the line has been quiet for three bytes
+    ("modbus_rx", "jmp !y idle", "a delay"), ("modbus_rx", "mov isr, ~null", "a delay"),
+    ("modbus_rx", "jmp pin good", "a delay"), ("modbus_rx", "jmp tell", "a delay"),
+    ("modbus_rx", "in null, 2", "a delay"), ("modbus_rx", "push noblock", "a delay"),
+    ("modbus_rx", "set pins, 0", "a delay"), ("modbus_rx", "set pins, 0b001", "a delay"),
+    ("modbus_rx", "set y, 0", "a delay"),
+    ("modbus_rx", "set x, 7            [9]", "delay 9 -> 8"),   # samples a tick earlier: still inside every bit
+    ("modbus_rx", "set y, 1", "set y, 1 -> 2"),                 # Y only has to be other than 0
+    # lin_rx: a tick more once the line has been quiet for three bytes, or inside a break of thirteen bits
+    ("lin_rx", "jmp !y idle", "a delay"), ("lin_rx", "mov isr, ~null", "a delay"),
+    ("lin_rx", "push noblock", "a delay"), ("lin_rx", "set y, 0", "a delay"),
+    ("lin_rx", "in null, 1", "a delay"), ("lin_rx", "wait 1 pin 0", "a delay"),
+    ("lin_rx", "set x, 7            [9]", "delay 9 -> 8"), ("lin_rx", "set y, 1", "set y, 1 -> 2"),
+    # dali_rx takes its time from the change in the middle of every bit and looks at the line a quarter
+    # of a bit later, four ticks from either end of that half: a tick more or less anywhere is inside
+    # what a sender ten percent off needs. And a tick more while the line is at rest changes nothing.
+    ("dali_rx", "jmp !y rest", "a delay"), ("dali_rx", "mov isr, ~null", "a delay"),
+    ("dali_rx", "push noblock", "a delay"), ("dali_rx", "set y, 0", "a delay"),
+    ("dali_rx", "wait 1 pin 0", "a delay"), ("dali_rx", "wait 0 pin 0", "a delay"),
+    ("dali_rx", "set y, 1", "a delay"), ("dali_rx", "set y, 1", "set y, 1 -> 2"),
+    ("dali_rx", "set x, 15           [10]", "delay 10 -> 9"), ("dali_rx", "jmp pin nought", "a delay"),
+    ("dali_rx", "jmp got", "a delay"), ("dali_rx", "in pins, 1          [8]", "delay 8 -> 7"),
+    ("dali_rx", "jmp x-- bit", "a delay"),
 }
 
 
@@ -85,6 +111,11 @@ def main():
         path = SW / "examples" / (name + ".pio")
         tests, expr = PROGRAMS[name]
         keep = path.read_text()
+        # The tests must pass before anything is planted: if one fails
+        # already, every fault looks caught.
+        if subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", tests, "-k", expr], cwd=SW,
+                          capture_output=True).returncode != 0:
+            sys.exit("%s: the tests fail on the program as it is; nothing planted" % name)
         try:
             for n, what, new in faults(keep):
                 lines = keep.split("\n")

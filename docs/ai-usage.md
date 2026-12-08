@@ -245,6 +245,13 @@ lookup tables. The AI:
   chance; and judged the seventeen surviving mutants by reading the code
   at each. That judgement is the AI's and has not been checked by anyone
   else;
+- wrote the receiving side of Modbus, LIN and DALI (Dec 8; the owner
+  set the order of work and asked the AI to carry on through it by
+  itself). The first DALI receiver counted ticks from the start of a
+  command and failed with a sender 3% off; it was rewritten to follow
+  every bit's own edge. A run of the fault-planting script was worthless
+  because a test already failed before any fault was planted; the AI
+  noticed from the count and made the script check that first;
 - let Linux's own network stack ping the modelled chip (Dec 8; the owner
   chose it as the next step). The AI's first version passed with a slow
   host too, which contradicted the documented limit; the cause was the

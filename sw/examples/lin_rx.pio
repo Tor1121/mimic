@@ -1,0 +1,41 @@
+; LIN, listening: the bytes of every frame on the bus, and where frames
+; begin and end. (lin.pio sends.)
+;
+; A LIN frame begins with a break: the line low for thirteen bit times or
+; more, longer than any byte. To a UART receiver that is a byte of zeros
+; whose stop bit is low as well, and that is how this program finds it: it
+; looks at the stop bit of every byte.
+;
+; To the host, a word for every byte (the byte in its top eight bits), and
+;   0x7FFFFFFF  after a break: the zero byte just before it was the break
+;               itself and is not data; a new frame starts here
+;   0xFFFFFFFF  when the line has been quiet for 256 ticks (3.2 bytes): the
+;               frame is over. The stall watchdog does this: it times the
+;               wait for a start bit, and its vector is `end`.
+; What the bytes mean (sync 0x55, identifier, data, checksum) is the
+; driver's business: mimic/drivers/lin.py.
+;
+; IN pin and JMP pin: the line. ISR shifts right, autopush at 8. Eight ticks
+; a bit. The machine starts at `start`.
+
+.program lin_rx
+public end:
+    jmp !y idle                 ; quiet, but no frame was under way: go on waiting
+    mov isr, ~null
+    push noblock                ; 0xFFFFFFFF
+public start:
+    set y, 0
+.wrap_target
+idle:
+    wait 0 pin 0                ; a start bit (the watchdog times this wait)
+    set x, 7            [9]
+    set y, 1                    ; something is under way
+bit:
+    in pins, 1                  ; in the middle of a bit; the eighth pushes the byte
+    jmp x-- bit         [6]
+    jmp pin idle                ; in the middle of the stop bit: high, an ordinary byte
+    mov isr, ~null              ; low: this was a break
+    in null, 1
+    push noblock                ; 0x7FFFFFFF
+    wait 1 pin 0                ; to the end of the break
+.wrap
