@@ -14,21 +14,30 @@ instructions that is loaded after power-up rather than fixed logic.
 The instruction set is binary-compatible with the RP2040's PIO: programs
 assembled with the standard `pioasm` run unchanged. Each state machine has two
 32-bit scratch registers, 32-bit input and output shift registers, a 4-word TX
-and a 4-word RX FIFO and a fractional clock divider. A stall watchdog lets a program recover by itself when a
-bus stops responding.
+and a 4-word RX FIFO and a fractional clock divider.
+
+A PIO normally has a processor beside it. This chip has none, so it also
+contains what such programs borrow from one: FIFO links that pass data from
+one machine to the next, a stall watchdog that gets a program off a dead
+bus, a CRC unit, a line coder (NRZI, bit stuffing, Manchester) and a
+Manchester receiver for 10 Mbit Ethernet. With them it has been shown, in
+simulation, as a low-speed USB device, a CAN node, and an Ethernet station
+that answers a ping, besides the usual UART, SPI, I2C and LED-strip
+programs.
 
 A host (the RP2 on the demo board) loads programs and exchanges data through an
 SPI slave interface on `ui_in[2:0]` and `uo_out[3]`.
 
 ## How to test
 
-1. Clock the design at up to 50 MHz and release reset.
+1. Clock the design at up to 40 MHz and release reset.
 2. Over SPI (mode 0, SCK at most clk/8), read register `0x0E`: it returns
    `0x4D494D43`.
 3. Set `SYSCFG.LOOPBACK`, load the UART transmit and receive programs into two
    state machines and send bytes from one to the other: no external hardware
-   is needed. `sw/` in the repository contains the assembler, the host library
-   and example programs.
+   is needed. `sw/board/selftest.py` in the repository does exactly this from
+   the demo board's microcontroller, and `sw/` contains the assembler, the
+   host library and the example programs.
 
 ## External hardware
 

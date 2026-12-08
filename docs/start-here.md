@@ -343,13 +343,13 @@ manufacturing variation, so timing is checked at several **corners**: a slow
 one (hot, low voltage), a typical one and a fast one (cold, high voltage).
 Setup is hardest in the slow corner, hold in the fast one.
 
-Where Mimic stands (the build of December 5):
+Where Mimic stands (the build of December 8):
 
 | | |
 | --- | --- |
 | Cells | 46% of the available area |
-| Slowest path, slow corner | 26.7 ns, so the chip could run at 37 MHz; we ask for 25 MHz |
-| Hold slack, fast corner | 57 ps |
+| Slowest path, slow corner | 24.6 ns, so the chip is built for a 40 MHz clock (25 ns); 25 MHz is required |
+| Hold slack, fast corner | 166 ps |
 | DRC, LVS, precheck | all pass |
 
 The surprise of this project was that *area was never the problem; wires

@@ -586,8 +586,10 @@ configuration code written for a Pico carries over almost line for line.
 >   ends up costing. (3) Tuning how tightly the placement tool packs the
 >   cells (the "density" setting), which turned out to matter a great deal
 >   and unpredictably.
-> - **Speed.** The slowest signal path takes 26.7 ns in the worst case, so
->   the chip could run at 37 MHz; we require 25 MHz.
+> - **Speed.** The slowest signal path takes 24.6 ns in the worst case, so
+>   the chip is built for a 40 MHz clock; 25 MHz is required. Getting from
+>   36 to 40 MHz took one setting that the flow leaves off ("Where the
+>   design stands", below).
 > - **How decisions were made.** By building. A full build takes about four
 >   hours, so we ran many builds side by side with one setting changed in
 >   each, and the tables here are their results. Where a table has fourteen
@@ -2014,6 +2016,56 @@ they are about the coder and not about the bus: where a stuff bit may fall
 is due. The first had been wrong in the USB sending program since the day
 it was written ("A stuff bit between the data and its checksum", above).
 Building a second protocol on the same unit is what exposed it.
+
+### Modbus and HDLC: the test of whether the units are general
+
+A unit built for one protocol proves little about flexibility. The CRC
+unit and the line coder were shaped by USB, then stretched for CAN and
+Ethernet. The fair test is a protocol nobody had in mind when they were
+built. Two were tried on December 8, with no change to the chip.
+
+**Modbus RTU** (industrial controllers) ends every frame with a CRC-16 and
+has no length field: a frame is over when the line has been quiet for
+three and a half bytes. The receiving program
+(`sw/examples/modbus_rx.pio`, 14 instructions) lets every bit pass through
+the CRC unit as it arrives, reads the unit's verdict with one `jmp pin`,
+and uses the stall watchdog as the timer for the quiet. With the sending
+program it makes a Modbus device that answers register reads and writes,
+and the host never computes a CRC.
+
+**HDLC** (router serial ports) marks frames with the flag `01111110` and
+puts a 0 after every five ones inside a frame so that no flag appears
+there. Sending (`hdlc_tx`, 22 instructions) is the line coder with its
+stuffing set to five and the CRC unit making the frame check; the flags
+are written with `mov pins`, which the coder does not see. Receiving
+could not use the coder: stuffing is exactly what hides the flags, so the
+program (`hdlc_rx`, 22 instructions) counts ones itself and uses only the
+CRC unit. One detail shows how such a unit is used in practice. By the
+time the program knows it has seen a flag, six of the flag's bits have
+gone through the CRC unit as if they were data. That does no harm: after
+a good frame those six bits leave the unit at one fixed value, and the
+unit's "expected value" is simply set to that.
+
+What this showed: both units carried protocols they were not designed
+for, and where a unit did not fit (HDLC receiving), a plain program did
+the job with the other one. [protocols.md](protocols.md) has the tests.
+
+### One rule corrected by a real chip
+
+Everything so far was checked against a software emulator of the RP2040.
+On December 7 the project's owner put six questions to a real one, on a
+Raspberry Pi Pico. Five answers matched. The sixth was this: an `in` with
+autopush finds the receive FIFO full and has to wait, and the pin it
+reads changes during the wait. Our model, and the emulator, kept the pin
+level from when the `in` first ran. The real chip's word had the later
+level: it runs the `in` again on every tick of the wait and takes nothing
+until there is room.
+
+The change in the Verilog was small and made it simpler (one state bit
+less for this instruction). The lesson is about evidence: two independent
+implementations agreed with each other and were both wrong, and only the
+silicon could say so. [verification.md](verification.md), "A real
+RP2040", has the measurement.
 
 ### Not done
 
