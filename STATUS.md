@@ -12,7 +12,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. An SPI port is the only way in |
-| Can it be made? | Yes, as far as the tools can say. The complete Tiny Tapeout build passes every job: `gds` run 47966528228 (commit b164134, December 8). No design-rule, LVS or antenna error; the precheck passes; the whole-chip tests pass on the routed circuit |
+| Can it be made? | Yes, as far as the tools can say. The complete Tiny Tapeout build passes every job: `gds` run 47966528228 (commit b164134, December 8), and the same build repeated on `main` gives the same figures to the last digit (run 47996717517). No design-rule, LVS or antenna error; the precheck passes; the whole-chip tests pass on the routed circuit |
 | Clock | 40 MHz in the worst case (125 C, 1.08 V), with 0.36 ns to spare; 25 MHz is required. Hold slack 166 ps in the fast corner |
 | Size | Cells fill 46% of the 8x4-tile block; 2.60 m of wire; no routing overflow |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
