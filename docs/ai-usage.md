@@ -8,15 +8,20 @@ competition and owns this repository.
 
 An AI (Claude, by Anthropic, working as a coding agent) wrote the Verilog,
 the software model, the tests and these documents. The owner ran the
-project: he chose what to build and in what order, decided every change
-that went into the chip, set the rules the work had to keep, did the work
-on real hardware, and brought in outside criticism. The rest of this file
+project: he chose what to build and in what order, set the rules the work
+had to keep, decides what goes into the chip, did the work on real
+hardware, and brought in outside criticism. In the first days the AI also
+took decisions of its own and merged some additions without his review
+(the repair margin of the build, and the units added for USB, among
+others); each is marked as such below. Since December 6 nothing goes into
+the chip without his agreement. The rest of this file
 is the day-by-day record, including what the AI got wrong.
 
 **The rules the owner set**
 
 - Nothing that changes the chip's hardware goes into `main` without a
-  complete build that passes every job, and his agreement.
+  complete build that passes every job, and his agreement (since
+  December 6).
 - New features are built on branches and tried with trial builds first.
 - The documents must be readable by a second-year student, with terms
   defined and concrete examples.

@@ -148,7 +148,7 @@ The left column is the competition's own wording
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, DMX512, CAN, Modbus, LIN and DALI, and USB as a device | [docs/protocols.md](docs/protocols.md), last table |
-| How AI was used | An AI wrote the code and the documents; the owner set the direction, made every decision on what went into the chip, and did the hardware work. The record has who decided what, what the AI got wrong, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
+| How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
 | What has not been shown | No silicon. The FPGA version of the chip compiles and has not yet run on its board | [docs/tour.md](docs/tour.md), section 5 |
 
 ## Try it
