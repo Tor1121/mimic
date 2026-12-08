@@ -12,7 +12,7 @@ import pathlib
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles, RisingEdge, Timer
+from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer
 
 try:                                 # cocotb 2.0
     from cocotb import bridge, resume
@@ -831,3 +831,149 @@ async def ethernet_both_ways(dut):
     assert lv[i:] == [(1, 0)] * 12 + [(0, 0)] * 2, lv[i:]
     got = bytes(sum(v << k for k, v in enumerate(bits[j:j + 8])) for j in range(0, len(bits), 8))
     assert got == bytes([0x55] * 7 + [0xD5]) + ours + zlib.crc32(ours).to_bytes(4, "little")
+
+
+@cocotb.test()
+async def spi_target_and_controller(dut):
+    """The chip as an SPI target, talking to an SPI controller that is the
+    chip as well: machine 0 runs spi_target, machine 1 the two-instruction
+    controller of spi_mode0.pio, and the internal loopback is the four
+    wires. Bytes go both ways in each transfer; nothing outside the chip
+    takes part but the host that fills and empties the FIFOs."""
+    from mimic.asm import assemble
+    from mimic.drivers.spi_target import SpiTarget
+    spi, bus, host = await start(dut)
+    mosi, sck, cs, miso = 0, 1, 2, 3
+    seen = []
+
+    def body():
+        bus.write(R.SYSCFG, 1 << R.SYSCFG_LOOPBACK_LSB)
+        t = SpiTarget(host, 0, assemble((EXAMPLES / "spi_target.pio").read_text())["spi_target"], mosi, miso)
+        ctl = example("spi_mode0")
+        host.load_program(ctl, 1)
+        c = SMConfig.for_program(ctl)
+        c.set_out_shift(False, True, 8).set_in_shift(False, True, 8)
+        c.set_out_pins(mosi, 1).set_in_pins(miso).set_sideset_pins(sck).set_set_pins(cs, 1)
+        c.set_clkdiv_int_frac(4)                            # sixteen clocks per SPI clock
+        host.sm_init(1, c)
+        host.sm_set_pins(1, 1 << cs, 1 << cs)               # chip select high ...
+        host.sm_set_pindirs(1, (1 << mosi) | (1 << sck) | (1 << cs), (1 << mosi) | (1 << sck) | (1 << cs))
+        host.set_enabled(0b11)
+        bus.idle(40)
+        for k in range(3):
+            out, back = bytes([0x30 + k, 0xC5 ^ k, k]), bytes([0x0F | k << 4, 0x80 + k, 0x7E - k])
+            t.queue(back)
+            host.sm_set_pins(1, 0, 1 << cs)                 # ... low for a transfer
+            bus.idle(40)
+            got = bytearray()
+            for byte in out:
+                host.put_blocking(1, byte << 24)
+                got.append(host.get_blocking(1) & 0xFF)
+            host.sm_set_pins(1, 1 << cs, 1 << cs)
+            bus.idle(40)
+            seen.append((bytes(got), back, t.received(), out))
+    await bridge(body)()
+    assert len(seen) == 3
+    for got, back, heard, out in seen:
+        assert got == back and heard == out, (got, back, heard, out)
+
+
+class I2CWires:
+    """Two wires with pull-ups between the chip's pads uio[0] (SDA) and
+    uio[1] (SCL) and an I2C controller written here from the protocol: each
+    wire is low if either side pulls it low. A hundred and twenty-eight
+    clocks to an SCL period."""
+
+    def __init__(self, dut, half=64):
+        self.dut, self.n = dut, half
+        self.sda = self.scl = 1                 # what the controller does to each wire: 1 lets it go
+        self.wire = (1, 1)
+
+    async def run(self):
+        while True:
+            await FallingEdge(self.dut.clk)
+            out, oe = int(self.dut.uio_out.value), int(self.dut.uio_oe.value)
+            sda = self.sda & (out | ~oe) & 1
+            scl = self.scl & ((out | ~oe) >> 1) & 1
+            self.wire = (sda, scl)
+            self.dut.uio_in.value = sda | (scl << 1)
+
+    async def half(self):
+        await ClockCycles(self.dut.clk, self.n)
+
+    async def begin(self):                      # START: SDA falls while SCL is high
+        self.sda = 0
+        await self.half()
+        self.scl = 0
+        await self.half()
+
+    async def end(self):                        # STOP: SDA rises while SCL is high
+        self.sda = 0
+        await self.half()
+        self.scl = 1
+        await self.half()
+        self.sda = 1
+        await self.half()
+
+    async def bit(self, value):
+        """One clock: put `value` on SDA (1 lets it go, to read), return what the wire carried."""
+        self.sda = value
+        await self.half()
+        self.scl = 1
+        await self.half()
+        got = self.wire[0]
+        self.scl = 0
+        return got
+
+    async def write(self, byte):
+        """A byte, most significant bit first. True if it was acknowledged."""
+        for k in range(7, -1, -1):
+            await self.bit((byte >> k) & 1)
+        return await self.bit(1) == 0
+
+    async def read(self, ack):
+        byte = 0
+        for _ in range(8):
+            byte = (byte << 1) | await self.bit(1)
+        await self.bit(0 if ack else 1)
+        return byte
+
+
+@cocotb.test()
+async def i2c_target(dut):
+    """The chip as an I2C target at address 0x3A (three machines running
+    i2c_target.pio) on two open-drain wires, uio[0] and uio[1], with a
+    controller written from the protocol on the other end. Bytes written
+    to it, an address that is not its own, bytes read from it."""
+    from mimic.asm import assemble
+    from mimic.drivers.i2c_target import I2CTarget
+    spi, bus, host = await start(dut)
+    w = I2CWires(dut)
+    cocotb.start_soon(w.run())
+    await ClockCycles(dut.clk, 4)
+    progs = assemble((EXAMPLES / "i2c_target.pio").read_text())
+    target = await bridge(lambda: I2CTarget(host, progs, 0, 0x3A))()
+    await ClockCycles(dut.clk, 200)
+
+    await w.begin()                                               # a write of three bytes
+    acks = [await w.write(0x3A << 1)]
+    for byte in (0x12, 0x00, 0xA5):
+        acks.append(await w.write(byte))
+    await w.end()
+    assert acks == [True] * 4, acks
+    heard = await bridge(lambda: (target.received(), target.stopped()))()
+    assert heard == (b"\x12\x00\xa5", True), heard
+
+    await w.begin()                                               # somebody else's address
+    theirs = await w.write(0x3B << 1)
+    await w.end()
+    assert theirs is False
+
+    await bridge(lambda: target.queue(b"\x81\x7e"))()
+    await w.begin()                                               # a read of two bytes
+    assert await w.write((0x3A << 1) | 1)
+    got = [await w.read(True), await w.read(False)]
+    await w.end()
+    assert got == [0x81, 0x7E], [hex(v) for v in got]
+    assert await bridge(lambda: target.received())() == b""
+

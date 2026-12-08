@@ -14,7 +14,7 @@ recorded in [verification-log.md](verification-log.md); rerun with the `make` ta
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 465 software tests in all (Dec 6), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 17 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 19 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair, write sequencer and SPI block proven; pad merge and watchdog not started |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | 400 mutants: 2 do not build, 381 of the other 398 caught; the 17 survivors make no difference to what the chip does, each with its reason. The first run found eight holes, now closed |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,725 latches pass on the sign-off build's netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
@@ -289,7 +289,11 @@ it through the loopback and send each level down a WS2812 line on
 then `rst_n` goes low between two clock edges and stays low for six
 clocks, and every pad must be released at once and stay released (a fault
 planted by `verif/mutation` showed that no test looked at the chip *while*
-reset is held). `make gl` synthesizes the chip with Yosys
+reset is held); the chip as an SPI target answering an SPI controller
+that is the chip too, through the loopback; and the chip as an I2C target
+on two open-drain wires, `uio[0]` and `uio[1]`, with a controller written
+in the test from the protocol (bytes written to it, an address that is
+not its own, bytes read from it). `make gl` synthesizes the chip with Yosys
 to IHP cells and reruns the same tests on the netlist with the foundry's cell
 models.
 
