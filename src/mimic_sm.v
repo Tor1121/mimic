@@ -291,6 +291,8 @@ module mimic_sm #(
     wire [31:0] isr_shifted = in_shiftdir ? sh_out
                                           : ((sh_out & ~mask_n) | (in_val & mask_n));
     wire [5:0]  isr_cnt_inc = sat32({1'b0, isr_cnt} + {1'b0, n});
+    // an IN that would complete a word for which the RX FIFO has no room
+    wire        in_held = ~rx_drop & autopush & (isr_cnt_inc >= push_thresh) & rx_full;
 
     wire [31:0] out_data    = (out_shiftdir ? osr : sh_out) & mask_n;
 
@@ -414,16 +416,14 @@ module mimic_sm #(
             end
 
             OP_IN: begin
-                if (phase) begin
-                    // already shifted; waiting for room in the RX FIFO
-                    if (rx_full) begin
-                        stall = 1'b1;  phase_n = 1'b1;  rxstall_r = 1'b1;
-                    end else begin
-                        push = 1'b1;  push_data = isr;
-                        isr_n = 32'd0;  isr_cnt_n = 6'd0;
-                    end
-                end else if (mrx_wait) begin
+                if (mrx_wait) begin
                     stall = 1'b1;  wait_stall = 1'b1;
+                end else if (in_held) begin
+                    // No room for the word this IN completes. It takes
+                    // nothing and runs again on the next tick, so the word
+                    // pushed in the end holds the source as it is then: what
+                    // an RP2040 does (verif/silicon/pio_in_stall.py).
+                    stall = 1'b1;  rxstall_r = 1'b1;
                 end else begin
                     if (cod_in) begin
                         cod_rx_level_n = in_pins[0];
@@ -434,12 +434,8 @@ module mimic_sm #(
                         isr_n = isr_shifted;
                         isr_cnt_n = isr_cnt_inc;
                         if (autopush && isr_cnt_inc >= push_thresh) begin
-                            if (rx_full) begin
-                                stall = 1'b1;  phase_n = 1'b1;  rxstall_r = 1'b1;
-                            end else begin
-                                push = 1'b1;  push_data = isr_shifted;
-                                isr_n = 32'd0;  isr_cnt_n = 6'd0;
-                            end
+                            push = 1'b1;  push_data = isr_shifted;
+                            isr_n = 32'd0;  isr_cnt_n = 6'd0;
                         end
                     end
                 end
@@ -561,7 +557,7 @@ module mimic_sm #(
     assign crc_step     = crc_step_r;
     assign crc_step_bit = is_in ? in_val[0] : out_data[0];
     assign crc_sent     = crc_sent_r;
-    assign mrx_take     = evaluate & is_in & ~phase & cod_in & cod_mrx & mrx_valid;
+    assign mrx_take     = evaluate & is_in & ~in_held & cod_in & cod_mrx & mrx_valid;
 
     // -------------------------------------------- pin writes and side-set
     wire [4:0]  w_base  = (w_setmap & ~fl_go) ? set_base : out_base;     // (SET X and SET Y also set w_setmap)

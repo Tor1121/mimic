@@ -719,65 +719,65 @@ class Mimic:
             stall = wait_stall = level != pol
 
         elif op == isa.OP_IN:
-            if sm.phase:
-                # the shift already happened; waiting for room in the RX FIFO
+            n = idx or 32
+            src = (in_pins, x, y, 0, 0, self._status(sm, fifo, irq, e, hi == 5), isr, osr)[hi]
+            data = src & _mask(n)
+            coded = sm.coder and n == 1 and hi == isa.SRC_PINS
+            dropped = False
+            mrx = bool(self.cod_manch and sm.index == 0)     # only machine 0 is wired to the Manchester receiver
+            if coded and mrx and not self.mrx_valid:
+                # Manchester: the bit is the receiver's, and it has none.
+                # A wait like any other, so the watchdog ends it: that
+                # is how a program finds the end of a frame
+                stall = wait_stall = dropped = True
+                e.coded = "rx wait"
+                coded = False
+            if coded:
+                # line coder: the bit is whether the line stayed as it was;
+                # a stuff bit is not shifted, not counted and not CRC'd
+                level, end = in_pins & 1, int(in_pins & 3 == 0 and not self.cod_levels and not mrx)
+                same = int(level == sm.cod_rx_level)
+                data = self.mrx_bit if mrx else same if self.cod_nrzi else level
+                e.mrx_take = mrx
+                # LEVELS: the run is of equal levels, whichever they are,
+                # and what is shifted in is the level
+                counted = same if self.cod_nrzi or self.cod_levels else level
+                # ... and neither is a bit time in which both lines are low
+                dropped = self._cod_stuff_due(sm, "rx") or bool(end)
+                nxt["cod_rx_level"] = level
+                nxt["cod_rx_run"] = min(7, sm.cod_rx_run + 1) if counted and not dropped else 0
+                e.coded = "rx stuff" if dropped and not end else "rx end" if dropped else "rx bit"
+                if self.cod_levels and not self.cod_nrzi and dropped:
+                    e.coded = "rx stuff of a level"
+                if mrx:
+                    e.coded = "rx manchester"
+            if dropped:
+                n = 0
+            elif sm.crc_attach and n == 1:
+                e.crc_bit = data
+            if dropped:
+                pass
+            elif sm.in_shiftdir:
+                isr = ((isr >> n) | (data << (32 - n))) & MASK32
+            else:
+                isr = ((isr << n) | data) & MASK32
+            isr_cnt = min(32, isr_cnt + n)
+            if not dropped and sm.autopush and isr_cnt >= sm.push_thresh:
                 if fifo.rx_full:
-                    stall = phase_next = True
+                    # No room for the word this IN completes: the IN
+                    # takes nothing and is run again on the next tick,
+                    # from the same state. So the word that is pushed in
+                    # the end holds the source as it is THEN (measured
+                    # on an RP2040: verif/silicon/pio_in_stall.py).
+                    stall = True
                     e.rxstall = True
+                    isr, isr_cnt = sm.isr, sm.isr_cnt
+                    nxt.pop("cod_rx_level", None)
+                    nxt.pop("cod_rx_run", None)
+                    e.crc_bit, e.mrx_take, e.coded = -1, False, ""
                 else:
                     e.push, e.push_data = True, isr
                     isr, isr_cnt = 0, 0
-            else:
-                n = idx or 32
-                src = (in_pins, x, y, 0, 0, self._status(sm, fifo, irq, e, hi == 5), isr, osr)[hi]
-                data = src & _mask(n)
-                coded = sm.coder and n == 1 and hi == isa.SRC_PINS
-                dropped = False
-                mrx = bool(self.cod_manch and sm.index == 0)     # only machine 0 is wired to the Manchester receiver
-                if coded and mrx and not self.mrx_valid:
-                    # Manchester: the bit is the receiver's, and it has none.
-                    # A wait like any other, so the watchdog ends it: that
-                    # is how a program finds the end of a frame
-                    stall = wait_stall = dropped = True
-                    e.coded = "rx wait"
-                    coded = False
-                if coded:
-                    # line coder: the bit is whether the line stayed as it was;
-                    # a stuff bit is not shifted, not counted and not CRC'd
-                    level, end = in_pins & 1, int(in_pins & 3 == 0 and not self.cod_levels and not mrx)
-                    same = int(level == sm.cod_rx_level)
-                    data = self.mrx_bit if mrx else same if self.cod_nrzi else level
-                    e.mrx_take = mrx
-                    # LEVELS: the run is of equal levels, whichever they are,
-                    # and what is shifted in is the level
-                    counted = same if self.cod_nrzi or self.cod_levels else level
-                    # ... and neither is a bit time in which both lines are low
-                    dropped = self._cod_stuff_due(sm, "rx") or bool(end)
-                    nxt["cod_rx_level"] = level
-                    nxt["cod_rx_run"] = min(7, sm.cod_rx_run + 1) if counted and not dropped else 0
-                    e.coded = "rx stuff" if dropped and not end else "rx end" if dropped else "rx bit"
-                    if self.cod_levels and not self.cod_nrzi and dropped:
-                        e.coded = "rx stuff of a level"
-                    if mrx:
-                        e.coded = "rx manchester"
-                if dropped:
-                    n = 0
-                elif sm.crc_attach and n == 1:
-                    e.crc_bit = data
-                if dropped:
-                    pass
-                elif sm.in_shiftdir:
-                    isr = ((isr >> n) | (data << (32 - n))) & MASK32
-                else:
-                    isr = ((isr << n) | data) & MASK32
-                isr_cnt = min(32, isr_cnt + n)
-                if not dropped and sm.autopush and isr_cnt >= sm.push_thresh:
-                    if fifo.rx_full:
-                        stall = phase_next = True
-                        e.rxstall = True
-                    else:
-                        e.push, e.push_data = True, isr
-                        isr, isr_cnt = 0, 0
 
         elif op == isa.OP_OUT:
             n = idx or 32
