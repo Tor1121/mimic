@@ -1,0 +1,103 @@
+; A 1-Wire device: the chip as a serial-number chip (DS2401, or the iButton
+; DS1990A) on a 1-Wire bus. (Raspberry Pi's onewire.pio is the other side,
+; the master; sw/tests runs the two against each other.) The driver is
+; sw/mimic/drivers/onewire_device.py.
+;
+; One wire with a pull-up carries everything; a pad pulls it low or lets
+; go (a 0 in the pad's latch, and the programs write its *direction*).
+;
+;   reset      the master holds the wire low for 480 us or more; 15 to 60 us
+;              after it lets go, every device answers by pulling low for
+;              60 to 240 us: the presence pulse
+;   a slot     the master pulls low for a few us to start each bit. Writing
+;              a 1 it lets go at once; writing a 0 it holds for 60 us. To
+;              read, it lets go and looks 15 us after the start: a device
+;              sending a 0 must by then be holding the wire low itself
+;
+; So a device has 15 us to answer in a read slot, and nothing tells it in
+; advance that a reset is coming. A host on the far side of SPI can do
+; neither; the two programs below do both.
+;
+; `onewire_cmd` finds resets, answers with the presence pulse and takes the
+; command byte that follows. A reset is the only thing that holds the wire
+; low for long, so the stall watchdog finds it: every `wait 1 pin 0` (the
+; end of a low) that lasts 256 us sends the machine to `reset`. The wait
+; for a slot to *begin* is a loop on `jmp pin`, which the watchdog does not
+; count, so a master that pauses between bits for as long as it likes is
+; still mid-byte when it goes on. Command 0x33, READ ROM, raises IRQ flag 4
+; for the other machine; any command goes to the host as a word; then the
+; machine watches the wire for the next reset and nothing else.
+;
+; Tick: 2 us. IN base, JMP pin and SET base: the wire. ISR shifts right, no
+; autopush. Y: the command to answer, at the top of the word (0x33 << 24).
+; Watchdog: vector `reset`, 2^7 ticks.
+
+.program onewire_cmd
+public reset:
+    irq clear 4             ; whatever was being sent is over: the other machine must be out of the way
+                            ; before the reset ends, or it would take the presence pulse for a slot
+    wait 1 pin 0            ; to the end of the reset (if it is longer still, the watchdog comes here again)
+    mov isr, null    [15]   ; half a command is forgotten; 32 us after the wire rose ...
+    set pindirs, 1   [29]   ; ... the presence pulse: low for 120 us
+    nop              [29]
+    set pindirs, 0
+    set x, 7
+bit:
+    wait 1 pin 0            ; the wire at rest: the end of a 0's low. (Longer than 256 us: that was a reset.)
+slot:
+    jmp pin slot            ; until a slot begins
+    nop              [11]
+    in pins, 1              ; 26 to 30 us into the slot: high for a 1, still low for a 0
+    jmp x-- bit
+    mov x, isr              ; the eighth bit is in: decide at once, the first read slot may be 30 us away
+    jmp x!=y other
+    irq set 4               ; READ ROM: the other machine's turn
+other:
+    push noblock            ; the command, for the host
+.wrap_target
+public watch:
+    jmp pin watch           ; nothing more until the next reset: every low is waited out, and one of them
+    wait 1 pin 0            ; will last 256 us
+.wrap
+
+; `onewire_rom` sends the 64 bits of the ROM code when flag 4 says so: in
+; every slot whose bit is 0 it pulls the wire low, 3 to 4 us after the
+; master did, and holds it for 30 us. The bits are in X and Y, inverted (a
+; stored 1 means "pull low"), the first bit lowest in X; `out pindirs`
+; writes them to the pad's direction, so no register is needed to test
+; them, and "the OSR is empty" counts to 32. Before each bit, once the
+; wire is at rest, it looks whether flag 4 is still up: a reset in the
+; middle takes it down, and the rest is not sent. (Without that test this
+; machine would take the presence pulse for a slot and, both machines
+; writing the one pad's direction, cut it short.)
+;
+; Tick: 1 us. IN base, OUT base and SET base: the wire. JMP pin: IRQ flag 4
+; (pin 20). OSR shifts right, no autopull, threshold 32. No watchdog.
+
+.program onewire_rom
+.wrap_target
+idle:
+    set pindirs, 0
+    wait 1 gpio 20          ; READ ROM has arrived (the flag is left up)
+    mov osr, x
+low:
+    wait 1 pin 0            ; the wire at rest: the last slot is over (or the last bit of the command)
+    jmp pin low_bit         ; still our turn? (After the wait: a reset takes the flag down while the wire is low.)
+    jmp idle
+low_bit:
+    wait 0 pin 0            ; a slot begins
+    out pindirs, 1   [29]   ; a 0: low for 30 us
+    set pindirs, 0
+    jmp !osre low
+    mov osr, y
+high:
+    wait 1 pin 0
+    jmp pin high_bit
+    jmp idle
+high_bit:
+    wait 0 pin 0
+    out pindirs, 1   [29]
+    set pindirs, 0
+    jmp !osre high
+    wait 0 gpio 20          ; all 64 sent: until a reset takes the flag down
+.wrap
