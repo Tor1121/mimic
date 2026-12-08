@@ -23,14 +23,20 @@ Only Python 3 is needed. Nothing is installed.
 
 ```
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
-python3 examples/dmx_demo.py
-python3 examples/dmx_leds_demo.py
+python3 examples/demos.py
 ```
 
-| Command | What happens | What to look at |
+| Demonstration | What happens | Why it is not easy |
 | --- | --- | --- |
-| `dmx_demo.py` | An 8-instruction program sends a stage-lighting frame (DMX512, a protocol in none of the example collections) on the software model of the chip | The frame, decoded by a separate decoder, printed; `dmx.vcd` opens in any waveform viewer |
-| `dmx_leds_demo.py` | Two machines, linked inside the chip, turn that lighting signal into the signal an LED strip wants. No host takes part once it runs | The colours the "strip" received, printed next to the levels the "desk" sent |
+| `uart` | The four-instruction program sends two letters | It is the easy one: timing is counting instructions |
+| `usb` | A modelled computer finds a low-speed USB device and reads its descriptors: twelve control transfers | Each answer must begin within 6.5 bit times and depends on a CRC; the host is asked once in forty bit times |
+| `can` | Another node's frame is acknowledged; a frame of ours is acknowledged by it | The acknowledgement is due one bit time after the CRC, 1 microsecond at this speed |
+| `ethernet` | A modelled computer asks for the chip's address and pings it three times | A bit lasts four clocks; a frame is a hundred bytes in one burst, with a CRC-32 |
+| `bridge` | A stage-lighting signal (DMX512) in, an LED-strip signal out | The host does nothing while it runs; the script counts its register accesses: none |
+
+Each prints what the other end of the wire made of the chip's signals, and
+stops with an error if that is not what was sent. [demo.md](demo.md) has
+the output and a picture of the wires for each, drawn from these runs.
 
 The same Python host library, unchanged, drives the simulation of the
 Verilog and of the gate-level circuit (`test/test.py`), and is what a

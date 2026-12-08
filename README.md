@@ -126,10 +126,20 @@ chip.
 
 ```
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
-python3 examples/dmx_demo.py     # sends a DMX512 frame, prints it decoded, writes dmx.vcd
+python3 examples/demos.py        # five demonstrations, about ten seconds
 ```
 
-Or the UART transmitter from above, sending the letter `A`:
+A modelled computer finds the chip as a USB device and reads its name;
+another CAN node's frame is acknowledged within the one bit time CAN
+allows; a `ping` over Ethernet is answered; a stage-lighting signal comes
+out as an LED-strip signal with no host taking part.
+[docs/demo.md](docs/demo.md) shows each with its output and a picture of
+the wires, like this one of the CAN frame:
+
+![A CAN frame on the bus, field by field, and the chip pulling the bus low in the acknowledge slot](docs/img/wave_can.svg)
+
+Or write it out yourself: the UART transmitter from above, sending the
+letter `A`:
 
 ```python
 from mimic.asm import assemble_one
@@ -198,11 +208,12 @@ New to this kind of chip? Read in this order.
 | Step | Read | Time | What you get |
 | --- | --- | --- | --- |
 | 1 | [docs/start-here.md](docs/start-here.md) | 20 min | What the chip is for, how it works, what the words mean. Assumes one digital logic course |
-| 2 | [Try it](#try-it) below | 5 min | The UART program running on your laptop, with a waveform to look at |
+| 2 | [docs/demo.md](docs/demo.md) | 5 min | Five protocols running on your laptop, each with a picture of the wires |
 | 3 | [docs/tutorial.md](docs/tutorial.md) | 20 min | A protocol nobody gave us (DMX512, stage lighting) built from its timing diagram, including the mistake the tests caught |
 | 4 | [docs/architecture.md](docs/architecture.md) | 1 h+ | Why the chip is built the way it is. Each section starts with a short plain summary; read just those for the 10-minute version |
 
-Short of time, or here to judge it? [docs/tour.md](docs/tour.md) is a
+Short of time, or here to judge it? [docs/demo.md](docs/demo.md) shows it
+working in five minutes, and [docs/tour.md](docs/tour.md) is a
 fifteen-minute tour: each claim with the evidence for it, and a list of
 what has not been shown.
 
@@ -210,6 +221,7 @@ Reference material, for when you need it:
 
 | | |
 | --- | --- |
+| [docs/demo.md](docs/demo.md) | Five demonstrations to run, with their output and waveforms |
 | [docs/protocols.md](docs/protocols.md) | Every protocol, the program that speaks it, and how far it was tested |
 | [docs/glossary.md](docs/glossary.md) | Every term used here, in plain language |
 | [docs/isa.md](docs/isa.md) | The instruction set, precisely |

@@ -1,0 +1,224 @@
+# See it work: five demonstrations, five minutes
+
+Each demonstration below runs on your own computer with nothing but
+Python 3. Each one loads programs into the software model of the chip,
+puts a model of *the other end of the wire* next to it (a computer, another
+CAN node, a lighting desk), and prints what that other end made of the
+chip's signals. If the other end did not get exactly what was sent, the
+script stops with an error.
+
+```
+git clone https://github.com/Tor1121/mimic && cd mimic/sw
+python3 examples/demos.py                 # all five, about ten seconds
+python3 examples/demos.py usb can         # or some of them
+python3 examples/demos.py --vcd out       # also write out/<name>.vcd for a waveform viewer
+```
+
+Three things to know before reading on:
+
+- **The pictures are not drawn by hand.** `docs/img/make_waves.py` runs
+  these same demonstrations and draws what was on the pins. An automatic
+  test fails if a picture in this repository no longer matches a fresh run.
+- **The other end is not ours to bend.** The computer, the CAN node and
+  the lighting desk are models written from each protocol's specification,
+  in files apart from the programs they talk to (`sw/mimic/peers*.py`).
+- **A model is not a chip.** The last section says how far each of these
+  has been taken towards the real circuit, and what has not been done.
+
+*Words like state machine, tick and FIFO are explained in
+[start-here.md](start-here.md).*
+
+## 1. UART: the smallest program
+
+```
+python3 examples/demos.py uart
+```
+```
+sent b'Hi'; a receiver at 1000000 baud read b'Hi'
+```
+
+![The UART line carrying the two letters, each with its start bit, eight data bits and stop bit](img/wave_uart.svg)
+
+This is the four-instruction transmitter on the front page. Nothing in the
+chip knows what a UART is: a bit lasts as long as the instructions that
+send it, and the program is written so that they add up to eight ticks.
+Change the program and the same pin carries something else, which is what
+the other four demonstrations do.
+
+Program: `sw/examples/uart_tx.pio`, 4 instructions, one machine.
+
+## 2. USB: an answer that cannot wait for the host
+
+```
+python3 examples/demos.py usb
+```
+```
+device, first packet:    12 01 10 01 ff 00 00 08
+set address:             done
+device, two packets:     12 01 10 01 ff 00 00 08 09 12 01 00 00 01 01 02
+device:                  12 01 10 01 ff 00 00 08 09 12 01 00 00 01 01 02 00 01
+configuration, 9 bytes:  09 02 12 00 01 01 00 80 32
+configuration:           09 02 12 00 01 01 00 80 32 09 04 00 00 00 ff 00 00 00
+string 0:                04 03 09 04
+string 1:                0c 03 4d 00 69 00 6d 00 69 00 63 00
+device qualifier:        STALL
+set feature:             STALL
+set configuration:       done
+get configuration:       01
+the computer read the name 'Mimic'; address 0x2c, configuration 1
+answers began 2.9 to 4.2 bit times after the computer's packet (USB allows up to 6.5); the chip's host looked 168 times in 6820 bit times
+```
+
+A computer that finds a new USB device resets it, reads its *descriptors*
+(tables that say what the device is), gives it an address and switches it
+on. The modelled computer here does those twelve steps the way a real one
+does, including two requests the device does not know (answered with
+STALL, as USB asks) and two transfers it abandons halfway ("first packet",
+"two packets").
+
+![The computer's SETUP token and request on the two USB wires, followed three bit times later by the chip's ACK](img/wave_usb.svg)
+
+The hard part is the orange stretch. When the computer's packet ends, the
+device must begin its answer within 6.5 bit times, about 4 microseconds.
+Whether the answer is "got it" (ACK) depends on whether the packet was
+addressed to this device and whether its checksum (CRC-16) is right. The
+chip's host sits on the far side of a slow serial link and cannot possibly
+decide that in time; in this run it looked at the chip once every forty bit
+times. So the chip decides by itself: the CRC unit checks the checksum as
+the bits arrive, and the programs compare the address.
+
+Programs: `sw/examples/usb_device.pio`, four programs of 17, 26, 32 and 16
+instructions, one on each machine. Additions to the chip that this needs:
+the CRC unit, the line coder (USB's bit stuffing), and a clock divider that
+follows the edges of the incoming signal. [architecture.md](architecture.md),
+section 7, has why each exists and what it costs.
+
+## 3. CAN: one bit time to make up its mind
+
+```
+python3 examples/demos.py can
+```
+```
+the other node sent identifier 0x123, data c0 ff ee
+  the chip's host read  ['0x123: c0 ff ee']
+  the other node saw its frame acknowledged: [True]
+the chip sent identifier 0x456, data b'Mimic'
+  the other node heard  [('0x456', b'Mimic')] and found nothing wrong with it
+```
+
+![A CAN frame on the bus, field by field, with its five stuff bits marked and the chip pulling the bus low in the acknowledge slot](img/wave_can.svg)
+
+On a CAN bus every node that hears a good frame must say so by pulling the
+bus low for exactly one bit, the *ACK slot*, which comes one bit after the
+frame's checksum (CRC-15). At 1 Mbit/s that leaves one microsecond. The
+bottom line of the picture is the chip doing it.
+
+Two more things happen in this picture without a host. The sender inserts
+a *stuff bit* after every five equal bits (marked **s**) so that receivers
+never lose the rhythm, and the chip takes them out again. And the other
+node's clock is half a percent off the chip's, as two real crystals would
+be; the chip's receiver follows the edges it sees.
+
+Programs: `sw/examples/can.pio`, three programs of 21, 10 and 30
+instructions (transmitter, arbiter, receiver) on three machines. Not done:
+error frames, 29-bit identifiers; [can-notes.md](can-notes.md) has the list.
+
+## 4. Ethernet: a ping, answered
+
+```
+python3 examples/demos.py ethernet
+```
+```
+who has 169.254.77.77?  ->  169.254.77.77 is at 02:00:4d:69:6d:63
+64 bytes from 169.254.77.77: icmp_seq=1
+64 bytes from 169.254.77.77: icmp_seq=2
+64 bytes from 169.254.77.77: icmp_seq=3
+```
+
+![The first eighty bits of an Ethernet frame from the chip: the alternating preamble, the start-of-frame pattern and the first address byte, on the two wires of the pair](img/wave_ethernet.svg)
+
+This is 10 Mbit/s Ethernet (10BASE-T), the kind every network socket
+still accepts. A computer on the cable asks which device has the address
+169.254.77.77, gets the chip's answer, and pings it three times.
+
+Three things about it are hard for a chip like this one, and each has its
+own answer:
+
+| Difficulty | What the chip does |
+| --- | --- |
+| A bit lasts 100 nanoseconds, four clocks at 40 MHz. A program cannot find the middle of a bit that short | A small fixed receiver (about 120 lines of Verilog) finds the bits by sampling on both edges of the clock; a 17-instruction program takes them from there |
+| A ping is a hundred bytes that must leave in one burst. One machine's queue holds 16 | The queues of the machines are linked into one long queue |
+| Every frame ends in a checksum (CRC-32) over all of it | The same CRC unit that serves USB and CAN makes it on the way out and checks it on the way in |
+
+What the chip does *not* do by itself is compose the reply: its host reads
+the request and writes the answer (`sw/board/eth_ping.py`, which is also
+what runs on the demo board). In this model the host answers instantly; a
+real one is slower, and the first ping after a silence can be lost because
+of it. [eth-rx-notes.md](eth-rx-notes.md) measures that.
+
+The same exchange is also run with a real network stack in place of the
+modelled computer: in the automatic tests the Linux kernel sends the
+address request and the pings (`verif/linux/tap_ping.py`).
+
+Programs: `sw/examples/ethernet_tx.pio` (25 instructions, plus a
+2-instruction relay on the other machines) and `ethernet_rx.pio` (17).
+
+## 5. No host at all: one protocol in, another out
+
+```
+python3 examples/demos.py bridge
+```
+```
+the desk sent (start code, then nine levels): [[0, 0, 255, 0, 255, 0, 0, 0, 0, 255], [0, 0, 32, 0, 32, 0, 0, 0, 0, 32]]
+the strip was sent:                           [[0, 255, 0, 255, 0, 0, 0, 0, 255], [0, 32, 0, 32, 0, 0, 0, 0, 32]]
+register accesses by the host while this ran: 0
+```
+
+![A DMX512 frame arriving on one pin and, after each of its slots, a short burst leaving for the LED strip on another pin](img/wave_bridge.svg)
+
+A stage-lighting desk speaks DMX512; an LED strip wants a quite different
+signal (WS2812). Two machines do the translation: one receives the
+lighting frame, a FIFO link inside the chip hands each brightness level to
+the other, and that one sends it down the strip. The black bursts on the
+lower line are the strip's bits, eight to a burst, each burst leaving as
+soon as the level above it has arrived.
+
+The last line of the output is the point. Once the two programs are
+loaded, the host does nothing, and the script counts its register accesses
+to show it. A PIO's machines can only hand data to their processor; these
+can hand it to each other.
+
+Programs: `sw/examples/dmx_rx.pio`, two programs of 21 and 4 instructions.
+
+## How far each one has been taken
+
+The demonstrations above run on the *model*: a Python description of the
+chip, clock by clock. The model is what the Verilog is checked against
+(every register, every clock, on random programs:
+[verification.md](verification.md), layer 4), so what you see here is what
+the circuit does. Beyond that:
+
+| Demonstration | On the Verilog, and on the circuit after place and route | Read by a decoder nobody here wrote | On hardware |
+| --- | --- | --- | --- |
+| UART | yes (`uart_transmit`, `uart_loopback_two_machines`) | sigrok, for Raspberry Pi's own UART program | not yet |
+| USB device | yes, one control transfer (`usb_control_read`); the whole enumeration on the model only | sigrok, the whole enumeration | not yet |
+| CAN node | yes (`can_node`) | sigrok, both directions | not yet |
+| Ethernet | yes, both ways (`ethernet_frame`, `ethernet_both_ways`) | the Linux kernel | not yet |
+| DMX512 to LED strip | yes (`dmx_to_led_strip`) | sigrok, for each of the two signals in tests of their own | not yet |
+
+The names in the second column are whole-chip tests in `test/test.py`:
+they drive the chip through its pins only, and they pass on the netlist
+that came out of place and route (each run is recorded in
+[verification-log.md](verification-log.md)).
+
+"Not yet" in the last column is the gap that matters most. The chip has
+not been manufactured, and its FPGA version compiles but has not yet run
+on its board; [flow/fpga](../flow/fpga/de10_standard/README.md) has the
+plan for that, with the scripts that will run these same protocols there.
+
+## Next
+
+- Write a protocol yourself: [tutorial.md](tutorial.md) builds one from
+  its timing diagram.
+- Every protocol and how far it was tested: [protocols.md](protocols.md).
+- Why the chip is built this way: [architecture.md](architecture.md).
