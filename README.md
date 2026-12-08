@@ -122,7 +122,7 @@ The left column is the competition's own wording
 | Which protocols are demonstrated | 28 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways. For 20 of them the waveforms are also read by sigrok's decoders, which nobody here wrote; and the kernel of a Linux machine pings the modelled chip over Ethernet in the automatic tests | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
-| How it was verified | Six layers, from the official assembler's output to proofs, each run recorded with its date | [docs/verification.md](docs/verification.md) |
+| How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: of 398 small faults planted in the Verilog by a tool, 381 are caught and the other 17 change nothing the chip does | [docs/verification.md](docs/verification.md) |
 | A passing GDS and precheck from the Tiny Tapeout flow | Run 47836899335: every job passed | [Status](#status) below |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
@@ -257,6 +257,8 @@ verif/oracle/    the model compared with an emulator of the real RP2040
 verif/lockstep/  the Verilog compared with the model, every register, every clock
 verif/formal/    mathematical proofs for three blocks
 verif/netlist/   a structural check of the gate-level circuit
+verif/mutation/  faults planted in the Verilog, to test the checks
+verif/linux/     the Linux kernel pings the model of the chip
 test/         whole-chip tests through the pins
 flow/         synthesis scripts, physical-design experiments, and an FPGA build (flow/fpga/)
 docs/         everything listed under "Start here"

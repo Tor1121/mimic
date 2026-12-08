@@ -13,9 +13,10 @@ recorded in [verification-log.md](verification-log.md); rerun with the `make` ta
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 465 software tests in all (Dec 6), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js | Is the model PIO? | Yes: an emulator written by other people | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
-| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked |
+| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 17 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair, write sequencer and SPI block proven; pad merge and watchdog not started |
+| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | 400 mutants: 2 do not build, 381 of the other 398 caught; the 17 survivors make no difference to what the chip does, each with its reason. The first run found eight holes, now closed |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,725 latches pass on the sign-off build's netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
 
 ### 1. Assembler (`make sw`)
@@ -436,6 +437,82 @@ the write that was accepted. A sequencer that accepts a write during
 `sw_go` fails the proof. Together: the proof says the inputs are still, the
 netlist check says the enable is a clean function of them, and lockstep
 with the cell model says the chip then behaves like the model.
+
+### 8. Faults planted in the Verilog (`verif/mutation`)
+
+All the layers above ask "is the design right?". This one asks "would the
+checks notice if it were wrong?". `verif/mutation/mutate.py` makes a
+*mutant*: the chip's Verilog with one small thing changed, such as `&`
+for `|`, `==` for `!=`, a constant with its lowest bit flipped, a `~`
+removed, or an `if` forced true. There are about 1,350 such changes. Each
+mutant is run against the checks in this order, stopping at the first that
+fails:
+
+1. lockstep against the model, 20 seeds of 5,000 clocks (layer 4);
+2. the same with the host-written state in the process's latch cell;
+3. the proof, if the changed block has one (layer 6);
+4. the 17 whole-chip tests through the pins (layer 5).
+
+A mutant that no check notices is a *survivor*. A survivor is either a
+hole in the checks or a change that makes no difference to what the chip
+does. Before any mutant, the unchanged design goes through the same
+stages and must pass all of them. Without that step a check that did not
+run at all looks like a check that caught the fault, and the first
+version of the tool made exactly that mistake.
+
+**The result for 400 mutants** (chosen at random with seed 1; `mutation`
+runs 47940364160 and 47955507474):
+
+| | Mutants |
+| --- | --- |
+| Do not build (a loop made endless) | 2 |
+| Caught by lockstep | 334 |
+| Caught only with the latch cell | 12 |
+| Caught by a proof | 27 |
+| Caught by the whole-chip tests | 4 |
+| Caught because a test never ended | 4 |
+| **Caught in all** | **381 of 398** |
+| Survived | 17 |
+
+Each of the 17 survivors was read in the source. None changes what the
+chip does:
+
+| Where | The change | Why nothing notices |
+| --- | --- | --- |
+| `mimic_cfg.v:52` | latches replaced by flip-flops | The two kinds of storage behave the same by design; the difference is area |
+| `mimic_cfg.v:63`, `:65` | in the stand-in for the latch cell | That stand-in is for a simulator without the cell library. No build and no check uses it; the tool now leaves it alone |
+| `mimic_core.v:84` | `&&` for `\|\|` in an address decode | Differs only at addresses that hold no register |
+| `mimic_core.v:349` | `&` for `\|` | Writes the word again that is already there |
+| `mimic_crc.v:161` | a width off by two | The extra bits are cut off by the assignment |
+| `mimic_seq.v:53` | a reset value | Loaded before it is first used (the sequencer's proof passes too) |
+| `mimic_sm.v:136` | compare with 22 for 23 | A clamp that gives the same result either way |
+| `mimic_sm.v:180`, `:363`, `:601` | a constant bit | The bit is never read, or is masked off |
+| `mimic_sm.v:376` (three) | defaults of three signals | Each is assigned again wherever it is used |
+| `mimic_spi.v:88`, `:89` | two reset values | Overwritten while the chip is not selected, before any transfer (the SPI proof passes too) |
+| `tt_um_tor1121_mimic.v:87` | in the sink for unused inputs | The wire goes nowhere; the tool now leaves it alone |
+
+**What the first run found.** The first run of 332 mutants had 20
+survivors, and eight of them were holes:
+
+- Four reset values of a state machine were wrong for the first clock
+  only. Lockstep compared state after every clock, never during reset. It
+  now compares once while reset is held.
+- With one bit flipped in the reset synchroniser, the chip was not held
+  in reset while the reset pin was low. No test looked at the chip during
+  reset. The whole-chip test `reset_held_releases_the_pads` now does.
+- Three faults in the SPI port went by because its proof was not one of
+  the tool's stages. It is now; all three fail the proof.
+
+Two machines of the first runs were shut down by GitHub each time. The
+cause was a mutant: it turned `w = w + 1` in a loop into `w = w - 1`, the
+loop never ended, and the compiler took all the memory. The tool now caps
+the memory of everything it starts and counts such a mutant as one that
+does not build.
+
+Honest limits: 400 of about 1,350 possible mutants were run, not all. The
+mutants are single small changes; a fault that needs two changes at once
+is not tried. And "makes no difference" for the survivors is a judgement
+from reading the code, not a proof.
 
 ## Recorded runs
 

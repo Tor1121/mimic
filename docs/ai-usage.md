@@ -240,6 +240,11 @@ lookup tables. The AI:
   beyond the self-test (Dec 7; the owner picked it from five next steps
   the AI listed, and set the plan: finish and test this design this week,
   try the redesign for speed next week on a branch);
+- found why two machines of the fault-planting runs were shut down each
+  time (a mutant that makes a loop endless), after first taking it for
+  chance; and judged the seventeen surviving mutants by reading the code
+  at each. That judgement is the AI's and has not been checked by anyone
+  else;
 - let Linux's own network stack ping the modelled chip (Dec 8; the owner
   chose it as the next step). The AI's first version passed with a slow
   host too, which contradicted the documented limit; the cause was the

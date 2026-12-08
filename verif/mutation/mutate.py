@@ -31,7 +31,9 @@ the checks or a change that makes no difference to what the chip does (an
 
 Not mutated: comments; what is inside `ifdef FORMAL` (properties, not the
 chip) and `ifdef MIMIC_IHP_CELLS` (the latch cell's instance, which the
-plain lockstep run does not build); declarations' ranges and part selects
+plain lockstep run does not build), and in mimic_cfg.v the stand-in for
+that cell, which nothing is built from; the `_unused` sinks of the lint
+tool; declarations' ranges and part selects
 (`[7:0]`, `[a +: b]`); the event lists of `always` blocks; and
 non-blocking `<=`, which would also be a comparison."""
 import argparse
@@ -112,12 +114,16 @@ def candidates(name):
                     depth -= 1
                     if depth == 0:
                         skip_until = None
-                elif word == "`else" and depth == 1 and "MIMIC_IHP_CELLS" in text[:at].rsplit("`ifdef", 1)[-1][:20]:
+                elif (word == "`else" and depth == 1 and name != "mimic_cfg.v"
+                      and "MIMIC_IHP_CELLS" in text[:at].rsplit("`ifdef", 1)[-1][:20]):
                     skip_until = None            # the `else of MIMIC_IHP_CELLS is the plain version: mutate it
-                    depth = 0
+                    depth = 0                    # (not in mimic_cfg.v: there it is a stand-in for the latch
+                                                 # cell that no build and no check uses)
             continue
         if skip_until or kind in ("comment", "string", "other"):
             continue
+        if "_unused" in text[text.rfind("\n", 0, at) + 1:text.find("\n", at)]:
+            continue                             # a sink for unused inputs, there for the lint tool
         if tok == "[":
             square += 1
         elif tok == "]":
@@ -283,7 +289,10 @@ def check_(mutant, chip, seeds, cycles):
                 if code != 0:
                     if "DONE (FAIL" in out or "DONE (UNKNOWN" in out:
                         return "formal"         # a property fails, or can no longer be proven
-                    raise Harness("the proof did not run")
+                    if mutant is NONE:
+                        raise Harness("the proof did not run")
+                    return "invalid"            # the proof's tools cannot build it (an endless loop that the
+                                                # simulator's compiler let through)
             ran += 1
         if chip or name in SHELL:
             every = chip_tests()
