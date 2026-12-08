@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 299" font-family="sans-serif" font-size="11">
+<rect width="960" height="299" fill="#ffffff"/>
+<text x="16" y="24" font-size="14" fill="#222222">CAN at 1 Mbit/s: another node's frame, acknowledged by the chip</text>
+<rect x="136.6" y="44" width="10.9" height="146" fill="#30589c" opacity="0.09"/>
+<line x1="136.6" x2="136.6" y1="44" y2="190" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="147.4" y="44" width="119.9" height="146" fill="#30589c" opacity="0.09"/>
+<line x1="147.4" x2="147.4" y1="44" y2="190" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="267.3" y="44" width="33.0" height="146" fill="#30589c" opacity="0.09"/>
+<line x1="267.3" x2="267.3" y1="44" y2="190" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="300.3" y="44" width="54.3" height="146" fill="#30589c" opacity="0.09"/>
+<line x1="300.3" x2="300.3" y1="44" y2="190" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="354.6" y="44" width="305.8" height="146" fill="#30589c" opacity="0.09"/>
+<line x1="354.6" x2="354.6" y1="44" y2="190" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="660.4" y="44" width="163.7" height="146" fill="#30589c" opacity="0.09"/>
+<line x1="660.4" x2="660.4" y1="44" y2="190" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="322.0" y="44" width="10.9" height="146" fill="#8a6d00" opacity="0.28"/>
+<text x="327.5" y="41" text-anchor="middle" fill="#8a6d00">s</text>
+<rect x="376.8" y="44" width="10.9" height="146" fill="#8a6d00" opacity="0.28"/>
+<text x="382.2" y="41" text-anchor="middle" fill="#8a6d00">s</text>
+<rect x="431.0" y="44" width="10.9" height="146" fill="#8a6d00" opacity="0.28"/>
+<text x="436.5" y="41" text-anchor="middle" fill="#8a6d00">s</text>
+<rect x="518.3" y="44" width="10.9" height="146" fill="#8a6d00" opacity="0.28"/>
+<text x="523.8" y="41" text-anchor="middle" fill="#8a6d00">s</text>
+<rect x="583.9" y="44" width="10.9" height="146" fill="#8a6d00" opacity="0.28"/>
+<text x="589.4" y="41" text-anchor="middle" fill="#8a6d00">s</text>
+<rect x="835.0" y="44" width="10.9" height="146" fill="#b3541e" opacity="0.16"/>
+<line x1="835.0" x2="835.0" y1="44" y2="190" stroke="#b3541e" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="856.7" y="44" width="76.4" height="146" fill="#5f6b7a" opacity="0.09"/>
+<line x1="856.7" x2="856.7" y1="44" y2="190" stroke="#5f6b7a" stroke-width="0.8" stroke-dasharray="3,3"/>
+<line x1="142.0" x2="142.0" y1="190" y2="195" stroke="#30589c" stroke-width="0.8"/>
+<text x="142.0" y="206" text-anchor="middle" fill="#30589c">start</text>
+<line x1="207.4" x2="207.4" y1="190" y2="211" stroke="#30589c" stroke-width="0.8"/>
+<text x="207.4" y="222" text-anchor="middle" fill="#30589c">identifier 0x123</text>
+<line x1="327.5" x2="327.5" y1="190" y2="195" stroke="#30589c" stroke-width="0.8"/>
+<text x="327.5" y="206" text-anchor="middle" fill="#30589c">length 3</text>
+<line x1="507.5" x2="507.5" y1="190" y2="195" stroke="#30589c" stroke-width="0.8"/>
+<text x="507.5" y="206" text-anchor="middle" fill="#30589c">data c0 ff ee</text>
+<line x1="742.3" x2="742.3" y1="190" y2="195" stroke="#30589c" stroke-width="0.8"/>
+<text x="742.3" y="206" text-anchor="middle" fill="#30589c">CRC-15</text>
+<line x1="840.4" x2="840.4" y1="190" y2="195" stroke="#b3541e" stroke-width="0.8"/>
+<text x="840.4" y="206" text-anchor="middle" fill="#b3541e" font-weight="bold">ACK by the chip</text>
+<line x1="894.9" x2="894.9" y1="190" y2="211" stroke="#5f6b7a" stroke-width="0.8"/>
+<text x="894.9" y="222" text-anchor="middle" fill="#5f6b7a">end of frame</text>
+<text x="94" y="71.0" text-anchor="end" fill="#222222" font-size="12">bus</text>
+<path d="M104.0,52H136.6V82H169.6V52H180.4V82H202.2V52H213.0V82H246.0V52H267.7V82H322.5V52H376.8V82H431.5V52H442.4V82H464.1V52H518.8V82H529.7V52H583.9V82H595.2V52H606.1V82H617.0V52H649.5V82H682.1V52H704.3V82H715.1V52H726.0V82H736.8V52H747.7V82H780.7V52H791.6V82H802.4V52H813.3V82H824.1V52H837.2V82H847.7V52H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="94" y="121.0" text-anchor="end" fill="#222222" font-size="12">the other node</text>
+<path d="M104.0,102H136.6V132H169.6V102H180.4V132H202.2V102H213.0V132H246.0V102H267.7V132H322.5V102H376.8V132H431.5V102H442.4V132H464.1V102H518.8V132H529.7V102H583.9V132H595.2V102H606.1V132H617.0V102H649.5V132H682.1V102H704.3V132H715.1V102H726.0V132H736.8V102H747.7V132H780.7V102H791.6V132H802.4V102H813.3V132H824.1V102H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="94" y="171.0" text-anchor="end" fill="#222222" font-size="12">the chip's TXD</text>
+<path d="M104.0,152H837.2V182H847.7V152H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="16" y="263" fill="#444444">s: stuff bits, which the chip removes. The CRC is checked as the bits arrive, so the verdict is ready one bit time (1 microsecond) later, in the ACK</text>
+<text x="16" y="278" fill="#444444">slot</text>
+<text x="16" y="293" fill="#777777">77 microseconds across, from the software model of the chip (sw/examples/demos.py); one clock is 41.7 ns</text>
+</svg>

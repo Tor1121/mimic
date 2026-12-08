@@ -138,7 +138,8 @@ low pulse in front" and needs 8 instructions.
 
 You can run this yourself with nothing but Python installed: the example in
 the [README](../README.md#try-it) sends an `A` and writes a waveform file you
-can open in a viewer.
+can open in a viewer. [demo.md](demo.md) runs five protocols the same way,
+USB and Ethernet among them, with a picture of the wires for each.
 
 ## 4. What is inside the chip
 
@@ -231,9 +232,9 @@ does the chip manage without it?* Each answer is one feature.
 
 | The neighbour processor would... | Mimic instead has... | A concrete case |
 | --- | --- | --- |
-| Find room for several programs in one shared 32-slot memory | **A 32-slot memory for each machine** | USB needs four programs of 13, 24, 32 and 13 instructions. They do not fit in 32 shared slots; here each has its own |
+| Find room for several programs in one shared 32-slot memory | **A 32-slot memory for each machine** | USB needs four programs of 17, 26, 32 and 16 instructions. They do not fit in 32 shared slots; here each has its own |
 | Notice a stuck program and restart it | **A watchdog**: if a program waits on a pin for too long, it jumps to a recovery point by itself | An I2C device that never answers would otherwise freeze the program forever |
-| Copy data from one machine to another | **FIFO links**: one machine's out-tray feeds the next machine's in-tray inside the chip | A UART receiver feeding an LED-strip driver: serial bytes in, lights out, no host involved once set up |
+| Copy data from one machine to another | **FIFO links**: one machine's out-tray feeds the next machine's in-tray inside the chip | A stage-lighting receiver feeding an LED-strip driver: lighting data in, lights out, no host involved once set up |
 | Compute checksums in software | **A CRC unit** in hardware | See below |
 | Decode the line's signalling in software | **A line coder** and a clock divider that follows the incoming signal | USB, below |
 | Wire a test cable from output to input | **Loopback**: a switch that connects outputs to inputs inside the chip | The first test on real silicon needs no external hardware |
@@ -263,7 +264,7 @@ program cannot follow by itself:
 
 Mimic's **line coder** does the first two as bits pass through a machine's
 shift instructions, and its **edge-following clock divider** does the third.
-With them, four programs of 82 instructions in total make the chip behave as
+With them, four programs of 91 instructions in total make the chip behave as
 a low-speed USB device that answers a computer's requests without the host
 being involved in the timing.
 
@@ -284,11 +285,13 @@ before. The claim at each layer is written as a question.
 | --- | --- | --- |
 | Assembler | Does our assembler produce the same bits as the official one? | Both assemble all 34 official example programs; the outputs are compared |
 | **Reference model** | Do we have a precise description of what the chip should do? | A Python program that imitates the chip tick by tick. It is easy to read and easy to test, and everything else is compared against it |
-| Model vs. the real PIO | Does the model behave like PIO? | It is run side by side with `rp2040js`, an existing emulator of the real RP2040, on random programs and the official ones. Every difference found is explained |
+| Model vs. the real PIO | Does the model behave like PIO? | It is run side by side with `rp2040js`, an existing emulator of the real RP2040, on random programs and the official ones. Where the datasheet is silent, the question was put to a real Pico; one answer changed the chip |
+| Other people's decoders | Did we read the protocols right? | The waveforms go to sigrok's decoders, which nobody here wrote, and for Ethernet to the Linux kernel |
 | **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *every register is compared after every clock*. Over 200,000 clocks per run |
-| Whole chip | Does it work through its actual pins? | Twelve tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
-| **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same twelve tests on the gate-level version of the design, including the exact one that would be manufactured |
-| **Formal proof** | Are the trickiest blocks right for *every* input, not just the ones we tried? | A tool proves it mathematically for three blocks, including the SPI interface |
+| Whole chip | Does it work through its actual pins? | Twenty-one tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
+| **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same tests on the gate-level version of the design, including the exact one that would be manufactured |
+| **Formal proof** | Are the trickiest parts right for *every* input, not just the ones we tried? | A tool proves it mathematically for five parts of the chip, including the SPI interface |
+| **Planted faults** | Would the tests notice a broken chip? | A tool breaks the Verilog 1,343 ways, one at a time, and each broken version goes through the layers above |
 
 Some terms from that table:
 
@@ -313,7 +316,7 @@ Turning the Verilog into something a factory can make is called **physical
 design**. The steps, each done by a tool:
 
 1. **Synthesis** turns the Verilog into gates from the factory's catalogue
-   (the **standard-cell library**). Result: about 28,000 cells.
+   (the **standard-cell library**). Result: tens of thousands of cells.
 2. **Placement** decides where on the silicon each cell goes.
 3. **Routing** draws the metal wires that connect them.
 4. **Checks** make sure the result can be built and will work.
@@ -362,6 +365,7 @@ fixed it, is section 6 of [architecture.md](architecture.md).
 
 | If you want to... | Read |
 | --- | --- |
+| See it run on your own computer | [demo.md](demo.md) |
 | See a new protocol built from nothing | [tutorial.md](tutorial.md) |
 | Look up a word | [glossary.md](glossary.md) |
 | Understand why the chip is built this way | [architecture.md](architecture.md) (each section starts with a plain summary) |

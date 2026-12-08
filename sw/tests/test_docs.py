@@ -1,0 +1,121 @@
+"""The documents against the repository: links that lead somewhere, files
+that exist, program sizes that are the assembler's, tests that are there.
+A document that says something else than the repository is caught here
+instead of by a reader."""
+import pathlib
+import re
+
+import pytest
+
+from mimic.asm import assemble
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DOCS = sorted([ROOT / "README.md", ROOT / "STATUS.md", *(ROOT / "docs").glob("*.md"),
+               *(ROOT / "flow").rglob("README.md"), *(ROOT / "verif").rglob("README.md")])
+# Lab notebooks: dated notes, left as they were written. Their links must work, but they name files and
+# sizes as they were on the day.
+NOTEBOOKS = {"ai-usage-log.md", "verification-log.md", "usb-notes.md", "can-notes.md", "eth-rx-notes.md"}
+
+
+def anchors(text):
+    """The anchors GitHub makes of a document's headings."""
+    out = set()
+    for line in text.splitlines():
+        m = re.match(r"#+\s+(.*)", line)
+        if m:
+            title = re.sub(r"[`*]", "", m.group(1)).strip().lower()
+            title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title)
+            out.add(re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", title)))
+    return out
+
+
+def code_free(text):
+    """The text without its code blocks and code spans."""
+    text = re.sub(r"```.*?```", "", text, flags=re.S)
+    return re.sub(r"`[^`\n]*`", "", text)
+
+
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: str(p.relative_to(ROOT)))
+def test_links_lead_somewhere(doc):
+    text = doc.read_text()
+    for target in re.findall(r"\]\(([^)\s]+)\)", code_free(text)):
+        if target.startswith(("http://", "https://", "mailto:")):
+            continue
+        path, _, anchor = target.partition("#")
+        dest = (doc.parent / path).resolve() if path else doc
+        assert dest.exists(), "%s links to %s, which is not there" % (doc.name, target)
+        if anchor and dest.suffix == ".md":
+            assert anchor in anchors(dest.read_text()), "%s links to %s: no such heading" % (doc.name, target)
+
+
+@pytest.mark.parametrize("doc", [d for d in DOCS if d.name not in NOTEBOOKS], ids=lambda p: str(p.relative_to(ROOT)))
+def test_files_named_are_there(doc):
+    """A path in code quotes that begins with one of the repository's
+    directories names a file or a directory that exists."""
+    text = doc.read_text()
+    for name in re.findall(r"`((?:src|sw|test|verif|flow|docs|tools)/[\w./*-]+)`", text):
+        if "*" in name:
+            assert list(ROOT.glob(name)), "%s names %s: nothing matches" % (doc.name, name)
+        else:
+            assert (ROOT / name).exists(), "%s names %s, which is not there" % (doc.name, name)
+
+
+def sizes():
+    """Every program of sw/examples by name, with its number of instructions."""
+    out = {}
+    for f in sorted((ROOT / "sw" / "examples").glob("*.pio")):
+        for name, prog in assemble(f.read_text()).items():
+            out.setdefault(name, set()).add(len(prog.instructions))
+    return out
+
+
+@pytest.mark.parametrize("doc", [d for d in DOCS if d.name not in NOTEBOOKS], ids=lambda p: str(p.relative_to(ROOT)))
+def test_program_sizes_are_the_assembler_s(doc):
+    """`name` (n) after a program of sw/examples: n is its size today."""
+    ours = sizes()
+    for name, n in re.findall(r"`(\w+)` \((\d+)\)", doc.read_text()):
+        if name in ours and len(ours[name]) == 1:      # (a name used by two files, as `relay` is, may differ)
+            assert {int(n)} == ours[name], "%s says %s is %s instructions; it is %s" % (doc.name, name, n, ours[name])
+
+
+def chip_tests():
+    have = re.findall(r"^async def (\w+)\(dut\)", (ROOT / "test" / "test.py").read_text(), re.M)
+    return {t for t in have if t not in ("cycles", "start", "record")}
+
+
+def test_the_table_of_whole_chip_tests_is_complete():
+    table = re.findall(r"^\| `(\w+)` \|", (ROOT / "docs" / "verification.md").read_text(), re.M)
+    assert set(table) == chip_tests(), set(table) ^ chip_tests()
+
+
+def test_whole_chip_tests_named_in_the_demo_page_are_there():
+    text = (ROOT / "docs" / "demo.md").read_text()
+    rows = [line for line in text.splitlines() if line.startswith("| ") and "yes" in line]
+    named = {name for line in rows for name in re.findall(r"\(`(\w+)`|, `(\w+)`\)", line) for name in name if name}
+    assert named and named <= chip_tests(), named - chip_tests()
+
+
+@pytest.mark.parametrize("doc", [d for d in DOCS if d.name not in NOTEBOOKS], ids=lambda p: str(p.relative_to(ROOT)))
+def test_the_number_of_whole_chip_tests(doc):
+    n = len(chip_tests())
+    words = {12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen",
+             19: "nineteen", 20: "twenty", 21: "twenty-one", 22: "twenty-two", 23: "twenty-three"}
+    for found in re.findall(r"(\d+) whole-chip tests", doc.read_text()):
+        assert int(found) == n, "%s says %s whole-chip tests; there are %d" % (doc.name, found, n)
+    for k, word in words.items():
+        if k != n:
+            assert not re.search(r"\b%s (scenarios|whole-chip tests|tests that only touch the pins)" % word, doc.read_text(), re.I), \
+                "%s says %s; there are %d" % (doc.name, word, n)
+
+
+@pytest.mark.parametrize("doc", [d for d in DOCS if d.name not in NOTEBOOKS], ids=lambda p: str(p.relative_to(ROOT)))
+def test_the_usb_device_s_size(doc):
+    """Wherever a document counts the USB device's instructions, it counts
+    what the four programs have today."""
+    ours = sizes()
+    four = [ours[n].copy().pop() for n in ("usb_token", "usb_data", "usb_in", "usb_hs")]
+    text = " ".join(doc.read_text().split())
+    for found in re.findall(r"[Ff]our programs,? (?:of |\()?(\d+) instructions", text):
+        assert int(found) == sum(four), "%s says the USB device is %s instructions; it is %d" % (doc.name, found, sum(four))
+    for found in re.findall(r"four programs of (\d+), (\d+), (\d+) and (\d+) instructions", text):
+        assert [int(x) for x in found] == four, "%s gives the four sizes as %s; they are %s" % (doc.name, found, four)

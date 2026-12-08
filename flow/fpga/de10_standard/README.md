@@ -4,15 +4,18 @@ This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
 
-**Status: tried in simulation, not yet built or run on the board.** The
-files were written without Quartus or the board at hand; the pin numbers
-are from the board's user manual. What has been done instead: the wrapper,
-with the chip inside it and a stand-in for the PLL, is simulated, and the
-scripts of steps 2 to 4 below run against it through the header pins
-named on this page ("Tried in simulation", at the end). That has already
-found one fault, in the USB driver. It cannot find what only Quartus or
-real pins would show, so still expect to fix something on the first try,
-and please report what Quartus says.
+**Status: it compiles in Quartus and has been tried in simulation; it has
+not yet run on the board.**
+
+- *Compiled:* Quartus Prime 19.1 Lite builds the project as it is, at the
+  first attempt ("Built", near the end).
+- *Simulated:* the wrapper, with the chip inside it and a stand-in for the
+  PLL, runs the scripts of steps 2 to 5 below through the header pins
+  named on this page ("Tried in simulation", at the end). That found two
+  faults before any hardware was involved.
+- *Not yet:* everything on real pins. The pin numbers are from the board's
+  user manual and have not met the board. Expect to fix something on the
+  first try.
 
 *New here? [docs/start-here.md](../../../docs/start-here.md) explains what
 the chip is. This page assumes you have read it.*
@@ -83,10 +86,9 @@ comment at the top of `de10_mimic.v`.
 
 1. Open `de10_mimic.qpf` in Quartus.
 2. Processing > Start Compilation. It takes a few minutes. The design uses
-   a few percent of the FPGA.
+   about 15% of the FPGA.
 3. Look at the timing summary: the clock from the PLL should have positive
-   slack at 24 MHz. (On the real chip the limit is about 37 MHz; an FPGA is
-   faster.)
+   slack at 24 MHz (about 13 ns of it).
 4. Tools > Programmer. Click "Auto Detect" and pick `5CSXFC6D6`. Two devices
    appear, because the board's chip contains a processor as well as the
    FPGA. Select the FPGA one (`5CSXFC6D6`), "Change File", choose
@@ -95,6 +97,11 @@ comment at the top of `de10_mimic.v`.
 What you should see: `LEDR0` on (the PLL has locked), `LEDR1` blinking about
 once a second (the clock is running), `LEDR2` on (out of reset; it goes off
 while you hold `KEY0`).
+
+If Quartus says it cannot open the project because it may not write to the
+project's database directory, the repository is probably inside a folder
+that a file-sync service manages (OneDrive, Dropbox). Clone it to a plain
+folder, such as `C:\work\mimic`, and open the project there.
 
 For Ethernet later, the chip needs a 20 MHz clock instead of 24: change the
 `CLOCK` parameter at the top of `de10_mimic.v` to `"20.000000 MHz"` and
@@ -293,8 +300,8 @@ In rough order of likelihood:
    USB low-speed) will show what was actually sent, and that capture is
    exactly what is needed to fix it.
 
-Whatever happens, please keep the Pico's printout and, if you can, a logic
-analyzer capture.
+Whatever happens, keep the Pico's printout and, if possible, a logic
+analyzer capture: the two together are what a fault is found from.
 
 ## Step 4: Ethernet packets on a real cable
 
@@ -480,15 +487,17 @@ make -C flow/fpga/de10_standard/sim        # about seventeen minutes
 | `talk_demo_through_the_header` | `sw/board/talk_demo.py`, unchanged but for DALI's speed (sixteen times faster, to keep the simulation short) | The chip's Verilog plays both ends of SPI, DMX512 and DALI through its loopback, and each end gets what the other sent |
 | `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it |
 | `eth_demo_sends_udp` | `sw/board/eth_demo.py`, unchanged; what leaves `GPIO[14]` and `GPIO[15]` decoded as a network card would | Two frames with preamble and a right CRC-32, each a UDP packet with a right IP checksum and the expected text; the pair let go in between |
+| `eth_ping_answers_a_computer` | `sw/board/eth_ping.py`, unchanged, at 40 MHz; a modelled computer on the receive line that leaves only the standard's gap between frames | The computer's question for the chip's address is answered, and then its ping |
 
 What is real in it: `de10_mimic.v`, the chip's Verilog, the header's pin
-numbers, the SPI framing, both scripts. What is not: the PLL (replaced by
+numbers, the SPI framing, the scripts. What is not: the PLL (replaced by
 a 24 MHz clock), Quartus and its timing, the Pico, the cable, and the
 computer. The modelled computer keeps USB's rules but is far more patient
 and far quicker to retry than a real one.
 
-Two of the three tests failed on their first run, each for a fault in a
-program or driver that every earlier test had missed. The USB one: With every register access taking
+Two of the first three tests failed on their first run, each for a fault
+in a program or driver that every earlier test had missed. The USB one:
+with every register access taking
 as long as it does over SPI, the driver mistook two ends of packet for a
 bus reset ("An end of packet taken for a reset" in
 [docs/architecture.md](../../../docs/architecture.md)). The fix has one

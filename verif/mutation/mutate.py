@@ -15,8 +15,9 @@ stopping at the first that fails:
              cell, as on the chip (needs PDK_CELLS, the cell library's Verilog
              models; skipped without it). The plain run stores that state in
              flip-flops, which hides faults in what opens the latches
-  formal     for the three blocks that have a proof (the SPI port, the FIFO
-             pair, the write sequencer): the proof (verif/formal; needs
+  formal     for the blocks that have a proof (the SPI port, the FIFO pair,
+             the write sequencer, in the state machine the stall watchdog,
+             in the top level the reset synchroniser): the proof (verif/formal; needs
              SymbiYosys on the path or named by MUTATE_SBY, skipped without it)
   chip       the whole-chip tests through the pins and the SPI port (test/)
 
@@ -60,7 +61,9 @@ QUICK = ["identity_and_reset_values", "reset_held_releases_the_pads", "uart_tran
          "uart_loopback_two_machines", "jtag_through_the_pins", "dmx512_frame", "narrow_fifo_words", "fifo_link_relay"]
 NONE = ("mimic_core.v", 0, 0, "", "none (the design as it is: must survive)")
 # Blocks with a proof (verif/formal): the proof is run on their mutants too.
-PROOFS = {"mimic_spi.v": ["spi.sby", "prove"], "mimic_fifo.v": ["fifo.sby"], "mimic_seq.v": ["seq.sby"]}
+PROOFS = {"mimic_spi.v": ["spi.sby", "prove"], "mimic_fifo.v": ["fifo.sby"], "mimic_seq.v": ["seq.sby"],
+          "mimic_sm.v": ["wdt.sby", "prove"],       # (of the state machine, its stall watchdog only)
+          "tt_um_tor1121_mimic.v": ["reset.sby", "prove"]}      # (of the top level, its reset synchroniser only)
 SBY = os.environ.get("MUTATE_SBY") or shutil.which("sby")
 
 SWAP = {"&&": "||", "||": "&&", "&": "|", "|": "&", "^": "&", "==": "!=", "!=": "==",
@@ -277,7 +280,7 @@ def check_(mutant, chip, seeds, cycles):
             work = pathlib.Path(tmp) / "verif" / "formal"
             work.mkdir(parents=True)
             for f in (ROOT / "verif" / "formal").iterdir():
-                if f.suffix in (".sby", ".vh"):
+                if f.suffix in (".sby", ".vh", ".v"):
                     shutil.copy(f, work)
             # SymbiYosys with its own tools in front, for this command only:
             # the simulations above and below keep the simulator they had.

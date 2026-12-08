@@ -50,10 +50,11 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | LIN | listen, and answer a header as a node | `lin_rx` (14), with `uart_tx` | a break is found by its stop bit, the end of a frame by the stall watchdog; the node answers the identifiers it owns, on one wire with the master | yes: frames back to back, wrong checksum, wrong parity, the master's clock 3% off, the chip's own master; header from the master and answer from the node on one wire read by sigrok | | |
 | DALI (building lighting) | sending a frame | `dali_tx` (14) | a frame in Manchester code at 1,200 bits a second. The word from the host says how long the frame is (a command of 16 bits, of 24 in DALI-2, a lamp's answer of 8) and how long the line rests before it, so the time before an answer is kept by the program, not by the host | yes: every half bit, to the clock, for each length; commands and an answer read by sigrok's DALI decoder | | |
 | DALI | receiving; a lamp; a controller | `dali_rx` (17), with `dali_tx` | follows the change of level in the middle of every bit; the stall watchdog ends the frame when the next change does not come, so one program receives commands and answers and tells the host how many bits there were. The lamp obeys and answers queries on one wire with the controller; the controller asks and reads the answer | yes: frames of 8, 16 and 24 bits; the least rest the protocol allows; the sender's clock from 19% fast to 44% slow (DALI allows 10); a frame cut short; a line stuck low; something endless, which is one word; a frame beginning at any moment of the watchdog's round. The lamp's answer begins 6.5 to 7 ms after the command plus the host's delay (the rule: 5.5 to 10.5 ms); question and answer on one wire read by sigrok; a controller and a lamp on one chip | | |
-| Wiegand (card readers) | reader and controller | `wiegand_tx` (10), `wiegand_rx` (11) | a pulse on one of two lines for each bit; the controller's side assembles a 26-bit card | yes: pulse widths, and reader to controller on one chip; cards read by sigrok's Wiegand decoder | | |
+| Wiegand (card readers) | reader and controller | `wiegand_tx` (9), `wiegand_rx` (11) | a pulse on one of two lines for each bit; the controller's side assembles a 26-bit card | yes: pulse widths, and reader to controller on one chip; cards read by sigrok's Wiegand decoder | | |
 | JTAG | controller | `jtag` (2) | TCK, TMS, TDI out and TDO in; a driver walks the TAP | yes, against a TAP model | yes | |
 | PS/2 | receive (the computer's side) | `ps2_rx` (8) | a frame on the keyboard's clock; the watchdog drops a half frame | yes | | |
 | PS/2 | send (the keyboard's side) | `ps2_tx` (5) | makes the clock and the eleven-bit frame on two open-drain lines | yes: keyboard on one machine, `ps2_rx` on another, two modelled wires | | |
+| 1-Wire | device: a serial-number chip (DS2401, iButton) | `onewire_cmd` (18), `onewire_rom` (19), on two machines | finds a reset by its length, with the stall watchdog, and answers with the presence pulse; takes the command; for READ ROM pulls the wire low in each read slot of a 0 bit within 4 microseconds, where the limit is 15; a reset in the middle ends it. The host does nothing after set-up | yes: the master is Raspberry Pi's own `onewire` program on a third machine, on one modelled wire; every timing limit found with a scripted master and pinned to the clock; read by sigrok's 1-Wire decoders | | |
 | DMX512 (stage lighting) | send | `dmx_tx` (8) | break, mark, 513 slots | yes | yes | |
 | DMX512 | receive | `dmx_rx` (21) | finds the break, checks the start code, passes the levels on | yes | yes | |
 | DMX512 to WS2812 bridge | both | `dmx_rx` + `leds` (4) | lighting data in, LED-strip signal out, no host taking part | yes | yes | |
@@ -64,6 +65,12 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | A checksum on any stream | both | `crc_send`, `crc_check` (13 each) | appends or checks a CRC of any width up to 32 | yes: ten published CRCs | yes | |
 | Words from one machine to the next | | `bridge.pio` (5, 7) | a three-byte packer feeding a UART through a FIFO link | yes | yes | |
 | Not a protocol: a logic analyser | records | `logic_analyser` (1 to 3) + `relay` (2) | records 1 to 32 of its own pins from a trigger on, a sample a clock, 1,216 samples of one pin; no hardware was added for it ([logic-analyser.md](logic-analyser.md)) | yes: every sample checked against a pattern; a UART and an I2C transfer recorded and decoded from the recording | | |
+
+Every protocol above has a host driver in `sw/mimic/drivers/` (or, for the
+smallest, a few lines in its test): the Python that sets a machine up and
+moves data through its FIFOs. The same driver runs against the model, the
+simulated chip and, over SPI, the real one. MIDI, Wiegand and PS/2 got
+theirs on December 8 (`midi.py`, `wiegand.py`, `ps2.py`).
 
 ## Raspberry Pi's own examples, unchanged
 
@@ -146,6 +153,7 @@ tests on every change.
 | Modbus RTU, the device's side | the answer of the Modbus device (`modbus_rx` and `modbus_tx`) to a register read | `uart`, `modbus` | server address 17; "CRC correct" |
 | LIN, two senders on one wire | the header from a modelled master, the answer from the chip's LIN node | `uart`, `lin` | identifier, the node's data bytes, checksum |
 | Infrared remote control (RC5) | `rc5_tx` through a modelled IR receiver, five commands | `ir_rc5` | start bits, toggle bit, address and command of each |
+| 1-Wire, the device's side | the chip's 1-Wire device answering Raspberry Pi's master | `onewire_link`, `onewire_network` | reset, presence, "Read ROM", and the 64-bit code the chip was given |
 
 Notes, so that nothing here is read as more than it is:
 
@@ -175,7 +183,7 @@ Notes, so that nothing here is read as more than it is:
 
 | Question | Answer |
 | --- | --- |
-| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet both ways; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG and SWD as controller only |
+| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet both ways; 1-Wire as master (Raspberry Pi's program) and as a device; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG and SWD as controller only |
 | Several protocols at once? | Four machines, each with its own 32-instruction memory, run independently. The whole-chip tests run a UART transmitter and receiver together, DMX512 in and LED data out, and three machines as one CAN node |
 | One machine feeding the next without a host? | Yes, through FIFO links: the DMX512-to-LED bridge, and the frame queues of Ethernet |
 
@@ -187,7 +195,11 @@ Notes, so that nothing here is read as more than it is:
   trigger.
 - **The I2C target** takes four bytes between two visits of the host (its
   FIFO); a fifth is acknowledged and lost. It does not stretch the clock.
-- **USB**: one low-speed device with one endpoint. No host.
+- **The 1-Wire device** answers READ ROM only: a master that *searches*
+  for devices it does not know (SEARCH ROM) does not find it. It needs
+  2 microseconds of rest after a 0 bit where the protocol allows 1.
+- **USB**: one low-speed device with one endpoint, so not a keyboard
+  ([usb-notes.md](usb-notes.md), last section, has why). No host.
 - **CAN**: no error frames, no 29-bit identifiers.
 - The devices at the other end of each protocol are models written for
   this project from the specifications. sigrok checks the waveforms, not

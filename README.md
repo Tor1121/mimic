@@ -93,7 +93,8 @@ the outside witnesses:
 | A real RP2040 | Six questions the datasheet leaves open, asked of a Pico | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon |
 | sigrok's protocol decoders | The waveforms of 21 protocol families | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
-| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool can make was planted: 1,270 of the 1,338 that build were caught by the run, 4 showed holes in the tests that are now closed, and the other 64 were read one by one: none changes anything a program or a host can do |
+| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool can make was planted. 1,270 of the 1,338 that build were caught by the run; 4 showed holes in the tests, now closed; 3 were real but beyond any simulation's reach, and are now caught by proofs; the other 61 were read one by one and change nothing a program or a host can do |
+| A solver (SymbiYosys) | Five parts of the chip, for every possible input: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser | proven |
 | Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | every job passes |
 
 [docs/verification.md](docs/verification.md) has each of these in detail,
@@ -110,12 +111,12 @@ The left column is the competition's own wording
 | Which protocols are demonstrated | 30 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways. For 21 of them the waveforms are also read by sigrok's decoders, which nobody here wrote; and the kernel of a Linux machine pings the modelled chip over Ethernet in the automatic tests | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
-| How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool can plant in the Verilog was tried, 1,343 of them: 1,270 were caught, 4 showed holes in the tests that are now closed, and the rest were read one by one | [docs/verification.md](docs/verification.md) |
+| How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool can plant in the Verilog was tried, 1,343 of them. Every one that changes anything the chip does is now caught | [docs/verification.md](docs/verification.md) |
 | A passing GDS and precheck from the Tiny Tapeout flow | Run 47966528228: every job passed | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
-| Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, DMX512, CAN, Modbus, LIN and DALI, and USB as a device | [docs/protocols.md](docs/protocols.md), last table |
+| Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI, and USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
 | What has not been shown | No silicon. The FPGA version of the chip compiles and has not yet run on its board | [docs/tour.md](docs/tour.md), section 5 |
 
@@ -126,10 +127,20 @@ chip.
 
 ```
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
-python3 examples/dmx_demo.py     # sends a DMX512 frame, prints it decoded, writes dmx.vcd
+python3 examples/demos.py        # five demonstrations, about ten seconds
 ```
 
-Or the UART transmitter from above, sending the letter `A`:
+A modelled computer finds the chip as a USB device and reads its name;
+another CAN node's frame is acknowledged within the one bit time CAN
+allows; a `ping` over Ethernet is answered; a stage-lighting signal comes
+out as an LED-strip signal with no host taking part.
+[docs/demo.md](docs/demo.md) shows each with its output and a picture of
+the wires, like this one of the CAN frame:
+
+![A CAN frame on the bus, field by field, and the chip pulling the bus low in the acknowledge slot](docs/img/wave_can.svg)
+
+Or write it out yourself: the UART transmitter from above, sending the
+letter `A`:
 
 ```python
 from mimic.asm import assemble_one
@@ -198,11 +209,12 @@ New to this kind of chip? Read in this order.
 | Step | Read | Time | What you get |
 | --- | --- | --- | --- |
 | 1 | [docs/start-here.md](docs/start-here.md) | 20 min | What the chip is for, how it works, what the words mean. Assumes one digital logic course |
-| 2 | [Try it](#try-it) below | 5 min | The UART program running on your laptop, with a waveform to look at |
+| 2 | [docs/demo.md](docs/demo.md) | 5 min | Five protocols running on your laptop, each with a picture of the wires |
 | 3 | [docs/tutorial.md](docs/tutorial.md) | 20 min | A protocol nobody gave us (DMX512, stage lighting) built from its timing diagram, including the mistake the tests caught |
 | 4 | [docs/architecture.md](docs/architecture.md) | 1 h+ | Why the chip is built the way it is. Each section starts with a short plain summary; read just those for the 10-minute version |
 
-Short of time, or here to judge it? [docs/tour.md](docs/tour.md) is a
+Short of time, or here to judge it? [docs/demo.md](docs/demo.md) shows it
+working in five minutes, and [docs/tour.md](docs/tour.md) is a
 fifteen-minute tour: each claim with the evidence for it, and a list of
 what has not been shown.
 
@@ -210,6 +222,7 @@ Reference material, for when you need it:
 
 | | |
 | --- | --- |
+| [docs/demo.md](docs/demo.md) | Five demonstrations to run, with their output and waveforms |
 | [docs/protocols.md](docs/protocols.md) | Every protocol, the program that speaks it, and how far it was tested |
 | [docs/glossary.md](docs/glossary.md) | Every term used here, in plain language |
 | [docs/isa.md](docs/isa.md) | The instruction set, precisely |
@@ -228,7 +241,7 @@ sw/board/     code for the microcontroller next to the chip on the demo board (M
 sw/tests/     tests of the assembler, the model, and all the example programs
 verif/oracle/    the model compared with an emulator of the real RP2040
 verif/lockstep/  the Verilog compared with the model, every register, every clock
-verif/formal/    mathematical proofs for three blocks
+verif/formal/    mathematical proofs for five parts of the chip
 verif/netlist/   a structural check of the gate-level circuit
 verif/mutation/  faults planted in the Verilog, to test the checks
 verif/linux/     the Linux kernel pings the model of the chip
@@ -244,7 +257,7 @@ tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
 source ~/mimic-tools/env.sh
 make sw                       # assembler vs pioasm, model tests, official examples
 make oracle                   # model vs rp2040js (needs node)
-make formal                   # proofs: FIFO pair, write sequencer, SPI block
+make formal                   # proofs: FIFO pair, write sequencer, SPI block, watchdog, reset
 make lockstep                 # Verilog vs model   (SEEDS=40 CYCLES=5000 for a long run)
 make chip                     # whole chip over SPI
 make gl                       # the same tests on a gate-level netlist

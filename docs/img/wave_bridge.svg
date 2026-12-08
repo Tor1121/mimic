@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 218" font-family="sans-serif" font-size="11">
+<rect width="960" height="218" fill="#ffffff"/>
+<text x="16" y="24" font-size="14" fill="#222222">No host: a lighting desk (DMX512, 250 kbit/s) drives an LED strip (WS2812, 800 kbit/s)</text>
+<rect x="127.5" y="44" width="135.1" height="96" fill="#5f6b7a" opacity="0.09"/>
+<line x1="127.5" x2="127.5" y1="44" y2="140" stroke="#5f6b7a" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="280.2" y="44" width="64.6" height="96" fill="#5f6b7a" opacity="0.09"/>
+<line x1="280.2" x2="280.2" y1="44" y2="140" stroke="#5f6b7a" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="344.8" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="344.8" x2="344.8" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="409.5" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="409.5" x2="409.5" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="474.1" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="474.1" x2="474.1" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="538.7" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="538.7" x2="538.7" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="603.3" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="603.3" x2="603.3" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="667.9" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="667.9" x2="667.9" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="732.5" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="732.5" x2="732.5" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="797.1" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="797.1" x2="797.1" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="861.8" y="44" width="64.6" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="861.8" x2="861.8" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<line x1="195.0" x2="195.0" y1="140" y2="145" stroke="#5f6b7a" stroke-width="0.8"/>
+<text x="195.0" y="156" text-anchor="middle" fill="#5f6b7a">break</text>
+<line x1="312.5" x2="312.5" y1="140" y2="145" stroke="#5f6b7a" stroke-width="0.8"/>
+<text x="312.5" y="156" text-anchor="middle" fill="#5f6b7a">start code</text>
+<line x1="377.1" x2="377.1" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="377.1" y="156" text-anchor="middle" fill="#30589c">0</text>
+<line x1="441.8" x2="441.8" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="441.8" y="156" text-anchor="middle" fill="#30589c">255</text>
+<line x1="506.4" x2="506.4" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="506.4" y="156" text-anchor="middle" fill="#30589c">0</text>
+<line x1="571.0" x2="571.0" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="571.0" y="156" text-anchor="middle" fill="#30589c">255</text>
+<line x1="635.6" x2="635.6" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="635.6" y="156" text-anchor="middle" fill="#30589c">0</text>
+<line x1="700.2" x2="700.2" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="700.2" y="156" text-anchor="middle" fill="#30589c">0</text>
+<line x1="764.8" x2="764.8" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="764.8" y="156" text-anchor="middle" fill="#30589c">0</text>
+<line x1="829.5" x2="829.5" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="829.5" y="156" text-anchor="middle" fill="#30589c">0</text>
+<line x1="894.1" x2="894.1" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="894.1" y="156" text-anchor="middle" fill="#30589c">255</text>
+<text x="94" y="71.0" text-anchor="end" fill="#222222" font-size="12">DMX512 in</text>
+<path d="M104.0,52H127.5V82H262.6V52H280.2V82H333.1V52H344.8V82H397.7V52H409.5V82H415.3V52H474.1V82H526.9V52H538.7V82H544.6V52H603.3V82H656.2V52H667.9V82H720.8V52H732.5V82H785.4V52H797.1V82H850.0V52H861.8V82H867.6V52H926.4V82H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="94" y="121.0" text-anchor="end" fill="#222222" font-size="12">LED strip out</text>
+<path d="M104.0,132H403.9V102H404.5V132H405.8V102H406.3V132H407.6V102H408.2V132H409.5V102H410.0V132H411.3V102H411.8V132H413.1V102H413.7V132H415.0V102H415.5V132H416.8V102H417.3V132H468.6V102H469.7V132H470.4V102H471.5V132H472.2V102H473.3V132H474.1V102H475.2V132H475.9V102H477.0V132H477.7V102H478.8V132H479.6V102H480.7V132H481.4V102H482.5V132H533.2V102H533.7V132H535.0V102H535.6V132H536.8V102H537.4V132H538.7V102H539.2V132H540.5V102H541.1V132H542.4V102H542.9V132H544.2V102H544.7V132H546.0V102H546.6V132H597.8V102H598.9V132H599.6V102H600.7V132H601.5V102H602.6V132H603.3V102H604.4V132H605.1V102H606.2V132H607.0V102H608.1V132H608.8V102H609.9V132H610.6V102H611.7V132H662.4V102H663.0V132H664.2V102H664.8V132H666.1V102H666.6V132H667.9V102H668.5V132H669.8V102H670.3V132H671.6V102H672.1V132H673.4V102H674.0V132H675.3V102H675.8V132H727.0V102H727.6V132H728.9V102H729.4V132H730.7V102H731.2V132H732.5V102H733.1V132H734.4V102H734.9V132H736.2V102H736.8V132H738.0V102H738.6V132H739.9V102H740.4V132H791.6V102H792.2V132H793.5V102H794.0V132H795.3V102H795.9V132H797.1V102H797.7V132H799.0V102H799.5V132H800.8V102H801.4V132H802.7V102H803.2V132H804.5V102H805.0V132H856.3V102H856.8V132H858.1V102H858.6V132H859.9V102H860.5V132H861.8V102H862.3V132H863.6V102H864.1V132H865.4V102H866.0V132H867.3V102H867.8V132H869.1V102H869.7V132H920.9V102H922.0V132H922.7V102H923.8V132H924.5V102H925.6V132H926.4V102H927.5V132H928.2V102H929.3V132H930.0V102H931.2V132H931.9V102H933.0V132H933.7V102H934.8V132H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="16" y="197" fill="#444444">each level leaves for the strip as soon as its last bit is in: LED 1 G, LED 1 R, LED 1 B, ...</text>
+<text x="16" y="212" fill="#777777">572 microseconds across, from the software model of the chip (sw/examples/demos.py); one clock is 125.0 ns</text>
+</svg>

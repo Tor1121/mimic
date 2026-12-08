@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 234" font-family="sans-serif" font-size="11">
+<rect width="960" height="234" fill="#ffffff"/>
+<text x="16" y="24" font-size="14" fill="#222222">Ethernet, 10 Mbit/s: the beginning of the chip's answer to a ping</text>
+<rect x="135.5" y="44" width="588.0" height="96" fill="#5f6b7a" opacity="0.09"/>
+<line x1="135.5" x2="135.5" y1="44" y2="140" stroke="#5f6b7a" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="723.5" y="44" width="84.0" height="96" fill="#b3541e" opacity="0.16"/>
+<line x1="723.5" x2="723.5" y1="44" y2="140" stroke="#b3541e" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="807.5" y="44" width="126.0" height="96" fill="#b3541e" opacity="0.16"/>
+<line x1="807.5" x2="807.5" y1="44" y2="140" stroke="#b3541e" stroke-width="0.8" stroke-dasharray="3,3"/>
+<line x1="429.5" x2="429.5" y1="140" y2="145" stroke="#5f6b7a" stroke-width="0.8"/>
+<text x="429.5" y="156" text-anchor="middle" fill="#5f6b7a">preamble: 1 0 1 0 ... (56 bits, to let the receiver find the rhythm)</text>
+<line x1="765.5" x2="765.5" y1="140" y2="145" stroke="#b3541e" stroke-width="0.8"/>
+<text x="765.5" y="156" text-anchor="middle" fill="#b3541e" font-weight="bold">start of frame: 1 0 1 0 1 0 1 1</text>
+<line x1="870.5" x2="870.5" y1="140" y2="161" stroke="#b3541e" stroke-width="0.8"/>
+<text x="858.5" y="172" text-anchor="middle" fill="#b3541e" font-weight="bold">first byte of the address ...</text>
+<text x="94" y="71.0" text-anchor="end" fill="#222222" font-size="12">TD+</text>
+<line x1="104.0" x2="130.2" y1="67.0" y2="67.0" stroke="#9aa3ad" stroke-width="1" stroke-dasharray="2,3"/>
+<path d="M130.2,82H140.8V52H151.2V82H161.8V52H172.2V82H182.8V52H193.2V82H203.8V52H214.2V82H224.8V52H235.2V82H245.8V52H256.2V82H266.8V52H277.2V82H287.8V52H298.2V82H308.8V52H319.2V82H329.8V52H340.2V82H350.8V52H361.2V82H371.8V52H382.2V82H392.8V52H403.2V82H413.8V52H424.2V82H434.8V52H445.2V82H455.8V52H466.2V82H476.8V52H487.2V82H497.8V52H508.2V82H518.8V52H529.2V82H539.8V52H550.2V82H560.8V52H571.2V82H581.8V52H592.2V82H602.8V52H613.2V82H623.8V52H634.2V82H644.8V52H655.2V82H665.8V52H676.2V82H686.8V52H697.2V82H707.8V52H718.2V82H728.8V52H739.2V82H749.8V52H760.2V82H770.8V52H781.2V82H791.8V52H797.0V82H802.2V52H812.8V82H818.0V52H823.2V82H833.8V52H839.0V82H844.2V52H849.5V82H854.8V52H860.0V82H865.2V52H875.8V82H881.0V52H886.2V82H891.5V52H896.8V82H907.2V52H917.8V82H923.0V52H928.2V82H933.5V52H938.8V82H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="94" y="121.0" text-anchor="end" fill="#222222" font-size="12">TD-</text>
+<line x1="104.0" x2="130.2" y1="117.0" y2="117.0" stroke="#9aa3ad" stroke-width="1" stroke-dasharray="2,3"/>
+<path d="M130.2,132H135.5V102H140.8V132H151.2V102H161.8V132H172.2V102H182.8V132H193.2V102H203.8V132H214.2V102H224.8V132H235.2V102H245.8V132H256.2V102H266.8V132H277.2V102H287.8V132H298.2V102H308.8V132H319.2V102H329.8V132H340.2V102H350.8V132H361.2V102H371.8V132H382.2V102H392.8V132H403.2V102H413.8V132H424.2V102H434.8V132H445.2V102H455.8V132H466.2V102H476.8V132H487.2V102H497.8V132H508.2V102H518.8V132H529.2V102H539.8V132H550.2V102H560.8V132H571.2V102H581.8V132H592.2V102H602.8V132H613.2V102H623.8V132H634.2V102H644.8V132H655.2V102H665.8V132H676.2V102H686.8V132H697.2V102H707.8V132H718.2V102H728.8V132H739.2V102H749.8V132H760.2V102H770.8V132H781.2V102H791.8V132H797.0V102H802.2V132H812.8V102H818.0V132H823.2V102H833.8V132H839.0V102H844.2V132H849.5V102H854.8V132H860.0V102H865.2V132H875.8V102H881.0V132H886.2V102H891.5V132H896.8V102H907.2V132H917.8V102H923.0V132H928.2V102H933.5V132H938.8V102H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="16" y="213" fill="#444444">every bit is two halves, low then high for a 1 (Manchester code); one bit is 4 clocks at 40 MHz. The pair is not driven between frames</text>
+<text x="16" y="228" fill="#777777">8 microseconds across, from the software model of the chip (sw/examples/demos.py); one clock is 25.0 ns</text>
+</svg>

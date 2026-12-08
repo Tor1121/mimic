@@ -290,6 +290,48 @@ lookup tables. The AI:
   for each and planted each fault again to see the test fail. The
   judgement that the other 64 make no difference is the AI's, from
   reading, and has not been checked by anyone else;
+- closed the three planted faults that no simulation could reach with
+  two proofs (Dec 8; the owner had asked for the open items of the list
+  to be worked through): one of the stall watchdog, one of the reset
+  synchroniser. Neither needed a change to `src/`. Each of the three
+  faults was planted again and its proof fails. The AI also added the
+  interrupt-pin switch to the lockstep comparison, the gap it had noted
+  the night before. The count of survivors that "make no difference" is
+  now 61, still on the AI's reading alone;
+- wrote a page of five demonstrations with waveform pictures
+  (`docs/demo.md`, Dec 8; the owner picked it first from a list of seven
+  things the AI offered). The pictures are drawn from the runs, and a test
+  fails if the page or a picture no longer matches one. The AI's first
+  version of the Ethernet demonstration hung: its modelled computer sent
+  the next ping while the chip was still answering the last. That was a
+  fault of the demonstration's computer, not of the chip, and the
+  computer now waits for each answer as `ping` does;
+- looked into a USB keyboard at the owner's request, to report before
+  building anything, and found that it does not fit: a keyboard needs a
+  second endpoint, and the machine that answers is full
+  ([usb-notes.md](usb-notes.md), last section). The AI did not build the
+  version that would work only by a host's tolerance of errors, and put
+  the choice to the owner;
+- wrote a 1-Wire device (Dec 8, from the list): a serial-number chip on
+  two machines, read by Raspberry Pi's own 1-Wire master on a third. The
+  first version had three faults. It took two bits in one slot (its own
+  release of the wire takes two clocks to show at its input), which the
+  first run showed. It decided on the command too late for a master that
+  reads at once, and it cut its own presence pulse short after a reset
+  in the middle of its code (both machines write one pad's direction).
+  Those two did not show against Raspberry Pi's master; they were found
+  by tests of what the protocol allows instead of what one master does,
+  and a master made of a list of lows now pins every timing limit to the
+  clock. What the device still cannot do is on the protocols page;
+- wrote host drivers for MIDI, Wiegand and PS/2 (Dec 8), which until then
+  had programs and tests but nothing a user could call;
+- went through the documents at the owner's request (Dec 8) after he
+  found a paragraph standing twice in the architecture page, left by one
+  of the AI's rewrites. Reading alone had missed it, so the AI wrote a
+  test that checks the documents against the repository (links, file
+  names, program sizes, the number of whole-chip tests). It found three
+  more stale figures in pages the AI had called finished. What it cannot
+  find is a paragraph that is merely badly written;
 - changed the model and the Verilog after the owner ran the Pico script
   on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
   IN with autopush on a full FIFO. The AI had taken that rule from its

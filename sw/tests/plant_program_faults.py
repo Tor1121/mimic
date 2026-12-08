@@ -30,6 +30,7 @@ PROGRAMS = {
     "hdlc": ("tests/test_hdlc.py", "test_"),
     "rc5": ("tests/test_rc5.py", "test_"),
     "dali": ("tests/test_more_protocols.py tests/test_dali_rx.py", "dali"),
+    "onewire_device": ("tests/test_onewire_device.py", "test_"),
 }
 
 
@@ -80,6 +81,22 @@ INVISIBLE = {
     ("rc5", "wait 0 pin 0", "a delay"), ("rc5", "wait 1 pin 0", "a delay"),
     ("rc5", "set y, 1", "a delay"), ("rc5", "set y, 1", "set y, 1 -> 2"),
     ("rc5", "set x, 12           [2]", "delay 2 -> 1"), ("rc5", "in pins, 1          [8]", "delay 8 -> 7"),
+    # onewire_device. A tick more (2 us in onewire_cmd, 1 us in onewire_rom) where the protocol leaves far more:
+    # - once a reset has been recognised, 224 us or more before it can end; after the presence pulse, 320 us
+    #   before the first slot may come; after the flag for the other machine has been raised;
+    # - in onewire_rom between the flag (36 us into the command's last slot) and the first read slot (60 us or
+    #   later), and on the way back to idle;
+    # - in the second copy of the read loop: two slots may be 36 us apart where the protocol's least is 61
+    #   (test_how_close_two_read_slots_may_be), and with a tick more it is still 36. The first copy's same
+    #   faults are caught, by the same test.
+    # `wait 1 pin 0` and `set pindirs, 0` stand in several places; where a tick matters (after a reset, in the
+    # bit loop, in the read loop) the tests catch it, and the script counts those as caught.
+    ("onewire_device", "irq clear 4", "a delay"), ("onewire_device", "set x, 7", "a delay"),
+    ("onewire_device", "set pindirs, 0", "a delay"), ("onewire_device", "irq set 4", "a delay"),
+    ("onewire_device", "push noblock", "a delay"), ("onewire_device", "wait 1 pin 0", "a delay"),
+    ("onewire_device", "wait 1 gpio 20", "a delay"), ("onewire_device", "mov osr, x", "a delay"),
+    ("onewire_device", "jmp idle", "a delay"), ("onewire_device", "jmp !osre high", "a delay"),
+    ("onewire_device", "wait 0 gpio 20", "a delay"),
 }
 
 

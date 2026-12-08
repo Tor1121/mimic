@@ -28,9 +28,6 @@ dense on purpose: it is the record of what was tried.
 > *what does the processor normally do for PIO, and how can the chip do
 > without it?* The table in this section is that list.
 
-The competition brief points at the RP2040's PIO and asks what you would do
-differently. Two observations set the direction.
-
 The competition brief points at the PIO block of the Raspberry Pi Pico's
 RP2040 chip and asks: what would you do differently? Two observations set the
 direction of the whole project.
@@ -151,8 +148,8 @@ Where each part lives in the source:
 > have:
 >
 > - **FIFO links.** One machine's output queue can feed the next machine's
->   input queue directly. Example: a UART receiver hands bytes to an LED
->   driver with no host in between.
+>   input queue directly. Example: a stage-lighting receiver hands each
+>   level to an LED-strip driver with no host in between.
 > - **A program memory per machine.** PIO shares 32 slots among four
 >   machines; here each machine has 32. Our first attempt (one big shared
 >   memory) could not be wired up on the chip, which is why it changed.
@@ -342,7 +339,7 @@ consequences, all of which go away here:
   every machine can run one.
 - **A program can be 32 instructions long whatever the others are doing.**
   Real multi-machine protocols need this: our USB device uses four programs
-  of 13, 24, 32 and 13 instructions, 82 in total, which is far more than 32.
+  of 17, 26, 32 and 16 instructions, 91 in total, which is far more than 32.
 
 Loading the same program into several machines is still one operation: a
 load can be addressed to any set of machines at once.
@@ -401,7 +398,7 @@ so the host cannot tell.
 sequencer, so the lockstep comparison checks it clock by clock, including a
 run that uses the factory's simulation model of the real latch cell
 (`make -C verif/lockstep STORAGE=latch`). The sequencer is also one of the
-three blocks proven formally, and a separate script checks every latch
+five parts of the chip proven formally, and a separate script checks every latch
 enable in the final gate-level circuit.
 
 **A bug this caught, worth knowing about.** The latch is the library's own
@@ -1148,7 +1145,7 @@ lengths are 40 ns minus the reported slack.
 >   machine's "is my data ready?" test say no. USB needs it so that a new
 >   request cancels the answer to an old one.
 >
-> With these, four programs (92 instructions in total, one per machine)
+> With these, four programs (91 instructions in total, one per machine)
 > make the chip a low-speed USB device. It answers a computer's requests
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
@@ -2086,7 +2083,9 @@ RP2040", has the measurement.
 - Data sent *to* the device whose length is not a multiple of four bytes.
 - Sending a packet again when the computer's ACK did not arrive.
 - A second endpoint (a second channel of data, as a keyboard would need).
-  All four machines are used by the one we have.
+  All four machines are used by the one we have, and the one that answers
+  is full; [usb-notes.md](usb-notes.md), last section, has what was tried
+  and what a second endpoint would take.
 - **None of it has met a real computer.** Everything above is simulation.
 
 ### Considered and postponed

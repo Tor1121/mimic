@@ -2,10 +2,45 @@
 
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
-Generated from `sw/mimic/regs.py` (the single source of truth, also used to
-generate `src/mimic_regs.vh`). Registers are 32 bits wide, addressed by a 7-bit
-word address in the SPI command byte. Bit layouts of registers that exist on the
-RP2040 PIO are identical to the RP2040's.
+> **In short.** The host controls the chip by reading and writing
+> *registers*: numbered 32-bit words, reached over SPI. Loading a program,
+> choosing pins and speed, starting a machine, feeding it data: each is a
+> register write. This page lists every register. You rarely write them
+> by hand, because the host library (`sw/mimic/host.py`) has a function
+> for each job; the page is for when you want to know what a function
+> does, or to drive the chip from something else.
+
+The addresses and bit positions come from `sw/mimic/regs.py`, the one place
+they are defined; the Verilog's copy (`src/mimic_regs.vh`) is generated
+from it. A register has a 7-bit address. Where a register also exists in
+the Raspberry Pi Pico's PIO, its bits are laid out the same way, so the
+Pico's datasheet describes them.
+
+## A worked example: the UART transmitter, register by register
+
+The front page starts a UART transmitter on machine 0 with four calls of
+the host library. These are the register writes behind them, in order.
+(Machine 0's registers start at address 0x20.)
+
+| Call | Address | Register | Value | What it does |
+| --- | --- | --- | --- | --- |
+| `load_program` | 0x0F | `IMEM_PTR` | 0x00000100 | The next program words go to machine 0's memory, from word 0 |
+| | 0x10 | `IMEM_DATA` | 0x9FA0, 0xF727, 0x6001, 0x0642 | The four instructions, one write each |
+| `sm_init` | 0x00 | `CTRL` | 0 | Machine 0 stopped while it is set up |
+| | 0x20 | `SM0_CLKDIV` | 0x00364100 | A tick every 54.25 clocks: 8 ticks a bit at 115,200 baud from 50 MHz |
+| | 0x21 | `SM0_EXECCTRL` | 0x40003000 | The program wraps from word 3 to word 0; side-set is optional |
+| | 0x22 | `SM0_SHIFTCTRL` | 0x000C0000 | Shift out to the right (low bit first), no automatic refill |
+| | 0x25 | `SM0_PINCTRL` | 0x4010300C | OUT and side-set both on pin 12, one pin each |
+| | 0x28 | `SM0_EXTCTRL` | 0 | None of Mimic's additions |
+| | 0x22 | `SM0_SHIFTCTRL` | twice | The FIFOs emptied (by switching a join bit on and off) |
+| | 0x02 | `FDEBUG` | 0x11111111 | Old error flags cleared |
+| | 0x00 | `CTRL` | 0x10, then 0x100 | Machine 0 restarted, its clock divider too |
+| | 0x24 | `SM0_INSTR` | 0x0000 | `jmp 0`: start at the first instruction |
+| `set_enabled` | 0x00 | `CTRL` | 0x1 | Machine 0 runs |
+| `put` | 0x26 | `SM0_TXF` | 0x41 | The letter `A` into its queue; the program sends it |
+
+Over SPI each write is one command byte (a 1 and the address), then the
+value, low byte first ([SPI framing](#spi-framing), at the end).
 
 ## Global
 
@@ -60,19 +95,66 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 
 ### SMx_EXTCTRL
 
+Everything Mimic adds to a state machine is switched on here. All bits are
+0 after reset, and a machine with 0 here behaves like one of a PIO.
+
 | Bits | Field | Meaning |
 | --- | --- | --- |
-| 9:8 | `HOSTW` | Bytes the host moves per FIFO word: 0 = four, 1 = one, 2 = two. A narrow word written to TX is repeated to fill 32 bits (as a narrow bus write is on the RP2040), so it is at the right end for either shift direction |
+| 9:8 | `HOSTW` | Bytes the host moves per FIFO word: 0 = four, 1 = one, 2 = two |
 | 10 | `HOSTRX_TOP` | Narrow reads of RX return the top bytes of the word instead of the low ones (for programs that shift right) |
-| 23:22 | `STATIRQ_SEL` | Which IRQ flag `STATIRQ` looks at: flag 4 + this value |
-| 15 | `STATIRQ` | `STATUS` (as `mov x, status` reads it) is all-ones also while the IRQ flag chosen by `STATIRQ_SEL` is raised, whatever the FIFO level. With `STATUS_N` = 0 it is that flag alone. It lets another machine, or the host, turn this machine's "is my FIFO ready" test to "no" without a second test in its program: in the USB device, machine 0 raises a flag at every token for the device and machine 2 then answers NAK instead of sending a packet queued for the transfer before. The RP2350's PIO can select an IRQ flag as the source of `STATUS` in place of a FIFO level; here it is in addition to the level, because the program has room for one test |
-| 14 | `CODER` | The machine's one-bit `in pins` and `out pins` go through its line coder (below) |
-| 13 | `EDGESYNC` | When the machine's first IN pin (IN_BASE) changes, its clock divider is put half a period before its next tick: `(INT - 1) / 2` clocks, fraction cleared. The ticks then follow the edges of the line, so a receive loop of a fixed number of ticks per bit stays in step with a transmitter whose clock is not the chip's. Edges on a pad the chip is driving itself are ignored. A host `CLKDIV_RESTART` in the same clock wins |
-| 12 | `CRC` | The machine is attached to the CRC unit (below): its one-bit `IN` and `OUT` are the unit's data, and its pin writes reach the unit's control pins |
-| 11 | `TXLINK` | The TX FIFO is fed by the RX FIFO of the machine before this one. The machines form a chain, 0 to 3: on machine 0 the bit does nothing. One word moves in every clock in which that RX FIFO is not empty and this TX FIFO is not full, unless the host writes this `TXF` or reads that `RXF` in that clock (the host's access goes ahead and the link waits) or either FIFO is being flushed |
+| 11 | `TXLINK` | The TX FIFO is fed by the RX FIFO of the machine before this one |
+| 12 | `CRC` | The machine is attached to the [CRC unit](#crc-unit) |
+| 13 | `EDGESYNC` | The machine's ticks follow the edges of its first IN pin |
+| 14 | `CODER` | The machine's one-bit `in pins` and `out pins` go through its [line coder](#line-coder) |
+| 15 | `STATIRQ` | `STATUS` also reads all-ones while an IRQ flag is raised |
 | 16 | `WDT_EN` | Enable the stall watchdog |
 | 21:17 | `WDT_VEC` | Program counter loaded when the watchdog fires |
-| 28:24 | `WDT_LOG2` | Timeout is 2^N ticks stalled on a WAIT or IRQ wait (N up to 23), or on a coded `IN` waiting for a bit from the Manchester receiver |
+| 23:22 | `STATIRQ_SEL` | Which IRQ flag `STATIRQ` looks at: flag 4 + this value |
+| 28:24 | `WDT_LOG2` | The watchdog fires after 2^N ticks of waiting (N up to 23) |
+
+**`HOSTW`: narrow words.** A byte-oriented protocol wastes three of every
+four bytes on SPI if each FIFO word is 32 bits. With `HOSTW` the host
+moves one or two bytes per word. A narrow word written to TX is repeated
+to fill 32 bits (as a narrow bus write is on the RP2040), so it is at the
+right end for either shift direction.
+
+**`TXLINK`: machines that feed each other.** The machines form a chain, 0
+to 3; on machine 0 the bit does nothing. One word moves in every clock in
+which the earlier machine's RX FIFO is not empty and this TX FIFO is not
+full. If the host writes this `TXF` or reads that `RXF` in the same clock,
+the host's access goes ahead and the link waits; it also waits while
+either FIFO is being flushed. Example: a DMX512 receiver on machine 0 and
+an LED-strip sender on machine 1 with `TXLINK` make a converter that needs
+no host ([demo.md](demo.md), section 5).
+
+**`EDGESYNC`: staying in step with somebody else's clock.** When the
+machine's first IN pin (`IN_BASE`) changes, its clock divider is put half
+a period before its next tick: `(INT - 1) / 2` clocks, fraction cleared.
+The ticks then follow the edges of the line, so a receive loop of a fixed
+number of ticks per bit stays in step with a transmitter whose clock is
+not the chip's. Edges on a pad the chip is driving itself are ignored. A
+host `CLKDIV_RESTART` in the same clock wins.
+
+**`STATIRQ`: a second reason to say "not ready".** A program asks "is my
+FIFO ready?" with `mov x, status`. With `STATIRQ`, `STATUS` is all-ones
+also while the IRQ flag chosen by `STATIRQ_SEL` is raised, whatever the
+FIFO level; with `STATUS_N` = 0 it is that flag alone. Another machine, or
+the host, can so turn this machine's answer to "no" without a second test
+in its program. In the USB device, machine 0 raises a flag at every token
+for the device, and machine 2 then answers NAK instead of sending a
+packet that was queued for the transfer before. (The RP2350's PIO can
+select an IRQ flag *in place of* a FIFO level; here it is in addition,
+because the program has room for one test.)
+
+**The watchdog.** A machine that stalls in a `WAIT`, in an `IRQ` wait, or
+in a coded `IN` waiting for a bit from the Manchester receiver is counted,
+one for every tick it waits. When the count reaches 2^`WDT_LOG2` the
+machine goes to `WDT_VEC` instead and the count starts again. The count
+goes back to zero whenever the machine does anything but wait. This is
+what gets a program off a bus that has gone dead, and it is also a timer:
+"the line has been quiet for three bytes" (Modbus), "the wire has been low
+for 256 microseconds" (a 1-Wire reset). The bound is proven
+([verification.md](verification.md), layer 6).
 
 ### CRC unit
 

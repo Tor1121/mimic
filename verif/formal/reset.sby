@@ -1,0 +1,34 @@
+# The reset synchroniser of the top level: the inner reset follows the pin
+# into reset at once, and leaves it two clock edges after the pin, not one
+# (reset_props.v). The core and the SPI port are read as empty boxes.
+# src/ is used as it is: `expose` makes the inner reset visible.
+#   sby -f reset.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 5
+cover: mode cover
+cover: depth 6
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -lib -I. mimic_core.v mimic_spi.v
+read_verilog -formal -I. tt_um_tor1121_mimic.v
+proc
+expose tt_um_tor1121_mimic/w:rst_ni
+read_verilog -formal reset_props.v
+prep -top reset_check
+cutpoint -blackbox
+async2sync
+
+[files]
+../../src/tt_um_tor1121_mimic.v
+../../src/mimic_core.v
+../../src/mimic_spi.v
+../../src/mimic_regs.vh
+reset_props.v

@@ -57,6 +57,8 @@ Words used in this repository, in plain language. If you are new, read
 | **Low-speed USB** | The slowest USB variant (1.5 million bits per second), used by keyboards and mice. The one Mimic implements. |
 | **Token, SETUP, IN, OUT, ACK, NAK, STALL** | Kinds of USB packets. A token says who should speak next; SETUP starts a request; IN asks the device for data; ACK means "received"; NAK means "not ready, ask again"; STALL means "I do not support that". |
 | **Enumeration** | What a computer does when a USB device is plugged in: reset it, ask what it is, give it an address. |
+| **Descriptor** | A small table a USB device hands to the computer when asked: who made it, what it is, what it can do. The computer reads these during enumeration. |
+| **Endpoint** | A numbered channel on a USB device. Every device has endpoint 0, for requests. A keyboard needs a second one, which the computer asks for keys every few milliseconds. Mimic's device has endpoint 0 only. |
 
 ## Checking the design
 
@@ -76,6 +78,8 @@ Words used in this repository, in plain language. If you are new, read
 | **Formal proof** | A mathematical proof, done by a tool, that a property of the circuit holds for every possible input. |
 | **Induction** | The proof method used: show the property holds at reset, and that if it holds at one clock it holds at the next. |
 | **Planted fault** | A deliberate bug, inserted to check that the tests notice it. |
+| **Mutant, survivor** | A mutant is the design with one fault planted. A survivor is a mutant that no check noticed: either a hole in the checks or a change that makes no difference. |
+| **Reset synchroniser** | Two flip-flops that pass the reset pin's release on to the rest of the chip in step with the clock, so that a release at an unlucky moment cannot leave half the chip in reset and half out. |
 | **Netlist** | The design after synthesis: a list of real gates and the wires between them. |
 | **Gate-level simulation** | Running the tests on the netlist instead of on the Verilog. |
 
