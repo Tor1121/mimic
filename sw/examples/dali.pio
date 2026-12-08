@@ -1,19 +1,33 @@
-; DALI, the two-wire bus of building lighting: the controller's side. 1,200
-; bits a second, each bit a change of level in its middle (Manchester
-; coding): a 1 is low then high, a 0 high then low. The line rests high. A
-; command is a start bit (a 1), an address byte and a data byte, most
-; significant bits first, and then the line at rest for two bit times or
-; more.
+; DALI, the two-wire bus of building lighting: sending a frame. 1,200 bits
+; a second, each bit a change of level in its middle (Manchester coding): a
+; 1 is low then high, a 0 high then low. The line rests high. A frame is a
+; start bit (a 1), then its bits, most significant first, and then the
+; line at rest for two bit times or more. A command from the controller
+; has sixteen bits (an address byte and a data byte); a lamp's answer has
+; eight; DALI-2 adds commands of twenty-four.
 ;
-; SET pin: the line. OSR shifts left, no autopull. A word from the host:
-; the seventeen bits at its top, the start bit first. Sixteen ticks a bit:
-; a tick is 52 microseconds.
+; The same program sends all three, because the word from the host says
+; how long the frame is and how long the line rests before it:
+;
+;   bits 31-30   the rest before the frame, in units of two bit times, less one
+;   bits 29-25   the number of bits after the start bit (8, 16 or 24)
+;   bit 24 on    the start bit, then the bits
+;
+; A lamp must begin its answer no sooner than 5.5 ms after the command and
+; no later than 10.5 ms: it asks for a rest of six bit times (units: 3),
+; and the program keeps the time however quickly the host answered.
+;
+; SET pin: the line. OSR shifts left, no autopull. Sixteen ticks a bit: a
+; tick is 52 microseconds.
 
 .program dali_tx
 .wrap_target
     set pins, 1                 ; at rest
     pull block
-    set x, 16          [31]     ; two bit times high before the start bit, whatever the host does
+    out y, 2
+rest:
+    jmp y-- rest       [31]     ; two bit times high for each unit, whatever the host does
+    out x, 5
 bit:
     out y, 1
     jmp !y nought

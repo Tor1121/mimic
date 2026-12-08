@@ -1,8 +1,10 @@
-; DALI, the lamp's side: receiving a command. (dali.pio sends one.)
+; DALI: receiving a frame, of any length. (dali.pio sends one.)
 ;
-; A command is a start bit, an address byte and a data byte, 1,200 bits a
-; second, each bit a change of level in its middle: a 1 is low then high,
-; a 0 high then low. The line rests high, so a command begins with a fall.
+; A frame is a start bit and then 8, 16 or 24 bits, 1,200 bits a second,
+; each bit a change of level in its middle: a 1 is low then high, a 0 high
+; then low. The line rests high, so a frame begins with a fall. Nothing in
+; a frame says how long it is: it is over when the change in the middle of
+; the next bit does not come.
 ;
 ; DALI lets the sender's clock be ten percent off, so counting ticks from
 ; the start would drift out of the bits. The program waits for the change
@@ -11,42 +13,46 @@
 ; says whether that bit will rise or fall, and waits for that. The level
 ; just after the change is the bit.
 ;
-; If a change does not come within two bit times, what is on the line is
-; not a command. The stall watchdog (32 ticks, vector `abort`) then gives
-; up; Y says whether a command was under way.
+; The stall watchdog (16 ticks, one bit time; vector `end`) is what ends a
+; frame: a change that has not come by then is not coming. Y says whether
+; a frame was under way.
 ;
-; To the host: a word for a command, address in bits 15 to 8 and data in
-; bits 7 to 0; or 0xFFFFFFFF for something that began like a command and
-; was not one.
+; To the host: one word for whatever began with a fall. A 1 for the start
+; bit and the frame's bits after it, so the place of the highest 1 is the
+; length: 0x1AADD is a command, 0x1DD a lamp's answer. Other lengths are
+; not frames (0: the line fell and never rose in time). After 25 bits the
+; program stops taking bits in and only waits for the line to rest, so
+; something endless is still one word.
 ;
-; IN pin and JMP pin: the line. ISR shifts left, autopush at 16. Sixteen
+; IN pin and JMP pin: the line. ISR shifts left, no autopush. Sixteen
 ; ticks a bit. The machine starts at `start`.
 
 .program dali_rx
-public abort:
+public end:
     jmp !y idle                 ; the line is only at rest: back to the wait, where a fall that
                                 ; came in this very tick is still seen
-    mov isr, ~null
-    push noblock                ; 0xFFFFFFFF
-.wrap_target
+    push noblock                ; the frame
 public start:
 low:
-    jmp pin high_again          ; until the line is at rest again (a command that ends in a 0 ends
-    jmp low                     ; low). Not a WAIT, so the watchdog does not count it: a line held
-high_again:                     ; low is reported once, not for ever
+    jmp pin high_again          ; until the line is at rest again. Not a WAIT, so the watchdog
+    jmp low                     ; does not count it: a line held low is reported once, not for ever
+high_again:
     set y, 0
 idle:
     wait 0 pin 0                ; the start bit: its low half
-    set y, 1                    ; a command is under way
-    wait 1 pin 0                ; the rise in the middle of the start bit
-    set x, 15           [10]    ; a quarter into the first bit of the address
-bit:
+    set y, 1                    ; a frame is under way
+    set x, 25                   ; 25 bits more at most: one more than the longest frame
+    wait 1 pin 0        [2]     ; the rise in the middle of the start bit
+got:
+    in pins, 1          [8]     ; the level after the change is the bit; then a quarter into the next
     jmp pin nought              ; high now: a 0, which falls in its middle
     wait 1 pin 0                ; low now: a 1, which rises
-    jmp got
+    jmp more
 nought:
     wait 0 pin 0
-got:
-    in pins, 1          [8]     ; the level after the change is the bit; the sixteenth pushes the word
-    jmp x-- bit                 ; a quarter into the next bit
+more:
+    jmp x-- got
+.wrap_target
+    wait 0 pin 0                ; too long to be a frame: take nothing more in, and follow the
+    wait 1 pin 0                ; line until the watchdog finds it resting (or stuck low)
 .wrap

@@ -29,7 +29,7 @@ PROGRAMS = {
     "dali_rx": ("tests/test_dali_rx.py", "test_"),
     "hdlc": ("tests/test_hdlc.py", "test_"),
     "rc5": ("tests/test_rc5.py", "test_"),
-    "dali": ("tests/test_more_protocols.py", "dali"),
+    "dali": ("tests/test_more_protocols.py tests/test_dali_rx.py", "dali"),
 }
 
 
@@ -49,7 +49,6 @@ INVISIBLE = {
     ("modbus", "pull block          side 1", "a delay"), ("modbus", "out y, 32", "a delay"),
     ("modbus", "out y, 32", "out y, 32 -> 31"),                 # the count fits in 31 bits
     ("modbus", "set pins, 0b001", "a delay"), ("modbus", "set pins, 0         side 1", "a delay"),
-    ("dali", "set pins, 1", "a delay"), ("dali", "pull block", "a delay"),
     # modbus_rx: a tick more in what is done once the line has been quiet for three bytes
     ("modbus_rx", "jmp !y idle", "a delay"), ("modbus_rx", "mov isr, ~null", "a delay"),
     ("modbus_rx", "jmp pin good", "a delay"), ("modbus_rx", "jmp tell", "a delay"),
@@ -63,18 +62,18 @@ INVISIBLE = {
     ("lin_rx", "push noblock", "a delay"), ("lin_rx", "set y, 0", "a delay"),
     ("lin_rx", "in null, 1", "a delay"), ("lin_rx", "wait 1 pin 0", "a delay"),
     ("lin_rx", "set x, 7            [9]", "delay 9 -> 8"), ("lin_rx", "set y, 1", "set y, 1 -> 2"),
-    # dali_rx takes its time from the change in the middle of every bit and looks at the line a quarter
-    # of a bit later, four ticks from either end of that half: a tick more or less anywhere is inside
-    # what a sender ten percent off needs. And a tick more while the line is at rest changes nothing.
-    ("dali_rx", "jmp !y idle", "a delay"), ("dali_rx", "mov isr, ~null", "a delay"),
-    ("dali_rx", "push noblock", "a delay"), ("dali_rx", "set y, 0", "a delay"),
-    ("dali_rx", "wait 1 pin 0", "a delay"), ("dali_rx", "wait 0 pin 0", "a delay"),
-    ("dali_rx", "set y, 1", "a delay"), ("dali_rx", "set y, 1", "set y, 1 -> 2"),
-    ("dali_rx", "set x, 15           [10]", "delay 10 -> 9"), ("dali_rx", "jmp pin nought", "a delay"),
-    ("dali_rx", "jmp got", "a delay"), ("dali_rx", "in pins, 1          [8]", "delay 8 -> 7"),
-    ("dali_rx", "jmp x-- bit", "a delay"),
+    # dali_rx takes its time from the change in the middle of every bit. A tick more while the line is
+    # at rest, in what is done once a frame is over, before the start bit's rise (the wait for it takes
+    # the tick up), or while following something too long to be a frame, changes nothing. The two that
+    # move a look at the line by a tick were measured with the fault planted: the receiver follows the
+    # same range of sender clocks (19% fast to 44% slow; DALI allows 10) or a wider one.
+    ("dali_rx", "jmp !y idle", "a delay"), ("dali_rx", "push noblock", "a delay"),
     ("dali_rx", "jmp pin high_again", "a delay"), ("dali_rx", "jmp low", "a delay"),
-    # rc5: the same reasons as for dali_rx in the receiver; in the sender, a tick before a command begins
+    ("dali_rx", "set y, 0", "a delay"), ("dali_rx", "wait 0 pin 0", "a delay"),
+    ("dali_rx", "wait 1 pin 0", "a delay"),
+    ("dali_rx", "set y, 1", "a delay"), ("dali_rx", "set y, 1", "set y, 1 -> 2"),
+    ("dali_rx", "set x, 25", "a delay"), ("dali_rx", "wait 1 pin 0        [2]", "delay 2 -> 1"),
+    # rc5: the receiver follows every bit's edge as dali_rx does, with the same room; in the sender, a tick before a command begins
     ("rc5", "pull block", "a delay"), ("rc5", "set x, 13", "a delay"),
     ("rc5", "jmp !y idle", "a delay"), ("rc5", "mov isr, ~null", "a delay"), ("rc5", "push noblock", "a delay"),
     ("rc5", "jmp pin high_again", "a delay"), ("rc5", "jmp low", "a delay"), ("rc5", "set y, 0", "a delay"),
@@ -130,7 +129,7 @@ def main():
         keep = path.read_text()
         # The tests must pass before anything is planted: if one fails
         # already, every fault looks caught.
-        if subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", tests, "-k", expr], cwd=SW,
+        if subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", *tests.split(), "-k", expr], cwd=SW,
                           capture_output=True).returncode != 0:
             sys.exit("%s: the tests fail on the program as it is; nothing planted" % name)
         try:
@@ -144,7 +143,7 @@ def main():
                     continue
                 path.write_text(text)
                 try:
-                    caught = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", tests, "-k", expr], cwd=SW,
+                    caught = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", *tests.split(), "-k", expr], cwd=SW,
                                             capture_output=True, text=True, timeout=600).returncode != 0
                 except subprocess.TimeoutExpired:
                     caught = True

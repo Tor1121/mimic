@@ -358,6 +358,7 @@ def test_modbus_read_by_sigrok():
 
 
 # ---- DALI ------------------------------------------------------------------------------
+# (The receiver, the lamp and the controller are in test_dali_rx.py.)
 def dali_bench():
     b = Bench()
     start(b, example("dali"), 0, set_pins=(0, 1), out_shift=(False, False, 32), clkdiv_int_frac=(4,))
@@ -370,37 +371,62 @@ def dali_bench():
 DALI = [(0xFF, 0x00), (0x03, 0xFE), (0xA5, 0x5A), (0x00, 0x90)]
 
 
+def dali_word(value, bits, rest=1):
+    """Rest before the frame (units of two bit times, less one), the number
+    of bits, the start bit, the bits."""
+    return (rest - 1) << 30 | bits << 25 | (1 << bits | value) << (24 - bits)
+
+
+def dali_halves(wave, bits):
+    """The frame's bits, read half a bit (32 clocks) at a time from the
+    first fall; every half must be 32 clocks to the clock, and the line at
+    rest after the frame."""
+    first = wave.index(0)                                             # the start bit is a 1: low, then high
+    n = 2 * (bits + 1)
+    halves = [wave[first + 16 + 32 * k] for k in range(n)]
+    out = []
+    for a, c in zip(halves[0::2], halves[1::2]):
+        assert a != c
+        out.append(c)
+    assert wave[first:first + n * 32] == [v for h in halves for v in [h] * 32]
+    assert set(wave[first + n * 32:]) == {1}
+    return out
+
+
 def test_dali_frames():
     """Half a bit is eight ticks, here 32 clocks: every stretch at one level
     is one or two halves long, and the halves read back as the bits."""
     b = dali_bench()
     for address, data in DALI:
         mark = len(b.out)
-        b.host.put(0, (1 << 31) | address << 23 | data << 15)
+        b.host.put(0, dali_word(address << 8 | data, 16))
         b.run(17 * 64 + 400)
-        wave = b.wave(0)[mark:]
-        first = wave.index(0)                                             # the start bit is a 1: low, then high
-        halves = [wave[first + 16 + 32 * k] for k in range(34)]
-        bits = []
-        for a, c in zip(halves[0::2], halves[1::2]):
-            assert a != c
-            bits.append(c)
-        assert bits == [1] + [(address >> (7 - k)) & 1 for k in range(8)] + [(data >> (7 - k)) & 1 for k in range(8)]
-        assert wave[first:first + 34 * 32] == [v for h in halves for v in [h] * 32]     # every half 32 clocks, to the clock
-        assert set(wave[first + 34 * 32:]) == {1}                         # and the line at rest after it
+        assert dali_halves(b.wave(0)[mark:], 16) == [1] + [(address >> (7 - k)) & 1 for k in range(8)] + [
+            (data >> (7 - k)) & 1 for k in range(8)]
+
+
+def test_dali_frames_of_other_lengths():
+    """A lamp's answer has eight bits and a DALI-2 command twenty-four: the
+    word says which, so one program sends all of them."""
+    b = dali_bench()
+    for value, bits in ((0x00, 8), (0xFF, 8), (0xA7, 8), (0x123456, 24), (0xFFFFFF, 24), (0x000000, 24), (0x5, 3)):
+        mark = len(b.out)
+        b.host.put(0, dali_word(value, bits))
+        b.run((bits + 1) * 64 + 400)
+        assert dali_halves(b.wave(0)[mark:], bits) == [1] + [(value >> k) & 1 for k in range(bits - 1, -1, -1)]
 
 
 def test_dali_rests_between_two_commands():
     """Two commands queued at once: the program itself keeps the line high
-    for two bit times and a little more (36 ticks) between them."""
+    for two bit times and a little more (38 ticks) between them."""
     b = dali_bench()
     mark = len(b.out)
     for address, data in ((0x12, 0x34), (0x56, 0x78)):                    # both end in a 0: low in the last half
-        b.host.put(0, (1 << 31) | address << 23 | data << 15)
+        b.host.put(0, dali_word(address << 8 | data, 16))
     b.run(2 * 17 * 64 + 600)
     wave = b.wave(0)[mark:]
     first = wave.index(0)
-    second = first + 34 * 32 + 36 * 4
+    second = first + 34 * 32 + 38 * 4
     assert set(wave[first + 34 * 32:second]) == {1} and wave[second] == 0 and wave[second - 1] == 1
     assert wave[first + 34 * 32 - 32:first + 34 * 32] == [0] * 32
 
@@ -410,8 +436,11 @@ def test_dali_read_by_sigrok():
     b = dali_bench()
     mark = len(b.out)
     for address, data in DALI:
-        b.host.put(0, (1 << 31) | address << 23 | data << 15)
+        b.host.put(0, dali_word(address << 8 | data, 16))
         b.run(17 * 64 + 1500)
+    b.host.put(0, dali_word(0xA7, 8))
+    b.run(9 * 64 + 1500)
     # half a bit is 32 clocks and DALI's is 416.7 microseconds: 76,800 clocks a second
     out = decode(b.wave(0)[mark:], 76_800, "dali:dali=0", "dali=raw", channels=1, idle=1, lead=200, repeat=4)
-    assert [x for x in out if x.startswith("Raw")] == [x for a, d in DALI for x in ("Raw data: %02X" % a, "Raw data: %02X" % d)], out
+    assert [x for x in out if x.startswith(("Raw", "Reply"))] == [
+        x for a, d in DALI for x in ("Raw data: %02X" % a, "Raw data: %02X" % d)] + ["Reply: A7"], out

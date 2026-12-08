@@ -1,16 +1,50 @@
-"""DALI (building lighting): host drivers for sw/examples/dali.pio (the
-controller's side, sending a command) and sw/examples/dali_rx.pio (the
-lamp's side, receiving one).
+"""DALI (building lighting): host drivers for sw/examples/dali.pio, which
+sends a frame, and sw/examples/dali_rx.pio, which receives one. The two
+programs are the same on both sides of the bus; what differs is the frames:
+a controller sends commands of sixteen bits (DALI-2: also twenty-four) and
+a lamp answers some of them with eight.
 
-    rx = DaliRx(host, sm, prog, pin, div)
-    for got in rx.poll():
-        if got is not None:
-            address, data = got
+    lamp = DaliLamp(host, progs, rx_pin, tx_pin, div, address=5)
+    while True:
+        lamp.poll()                 # obeys, answers queries; lamp.level is the brightness
+
+    bus = DaliController(host, progs, rx_pin, tx_pin, div)
+    bus.command(5, 0x05, select=1)            # lamp 5: RECALL MAX LEVEL
+    level = bus.query(5, QUERY_ACTUAL_LEVEL)  # None if nobody answered
 
 `div` is clocks per tick; a bit is sixteen ticks, so for DALI's 1,200 bits a
-second the tick is 52 microseconds.
+second the tick is 52 microseconds. A DALI interface circuit has separate
+pins for sending and receiving on the one pair of wires; so have these.
 """
 from ..host import SMConfig
+
+BROADCAST = 0x7F
+OFF, RECALL_MAX_LEVEL, RECALL_MIN_LEVEL = 0x00, 0x05, 0x06
+QUERY_STATUS, QUERY_GEAR_PRESENT, QUERY_ACTUAL_LEVEL = 0x90, 0x91, 0xA0
+YES = 0xFF
+
+
+def word(value, bits, rest=1):
+    """The word dali_tx wants for a frame of `bits` bits: `rest` units of
+    two bit times of quiet first (1 to 4), the length, the start bit and
+    the bits."""
+    assert 1 <= rest <= 4 and 1 <= bits <= 24
+    return (rest - 1) << 30 | bits << 25 | ((1 << bits) | (value & ((1 << bits) - 1))) << (24 - bits)
+
+
+def frame(got):
+    """A word from dali_rx as (value, bits). bits is 8, 16 or 24 for a
+    frame; anything else was not one."""
+    bits = 0
+    while got >> (bits + 1):                 # the place of the highest 1 (MicroPython has no bit_length)
+        bits += 1
+    return got & ((1 << bits) - 1), bits
+
+
+def address_byte(address, select):
+    """The first byte of a command: a short address (0 to 63) or BROADCAST,
+    and the select bit: 0, the second byte is a brightness; 1, a command."""
+    return (0xFE if address == BROADCAST else (address & 0x3F) << 1) | (select & 1)
 
 
 class DaliTx:
@@ -24,12 +58,21 @@ class DaliTx:
         host.sm_set_pindirs(sm, 1 << pin, 1 << pin)
         host.set_enabled(1 << sm)
 
-    def send(self, address, data):
-        """A command: the start bit, then the two bytes."""
-        self.host.put_blocking(self.sm, (1 << 31) | (address & 0xFF) << 23 | (data & 0xFF) << 15)
+    def send(self, address, data, rest=1):
+        """A command of sixteen bits: the two bytes as they are."""
+        self.host.put_blocking(self.sm, word((address & 0xFF) << 8 | (data & 0xFF), 16, rest))
 
+    def send24(self, value, rest=1):
+        """A DALI-2 command of twenty-four bits."""
+        self.host.put_blocking(self.sm, word(value, 24, rest))
 
-BAD = 0xFFFFFFFF            # what dali_rx sends for something that was not a command
+    def answer(self, data):
+        """A lamp's answer: eight bits, six bit times of rest before it.
+        With the bit time the receiver needs to see that the command is
+        over, the answer begins 6.5 to 7 ms after the command's last rise
+        if the host is instant, and the rule (5.5 to 10.5 ms) leaves the
+        host 3.5 ms to read the command and call this."""
+        self.host.put_blocking(self.sm, word(data, 8, rest=3))
 
 
 class DaliRx:
@@ -37,16 +80,106 @@ class DaliRx:
         self.host, self.sm = host, sm
         host.load_program(prog, sm)
         c = SMConfig.for_program(prog)
-        c.set_in_pins(pin).set_jmp_pin(pin).set_in_shift(False, True, 16)
-        c.set_watchdog(prog.public["abort"], 5).set_clkdiv(div)
+        c.set_in_pins(pin).set_jmp_pin(pin).set_in_shift(False, False, 32)
+        c.set_watchdog(prog.public["end"], 4).set_clkdiv(div)        # one bit time without a change ends a frame
         host.sm_init(sm, c, initial_pc=prog.public["start"])
         host.set_enabled(1 << sm)
 
-    def poll(self):
-        """What has arrived since the last call: (address, data) for a
-        command, None for something that began like one and was not."""
+    def frames(self):
+        """Everything that has ended since the last call, as (value, bits)."""
         out = []
         while not self.host.rx_empty(self.sm):
-            word = self.host.get(self.sm)
-            out.append(None if word == BAD else ((word >> 8) & 0xFF, word & 0xFF))
+            out.append(frame(self.host.get(self.sm)))
         return out
+
+    def poll(self):
+        """The same for a listener that only wants commands: (address byte,
+        data byte) for a frame of sixteen bits, None for anything else."""
+        return [((value >> 8) & 0xFF, value & 0xFF) if bits == 16 else None for value, bits in self.frames()]
+
+
+class DaliLamp:
+    """The lamp's side (control gear): obeys the commands sent to its short
+    address or to everybody, and answers three queries. `level` is the
+    brightness, 0 (off) to 254. Call poll() often: an answer must be on
+    its way 3.5 ms after the command has ended."""
+
+    def __init__(self, host, progs, rx_pin, tx_pin, div, address=0, rx_sm=0, tx_sm=1):
+        self.address, self.level, self.min_level = address, 254, 1
+        self.tx = DaliTx(host, tx_sm, progs["dali_tx"], tx_pin, div)
+        # the receiver only now: until the line above, our own pin held the bus low
+        self.rx = DaliRx(host, rx_sm, progs["dali_rx"], rx_pin, div)
+
+    def poll(self):
+        """Commands meant for this lamp since the last call, as (select,
+        data), after obeying and answering them."""
+        mine = []
+        for value, bits in self.rx.frames():
+            if bits != 16:
+                continue                                   # an answer of another lamp, or noise
+            first, data = value >> 8, value & 0xFF
+            if first >> 1 not in (self.address, BROADCAST):
+                continue
+            select = first & 1
+            mine.append((select, data))
+            if not select:
+                if data != 0xFF:                           # 255 is "stay as you are"
+                    self.level = data
+            elif data == OFF:
+                self.level = 0
+            elif data == RECALL_MAX_LEVEL:
+                self.level = 254
+            elif data == RECALL_MIN_LEVEL:
+                self.level = self.min_level
+            elif data == QUERY_GEAR_PRESENT:
+                self.tx.answer(YES)
+            elif data == QUERY_ACTUAL_LEVEL:
+                self.tx.answer(self.level)
+            elif data == QUERY_STATUS:
+                self.tx.answer(0x04 if self.level else 0x00)       # bit 2: the lamp is on
+        return mine
+
+
+class DaliController:
+    """The controller's side (control device): sends commands and reads
+    the answers. Its receiver hears its own commands too, as on the real
+    bus; `garbled` counts those that came back different from what was
+    sent (somebody else was talking)."""
+
+    def __init__(self, host, progs, rx_pin, tx_pin, div, rx_sm=0, tx_sm=1):
+        self.host, self.sent, self.garbled = host, [], 0
+        self.tx = DaliTx(host, tx_sm, progs["dali_tx"], tx_pin, div)
+        self.rx = DaliRx(host, rx_sm, progs["dali_rx"], rx_pin, div)
+
+    def command(self, address, data, select=1):
+        first = address_byte(address, select)
+        self.sent.append((first << 8 | data & 0xFF, 16))
+        self.tx.send(first, data, rest=2)
+
+    def level(self, address, brightness):
+        self.command(address, brightness, select=0)
+
+    def heard(self):
+        """Frames on the bus that were not our own commands coming back."""
+        others = []
+        for got in self.rx.frames():
+            if self.sent and got[1] != 8:
+                self.garbled += got != self.sent.pop(0)
+            else:
+                others.append(got)
+        return others
+
+    def query(self, address, data, wait=None, tries=2000):
+        """Send a query and return the answer's byte, or None if none came
+        in `tries` looks at the receiver. `wait`: called between looks (a
+        simulation lets time pass there; a real host may sleep a
+        millisecond). An answer has ended at the latest 20 ms after the
+        query."""
+        self.command(address, data)
+        for _ in range(tries):
+            for value, bits in self.heard():
+                if bits == 8 and not self.sent:
+                    return value
+            if wait is not None:
+                wait()
+        return None

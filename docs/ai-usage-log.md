@@ -264,6 +264,16 @@ lookup tables. The AI:
   with the stall watchdog that the DALI tests had missed because none
   of them started a command at the unlucky moment. Both receivers were
   changed and a test now tries every moment;
+- made the DALI lamp answer (Dec 8, a gap the status page listed). The
+  AI rewrote both DALI programs for it: the sender takes the frame's
+  length and the rest before it from the host, and the receiver lets the
+  stall watchdog end every frame. Its first plan for the receiver kept
+  one register for two jobs and would have left old bits in the next
+  frame after one particular kind of rubbish; the AI saw that while
+  tracing the plan by hand, before any test, and used a second register.
+  The new driver used a Python call that MicroPython does not have; the
+  AI found that only because it tried the driver under MicroPython, which
+  no test did until then;
 - changed the model and the Verilog after the owner ran the Pico script
   on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
   IN with autopush on a full FIFO. The AI had taken that rule from its

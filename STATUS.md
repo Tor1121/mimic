@@ -65,7 +65,8 @@ What the chip does not do:
   first `ping` after the address has been asked for.
   [docs/eth-rx-notes.md](docs/eth-rx-notes.md) has the list.
 - USB: one low-speed device with one endpoint. CAN: no error frames, no
-  29-bit identifiers. DALI: the lamp's side receives but does not answer.
+  29-bit identifiers. DALI: a lamp with three queries and five commands,
+  no addressing by search.
 
 What has not been checked:
 

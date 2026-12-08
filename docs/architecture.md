@@ -2017,12 +2017,12 @@ is due. The first had been wrong in the USB sending program since the day
 it was written ("A stuff bit between the data and its checksum", above).
 Building a second protocol on the same unit is what exposed it.
 
-### Modbus and HDLC: the test of whether the units are general
+### Modbus, HDLC and DALI: the test of whether the units are general
 
 A unit built for one protocol proves little about flexibility. The CRC
 unit and the line coder were shaped by USB, then stretched for CAN and
 Ethernet. The fair test is a protocol nobody had in mind when they were
-built. Two were tried on December 8, with no change to the chip.
+built. Three were tried on December 8, with no change to the chip.
 
 **Modbus RTU** (industrial controllers) ends every frame with a CRC-16 and
 has no length field: a frame is over when the line has been quiet for
@@ -2046,7 +2046,22 @@ gone through the CRC unit as if they were data. That does no harm: after
 a good frame those six bits leave the unit at one fixed value, and the
 unit's "expected value" is simply set to that.
 
-What this showed: both units carried protocols they were not designed
+**DALI** (building lighting) shows the same for the stall watchdog. A
+DALI frame does not say how long it is: a controller's command has 16
+bits (24 in DALI-2), a lamp's answer 8, and a frame is over when the
+change of level in the middle of the next bit does not come. The first
+receiver here counted sixteen bits and used the watchdog only to give up
+on rubbish. The second (`dali_rx`, 17 instructions) lets the watchdog end
+every frame, which is the protocol's own rule, and puts a 1 in front of
+the bits so that the host can see how many arrived. One program now
+receives all three lengths, on the lamp's side and on the controller's.
+The sender (`dali_tx`, 14 instructions) takes the length from the host's
+word, and the rest before the frame as well: a lamp must begin its answer
+between 5.5 and 10.5 ms after the command, and a host on the far side of
+an SPI port cannot promise that to the millisecond. The program can: it
+keeps the least time, and the host only has to be no slower than 3.5 ms.
+
+What this showed: the units carried protocols they were not designed
 for, and where a unit did not fit (HDLC receiving), a plain program did
 the job with the other one. [protocols.md](protocols.md) has the tests.
 
