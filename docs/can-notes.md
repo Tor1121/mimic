@@ -66,7 +66,7 @@ Everything else below is programs and driver: no further hardware.
 
 ## The three programs
 
-### The receiver (31 instructions, eight ticks per bit)
+### The receiver (30 instructions, eight ticks per bit)
 
 It listens to every frame on the bus.
 
@@ -206,7 +206,7 @@ the build fails.
 | **42** | 552 | 562,900 | 27.4 ns (36 MHz) | 125 ps | 0 | **clean** |
 | 44 | 895 | 564,500 | 27.8 ns | 54 ps | 0 | clean, less margin |
 | 46 | 2,340 | (quick build, to global routing only) | | | | |
-| `main` as signed off, 42 | 664 | 565,500 | 27.3 ns | 166 ps | 0 | clean |
+| `main` as signed off then, 42 | 664 | 565,500 | 27.3 ns | 166 ps | 0 | clean |
 
 At density 42, the setting the signed-off chip already used, the chip with
 `LEVELS` is as fast and as large as without it, and has 125 ps of hold

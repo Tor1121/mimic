@@ -51,8 +51,10 @@ Words used in this repository, in plain language. If you are new, read
 | **CRC unit** | Mimic's hardware that computes a CRC on the bits a program shifts. |
 | **Polynomial, residue** | The two numbers that define a particular CRC: which bits get XORed (polynomial) and what should be left over after a correct message (residue). |
 | **NRZI** | A way of putting bits on a wire used by USB: a 0 is a change of level, a 1 is no change. |
-| **Bit stuffing** | Inserting an extra 0 after six 1s so that the line never stays still for long. The receiver removes it again. |
-| **Line coder** | Mimic's hardware that does NRZI and bit stuffing as bits pass through a machine's shift instructions. |
+| **Bit stuffing** | Inserting an extra bit so that the line never stays still for long: USB puts a 0 after six 1s, CAN the opposite level after five equal bits. The receiver removes it again. |
+| **Line coder** | Mimic's hardware that does NRZI, bit stuffing and Manchester coding as bits pass through a machine's shift instructions. |
+| **Manchester code** | A way of putting bits on a wire in which every bit has a change of level in its middle: low then high for a 1, high then low for a 0 (Ethernet's convention). The receiver finds its timing from those changes. |
+| **Manchester receiver** | Mimic's small fixed block that finds the bits of an arriving 10 Mbit Ethernet frame, which is too fast for a program, and hands them to one. |
 | **EDGESYNC** | A setting that makes a machine's clock divider restart whenever its input pin changes, so that the machine stays in step with a sender whose clock is slightly different. |
 | **Low-speed USB** | The slowest USB variant (1.5 million bits per second), used by keyboards and mice. The one Mimic implements. |
 | **Token, SETUP, IN, OUT, ACK, NAK, STALL** | Kinds of USB packets. A token says who should speak next; SETUP starts a request; IN asks the device for data; ACK means "received"; NAK means "not ready, ask again"; STALL means "I do not support that". |
@@ -69,6 +71,7 @@ Words used in this repository, in plain language. If you are new, read
 | **Cycle-accurate** | Matching the real circuit at every single clock, not just in the final result. |
 | **`pioasm`** | The official assembler for PIO programs. |
 | **`rp2040js`** | An existing software emulator of the real RP2040. We compare our model with it. |
+| **sigrok** | Open-source logic analyser software. Its protocol decoders, written by other people for recordings of real hardware, read the waveforms our tests produce. |
 | **Lockstep** | Running the Verilog and the model side by side on the same inputs and comparing every register after every clock. |
 | **Seed** | The starting number for a random generator. One seed gives one repeatable random test. |
 | **Coverage** | A count of which situations the random tests actually reached. A situation never reached has not been tested. |

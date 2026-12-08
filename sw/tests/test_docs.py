@@ -4,6 +4,8 @@ A document that says something else than the repository is caught here
 instead of by a reader."""
 import pathlib
 import re
+import subprocess
+import sys
 
 import pytest
 
@@ -73,7 +75,8 @@ def sizes():
 def test_program_sizes_are_the_assembler_s(doc):
     """`name` (n) after a program of sw/examples: n is its size today."""
     ours = sizes()
-    for name, n in re.findall(r"`(\w+)` \((\d+)\)", doc.read_text()):
+    text = doc.read_text()
+    for name, n in re.findall(r"`(\w+)` \((\d+)\)", text) + re.findall(r"`(\w+)`, (\d+) \|", text):
         if name in ours and len(ours[name]) == 1:      # (a name used by two files, as `relay` is, may differ)
             assert {int(n)} == ours[name], "%s says %s is %s instructions; it is %s" % (doc.name, name, n, ours[name])
 
@@ -119,3 +122,53 @@ def test_the_usb_device_s_size(doc):
         assert int(found) == sum(four), "%s says the USB device is %s instructions; it is %d" % (doc.name, found, sum(four))
     for found in re.findall(r"four programs of (\d+), (\d+), (\d+) and (\d+) instructions", text):
         assert [int(x) for x in found] == four, "%s gives the four sizes as %s; they are %s" % (doc.name, found, four)
+
+
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: str(p.relative_to(ROOT)))
+def test_tables_and_code_blocks_are_whole(doc):
+    """Every row of a table has as many cells as its heading, and every code
+    block that opens is closed: a slip in either spoils the page on GitHub
+    from there to its end."""
+    in_code, width = False, None
+    for number, line in enumerate(doc.read_text().splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            in_code, width = not in_code, None
+        elif not in_code and line.startswith("|"):
+            cells = re.sub(r"`[^`]*`", "", line).replace("\\|", "").count("|") - 1
+            width = width or cells
+            assert cells == width, "%s line %d: %d cells in a table of %d" % (doc.name, number, cells, width)
+        elif not in_code:
+            width = None
+    assert not in_code, "%s ends inside a code block" % doc.name
+
+
+def test_the_index_of_documents_has_every_page():
+    """docs/README.md is what GitHub shows for the folder: a page it leaves
+    out is a page nobody finds."""
+    index = (ROOT / "docs" / "README.md").read_text()
+    pages = {p.name for p in (ROOT / "docs").glob("*.md")} - {"README.md"}
+    listed = set(re.findall(r"\]\((\w[\w-]*\.md)\)", index))
+    assert listed == pages, listed ^ pages
+
+
+def test_tests_counted_in_a_document_are_that_many():
+    """`sw/tests/test_x.py` with a number of tests beside it: the number is
+    what pytest collects from that file today."""
+    out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "tests"], cwd=ROOT / "sw",
+                         capture_output=True, text=True).stdout
+    have = {}
+    for line in out.splitlines():
+        if "::" in line:
+            name = line.split("::")[0].split("/")[-1]
+            have[name] = have.get(name, 0) + 1
+    assert have, out[-500:]
+    seen = 0
+    for doc in DOCS:
+        if doc.name in NOTEBOOKS - {"can-notes.md", "eth-rx-notes.md"}:
+            continue
+        text = " ".join(doc.read_text().split())
+        for a, b, name, c, d in re.findall(r"(?:(\d+) tests[^|.`]{0,60}\(|(\d+) tests in )?`sw/tests/(test_\w+\.py)`(?:,? (\d+) tests| \((\d+) tests\))?", text):
+            for n in filter(None, (a, b, c, d)):
+                seen += 1
+                assert int(n) == have[name], "%s says %s has %s tests; it has %d" % (doc.name, name, n, have[name])
+    assert seen >= 2

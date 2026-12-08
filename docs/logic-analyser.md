@@ -37,8 +37,8 @@ The VCD file opens in GTKWave, Surfer or PulseView.
 | Machines used | The one that samples and as many after it as you give it; the rest keep running |
 
 "Pins" here are everything a program can read: the 16 pads, the eight IRQ
-flags (pins 16 to 23) and four signals of the CRC unit and line coder (24
-to 27). So a recording can start when another machine raises a flag, and
+flags (pins 16 to 23) and three status signals of the CRC unit, the line
+coder and the Manchester receiver (pins 24, 25 and 27). So a recording can start when another machine raises a flag, and
 can show the flags next to the pads.
 
 With `SYSCFG.LOOPBACK` set, a pad reads what the chip itself drives, so one

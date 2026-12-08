@@ -195,14 +195,16 @@ costs extra cycles. Here an instruction that sets a pin sets it on that
 tick, always. **A program's instruction count is its timing**, and that
 only holds if nothing is in flight between ticks.
 
-Two instructions genuinely cannot finish in the tick they start in, and
-each needs one bit of memory (called `phase`) to remember that it is
-half-done:
+One instruction genuinely cannot finish in the tick it starts in:
+`irq ... wait`, which raises a flag and then waits for someone to clear
+it. It needs one bit of memory (called `phase`) to remember that it is
+half-done.
 
-- an `in` that fills the ISR and must push it automatically, but finds the
-  RX FIFO full: the shift has happened, the push is still owed;
-- an `irq ... wait`, which raises a flag and then waits for someone to
-  clear it.
+(There used to be a second: an `in` that fills the ISR and must push it
+automatically but finds the RX FIFO full. We had it shift first and owe
+the push. A real RP2040 showed that the chip does not shift until there
+is room, so that `in` is now simply run again on every tick; section 7,
+"One rule corrected by a real chip".)
 
 ### What the machines share, and who wins
 
@@ -428,7 +430,8 @@ noticed. On an RP2040 the processor notices. Here nobody would.
 off, a timeout of 2^N ticks, and a recovery address. When a `wait` (or an
 `irq ... wait`) has been stuck for 2^N ticks in a row, the machine gives
 up, jumps to the recovery address, and sets a flag that the host can read
-or be interrupted by.
+or be interrupted by. That the wait can never last longer is proven
+([verification.md](verification.md), layer 6).
 
 Waiting on a FIFO does not count. Waiting for the host to supply data is
 normal and may take arbitrarily long.
@@ -460,7 +463,7 @@ A program sees 32 pin numbers:
 | 8 to 15 | `ui_in[7:0]` | `uo_out[7:0]` (always driven) |
 | 16 to 23 | IRQ flags 0 to 7 | ignored |
 | 24 to 26 | CRC unit: `CRC_OK`, `CRC_BIT`, 0 | CRC unit: `CRC_EN`, `CRC_SEND`, `CRC_SET`, for a machine attached to it; otherwise ignored |
-| 27 | "the pair is driven": not both pads of the pair named in `CODER_CTRL` are low | ignored |
+| 27 | "the pair is driven": not both pads of the pair named in `CODER_CTRL` are low. With the Manchester receiver on: "a frame is arriving" | ignored |
 | 28 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
 
 Four of the real pads are needed for the host's SPI link: pins 8 to 10 as
@@ -608,7 +611,7 @@ The design as it is today, with Ethernet both ways and a 40 MHz clock
 | Hold slack, fast corner | 166 ps |
 | Wire; overflow after global routing | 2.60 m; 0 |
 | DRC, LVS, antenna, precheck | all pass |
-| Whole-chip tests on the manufactured circuit's netlist | 19 of 19 (17 in the build itself; all 19 in a repeat on its netlist, `gl_retest` run 47991760639) |
+| Whole-chip tests on the manufactured circuit's netlist | 21 of 21 (17 in the build itself; all 21, four of them written since, in a repeat on its netlist: `gl_retest` run 48022732705) |
 
 Two settings made 40 MHz possible: density 40 (the Ethernet receiver
 routes there and not at 42) and *timing-driven placement*, which the flow
@@ -647,7 +650,7 @@ argument here:
 | --- | --- |
 | **Density** | A setting of the placement tool: how tightly, in percent, it packs the cells. We change it often |
 | **Overflow** | The routing tool's count of places where more wires want to pass than fit. Zero is ideal; a few thousand can still be routed, with effort |
-| **Slack** | By how much a timing requirement is met. We quote it against the 40 ns clock: a slack of 13.3 ns means the slowest path takes 26.7 ns |
+| **Slack** | By how much a timing requirement is met. In the five lessons we quote it against the 40 ns clock those builds had: a slack of 13.3 ns means the slowest path takes 26.7 ns. (Today's build has a 25 ns clock, above) |
 | **Corner** | Slow (hot, low voltage), typical, or fast (cold, high voltage). Setup is tightest in the slow corner, hold in the fast one |
 | **Hold margin** | How much extra hold slack we ask the tool to create by inserting delay cells. More margin is safer and costs area |
 | **Slew** | How long a signal takes to switch. The cell library is only characterised up to 2.51 ns; slower than that is a warning |
@@ -856,7 +859,7 @@ and 23 to 26 ns in the slow corner. `src/config.json` has used 80% since.
 The three sign-off builds side by side. The logic is the same in all
 three; only the setting changed:
 
-| | Flow default (first sign-off) | 70% | 80% (current) |
+| | Flow default (first sign-off) | 70% | 80% (the setting used since) |
 | --- | --- | --- | --- |
 | Cells after routing | 527,800 um^2 (44%) | 543,000 um^2 (45%) | 566,500 um^2 (47%) |
 | Pins over the slew limit | 606 | 74 | 2 |
@@ -1034,9 +1037,9 @@ matched its sign-off build in every figure, and 9b677ef failed with the
 same single error. An experiment build is now the build the sign-off will
 do.
 
-### Lesson 5: the current sign-off, and two cautions
+### Lesson 5: the same design at three densities, and two cautions
 
-The USB units (section 7) were added next. The sign-off build is commit
+The USB units (section 7) were added next. Their sign-off build is commit
 ae78e72, and alongside it we built the same design at two other densities:
 
 | USB units, sign-off flow | Density 48 (signed off) | 50 | 52 |
@@ -1085,10 +1088,18 @@ passed every job with exactly the figures of that column.
 The change after that one, the Manchester setting for Ethernet (section
 7), turned this around: with it the design routes well only at densities
 42 and 44, and stops in the router at 46, 52 and 54. The table and what it
-means are in section 7 under "Ethernet, sending". Notice also what the first column says about the 57 ps
-above: the same density, with a change of a few gates, now gives 144 ps.
-Hold slack moves this much between layouts that ought to be alike, which
-is why the margin has to be judged over several builds and not from one.
+means are in section 7 under "Ethernet, sending".
+
+Notice also what the first column of the table above says about the 57 ps:
+the same density, with a change of a few gates, now gives 144 ps. Hold
+slack moves this much between layouts that ought to be alike, which is why
+the margin has to be judged over several builds and not from one.
+
+Every change since (the setting for CAN, the Ethernet receiver, the 40 MHz
+clock, the rule corrected by a real RP2040) went through the same routine:
+trial builds at several densities, then a complete build, then the merge.
+Their figures are at the top of this section, under "Where the design
+stands", and in the record below.
 
 ### Record: the builds referred to above
 
@@ -1119,6 +1130,7 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | Eighteen settings towards 40 MHz (experiment) | 93b9b43 | 47753824977, 47774421836, 47782982684, 47783130962 |
 | Sign-off at 40 MHz, timing-driven placement | 8245324, density 40 | 47836899335 |
 | Sign-off with the IN rule measured on an RP2040 (current design) | b164134, density 40 | 47966528228 |
+| The same build repeated on `main` after the merge, every figure identical | 9d15b2b | 47996717517 |
 | Nine builds at a 21 ns clock, towards 48 MHz (experiment; the best reaches 45 MHz) | the signed-off sources (8245324) and branch `speed48`, 218a1c7 | 47901617262, 47902486232 |
 
 In the three-column table of lesson 2, the default column's slew and area
@@ -1126,7 +1138,7 @@ figures come from experiment build H1 and its timing from the five-build
 table; the other two columns are each one sign-off run's own figures. Path
 lengths are 40 ns minus the reported slack.
 
-## 7. Extensions for USB and Ethernet
+## 7. Extensions for USB, Ethernet and CAN
 
 > **In short.** USB was the stretch goal that showed what was still
 > missing. A PIO program can wiggle the USB lines, but on a Pico the
@@ -1150,6 +1162,7 @@ lengths are 40 ns minus the reported slack.
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
 > an address). It works in simulation and has not yet met a real computer.
+> ([demo.md](demo.md), section 2, runs it and shows the wires.)
 >
 > The same building blocks, in a different combination, send **10 Mbit
 > Ethernet** frames: the FIFO links hold the frame, the line coder (with a
@@ -1463,7 +1476,7 @@ device should send data now). The receiver of data answers with a
 | 0 | `usb_token`, 17 | **Recognise tokens addressed to us.** It shifts every packet through its ISR, so at the end of any packet the ISR holds the last 32 bits, and a token is exactly 32 bits. It compares them with two constants (the SETUP and OUT tokens for our address, checksum included). On a match it passes the token to machine 1 through the FIFO link, and raises a flag that says "a new exchange has begun" |
 | 1 | `usb_data`, 26 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
 | 2 | `usb_in`, 32 | **Answer IN tokens.** If the SPI host has queued a complete packet, it sends it, with the CRC appended by the CRC unit. If not, it asks machine 3 for a NAK |
-| 3 | `usb_hs`, 17 | **Send handshakes.** ACK, NAK or STALL, on request from the other machines |
+| 3 | `usb_hs`, 16 | **Send handshakes.** ACK, NAK or STALL, on request from the other machines |
 
 A whole exchange then runs like this. The computer sends SETUP and its
 request; the chip ACKs. The computer sends IN; the chip answers NAK until
@@ -1489,7 +1502,9 @@ measures all of this.
 
 This runs on the reference model (`sw/tests/test_usb_device.py`) and, for a
 single request, on the pins of the Verilog and of the gate-level circuit
-(`usb_control_read` in `test/test.py`).
+(`usb_control_read` in `test/test.py`). A whole enumeration also runs on
+the Verilog, inside the simulation of the FPGA version
+(`flow/fpga/de10_standard/sim`).
 
 **What made it fit in the instruction budget.** The full story, including
 the versions that did not work, is in [usb-notes.md](usb-notes.md). The
@@ -1515,7 +1530,9 @@ address when told to, answers STALL to requests it does not know, and goes
 back to address 0 on a bus reset. Against a modelled computer that performs
 a complete enumeration (twelve transfers, two of them deliberately
 abandoned halfway, two for requests the device does not support) every
-transfer returns the right bytes. This is on the reference model only.
+transfer returns the right bytes. That is on the reference model; the
+board's own script does a shorter enumeration on the Verilog, in the
+simulation of the FPGA version.
 
 Writing it exposed four faults in the driver that a single request could
 not show:
@@ -1822,8 +1839,10 @@ access is a number like any other, and it happened to be the wrong one.
 
 ### Ethernet, sending
 
-The competition's other stretch goal is 10 Mbit Ethernet (10BASE-T). We can
-send it. We cannot receive it, and this section says why for both.
+The competition's other stretch goal is 10 Mbit Ethernet (10BASE-T). The
+chip does both directions. Sending came first and needed almost nothing
+new; this part is about it. Receiving needed a small block of its own and
+is the part after it.
 
 **What the wire wants.** Ethernet at this speed uses *Manchester* coding:
 every bit is sent as two halves of opposite level, low-then-high for a 1 and
@@ -1833,7 +1852,7 @@ addresses and data, then a 32-bit CRC, and it must go out in one unbroken
 burst.
 
 **Why sending is within reach.** One tick per half-bit is a 20 MHz clock,
-and the chip is signed off for 25 MHz. So the speed is there. What is
+and the chip was signed off for 25 MHz even then. So the speed is there. What is
 missing on a chip without a processor is the *data*: 10 million bits per
 second, when the SPI link delivers a small fraction of that and one
 machine's FIFO holds 16 bytes. On a Pico the processor's DMA feeds the
@@ -1845,9 +1864,9 @@ FIFO. Here, three things we had already built do the job together:
 | The checksum | **The CRC unit**, set up for CRC-32. It was already one of the ten CRCs we had verified |
 | Manchester coding at two ticks per bit | **The line coder**, with one setting added (below) |
 
-Machine 3 then sends the burst. Its program is 18 instructions
-(`sw/examples/ethernet_tx.pio`), and its core is the same two-instruction
-bit loop as everywhere else in this chip:
+Machine 3 then sends the burst. Its program is 25 instructions with the
+link pulses described below (`sw/examples/ethernet_tx.pio`), and its core
+is the same two-instruction bit loop as everywhere else in this chip:
 
 ```
 frame:
@@ -1909,8 +1928,8 @@ design falls over depends on the density.
 What we take from this:
 
 - **The design is now close to what this block can wire.** Before the
-  Manchester setting, every density from 48 to 54 worked. Now only 42 and
-  44 do. The next addition to the hardware will have to be paid for, by
+  Manchester setting, every density from 48 to 54 worked. With it, only 42
+  and 44 did. The next addition to the hardware will have to be paid for, by
   removing something or by finding a cheaper form for it.
 - **Synthesis area says nothing about this.** Both versions looked nearly
   free.
@@ -1918,7 +1937,8 @@ What we take from this:
   routing takes twenty minutes and already shows which regime a density is
   in. We now run a handful of those before any four-hour build.
 
-`src/config.json` uses density 42, which has the most hold slack.
+`src/config.json` used density 42 for this version, which had the most
+hold slack. (With the receiver, below, it is 40.)
 
 It is a setting of the existing coder, next to NRZI and bit stuffing, not
 an Ethernet block. Manchester coding is also used by other protocols (RFID
@@ -1938,7 +1958,7 @@ equal the one Python's `zlib.crc32` computes for the same bytes
 and checked the same way on the chip's pins (`ethernet_frame` in
 `test/test.py`). The new setting is compared between Verilog and model on
 every clock in lockstep, like everything else, and the whole-chip tests
-(thirteen with this one) pass on the gate-level circuit too. The link
+pass on the gate-level circuit too. The link
 pulses are checked for shape and spacing on the model, with a frame started
 at every moment around one; the whole-chip test has pulses before and after
 its frame. And the board's demo script runs against the FPGA wrapper in
@@ -1972,17 +1992,68 @@ in a row.
 
 **What is not done, and matters for a real cable.**
 
-- *Receiving.* To read a signal that changes every 50 ns, a receiver has to
-  sample it several times per half-bit, around 80 MHz. This chip's logic
-  takes up to 26.7 ns per step. A receiver would need a small separate part
-  of the chip running from a faster clock, and that clock would have to
-  come in through a pin, because the chip cannot multiply a clock
-  internally. That has not been built.
-- *The electrical side.* A real Ethernet port needs a small transformer
-  between the chip and the cable. This has not been on hardware at all.
+- *The electrical side.* A real Ethernet port has a small transformer
+  between the chip and the cable. The FPGA test uses two resistors
+  instead, over a short cable; nothing of this has been on hardware yet.
 - *If the queue runs dry mid-frame* (the host raised the flag before
   queueing the whole frame), the frame is corrupted and the line is left
   driven. The driver prevents this; the program does not defend against it.
+
+### Ethernet, receiving
+
+When the sending side was written, this document said receiving could not
+be done: to read a signal that changes every 50 ns a receiver has to look
+at it several times per half-bit, and a state machine gets one instruction
+per clock. Both halves of that turned out to have an answer, and the chip
+has answered a `ping` in simulation since December 7. The full account,
+with the trial builds, is [eth-rx-notes.md](eth-rx-notes.md); this is the
+short version.
+
+**Why a program cannot do it.** At 40 MHz a bit is four clocks, so four
+instructions, and "look at the pin and jump" is already two. There is no
+room for finding the edge in the middle of each bit, telling it from the
+edges that fall between bits, and following a sender whose clock drifts.
+
+**What was added: the Manchester receiver** (`src/mimic_mrx.v`, about 120
+lines, about twenty flip-flops). It does only the part that is too fast:
+
+- It samples the receive pad on *both* edges of the clock, so eight times
+  a bit at 40 MHz. One flip-flop in the whole chip is clocked on the
+  falling edge, for this.
+- A counter follows the edge in the middle of each bit and moves by one
+  sample when the sender's clock has drifted that far.
+- It recognises the start of a frame (the end of the alternating
+  preamble) and the end (a bit with no edge in its middle).
+- It hands each bit to a program: a coded `in pins, 1` takes the next
+  bit, and waits if there is none. That wait counts for the stall
+  watchdog, which is how the program learns that the frame is over.
+
+Everything after the bits is what the chip already had. A 17-instruction
+program (`sw/examples/ethernet_rx.pio`) takes the bits, the CRC unit
+checks the CRC-32 as they pass, and the FIFO chain holds a frame of up to
+100 bytes until the host has read it. The transmitter stays on its own
+machine beside it, because link pulses must go on while the chip listens:
+a port that hears none takes the cable for dead.
+
+**What it cost.** About 3,500 um^2 of cells, 0.6% of the chip, and two
+things that cost more than area. It needs a 40 MHz clock, where the chip
+was guaranteed only to 36 MHz; one setting of the flow that is off by
+default (timing-driven placement) closed that gap, after fourteen others
+had not. And the design then routed at placement density 40 and no longer
+at 42.
+
+**What has been checked.** Frames with jittered and distorted edges and a
+sender's clock off by the standard's limit, on the model; Verilog against
+model on every clock; frames both ways through the chip's pins
+(`ethernet_both_ways`); the board's `ping` script on the FPGA version in
+simulation; and the Linux kernel pinging the modelled chip in the
+automatic tests ([verification.md](verification.md), layer 2).
+
+**Its limit.** The chip's host composes the reply. For a moment after each
+frame of its own the chip is deaf, until the host has told it to listen
+again; a computer that pings the instant it has learnt the chip's address
+loses that first ping when the host is slow. `ping` repeats, and the
+second is answered.
 
 ### CAN: a third protocol from the same parts
 
@@ -2073,12 +2144,14 @@ level from when the `in` first ran. The real chip's word had the later
 level: it runs the `in` again on every tick of the wait and takes nothing
 until there is room.
 
-The change in the Verilog was a dozen lines. The lesson is about evidence: two independent
-implementations agreed with each other and were both wrong, and only the
-silicon could say so. [verification.md](verification.md), "A real
+The change in the Verilog was a dozen lines. The lesson is about
+evidence: two independent implementations agreed with each other and were
+both wrong, and only the silicon could say so. [verification.md](verification.md), "A real
 RP2040", has the measurement.
 
 ### Not done
+
+For USB:
 
 - Data sent *to* the device whose length is not a multiple of four bytes.
 - Sending a packet again when the computer's ACK did not arrive.
@@ -2087,6 +2160,11 @@ RP2040", has the measurement.
   is full; [usb-notes.md](usb-notes.md), last section, has what was tried
   and what a second endpoint would take.
 - **None of it has met a real computer.** Everything above is simulation.
+
+For CAN: error frames and 29-bit identifiers
+([can-notes.md](can-notes.md)). For Ethernet: the electrical side, and
+frames longer than 100 bytes in or 144 out (104 out while it also
+listens).
 
 ### Considered and postponed
 

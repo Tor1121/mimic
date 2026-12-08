@@ -1,0 +1,55 @@
+# The documents, and which one to open
+
+Every page in this folder, by what you want to know. The project's front
+page is [../README.md](../README.md); where the project stands today is in
+[../STATUS.md](../STATUS.md).
+
+## Start with one of these
+
+| If you have | Open | What it is |
+| --- | --- | --- |
+| 5 minutes | [demo.md](demo.md) | Five protocols running on the model of the chip, each with its output and a picture of the wires |
+| 15 minutes | [tour.md](tour.md) | Each claim the project makes, with the evidence for it, and what has not been shown |
+| 20 minutes and one digital logic course | [start-here.md](start-here.md) | What the chip is for and how it works, from the beginning |
+
+## Learn how it works
+
+| Page | What it is |
+| --- | --- |
+| [tutorial.md](tutorial.md) | One protocol (DMX512, stage lighting) built from its timing diagram to a tested program |
+| [architecture.md](architecture.md) | The whole design, and the reason and the cost of each decision. Every section starts with a short summary |
+| [glossary.md](glossary.md) | Every term used in these pages, in plain language |
+
+## Look something up
+
+| Page | What it is |
+| --- | --- |
+| [protocols.md](protocols.md) | Every protocol, the program that speaks it, and how far each was tested |
+| [isa.md](isa.md) | The instruction set, precisely, and where it differs from the Pico's |
+| [registers.md](registers.md) | Every setting of the chip, with a worked example |
+| [logic-analyser.md](logic-analyser.md) | How the chip records its own pins with a one-instruction program |
+| [info.md](info.md) | The short datasheet that Tiny Tapeout prints for the chip |
+
+## Check the evidence
+
+| Page | What it is |
+| --- | --- |
+| [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
+| [verification-log.md](verification-log.md) | The record of every run, with its date and result |
+| [ai-usage.md](ai-usage.md) | What the AI did, what the owner decided, and why the result does not rest on the AI's word |
+| [ai-usage-log.md](ai-usage-log.md) | The same, day by day, with what went wrong |
+
+## Lab notebooks
+
+Notes kept while a feature was being worked out, with the versions that
+failed left in. They say what was true on the day they were written; the
+pages above say what is true now.
+
+| Page | What it is |
+| --- | --- |
+| [usb-notes.md](usb-notes.md) | The low-speed USB device, and why it cannot be a keyboard |
+| [can-notes.md](can-notes.md) | The CAN node on three machines, and the trial builds for its one hardware setting |
+| [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, and how the chip reached 40 MHz |
+
+The FPGA version of the chip and the steps for its board are in
+[../flow/fpga/de10_standard/README.md](../flow/fpga/de10_standard/README.md).

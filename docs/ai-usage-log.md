@@ -332,6 +332,15 @@ lookup tables. The AI:
   names, program sizes, the number of whole-chip tests). It found three
   more stale figures in pages the AI had called finished. What it cannot
   find is a paragraph that is merely badly written;
+- read every document line by line (Dec 8, later the same day; the owner
+  asked a second and a third time, and was right to: the first pass had
+  checked what a test can check and skimmed the rest). The architecture
+  page still said that Ethernet receiving had not been built, two days
+  after it went into the chip, and described one rule as it was before
+  the owner's Pico measurement changed it. Both were paragraphs the AI
+  had written, then changed the chip, and not gone back to. The
+  verification log has the list. It also added an index of the documents
+  (`docs/README.md`) and three more checks;
 - changed the model and the Verilog after the owner ran the Pico script
   on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
   IN with autopush on a full FIFO. The AI had taken that rule from its

@@ -350,8 +350,8 @@ would have been the natural place for the flag (it also sees every
 packet) but its path from the end of a packet to the next wait is already
 4.25 bit times of the 5 a host may leave.
 
-Four programs, 92 instructions: `usb_token` 17, `usb_data` 26, `usb_in` 32,
-`usb_hs` 17.
+Four programs, 91 instructions: `usb_token` 17, `usb_data` 26, `usb_in` 32,
+`usb_hs` 16.
 
 ## December 8: why a keyboard does not fit
 
