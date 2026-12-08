@@ -2061,8 +2061,7 @@ level from when the `in` first ran. The real chip's word had the later
 level: it runs the `in` again on every tick of the wait and takes nothing
 until there is room.
 
-The change in the Verilog was small and made it simpler (one state bit
-less for this instruction). The lesson is about evidence: two independent
+The change in the Verilog was a dozen lines. The lesson is about evidence: two independent
 implementations agreed with each other and were both wrong, and only the
 silicon could say so. [verification.md](verification.md), "A real
 RP2040", has the measurement.
