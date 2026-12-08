@@ -244,6 +244,16 @@ and is run again each tick. The model and the Verilog were changed to
 that ([isa.md](isa.md), rule 1), and `sw/tests/test_silicon.py` replays
 the Pico's six words for each of the four cases on the model.
 
+Six questions are few. `verif/silicon/pico_random.py` therefore holds 300
+small random programs, each with what the model says the chip will hold
+when the program comes to rest (the words it pushed, its registers, what
+is left in its FIFO), as scripts for a Pico that need nothing wired. One
+command runs them all and prints every difference. They have not been run
+on a Pico yet; what has been checked is that the scripts say what they
+should (their MicroPython text assembles to the same words as ours, and
+their runner, tried with the model in the Pico's place, reports no
+difference).
+
 A program meets this only if it reads pins with autopush while nobody
 empties its FIFO, and then it had an older sample than a Pico would. It
 is the first fault in the design found by hardware instead of by

@@ -270,6 +270,11 @@ lookup tables. The AI:
   reading of the datasheet, and the emulator agreed with it; the chip
   does not. The AI wrote the second script that separates the possible
   rules, the owner ran it, and the change follows the measurement;
+- wrote a set of 300 random programs for the owner's Pico, with the
+  model's prediction for each (Dec 8), after his first measurement had
+  shown the emulator wrong. The AI has no Pico: the scripts are checked
+  only as far as that allows, and the first run on hardware is the
+  owner's;
 - let Linux's own network stack ping the modelled chip (Dec 8; the owner
   chose it as the next step). The AI's first version passed with a slow
   host too, which contradicted the documented limit; the cause was the
