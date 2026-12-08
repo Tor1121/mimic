@@ -252,6 +252,12 @@ lookup tables. The AI:
   every bit's own edge. A run of the fault-planting script was worthless
   because a test already failed before any fault was planted; the AI
   noticed from the count and made the script check that first;
+- wrote HDLC for a clocked line (Dec 8, from the list of further
+  protocols the owner asked for), choosing it because it uses the line
+  coder and the CRC unit for something other than USB and CAN. Its first
+  rule for telling a frame from the flags between frames would have lost
+  a legal frame of nothing but ones; a test the AI wrote for that rule
+  showed it, and the rule was changed;
 - let Linux's own network stack ping the modelled chip (Dec 8; the owner
   chose it as the next step). The AI's first version passed with a slow
   host too, which contradicted the documented limit; the cause was the

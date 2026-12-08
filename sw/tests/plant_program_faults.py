@@ -27,6 +27,7 @@ PROGRAMS = {
     "modbus_rx": ("tests/test_modbus.py", "test_"),
     "lin_rx": ("tests/test_lin.py", "test_"),
     "dali_rx": ("tests/test_dali_rx.py", "test_"),
+    "hdlc": ("tests/test_hdlc.py", "test_"),
     "dali": ("tests/test_more_protocols.py", "dali"),
 }
 
@@ -72,6 +73,13 @@ INVISIBLE = {
     ("dali_rx", "jmp got", "a delay"), ("dali_rx", "in pins, 1          [8]", "delay 8 -> 7"),
     ("dali_rx", "jmp x-- bit", "a delay"),
 }
+
+
+# The same for every instruction of a program. hdlc: the line has a clock
+# wire. A tick more in the sender stretches the clock, which the receiver
+# follows; a tick more in the receiver is spent before the next edge of a
+# clock that is twenty times slower than its own.
+INVISIBLE_ANYWHERE = {("hdlc", "a delay")}
 
 
 def faults(text):
@@ -132,7 +140,8 @@ def main():
                 except subprocess.TimeoutExpired:
                     caught = True
                 instr = keep.split("\n")[n].split(";")[0].strip()
-                unseen = any(name == f and instr == i and what.startswith(w) for f, i, w in INVISIBLE)
+                unseen = (any(name == f and instr == i and what.startswith(w) for f, i, w in INVISIBLE)
+                          or any(name == f and what.startswith(w) for f, w in INVISIBLE_ANYWHERE))
                 if unseen and not caught:
                     print("%-9s %s.pio line %d: %s    | %s" % ("invisible", name, n + 1, what, instr), flush=True)
                     continue

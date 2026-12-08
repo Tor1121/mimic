@@ -1,0 +1,112 @@
+; HDLC on a clocked serial line (a data wire and a clock wire, as on the
+; synchronous ports of routers and in SDLC): frames between flags, bit
+; stuffing, and a 16-bit frame check.
+;
+; A frame on the wire: the flag 01111110, the data bytes (least significant
+; bit first), the frame check (CRC-16/X-25, inverted, over the data), the
+; flag again. So that no flag appears inside a frame, the sender puts a 0
+; after every five ones in a row, and the receiver takes it out again.
+; Data changes when the clock falls and is read when it rises.
+;
+; Sending uses two of the chip's own units: the line coder does the
+; stuffing (CODER_CTRL: no NRZI, STUFF = 5), and the CRC unit makes the
+; frame check (parameter set A: 16 bits, polynomial 0x1021, start value all
+; ones, sent inverted). The flags must not be stuffed, so they are written
+; with MOV, which the coder does not see.
+;
+; hdlc_tx. OUT pin: data. Side-set pin: clock. SET pins: base 24, count 3
+; (the CRC unit's controls). The machine has SMx_EXTCTRL.CODER and .CRC
+; set. OSR shifts right, autopull at 32. From the host: a word with 0 in
+; bit 0 and above it the number of data bits minus 1; then the data, 32
+; bits a word. Two ticks a bit. If the host is late with data the clock
+; waits, and so does the receiver.
+
+.program hdlc_tx
+.side_set 1 opt
+.wrap_target
+    pull block                      ; a new frame (the clock rests high)
+    out pins, 1         side 0      ; the flag's first 0: through the coder, whose count of ones so starts afresh
+    out x, 31           side 1      ; how many data bits
+    set y, 5
+ones1:
+    mov pins, ~null     side 0      ; six ones the coder does not see
+    jmp y-- ones1       side 1
+    mov pins, null      side 0      ; the flag's last 0
+    set pins, 0b001     side 1      ; CRC unit on, from its start value
+bit:
+    out pins, 1         side 0      ; a data bit, or the 0 that is due after five ones
+    jmp x-- bit         side 1      ; (a turn for a stuff bit is not counted)
+    set pins, 0b011                 ; the unit sends from here on
+    set y, 15
+check:
+    out pins, 1         side 0      ; a bit of the frame check, stuffed like the data
+    jmp y-- check       side 1
+    set pins, 0                     ; unit off
+    mov pins, null      side 0      ; the closing flag
+    set y, 5            side 1
+ones2:
+    mov pins, ~null     side 0
+    jmp y-- ones2       side 1
+    mov pins, null      side 0
+    nop                 side 1
+    mov pins, ~null                 ; the data wire at rest
+.wrap
+
+; hdlc_rx. Receiving does the stuffing by itself, bit by bit, because it
+; has to see the flags, and those are exactly what stuffing hides. X counts
+; down the ones in a row: a 0 after five ones is thrown away, a sixth one
+; is a flag. Every bit that is kept goes into the ISR by a one-bit IN and
+; so through the CRC unit.
+;
+; Between frames a line sends flags without end, or ones. Neither should
+; cost the host anything, so a flag is reported only if seven bits or more
+; were kept since the flag before. Flags side by side have six between
+; them (the second flag's 0 and five of its ones); the shortest frame, a
+; byte and its check, has twenty-four. Y counts them, down from seven.
+;
+; When a flag is found, six of its bits (0 and five ones) have gone through
+; the unit like data. That does no harm: after a good frame they leave the
+; unit at one fixed value, and that value is what parameter set A's residue
+; is set to (mimic/drivers/hdlc.py works it out).
+;
+; To the host: a word for every eight bits kept (the byte in its top eight
+; bits), then at a flag one word with a 1 in bit 0 (the data wire) and the
+; CRC unit's verdict in bit (24 - IN base). The last two bytes before it
+; are the frame check, and the six flag bits never fill a byte.
+;
+; IN pin and JMP pin: data. The clock is the next pin up. SET pins: base
+; 24, count 3. SMx_EXTCTRL.CRC set. ISR shifts right, autopush at 8. The
+; clock of the line must be at most a twentieth of the machine's.
+
+.program hdlc_rx
+.wrap_target
+    set pins, 0b001             ; CRC unit on, from its start value
+    mov isr, null               ; nothing taken yet
+    set y, 7                    ; a frame is what has seven kept bits or more
+bit:
+    wait 0 pin 1
+    wait 1 pin 1                ; the clock rises: the data wire holds a bit
+    jmp pin high
+    jmp !x stuff                ; a 0 after five ones: thrown away
+    in pins, 1                  ; a 0 of the frame
+    jmp !y stuff                ; seven have been counted already
+    jmp y-- stuff               ; one more (the jump goes where the next line is anyway)
+stuff:
+    set x, 5
+    jmp bit
+high:
+    jmp !x flag                 ; the sixth one in a row
+    in pins, 1                  ; a 1 of the frame
+    jmp !y counted
+    jmp y-- counted
+counted:
+    jmp x-- bit
+flag:
+    jmp !y tell
+    jmp again                   ; only flags or ones since the flag before: nothing to tell
+tell:
+    mov isr, pins               ; the verdict, and a 1 in bit 0
+    push noblock
+again:
+    set pins, 0                 ; CRC unit off, to start afresh
+.wrap

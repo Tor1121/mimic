@@ -33,8 +33,10 @@ class Line:
         self.samples, self.at = [], 0
 
     def level(self):
+        if self.at >= len(self.samples):
+            return 1                                   # at rest when everything has been said
         self.at += 1
-        return self.samples[self.at - 1] if self.at <= len(self.samples) else 1
+        return self.samples[self.at - 1]
 
     def quiet(self, bits, bit=BIT):
         self.samples += [1] * int(bits * bit)
