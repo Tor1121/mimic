@@ -419,6 +419,25 @@ What can go wrong, most likely first:
 - **Pings are lost now and then.** Expected: one frame at a time, and other
   traffic (the computer looking for printers and routers) gets in the way.
 
+## Built
+
+The project was compiled on December 7 by the project's owner with
+Quartus Prime 19.1 Lite, as it is in this directory, on the first attempt:
+
+| | |
+| --- | --- |
+| Logic | 6,250 ALMs, 15% of the 5CSXFC6D6 |
+| Registers | 5,231 |
+| Block memory | none: the program memories are registers here |
+| Pins, PLLs | 51, 1 |
+| Timing at 24 MHz, slow model at 85 C | 13.1 ns of slack, so the slowest path is about 28.5 ns |
+
+Step 5 needs 40 MHz (a period of 25 ns). The 28.5 ns above does not show
+that this fails, since Quartus works only as hard as the target asks, but
+it has to be compiled at that target before anyone relies on it.
+
+Nothing has been loaded onto the board yet.
+
 ## Tried in simulation
 
 `sim/` holds a test bench for this directory (cocotb with Icarus Verilog,

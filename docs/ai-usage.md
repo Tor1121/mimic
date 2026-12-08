@@ -4,6 +4,57 @@ The competition asks entrants to describe how AI tools were used. This file is
 the running record. "The owner" in it is the person who entered the
 competition and owns this repository.
 
+## In short: who did what
+
+An AI (Claude, by Anthropic, working as a coding agent) wrote the Verilog,
+the software model, the tests and these documents. The owner ran the
+project: he chose what to build and in what order, decided every change
+that went into the chip, set the rules the work had to keep, did the work
+on real hardware, and brought in outside criticism. The rest of this file
+is the day-by-day record, including what the AI got wrong.
+
+**The rules the owner set**
+
+- Nothing that changes the chip's hardware goes into `main` without a
+  complete build that passes every job, and his agreement.
+- New features are built on branches and tried with trial builds first.
+- The documents must be readable by a second-year student, with terms
+  defined and concrete examples.
+- This record must stay true: who decided what, and what went wrong.
+
+**Decisions the owner made**
+
+| When | Decision |
+| --- | --- |
+| Dec 4 | The order of work: make the design smaller first, then add features, speed last. The features and their order: FIFO links, then the CRC unit and the line coder together (he wanted USB to be possible), then pin lookup tables |
+| Dec 4 | The CRC unit's design, after being shown what could be changed and what each change would cost: keep it as proposed and change it only if it fails |
+| Dec 5 | Ethernet sending to be built at once, with receiving as a separate, later branch; and a test on an FPGA board, for which he bought the parts |
+| Dec 5 | The documents to be rewritten for a first-time reader; he approved the style from a first page |
+| Dec 6 | The line coder's CAN setting goes into the chip if its complete build is clean, and not otherwise |
+| Dec 6 | Keep adding features, each on a branch, each merged only after a clean build and his yes; the order: Ethernet receiving, pin lookup tables, speed |
+| Dec 6 | The repository stays public |
+| Dec 7 | A logic analyser, as a program and with no new hardware |
+| Dec 7 | Ethernet receiving merged; then the 40 MHz clock merged, each after its build had passed |
+| Dec 7 | For more speed: a small change tried on a branch first, a redesign only later and only if he says so; then the plan for two weeks: finish and test this design on an FPGA board first, try the redesign the week after |
+| Dec 7 | The change found by his Pico measurement (below) goes into the chip once its build has passed |
+
+**What the owner did on hardware**
+
+- Ran the questions to a real RP2040 on a Raspberry Pi Pico (Dec 7). One
+  answer differed from the AI's model and from the emulator the model had
+  been checked against. This is the only fault in the design so far that
+  was found by hardware, and no simulation here could have found it.
+- Built the FPGA version of the chip in Quartus (Dec 7): it compiled on
+  the first attempt. The tests on the board are his, and are next.
+
+**What the owner brought from outside**
+
+He asked other AI sessions to review the repository and to compare it
+with other entries, and passed the reviews on (Dec 6 and 7). The opening
+of the README, the decoders by other people (sigrok), the planted-fault
+tool and the Linux `ping` test all followed from what those reviews and
+comparisons showed.
+
 ## 2026-12-01: first implementation session
 
 Tool: Claude (Anthropic), working as a coding agent with a shell.

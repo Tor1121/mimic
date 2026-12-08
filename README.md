@@ -53,11 +53,31 @@ itself:
 | Turns one protocol into another with no host taking part | A PIO's machines can only hand data to the processor | A stage-lighting signal (DMX512) in, an LED-strip signal out, through a FIFO link |
 | Sends an Ethernet frame of 144 bytes in one burst, with its checksum | A machine's queue holds 16 bytes, which last 13 microseconds on the wire; the processor has to keep refilling it | The machines' queues linked into one; the CRC unit appends CRC-32 |
 | Gets a program off a bus that has gone dead | A stuck program waits for ever; the processor has to notice and restart it | The stall watchdog; it also drops a half-received PS/2 frame and times Ethernet's link pulses |
+| Answers a `ping` over 10 Mbit Ethernet | Each bit lasts four clocks, too short for a program to find its edge; and the frame's checksum and length again need a processor | A small fixed receiver finds the bits, a program takes them; the Linux kernel pings the modelled chip in the automatic tests |
+| Checks a frame's CRC as the frame arrives, and stuffs bits, for protocols it was not built for | A PIO has no CRC and no bit stuffing; its processor computes them, too late to act within the frame | Two small units, written for USB, also carry CAN, Ethernet, Modbus and HDLC without change |
 | Records its own pins like a logic analyser | Nothing was built for this: it is a one-instruction program and the FIFO links | [docs/logic-analyser.md](docs/logic-analyser.md) |
 
 [docs/tour.md](docs/tour.md), section 4, has the list of additions;
 [docs/architecture.md](docs/architecture.md), section 7, has the reason and
 the cost of each.
+
+### Checked by things we did not write
+
+A design checked only by its own author's tests proves little. These are
+the outside witnesses:
+
+| Witness | What it checked | Result |
+| --- | --- | --- |
+| Raspberry Pi's assembler | Every program is encoded as the official tool encodes it | identical, for every example program |
+| An emulator of the real RP2040 (rp2040js) | The model, on 100,000 random programs | no unexplained difference |
+| A real RP2040 | Six questions the datasheet leaves open, asked of a Pico | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon |
+| sigrok's protocol decoders | The waveforms of 21 protocol families | every one read back as sent |
+| The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
+| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | 381 of 398 faults caught; the other 17 change nothing the chip does |
+| Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | every job passes |
+
+[docs/verification.md](docs/verification.md) has each of these in detail,
+and what they do not show.
 
 ### What that choice costs
 
@@ -78,7 +98,7 @@ of a decision, not an oversight.
   is a machine fetching, decoding and executing an instruction and driving
   a pad in one clock; faster than that would need the instruction fetched
   a clock ahead, which no program could notice but which we have not built.
-- **47% of the block is cells.** The limit is wiring, not ideas: the
+- **46% of the block is cells.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.
   [docs/architecture.md](docs/architecture.md), section 6, has the
@@ -128,8 +148,8 @@ The left column is the competition's own wording
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, DMX512, CAN, Modbus, LIN and DALI, and USB as a device | [docs/protocols.md](docs/protocols.md), last table |
-| How AI was used | An AI wrote the code and the documents; what it decided, what it got wrong, and what checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
-| What has not been shown | No silicon, and nothing on real hardware yet | [docs/tour.md](docs/tour.md), section 5 |
+| How AI was used | An AI wrote the code and the documents; the owner set the direction, made every decision on what went into the chip, and did the hardware work. The record has who decided what, what the AI got wrong, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
+| What has not been shown | No silicon. The FPGA version of the chip compiles and has not yet run on its board | [docs/tour.md](docs/tour.md), section 5 |
 
 ## Try it
 
