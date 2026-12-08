@@ -24,14 +24,18 @@
 
 .program dali_rx
 public abort:
-    jmp !y rest                 ; the line is only at rest: go on waiting
+    jmp !y idle                 ; the line is only at rest: back to the wait, where a fall that
+                                ; came in this very tick is still seen
     mov isr, ~null
     push noblock                ; 0xFFFFFFFF
 .wrap_target
 public start:
+low:
+    jmp pin high_again          ; until the line is at rest again (a command that ends in a 0 ends
+    jmp low                     ; low). Not a WAIT, so the watchdog does not count it: a line held
+high_again:                     ; low is reported once, not for ever
     set y, 0
-rest:
-    wait 1 pin 0                ; the line at rest (a command that ends in a 0 ends low)
+idle:
     wait 0 pin 0                ; the start bit: its low half
     set y, 1                    ; a command is under way
     wait 1 pin 0                ; the rise in the middle of the start bit

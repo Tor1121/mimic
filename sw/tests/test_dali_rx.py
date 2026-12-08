@@ -64,6 +64,18 @@ def test_the_controller_s_clock_may_be_nine_percent_off(half):
     assert hear(b, line, rx) == COMMANDS
 
 
+def test_a_command_may_begin_at_any_moment():
+    """While the line rests the stall watchdog goes round, every 33 ticks
+    or so, and sends the program back to its wait. A command that begins
+    just then must not be missed: tried for every clock of two rounds."""
+    for extra in range(0, 300, 3):
+        b, line, rx = lamp()
+        line.samples += [1] * extra
+        command(line, 0xA5, 0x5A)
+        command(line, 0x12, 0x34, rest=2.0)
+        assert hear(b, line, rx) == [(0xA5, 0x5A), (0x12, 0x34)], extra
+
+
 def test_what_is_not_a_command_is_marked():
     b, line, rx = lamp()
     line.samples += [0] * (5 * HALF) + [1] * (40 * HALF)     # the line pulled low for a while

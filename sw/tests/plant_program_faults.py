@@ -28,6 +28,7 @@ PROGRAMS = {
     "lin_rx": ("tests/test_lin.py", "test_"),
     "dali_rx": ("tests/test_dali_rx.py", "test_"),
     "hdlc": ("tests/test_hdlc.py", "test_"),
+    "rc5": ("tests/test_rc5.py", "test_"),
     "dali": ("tests/test_more_protocols.py", "dali"),
 }
 
@@ -65,7 +66,7 @@ INVISIBLE = {
     # dali_rx takes its time from the change in the middle of every bit and looks at the line a quarter
     # of a bit later, four ticks from either end of that half: a tick more or less anywhere is inside
     # what a sender ten percent off needs. And a tick more while the line is at rest changes nothing.
-    ("dali_rx", "jmp !y rest", "a delay"), ("dali_rx", "mov isr, ~null", "a delay"),
+    ("dali_rx", "jmp !y idle", "a delay"), ("dali_rx", "mov isr, ~null", "a delay"),
     ("dali_rx", "push noblock", "a delay"), ("dali_rx", "set y, 0", "a delay"),
     ("dali_rx", "wait 1 pin 0", "a delay"), ("dali_rx", "wait 0 pin 0", "a delay"),
     ("dali_rx", "set y, 1", "a delay"), ("dali_rx", "set y, 1", "set y, 1 -> 2"),

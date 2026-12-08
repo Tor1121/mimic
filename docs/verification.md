@@ -101,7 +101,7 @@ open, where a silent change would break programs that rely on them.
 **A decoder nobody here wrote.** The decoders and device models used above
 were written for this project from the specifications, so a misreading
 could sit on both sides of a test. `sw/tests/test_sigrok.py` therefore
-and `test_more_protocols.py` give the waveforms of twenty protocol
+and `test_more_protocols.py` give the waveforms of twenty-one protocol
 families to [sigrok](https://sigrok.org)'s decoders, written by other
 people for real captures: UART, SPI (both roles), I2C (both roles), WS2812,
 APA102, 1-Wire, NEC infrared, PWM, JTAG, SWD, DMX512, CAN (both

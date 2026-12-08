@@ -258,6 +258,11 @@ lookup tables. The AI:
   rule for telling a frame from the flags between frames would have lost
   a legal frame of nothing but ones; a test the AI wrote for that rule
   showed it, and the rule was changed;
+- wrote RC5 infrared sending and receiving (Dec 8), and through it found
+  a fault in the DALI receiver it had written two hours earlier: a race
+  with the stall watchdog that the DALI tests had missed because none
+  of them started a command at the unlucky moment. Both receivers were
+  changed and a test now tries every moment;
 - let Linux's own network stack ping the modelled chip (Dec 8; the owner
   chose it as the next step). The AI's first version passed with a slow
   host too, which contradicted the documented limit; the cause was the

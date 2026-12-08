@@ -7,12 +7,12 @@ simulation, at the levels named below.
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 
-> **In short.** 29 protocol families have a test that checks the protocol
+> **In short.** 30 protocol families have a test that checks the protocol
 > itself: nine of them with programs written for this project, the rest with
 > programs written by Raspberry Pi and others for the Pico, running here
 > unchanged. Three more families run as other people's programs and are
 > compared, instruction by instruction, with an emulator of the real Pico.
-> For 20 of the families the waveforms were also given to **sigrok**, the
+> For 21 of the families the waveforms were also given to **sigrok**, the
 > open-source logic analyser software, whose decoders nobody here wrote:
 > it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
 
@@ -43,12 +43,13 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | I2C | target | `i2c_watch` (8), `i2c_target` (28), `i2c_answer` (13), on three machines | START and STOP seen at any moment; its address acknowledged in the ninth clock; bytes taken and acknowledged; bytes sent; a repeated START | yes: the controller is Raspberry Pi's own `i2c` program on the fourth machine, and a decoder checks the wires | yes | |
 | MIDI | send and receive | `uart_tx`, `uart_rx` at 31,250 baud | a MIDI stream is UART bytes | yes: note and controller messages sent, read by sigrok's MIDI decoder, and received | | |
 | Modbus RTU (industrial controllers) | send | `modbus_tx` (15) | UART bytes with the frame's CRC-16 appended by the CRC unit; the host never computes it | yes: the CRC against the published example and a calculation; read by sigrok's Modbus decoder ("CRC correct") | | |
+| Infrared remote control (RC5, Philips) | send and receive | `rc5_tx` (18), `rc5_rx` (16) | sending: carrier and code from one machine, 32 pulses of 36 kHz to a burst, every bit 256 ticks to the tick; receiving behind an IR receiver module: follows the change in the middle of every bit, the stall watchdog gives up on what is not a command | yes: every pulse of the carrier, the code against the definition, the toggle bit; a remote control from 18% fast to 25% slow, a flash of light, a command cut short, a command beginning at any moment of the watchdog's round, the chip's own sender; read by sigrok's RC5 decoder | | |
 | HDLC on a clocked line (router serial ports, SDLC) | send and receive | `hdlc_tx` (22), `hdlc_rx` (22) | sending: the line coder stuffs a 0 after five ones and the CRC unit makes the 16-bit frame check, while the flags go round the coder; receiving: the program finds flags and takes stuffed bits out, and the CRC unit judges the frame. A late host stretches the clock and loses nothing | yes: every bit against the definition for frames full of ones and of flag bytes, thirty random frames, a damaged frame, frames that share a flag, flags filling the time, line clocks from a twentieth to a 600th of the chip's clock, the chip's own sender | | |
 | Modbus RTU | receive, and answer as a device | `modbus_rx` (14), with `modbus_tx` | each bit goes through the CRC unit as it arrives, and the unit's verdict ends the frame; the stall watchdog finds the three and a half bytes of quiet that end a frame. A device made of the two answers register reads and writes | yes: frames of 1 to 40 bytes, a damaged byte anywhere, pauses inside a frame, the sender's clock 3% off, the chip's own transmitter; a device's answer read by sigrok ("CRC correct") | | |
 | LIN (car body bus) | master | `lin_tx` (9) | the break of fourteen bit times that starts a frame, and the bytes | yes: break length and bytes; identifier, data and checksum read by sigrok's LIN decoder | | |
 | LIN | listen, and answer a header as a node | `lin_rx` (14), with `uart_tx` | a break is found by its stop bit, the end of a frame by the stall watchdog; the node answers the identifiers it owns, on one wire with the master | yes: frames back to back, wrong checksum, wrong parity, the master's clock 3% off, the chip's own master; header from the master and answer from the node on one wire read by sigrok | | |
 | DALI (building lighting) | controller | `dali_tx` (12) | a command in Manchester code at 1,200 bits a second, and the rest the bus needs before it | yes: every half bit; address and data read by sigrok's DALI decoder | | |
-| DALI | lamp (receive) | `dali_rx` (15) | follows the change of level in the middle of every bit, so a sender's clock may be far off; the stall watchdog gives up on what is not a command | yes: commands with the least rest the protocol allows, the controller's clock 9% off either way (DALI allows 10), a command cut short, a line stuck low, the chip's own controller | | |
+| DALI | lamp (receive) | `dali_rx` (16) | follows the change of level in the middle of every bit, so a sender's clock may be far off; the stall watchdog gives up on what is not a command | yes: commands with the least rest the protocol allows, the controller's clock 9% off either way (DALI allows 10), a command cut short, a line stuck low, a command beginning at any moment of the watchdog's round, the chip's own controller | | |
 | Wiegand (card readers) | reader and controller | `wiegand_tx` (10), `wiegand_rx` (11) | a pulse on one of two lines for each bit; the controller's side assembles a 26-bit card | yes: pulse widths, and reader to controller on one chip; cards read by sigrok's Wiegand decoder | | |
 | JTAG | controller | `jtag` (2) | TCK, TMS, TDI out and TDO in; a driver walks the TAP | yes, against a TAP model | yes | |
 | PS/2 | receive (the computer's side) | `ps2_rx` (8) | a frame on the keyboard's clock; the watchdog drops a half frame | yes | | |
@@ -142,6 +143,9 @@ tests on every change.
 | LIN | `lin_tx`, three frames | `uart`, `lin` | break, sync, identifier with its parity bits, data and checksum of each |
 | DALI | `dali_tx`, four commands | `dali` | address and data bytes of each |
 | Wiegand | `wiegand_tx`, two cards | `wiegand` | the 26 bits of each |
+| Modbus RTU, the device's side | the answer of the Modbus device (`modbus_rx` and `modbus_tx`) to a register read | `uart`, `modbus` | server address 17; "CRC correct" |
+| LIN, two senders on one wire | the header from a modelled master, the answer from the chip's LIN node | `uart`, `lin` | identifier, the node's data bytes, checksum |
+| Infrared remote control (RC5) | `rc5_tx` through a modelled IR receiver, five commands | `ir_rc5` | start bits, toggle bit, address and command of each |
 
 Notes, so that nothing here is read as more than it is:
 

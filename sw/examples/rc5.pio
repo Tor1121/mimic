@@ -1,0 +1,88 @@
+; RC5, the infrared code of Philips remote controls. A command is fourteen
+; bits: two start bits (ones), a toggle bit that changes with every new
+; press of a key, five bits of address (which device) and six of command.
+; Each bit takes 1.778 ms, half of it a burst of 36 kHz light and half of
+; it dark: a 1 is dark then burst, a 0 burst then dark.
+;
+; rc5_tx drives the LED, carrier and all, with one machine. A tick is a
+; quarter of a carrier period (6.94 us): a burst is 32 pulses, each one tick
+; on and three off. Y first holds the bit and then counts the pulses.
+;
+; SET pin: the LED. OSR shifts left, no autopull. From the host: a word
+; with the fourteen bits at its top.
+
+.program rc5_tx
+.wrap_target
+    pull block
+    set x, 13
+bit:
+    out y, 1
+    jmp !y nought
+    set y, 29                   ; a 1: half a bit dark ...
+dark1:
+    jmp y-- dark1       [3]
+    set y, 31           [2]     ; (with the instructions around it: 128 ticks from the end of the bit before)
+burst1:
+    set pins, 1                 ; ... then 32 pulses
+    set pins, 0         [1]
+    jmp y-- burst1
+    jmp after
+nought:
+    set y, 31                   ; a 0: 32 pulses ...
+burst0:
+    set pins, 1
+    set pins, 0         [1]
+    jmp y-- burst0
+    set y, 29           [3]     ; ... then dark, to 256 ticks for the bit
+dark0:
+    jmp y-- dark0       [3]
+after:
+    jmp x-- bit
+.wrap
+
+; rc5_rx reads the output of an infrared receiver module, which takes the
+; carrier away and gives a level: high when dark, low during a burst. So a
+; 1 falls in its middle and a 0 rises, and a command begins with the fall
+; in the middle of its first start bit.
+;
+; Remote controls keep time badly. Like dali_rx, the program takes its time
+; from the change in the middle of every bit: a quarter of a bit after one
+; it looks at the line, which says whether the next will fall or rise, and
+; waits for that. If a change does not come within two bit times the stall
+; watchdog (32 ticks, vector `abort`) gives up.
+;
+; To the host: a word with the thirteen bits after the first start bit,
+; each as the level after its change, so inverted (a 1 arrives as 0); or
+; 0xFFFFFFFF for something that began like a command and was not one.
+;
+; IN pin and JMP pin: the line. ISR shifts left, autopush at 13. Sixteen
+; ticks a bit (a tick is 111 us). The machine starts at `start`.
+
+.program rc5_rx
+public abort:
+    jmp !y idle                 ; the line is only at rest: back to the wait, where a fall that
+                                ; came in this very tick is still seen
+    mov isr, ~null
+    push noblock                ; 0xFFFFFFFF
+.wrap_target
+public start:
+low:
+    jmp pin high_again          ; until the line is at rest again. Not a WAIT, so the watchdog
+    jmp low                     ; does not count it: a line held low is reported once, not for ever
+high_again:
+    set y, 0
+idle:
+    wait 0 pin 0                ; the fall in the middle of the first start bit
+    set y, 1                    ; a command is under way
+    wait 1 pin 0                ; the rise where the second start bit begins: time is taken from here
+    set x, 12           [2]     ; a quarter into that bit
+bit:
+    jmp pin falls               ; high now: a 1, which falls in its middle
+    wait 1 pin 0                ; low now: a 0, which rises
+    jmp got
+falls:
+    wait 0 pin 0
+got:
+    in pins, 1          [8]     ; the level after the change; the thirteenth pushes the word
+    jmp x-- bit                 ; a quarter into the next bit
+.wrap
