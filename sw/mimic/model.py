@@ -1211,7 +1211,8 @@ class Mimic:
              "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB),
              "crc": self.crc, "crc_reg": self.crc_reg, "crc_was_en": int(self.crc_was_en),
              "vpin_out": self.vpin_out, "crc_owner": self.crc_owner,
-             "mrx": self.mrx + (self.mrx_n1, self.mrx_valid, self.mrx_bit)}
+             "mrx": self.mrx + (self.mrx_n1, self.mrx_valid, self.mrx_bit),
+             "irq_pin_en": (self.syscfg >> R.SYSCFG_IRQ_PIN_EN_LSB) & 1}
         for sm in self.sm:
             i = sm.index
             f = self.fifo[i]

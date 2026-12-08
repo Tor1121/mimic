@@ -44,7 +44,8 @@ def rtl_snapshot(dut, model):
          "imem_ptr": u(dut.v_imem_ptr),
          "crc": u(dut.v_crc_now), "crc_reg": u(dut.v_crc_reg),
          "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
-         "crc_owner": u(dut.v_crc_ctl) >> 4}
+         "crc_owner": u(dut.v_crc_ctl) >> 4,
+         "irq_pin_en": u(dut.irq_pin_en)}     # (an output of the core: which signal the top level puts on uo_out[2])
     m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
     d["mrx"] = (m & 1, (m >> 1) & 3, (m >> 3) & 7, (m >> 6) & 1, (m >> 7) & 7, (m >> 10) & 1,
                 (m >> 11) & 1, (m >> 12) & 1, (m >> 13) & 1)

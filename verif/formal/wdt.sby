@@ -1,0 +1,32 @@
+# The stall watchdog of mimic_sm: its counter equals a count kept from the
+# description, it fires when it should and only then, the machine then goes
+# to the vector, and no wait with the watchdog on lasts more than 2^LOG2 + 1
+# ticks (wdt_props.v). Proof by k-induction over every program and setting.
+# src/mimic_sm.v is used as it is: `expose` makes five of its signals visible.
+#   sby -f wdt.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 12
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -I. mimic_sm.v
+chparam -set MRX 1 mimic_sm
+proc
+expose mimic_sm/w:wdt_cnt mimic_sm/w:pc mimic_sm/w:evaluate mimic_sm/w:stall mimic_sm/w:wait_stall
+read_verilog -formal wdt_props.v
+prep -top wdt_check
+async2sync
+
+[files]
+../../src/mimic_sm.v
+../../src/mimic_regs.vh
+wdt_props.v
