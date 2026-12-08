@@ -5,7 +5,7 @@ project:
   discord:      ""
   description:  "Four programmable I/O state machines that run unmodified RP2040 PIO programs, each with its own 32-word program memory, a stall watchdog and an SPI host interface"
   language:     "Verilog"
-  clock_hz:     50000000
+  clock_hz:     40000000
 
   # How many tiles your design occupies? A single tile is about 202x155 uM.
   tiles: "8x4"
