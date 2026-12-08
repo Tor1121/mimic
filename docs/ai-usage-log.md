@@ -282,6 +282,14 @@ lookup tables. The AI:
   host; the AI found that by running the real speed once, and changed
   the driver to take the time from the chip (rounds of the stall
   watchdog);
+- ran the fault-planting tool on every fault it can make (Dec 8, 1,343;
+  the owner had asked what else could be done) and read all 68 survivors
+  in the source. Four were holes in the AI's own tests: the host
+  interrupt pin had never once been switched on in a test, and three
+  settings at the edge of their range were never met. The AI wrote a test
+  for each and planted each fault again to see the test fail. The
+  judgement that the other 64 make no difference is the AI's, from
+  reading, and has not been checked by anyone else;
 - changed the model and the Verilog after the owner ran the Pico script
   on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
   IN with autopush on a full FIFO. The AI had taken that rule from its

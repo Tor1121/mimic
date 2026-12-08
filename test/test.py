@@ -170,6 +170,85 @@ async def reset_held_releases_the_pads(dut):
 
 
 @cocotb.test()
+async def host_interrupt_pin(dut):
+    """uo_out[2] is the machines' pin 10 until SYSCFG.IRQ_PIN_EN hands it to
+    the host interrupt. Then it is high exactly while a cause enabled in
+    INTE is there, here "machine 1's RX FIFO holds a word", whatever pin 10
+    does; with the bit off again it is pin 10 once more."""
+    spi, bus, host = await start(dut)
+    wave, marks = [], []
+    cocotb.start_soon(record(dut, 2, wave))
+
+    def expect(level, what):
+        bus.idle(20)
+        marks.append((len(wave), level, what))
+        bus.idle(20)
+
+    def body():
+        c = SMConfig()
+        c.set_set_pins(10, 1)
+        host.sm_init(1, c)
+        host.sm_set_pins(1, 1 << 10, 1 << 10)
+        expect(1, "pin 10 high")
+        bus.write(R.INTE, 1 << 1)                            # machine 1's RX FIFO is not empty
+        expect(1, "a cause enabled, the pin not handed over: still pin 10")
+        bus.write(R.SYSCFG, 1 << R.SYSCFG_IRQ_PIN_EN_LSB)
+        expect(0, "the interrupt pin, no cause: low although pin 10 is high")
+        host.sm_exec(1, 0x8020)                              # push: a word in the RX FIFO
+        expect(1, "the cause is there")
+        host.sm_set_pins(1, 0, 1 << 10)
+        expect(1, "pin 10 low makes no difference")
+        assert bus.read(R.INTR) & 0xF == 1 << 1
+        bus.write(R.INTE, 1 << 0)                            # another machine's FIFO: not ours
+        expect(0, "the cause is not enabled")
+        bus.write(R.INTE, 1 << 1)
+        expect(1, "enabled again")
+        host.get(1)
+        expect(0, "the word has been read: the cause is gone")
+        host.sm_exec(1, 0x8020)
+        expect(1, "a second word")
+        bus.write(R.SYSCFG, 0)
+        expect(0, "pin 10 again, which is low")
+        host.sm_set_pins(1, 1 << 10, 1 << 10)
+        expect(1, "pin 10 again, now high")
+    await bridge(body)()
+    for at, level, what in marks:
+        assert wave[at] == level, what
+
+
+@cocotb.test()
+async def settings_out_of_range(dut):
+    """Two settings a careful host never writes, with the answer
+    docs/isa.md and docs/registers.md give for them. An OUT count above 32
+    is 32, here from pin 31 on, so the pads get bits 1 to 16 of the word.
+    And `PAIR` = 15 names a pair whose second pad does not exist: it reads
+    low, so pin 27 ("the pair is driven") is pad 15's level alone."""
+    spi, bus, host = await start(dut)
+
+    def body():
+        c = SMConfig()
+        host.sm_init(0, c)
+        pinctrl = R.sm_reg(0, R.SM_PINCTRL)
+        bus.write(pinctrl, (bus.read(pinctrl) & ~((0x3F << R.PINCTRL_OUT_COUNT_LSB) | 0x1F))
+                  | (33 << R.PINCTRL_OUT_COUNT_LSB) | 31)
+        host.put(0, 0x5A5AC33C)
+        host.sm_exec(0, 0x80A0)                              # pull
+        host.sm_exec(0, 0x6000)                              # out pins, 32
+        assert bus.read(R.DBG_PADOUT) == (0x5A5AC33C >> 1) & 0xFFFF
+
+        bus.write(R.CODER_CTRL, (1 << R.CODER_PAIR_EN_LSB) | (15 << R.CODER_PAIR_LSB))
+        c = SMConfig()
+        c.set_in_pins(27).set_coder()                        # pin 27 is there for machines that use the coder
+        host.sm_init(0, c)
+        for level in (0, 1, 0):
+            spi.set_gpio_in(level << 7, 1 << 7)              # pad 15's input
+            bus.idle(6)
+            host.sm_exec(0, 0xA0C0)                          # mov isr, pins
+            assert bus.read(R.sm_reg(0, R.SM_DBG_ISR)) & 1 == level, level
+    await bridge(body)()
+
+
+@cocotb.test()
 async def program_memories(dut):
     """Each machine has its own 32 words. A stream write fills the memories
     selected in IMEM_PTR; what was written is read back through the machine
@@ -617,16 +696,22 @@ async def ethernet_frame(dut):
             except ValueError:
                 continue
             wave.append(((o >> 4) & 1, (o >> 5) & 1, (e >> 4) & 3 == 3))
+            beside.append(((o >> 6) & 1, (e >> 6) & 1))
     cocotb.start_soon(watch())
     frame = bytes.fromhex("ffffffffffff 02004d696d63 0800") + bytes((5 * i + 1) & 0xFF for i in range(59))
-    sent = []
+    sent, beside, since = [], [], []
 
     def body():
+        host.sm_set_pins(0, 1 << 6, 1 << 6)              # the pad beside the pair, driven high:
+        host.sm_set_pindirs(0, 1 << 6, 1 << 6)           # the coder writes two pads, not three
+        bus.idle(10)
+        since.append(len(beside))
         eth = EthernetTx(host, assemble((EXAMPLES / "ethernet_tx.pio").read_text()), 4, pulse_log2=12)
         bus.idle(5000)
         sent.append(eth.send(frame))
         bus.idle(2 * (64 + 8 * len(frame) + 32) + 9000)
     await bridge(body)()
+    assert set(beside[since[0]:]) == {(1, 1)}, "the pad beside the pair moved"
     start_at = next(i for i, (p, n, d) in enumerate(wave) if d and p != n and wave[i + 2][2])
     pulses = [i for i in range(1, len(wave) - 2)
               if not wave[i - 1][2] and wave[i] == wave[i + 1] == (1, 0, True) and not wave[i + 2][2]]

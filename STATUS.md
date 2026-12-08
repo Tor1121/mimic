@@ -17,8 +17,8 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Size | Cells fill 46% of the 8x4-tile block; 2.60 m of wire; no routing overflow |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8 |
-| Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 19 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; three blocks are proven |
-| Would the tests notice a fault? | Of 398 small faults planted in the Verilog by a tool, 381 are caught; the other 17 change nothing the chip does |
+| Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; three blocks are proven |
+| Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,270 were caught by the run; 4 showed holes in the tests, now closed; the other 64 were read and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version for a DE10-Standard board compiles (15% of the FPGA) and has not yet run on the board |
 
@@ -80,8 +80,11 @@ What has not been checked:
 - The whole-chip tests on the Verilog run with flip-flop storage; the latch
   build is covered by the lockstep comparison with the cell's model and by
   the gate-level tests.
-- The 17 planted faults that survive were judged harmless by reading the
-  code, not by proof, and 400 of about 1,350 possible faults were tried.
+- The 64 planted faults that survive were judged harmless by reading the
+  code, not by proof. Two of them are real differences out of reach (a
+  wait of 16.7 million ticks), and one, in the reset synchroniser, is of a
+  kind no simulation can see. The four new tests were checked against
+  their four faults by hand, not by another run of all 1,343.
 
 ## For whoever continues the work
 

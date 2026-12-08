@@ -14,10 +14,10 @@ recorded in [verification-log.md](verification-log.md); rerun with the `make` ta
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 757 software tests in all (Dec 8), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 19 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair, write sequencer and SPI block proven; pad merge and watchdog not started |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,725 latches pass on the sign-off build's netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
-| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | 400 mutants: 2 do not build, 381 of the other 398 caught; the 17 survivors make no difference to what the chip does, each with its reason. The first run found eight holes, now closed |
+| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught. The 68 survivors were read: four were holes in the tests, now closed; the rest make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
 
 ### 1. Assembler (`make sw`)
 
@@ -481,7 +481,8 @@ fails:
 1. lockstep against the model, 20 seeds of 5,000 clocks (layer 4);
 2. the same with the host-written state in the process's latch cell;
 3. the proof, if the changed block has one (layer 6);
-4. the 17 whole-chip tests through the pins (layer 5).
+4. the whole-chip tests through the pins (layer 5; 17 of them at the time
+   of the first run, 19 at the second).
 
 A mutant that no check notices is a *survivor*. A survivor is either a
 hole in the checks or a change that makes no difference to what the chip
@@ -539,10 +540,56 @@ loop never ended, and the compiler took all the memory. The tool now caps
 the memory of everything it starts and counts such a mutant as one that
 does not build.
 
-Honest limits: 400 of about 1,350 possible mutants were run, not all. The
-mutants are single small changes; a fault that needs two changes at once
-is not tried. And "makes no difference" for the survivors is a judgement
-from reading the code, not a proof.
+**Then every possible mutant** (all 1,343 the tool can make of the
+design as merged on December 8; `mutation` run 48003067978, about
+fifty minutes on twelve machines):
+
+| | Mutants |
+| --- | --- |
+| Do not build | 5 |
+| Caught by lockstep | 1,114 |
+| Caught only with the latch cell | 48 |
+| Caught by a proof | 91 |
+| Caught by the whole-chip tests | 8 |
+| Caught because a test never ended | 9 |
+| **Caught in all** | **1,270 of 1,338** |
+| Survived | 68 |
+
+All 68 survivors were read in the source. **Four were holes in the
+tests.** Each now has a test, and each fault was planted again by hand to
+see its new test fail:
+
+| Where | The fault | What was missing | The test now |
+| --- | --- | --- | --- |
+| `mimic_core.v:323` | the switch that hands a pin to the host interrupt, inverted | No test had ever switched the interrupt pin on. Lockstep compared the interrupt itself, not the switch | `host_interrupt_pin`, through the pins: the pin follows the cause, the enable mask and the switch |
+| `mimic_sm.v:564` | the Manchester coder writes three pads for two | The pad beside the pair was always low in the tests, and the fault writes a 0 there | `ethernet_frame` holds that pad high through a frame |
+| `mimic_sm.v:130` | an OUT count of 33 is not cut down to 32 | Random settings never met count 33 with the one pin base where it shows | `settings_out_of_range` |
+| `mimic_core.v:102` | the pad after the last one reads 1 | It shows only when `PAIR` is 15, a pair with no second pad | `settings_out_of_range` |
+
+The other 64 change nothing that the chip does, with three kinds that
+deserve the exact words:
+
+| How many | The change | Why nothing notices |
+| --- | --- | --- |
+| 2 | latches replaced by flip-flops, or the reverse (`mimic_cfg.v:52`) | The two kinds of storage behave the same by design |
+| 4 | a width off by two (`mimic_core.v:311`, `mimic_crc.v:161`, `mimic_fifo.v:56`, `:57`) | The extra bits are cut off by the assignment |
+| 16 | a bit set that is then masked off or never read (`mimic_core.v:318` to `:320`, `mimic_fifo.v:98`, `:99`, `mimic_sm.v:180`, `:181`, `:365`, `:577`, `:596`, `:597`, `:600`, `:601`, `:453` twice, `mimic_core.v:84`) | For `:453`: the count of equal bits past the stuffing length is never looked at. For `:84`: differs only at addresses that hold no register |
+| 6 | a clamp or a case label moved by one (`mimic_sm.v:131`, `:132`, `:136` twice, `:468`, `mimic_core.v:349`) | The result is the same value, or the same "nothing" |
+| 13 | a default or a guard that is redundant (`mimic_core.v:445`, `:446`, `:462`, `mimic_sm.v:378` three times, `:489`, `:492`, `:521`, `:706`, `:15`, `mimic_mrx.v:54`, `mimic_seq.v:60`) | Assigned again on every path that uses it; or the guarded action would change nothing |
+| 20 | a value at reset (`mimic_spi.v:88` to `:91`, thirteen; `mimic_seq.v:48` to `:53`, six; `mimic_fifo.v:109`) | Overwritten before first use: the SPI port sets its state again on every clock in which the chip is not selected, and reset guarantees one such clock. Four of these make one write or read of register 0 on the first clock after reset; that register holds 0 and gets 0 |
+| 2 | the stall watchdog's counter wraps instead of stopping at its top (`mimic_sm.v:686`) | It shows only for a machine that has waited 16.7 million ticks with the watchdog off and then has it switched on during that same wait. No test waits that long. This one is a real difference, far out of reach |
+| 1 | the first flip-flop of the reset synchroniser starts at 1 (`tt_um_tor1121_mimic.v:48`) | The chip leaves reset one clock sooner. A simulation cannot see more than that; on silicon it is one stage less of protection against a reset released near a clock edge. No simulation here would catch it, and that is a limit of simulation, not of the design |
+
+So for single small faults the count is: 1,274 of 1,338 make a check
+fail, 61 make no difference to anything a program or a host can do, 2
+differ only after 16.7 million ticks of waiting, and 1 is invisible to
+simulation by its nature.
+
+Honest limits: the mutants are single small changes; a fault that needs
+two changes at once is not tried. "Makes no difference" for the survivors
+is a judgement from reading the code, not a proof. And the four new tests
+were checked against their four faults by hand, one at a time, not by a
+second run of all 1,343.
 
 ## Not done yet
 
