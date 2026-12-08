@@ -73,6 +73,14 @@ INVISIBLE = {
     ("dali_rx", "set x, 15           [10]", "delay 10 -> 9"), ("dali_rx", "jmp pin nought", "a delay"),
     ("dali_rx", "jmp got", "a delay"), ("dali_rx", "in pins, 1          [8]", "delay 8 -> 7"),
     ("dali_rx", "jmp x-- bit", "a delay"),
+    ("dali_rx", "jmp pin high_again", "a delay"), ("dali_rx", "jmp low", "a delay"),
+    # rc5: the same reasons as for dali_rx in the receiver; in the sender, a tick before a command begins
+    ("rc5", "pull block", "a delay"), ("rc5", "set x, 13", "a delay"),
+    ("rc5", "jmp !y idle", "a delay"), ("rc5", "mov isr, ~null", "a delay"), ("rc5", "push noblock", "a delay"),
+    ("rc5", "jmp pin high_again", "a delay"), ("rc5", "jmp low", "a delay"), ("rc5", "set y, 0", "a delay"),
+    ("rc5", "wait 0 pin 0", "a delay"), ("rc5", "wait 1 pin 0", "a delay"),
+    ("rc5", "set y, 1", "a delay"), ("rc5", "set y, 1", "set y, 1 -> 2"),
+    ("rc5", "set x, 12           [2]", "delay 2 -> 1"), ("rc5", "in pins, 1          [8]", "delay 8 -> 7"),
 }
 
 
