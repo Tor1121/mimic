@@ -29,7 +29,8 @@ work on real hardware, and brought in outside criticism.
 | Dec 6 | Each new feature on a branch, merged only after a clean build and his yes. In this way: CAN, Ethernet receiving, the 40 MHz clock |
 | Dec 7 | A logic analyser as a program, with no new hardware |
 | Dec 7 | The plan for speed: finish and test this design on the FPGA board first, try a redesign afterwards on a branch |
-| Dec 7 | The rule his Pico measurement showed to be wrong is changed in the chip, once its build has passed |
+| Dec 7 | The rule his Pico measurement showed to be wrong is changed in the chip, once its build has passed (it passed on December 8) |
+| Dec 8 | Demonstrations with pictures of the wires before more features; a check whether the USB device could be a keyboard (it cannot, as programs alone); every document read through for mistakes before anything else is added |
 
 **On hardware, the owner** put six questions to a real RP2040 on a
 Raspberry Pi Pico. One answer differed from the AI's model and from the

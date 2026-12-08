@@ -62,8 +62,9 @@ What the chip does not do:
   once.
 - A long protocol takes several machines (the USB device all four, the CAN
   node three), so fewer things run at once.
-- Ethernet: frames of up to 100 bytes in and 144 out; a slow host loses the
-  first `ping` after the address has been asked for.
+- Ethernet: frames of up to 100 bytes in and 144 out (104 out while the
+  chip also listens); a slow host loses the first `ping` after the address
+  has been asked for.
   [docs/eth-rx-notes.md](docs/eth-rx-notes.md) has the list.
 - USB: one low-speed device with one endpoint, so not a keyboard or a
   mouse; a second endpoint does not fit in the four machines as they are

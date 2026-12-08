@@ -30,7 +30,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
 
-And as it would be manufactured, about 1.6 mm by 0.6 mm, from the latest build
+And as it would be manufactured, about 1.7 mm by 0.7 mm, from the latest build
 ([turn it in 3D](https://tor1121.github.io/mimic/)):
 
 ![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render.png)
@@ -116,7 +116,7 @@ The left column is the competition's own wording
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
-| Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI, and USB as a device | [docs/protocols.md](docs/protocols.md), last table |
+| Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
 | What has not been shown | No silicon. The FPGA version of the chip compiles and has not yet run on its board | [docs/tour.md](docs/tour.md), section 5 |
 
@@ -218,7 +218,8 @@ working in five minutes, and [docs/tour.md](docs/tour.md) is a
 fifteen-minute tour: each claim with the evidence for it, and a list of
 what has not been shown.
 
-Reference material, for when you need it:
+Reference material, for when you need it ([docs/README.md](docs/README.md)
+lists every page):
 
 | | |
 | --- | --- |
