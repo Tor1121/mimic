@@ -25,10 +25,15 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 | Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
 | At once | four protocols, or one long one spread over the machines |
 | Clock | 40 MHz in the worst case; 25 MHz is required |
-| Build | passes the complete Tiny Tapeout flow and precheck; cells fill 46% of the 8x4-tile block. [See the layout in 3D](https://tor1121.github.io/mimic/) |
+| Build | passes the complete Tiny Tapeout flow and precheck; cells fill 46% of the 8x4-tile block |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
+
+And as it would be manufactured, about 1.6 mm by 0.6 mm, from the latest build
+([turn it in 3D](https://tor1121.github.io/mimic/)):
+
+![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render.png)
 
 ## The idea in one example
 
