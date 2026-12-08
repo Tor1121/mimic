@@ -2,18 +2,44 @@
 
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
-Sixteen-bit instructions, binary-compatible with the RP2040 PIO. Assemble with
-the unmodified `pioasm` or with `mimic-asm` (`sw/mimic/asm.py`), which is
-checked word for word against `pioasm`.
+> **In short.** A state machine understands nine instructions. Each is one
+> 16-bit word and takes exactly one tick, which is why timing a protocol
+> is counting instructions. The set is the Raspberry Pi Pico's (PIO),
+> unchanged, so a program assembled for a Pico is the same sixteen-bit
+> words here. This page gives the encoding, what a tick does, where Mimic
+> differs from the Pico, and what Mimic does in the corners the Pico's
+> datasheet leaves open.
+
+Assemble with the unmodified `pioasm` or with `mimic-asm`
+(`sw/mimic/asm.py`), which is checked word for word against `pioasm`. To
+see the instructions at work first, read
+[start-here.md](start-here.md): it walks through a four-instruction
+program line by line.
+
+## The nine instructions
+
+Every instruction has three parts:
 
 ```
  15 14 13 | 12 11 10  9  8 |  7  6  5  4  3  2  1  0
   opcode  | delay/side-set |        argument
 ```
 
-The 5-bit delay/side-set field is split per machine by `PINCTRL.SIDESET_COUNT`:
-the top bits are side-set data (the first of them an enable bit if
-`EXECCTRL.SIDE_EN`), the rest is the number of idle ticks after the instruction.
+- The **opcode** says which of the instructions it is.
+- The **argument** says what to act on: a pin, a register, a count, an
+  address.
+- The **delay/side-set** field does two small jobs that would otherwise
+  cost extra instructions. *Delay* is a number of ticks to do nothing
+  after the instruction, which is how `out pins, 1 [6]` holds a bit for
+  seven ticks. *Side-set* writes up to five pins at the same time as the
+  instruction runs, which is how a program moves a clock line while it
+  shifts data. The five bits are shared: `PINCTRL.SIDESET_COUNT` says how
+  many are side-set data (the first of them an enable bit if
+  `EXECCTRL.SIDE_EN`), and the rest is the delay.
+
+Example: `jmp x-- bitloop [6]` at address 3, with `bitloop` at address 2,
+is opcode 000, delay 6, condition `x--` (010) and address 2:
+`000 00110 010 00010` = 0x0642.
 
 | Opcode | Instruction | Argument | What it does |
 | --- | --- | --- | --- |

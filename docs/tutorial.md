@@ -195,6 +195,7 @@ netlist that comes out of place and route.
 | Reference model behind SPI | same driver at the real clock ratio | pass |
 | RTL, through the pins | `test/test.py::dmx512_frame` | pass |
 | Gate-level netlist (Yosys, IHP cells) | the same test | pass |
+| The netlist that came out of place and route | the same test, in the `gds` workflow | pass |
 
 ## 6. On the chip
 

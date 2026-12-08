@@ -83,9 +83,9 @@ tells how each came about and what it cost in area).
 | Layer | What it compares | Result |
 | --- | --- | --- |
 | Lockstep | Every register of the Verilog against the model, on every clock, under random programs and random host traffic; once with flip-flops and once with the real latch cell of the library | no mismatch; coverage items are required, not hoped for |
-| Whole chip | Nineteen scenarios through the pins and over SPI | pass on the Verilog, on a gate-level netlist, and on the netlist that came out of place and route |
-| Formal | The FIFO pair, the write sequencer and the SPI block, proven for all inputs | proven; `verif/formal/` |
-| Planted faults | A tool changes one small thing in the Verilog at a time (an `&` for an `\|`, a constant, a condition) and runs the checks above on each result | every such fault the tool can make was tried, 1,343 in all: 1,270 of the 1,338 that build are caught; the 68 others were read one by one. Twelve real holes in the tests were found this way over three runs, all now closed |
+| Whole chip | Twenty-one scenarios through the pins and over SPI | pass on the Verilog, on a gate-level netlist, and on the netlist that came out of place and route |
+| Formal | The FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser, proven for all inputs | proven; `verif/formal/` |
+| Planted faults | A tool changes one small thing in the Verilog at a time (an `&` for an `\|`, a constant, a condition) and runs the checks above on each result | every such fault the tool can make was tried, 1,343 in all: 1,270 of the 1,338 that build were caught by the run; 4 showed holes in the tests, now closed; 3 were real but out of any simulation's reach, and two proofs now catch them; the other 61 were read and change nothing |
 | Decoders by other people | sigrok's protocol decoders read the waveforms of 21 protocol families | every one read back as sent |
 
 All of it is in [verification.md](verification.md); the dated record of
@@ -153,6 +153,6 @@ faults.
 
 | File | Why |
 | --- | --- |
-| `sw/examples/usb_device.pio` | Four programs, 92 instructions, a USB device. The comments say why each line is where it is |
+| `sw/examples/usb_device.pio` | Four programs, 91 instructions, a USB device. The comments say why each line is where it is |
 | `src/mimic_sm.v` | One state machine, the whole of it |
 | `verif/formal/spi_props.vh` | What "the SPI block is correct" means, written without describing how it is built |

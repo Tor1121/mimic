@@ -2,24 +2,52 @@
 
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
-There are eight layers of checking. This file records what each layer checks, what has
-actually been run, and what is still missing. Numbers are from the runs
-recorded in [verification-log.md](verification-log.md); rerun with the `make` target shown.
+> **In short.** A chip cannot be patched after it is made, so the question
+> this page answers is: *how do we know it is right?* There are eight
+> layers of checking, each answering one question, and wherever possible
+> the judge is something we did not write: Raspberry Pi's assembler, an
+> emulator of the real chip, a real Pico, sigrok's decoders, the Linux
+> kernel, a mathematical solver. The last layer turns the question round:
+> a tool plants 1,343 small faults in the Verilog, one at a time, to see
+> whether the other layers notice. Every fault that changes anything is
+> now caught.
+
+How to read this page: the table below is the whole story in eight rows.
+Each layer then has its own section, which starts with a short summary
+and ends with what that layer does *not* show. The dates, run numbers and
+results of every run are kept apart, in
+[verification-log.md](verification-log.md); rerun any layer with the
+`make` target in its heading.
+
+Three words used throughout:
+
+- The **model** is a description of the chip in Python
+  (`sw/mimic/model.py`), written before the Verilog. It says what the chip
+  does on every clock.
+- The **RTL** is the Verilog in `src/`, the description the chip is built
+  from.
+- A **netlist** is the chip as a list of gates, after a tool has turned
+  the RTL into cells of the manufacturing process.
 
 ## Layers
 
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 757 software tests in all (Dec 8), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 928 software tests in all (Dec 8), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
-| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | FIFO pair, write sequencer and SPI block proven; pad merge and watchdog not started |
-| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,725 latches pass on the sign-off build's netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
-| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught. The 68 survivors were read: four were holes in the tests, now closed; the rest make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
+| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
+| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the sign-off build's netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
+| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the run. The 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs written since catch them; the other 61 make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
 
 ### 1. Assembler (`make sw`)
+
+> **In short.** A program is text; the chip runs numbers. If our assembler
+> turned the text into the wrong numbers, every test after it would be
+> testing the wrong program. So its output is compared, word for word,
+> with the official assembler's.
 
 `sw/tests/test_asm_vs_pioasm.py` assembles every `.pio` file in the official
 pico-examples tree (24 files, 34 programs) and our own examples with both
@@ -27,6 +55,13 @@ pico-examples tree (24 files, 34 programs) and our own examples with both
 points, origin, side-set settings and public symbols.
 
 ### 2. Reference model (`make sw`)
+
+> **In short.** The model is run on real programs, and what comes out of
+> its pins is read by something that knows the *protocol* and not the
+> program: a UART decoder, an I2C device, a USB host. All 34 of Raspberry
+> Pi's example programs run unchanged. For 21 protocol families the
+> waveforms also go to sigrok's decoders, which nobody here wrote, and for
+> Ethernet the other end is the Linux kernel.
 
 `sw/mimic/model.py` is a cycle-accurate model of the whole core, written
 before the RTL. `test_model_programs.py` runs complete programs: UART transmit
@@ -80,6 +115,24 @@ every later frame is garbled); and a JTAG master against a model of an IEEE
 1149.1 TAP that starts in an arbitrary state (reset, IDCODE, instruction and
 data register scans, BYPASS). The device models are in `sw/mimic/peers.py`.
 
+`test_onewire_device.py` covers the chip as a 1-Wire device
+(`sw/examples/onewire_device.pio`). The other end is Raspberry Pi's own
+1-Wire master program on another machine of the same chip, driven as its C
+library drives it, on one modelled wire with a pull-up: reset, presence,
+READ ROM, the 64-bit code, a reset in the middle of the code and in the
+middle of a command, a master that pauses a millisecond between bits, a
+wire shorted for two milliseconds. One master is one master, though, and a
+device has to take whatever the protocol allows. So a second master, made
+of nothing but a list of lows on the wire, finds each limit and the test
+pins it to the clock: the presence pulse (37 us after the reset, 120 us
+long), the answer in a read slot (low until 34 us), how long a low is
+still a 1 (under 27 us), how close two slots may be (36 us; the protocol's
+least is 61), how soon the code may be asked for (at once), and how long a
+low is a reset (259 us, or 287 in the middle of a command). Two limits are
+short of the protocol's: after a 0 the wire must rest 2 us, where 1 is
+allowed, and a master's low after such a rest must last 2 us, where 1 is
+allowed.
+
 `test_crc.py` covers the CRC unit. A textbook shift register written in
 the test is the reference, and ten published CRCs (USB's two, MODBUS, XMODEM,
 CCITT-FALSE, CRC-32, CRC-32/MPEG-2, 1-Wire, SD commands, CAN) must give their
@@ -127,6 +180,14 @@ the results, including the one case that fails by design (a slow host
 loses the first ping).
 
 ### 3. Model against rp2040js (`make oracle`), and against a real RP2040
+
+> **In short.** Layer 2 shows the model runs programs correctly as *we*
+> read the datasheet. Here the model is compared with two other readings:
+> an emulator of the Pico's chip written by other people (on 100,000
+> random programs), and the silicon itself (a real Pico, for the questions
+> the datasheet leaves open). The emulator comparison found no error in
+> the model. The Pico found one, which the emulator shared, and the chip
+> was changed to match the silicon.
 
 Layer 4 proves the RTL is the model. It cannot say whether the model is PIO.
 For that the model is compared with [rp2040js](https://github.com/wokwi/rp2040js),
@@ -262,6 +323,11 @@ it.
 
 ### 4. Lockstep (`make lockstep`)
 
+> **In short.** The Verilog and the model are given the same random
+> inputs, and after *every clock* every register of the one must equal the
+> other's. A single wrong bit anywhere stops the run. This is what lets
+> everything shown on the model (layers 1 to 3) count for the Verilog.
+
 The RTL core and the model receive identical inputs every clock: random
 instruction memory (including reserved encodings and pure noise), random
 configuration, random pad activity, and random host traffic (FIFO reads and
@@ -269,7 +335,8 @@ writes, forced instructions, restarts, flag forcing, configuration and memory
 rewrites while running). After every clock edge, every architectural register
 must match: program counters, X, Y, ISR, OSR, both shift counters, delay
 counter, pending-instruction state, watchdog and divider counters, FIFO
-contents in order, IRQ flags, pad latches and sticky flags. The combinational
+contents in order, IRQ flags, pad latches, sticky flags, and the switch
+that hands a pin to the host interrupt. The combinational
 bus read data is compared every cycle for a random address. The same
 comparison is made once while reset is held, before the first clock: a
 register with the wrong reset value that the first clock happens to
@@ -308,34 +375,41 @@ is right; that is what layers 1, 2 and 3 are for.
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
-`test/test.py` drives the pins only: a Python SPI master running the same host
-library that drives the model. Tests: identity and reset values, instruction
-memory round trip in one streamed transaction, UART transmit decoded from
-`uo_out[4]`, UART loopback across two machines with 8-bit FIFO streaming, and
-that an abandoned read pops nothing; 8 and 16-bit FIFO words in both
-directions; and JTAG end to end (program loaded over SPI, the TAP model wired
-to `uio[3:0]`, IDCODE read back through the FIFOs); and a DMX512 frame, the
-program and driver of `docs/tutorial.md` as they are, decoded from
-`uo_out[5]`; three machines relaying UART bytes through a FIFO link with
-the host idle; a low-speed USB control read on uio[2] and uio[3], by a host
-written from the specification with its clock a quarter of a percent off,
-answered by the four state machines with the driver on SPI only reading the
-request and queueing the answer; and the CRC unit: a packet whose CRC16 the chip appends,
-decoded from `uo_out[5]`, then a good and two damaged packets received
-through the loopback, with the verdict read from the IRQ flags; and a lighting desk
-driving an LED strip (one machine sends DMX512, two linked machines receive
-it through the loopback and send each level down a WS2812 line on
-`uo_out[5]`, with the host idle); and reset held: a machine drives pads,
-then `rst_n` goes low between two clock edges and stays low for six
-clocks, and every pad must be released at once and stay released (a fault
-planted by `verif/mutation` showed that no test looked at the chip *while*
-reset is held); the chip as an SPI target answering an SPI controller
-that is the chip too, through the loopback; and the chip as an I2C target
-on two open-drain wires, `uio[0]` and `uio[1]`, with a controller written
-in the test from the protocol (bytes written to it, an address that is
-not its own, bytes read from it). `make gl` synthesizes the chip with Yosys
-to IHP cells and reruns the same tests on the netlist with the foundry's cell
-models.
+> **In short.** Layer 4 checks the core from the inside. These 21 tests
+> use nothing but the chip's pins, the way a board will: programs go in
+> over SPI and the protocol comes out of the pads. The same tests then run
+> on the chip as gates, including the netlist that came out of place and
+> route, which is the closest thing to the manufactured chip that exists.
+
+`test/test.py` drives the pins only: a Python SPI master running the same
+host library that drives the model. `make gl` turns the chip into gates
+with Yosys and the foundry's cell models and runs the same tests on that;
+the `gds` workflow runs them a third time on the netlist that came out of
+place and route.
+
+| Test | What goes through the pins |
+| --- | --- |
+| `identity_and_reset_values` | The chip says who it is, and every register reads its reset value |
+| `reset_held_releases_the_pads` | A machine drives pads; `rst_n` then goes low between two clock edges and stays low for six clocks. Every pad must be released at once and stay released. (A planted fault showed that no test looked at the chip *while* reset is held) |
+| `host_interrupt_pin` | The interrupt pin follows its cause, the enable mask and the switch that hands the pin over |
+| `settings_out_of_range` | Counts and pin numbers past their limits are cut down as documented |
+| `program_memories` | A program written in one streamed transaction and read back, per machine and to all at once |
+| `uart_transmit` | UART bytes decoded from `uo_out[4]` |
+| `uart_loopback_two_machines` | One machine sends, another receives, with the host moving one byte per FIFO word |
+| `reads_have_no_side_effect_until_clocked` | A read the host abandons after the command byte pops nothing |
+| `narrow_fifo_words` | FIFO words of 8 and 16 bits in both directions |
+| `jtag_through_the_pins` | The JTAG program loaded over SPI, a model of a JTAG device on `uio[3:0]`, its ID read back through the FIFOs |
+| `spi_clock_at_any_phase` | The host's SPI clock unrelated to the chip's clock (below) |
+| `dmx512_frame` | The program and driver of [tutorial.md](tutorial.md) as they are; the frame decoded from `uo_out[5]` |
+| `dmx_to_led_strip` | One machine sends DMX512; two linked machines receive it and send each level down a WS2812 line, with the host idle |
+| `fifo_link_relay` | Three machines pass UART bytes along through a FIFO link, with the host idle |
+| `crc_unit_sends_and_checks` | A packet whose CRC-16 the chip appends, decoded from `uo_out[5]`; then a good packet and two damaged ones received, with the verdict read from the IRQ flags |
+| `usb_control_read` | A low-speed USB control transfer on `uio[2]` and `uio[3]`, by a host written from the specification whose clock is a quarter of a percent off. The four machines answer; the driver on SPI only reads the request and queues the answer |
+| `ethernet_frame` | An Ethernet frame in one burst, with link pulses, and the pad beside the pair held high |
+| `can_node` | Frames to and from another CAN node, acknowledged in the slot |
+| `ethernet_both_ways` | A frame received by the Manchester receiver and one sent |
+| `spi_target_and_controller` | The chip as an SPI target, answering an SPI controller that is the chip too |
+| `i2c_target` | The chip as an I2C target on two open-drain wires, with a controller written in the test from the protocol: bytes written to it, an address that is not its own, bytes read from it |
 
 The host's SPI clock has nothing to do with the chip's clock, and the other
 tests hide that: their SPI master moves its pins exactly on clock edges.
@@ -368,6 +442,12 @@ tests, works a transaction at a time; it is not a cycle-accurate model of
 `mimic_spi.v`, which is checked by the whole-chip tests only.
 
 ### 6. Formal (`make formal`)
+
+> **In short.** A test tries some inputs. A proof covers all of them: a
+> solver shows that a property holds for every sequence of inputs, however
+> long. Five parts of the chip have proofs: the FIFO pair, the write
+> sequencer, the SPI port, the stall watchdog and the reset synchroniser.
+> Each proof was itself tested by planting faults and seeing it fail.
 
 `src/mimic_fifo.v` carries its properties in an `ifdef FORMAL` block and
 `verif/formal/fifo.sby` proves them by k-induction with SymbiYosys and Yices,
@@ -442,7 +522,48 @@ written, and one read) need a search some 250 clocks deep and are a separate
 task, `deep`, run by hand: both were reached, at clocks 242 and 245, in 43
 minutes.
 
+**The stall watchdog** (`verif/formal/wdt.sby`, properties in
+`verif/formal/wdt_props.v`). The watchdog is what gets a program off a dead
+bus, so programs rely on its bound. The properties file keeps a count of
+its own, written from the description in [registers.md](registers.md): one
+for every tick a machine waits, back to zero when it does anything else.
+Proven by k-induction, for every program, every setting and every input:
+
+1. the machine's counter always equals that count, and stops at its top
+   (16,777,215) instead of going round;
+2. the watchdog fires on a tick of waiting, when it is switched on and the
+   count has reached 2^`WDT_LOG2`, and at no other time;
+3. having fired, the machine is at the vector;
+4. so with the watchdog on from the start of a wait, no wait lasts more
+   than 2^`WDT_LOG2` + 1 ticks.
+
+Why a proof here: the counter has 24 bits. A fault in what happens at its
+top needs 16.7 million ticks of waiting to show, and no simulation here
+waits that long. A proof starts from *any* state, the top included. Of the
+34 faults the tool of layer 8 can plant in the watchdog's lines, the proof
+fails for the 23 that touch the watchdog (the other 11 are in neighbouring
+logic that lockstep covers).
+
+**The reset synchroniser** (`verif/formal/reset.sby`, `reset_props.v`).
+The reset pin may be released at any moment, so the reset the logic sees
+is released by the clock, through two flip-flops. Proven: while the pin
+holds the chip in reset, so does the inner reset; after the pin is
+released the inner reset holds for two more clock edges, not one; and
+after those it is released. A simulation cannot tell two edges from one
+(the chip just starts a clock sooner and behaves the same), which is why a
+fault here survived every simulation. The proof fails for each of the four
+faults the tool can plant in those lines.
+
+Neither proof needed a change to `src/`: the scripts make the handful of
+inner signals they need visible with the proof tool's `expose` command,
+and the properties stand outside the design.
+
 ### 7. Latch enables (`make latches`)
+
+> **In short.** Most of the chip's settings are stored in latches, which
+> are smaller than flip-flops but unforgiving: a glitch on a latch's
+> enable corrupts it. A script reads the finished netlist and checks, for
+> every one of the 2,726 latches, that its enable cannot glitch.
 
 Host-written state is in latches (`docs/architecture.md`), and a latch is
 only as safe as its enable. `verif/netlist/check_latches.py` reads a flat
@@ -469,6 +590,13 @@ netlist check says the enable is a clean function of them, and lockstep
 with the cell model says the chip then behaves like the model.
 
 ### 8. Faults planted in the Verilog (`verif/mutation`)
+
+> **In short.** Passing tests prove little if the tests would also pass
+> on a broken chip. So a tool breaks the chip on purpose, 1,343 ways, one
+> small change at a time, and each broken chip goes through the checks.
+> 1,270 were caught outright. The 68 that got through were each read: 4
+> showed holes in the tests (closed), 3 were real faults no simulation
+> could reach (now caught by two proofs), and 61 change nothing.
 
 All the layers above ask "is the design right?". This one asks "would the
 checks notice if it were wrong?". `verif/mutation/mutate.py` makes a
@@ -580,16 +708,29 @@ deserve the exact words:
 | 2 | the stall watchdog's counter wraps instead of stopping at its top (`mimic_sm.v:686`) | It shows only for a machine that has waited 16.7 million ticks with the watchdog off and then has it switched on during that same wait. No test waits that long. This one is a real difference, far out of reach |
 | 1 | the first flip-flop of the reset synchroniser starts at 1 (`tt_um_tor1121_mimic.v:48`) | The chip leaves reset one clock sooner. A simulation cannot see more than that; on silicon it is one stage less of protection against a reset released near a clock edge. No simulation here would catch it, and that is a limit of simulation, not of the design |
 
-So for single small faults the count is: 1,274 of 1,338 make a check
-fail, 61 make no difference to anything a program or a host can do, 2
-differ only after 16.7 million ticks of waiting, and 1 is invisible to
-simulation by its nature.
+So after that run the count for single small faults was: 1,274 of 1,338
+make a check fail, 61 make no difference to anything a program or a host
+can do, 2 differ only after 16.7 million ticks of waiting, and 1 is
+invisible to simulation by its nature.
+
+**The last three, closed by proofs.** Those three are real differences
+that no simulation could reach, which is what proofs are for. Layer 6 now
+has a proof of the watchdog and one of the reset synchroniser. Each of the
+three faults was planted again and its proof fails; so do all four faults
+the tool can make at the counter's top (`mimic_sm.v:686`) and all four in
+the synchroniser. Both proofs are stages of the tool from now on. Lockstep
+also compares the interrupt-pin switch now, so the first of the four holes
+above is caught twice.
+
+**The count today: 1,277 of 1,338 make a check fail, and the other 61
+change nothing a program or a host can see.**
 
 Honest limits: the mutants are single small changes; a fault that needs
-two changes at once is not tried. "Makes no difference" for the survivors
-is a judgement from reading the code, not a proof. And the four new tests
-were checked against their four faults by hand, one at a time, not by a
-second run of all 1,343.
+two changes at once is not tried. "Makes no difference" for the 61 is a
+judgement from reading the code, not a proof. And the tests and proofs
+added since the run of all 1,343 were each checked against their own
+faults, one at a time; the run of all 1,343 has not been repeated with
+them.
 
 ## Not done yet
 
@@ -597,8 +738,11 @@ second run of all 1,343.
   December 7 (see "A real RP2040" under layer 3) and one answer was not
   what the model did. Whatever else rests on the emulator alone could be
   asked the same way.
-- Formal properties for the rest: the pad merge, the watchdog (always fires
-  within its bound).
+- A proof for the pad merge (which machine wins when two write one pad in
+  the same clock). It has none: lockstep compares the pads on every clock,
+  and every fault the tool can plant there was caught by it.
+- The 300 random programs for a real Pico (`verif/silicon/pico_random.py`)
+  have not been run on one yet.
 - Metastability and pad delays on the SPI pins: the proof and the tests work
   on sampled values.
 - The lockstep test covers the core at the register bus, not through SPI;

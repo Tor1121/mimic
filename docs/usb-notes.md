@@ -1,10 +1,14 @@
 # Working notes: a low-speed USB device on Mimic
 
-Not documentation. Notes kept while the units for USB were worked out in the
-model; `docs/architecture.md`, section 7, and `docs/registers.md` now
-describe what was built. Kept for the reasoning and the versions that
-failed, most recent first after the summary. Where a section below says
-"model only" or "not written yet", it is describing the state at the time.
+> **Read this first.** This page is a lab notebook, not an explanation:
+> notes kept while the USB device was being worked out, most recent first
+> after the summary, with the versions that failed left in. For the
+> explained version read [architecture.md](architecture.md), section 7
+> (why each unit exists and what it costs), and
+> [registers.md](registers.md) (how to use them). To see the device
+> working, run the second demonstration of [demo.md](demo.md). Where a
+> section below says "model only" or "not written yet", it describes the
+> state on the day it was written.
 
 ## What is settled
 
@@ -348,3 +352,49 @@ packet) but its path from the end of a packet to the next wait is already
 
 Four programs, 92 instructions: `usb_token` 17, `usb_data` 26, `usb_in` 32,
 `usb_hs` 17.
+
+## December 8: why a keyboard does not fit
+
+The question was whether the device could be a USB keyboard, something a
+computer shows by typing. It cannot, as programs alone, and the reason is
+worth keeping.
+
+**What a keyboard needs.** A second *endpoint* (a second numbered channel
+on the same device). The computer goes on using endpoint 0 for requests,
+and every 10 ms it also asks endpoint 1 "any keys?" with an IN token. The
+device has to answer both kinds of IN token within 6.5 bit times: the one
+it has a packet for with that packet, the other with NAK ("nothing now").
+Silence is not an answer: a host counts an unanswered token as an error.
+
+**Why the four machines cannot do it.**
+
+- The machine that answers IN tokens (`usb_in`, machine 2) recognises a
+  token by comparing the last 32 bits received with one constant in Y. It
+  has 32 instructions of 32, and its other registers hold the packet
+  being sent (OSR), the bits coming in (ISR) and a scratch value (X).
+  There is no room for a second constant or a second comparison.
+- Machine 0 (`usb_token`) has room for instructions, but its two
+  constants (Y and the OSR, which change places) are the SETUP and OUT
+  tokens. A third constant has no register to live in, and PIO has no
+  instruction that compares part of a word.
+- Machine 1 (`usb_data`) sees the start of every packet, but it pushes
+  what it shifts in automatically (autopush), which its payload loop
+  needs. Shifting in the rest of a token to compare it would put that
+  token into the host's queue.
+- Machine 3 (`usb_hs`) only sends, at four ticks a bit, and never
+  listens.
+
+Moving the comparison of both IN tokens to machine 0 and making machine 2
+a pure sender was looked at too, on paper only. By a count of
+instructions the decision would take about six more ticks, which would
+put the answer near 6 bit times after the packet, where today it is 3:
+too close to the limit of 6.5 for a line as bad as USB allows. It was not
+built.
+
+**What would work, and what each costs.**
+
+| Way | What it takes | Why not now |
+| --- | --- | --- |
+| The host swaps which endpoint machine 2 answers | Programs and driver only | Tokens for the other endpoint get silence, not NAK. A host may put up with a few such errors; it is not USB, and it would be the first thing a real computer is shown |
+| A compare that ignores chosen bits (a mask register for `jmp x!=y`), so one constant matches the IN token of either endpoint | A small change to the Verilog and a new complete build | Hardware is frozen this week; a candidate for the redesign branch |
+| No second endpoint: a device a program on the computer talks to through requests on endpoint 0 (read the board's switches, set its LEDs) | Driver only; fully legal USB | Not a keyboard, but it fits today |
