@@ -8,7 +8,9 @@
 // defined), so its settings and programs are in flip-flops instead of
 // latches. The two behave the same at every clock edge (src/mimic_cfg.v).
 //
-// NOT YET BUILT OR RUN: this file was written without Quartus at hand.
+// The version before the switches and LEDR[9:5] compiles in Quartus and ran
+// on the board on December 8, 2026 (README.md, "On the board"). With them
+// it has been simulated, not yet compiled.
 //
 //   GPIO[0]   in   HOST_CSN   (chip select from the Pico, low = selected)
 //   GPIO[1]   in   HOST_SCK
@@ -20,6 +22,10 @@
 //   GPIO[20..24] in   chip GPIO11..15 in
 //   GPIO[26], [27]    out  chip GPIO8, GPIO9 out
 //   GPIO[28..31] out  chip GPIO12..15 out
+//
+//   SW[9]     up: chip GPIO11..15 in come from SW[0]..SW[4] instead of the
+//             header. For the USB demonstration, where a computer reads them.
+//   LEDR[5]   chip GPIO9 out          LEDR[6..9]  chip GPIO12..15 out
 //
 //   KEY[0]    reset while pressed
 //   LEDR[0]   the PLL is locked      LEDR[1]  blinks about once a second: the clock runs
@@ -39,6 +45,7 @@ module de10_mimic #(
 ) (
     input  wire        CLOCK_50,
     input  wire [3:0]  KEY,
+    input  wire [9:0]  SW,
     output wire [9:0]  LEDR,
     inout  wire [35:0] GPIO
 );
@@ -70,7 +77,8 @@ module de10_mimic #(
 
     // two flip-flops on the host's SPI inputs would be redundant: the chip
     // synchronises them itself (src/mimic_spi.v)
-    assign ui_in = {GPIO[24], GPIO[23], GPIO[22], GPIO[21], GPIO[20], GPIO[2], GPIO[1], GPIO[0]};
+    wire [4:0] chip_in = SW[9] ? SW[4:0] : {GPIO[24], GPIO[23], GPIO[22], GPIO[21], GPIO[20]};
+    assign ui_in = {chip_in, GPIO[2], GPIO[1], GPIO[0]};
 
     tt_um_tor1121_mimic u_chip (
         .ui_in(ui_in), .uo_out(uo_out),
@@ -110,5 +118,6 @@ module de10_mimic #(
     assign LEDR[2] = rst_n;
     assign LEDR[3] = |uio_oe;
     assign LEDR[4] = ~GPIO[0];
-    assign LEDR[9:5] = 5'd0;
+    assign LEDR[5] = uo_out[1];
+    assign LEDR[9:6] = uo_out[7:4];
 endmodule

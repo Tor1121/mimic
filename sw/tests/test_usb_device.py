@@ -314,6 +314,62 @@ def test_a_packet_half_written_by_the_host_is_not_sent():
     assert kinds.count(sent) == 1 and kinds.index(sent) >= 2
 
 
+@pytest.mark.parametrize("pause", [0, 7])
+@pytest.mark.parametrize("k", range(-2 * BIT, 37 * BIT, 7))
+def test_a_packet_queued_at_any_clock_of_a_token_costs_no_answer(k, pause):
+    """The driver hands the device its next packet whenever it gets round to
+    it, and that may be while an IN token is on the wires. Whatever the
+    clock, that IN is answered: with NAK or with the packet.
+
+    It was not always. A packet never ends on a word, and the driver used
+    to make the machine drop the rest of the last word (`out null, 32`,
+    written into its instruction register) before queueing the next. An
+    instruction from the host that lands on one of the machine's ticks
+    takes that tick, the machine read the rest of the token half a bit
+    late, and the token got no answer: at one clock in eight of a token.
+    The program now drops the rest itself when it has sent. The simulated
+    FPGA board found this, when the device was asked for longer answers
+    than before (sw/tests/test_usb_panel.py)."""
+    first, second = bytes(DESCRIPTOR), bytes([0x28, 0, 0, 0, 0, 1, 4, 0])
+    line, ends = in_token(n=4)
+    bus = Bus(line, pause=pause)
+    bus.dev.queue("DATA1", first)
+    at = ends[1] - 35 * BIT + k                 # a token is 35 bit times with its end; this is clock k of the second
+    while bus.i < at:
+        bus.b.run(1)
+    assert bus.dev.sent()                       # the first went out at the first IN
+    bus.dev.queue("DATA0", second)
+    bus.run()
+    kinds = [s for _, s in bus.answers()]
+    nak = usb_ls.symbols(usb_ls.handshake("NAK"))
+    one, two = usb_ls.symbols(usb_ls.data("DATA1", first)), usb_ls.symbols(usb_ls.data("DATA0", second))
+    assert kinds in ([one, two, nak, nak], [one, nak, two, nak]), len(kinds)
+
+
+@pytest.mark.parametrize("k", range(-24, 24))
+def test_a_short_packet_half_written_at_the_moment_of_decision_is_not_sent(k):
+    """A packet of up to three bytes is two words. The machine looks at how
+    many words wait behind the first, which it takes out of the FIFO as
+    soon as it has a tick to do so. If it decides about an IN in that very
+    tick, the first word is still in the FIFO and looks like the second:
+    the machine began to send, ran out of words in the middle of the
+    identifier, and finished when the second arrived, 300 clocks late: a
+    packet no host can read. The driver now says "nothing ready" by itself
+    until every word is in. The simulated FPGA board found this too: a
+    status stage, once. With the true number set before the words, eight of
+    these forty-eight clocks lose the packet."""
+    line, ends = in_token(n=3)
+    bus = Bus(line, pause=300)                  # every register access takes 300 clocks, as over SPI
+    at = ends[0] - 310 + k                      # so that the driver's first word lands as the machine decides about the first IN
+    while bus.i < at:
+        bus.b.run(1)
+    bus.dev.queue("DATA1", b"")
+    bus.run()
+    kinds = [s for _, s in bus.answers()]
+    nak, sent = usb_ls.symbols(usb_ls.handshake("NAK")), usb_ls.symbols(usb_ls.data("DATA1", []))
+    assert kinds in ([nak, sent, nak], [sent, nak, nak]), [len(x) for x in kinds]
+
+
 def test_a_whole_control_transfer():
     """GET_DESCRIPTOR as a host does it: SETUP and its request; IN, twice
     before the far side of SPI has the answer ready; the answer; the host's

@@ -16,18 +16,19 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Clock | 40 MHz in the worst case (125 C, 1.08 V), with 0.36 ns to spare; 25 MHz is required. Hold slack 166 ps in the fast corner |
 | Size | Cells fill 46% of the 8x4-tile block; 2.60 m of wire; no routing overflow |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
-| Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8 |
+| Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says |
 | Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; five parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser) |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,270 were caught by the run; 4 showed holes in the tests, now closed; 3 were real but beyond any simulation's reach, and two proofs now catch them; the other 61 were read and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version for a DE10-Standard board compiles (15% of the FPGA) and has not yet run on the board |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8): driven by a Raspberry Pi Pico over SPI it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI. USB and Ethernet have not yet met a real computer or cable. On a real RP2040, 300 random programs came out as the model says |
 
 ## What is next
 
-1. **The FPGA board.** Load the build; from a Raspberry Pi Pico run the
-   self-test, the logic-analyser demonstration and the script in which the
-   chip plays both ends of SPI, DMX512 and DALI; then a USB device
-   on a real computer, Ethernet packets on a real cable, and answering a
+1. **The FPGA board, the rest.** The build is loaded, and the self-test,
+   the logic-analyser demonstration and the script in which the chip
+   plays both ends of SPI, DMX512 and DALI pass on it. Next: a USB device
+   on a real computer, through which a program on that computer reads the
+   board's switches and sets its LEDs; Ethernet packets on a real cable, and answering a
    `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
 2. **A try at 48 MHz**, on a branch. Full-speed USB needs it. It means
@@ -53,6 +54,13 @@ Hardware:
 - Metastability and pad delay on the SPI pins are not covered by
   simulation or proof; the inputs go through two flip-flops (three for the
   SPI clock).
+- **The SPI clock input has no filter against spikes.** One look at the
+  pin that differs from the look before counts as an edge. On the FPGA
+  board, with the data wire lying beside the clock wire, that corrupted
+  writes until the wires were moved apart
+  ([the board page](flow/fpga/de10_standard/README.md), "On the board").
+  Asking for two looks alike would cure it and cost one clock of delay. It
+  is a change to the hardware: proposed, not made.
 
 What the chip does not do:
 
@@ -68,7 +76,9 @@ What the chip does not do:
   [docs/eth-rx-notes.md](docs/eth-rx-notes.md) has the list.
 - USB: one low-speed device with one endpoint, so not a keyboard or a
   mouse; a second endpoint does not fit in the four machines as they are
-  ([docs/usb-notes.md](docs/usb-notes.md), last section). CAN: no error
+  ([docs/usb-notes.md](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)). What it does instead: a
+  program on a computer reads a board's switches and sets its lights
+  through requests on the one endpoint. CAN: no error
   frames, no 29-bit identifiers. DALI: a lamp with three queries and five
   commands, no addressing by search. 1-Wire device: READ ROM only, no
   search.
@@ -78,9 +88,10 @@ What has not been checked:
 - Everything on real hardware, see above. The modelled lines are digital:
   no slow edges, no reflections.
 - "Runs PIO programs unchanged" rests on the official assembler, an
-  emulator, official programs behaving correctly, and six questions to a
-  real RP2040. More such questions could be asked; the one that differed
-  was a case the emulator had wrong as well.
+  emulator, official programs behaving correctly, six questions to a
+  real RP2040 and 300 random programs run on one. The one question that
+  differed was a case the emulator had wrong as well; the random programs
+  do not drive pins or use IRQ flags, so those rest on the other three.
 - The whole-chip tests on the Verilog run with flip-flop storage; the latch
   build is covered by the lockstep comparison with the cell's model and by
   the gate-level tests.

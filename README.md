@@ -68,7 +68,7 @@ by itself:
 
 | What the chip does by itself | Why a PIO alone cannot | Shown by |
 | --- | --- | --- |
-| Answers a USB packet with ACK, NAK or data inside USB's limit of 6.5 bit times | The answer depends on a CRC and an address; a host over SPI is far too slow to decide | A low-speed USB device in four programs, enumerated by a modelled computer |
+| Answers a USB packet with ACK, NAK or data inside USB's limit of 6.5 bit times | The answer depends on a CRC and an address; a host over SPI is far too slow to decide | A low-speed USB device in four programs, enumerated by a modelled computer, which then reads a board's switches and sets its lights through it |
 | Acknowledges a CAN frame in the bit after its CRC, and gives way when another node wins the bus | Same: the CRC verdict is needed one bit time (1 to 8 microseconds) after the last bit | A CAN node in three programs, 54 tests against a second node |
 | Turns one protocol into another with no host taking part | A PIO's machines can only hand data to the processor | A stage-lighting signal (DMX512) in, an LED-strip signal out, through a FIFO link |
 | Sends an Ethernet frame of 144 bytes in one burst, with its checksum | A machine's queue holds 16 bytes, which last 13 microseconds on the wire; the processor has to keep refilling it | The machines' queues linked into one; the CRC unit appends CRC-32 |
@@ -90,7 +90,8 @@ the outside witnesses:
 | --- | --- | --- |
 | Raspberry Pi's assembler | Every program is encoded as the official tool encodes it | identical, for every example program |
 | An emulator of the real RP2040 (rp2040js) | The model, on 100,000 random programs | no unexplained difference |
-| A real RP2040 | Six questions the datasheet leaves open, asked of a Pico | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon |
+| A real RP2040 | Six questions the datasheet leaves open, asked of a Pico; then 300 small random programs | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon. All 300 programs then came out as the model says |
+| A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
 | sigrok's protocol decoders | The waveforms of 21 protocol families | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
 | A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool can make was planted. 1,270 of the 1,338 that build were caught by the run; 4 showed holes in the tests, now closed; 3 were real but beyond any simulation's reach, and are now caught by proofs; the other 61 were read one by one and change nothing a program or a host can do |
@@ -118,7 +119,7 @@ The left column is the competition's own wording
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
-| What has not been shown | No silicon. The FPGA version of the chip compiles and has not yet run on its board | [docs/tour.md](docs/tour.md), section 5 |
+| What has not been shown | No silicon. An FPGA version runs on its board and passes its self-test and two demonstrations there; USB and Ethernet have not yet met a real computer or cable | [docs/tour.md](docs/tour.md), section 5 |
 
 ## Try it
 
@@ -197,9 +198,11 @@ of a decision, not an oversight.
   [docs/architecture.md](docs/architecture.md), section 6, has the
   experiments.
 
-And what has not been shown at all: the chip has not been manufactured,
-and the design has not yet run on real hardware. An FPGA version compiles
-and its board tests are next ([flow/fpga/](flow/fpga/de10_standard/README.md)).
+And what has not been shown: the chip has not been manufactured. The
+nearest thing is an FPGA version, which runs on its board: driven by a
+Raspberry Pi Pico it passes its self-test, records its own pin, and plays
+both ends of SPI, DMX512 and DALI. USB on a real computer and Ethernet on
+a real cable are next ([flow/fpga/](flow/fpga/de10_standard/README.md)).
 [STATUS.md](STATUS.md) lists the known gaps.
 
 ## Reading order
@@ -239,6 +242,7 @@ src/          the chip itself (Verilog): state machine, FIFOs, core, SPI, top le
 sw/mimic/     assembler, software model of the chip, host library, drivers
 sw/examples/  protocol programs (.pio) and runnable demos
 sw/board/     code for the microcontroller next to the chip on the demo board (MicroPython)
+sw/pc/        a program for a computer that talks to the chip as a USB device
 sw/tests/     tests of the assembler, the model, and all the example programs
 verif/oracle/    the model compared with an emulator of the real RP2040
 verif/lockstep/  the Verilog compared with the model, every register, every clock

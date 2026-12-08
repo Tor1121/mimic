@@ -21,9 +21,11 @@ also writes the recording as a VCD file on the board. Copy it to a computer
 records any pad the same way and returns the samples: for a signal you
 bring to the chip on a wire. docs/logic-analyser.md has the limits.
 
-NOT YET RUN ON HARDWARE. It runs on the reference model, under MicroPython
-against the recorded traffic, and through the pins of the simulated FPGA
-wrapper (sw/tests/test_board.py, flow/fpga/de10_standard/sim).
+Ran on the FPGA board on December 8, 2026 and read back what was sent
+(flow/fpga/de10_standard/README.md, "On the board"). It also runs on the
+reference model, under MicroPython against the recorded traffic, and
+through the pins of the simulated FPGA wrapper (sw/tests/test_board.py,
+flow/fpga/de10_standard/sim).
 """
 from mimic import regs as R
 from mimic.drivers.logic_analyser import LogicAnalyser, to_vcd
@@ -83,7 +85,7 @@ def draw(samples, start, per_bit):
 def run(host, log=print, save=None, clk_hz=24000000, timeout=10000):
     bus = host.bus
     tx = programs.uart_tx
-    host.set_enabled(0xF, False)
+    host.clear()                                     # whatever ran before this
     bus.write(R.SYSCFG, 1)                           # internal loopback
     host.load_program(tx, 3)
     c = SMConfig.for_program(tx)

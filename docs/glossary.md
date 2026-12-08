@@ -61,6 +61,8 @@ Words used in this repository, in plain language. If you are new, read
 | **Enumeration** | What a computer does when a USB device is plugged in: reset it, ask what it is, give it an address. |
 | **Descriptor** | A small table a USB device hands to the computer when asked: who made it, what it is, what it can do. The computer reads these during enumeration. |
 | **Endpoint** | A numbered channel on a USB device. Every device has endpoint 0, for requests. A keyboard needs a second one, which the computer asks for keys every few milliseconds. Mimic's device has endpoint 0 only. |
+| **Control request** | A short question and answer on endpoint 0: eight bytes from the computer that say what it wants, then data one way or none. Enumeration is a series of them. A device may define its own (*vendor requests*); Mimic's has two, to read switches and set lights. |
+| **WinUSB** | A general driver that Windows already has. A device of no standard kind can ask for it, and a program on the computer can then send it requests through a USB library. |
 
 ## Checking the design
 

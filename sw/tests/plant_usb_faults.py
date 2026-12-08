@@ -15,10 +15,15 @@ SW = pathlib.Path(__file__).resolve().parent.parent
 DRIVER = SW / "mimic" / "drivers" / "usb_device.py"
 PROGRAMS = SW / "examples" / "usb_device.pio"
 TESTS = ("enumerates or address_is_changed or new_address or ends_early or holds_back or stall_ends or any_clock or any_bits or reset or three_looks"
+         " or moment_of_decision"
          )   # (enumerates: also on bad lines and with a slow driver)
 
 FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
-    ("the rest of a word is left in the OSR", "        if 0 < self._osr_count() < 32:", "        if False:", True),
+    ("machine 2 starts at its first instruction, which is the sending part",
+     "        host.sm_init(self.IN, c, initial_pc=self._listening)", "        host.sm_init(self.IN, c)", True),
+    ("the number of words that must wait is set before the words are written",
+     "        self._in_cfg.set_mov_status(False, 15)\n", "        self._in_cfg.set_mov_status(False, len(words))\n", True),
+    ("the sending part is taken for listening", ">= self._listening)\n\n    def cancel", "< self._listening)\n\n    def cancel", True),
     ("the address for IN changes before the status stage is over",
      'self._tx, self._then = [("DATA1", b"")], lambda: dev.set_tx_address(value & 0x7F)',
      'self._tx = [("DATA1", b"")]; dev.set_tx_address(value & 0x7F)', True),
@@ -48,8 +53,8 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("machine 2 does not look at the hold flag",
      "        c.set_status_irq(self.HOLD)                              # \"no packet ready\" also while a new transfer has not been looked at\n", "", True),
     ("cancel() leaves the first word in the OSR",
-     "            if self._osr_count() < 32:\n                self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))        # out null, 32\n        if not held:",
-     "        if not held:", True),
+     "                self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))        # out null, 32\n        if not held:",
+     "                pass\n        if not held:", True),
     ("no STALL for a request the device does not know", "                dev.stall()", "                pass", True),
     ("the handshake machine does not look at the stall flag", ".set_status_irq(self.STALLED)", "", True),
     # in the programs
@@ -63,6 +68,9 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("machine 1 also says so each time its watchdog fires",
      'ended:\n    irq set 4               ; "a packet has ended"\npublic idle:\n',
      'ended:\npublic idle:\n    irq set 4               ; "a packet has ended"\n', True),
+    ("machine 2 does not drop what is left of a packet's last word",
+     "    out null, 32        side 0          ; what is left of the last word: the next packet begins on a word\n",
+     "    mov y, y            side 0\n", True),
     ("machine 2 sends without looking whether the whole packet is there", "    jmp !x send         side 0 ", "    jmp send            side 0 ", True),
     ("the check is switched on a bit late", "    set y, 16           side 0b101      ; CRC16 on (set B) for what follows", "    set y, 16           side 0     ", True),
     ("a stuff bit due after the last payload bit takes a turn of the check (the jump there does not count)",

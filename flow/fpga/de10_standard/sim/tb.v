@@ -11,6 +11,7 @@
 module tb;
     reg         CLOCK_50 = 1'b0;
     reg  [3:0]  KEY = 4'hF;
+    reg  [9:0]  SW = 10'd0;
     wire [9:0]  LEDR;
     wire [35:0] GPIO;
     reg  [35:0] drive = 36'd0, drive_en = 36'd0;    // a strong driver outside the FPGA
@@ -26,7 +27,7 @@ module tb;
         end
     endgenerate
 
-    de10_mimic u_dut (.CLOCK_50(CLOCK_50), .KEY(KEY), .LEDR(LEDR), .GPIO(GPIO));
+    de10_mimic u_dut (.CLOCK_50(CLOCK_50), .KEY(KEY), .SW(SW), .LEDR(LEDR), .GPIO(GPIO));
 
 `ifdef WAVES
     initial begin

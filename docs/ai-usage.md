@@ -31,12 +31,17 @@ work on real hardware, and brought in outside criticism.
 | Dec 7 | The plan for speed: finish and test this design on the FPGA board first, try a redesign afterwards on a branch |
 | Dec 7 | The rule his Pico measurement showed to be wrong is changed in the chip, once its build has passed (it passed on December 8) |
 | Dec 8 | Demonstrations with pictures of the wires before more features; a check whether the USB device could be a keyboard (it cannot, as programs alone); every document read through for mistakes before anything else is added |
+| Dec 8 | Of three ways on for the USB device, the one that changes no hardware: a program on a computer reads a board's switches and sets its lights through it. And `info.yaml` to name the 40 MHz the build guarantees |
 
 **On hardware, the owner** put six questions to a real RP2040 on a
 Raspberry Pi Pico. One answer differed from the AI's model and from the
 emulator the model had been checked against: the only fault in the design
-found by hardware so far, and one no simulation here could have found. He
-also built the FPGA version of the chip, whose board tests are next.
+found by hardware at that point, and one no simulation here could have
+found. He then ran 300 random programs on the Pico (all as the model
+says), built the FPGA version of the chip, loaded it onto the board and
+ran its scripts there. That session found a wiring fault and, behind it,
+that the chip's SPI clock input takes a spike for an edge; and it found
+that the AI's board scripts failed when run one after another.
 
 **From outside, the owner** had other AI sessions review the repository
 and compare it with other entries. The README's opening, the decoders by
@@ -67,6 +72,13 @@ A selection; the log has all of it.
   modelled the line as badly as the USB standard allows.
 - Its first fault-planting tool counted a check that had not run as a
   catch, so every fault looked caught.
+- Its board scripts had only ever been tried on a freshly reset chip. On
+  the real board the second one hung after the first, and then crashed
+  where it should have reported that, on an error type MicroPython does
+  not have.
+- Its USB driver could lose an answer when it handed the device a packet
+  at the wrong clock: found on December 8, three days after it was
+  written, by a simulation of the FPGA board.
 - In the first days it took decisions of its own and merged some additions
   without the owner's review (the build's repair margin, the units added
   for USB). The log marks each. Since December 6 nothing goes into the

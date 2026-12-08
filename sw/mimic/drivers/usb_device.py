@@ -71,8 +71,8 @@ class UsbDevice:
         c.set_status_irq(self.HOLD)                              # "no packet ready" also while a new transfer has not been looked at
         c.set_clkdiv_int_frac(div).set_edgesync().set_coder().set_crc()
         self._in_cfg = c
-        self._deciding = progs["usb_in"].public["send"]           # from here on machine 2 is sending
-        host.sm_init(self.IN, c)
+        self._listening = progs["usb_in"].public["start"]         # from here on machine 2 is listening; below it, sending
+        host.sm_init(self.IN, c, initial_pc=self._listening)
 
         c = SMConfig.for_program(progs["usb_hs"])
         c.set_out_pins(dp, 2).set_set_pins(dp, 2).set_jmp_pin(R.VPIN_IRQ_LSB + 1)
@@ -131,7 +131,7 @@ class UsbDevice:
         self.host.set_enabled(bit, False)
         self._load(self.IN, "y", token_word("IN", addr))
         self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))                 # out null, 32: OSR empty again
-        self._exec(self.IN, isa.encode(isa.OP_JMP, 0, 0))                            # jmp start
+        self._exec(self.IN, isa.encode_jmp(isa.JMP_ALWAYS, self._listening))         # jmp start
         self.host.set_enabled(on)
         self.addr = addr
 
@@ -145,21 +145,37 @@ class UsbDevice:
 
         The first word is the count and the first fifteen bits of sync and
         identifier; the sixteenth bit and the payload follow as a stream of
-        bits, so there is always a second word."""
-        if 0 < self._osr_count() < 32:
-            # the last packet did not end on a word: drop what is left of it
-            self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))            # out null, 32
+        bits, so there is always a second word.
+
+        Nothing here makes the machine execute an instruction. A packet
+        never ends on a word, and what is left of its last word has to go
+        before the next. The driver used to drop it from here, and an
+        instruction from the host that lands on one of the machine's ticks
+        takes that tick: if the machine was in the middle of a token, it
+        read the rest half a bit late, took the token for somebody else's
+        and gave no answer. The program now drops the rest itself, as the
+        last thing it does when it has sent."""
         head = SYNC | (PID[name] << 8)                           # sixteen bits, the first to go out lowest
         stream = (head >> 15) | (int.from_bytes(payload, "little") << 1)
         nbits = 1 + 8 * len(payload)
         words = [(stream >> k) & 0xFFFFFFFF for k in range(0, nbits, 32)]
-        # STATUS_N: the number of words that follow the first, so that a
-        # packet half written is not taken for a whole one
-        self._in_cfg.set_mov_status(False, len(words))
-        self.host.bus.write(R.sm_reg(self.IN, R.SM_EXECCTRL), self._in_cfg.execctrl)
+        # The machine takes "as many words wait as STATUS_N says" for "a
+        # whole packet is there". While the words are being written that
+        # number is one no FIFO can hold; when they are all in, it becomes
+        # the number of words that follow the first (the first has left
+        # the FIFO for the OSR by then). Setting the true number before the
+        # words, as this did until December 8, has a hole: the first word
+        # is in the FIFO for up to a tick before the machine takes it, and
+        # if the machine decides about an IN in that tick, a packet of two
+        # words looks whole with one.
+        execctrl = R.sm_reg(self.IN, R.SM_EXECCTRL)
+        self._in_cfg.set_mov_status(False, 15)
+        self.host.bus.write(execctrl, self._in_cfg.execctrl)
         count = 8 * len(payload) - 2 if payload else 0
         for w in [count | ((head & 0x7FFF) << 17)] + words:
             self.host.put(self.IN, w)
+        self._in_cfg.set_mov_status(False, len(words))
+        self.host.bus.write(execctrl, self._in_cfg.execctrl)
 
     def sent(self):
         """True when the queued packet has gone out (or none was queued):
@@ -167,7 +183,7 @@ class UsbDevice:
         has a second word, and the last word of a packet leaves the FIFO
         only while the machine is sending it.)"""
         return (self.host.tx_empty(self.IN)
-                and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < self._deciding)
+                and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) >= self._listening)
 
     def cancel(self):
         """Drop a packet that was queued and has not gone out: a new SETUP
@@ -183,10 +199,14 @@ class UsbDevice:
         on = self.host._enable & bit
         if not held:
             self.host.set_enabled(bit, False)
-        listening = held or self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) < self._deciding
+        listening = held or self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) >= self._listening
         if listening:
             self.host.sm_clear_fifos(self.IN, self._in_cfg.shiftctrl)
             if self._osr_count() < 32:
+                # The packet's first word is already in the OSR (an empty OSR takes a word as soon as there
+                # is one). Only an instruction from here can drop it, and such an instruction can cost the
+                # machine a tick in the middle of a token (see queue()): one IN in some hundreds of the
+                # transfers a host abandons then gets no answer, and the host asks again.
                 self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))        # out null, 32
         if not held:
             self.host.set_enabled(on)
@@ -264,13 +284,21 @@ class Control:
     the last one has gone, and changes the address when SET_ADDRESS is over.
     descriptors: {(type, index): bytes}, as GET_DESCRIPTOR names them.
 
+    vendor: called for every request that is not a standard one (a vendor
+    or class request: bits 5 and 6 of its first byte), as
+    vendor(kind, request, value, index, length). It returns the bytes of the
+    data stage for a request that reads, b"" for one that only tells the
+    device something, or None for a request it does not know. A request
+    that brings data of its own (kind without bit 7, length above 0) is not
+    passed on: this driver has no data stage towards the device.
+
     A request it does not know is answered with STALL. What it does not
     do: it does not look at the host's handshake, so a data packet the host
     did not get is not sent again."""
     GET_STATUS, SET_ADDRESS, GET_DESCRIPTOR, GET_CONFIGURATION, SET_CONFIGURATION = 0, 5, 6, 8, 9
 
-    def __init__(self, dev, descriptors, packet=8):
-        self.dev, self.descriptors, self.packet = dev, descriptors, packet
+    def __init__(self, dev, descriptors, packet=8, vendor=None):
+        self.dev, self.descriptors, self.packet, self.vendor = dev, descriptors, packet, vendor
         self.configuration = 0
         self._tx, self._then = [], None
 
@@ -301,7 +329,17 @@ class Control:
             if self._then is not None:
                 self._then()                # the host has moved on: so has the status stage this was waiting for
             self._tx, self._then = [], None
-            if (kind, request) == (0x80, self.GET_DESCRIPTOR) and (value >> 8, value & 0xFF) in self.descriptors:
+            answer = None
+            if kind & 0x60 and self.vendor is not None and (kind & 0x80 or not length):
+                answer = self.vendor(kind, request, value, index, length)
+            if kind & 0x60:
+                if answer is None:
+                    dev.stall()
+                elif kind & 0x80:
+                    self._tx = self._answer(answer, length)
+                else:
+                    self._tx = [("DATA1", b"")]
+            elif (kind, request) == (0x80, self.GET_DESCRIPTOR) and (value >> 8, value & 0xFF) in self.descriptors:
                 self._tx = self._answer(self.descriptors[value >> 8, value & 0xFF], length)
             elif (kind, request) == (0x80, self.GET_STATUS):
                 self._tx = self._answer(b"\0\0", length)

@@ -64,6 +64,7 @@ def udp_frame(payload, count=0):
 
 
 def run(host, td=4, log=print, count=None, text="Hello from Mimic"):
+    host.clear()                    # whatever ran before this
     eth = EthernetTx(host, PROGS, td)
     n = 0
     while count is None or n < count:

@@ -95,6 +95,7 @@ def run(host, td=4, rd=6, log=print, count=None, wait=None, pulse_log2=18):
     """Answer what arrives, for ever, or until `count` answers have gone.
     wait: called while there is nothing to do (a pause, on a board).
     pulse_log2: see mimic.drivers.ethernet.Ethernet."""
+    host.clear()                    # whatever ran before this
     eth = Ethernet(host, TX, RX, td, rd, pulse_log2)
     eth.listen()
     done = 0

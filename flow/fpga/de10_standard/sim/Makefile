@@ -3,7 +3,7 @@
 # Pico would run (sw/board/selftest.py, usb_demo.py) talking to it through
 # the header pins of flow/fpga/de10_standard/README.md.
 #
-#   make            every test (about seventeen minutes)
+#   make            every test (about twenty minutes)
 #   make COCOTB_TEST_FILTER=selftest
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog

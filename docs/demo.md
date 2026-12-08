@@ -66,7 +66,7 @@ set feature:             STALL
 set configuration:       done
 get configuration:       01
 the computer read the name 'Mimic'; address 0x2c, configuration 1
-answers began 2.9 to 4.2 bit times after the computer's packet (USB allows up to 6.5); the chip's host looked 168 times in 6820 bit times
+answers began 2.9 to 4.2 bit times after the computer's packet (USB allows up to 6.5); the chip's host looked 168 times in 6822 bit times
 ```
 
 A computer that finds a new USB device resets it, reads its *descriptors*
@@ -200,11 +200,11 @@ the circuit does. Beyond that:
 
 | Demonstration | On the Verilog, and on the circuit after place and route | Read by a decoder nobody here wrote | On hardware |
 | --- | --- | --- | --- |
-| UART | yes (`uart_transmit`, `uart_loopback_two_machines`) | sigrok, for Raspberry Pi's own UART program | not yet |
-| USB device | yes, one control transfer (`usb_control_read`); an enumeration on the Verilog too, in the simulation of the FPGA version | sigrok, the whole enumeration | not yet |
+| UART | yes (`uart_transmit`, `uart_loopback_two_machines`) | sigrok, for Raspberry Pi's own UART program | yes, on the FPGA board: one machine to another through the loopback |
+| USB device | yes, one control transfer (`usb_control_read`); an enumeration on the Verilog too, in the simulation of the FPGA version, after which a modelled computer reads the board's switches and sets its LEDs | sigrok, the whole enumeration | not yet |
 | CAN node | yes (`can_node`) | sigrok, both directions | not yet |
 | Ethernet | yes, both ways (`ethernet_frame`, `ethernet_both_ways`) | the Linux kernel | not yet |
-| DMX512 to LED strip | yes (`dmx_to_led_strip`) | sigrok, for each of the two signals in tests of their own | not yet |
+| DMX512 to LED strip | yes (`dmx_to_led_strip`) | sigrok, for each of the two signals in tests of their own | DMX512 sent and received on the FPGA board; the bridge to the LED strip not yet |
 
 The names in the second column are whole-chip tests in `test/test.py`:
 they drive the chip through its pins only, and they pass on the netlist
@@ -212,9 +212,10 @@ that came out of place and route (each run is recorded in
 [verification-log.md](verification-log.md)).
 
 "Not yet" in the last column is the gap that matters most. The chip has
-not been manufactured, and its FPGA version compiles but has not yet run
-on its board; [flow/fpga](../flow/fpga/de10_standard/README.md) has the
-plan for that, with the scripts that will run these same protocols there.
+not been manufactured. Its FPGA version runs on a DE10-Standard board,
+where the scripts that need no wiring beyond SPI passed on December 8;
+[flow/fpga](../flow/fpga/de10_standard/README.md) has what was seen there
+and the plan for the rest.
 
 ## Next
 

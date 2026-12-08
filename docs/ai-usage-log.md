@@ -309,7 +309,7 @@ lookup tables. The AI:
 - looked into a USB keyboard at the owner's request, to report before
   building anything, and found that it does not fit: a keyboard needs a
   second endpoint, and the machine that answers is full
-  ([usb-notes.md](usb-notes.md), last section). The AI did not build the
+  ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit)). The AI did not build the
   version that would work only by a host's tolerance of errors, and put
   the choice to the owner;
 - wrote a 1-Wire device (Dec 8, from the list): a serial-number chip on
@@ -341,6 +341,29 @@ lookup tables. The AI:
   had written, then changed the chip, and not gone back to. The
   verification log has the list. It also added an index of the documents
   (`docs/README.md`) and three more checks;
+- built, at the owner's choice of three ways on (Dec 8), the USB device's
+  switches and lights: two requests on endpoint 0, the tables that ask
+  Windows for its own driver, a program for the computer. The AI had
+  recommended this way and warned that it could not confirm Windows'
+  side for a low-speed device; it then found in other people's notes
+  that Windows asks only devices that claim USB 2.0, which the device did
+  not, and changed that. Nothing of it has met a real computer;
+- found, through that work, two faults in its own USB driver of December
+  5 (Dec 8). Neither had been hit by 156 tests, because the answers of an
+  enumeration are short and the modelled computer never asked at the
+  wrong clock. The simulation of the FPGA board, asked for a 146-byte
+  answer at the pace of a real SPI link, lost two packets in twenty
+  minutes; each led to a test that hits the fault at every clock;
+- was shown by the owner's first session on the real board (Dec 8) three
+  things it had not known. Its scripts had never been run one after
+  another: the second hung after the first. Its error handling had never
+  been run under MicroPython with a real error: it crashed on a missing
+  name. And the chip's SPI clock input counts a one-sample spike as a
+  clock, which jumper wires showed within the hour; the AI's first
+  advice, to slow the SPI clock down, was wrong, and the owner's
+  measurements (simple values pass, busy ones fail, at any speed) said
+  why. The filter that would cure it is a change to the chip and is the
+  owner's to decide;
 - changed the model and the Verilog after the owner ran the Pico script
   on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
   IN with autopush on a full FIFO. The AI had taken that rule from its

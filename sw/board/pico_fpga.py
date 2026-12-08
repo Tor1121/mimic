@@ -8,7 +8,9 @@ and this directory to the Pico, then:
     >>> host = pico_fpga.connect()
     >>> selftest.run(host)
 
-NOT YET RUN ON HARDWARE.
+Ran on a DE10-Standard on December 8, 2026 (flow/fpga/de10_standard/README.md,
+"On the board"). Keep the clock wire away from the data wires and use two
+ground wires: on the first try the data's edges put spikes on the clock.
 
 Wiring (Pico pin: FPGA header signal), all 3.3 V:
 
