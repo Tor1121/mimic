@@ -88,7 +88,7 @@ precheck, and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | run 47836899335 (December 7, commit 8245324), every job passed |
+| Complete build | run 47966528228 (December 8, commit b164134), every job passed |
 | Clock | 40 MHz guaranteed in the slow corner (125 C, 1.08 V), where 25 MHz is required; 52 MHz typical |
 | Area | cells fill 46% of the 8x4-tile block |
 

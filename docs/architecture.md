@@ -599,17 +599,17 @@ configuration code written for a Pico carries over almost line for line.
 ### Where the design stands
 
 The design as it is today, with Ethernet both ways and a 40 MHz clock
-(complete build of December 7: `gds` run 47836899335, commit 8245324):
+(complete build of December 8: `gds` run 47966528228, commit b164134):
 
 | | |
 | --- | --- |
-| Cells after place and route (the tools add buffers) | 556,300 um^2, 46% of the block |
+| Cells after place and route (the tools add buffers) | 556,500 um^2, 46% of the block |
 | Clock | 25 ns (40 MHz); the requirement is 40 ns (25 MHz) |
-| Slack at 25 ns: slow / typical / fast corner | 0.77 / 6.0 / 6.5 ns, so the slowest path is 24.2 ns in the worst case, 19.0 ns typical |
-| Hold slack, fast corner | 108 ps |
+| Slack at 25 ns: slow / typical / fast corner | 0.36 / 5.8 / 6.4 ns, so the slowest path is 24.6 ns in the worst case, 19.2 ns typical |
+| Hold slack, fast corner | 166 ps |
 | Wire; overflow after global routing | 2.60 m; 0 |
 | DRC, LVS, antenna, precheck | all pass |
-| Whole-chip tests on the manufactured circuit's netlist | 16 of 16 |
+| Whole-chip tests on the manufactured circuit's netlist | 19 of 19 (17 in the build itself; all 19 in a repeat on its netlist, `gl_retest` run 47991760639) |
 
 Two settings made 40 MHz possible: density 40 (the Ethernet receiver
 routes there and not at 42) and *timing-driven placement*, which the flow
@@ -1118,7 +1118,8 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | Ethernet receiving: complete build on the branch | `eth-rx`, 93b9b43, density 40 | 47745599249 |
 | Sign-off with Ethernet receiving, 40 ns clock | 4079130, density 40 | 47836804872 |
 | Eighteen settings towards 40 MHz (experiment) | 93b9b43 | 47753824977, 47774421836, 47782982684, 47783130962 |
-| Sign-off at 40 MHz, timing-driven placement (current design) | 8245324, density 40 | 47836899335 |
+| Sign-off at 40 MHz, timing-driven placement | 8245324, density 40 | 47836899335 |
+| Sign-off with the IN rule measured on an RP2040 (current design) | b164134, density 40 | 47966528228 |
 | Nine builds at a 21 ns clock, towards 48 MHz (experiment; the best reaches 45 MHz) | the signed-off sources (8245324) and branch `speed48`, 218a1c7 | 47901617262, 47902486232 |
 
 In the three-column table of lesson 2, the default column's slew and area

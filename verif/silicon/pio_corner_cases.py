@@ -80,8 +80,10 @@ def test_c():
 
 
 # D. IN with autopush when the RX FIFO is full: is the pin sampled when the IN
-#    first executes, or again when the push finally happens? Mimic: once, at
-#    the first execution.
+#    first executes, or again when the push finally happens? An RP2040 samples
+#    again (first run of this script, 2026-12-07: it printed 0 where the model
+#    then said 1). Mimic was changed to do the same; pio_in_stall.py looks at
+#    this case more closely.
 @rp2.asm_pio(autopush=True, push_thresh=32, in_shiftdir=rp2.PIO.SHIFT_LEFT)
 def test_d():
     wrap_target()
@@ -115,7 +117,7 @@ pin.init(Pin.IN, Pin.PULL_DOWN)
 time.sleep_ms(10)
 words = [sm.get() & 1 for _ in range(6)]
 sm.active(0)
-report("D", words[4], 1, "in + autopush on a full FIFO: bit sampled at first execution")
+report("D", words[4], 0, "in + autopush on a full FIFO: the level when the push happens")
 report("D'", words[5], 0, "(check: the word after it shows the new level)")
 
 report("F", run(test_f, [0xFFFFFFFF]), 0x0, "OSR after out x, 32")

@@ -12,7 +12,13 @@ Last updated: 2026-12-06, 21:30 UTC (session 3); the box below on Dec 7.
 > placement the complete build at 25 ns passed every job (`gds` run
 > 47836899335, commit 8245324; 0.77 ns to spare in the slow corner, 108 ps
 > of hold slack, 556,300 um^2, no overflow), and it was merged the same
-> day. That run is the sign-off of record. The tables below are older.
+> day. **Dec 8: one rule changed to what a real RP2040 does** (an IN with
+> autopush that waits for room in the RX FIFO takes nothing and runs
+> again; measured on a Pico by the project's owner). The complete build
+> of that change passed every job (`gds` run 47966528228, commit b164134;
+> 0.36 ns to spare in the slow corner, 166 ps of hold slack, 556,500 um^2,
+> no overflow) and it was merged. That run is the sign-off of record. The
+> tables below are older.
 
 ## Where it stands
 

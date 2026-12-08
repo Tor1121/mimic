@@ -123,7 +123,7 @@ The left column is the competition's own wording
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: of 398 small faults planted in the Verilog by a tool, 381 are caught and the other 17 change nothing the chip does | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 47836899335: every job passed | [Status](#status) below |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 47966528228: every job passed | [Status](#status) below |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -235,11 +235,13 @@ and on the gate-level circuit. The chip has not been manufactured yet.
 
 ## Status
 
-**2026-12-07:** the design, with Ethernet both ways, passes the whole Tiny
-Tapeout build at a 40 MHz clock (run 47836899335, commit 8245324): place
+**2026-12-08:** the design, with Ethernet both ways, passes the whole Tiny
+Tapeout build at a 40 MHz clock (run 47966528228, commit b164134): place
 and route, the manufacturing rule checks (DRC, LVS), timing in every
-corner, Tiny Tapeout's precheck, and all sixteen whole-chip tests on the
-circuit that came out of the build. The chip is guaranteed at 40 MHz in
+corner, Tiny Tapeout's precheck, and the whole-chip tests on the
+circuit that came out of the build. This build has the first change made
+because of a measurement on a real RP2040 (an IN that waits for room in
+its FIFO; [docs/verification.md](docs/verification.md), "A real RP2040"). The chip is guaranteed at 40 MHz in
 the worst case (25 MHz is required) and the cells fill 46% of the block. It has not been manufactured, and
 nothing has run on real hardware yet; an FPGA build for that is in
 `flow/fpga/`.

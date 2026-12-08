@@ -263,6 +263,12 @@ lookup tables. The AI:
   with the stall watchdog that the DALI tests had missed because none
   of them started a command at the unlucky moment. Both receivers were
   changed and a test now tries every moment;
+- changed the model and the Verilog after the owner ran the Pico script
+  on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
+  IN with autopush on a full FIFO. The AI had taken that rule from its
+  reading of the datasheet, and the emulator agreed with it; the chip
+  does not. The AI wrote the second script that separates the possible
+  rules, the owner ran it, and the change follows the measurement;
 - let Linux's own network stack ping the modelled chip (Dec 8; the owner
   chose it as the next step). The AI's first version passed with a slow
   host too, which contradicted the documented limit; the cause was the

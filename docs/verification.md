@@ -220,6 +220,36 @@ here (the directed tests and real programs cover those). One state machine at
 a time. And it is a comparison with another reading of the datasheet, not with
 silicon.
 
+**A real RP2040.** The emulator is other people's reading of the same
+datasheet, so where the datasheet is silent the emulator and our model can
+be wrong together. `verif/silicon/pio_corner_cases.py` puts six such
+questions to a Raspberry Pi Pico under MicroPython, with nothing wired, and
+prints the chip's answer beside the model's. The project's owner ran it on
+a Pico W on December 7. Five answers agreed (PULL with autopull on and the
+OSR partly used; PULL right after an automatic refill; MOV from an OSR
+that just ran empty; the OSR after `out x, 32`; and a control). One did
+not:
+
+> An IN with autopush finds the RX FIFO full and has to wait. The pin it
+> reads changes during the wait. Which level is in the word that is pushed
+> when room appears?
+
+The model, like the emulator, said the level from when the IN first ran.
+The Pico's word held the later level. A second script,
+`verif/silicon/pio_in_stall.py`, separated the possible rules: in both
+directions of the pin, and with 24 known bits shifted in before the IN
+that waits, the real chip keeps the earlier bits and takes the pins as
+they are when the push happens. So the IN takes nothing while it waits
+and is run again each tick. The model and the Verilog were changed to
+that ([isa.md](isa.md), rule 1), and `sw/tests/test_silicon.py` replays
+the Pico's six words for each of the four cases on the model.
+
+A program meets this only if it reads pins with autopush while nobody
+empties its FIFO, and then it had an older sample than a Pico would. It
+is the first fault in the design found by hardware instead of by
+simulation, and the comparison with the emulator could not have found
+it.
+
 ### 4. Lockstep (`make lockstep`)
 
 The RTL core and the model receive identical inputs every clock: random
@@ -404,11 +434,10 @@ minutes.
 
 ## Not done yet
 
-- The few rules that rest on our reading of the datasheet (PULL under
-  autopull, background refill, IN with autopush and a full FIFO) checked on a
-  real RP2040. `verif/silicon/pio_corner_cases.py` is a MicroPython script
-  that asks a Pico each question and prints where it differs from the model.
-  It has been written but not yet run on hardware.
+- More questions put to a real RP2040. The first six were asked on
+  December 7 (see "A real RP2040" under layer 3) and one answer was not
+  what the model did. Whatever else rests on the emulator alone could be
+  asked the same way.
 - Formal properties for the rest: the pad merge, the watchdog (always fires
   within its bound).
 - Metastability and pad delays on the SPI pins: the proof and the tests work

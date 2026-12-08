@@ -7,9 +7,12 @@ from mimic import regs as R
 from util import Bench, start
 
 
-def test_rule1_in_autopush_with_rx_full_samples_once():
-    """The IN that finds the RX FIFO full has already sampled the pins; when
-    room appears it pushes that sample, not a newer one."""
+def test_rule1_in_autopush_with_rx_full_runs_again():
+    """The IN that finds the RX FIFO full takes nothing and is run again on
+    every tick of the wait. When room appears, the word that is pushed holds
+    the pins as they are then, not as they were when the IN first ran. This
+    is what an RP2040 does (verif/silicon/pio_in_stall.py; test_silicon.py
+    has the measurement)."""
     b = Bench()
     b.pads_in = 0x11
     b.bus.write(R.INPUT_SYNC_BYPASS, 0xFFFF)
@@ -21,12 +24,35 @@ def test_rule1_in_autopush_with_rx_full_samples_once():
     """, in_shift=(True, True, 8), in_pins=(0,))
     b.run(20)                                   # four pushed, the fifth is waiting
     assert b.host.rx_level(0) == 4
+    assert b.bus.read(R.FDEBUG) >> R.FDEBUG_RXSTALL_LSB & 1
     b.pads_in = 0xEE
     b.run(20)
     got = [b.host.get(0) >> 24 for _ in range(5)]
-    assert got == [0x11] * 5
+    assert got == [0x11] * 4 + [0xEE]
     b.run(4)
     assert b.host.get(0) >> 24 == 0xEE
+
+
+def test_rule1_bits_already_shifted_in_are_kept_while_the_in_waits():
+    """Only the IN that cannot push is run again: what earlier INs put into
+    the ISR stays as it was, however long the wait."""
+    b = Bench()
+    b.pads_in = 0
+    b.bus.write(R.INPUT_SYNC_BYPASS, 0xFFFF)
+    start(b, """
+        .program t
+        .wrap_target
+            in y, 24
+            in pins, 8
+        .wrap
+    """, in_shift=(False, True, 32), in_pins=(0,))
+    b.host.sm_exec(0, 0xE040 | 21)              # set y, 21
+    b.run(40)
+    assert b.host.rx_level(0) == 4
+    b.pads_in = 0xFF
+    b.run(200)                                  # a long wait
+    got = [b.host.get(0) for _ in range(5)]
+    assert got[1:] == [21 << 8] * 3 + [(21 << 8) | 0xFF]       # (the first word was begun before Y was set)
 
 
 def test_rule2_out_with_empty_osr_waits_for_the_refill():

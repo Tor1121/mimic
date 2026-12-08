@@ -66,9 +66,15 @@ Reserved encodings execute as no-ops and take one tick.
 The RP2040 datasheet leaves a few corners open. This is what Mimic does; the
 reference model (`sw/mimic/model.py`) is the precise statement.
 
-1. **IN with autopush, RX FIFO full.** The shift happens on the first tick
-   (pins are sampled then). The machine then stalls until there is room, pushes
-   and clears the ISR. It does not sample again.
+1. **IN with autopush, RX FIFO full.** An IN that would complete a word
+   for which there is no room takes nothing: the ISR and its count stay as
+   they were, and the IN is run again on every tick until there is room.
+   The word that is then pushed holds the source as it is at that moment,
+   so pins that changed during the wait show their new level. This is not
+   our reading of the datasheet but a measurement on an RP2040
+   (`verif/silicon/pio_in_stall.py`, replayed on the model by
+   `sw/tests/test_silicon.py`). Until December 7 the model sampled once,
+   when the IN first ran, as the rp2040js emulator does.
 2. **OUT with autopull, OSR empty.** The OUT stalls for at least one tick while
    the refill happens, as in the datasheet's pseudocode.
 3. **PULL with autopull enabled** is a no-op while the OSR is full (nothing
