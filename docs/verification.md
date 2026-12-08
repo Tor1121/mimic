@@ -111,6 +111,20 @@ file and compares what sigrok reads with what was sent.
 table and what sigrok's decoders could not do. The waveforms are still the
 model's, not a real wire's.
 
+**An operating system as the other end.** For Ethernet there is no sigrok
+decoder, but there is something better: a computer. `verif/linux/tap_ping.py`
+gives the Linux kernel a network device made of software (a TAP device)
+whose cable ends at the model's pads. The kernel then does what it does
+with any network card: it asks who has the chip's address, believes the
+answer, sends echo requests and checks the replies, and `ping` prints
+`64 bytes from 169.254.77.77`. Every frame the kernel sends is put on a
+modelled line as soon as the standard allows, so the chip gets no more time
+than a real computer would give it. The other direction is checked too:
+datagrams the chip sends arrive in an ordinary UDP socket. It runs in the
+automatic tests on every change. [eth-rx-notes.md](eth-rx-notes.md) has
+the results, including the one case that fails by design (a slow host
+loses the first ping).
+
 ### 3. Model against rp2040js (`make oracle`)
 
 Layer 4 proves the RTL is the model. It cannot say whether the model is PIO.

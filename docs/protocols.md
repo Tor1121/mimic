@@ -155,6 +155,9 @@ Notes, so that nothing here is read as more than it is:
   highest bits are all 1 are not allowed on a real bus, and the tests use
   0x7FF. The chip sends and receives it correctly; the test frame is the
   odd one.
+- **Ethernet has a stronger witness than a decoder:** the kernel of a
+  Linux machine pings the modelled chip and receives its UDP datagrams
+  (`verif/linux/tap_ping.py`; [eth-rx-notes.md](eth-rx-notes.md)).
 - **No sigrok decoder exists** for 10 Mbit Ethernet, HUB75 panels or
   quadrature encoders. Its PS/2 decoder (0.5.3) prints a frame only at a
   twelfth clock edge, which it takes from the next frame, and then reads

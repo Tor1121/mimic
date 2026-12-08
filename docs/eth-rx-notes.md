@@ -137,6 +137,7 @@ host asks. What arrives meanwhile goes by.
 | Verilog against model | Every flip-flop of the receiver compared every clock, under random lines, programs and settings (lockstep, new profile `eth`) | no mismatch; nine new coverage items, all reached |
 | Whole chip, through the pins | Frames on a line that is not synchronous to the clock, a frame sent in between, link pulses throughout (`test/test.py`, `ethernet_both_ways`) | passes on the Verilog and on the gate-level circuit |
 | FPGA wrapper | `sw/board/eth_ping.py` as it is; a computer asks for the address and pings (`flow/fpga/de10_standard/sim`) | passes: the address is answered, then `64 bytes from 169.254.77.77: icmp_seq=1`, with the computer starting its ping as soon as the standard allows after the chip's answer |
+| Linux itself | The kernel of a Linux machine pings the model through a network device made of software (`verif/linux/tap_ping.py`, in the automatic tests). Nothing on the computer's side is ours: the kernel asks for the address, believes the answer, sends the requests and checks the replies | `ping` reports 5 of 5 answered, also with the kernel's own IPv6 frames on the line; with the host script behind the SPI port at its fastest, 4 of 4, the first included. The other way: UDP datagrams the chip sends come out of a socket of that machine |
 | Planted faults | 25 faults put into the program, the driver and the decoder, one at a time (`sw/tests/plant_eth_faults.py`) | all 25 make a test fail. The first run missed five: a line of the driver that did nothing (removed), three things no test can show (the script says which and why), and one hole in a test (closed) |
 
 What the model tests cover, in the terms a network engineer would ask:
@@ -370,8 +371,10 @@ that programs can see and would have to go through every check again.
   listens again 2 to 6 microseconds after its last bit, inside the 9.6
   microseconds the standard leaves between frames. A slower host is deaf
   for longer, and a computer that pings the moment it has the chip's
-  address then loses that first ping.
-- **40 MHz in the worst case** is not shown yet (above).
+  address then loses that first ping. Measured with Linux as the
+  computer (`verif/linux/tap_ping.py`): with SPI at 8 clocks a bit the
+  first ping is answered; at 40 clocks a bit it is lost and the second
+  and third are answered.
 
 ## How it came about
 

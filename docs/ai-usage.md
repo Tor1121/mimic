@@ -240,6 +240,12 @@ lookup tables. The AI:
   beyond the self-test (Dec 7; the owner picked it from five next steps
   the AI listed, and set the plan: finish and test this design this week,
   try the redesign for speed next week on a branch);
+- let Linux's own network stack ping the modelled chip (Dec 8; the owner
+  chose it as the next step). The AI's first version passed with a slow
+  host too, which contradicted the documented limit; the cause was the
+  script, which gave the kernel's frames to the line only while the
+  chip's host was idle. Served at every clock, the slow host loses the
+  first ping, as the documents say;
 - tried for 48 MHz with a change that keeps the behaviour (Dec 7, the
   owner's choice among three ways the AI put to him: stay at 40 MHz, this
   try, or a redesign). It reached 45 MHz in trial builds, and the AI

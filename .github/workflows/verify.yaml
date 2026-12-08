@@ -98,6 +98,25 @@ jobs:
           make -C flow/fpga/de10_standard/sim
           python -m cocotb_tools.check_results flow/fpga/de10_standard/sim/results.xml
 
+  linux:
+    # The kernel of the machine this runs on talks to the model of the chip
+    # through a network device made of software (verif/linux/tap_ping.py).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - name: Linux pings the model of the chip
+        run: sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5
+      - name: The same with the kernel's own unasked frames on the line (IPv6 on)
+        run: sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --ipv6
+      - name: The same with the chip's host behind the SPI port, at its fastest
+        run: sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 4 --spi 8
+      - name: The chip sends, a UDP socket of this machine receives
+        run: sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --udp
+
   formal:
     runs-on: ubuntu-24.04
     steps:
