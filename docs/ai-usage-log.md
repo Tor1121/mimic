@@ -483,7 +483,9 @@ lookup tables. The AI:
   receiver, written by the AI on December 8 (its test file had twelve tests
   for sender and receiver together), let 31 of 94 faults pass; two of the nine holes were faults a lamp would show (a
   frame that is not levels taken for levels, slots taken before a
-  break). The Ethernet receiver's tests caught all 58;
+  break). The Ethernet receiver's tests caught all 58; the sender's let
+  37 of 121 pass, four of them holes (one pad of the pair left driven
+  after a frame or a link pulse, which no test looked at);
 - wrote, for the owner's next session on the board, a script in which
   the chip talks to hardware nobody here made: the UART and the I2C
   controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).

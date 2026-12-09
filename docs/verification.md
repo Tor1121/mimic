@@ -34,7 +34,7 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,356 software tests in all (Dec 9), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,358 software tests in all (Dec 9), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
@@ -779,6 +779,7 @@ protocol's tests on the result.
 | DMX512 receiver, and the LED-strip program it feeds (`dmx_rx.pio`) | 94 | 63 | 9, by 5 new tests | 22 |
 | DMX512 sender (`dmx_tx.pio`) | 40 | 39 | 0 | 1 |
 | Ethernet, receiving (`ethernet_rx.pio`) | 58 | 58 | | |
+| Ethernet, sending (`ethernet_tx.pio`) | 121 | 84 | 4, by 2 new tests | 33 |
 
 **CAN.** The 19 holes were promises of the programs that no test had
 asked for: that the transmitter waits for a slow host, that it looks at
@@ -812,7 +813,24 @@ been idle.
 **Ethernet, receiving.** All 58 faults were caught by the tests as they
 were, most of them by the test that plays a bad line against the program.
 
-What this does not show: four program files of twenty-eight have been
+**Ethernet, sending.** The 4 holes were about the line after a frame and
+after a link pulse: the pulse that ends a frame a clock too long, the
+pair held low a clock longer, and one pad of the pair left an output (the
+tests asked whether *both* pads were driven, and one alone is not both).
+Two tests now measure the end of a frame to the clock and look at each
+pad by itself. The 33 left: 18 raise the CRC unit's control pin outside
+the frame, where it does nothing (the unit takes a bit only if it was
+already running, and goes back to its start value when the pin falls); 13
+add a tick before a frame starts, after it has ended, or around a link
+pulse, or in the machines that only pass words on; one asks for 17 bits
+of a word that has 16 left and gets the same count; and one, the jump at
+the very end of the program made into nothing, still arrives at the
+start, because the empty word after the program is a jump to it. That
+last one works by what happens to lie in memory, and is noted as such.
+These 33 were sorted by kind and each kind reasoned; they were not each
+traced on the model as the CAN ones were.
+
+What this does not show: five program files of twenty-eight have been
 through it. The USB device's programs have 351 such faults and its tests
 take six minutes a run, which is a job for the build machines and not yet
 done.
