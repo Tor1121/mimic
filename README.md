@@ -94,7 +94,7 @@ the outside witnesses:
 | A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
 | sigrok's protocol decoders | The waveforms of 21 protocol families | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
-| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool can make was planted. 1,270 of the 1,338 that build were caught by the run; 4 showed holes in the tests, now closed; 3 were real but beyond any simulation's reach, and are now caught by proofs; the other 61 were read one by one and change nothing a program or a host can do |
+| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool can make was planted. Of the 1,338 that build, 1,270 were caught by the first run. It showed 4 holes in the tests and 3 real faults beyond any simulation's reach; tests and two proofs were added, and the run was repeated: 1,278 caught. The other 60 were read one by one and change nothing a program or a host can do |
 | A solver (SymbiYosys) | Five parts of the chip, for every possible input: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser | proven |
 | Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | every job passes |
 

@@ -364,6 +364,12 @@ lookup tables. The AI:
   measurements (simple values pass, busy ones fail, at any speed) said
   why. The filter that would cure it is a change to the chip and is the
   owner's to decide;
+- was wrong about one of the 61 planted faults it had read and called
+  harmless (Dec 8). The whole run, repeated with the two new proofs,
+  caught 1,278 where 1,277 were expected; the extra one is a watchdog
+  time-out cut down to the wrong value for a setting out of range, which
+  the AI had read as "the same value". A proof caught what its reading
+  had passed;
 - changed the model and the Verilog after the owner ran the Pico script
   on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
   IN with autopush on a full FIFO. The AI had taken that rule from its

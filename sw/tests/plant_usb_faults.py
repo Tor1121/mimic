@@ -19,8 +19,11 @@ TESTS = ("enumerates or address_is_changed or new_address or ends_early or holds
          )   # (enumerates: also on bad lines and with a slow driver)
 
 FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
-    ("machine 2 starts at its first instruction, which is the sending part",
-     "        host.sm_init(self.IN, c, initial_pc=self._listening)", "        host.sm_init(self.IN, c)", True),
+    ("machine 2 is set up to start at its first instruction, the sending part (it is sent to `start` again when it gets its address)",
+     "        host.sm_init(self.IN, c, initial_pc=self._listening)", "        host.sm_init(self.IN, c)", False),
+    ("machine 2 is sent to its first instruction, the sending part, when it gets its address",
+     "        self._exec(self.IN, isa.encode_jmp(isa.JMP_ALWAYS, self._listening))         # jmp start",
+     "        self._exec(self.IN, isa.encode_jmp(isa.JMP_ALWAYS, 0))", True),
     ("the number of words that must wait is set before the words are written",
      "        self._in_cfg.set_mov_status(False, 15)\n", "        self._in_cfg.set_mov_status(False, len(words))\n", True),
     ("the sending part is taken for listening", ">= self._listening)\n\n    def cancel", "< self._listening)\n\n    def cancel", True),
