@@ -43,7 +43,15 @@ import json
 import re
 import sys
 
-LAYER, GDS_LAYER, SPACING = "Metal4", (50, 0), 0.21      # sg13cmos5l: Metal4 is 50/0, minimum spacing 0.21 um
+# sg13cmos5l: Metal4 is layer 50/0. Its spacing is 0.21 um between narrow
+# shapes and 0.24 um beside a shape 0.39 um wide or more that runs along
+# for more than 1 um, which every supply stripe is (the process's
+# technology file, the spacing table of Metal4). From 10 um of width the
+# table asks 0.60 um; `check` refuses a stripe that wide.
+LAYER, GDS_LAYER, SPACING, WIDE = "Metal4", (50, 0), 0.24, 10.0
+# The macro's metal from the bottom up, with the vias between: what joins
+# one supply column to another inside it.
+STACK = [(8, 0), (19, 0), (10, 0), (29, 0), (30, 0), (49, 0), (50, 0)]     # Metal1 Via1 Metal2 Via2 Metal3 Via3 Metal4
 GROUPS = {"VPWR": ("VDD!", "VDDARRAY!"), "VGND": ("VSS!",)}
 
 
@@ -75,7 +83,42 @@ def make_map(lef_path, gds_path):
         b = p.bbox()
         shapes.append([round(v * ly.dbu, 3) for v in (b.left, b.bottom, b.right, b.top)])
     return {"macro": name, "size": [w, h], "layer": LAYER, "spacing": SPACING, "pins": pins, "shapes": sorted(shapes),
+            "islands": _islands(gds_path, pins),
             "lef_sha256": _sha(lef_path), "gds_sha256": _sha(gds_path)}
+
+
+def _islands(gds_path, pins):
+    """Which shapes of each supply pin the macro joins with its own metal.
+
+    The abstract gives a supply pin as many separate columns, and the
+    comparison of layout with circuit sees the macro only as a box with
+    named pins: it cannot tell whether a column that no stripe touches is
+    fed from one that a stripe does touch. This traces it in the macro's
+    layout, through Metal1 to Metal4 and the vias between. The result, for
+    each pin, is a list of islands; an island is a list of numbers of the
+    pin's shapes (in the order of "pins") that are one piece of metal.
+    """
+    import klayout.db as k
+    ly = k.Layout()
+    ly.read(gds_path)
+    top = ly.top_cell()
+    top.flatten(True)
+    l2n = k.LayoutToNetlist(k.RecursiveShapeIterator(ly, top, []))
+    layers = [l2n.make_layer(ly.layer(*ld), "l%d_%d" % ld) for ld in STACK]
+    for layer in layers:
+        l2n.connect(layer)
+    for below, above in zip(layers, layers[1:]):
+        l2n.connect(below, above)
+    l2n.extract_netlist()
+    out = {}
+    for pin, rects in pins.items():
+        groups = {}
+        for i, r in enumerate(rects):
+            net = l2n.probe_net(layers[-1], k.DPoint((r[0] + r[2]) / 2, (r[1] + r[3]) / 2))
+            assert net is not None, "no metal under a shape of pin %s" % pin
+            groups.setdefault(net.cluster_id, []).append(i)
+        out[pin] = sorted(groups.values())
+    return out
 
 
 def _place(rect, size, origin, orient):
@@ -263,11 +306,24 @@ def check(def_text, maps):
                         pieces += 1
                     crossings += pieces
         for pin in sum(GROUPS.values(), ()):
-            if pin in m["pins"] and not any(
-                    _gap(rect, shape) <= 0 for shape, p in pin_of.items() if p == pin
-                    for net, own in GROUPS.items() if pin in own
-                    for layer, rect, via in supply_shapes(def_text, net) if layer == m["layer"] and not via):
-                bad.append("%s: no stripe on any %s column" % (inst, pin))
+            if pin not in m["pins"]:
+                continue
+            stripes = [rect for net, own in GROUPS.items() if pin in own
+                       for layer, rect, via in supply_shapes(def_text, net) if layer == m["layer"] and not via]
+            for rect in stripes:
+                if rect[2] - rect[0] >= WIDE and _gap(rect, box) <= 0:
+                    bad.append("%s: a stripe %.2f um wide over the macro; the spacing checked here is for one under %.0f um"
+                               % (inst, rect[2] - rect[0], WIDE))
+            if "islands" not in m:
+                bad.append("%s: the map does not say which columns the macro joins inside; make it again" % inst)
+                continue
+            # A column no stripe touches is fed through the macro's own metal, from
+            # a column a stripe does touch. So every island needs a stripe.
+            for island in m["islands"][pin]:
+                shapes = [_place(m["pins"][pin][i], m["size"], origin, orient) for i in island]
+                if not any(_gap(rect, shape) <= 0 for rect in stripes for shape in shapes):
+                    bad.append("%s: no stripe on any of %d %s columns that the macro joins to no other (x %.3f first)"
+                               % (inst, len(island), pin, min(s[0] for s in shapes)))
         seen.append("%s (%s at %.2f, %.2f, %s): %d supply stripes on its columns, %d stretches of stripe over empty space"
                     % (inst, m["macro"], origin[0], origin[1], orient, on_columns, crossings))
     if not macros:

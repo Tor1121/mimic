@@ -1,5 +1,5 @@
 {
-  "//": "EXPERIMENT (exp/sram-spike): one IHP SRAM macro. Settings after kdp1965/ihp-um-janestreet-prism and urish/ttihp-sram-test (both Apache-2.0); NOTICE-sram-spike.md. No check of the build is switched off.",
+  "//": "EXPERIMENT (not to be merged): one IHP SRAM macro. The macro settings follow kdp1965/ihp-um-janestreet-prism and urish/ttihp-sram-test (both Apache-2.0); the step that connects its supply is our own. Four of the flow's checks that report the macro are answered by exact checks instead, at the owner's decision: NOTICE-sram-spike.md.",
   "PL_TARGET_DENSITY_PCT": 40,
   "SYNTH_STRATEGY": "AREA 0",
   "VERILOG_DEFINES": [

@@ -5,17 +5,17 @@ question: does the chip of `main` still build with one of IHP's SRAM
 macros in its block? Every check of the build runs as it does on `main`;
 none is switched off or changed.
 
-Copied, unchanged, from
+The first trials on these branches carried, copied unchanged, the script
+`odb_stripes.py` and its flow step from
 [kdp1965/ihp-um-janestreet-prism](https://github.com/kdp1965/ihp-um-janestreet-prism)
 (commit 05a68dc, Apache License 2.0), another entry to the same
-competition, whose build steps for SRAM power on this process several
-entries use:
+competition. **This branch no longer does.** What it has in their place:
 
-| File here | What it is |
-| --- | --- |
-| `odb_stripes.py` | Draws the tile's Metal4 power stripes across a macro's power columns |
-| the class `ExtendPowerStripes` in `librelane_plugin_mimic_sram.py` | The LibreLane step that runs it |
-| `src/pdn_cfg.tcl` | The power-grid script that step expects |
+| File here | What it is | Whose |
+| --- | --- | --- |
+| `flow/macro_stripes.py` | Moves each tile power stripe that the flow cuts at the macro onto the nearest supply column of the macro | This project's, written from the database's interface and tested in `sw/tests/test_macro_stripes.py`. The idea of moving a cut stripe onto the macro's nearest column is that entry's |
+| `librelane_plugin_mimic.py` | The flow step that runs it | This project's |
+| `src/pdn_cfg.tcl` | The flow's power-grid configuration | LibreLane's own file (Apache License 2.0), with the ten lines at its end left out; the file says why |
 
 The macro settings in `src/config.json` (stripe pitch and offset, the
 macro's position on the stripe grid, the power connections) follow that

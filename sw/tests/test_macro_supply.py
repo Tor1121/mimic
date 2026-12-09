@@ -56,9 +56,23 @@ def test_a_stripe_on_the_other_net_s_column_is_found():
 
 
 def test_a_stripe_too_close_to_the_other_net_is_found():
-    near = [VPWR[0] + 2.7] + VPWR[1:]                         # 0.11 um from the ground column, 0.21 is the rule
+    near = [VPWR[0] + 2.7] + VPWR[1:]                         # 0.11 um from the ground column
     bad, _ = ms.check(layout(vpwr=near), [MAP])
     assert any("0.110 um from the macro's VSS! column" in b for b in bad)
+
+
+def test_the_spacing_is_the_one_for_wide_metal():
+    """Between narrow shapes Metal4 needs 0.21 um; beside a shape as wide and
+    as long as a supply stripe it needs 0.24 um. 0.22 um is too close."""
+    assert MAP["spacing"] == 0.24
+    bad, _ = ms.check(layout(vpwr=[VPWR[0] + 2.59] + VPWR[1:]), [MAP])
+    assert any("0.220 um from the macro's VSS! column" in b for b in bad)
+    assert ms.check(layout(vpwr=[VPWR[0] + 2.57] + VPWR[1:]), [MAP])[0] == []      # 0.24 um: allowed
+
+
+def test_a_stripe_too_wide_for_the_spacing_checked_is_refused():
+    wide = layout().replace("Metal4 2810 + SHAPE STRIPE ( 9025 ", "Metal4 10000 + SHAPE STRIPE ( 9025 ")
+    assert any("10.00 um wide over the macro" in b for b in ms.check(wide, [MAP])[0])
 
 
 def test_a_supply_shape_on_another_layer_over_the_macro_is_found():
@@ -71,7 +85,34 @@ def test_a_supply_shape_on_another_layer_over_the_macro_is_found():
 def test_a_supply_pin_left_without_a_stripe_is_found():
     only_band = [x for x in VPWR if 100 < x < 140]             # the columns that are VDD! from end to end
     bad, _ = ms.check(layout(vpwr=only_band), [MAP])
-    assert bad == ["u_store.u_sram: no stripe on any VDDARRAY! column"]
+    assert bad == ["u_store.u_sram: no stripe on any of 16 VDDARRAY! columns that the macro joins to no other (x 7.620 first)"]
+
+
+def test_the_macro_joins_every_column_of_a_pin_inside():
+    """Traced in the macro's layout, Metal1 to Metal4: each of the three
+    supply pins is one piece of metal, so a column no stripe touches is fed
+    from one a stripe does touch."""
+    assert {pin: [len(i) for i in islands] for pin, islands in MAP["islands"].items()} \
+        == {"VSS!": [20], "VDD!": [20], "VDDARRAY!": [16]}
+    twelve = ms.check(layout(vpwr=[9.025, 53.985, 108.885, 134.635, 189.535, 234.495],
+                             vgnd=[14.645, 59.605, 103.735, 150.195, 195.155, 228.875]), [MAP])
+    assert twelve == ([], ["u_store.u_sram (RM_IHPSG13_1P_1024x16_c2_bm_bist at 3.36, 3.78, FS): "
+                           "12 supply stripes on its columns, 4 stretches of stripe over empty space"])
+
+
+def test_columns_the_macro_does_not_join_each_need_a_stripe():
+    """A macro whose two halves of the array supply were separate pieces of
+    metal: stripes on the left half only would leave the right half dark, and
+    the comparison of layout with circuit could not see it."""
+    xs = [r[0] for r in MAP["pins"]["VDDARRAY!"]]
+    split = dict(MAP, islands=dict(MAP["islands"], **{"VDDARRAY!": [[i for i, x in enumerate(xs) if x < 100],
+                                                                    [i for i, x in enumerate(xs) if x >= 100]]}))
+    assert ms.check(layout(), [split])[0] == []                                    # stripes on both halves
+    left = [x for x in VPWR if x < 140]
+    assert ms.check(layout(vpwr=left), [MAP])[0] == []                             # the real macro: joined
+    assert ms.check(layout(vpwr=left), [split])[0] == [
+        "u_store.u_sram: no stripe on any of 8 VDDARRAY! columns that the macro joins to no other (x 154.410 first)"]
+    assert "does not say which columns" in ms.check(layout(), [{k: v for k, v in MAP.items() if k != "islands"}])[0][0]
 
 
 def test_the_place_and_the_orientation_are_taken_into_account():
