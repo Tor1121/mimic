@@ -409,6 +409,14 @@ lookup tables. The AI:
 - turned the list of its mistakes into a table with what caught each
   (`docs/ai-usage.md`, Dec 9), as a review sent to the owner had asked.
   Three rows are from that study's branch and say so;
+- wrote a tool that counts, from a program alone, the ticks between two
+  of its instructions over every way through it (`sw/mimic/paths.py`,
+  Dec 9), and with it an account of the latest moment a USB answer can
+  begin (`docs/usb-notes.md`). A review sent to the owner had asked for
+  proved timing, which two other entries have; this is less than that
+  and the page says so. The idea of bounding the answer from the program
+  is theirs; the tool and the argument are the AI's, and the model was
+  held against the tool on random programs before the tool was believed;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a
