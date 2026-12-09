@@ -37,14 +37,23 @@ module mimic_core #(
 );
     `include "mimic_regs.vh"
 
-    // The register bus as the rest of this module sees it: one access a
-    // clock, the host's or the store's engine's.
-    wire [6:0]  bus_addr;
-    wire        bus_we, bus_re;
-    wire [31:0] bus_wdata;
+    // The register bus is the host's alone. The store's engine does what a
+    // host does, but not through the bus: it has four narrow ways in, each
+    // beside the place where the host's access of the same kind arrives (a
+    // program word at the write sequencer, a forced `jmp 0`, a word into a
+    // TX queue, a word out of an RX queue). A second master on the bus
+    // itself was tried first and cost a fifth more wire: every access of
+    // the host then went through a multiplexer and a second address decode.
+    wire [6:0]  bus_addr  = h_addr;
+    wire        bus_we    = h_we;
+    wire        bus_re    = h_re;
+    wire [31:0] bus_wdata = h_wdata;
     reg  [31:0] bus_rdata;
     wire        st_imem;                 // the engine writes a program word, to its own place
     wire [4:0]  st_ptr;
+    wire [15:0] st_data, st_txw;
+    wire        st_jump, st_tx, st_rx;
+    wire [N_SM-1:0] st_txsel, st_rxsel;
     wire [N_SM-1:0] st_mask, st_hold, st_pages_en;
     wire [N_SM*5-1:0] f_page_val, f_page_mask;
     wire [N_SM-1:0] f_rx_top;
@@ -86,13 +95,6 @@ module mimic_core #(
     wire [2:0]  sm_index = sm_rel[6:4];
     wire [3:0]  sm_off   = sm_rel[3:0];
     wire        sel_sm   = (bus_addr >= A_SM_BASE) && (sm_index < N_SM);
-    // Read data is chosen by the host's own address lines, also in a clock in
-    // which the engine has the bus: the SPI block looks at it one clock before
-    // it says "read", and must find the register it named.
-    wire [6:0]  rd_rel    = h_addr - A_SM_BASE;
-    wire [2:0]  rd_index  = rd_rel[6:4];
-    wire [3:0]  rd_off    = rd_rel[3:0];
-    wire        rd_sel_sm = (h_addr >= A_SM_BASE) && (rd_index < N_SM);
     wire        wr       = bus_we;
     wire        wr_glob  = bus_we & ~sel_sm;
 
@@ -163,9 +165,11 @@ module mimic_core #(
 
             wire        mine      = sel_sm && (sm_index == g);
             wire        sw_mine   = sw_sel_sm && (sw_index == g);
-            wire        force_v   = wr && mine && (sm_off == A_SM_INSTR);
-            wire        host_push = wr && mine && (sm_off == A_SM_TXF);
-            wire        host_pop  = bus_re && mine && (sm_off == A_SM_RXF);
+            // (each with the engine's access of the same kind beside the host's;
+            //  the engine acts only in a clock in which the host does not)
+            wire        force_v   = (wr && mine && (sm_off == A_SM_INSTR)) | (st_jump & st_mask[g]);
+            wire        host_push = (wr && mine && (sm_off == A_SM_TXF)) | (st_tx & st_txsel[g]);
+            wire        host_pop  = (bus_re && mine && (sm_off == A_SM_RXF)) | (st_rx & st_rxsel[g]);
             // a change of the FIFO join bits empties both FIFOs as it lands
             wire        flush     = sw_setup && sw_mine && (sw_off == A_SM_SHIFTCTRL)
                                     && (sw_data[31:30] != r_shiftctrl[31:30]);
@@ -230,7 +234,8 @@ module mimic_core #(
                 .join_tx(r_shiftctrl[SHIFTCTRL_FJOIN_TX_LSB]),
                 .join_rx(r_shiftctrl[SHIFTCTRL_FJOIN_RX_LSB]),
                 .tx_push(host_push | link_move[g]),
-                .tx_wdata(link_move[g] ? rx_head[32*PREV +: 32] : bus_wdata), .tx_pop(sm_pop),
+                .tx_wdata(link_move[g] ? rx_head[32*PREV +: 32] : st_tx ? {st_txw, st_txw} : bus_wdata),
+                .tx_pop(sm_pop),
                 .tx_rdata(tx_rdata), .tx_empty(tx_empty[g]), .tx_full(tx_full[g]),
                 .tx_level(txl),
                 .rx_push(sm_push), .rx_wdata(sm_push_data), .rx_pop(host_pop | link_move[NEXT]),
@@ -250,7 +255,7 @@ module mimic_core #(
                 .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(cod_ctrl[CODER_MANCH_LSB]),
                 .cod_lvl(cod_ctrl[CODER_LEVELS_LSB]),
                 .mrx_valid(mrx_valid), .mrx_bit(mrx_bit), .mrx_take(mrx_take[g]),
-                .force_valid(force_v), .force_instr(bus_wdata[15:0]),
+                .force_valid(force_v), .force_instr(st_jump ? 16'd0 : bus_wdata[15:0]),
                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
                 .cfg_extctrl(r_extctrl),
@@ -284,7 +289,7 @@ module mimic_core #(
             // read data of this machine's register block
             reg [31:0] rd;
             always @* begin
-                case (rd_off)
+                case (sm_off)
                     A_SM_CLKDIV:    rd = r_clkdiv;
                     A_SM_EXECCTRL:  rd = {exec_stalled, r_execctrl[30:0]};
                     A_SM_SHIFTCTRL: rd = r_shiftctrl;
@@ -362,8 +367,8 @@ module mimic_core #(
     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
     mimic_seq #(.N_SM(N_SM)) u_seq (
         .clk(clk), .rst_n(rst_n),
-        .req(bus_we && sw_target), .req_imem(sw_req_imem),
-        .req_addr(bus_addr), .req_data(bus_wdata),
+        .req((bus_we && sw_target) | st_imem), .req_imem(sw_req_imem | st_imem),
+        .req_addr(st_imem ? A_IMEM_DATA : bus_addr), .req_data(st_imem ? {16'd0, st_data} : bus_wdata),
         .imem_ptr(st_imem ? st_ptr : imem_ptr), .imem_mask(st_imem ? st_mask : imem_mask),
         .accept(sw_accept),
         .sw_setup(sw_setup), .sw_go(sw_go), .sw_addr(sw_addr), .sw_data(sw_data),
@@ -371,8 +376,9 @@ module mimic_core #(
     mimic_store #(.N_SM(N_SM)) u_store (
         .clk(clk), .rst_n(rst_n),
         .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata), .h_rdata(h_rdata),
-        .c_addr(bus_addr), .c_we(bus_we), .c_re(bus_re), .c_wdata(bus_wdata), .c_rdata(bus_rdata),
-        .eng_imem(st_imem), .eng_ptr(st_ptr), .eng_mask(st_mask),
+        .c_rdata(bus_rdata),
+        .eng_imem(st_imem), .eng_data(st_data), .eng_ptr(st_ptr), .eng_mask(st_mask), .eng_jump(st_jump),
+        .eng_tx(st_tx), .eng_tx_sel(st_txsel), .eng_tx_word(st_txw), .eng_rx(st_rx), .eng_rx_sel(st_rxsel),
         .seq_idle(~sw_setup & ~sw_go), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
         .tx_full(tx_full), .rx_empty(rx_empty), .rx_top(f_rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
         .page_val(f_page_val), .page_mask(f_page_mask), .pages_en(st_pages_en), .hold(st_hold));
@@ -490,10 +496,10 @@ module mimic_core #(
 
     always @* begin
         bus_rdata = 32'd0;
-        if (rd_sel_sm) begin
-            bus_rdata = f_rdata[32*rd_index[1:0] +: 32];
+        if (sel_sm) begin
+            bus_rdata = f_rdata[32*sm_index[1:0] +: 32];
         end else begin
-            case (h_addr)
+            case (bus_addr)
                 A_CTRL:              bus_rdata[N_SM-1:0] = sm_enable;
                 A_FSTAT:             bus_rdata = fstat;
                 A_FDEBUG: begin
