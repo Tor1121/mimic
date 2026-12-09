@@ -62,7 +62,15 @@
  61 odb-checkdesignantennaproperties       done            +  58.2 min
  62 magic-drc                              done            + 124.2 min
  63 checker-magicdrc                       done            + 124.2 min
- 64 magic-spiceextraction                  RUNNING/FAILED  + 124.4 min
+ 64 magic-spiceextraction                  done            + 124.8 min
+ 65 checker-illegaloverlap                 done            + 124.8 min
+ 66 netgen-lvs                             done            + 124.9 min
+ 67 checker-lvs                            done            + 124.9 min
+ 68 checker-setupviolations                done            + 124.9 min
+ 69 checker-holdviolations                 RUNNING/FAILED  + 124.9 min
+ 70 checker-maxslewviolations              done            + 124.9 min
+ 71 checker-maxcapviolations               done            + 124.9 min
+ 72 misc-reportmanufacturability           done            + 124.9 min
 
 ## Area
 synthesis: 438,191 um^2
@@ -107,6 +115,7 @@ design__instance__count                                      110546
 design__instance__count__stdcell                             39043
 design__instance__utilization                                0.463348
 design__instance__utilization__stdcell                       0.463348
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            4
@@ -564,28 +573,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-Extracting sg13cmos5l_a22oi_1 into sg13cmos5l_a22oi_1.ext:                      
-Extracting sg13cmos5l_nor2b_1 into sg13cmos5l_nor2b_1.ext:                      
-Extracting sg13cmos5l_and3_1 into sg13cmos5l_and3_1.ext:                        
-Extracting sg13cmos5l_buf_4 into sg13cmos5l_buf_4.ext:                          
-Extracting sg13cmos5l_nand3b_1 into sg13cmos5l_nand3b_1.ext:                    
-Extracting sg13cmos5l_a21o_1 into sg13cmos5l_a21o_1.ext:                        
-Extracting sg13cmos5l_buf_2 into sg13cmos5l_buf_2.ext:                          
-Extracting sg13cmos5l_nor3_1 into sg13cmos5l_nor3_1.ext:                        
-Extracting sg13cmos5l_antennanp into sg13cmos5l_antennanp.ext:                  
-Extracting sg13cmos5l_nor4_1 into sg13cmos5l_nor4_1.ext:                        
-Extracting sg13cmos5l_and2_1 into sg13cmos5l_and2_1.ext:                        
-Extracting sg13cmos5l_nand4_1 into sg13cmos5l_nand4_1.ext:                      
-Extracting sg13cmos5l_and4_1 into sg13cmos5l_and4_1.ext:                        
-Extracting sg13cmos5l_buf_16 into sg13cmos5l_buf_16.ext:                        
-Extracting sg13cmos5l_or4_1 into sg13cmos5l_or4_1.ext:                          
-Extracting sg13cmos5l_inv_2 into sg13cmos5l_inv_2.ext:                          
-Extracting sg13cmos5l_nor2_2 into sg13cmos5l_nor2_2.ext:                        
-Extracting sg13cmos5l_nand2b_2 into sg13cmos5l_nand2b_2.ext:                    
-Extracting sg13cmos5l_nand2_2 into sg13cmos5l_nand2_2.ext:                      
-Extracting sg13cmos5l_nor3_2 into sg13cmos5l_nor3_2.ext:                        
-Extracting sg13cmos5l_a21oi_2 into sg13cmos5l_a21oi_2.ext:                      
-Extracting sg13cmos5l_nor2b_2 into sg13cmos5l_nor2b_2.ext:                      
-Extracting sg13cmos5l_nor4_2 into sg13cmos5l_nor4_2.ext:                        
-Extracting sg13cmos5l_tiehi into sg13cmos5l_tiehi.ext:                          
-Extracting tt_um_tor1121_mimic into tt_um_tor1121_mimic.ext:
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[03:46:18] WARNING  [Checker.WireLength] Threshold for               flow.py:694
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[03:46:18] WARNING  [OpenROAD.IRDropReport] 'VSRC_LOC_FILES' was not flow.py:694
+                    given a value, which may make the results of IR             
+                    drop analysis inaccurate. If you are not                    
+                    integrating a top-level chip for manufacture,               
+                    you may ignore this warning, otherwise, see the             
+                    documentation for 'VSRC_LOC_FILES'.                         
+[03:46:18] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_slow_1p08V_125C                                       
+[03:46:18] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[03:46:18] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    One or more deferred errors were                            
+                    encountered:                                                
+                    Hold violations found in the following                      
+                    corners:                                                    
+                    * nom_fast_1p32V_m40C                                       
+[03:46:18] ERROR    LibreLane will now quit.                     __main__.py:190
