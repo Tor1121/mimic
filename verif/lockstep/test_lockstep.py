@@ -398,3 +398,131 @@ async def linked_pipelines(dut):
     dut._log.info(f"linked pipelines clean: {seeds} seeds, {moved} words moved by links, "
                   f"{conflicts} clocks in which the host took precedence")
     assert moved > seeds * CYCLES // 40 and conflicts > seeds * CYCLES // 1000
+
+
+@cocotb.test()
+async def store_under_load(dut):
+    """The store (a study: docs/store-study.md) with everything it does going
+    on at once. Machine 0 runs programs that ask for their next page with
+    SET, machine 3 with side-set; machine 1 is fed by a stream out of the
+    store and machine 2 feeds one into it; the host reads and writes the
+    store, asks for pages, restarts streams and stops machines in between.
+    Model and Verilog are compared after every clock, and at the end the
+    whole memory is read back through both."""
+    import random
+    from mimic.asm import assemble_one
+    from mimic.host import SMConfig
+    from mimic.store import (EXTCTRL_PAGES_LSB, PAGE_LOAD, STORE_DATA, STORE_PTR, STREAM_RX, STREAM_TX)
+    ls = await start(dut)
+    seeds = max(2, SEEDS // 2)
+    seen = collections.Counter()
+    for seed in range(SEED0, SEED0 + seeds):
+        r = random.Random(2000 + seed)
+        await ls.reset()
+        pads = [r.getrandbits(16)]
+
+        async def step(bus=None):
+            if r.random() < 0.3:
+                pads[0] = r.getrandbits(16)
+            got = await ls.step(pads[0], bus, peek=r.choice([None, STORE_PTR, PAGE_LOAD, STREAM_TX, R.FSTAT]))
+            for what in ls.model.did:
+                seen[what] += 1
+            return got
+
+        async def w(addr, data):
+            await step(("w", addr, data))
+            for _ in range(2 if R.is_sequenced(addr) else 1 if addr in (STORE_PTR, STORE_DATA) else 0):
+                await step()
+
+        async def setup(sm, prog, cfg):
+            await w(R.IMEM_PTR, (1 << (R.IMEM_PTR_MASK_LSB + sm)))
+            for word in prog.instructions:
+                await w(R.IMEM_DATA, word)
+            for off, val in ((R.SM_CLKDIV, cfg.clkdiv), (R.SM_EXECCTRL, cfg.execctrl), (R.SM_SHIFTCTRL, cfg.shiftctrl),
+                             (R.SM_PINCTRL, cfg.pinctrl), (R.SM_EXTCTRL, cfg.extctrl)):
+                await w(R.sm_reg(sm, off), val)
+            await w(R.sm_reg(sm, R.SM_INSTR), 0)
+
+        # the pages: 0..15 for machine 0 (they name the next with SET), 16..31 for machine 3 (with side-set)
+        def page_set(nxt, spin):
+            return assemble_one(".program p\n set x, %d\nspin:\n jmp x-- spin\n mov pins, x\n set pins, %d [%d]\n"
+                                % (spin, nxt, r.randrange(4)))
+
+        def page_side(nxt, spin):
+            return assemble_one(".program q\n.side_set 4 opt\n set y, %d\nspin:\n jmp y-- spin\n nop side %d\n"
+                                % (spin, nxt))
+        await w(STORE_PTR, 0)
+        for page in range(32):
+            prog = page_set(r.randrange(16), r.randrange(1, 20)) if page < 16 else page_side(r.randrange(16), r.randrange(1, 20))
+            for word in prog.instructions + [0] * (32 - len(prog.instructions)):
+                await w(STORE_DATA, word)
+        first = page_set(r.randrange(16), 3)
+        c = SMConfig.for_program(first)
+        c.set_out_pins(8, 4).set_set_pins(27, 5).set_wrap(0, 31).set_clkdiv_int_frac(r.choice([1, 1, 2, 3]))
+        c._field("extctrl", EXTCTRL_PAGES_LSB, 1, 1)
+        await setup(0, first, c)
+        side = page_side(r.randrange(16), 3)
+        c = SMConfig.for_program(side)
+        c.set_sideset_pins(27).set_wrap(0, 31).set_clkdiv_int_frac(r.choice([1, 2]))
+        c._field("extctrl", EXTCTRL_PAGES_LSB, 1, 1)
+        await setup(3, side, c)
+        eat = assemble_one(".program eat\n out pins, 16 [%d]\n" % r.randrange(3))
+        c = SMConfig.for_program(eat)
+        c.set_out_pins(12, 4).set_out_shift(bool(r.getrandbits(1)), True, 16).set_wrap(0, 0)
+        await setup(1, eat, c)
+        feed = assemble_one(".program feed\n in pins, 16 [%d]\n" % r.randrange(3))
+        c = SMConfig.for_program(feed)
+        c.set_in_pins(0).set_in_shift(bool(r.getrandbits(1)), True, 16).set_wrap(0, 0)
+        if r.getrandbits(1):
+            c.set_host_width(16, rx_top=True)
+        await setup(2, feed, c)
+        await w(STREAM_TX, r.randrange(1024) | (r.randrange(1024) << 16) | (1 << 28) | (1 << 31))
+        await w(STREAM_RX, 512 | (1023 << 16) | (2 << 28) | (1 << 31))        # into the half that holds no page in use
+        await w(R.CTRL, 0b1111)
+
+        for _ in range(CYCLES):
+            k = r.random()
+            if k < 0.80:
+                await step()
+            elif k < 0.84:
+                await step(("r", r.choice([STORE_PTR, STORE_DATA, PAGE_LOAD, STREAM_TX, STREAM_RX])))
+            elif k < 0.87:
+                await step(("w", STORE_DATA, r.getrandbits(16)))
+            elif k < 0.88:
+                await step(("w", STORE_PTR, r.randrange(1024)))
+            elif k < 0.883:
+                await step(("w", PAGE_LOAD, r.randrange(32) | (r.choice([0, 0, 3, 3, 1, 2]) << 8)))
+            elif k < 0.895:
+                await step(("r", R.sm_reg(r.randrange(4), R.SM_ADDR)))
+            elif k < 0.905:
+                await step(("w", r.choice([STREAM_TX, STREAM_RX]),
+                            r.randrange(1024) | (r.randrange(1024) << 16) | (r.choice([1, 2]) << 28) | (r.getrandbits(1) << 31)))
+            elif k < 0.915:
+                await step(("w", R.CTRL, r.getrandbits(4) | 0b1001))
+            elif k < 0.93:
+                await step(("r", R.sm_reg(r.randrange(4), R.SM_RXF)))
+            elif k < 0.945:
+                await step(("w", R.sm_reg(r.randrange(4), R.SM_TXF), r.getrandbits(32)))
+            elif k < 0.955:
+                await step(("w", R.IMEM_DATA, r.getrandbits(16)))             # the host loads a program meanwhile
+            elif k < 0.96:
+                await step(("w", R.IMEM_PTR, r.getrandbits(12)))
+            else:
+                await step(("r", r.randrange(0x60)))
+
+        # the whole memory, through the host's port, on both sides (every read is compared)
+        await w(R.CTRL, 0)
+        await w(STREAM_TX, 0)
+        await w(STREAM_RX, 0)
+        for _ in range(120):
+            await step()
+        await w(STORE_PTR, 0)
+        total = 0
+        for _ in range(1024):
+            total += await ls.step(0, ("r", STORE_DATA))
+            await ls.step(0, None)
+        assert total, "an empty memory would prove little"
+    dut._log.info("store under load, %d seeds:\n" % seeds + "\n".join("  %-38s %6d" % kv for kv in sorted(seen.items())))
+    need = ["page asked by a program", "page asked by the host", "swap done", "engine: tx", "engine: rx", "engine: page_word",
+            "engine and host in one clock", "macro: host write", "macro: read ahead"]
+    assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}
