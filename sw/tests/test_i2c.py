@@ -98,3 +98,25 @@ def test_without_the_watchdog_a_stuck_clock_hangs_the_machine():
     except TimeoutError:
         hung = True
     assert hung
+
+
+def test_start_and_stop_are_as_long_as_the_program_makes_them():
+    """The program is Raspberry Pi's, run as it is, and its timing is its
+    own: SCL has 32 ticks to a period, and a START holds SDA low for 10 of
+    them before SCL falls (a STOP lets SDA rise 10 after SCL has risen).
+    Ten of 32 is 3.125 us at 100 kHz, where standard-mode I2C asks for 4.0;
+    at 400 kHz it is 0.78 us, where 0.6 is asked. A real RP2040 running this
+    program does the same. STATUS.md lists it under what is weaker, with
+    the bus speed below which the standard's figure is met (78 kHz)."""
+    b = I2CBench()
+    b.scl, b.sda = [], []
+    b.master.write_blocking(ADDR, b"\x10\xAB")
+    b.run(500)
+    scl, sda = b.scl, b.sda
+    start = next(k for k in range(1, len(sda)) if sda[k - 1] == 1 and sda[k] == 0 and scl[k] == 1)
+    hold = next(k for k in range(start, len(scl)) if scl[k] == 0) - start
+    rises = [k for k in range(1, len(scl)) if scl[k - 1] == 0 and scl[k] == 1]
+    stop = max(k for k in range(1, len(sda)) if sda[k - 1] == 0 and sda[k] == 1 and scl[k] == 1)
+    setup = stop - max(k for k in rises if k <= stop)
+    assert rises[4] - rises[3] == 32
+    assert (hold, setup) == (10, 10)
