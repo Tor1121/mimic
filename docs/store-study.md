@@ -179,7 +179,7 @@ waits for it.
 | Area | Macro 79,674 um^2. The engine is not written; a guess is 10,000 to 20,000 um^2 of cells. The chip has 554,898 um^2 of cells in 1,225,000 um^2 today |
 | Does the chip route with the macro in it? | **Yes.** The trial build (branch `exp/sram-spike`: the macro and a test pattern generator beside the unchanged chip; explore run 48235423394) placed and routed with no routing error left after 15 rounds, as `main` does, no antenna violation and no slew or load violation. Wire used: 54% of what the layers offer, against 50% without the macro |
 | Does it keep its timing? | **Yes, with less to spare.** After routing, worst case: 1.67 ns of the 25 ns left over (`main`: 2.81 ns); hold margin in the fast corner 142 ps (`main`: 163 ps); no violation in any corner |
-| Does it pass every check? | **Tiny Tapeout's precheck and all 22 whole-chip tests on the routed netlist pass, for the 512-word store and for the 1,024-word one (the last tables of "Two checks the macro fails").** Of the flow's own checks two fail, both inside or over the macro. The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
+| Does it pass every check? | **Tiny Tapeout's precheck passes, and so do the 21 whole-chip tests and the store's own on the routed netlist, for the 512-word store and for the 1,024-word one (the last tables of "Two checks the macro fails").** Of the flow's own checks two fail, both inside or over the macro. The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
 | Speed | The macro's own timing is easy (7.3 ns out, under 1 ns in). The risk is wire: the macro blocks three routing layers over its area |
 | New registers | Five, at 0x1B to 0x1F, the five addresses that are free |
 | FPGA board | The macro becomes an ordinary block RAM there; the rest is the same Verilog |
@@ -395,7 +395,7 @@ and never stopped. With the model's memory preset to zeros, to ones or
 to a pattern, the test passes unchanged. The recorder now looks at its
 own pad, the store's test passes on the Verilog with the model as it is,
 and the run on the routed netlist was made again (`gl_retest` run
-48325348445): **all 22 whole-chip tests pass on the routed circuit of the
+48325348445): **all 21 whole-chip tests and the store's own pass on the routed circuit of the
 512-word build**, the store's among them, with the process's own model of
 the macro and its unknown content at the start.
 
@@ -404,7 +404,7 @@ margin asked of the tools; `gds` run 48336460043 on
 `exp/store-build-1024a`, December 9).** Before the build, the first
 wiring's own checks were run again on its commit: lint, the comparison
 with the model on every clock, the proofs, the test through the pins with
-the process's model, and on the build machines all 22 whole-chip tests.
+the process's model, and on the build machines all 21 whole-chip tests and the store's own.
 
 | Job | Result |
 | --- | --- |
