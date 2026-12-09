@@ -16,6 +16,22 @@ the same question of the macro's layout (GDS):
     macro_supply.py map LEF GDS > NAME.supply.json     (needs the klayout module)
     macro_supply.py check DEF NAME.supply.json [...]   (plain Python)
 
+Two more of the flow's checks report the macro and not the chip, and each
+has an exact question in its place here (the owner's decision of December
+9; docs/store-study.md):
+
+    macro_supply.py drc DEF MAGIC_REPORT NAME.supply.json [...]
+        Magic's design-rule check does not know every rule the process
+        has for memory cells and reports the macro's own layout. Every
+        box of its report must lie inside a macro's outline, and no rule
+        reported there may be one of the stripe layer, the one layer on
+        which the chip has shapes over a macro.
+
+    macro_supply.py overlaps DEF FEEDBACK NAME.supply.json [...]
+        Magic's extraction calls a stripe over the abstract's blockage an
+        illegal overlap. Every entry must be of that kind, lie inside one
+        supply stripe over a macro, and touch no real shape of the macro.
+
 `map` writes down what the two files say: the macro's size, its supply pins
 from the LEF and every shape of the stripe layer from the GDS, with the
 files' SHA-256. `check` reads a routed DEF. The map is kept in the
@@ -109,14 +125,104 @@ def supply_shapes(def_text, net):
     return out
 
 
-def check(def_text, maps):
-    """Returns (list of findings, list of things counted). No findings: passed."""
+def placed_macros(def_text, maps):
+    """(instance, map, origin, orientation) of every macro with a map, and
+    the names of memory macros that have none."""
     dbu = int(re.search(r"UNITS DISTANCE MICRONS (\d+)", def_text).group(1))
-    bad, seen = [], []
     by_name = {m["macro"]: m for m in maps}
     comps = re.findall(r"- (\S+) (\S+)[^;]*?(?:FIXED|PLACED) \( (-?\d+) (-?\d+) \) (\w+)", def_text[def_text.index("COMPONENTS"):def_text.index("END COMPONENTS")])
     macros = [(inst, by_name[master], (int(x) / dbu, int(y) / dbu), o) for inst, master, x, y, o in comps if master in by_name]
     unknown = sorted({master for _, master, *_ in comps if master.startswith("RM_IHPSG13") and master not in by_name})
+    return macros, unknown
+
+
+def _inside(inner, outer, slack=1e-6):
+    return (outer[0] - slack <= inner[0] and inner[2] <= outer[2] + slack
+            and outer[1] - slack <= inner[1] and inner[3] <= outer[3] + slack)
+
+
+def magic_drc(def_text, maps, report):
+    """Magic's design-rule report against the macros' outlines."""
+    macros, unknown = placed_macros(def_text, maps)
+    bad, seen = (["no map for the macro(s) %s" % ", ".join(unknown)] if unknown else []), []
+    outlines = [(inst, _place((0, 0, *m["size"]), m["size"], origin, orient), m) for inst, m, origin, orient in macros]
+    rules, rule, lines = {}, None, report.splitlines()
+    for i, line in enumerate(lines):
+        m = re.fullmatch(r"\s*(-?[\d.]+)um\s+(-?[\d.]+)um\s+(-?[\d.]+)um\s+(-?[\d.]+)um\s*", line)
+        if m:
+            if rule is None:
+                bad.append("a box before any rule in Magic's report: %s" % line.strip())
+                continue
+            rules[rule].append(tuple(float(v) for v in m.groups()))
+        elif line.strip() and not set(line.strip()) <= {"-"} and not line.startswith("["):
+            nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
+            if nxt and set(nxt) <= {"-"}:
+                rule = line.strip()
+                rules.setdefault(rule, [])
+    total = sum(len(b) for b in rules.values())
+    said = re.search(r"\[INFO\] COUNT: (\d+)", report)
+    if said is None or int(said.group(1)) != total:
+        bad.append("Magic's report says %s errors and %d boxes were read from it" % (said.group(1) if said else "nothing of", total))
+    outside = 0
+    for rule, boxes in rules.items():
+        stray = [b for b in boxes if not any(_inside(b, o) for _, o, _ in outlines)]
+        outside += len(stray)
+        for b in stray[:5]:
+            bad.append("outside every macro: \"%s\" at (%.3f, %.3f) to (%.3f, %.3f)" % (rule, *b))
+        if len(stray) > 5:
+            bad.append("... and %d more of \"%s\" outside every macro" % (len(stray) - 5, rule))
+        layers = {m["layer"] for _, _, m in outlines} or {LAYER}
+        if boxes and any(re.search(r"\b(%s|M%s)\b" % (name, name[-1]), rule) for name in layers):
+            bad.append("%d errors of a rule of the stripe layer, on which the chip has shapes over the macro: \"%s\"" % (len(boxes), rule))
+    seen.append("Magic's report: %d boxes under %d rules, %d inside a macro's outline, %d outside"
+                % (total, sum(1 for b in rules.values() if b), total - outside, outside))
+    for rule, boxes in sorted(rules.items(), key=lambda kv: -len(kv[1])):
+        if boxes:
+            seen.append("%8d  %s" % (len(boxes), rule))
+    return bad, seen
+
+
+def overlaps(def_text, maps, feedback, unit=0.005):
+    """The entries of Magic's extraction (`feedback.txt`; its boxes are in
+    Magic's own units of 5 nm) against the supply stripes over the macros."""
+    macros, unknown = placed_macros(def_text, maps)
+    bad, seen = (["no map for the macro(s) %s" % ", ".join(unknown)] if unknown else []), []
+    entries = re.findall(r"box (-?\d+) (-?\d+) (-?\d+) (-?\d+)\s*\n\s*feedback add \"([^\"]*)\"", feedback)
+    if len(entries) != feedback.count("feedback add"):
+        bad.append("%d entries in the feedback file, %d of them read" % (feedback.count("feedback add"), len(entries)))
+    stripes = [(net, rect) for net in GROUPS for layer, rect, via in supply_shapes(def_text, net) if layer == LAYER and not via]
+    short = "m" + LAYER[-1]                                     # Magic's name for Metal4 is metal4, and obsm4 for its blockage
+    crossed = set()
+    for *box, text in entries:
+        box = tuple(int(v) * unit for v in box)
+        where = "(%.3f, %.3f) to (%.3f, %.3f)" % box
+        if text != "Illegal overlap between obs%s and metal%s (types do not connect)" % (short, short[1:]):
+            bad.append("an entry of another kind: \"%s\" at %s" % (text, where))
+            continue
+        home = [(inst, m, origin, orient) for inst, m, origin, orient in macros
+                if _inside(box, _place((0, 0, *m["size"]), m["size"], origin, orient))]
+        if not home:
+            bad.append("an overlap outside every macro at %s" % where)
+            continue
+        inst, m, origin, orient = home[0]
+        on = [(net, rect) for net, rect in stripes if _inside(box, rect)]
+        if not on:
+            bad.append("%s: an overlap at %s that is not inside one supply stripe" % (inst, where))
+            continue
+        real = [_place(r, m["size"], origin, orient) for r in m["shapes"]]
+        if any(_gap(box, shape) <= 0 for shape in real):
+            bad.append("%s: an overlap at %s on a real shape of the macro" % (inst, where))
+            continue
+        crossed.add((inst, on[0]))
+    seen.append("%d overlap entries, on %d stretches of supply stripe over a macro's blockage where its layout is empty"
+                % (len(entries), len(crossed)))
+    return bad, seen
+
+
+def check(def_text, maps):
+    """Returns (list of findings, list of things counted). No findings: passed."""
+    bad, seen = [], []
+    macros, unknown = placed_macros(def_text, maps)
     if unknown:
         bad.append("no map for the macro(s) %s" % ", ".join(unknown))
     for inst, m, origin, orient in macros:
@@ -183,6 +289,14 @@ def main(argv):
             json.dump(made, sys.stdout, indent=1)
             print()
         return
+    if argv[:1] in (["drc"], ["overlaps"]) and len(argv) >= 4:
+        maps = [json.load(open(p)) for p in argv[3:]]
+        bad, seen = (magic_drc if argv[0] == "drc" else overlaps)(open(argv[1]).read(), maps, open(argv[2], errors="replace").read())
+        for line in seen:
+            print(line)
+        for line in bad:
+            print("FAIL:", line)
+        sys.exit(1 if bad else 0)
     if argv[:1] == ["check"] and len(argv) >= 3:
         bad, seen = check(open(argv[1]).read(), [json.load(open(p)) for p in argv[2:]])
         for line in seen:

@@ -72,16 +72,27 @@ another is today.
 
 Everything the store does, the host can already do by hand: write 32
 words to `IMEM_DATA` to load a program, write words to a machine's `TXF`
-to feed it, read `RXF` to collect what it received. So the store does not
-get paths of its own into the machines. It gets **a small engine that
-performs those same register accesses**, taking the data from the store
-instead of from SPI. The chip's internal bus gets a second master; SPI goes
-first whenever both want it.
+to feed it, read `RXF` to collect what it received. So the store gets no
+new way of changing a machine. It gets **a small engine that makes those
+same four kinds of access**, taking the data from the store instead of
+from SPI, in a clock in which the host makes none. The host goes first
+whenever both want to.
 
 This is the main decision of the study, and the reason for it is checking.
 A page swap is then "what the host does, done by the chip": the write
-sequencer that keeps the latches safe, the queues, the narrow-word settings
-all do the work they do now, and what is proved about them stays proved.
+sequencer that keeps the latches safe, the queues and their flags all do
+the work they do now, and what is proved about them stays proved. In the
+model the engine's access is literally handed to the unchanged model as a
+bus access.
+
+In the Verilog the first version did the same, as a second master of the
+register bus, and its first build had a fifth more wire than the trial
+with the bare macro: every access of the host now passed a multiplexer,
+and a second address decode beside it. The second version leaves the bus
+to the host, as in `main`, and hands each of the engine's four kinds of
+access to the core at the place where the host's of that kind arrives.
+What it does is the same, access for access, and the comparison with the
+model did not have to change.
 
 ### Pages
 
@@ -156,7 +167,7 @@ waits for it.
 | The reference model | `sw/mimic/store.py`: the store as a wrapper around the unchanged model, which hands the model one bus access a clock, the host's or the engine's. 16 tests in `sw/tests/test_store.py`: a program that goes on in another page by itself, in exactly 100 clocks; other machines undisturbed, to the clock; two machines asking at once; a UART sending 40 bytes out of the store; 300 samples of 16 pads, one a clock, into it; and a chip whose store is left alone behaving as the chip, clock by clock |
 | The first thing the chip in `main` cannot do | **An Ethernet frame of full size**: 1,514 bytes and the CRC the chip adds, sent in one burst at 10 Mbit a second by one machine, with the sending program of `main` unchanged (it takes its words 16 bits at a time, which is a setting). In `main` a frame is at most 144 bytes and takes all four machines. Checked by the same decoder as the frames of `main` |
 | The Verilog | Written on the branch `hw/store-rtl` (`src/mimic_store.v`, 275 lines, and about 30 changed lines in the core and the machine), not in `main`. It follows the model step by step, and the lockstep test compares the two after every clock, the store's registers included: 20 seeds of 5,000 clocks of random accesses, and a test with pages asked for by programs (with SET and with side-set) and by the host, both streams, and the host reading and writing the store all at once, which ends by reading the whole memory back through both. All 21 whole-chip tests pass with the store inside the chip and left alone. Two faults were found by setting the Verilog beside the model: a machine asked for a page in the very clock its last swap ended was not held, and the model cleared the store on a reset, which a memory does not do |
-| Through the pins | `test/test_store_chip.py`: the whole chip with its SPI port, driven by the library's own bus class. Words written and read back, a UART sending twelve bytes out of the store, a program going on in another page exactly 100 clocks after it asked. **It failed at its first line**: the SPI port looks at the read data one clock before it says "read", and the store answered only once a read was announced; in a clock in which the engine had the bus the host would even have been shown the engine's register. Read data is now chosen by the host's own address lines, whoever has the bus. Neither the comparison with the model nor the proofs could have found this: both begin behind the SPI port |
+| Through the pins | `test/test_store_chip.py`: the whole chip with its SPI port, driven by the library's own bus class. Words written and read back, a UART sending twelve bytes out of the store, a program going on in another page exactly 100 clocks after it asked. **It failed at its first line**: the SPI port looks at the read data one clock before it says "read", and the store answered only once a read was announced; in a clock in which the engine had the bus the host would even have been shown the engine's register. The store's registers now answer by the address alone, as the core's do (and since the wiring was changed, the bus is the host's alone). Neither the comparison with the model nor the proofs could have found this: both begin behind the SPI port |
 | Proofs | `verif/formal/store.sby`, by induction, with the host, the machines and the rest of the core left free to do anything: a machine is held exactly while a swap of it is asked for or under way; the engine writes program words only to a held machine, only into that machine's memory, only its 32, and then jumps; an access of the host to the core goes first; the engine never writes a full queue or reads an empty one; the memory does one thing a clock; a stream runs only while it has something left to move. **The first of these did not hold when it was written down**: a machine asked for a second time during its swap was let go when the swap ended, if the engine turned to another machine next. Model and Verilog had the fault alike, so comparing them could not show it; the proof did. Fixed in both, with a test |
 | Cells | By a quick synthesis of the engine alone: about 19,500 um^2 and 194 flip-flops, beside the macro's 79,674 um^2. The chip in `main` has 554,898 um^2 of cells |
 | The layout | A trial with the macro beside the unchanged chip (below) |
@@ -168,7 +179,7 @@ waits for it.
 | Area | Macro 79,674 um^2. The engine is not written; a guess is 10,000 to 20,000 um^2 of cells. The chip has 554,898 um^2 of cells in 1,225,000 um^2 today |
 | Does the chip route with the macro in it? | **Yes.** The trial build (branch `exp/sram-spike`: the macro and a test pattern generator beside the unchanged chip; explore run 48235423394) placed and routed with no routing error left after 15 rounds, as `main` does, no antenna violation and no slew or load violation. Wire used: 54% of what the layers offer, against 50% without the macro |
 | Does it keep its timing? | **Yes, with less to spare.** After routing, worst case: 1.67 ns of the 25 ns left over (`main`: 2.81 ns); hold margin in the fast corner 142 ps (`main`: 163 ps); no violation in any corner |
-| Does it pass every check? | **Not yet: the build stops at the power-grid analysis**, and the checks after it (design rules, layout against circuit) have not run. See "The power grid over the macro" below |
+| Does it pass every check? | **No, two fail, both inside or over the macro.** The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
 | Speed | The macro's own timing is easy (7.3 ns out, under 1 ns in). The risk is wire: the macro blocks three routing layers over its area |
 | New registers | Five, at 0x1B to 0x1F, the five addresses that are free |
 | FPGA board | The macro becomes an ordinary block RAM there; the rest is the same Verilog |
@@ -239,6 +250,105 @@ What the checks after this one say about the macro (design rules, overlaps,
 layout against circuit, Tiny Tapeout's precheck) is what the second trial
 is for. If one of them fails because of the macro, that goes to the owner
 as this one did.
+
+## The builds with the store in the chip (December 9)
+
+Until here the macro stood beside an unchanged chip. These are the first
+builds of the chip with the store wired in: the Verilog of `hw/store-rtl`
+with the macro in place of the simulation's array, by the complete flow,
+at three sizes of macro and with both versions of the engine's wiring
+("first" has the engine as a second user of the register bus; "second"
+gives it four narrow ways into the core).
+
+| Build | Words | Wiring | Overflow after global routing | Detailed routing | To spare at 25 ns, worst case | Hold margin, fast corner | Signals too slow or too loaded |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `main` (no store) | | | 0 | clean | 2.81 ns | 163 ps | 0 |
+| macro beside the unchanged chip | 1,024 | | 0 | clean | 1.67 ns | 142 ps | 0 |
+| `store1` | 1,024 | first | 9,078 | clean after 15 rounds | 0.45 ns | **-26 ps, 7 paths fail** | 7 |
+| `lean1024` | 1,024 | second | 7,658 | **the router gave up** (two nets with no route planned) | | | |
+| `store512` | 512 | first | 615 | clean after 12 rounds | 0.98 ns | 115 ps | 3 |
+| `lean512` | 512 | second | 1,279 | clean after 13 rounds | 1.30 ns | 44 ps | 0 |
+| `store256` | 256 | first | 9,071 | still running when this was written | | | |
+
+(Explore runs 48252963713, 48256564812 and 48260189149. *Overflow* is the
+router's first count of places where more wires want to pass than fit; it
+works those out afterwards if it can.)
+
+What these say:
+
+- **With 512 words the chip routes and keeps its timing, with either
+  wiring**, and has about 1 ns to spare where `main` has 2.8.
+- **With 1,024 words it is at the edge.** One build routes but fails hold
+  in the fast corner by 26 ps; the other does not route at all. Both
+  could be within reach of a setting (the hold margin the tools are asked
+  for, the placement density), but neither is a pass today.
+- **The second wiring is not clearly better.** It was written because
+  `store1` looked short of wire. At 512 words it has a little more slack
+  and a little less hold margin; at 1,024 it fared worse. Two builds a
+  wiring are not enough to tell a difference from the scatter that the
+  same design shows between builds (the notes of [eth-rx-notes.md](eth-rx-notes.md) have
+  examples of that scatter).
+- **The smallest macro is not the easiest**: 256 words came out with as
+  much overflow as 1,024. The freed area is not where the wires are short.
+- **What 512 words hold**: sixteen pages of a program, or 1,024 bytes of
+  a stream. A full-size Ethernet frame is 1,514 bytes, so the first thing
+  on this page that `main` cannot do needs the 1,024-word macro; 512
+  words send a frame of up to 1,024 bytes.
+
+## Two checks the macro fails
+
+The second trial (the macro beside the unchanged chip, `gds` run
+48245371602) went through every step after the power-grid analysis.
+What each said:
+
+| Check | Result |
+| --- | --- |
+| The router's own design rules | 0 errors |
+| Antennas | 0 |
+| Layout against circuit (LVS) | **0 errors: the layout is the circuit, macro included** |
+| Timing in every corner | no violation; 1.67 ns and 142 ps, as in the first trial |
+| Magic's design-rule check | **115,228 errors** |
+| The overlap check | **14 errors** |
+| Tiny Tapeout's precheck (with the process's own design-rule check, by KLayout) | not run: it runs only when the build above it passed |
+
+Where the errors are, read from the build's own reports (workflow run
+48271348501):
+
+- **All 115,228 boxes of Magic's report lie inside the macro's outline;
+  none is outside it.** By rule: 61,440 "Metal2 minimum area", 51,662
+  "can't overlap those layers", and five kinds of a few hundred each that
+  concern the memory cells' diffusion and contacts. The macro is the
+  process's own block, drawn to the rules for memory cells, which are
+  tighter than the rules for ordinary cells; Magic's rule file does not
+  know all of them. Magic also took 71 minutes for this step, where it
+  takes a few on `main`.
+- **The 14 overlap entries are the nine places of the power-grid
+  section**, each "obsm4 and metal4": a supply stripe of the tile passing
+  over the band, 6.12 um tall, between the macro's two rows of supply
+  columns. The macro's outline calls that band occupied on Metal4; its
+  layout has nothing on that layer there. Nine stripes, of which five are
+  cut in two by the way Magic reports them. `verif/layout/macro_supply.py`
+  already checks those very places against the real layout.
+
+The three other projects that use these macros switch both checks off,
+and the power-grid one.
+
+**The owner's decision (December 9):** as for the power grid. On the
+trial branches both checks keep running, a build may go on past their
+errors, and an exact question stands in the place of each
+(`verif/layout/macro_supply.py`, run by the build's `supply` job):
+
+| The flow's check | The question in its place | What fails it |
+| --- | --- | --- |
+| Magic's design rules | Does every box of Magic's report lie inside a macro's outline? | One box outside, or straddling the outline; a rule of Metal4 even inside (the one layer on which the chip has shapes over the macro); a report that was not read whole |
+| The overlap check | Is every entry a supply stripe over the macro's blockage, where the macro's layout is empty? | An entry of another kind; one outside the macro; one not inside a supply stripe; one on a real shape of the macro |
+
+Nine faults planted in the trial's own results are found
+(`sw/tests/test_macro_supply.py`). What neither question answers is
+whether the macro's own layout obeys the process's rules. That is the
+foundry's to say, and the check that can say it for the whole chip is the
+process's own design-rule check in Tiny Tapeout's precheck, which these
+two errors kept from running. Reaching it is the point of the next build.
 
 ## What is still open
 
