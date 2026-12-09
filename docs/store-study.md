@@ -223,7 +223,7 @@ has a stripe on it. Two things it found on the way:
 - The trial's 22 stripes pass, with nine stretches over empty space: the
   same nine places.
 
-Six faults planted in a layout are found by it
+Seven faults planted in a layout are found by it
 (`sw/tests/test_macro_supply.py`): a stripe on the other net's column, one
 too close to it, a wire and a via on another layer over the macro, a
 supply pin left without a stripe, a macro moved half a column, and a macro
