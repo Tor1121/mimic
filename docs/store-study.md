@@ -148,10 +148,52 @@ give the number.
 | Question | Answer on December 9 |
 | --- | --- |
 | Area | Macro 79,674 um^2. The engine is not written; a guess is 10,000 to 20,000 um^2 of cells. The chip has 554,898 um^2 of cells in 1,225,000 um^2 today |
-| Does the chip route with the macro in it? | Not known. A trial build with the macro and a test pattern generator beside the unchanged chip is running (branch `exp/sram-spike`). It passed synthesis, floorplan, the power grid's construction and placement; routing was under way when this was written, and the power-grid check reported something that has to be read |
+| Does the chip route with the macro in it? | **Yes.** The trial build (branch `exp/sram-spike`: the macro and a test pattern generator beside the unchanged chip; explore run 48235423394) placed and routed with no routing error left after 15 rounds, as `main` does, no antenna violation and no slew or load violation. Wire used: 54% of what the layers offer, against 50% without the macro |
+| Does it keep its timing? | **Yes, with less to spare.** After routing, worst case: 1.67 ns of the 25 ns left over (`main`: 2.81 ns); hold margin in the fast corner 142 ps (`main`: 163 ps); no violation in any corner |
+| Does it pass every check? | **Not yet: the build stops at the power-grid analysis**, and the checks after it (design rules, layout against circuit) have not run. See "The power grid over the macro" below |
 | Speed | The macro's own timing is easy (7.3 ns out, under 1 ns in). The risk is wire: the macro blocks three routing layers over its area |
 | New registers | Five, at 0x1B to 0x1F, the five addresses that are free |
 | FPGA board | The macro becomes an ordinary block RAM there; the rest is the same Verilog |
+
+## The power grid over the macro
+
+The chip's supply runs in vertical stripes on the fourth metal layer. The
+macro has its own supply columns on the same layer, so the stripes are laid
+exactly on those columns (the step that does this comes from another
+entry's public flow, named in the trial branch's notice file).
+
+Most of the macro's positive columns are in two pieces: one for its logic
+(`VDD!`) and one for its memory cells (`VDDARRAY!`), with a gap of 6.6 um
+between them. Both are meant to be joined to the chip's supply, and a
+stripe that runs straight over a column joins them by crossing the gap.
+Nine stripes do.
+
+The power-grid analysis (OpenROAD's PSM) stops the build there: "shorted
+shape", nine times, one for each crossing, and nothing else. The reason is
+the macro's *abstract*, the simplified outline the tools place and route
+with. It marks the whole of that layer as occupied except the supply
+columns themselves, the gap included.
+
+What is really in the gap was looked up in the macro's layout file (the
+GDS file of the process's public library): **no metal of that layer at
+all, in any of the sixteen gaps.** The nearest other shape is the
+neighbouring ground column, 2.81 um to the side, as far from the stripe as
+it is from the column under it. So the stripe touches nothing there.
+
+The three other chips we know of that use these macros in this process
+(the entry whose flow the trial borrows from, and two more) all set the
+flow not to stop on power-grid violations, and two further checks with it.
+This project has not done that: a check that fails is reported to the
+project's owner, not switched off. The question for him is open:
+
+- allow the build to go on past these nine reports, and put an exact check
+  in their place (from the final layout and the macro's layout file: every
+  supply shape over the macro lies on a column of its own net or over
+  empty space, and the analysis reports these nine crossings and no other);
+- or leave the macro out.
+
+Until that is decided, what the later checks say about the macro is not
+known.
 
 ## What is still open
 
@@ -183,7 +225,8 @@ is left.
 ## Order of work
 
 1. The trial build: does the chip route and keep its timing with the macro
-   in it? If not, the plan ends here and the chip in `main` is the entry.
+   in it? It does (table above). Whether it passes every check is open
+   ("The power grid over the macro").
 2. The store in the reference model (`sw/mimic`), with tests, and two
    programs that need it: an Ethernet frame sent from the store, and a
    program of two pages.
