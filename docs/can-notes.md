@@ -107,8 +107,12 @@ It listens to every frame on the bus.
   time; "A transmitter that could start too early", below, is why that
   was not enough.)
 - The coder adds the stuff bits.
-- Three quarters into the ACK slot it reads the pins and pushes them: bit 0
-  tells the host whether anybody acknowledged.
+- At its tick 6 of the ACK slot's 8 it reads the pins and pushes them:
+  bit 0 tells the host whether anybody acknowledged. On the wire that is
+  not three quarters of the slot but a little past its middle at 1 Mbit/s
+  from 24 MHz: an input passes two flip-flops, so the bus is read as it
+  was about 4 clocks earlier, 13 clocks into the slot's 24. Another
+  node's ACK has to be on `RXD` by then.
 
 ### The arbiter (10 instructions, a tick every clock)
 
@@ -169,7 +173,7 @@ Each of these was found by a test before it was written down here.
 ## What the tests show
 
 On the reference model, against a second node written from the CAN
-specification (`sw/mimic/peers_can.py`), 61 tests; and one whole-chip test
+specification (`sw/mimic/peers_can.py`), 72 tests; and one whole-chip test
 on the Verilog and on the gate-level circuit, with frames both ways, a bad
 frame, and both nodes starting in the same bit with either outcome.
 
@@ -184,7 +188,8 @@ frame, and both nodes starting in the same bit with either outcome.
 | The other node's clock off | receiving: fine at ±1% at 250 kbit/s, ±0.6% at 500 kbit/s, ±0.3% at 1 Mbit/s (limits found: about 1.2%, 0.9%, 0.5%). Sending: fine at ±1% |
 | A slow transceiver | our ACK is seen with `RXD` a quarter of a bit late by a node that looks at 75% of each bit, and three eighths late by one that looks at 87.5% |
 | A slow transceiver while both nodes start at once (added December 9) | at 1 Mbit/s from 24 MHz, with `RXD` 0 to 8 clocks late (up to a third of a bit), at every phase of the two clocks: the lower identifier goes first, the other follows, nothing lost. At 9 clocks and more it fails, as worked out below |
-| One dominant bit in a quiet bus, at every phase (added December 9) | a waiting frame never starts sooner than ten bit times after it |
+| One dominant bit in a quiet bus, at every phase (added December 9) | a waiting frame never starts sooner than ten and a half bit times after it |
+| The eleven tests that faults planted in the programs led to (December 9) | pass; the table in "faults planted in the three programs" has what each asks |
 
 The clock tolerance comes from the way the ticks follow the bus: between
 two edges, which are five bit times apart at most, the two clocks may drift
@@ -303,6 +308,57 @@ transmitter's clock divider; 3 at 1 Mbit/s from 24 MHz):
 This is an argument from the programs and four facts about the chip
 around them, checked against the model by the sweeps named above. It is
 not a proof.
+
+## December 9, later: faults planted in the three programs
+
+> **In short.** The fault of the section above had passed 54 tests, so
+> the tests themselves were put to the question the Verilog's checks were
+> put to earlier: a tool changes one small thing in a program and runs
+> the tests. Of 236 such faults the tests noticed 188. Of the 48 they did
+> not, 19 were holes, now closed by 11 tests, and 29 were read one by one
+> and change nothing another node or the host can see.
+
+**The tool.** `verif/mutation/programs.py`. For each instruction of a
+program it makes every one of these changes that still assembles: a tick
+more or less of delay; the side-set value flipped or left out; a number
+one more or one less, and a level inverted; a conditional jump always
+taken, any jump never; X for Y; `pins` for `pindirs`; the instruction
+replaced by one that does nothing in the same time. Each result goes
+through `sw/tests/test_can.py` in a copy of the repository.
+
+**What the 19 holes were.** Each line is something the programs promise
+and no test had asked for:
+
+| What a fault could change unnoticed | Faults | The test that now notices |
+| --- | --- | --- |
+| The transmitter starts without waiting for the driver's "all the words are in" flag | 1 | a host fifty bit times slow over each word |
+| A tick more on the way from that flag to the start bit; one look fewer before a start | 4 | the start bit comes 88 ticks after the flag, the number counted from the program by the path tool |
+| The transmitter does not look at the bus last thing before it starts | 2 | another node starting at each clock of the two bit times around our start |
+| The start bit a tick too long | 2 | every edge of our frame on a grid of 24 clocks |
+| Where in the ACK slot the transmitter reads the bus | 4 | an ACK that fills only a part of the slot |
+| Where in each bit the receiver reads, and how long its ACK is | 3 | the ACK begins 3 or 6 clocks into the slot at each of 24 phases, and lasts 24 |
+| When the arbiter reads the pins; a pin beside `RXD` read as well | 3 | the transceiver's delay has the limit worked out above (8 clocks work, 9 do not); every pad the node does not use is high in all the tests |
+
+The third line is the kind of fault the section above is about, from the
+other side: a transmitter that starts into another node's start bit. The
+fifth corrected this page: it said the transmitter reads the ACK slot
+three quarters of the way through, which is true of the program's ticks
+and not of the wire (see "The transmitter").
+
+**The 29 that are left**, and why each makes no difference:
+
+| Faults | What they are | Why nothing sees them |
+| --- | --- | --- |
+| 3 | `in y, 3` for `in x, 3`; `jmp y--` for `jmp x--` between the receiver's two bit loops; `out null, 31` for `out null, 32` | The same result by another way: Y's low three bits are ones there as X's are; one bit moves from one loop to the other, and the loops are alike; at least one bit of the last word has always gone |
+| 11 | A tick more while a machine waits for the bus or has finished a frame: the receiver's hunt for a quiet bus (2), its way out of a bad frame (2), its steps after the ACK (6), the arbiter's first instruction | They move when a machine is back at its waiting place, by a tick, bit times before anything can come |
+| 5 | A tick more after the transmitter saw a dominant bit while waiting (2); a clock more after the arbiter has switched `TXD` off (3) | The same |
+| 4 | A clock more on the arbiter's way from reading the pins to the flag and to `TXD` off | The transmitter looks for the flag 9 clocks after asking and the flag is up after 6, or 7 with the fault. This margin is two clocks at 1 Mbit/s from 24 MHz and grows with the clocks in a bit |
+| 6 | A tick more or less at the end of the transmitter's frame, after it has read the ACK slot | They move the moment the flag "the frame is ours" falls, which the receiver looks at once, 8 ticks before it falls |
+
+"Makes no difference" is a judgement from reading the programs, as it was
+for the Verilog, where one such judgement in 61 turned out wrong. Three
+of these lines rest on a margin, and a margin can be eaten by a second
+change; single changes are all the tool tries.
 
 ## Does the chip still route with the new setting?
 

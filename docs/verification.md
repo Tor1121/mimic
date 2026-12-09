@@ -34,7 +34,7 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,337 software tests in all (Dec 9), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,351 software tests in all (Dec 9), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
@@ -763,6 +763,30 @@ Honest limits: the mutants are single small changes; a fault that needs
 two changes at once is not tried. "Makes no difference" for the 60 is a
 judgement from reading the code, not a proof, and that judgement has been
 wrong once (above).
+
+**The same question, asked of the programs.** The chip speaks a protocol
+through a program, and a program's only check is its own tests. On
+December 9 a fault in the CAN transmitter was found that 54 tests had
+passed ([can-notes.md](can-notes.md)), so a second tool was written,
+`verif/mutation/programs.py`: it changes one small thing in a program (a
+tick of delay, a side-set bit, a number, a jump, X for Y, `pins` for
+`pindirs`, an instruction for one that does nothing) and runs that
+protocol's tests on the result.
+
+| Programs | Faults planted | Caught by the tests as they were | Holes found, now closed | Read one by one, no difference |
+| --- | --- | --- | --- | --- |
+| CAN: transmitter, arbiter, receiver (`can.pio`) | 236 | 188 | 19, by 11 new tests | 29 |
+
+The 19 holes were promises of the programs that no test had asked for:
+that the transmitter waits for a slow host, that it looks at the bus last
+thing before it starts, that its start bit is one bit time to the clock,
+where in the ACK slot it reads, where in a bit the receiver reads. The
+table of them, and the reason for each of the 29, is in
+[can-notes.md](can-notes.md), "faults planted in the three programs".
+
+What this does not show: one protocol of thirty has been through it. The
+USB device's programs have 351 such faults and its tests take six
+minutes a run, which is a job for the build machines and not yet done.
 
 ## On real hardware
 

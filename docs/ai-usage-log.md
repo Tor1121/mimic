@@ -467,6 +467,18 @@ lookup tables. The AI:
   to fail on the old program first. The same work wrote down a limit the
   node has and a real controller does not: a transceiver may not be
   slower than three eighths of a bit time;
+- put the CAN programs' own tests to the test (Dec 9, after the fault
+  above): wrote `verif/mutation/programs.py`, which plants one small
+  fault at a time in a program and runs the protocol's tests. Of 236
+  faults in `can.pio`, the 61 tests noticed 188. The AI read the other
+  48: 19 were things the programs promise and no test asked for, and 11
+  tests were written for them, each tried on its fault; 29 change nothing
+  another node or the host sees, with the reason for each in
+  `docs/can-notes.md`. One of the holes corrected a sentence the AI had
+  written in that page: the transmitter does not read the ACK slot three
+  quarters of the way through on the wire, but a little past its middle
+  at 1 Mbit/s. The tests are the AI's and so is the reading of the 29;
+  what does not rest on it is that each new test fails on its fault;
 - wrote, for the owner's next session on the board, a script in which
   the chip talks to hardware nobody here made: the UART and the I2C
   controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).
