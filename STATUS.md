@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-08.
+Last updated: 2026-12-09.
 
 Where the project stands today, what is next, and what is known to be
 missing. The dated record of every check is in
@@ -16,7 +16,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Clock | Built for 40 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 22.19 ns there, so 2.81 ns of the 25 are to spare and this layout would run at 45 MHz (52 MHz in typical conditions). The same sources built by the flow's previous version had 0.36 ns to spare: the margin moves with the tools. Hold slack in the fast corner: 163 ps (166 before) |
 | Size | Cells fill 46% of the 8x4-tile block; 2.56 m of wire; no routing overflow |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
-| Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says |
+| Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. The emulator has that rule wrong still; it was reported to its authors on December 9 |
 | Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; five parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser) |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
@@ -24,7 +24,16 @@ design are in [docs/architecture.md](docs/architecture.md).
 
 ## What is next
 
-1. **The FPGA board, the rest.** The build is loaded, and the self-test,
+1. **The held-out round**, drawn on December 10. A public random number
+   picks eight protocols from sigrok's list of decoders, and each gets a
+   program written in one try by a new AI session that is given the
+   documents and the protocol's specification, and nothing of the chip's
+   history. Until its results are published, the chip's
+   Verilog, the reference model, the instruction set and the assembler on
+   `main` stay exactly as they are; a test compares their checksums on
+   every push. All eight results will be shown, including what does not
+   fit. [docs/held-out.md](docs/held-out.md) has the rules.
+2. **The FPGA board, the rest.** The build is loaded, and the self-test,
    the logic-analyser demonstration and the script in which the chip
    plays both ends of SPI, DMX512 and DALI pass on it. So does the USB
    device: a Windows laptop found it, and a program on the laptop read
@@ -32,13 +41,13 @@ design are in [docs/architecture.md](docs/architecture.md).
    a fault in the driver, since fixed). Next: Ethernet packets on a real
    cable, and answering a `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
-2. **A try at 48 MHz**, on a branch. Full-speed USB needs it. It means
+3. **A try at 48 MHz**, on a branch. Full-speed USB needs it. It means
    fetching each instruction a clock ahead of executing it, which programs
    must not be able to notice. It goes into the chip only if every check
    and a complete build pass. Asking the tools for a faster clock does
    not get there: eight trial builds of December 8 stop at 21.3 ns or
    more, and 48 MHz needs 20.8.
-3. **Freeze** of the hardware in early January, then the final build and
+4. **Freeze** of the hardware in early January, then the final build and
    the write-up.
 
 ## Known gaps and risks

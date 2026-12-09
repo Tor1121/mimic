@@ -395,6 +395,16 @@ lookup tables. The AI:
   on the emulator's newest version. The measurement on the Pico is the
   owner's, of December 7; he filed the report under his own name on
   December 9 (wokwi/rp2040js issue 165);
+- read the pages a newcomer opens first (the front page, the tour, the
+  status page, the page for beginners) as a reader who has seen none of
+  them, at the owner's request (Dec 9). Found and put right: a blank line
+  that cut a table of the tour in two, so that its last row showed as
+  text full of bars (the documents' test now fails on a table row with
+  no heading, and was seen to fail on the old page); "22 more" programs
+  by other people where 22 is the whole number; the Manchester receiver
+  missing from both lists of what the chip adds to a PIO; and a status
+  page that did not say the held-out round is next or that the chip's
+  sources are frozen for it;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a
