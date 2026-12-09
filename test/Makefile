@@ -10,6 +10,11 @@ ifneq ($(GATES),yes)
 
 SIM_BUILD        = sim_build/rtl
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
+# MACRO_ARGS: to simulate the Verilog with the process's own model of the
+# memory macro in place of the array, which starts at zero where the real
+# memory starts with anything:
+#   make MACRO_ARGS="-DMIMIC_SRAM_MACRO <pdk>/RM_IHPSG13_1P_core_behavioral_bm_bist.v <pdk>/RM_IHPSG13_1P_1024x16_c2_bm_bist.v"
+COMPILE_ARGS    += $(MACRO_ARGS)
 
 else
 
@@ -23,6 +28,10 @@ PDK_LIBS_REF = $(PDK_ROOT)/$(PDK)/libs.ref
 VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_io/verilog/$(PDK_CELL_PREFIX)_io.v
 VERILOG_SOURCES += $(wildcard $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_udp.v)
 VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v
+# The memory macro's own model from the process (the netlist names the macro
+# when the store is built with it; a netlist without it does not mind).
+VERILOG_SOURCES += $(wildcard $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_sram/verilog/RM_IHPSG13_1P_core_behavioral_bm_bist.v)
+VERILOG_SOURCES += $(wildcard $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_sram/verilog/RM_IHPSG13_1P_*x16_c2_bm_bist.v)
 VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 
 endif

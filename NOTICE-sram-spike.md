@@ -66,3 +66,48 @@ pattern generator: the store of branch `hw/store-rtl` (`src/mimic_store.v`),
 whose memory is this macro when `MIMIC_SRAM_MACRO` is defined. An
 experiment to learn what the store costs in area and timing; never to be
 merged as it is.
+
+## Branch exp/store-build-512, from December 9, 10:10 UTC: two more checks may be passed, with two questions in their place
+
+The second trial (gds run 48245371602) ran every check. Routing rules,
+antennas and the comparison of layout with circuit pass. Two fail, and
+both report the macro, not the chip:
+
+- Magic's design-rule check: 115,228 boxes, every one inside the macro's
+  outline (workflow run 48271348501 sorted them).
+- The overlap check: 14 entries, the nine places where a supply stripe
+  passes over the band that the macro's abstract calls occupied and its
+  layout leaves empty.
+
+This was put to the owner with the choices, and he decided as for the
+power grid. On this branch:
+
+- `ERROR_ON_MAGIC_DRC: false` and `ERROR_ON_ILLEGAL_OVERLAPS: false`. Both
+  checks still run and still write their reports; the build goes on past
+  their errors.
+- In their place, in the build's `supply` job, `verif/layout/macro_supply.py
+  drc` and `overlaps` read those reports: every box of Magic's must lie
+  inside a macro's outline and none may be of a Metal4 rule; every overlap
+  entry must be a supply stripe over the blockage where the macro's layout
+  is empty. Either fails the run otherwise.
+
+The purpose is to reach Tiny Tapeout's precheck, which has the process's
+own design-rule check and runs only on a build that passed.
+
+The `viewer` job is off on this branch for another reason: it publishes
+the project's website, and a trial must not replace the chip's layout
+there.
+
+## Branch exp/store-build-1024a (December 9)
+
+The 1,024-word store through the same build as `exp/store-build-512`:
+the same four settings, the same questions in the `supply` job, the
+viewer job off. The Verilog is the store's first wiring (commit
+d0fd8b4b), because that is the one of which a trial with 1,024 words
+kept its timing (explore run 48301245171, `k1024-first-hold2`: 1.76 ns
+to spare, 168 ps of hold margin). Two settings differ from every other
+branch and change no check: the hold margin the tools are asked for is
+0.25 and 0.2 ns where it is 0.15 and 0.1. Before this build the first
+wiring's own checks were run again on this commit: lint, the comparison
+with the model on every clock (8 seeds of 4,000), the proofs, and the
+test through the pins with the process's model of the macro.

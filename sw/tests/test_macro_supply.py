@@ -90,3 +90,76 @@ def test_a_macro_without_a_map_is_not_passed_over():
     assert bad == ["no map for the macro(s) RM_IHPSG13_1P_512x16_c2_bm_bist"]
     assert ms.check(layout().replace("- u_store.u_sram RM_IHPSG13_1P_1024x16_c2_bm_bist + FIXED ( 3360 3780 ) FS ;\n", ""), [MAP]) \
         == ([], ["no memory macro in this layout"])
+
+
+# ---- the two other checks that report the macro ---------------------------------
+#
+# Magic's design-rule report and the entries of its extraction, as the second
+# trial build gave them (gds run 48245371602): 115,228 boxes, all inside the
+# macro, and fourteen entries on the nine stretches of stripe over the band
+# between the macro's two rows of supply columns.
+
+def report(*rules, count=None):
+    text, n = "tt_um_tor1121_mimic\n" + "-" * 40 + "\n", 0
+    for rule, boxes in rules:
+        text += rule + "\n" + "-" * 40 + "\n"
+        for b in boxes:
+            text += " %.3fum %.3fum %.3fum %.3fum\n" % b
+            n += 1
+        text += "-" * 40 + "\n"
+    return text + "[INFO] COUNT: %d\n[INFO] Should be divided by 3 or 4\n" % (n if count is None else count)
+
+
+INSIDE = [("Metal2 minimum area < 5760 (M2.d)", [(3.4, 294.015, 3.87, 294.285), (95.72, 294.015, 96.19, 294.285)]),
+          ("Can't overlap those layers", [(100.0, 50.0, 100.2, 50.3)])]
+BAND = (59007, 60231)                         # y of the band, in Magic's units of 5 nm: 295.035 to 301.155 um
+ENTRIES = [(1524, 1977), (1975, 2086), (6020, 6177), (6175, 6582), (10516, 11078), (15012, 15574), (30882, 31377),
+           (31375, 31444), (35378, 35577), (35575, 35940), (37626, 38188), (39874, 40436), (46618, 46777), (46775, 47180)]
+
+
+def feedback(entries=ENTRIES, band=BAND, text="Illegal overlap between obsm4 and metal4 (types do not connect)"):
+    return "".join('box %d %d %d %d\nfeedback add "%s" medium\n' % (x0, band[0], x1, band[1], text) for x0, x1 in entries)
+
+
+def test_magic_s_errors_inside_the_macro_pass_and_are_counted():
+    bad, seen = ms.magic_drc(layout(), [MAP], report(*INSIDE))
+    assert bad == []
+    assert seen[0] == "Magic's report: 3 boxes under 2 rules, 3 inside a macro's outline, 0 outside"
+
+
+def test_one_error_outside_the_macro_is_found():
+    ours = ("Metal2 spacing < 0.21um (M2.b)", [(400.0, 400.0, 400.2, 400.3)])
+    bad, _ = ms.magic_drc(layout(), [MAP], report(*INSIDE, ours))
+    assert bad == ['outside every macro: "Metal2 spacing < 0.21um (M2.b)" at (400.000, 400.000) to (400.200, 400.300)']
+    straddling = ("Metal2 minimum area < 5760 (M2.d)", [(240.0, 100.0, 240.3, 100.2)])      # the outline ends at x 240.16
+    bad, _ = ms.magic_drc(layout(), [MAP], report(straddling))
+    assert len(bad) == 1 and bad[0].startswith("outside every macro")
+
+
+def test_an_error_of_the_stripe_layer_is_found_even_inside_the_macro():
+    bad, _ = ms.magic_drc(layout(), [MAP], report(("Metal4 spacing < 0.21um (M4.b)", [(9.0, 100.0, 9.2, 100.3)])))
+    assert len(bad) == 1 and "a rule of the stripe layer" in bad[0]
+
+
+def test_a_report_that_was_not_read_whole_is_not_passed():
+    bad, _ = ms.magic_drc(layout(), [MAP], report(*INSIDE, count=4))
+    assert bad == ["Magic's report says 4 errors and 3 boxes were read from it"]
+    bad, _ = ms.magic_drc(layout(), [MAP], "")
+    assert bad == ["Magic's report says nothing of errors and 0 boxes were read from it"]
+
+
+def test_the_trial_s_fourteen_overlap_entries_are_its_nine_crossings():
+    bad, seen = ms.overlaps(layout(), [MAP], feedback())
+    assert bad == []
+    assert seen == ["14 overlap entries, on 9 stretches of supply stripe over a macro's blockage where its layout is empty"]
+
+
+def test_an_overlap_of_another_kind_or_place_is_found():
+    bad, _ = ms.overlaps(layout(), [MAP], feedback(text="Illegal overlap between metal3 and metal4 (types do not connect)"))
+    assert len(bad) == 14 and all("an entry of another kind" in b for b in bad)
+    bad, _ = ms.overlaps(layout(), [MAP], feedback(entries=[(90000, 90400)]))                # beside the macro
+    assert len(bad) == 1 and "outside every macro" in bad[0]
+    bad, _ = ms.overlaps(layout(), [MAP], feedback(entries=[(4000, 4400)]))                  # over the macro, on no stripe
+    assert len(bad) == 1 and "not inside one supply stripe" in bad[0]
+    bad, _ = ms.overlaps(layout(), [MAP], feedback(band=(40000, 41000)))                     # on the stripes, where the columns are
+    assert len(bad) == 14 and all("on a real shape of the macro" in b for b in bad)

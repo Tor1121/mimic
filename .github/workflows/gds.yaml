@@ -96,8 +96,28 @@ jobs:
         run: |
           run=$(dirname "$(find build -maxdepth 6 -type d -name final | head -1)")
           python3 verif/layout/macro_supply.py check "$run"/final/def/*.def verif/layout/*.supply.json
+      # The two questions that stand where Magic's design-rule check and the
+      # overlap check stood on a build with a macro (docs/store-study.md, "Two
+      # checks the macro fails"). On a layout with no macro, any error of
+      # Magic's and any overlap entry fails here, as it fails the flow.
+      - name: Every design-rule error of Magic's inside a macro's outline
+        run: |
+          run=$(dirname "$(find build -maxdepth 6 -type d -name final | head -1)")
+          report=$(find "$run" -type f -name drc.magic.rpt | head -1)
+          test -n "$report"
+          python3 verif/layout/macro_supply.py drc "$run"/final/def/*.def "$report" verif/layout/*.supply.json
+      - name: Every overlap entry a supply stripe over a macro's blockage
+        run: |
+          run=$(dirname "$(find build -maxdepth 6 -type d -name final | head -1)")
+          test -n "$(find "$run" -maxdepth 1 -type d -name '*magic-spiceextraction*')"
+          entries=$(find "$run" -type f -name feedback.txt | head -1)
+          [ -n "$entries" ] || { entries=/tmp/none.txt; : > $entries; echo "the extraction left no entries"; }
+          python3 verif/layout/macro_supply.py overlaps "$run"/final/def/*.def "$entries" verif/layout/*.supply.json
 
   viewer:
+    # Not on this branch: the viewer job publishes the project's website, and
+    # a trial build must not put its layout in the place of the chip's.
+    if: false
     needs: gds
     runs-on: ubuntu-24.04
     permissions:
