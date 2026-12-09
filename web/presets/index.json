@@ -1,0 +1,18 @@
+[
+  {"id": "uart", "title": "UART: one machine sends, another receives",
+   "about": "Raspberry Pi's four-instruction transmitter on machine 0, a receiver on machine 1, and a wire between them.",
+   "programs": ["uart_tx", "uart_rx"], "script": "uart.py"},
+  {"id": "square", "title": "A square wave",
+   "about": "Three instructions. The place to start changing things.",
+   "programs": ["square"], "script": "square.py"},
+  {"id": "demo-uart", "demo": "uart", "title": "Demo: UART, with the bits named",
+   "about": "The transmitter sends \"Hi\" and a receiver written from the UART format reads it back."},
+  {"id": "demo-usb", "demo": "usb", "title": "Demo: a computer finds a USB device",
+   "about": "A modelled computer resets the bus, gives the chip an address and reads its descriptors. Four machines, 82 instructions. Takes about ten seconds."},
+  {"id": "demo-can", "demo": "can", "title": "Demo: CAN, acknowledged both ways",
+   "about": "A frame from another node is acknowledged by the chip, and a frame of the chip's by the other node."},
+  {"id": "demo-ethernet", "demo": "ethernet", "title": "Demo: Ethernet, the chip answers a ping",
+   "about": "A modelled computer asks who has the chip's address, gets an answer, pings, and gets its reply. 10 Mbit/s."},
+  {"id": "demo-bridge", "demo": "bridge", "title": "Demo: a lighting desk drives an LED strip",
+   "about": "DMX512 in, LED-strip signal out, through two machines whose queues are linked. The host does nothing while it runs."}
+]

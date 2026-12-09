@@ -417,6 +417,16 @@ lookup tables. The AI:
   and the page says so. The idea of bounding the answer from the program
   is theirs; the tool and the argument are the AI's, and the model was
   held against the tool on random programs before the tool was believed;
+- built a page that runs the reference model in a browser (`web/`, Dec 9;
+  the owner had said yes to the idea the evening before, after the AI
+  had seen such pages in two other entries). The model, the assembler,
+  the host library and the five demonstrations are the repository's
+  files, unchanged, run by Pyodide; the page adds one Python file and a
+  picture of the pins. The AI tried it in a headless browser (every
+  example, a phone-sized screen, dark colours, the Stop button) and the
+  same Python under Node; `sw/tests/test_web.py` runs it under ordinary
+  Python on every push. The idea of such a page is those entries'; no
+  code of theirs was read for it;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a
