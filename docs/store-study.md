@@ -85,14 +85,18 @@ the work they do now, and what is proved about them stays proved. In the
 model the engine's access is literally handed to the unchanged model as a
 bus access.
 
-In the Verilog the first version did the same, as a second master of the
-register bus, and its first build had a fifth more wire than the trial
-with the bare macro: every access of the host now passed a multiplexer,
-and a second address decode beside it. The second version leaves the bus
-to the host, as in `main`, and hands each of the engine's four kinds of
-access to the core at the place where the host's of that kind arrives.
-What it does is the same, access for access, and the comparison with the
-model did not have to change.
+In the Verilog the engine does the same, as a second master of the
+register bus: this is the wiring the branch has. Its first build had a
+fifth more wire than the trial with the bare macro, since every access
+of the host passes a multiplexer and a second address decode. A second
+wiring was therefore written and tried, which left the bus to the host
+and handed each of the engine's four kinds of access to the core at the
+place where the host's of that kind arrives. It did the same, access for
+access, and passed the same checks. It was also the worse chip: with
+1,024 words it missed its timing or did not route, where the first
+wiring with a larger hold margin kept 1.76 ns ("The builds with the
+store in the chip", below). The branch went back to the first on
+December 9; the second is in its history (commit dbf2eaf).
 
 ### Pages
 
@@ -415,11 +419,22 @@ the process's model, and on the build machines all 21 whole-chip tests and the s
 | The latch check | passes |
 | The whole-chip tests on the routed netlist, with the process's model of the macro | **22 of 22 pass** |
 | Timing after routing | 1.76 ns to spare in the worst case (6.24 typical, 6.75 best); hold margin 168 ps in the fast corner. The same figures to the last digit as the trial `k1024-first-hold2`: the flow gives the same layout for the same input |
-| What is not clean | three signals change more slowly than the library's limit (`main` has none). The flow reports them and does not stop for them |
+| What is not clean | one net changes more slowly than the library's limit in the slow corner, 2.60 ns against 2.51, counted three times (its driver and its two loads); and one buffer drives 14 inputs where the limit asked for is 8. `main` has neither. The flow reports them and does not stop for them |
 
 The build took 3 hours 53 minutes, of which Magic's pass through the
 memory is more than an hour; a build of `main` takes about two and a
 half.
+
+**The owner's decision (December 9): the store goes toward `main`, with
+1,024 words, after the held-out round is published.** Until then
+nothing of it touches `main`. This branch is back at the first wiring
+for that reason: it is the one of which the 1,024-word build passed. The
+second wiring, with the same macro, missed its timing by 1.9 and 2.0 ns
+in two trials and did not route in a third, so "four narrow ways" was a
+tidier drawing and a worse chip. Still to do before it can be offered:
+the slow net and the overloaded buffer, the build's settings brought
+here from the trial branch with their questions, a build on the FPGA
+board, and the full-size Ethernet frame as a demonstration.
 
 So the handful of Magic errors that differ from build to build are inside
 the macro's outline too. And the question this section could not answer

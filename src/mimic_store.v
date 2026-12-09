@@ -3,10 +3,10 @@
 // mimic_store: a memory of 1,024 words of 16 bits beside the machines, and
 // an engine that uses it. A STUDY (docs/store-study.md).
 //
-// The store has no path of its own into a machine. In a clock in which the
-// host has no access to the core, the engine may make one, of four kinds,
-// each handed to the core beside the place where the host's access of that
-// kind arrives. What the engine does is what a host could have done:
+// The store has no path of its own into a machine. It sits on the register
+// bus between the host and the rest of the core: every clock the core gets
+// one access, the host's if there is one, otherwise the engine's. What the
+// engine does is what a host could have done:
 //
 //   a page swap    32 writes of IMEM_DATA with the machine held, then
 //                  `jmp 0` through SM_INSTR
@@ -34,18 +34,16 @@ module mimic_store #(
     input  wire               h_re,
     input  wire [31:0]        h_wdata,
     output reg  [31:0]        h_rdata,
-    input  wire [31:0]        c_rdata,      // what the core shows for the host's address
-    // the engine's accesses, one at most in a clock, none while the host has one
-    output wire               eng_imem,     // a program word ...
-    output wire [15:0]        eng_data,
-    output wire [4:0]         eng_ptr,      // ... to this address ...
-    output wire [N_SM-1:0]    eng_mask,     // ... of this machine (also: the machine of eng_jump)
-    output wire               eng_jump,     // `jmp 0`, forced
-    output wire               eng_tx,       // a word into a TX queue ...
-    output wire [N_SM-1:0]    eng_tx_sel,
-    output wire [15:0]        eng_tx_word,  // ... (written twice, to fill the 32 bits)
-    output wire               eng_rx,       // the word at the head of an RX queue taken
-    output wire [N_SM-1:0]    eng_rx_sel,
+    // the core's side
+    output reg  [6:0]         c_addr,
+    output reg                c_we,
+    output reg                c_re,
+    output reg  [31:0]        c_wdata,
+    input  wire [31:0]        c_rdata,
+    // the engine's write of a program word carries its own place
+    output wire               eng_imem,
+    output wire [4:0]         eng_ptr,
+    output wire [N_SM-1:0]    eng_mask,
     // what the engine has to know about the core
     input  wire               seq_idle,     // the write sequencer would take a write
     input  wire               seq_setup,    // a sequenced write is in its set-up clock ...
@@ -115,19 +113,25 @@ module mimic_store #(
             else if (rx_can && !rx_empty[rx_sm])                                 eng = E_RX;
         end
     end
-    assign eng_imem    = (eng == E_WORD);
-    assign eng_data    = pg_data;
-    assign eng_ptr     = pg_word[4:0];
-    assign eng_mask    = {{(N_SM-1){1'b0}}, 1'b1} << pg_sm;
-    assign eng_jump    = (eng == E_JUMP);
-    assign eng_tx      = (eng == E_TX);
-    assign eng_tx_sel  = {{(N_SM-1){1'b0}}, 1'b1} << tx_sm;
-    assign eng_tx_word = tx_word;
-    assign eng_rx      = (eng == E_RX);
-    assign eng_rx_sel  = {{(N_SM-1){1'b0}}, 1'b1} << rx_sm;
+    wire [6:0] a_pg_instr = {3'd2 + {1'b0, pg_sm}, A_SM_INSTR};       // 0x20 + 0x10 * machine + offset
+    wire [6:0] a_tx_txf   = {3'd2 + {1'b0, tx_sm}, A_SM_TXF};       // 0x20 + 0x10 * machine + offset
+    wire [6:0] a_rx_rxf   = {3'd2 + {1'b0, rx_sm}, A_SM_RXF};       // 0x20 + 0x10 * machine + offset
+    always @* begin
+        c_addr = h_addr;  c_we = h_we & ~own;  c_re = h_re & ~own;  c_wdata = h_wdata;
+        case (eng)
+            E_WORD: begin c_addr = A_IMEM_DATA;  c_we = 1'b1;  c_wdata = {16'd0, pg_data}; end
+            E_JUMP: begin c_addr = a_pg_instr;   c_we = 1'b1;  c_wdata = 32'd0; end
+            E_TX:   begin c_addr = a_tx_txf;     c_we = 1'b1;  c_wdata = {tx_word, tx_word}; end
+            E_RX:   begin c_addr = a_rx_rxf;     c_re = 1'b1; end
+            default: ;
+        endcase
+    end
+    assign eng_imem = (eng == E_WORD);
+    assign eng_ptr  = pg_word[4:0];
+    assign eng_mask = {{(N_SM-1){1'b0}}, 1'b1} << pg_sm;
 
     // what the host reads: chosen by its address lines alone, as in the core
-    // (the SPI block looks one clock before it says "read")
+    // (c_rdata follows the host's address too, whoever has the bus)
     always @* begin
         h_rdata = c_rdata;
         if (mine) begin
@@ -294,10 +298,9 @@ module mimic_store #(
             assert (pg_word <= 6'd32);
             assert (!pg_have || pg_word < 6'd32);
             assert (!pg_jump || (pg_busy && pg_word == 6'd32 && !pg_have));
-            // 3. The host goes first: in a clock with an access of the host to
-            //    the core the engine makes none; and it never makes two.
-            if (h_bus) assert (!eng_imem && !eng_jump && !eng_tx && !eng_rx);
-            assert ({1'b0, eng_imem} + eng_jump + eng_tx + eng_rx <= 3'd1);
+            // 3. The host goes first: with an access of the host to the core,
+            //    the core sees that access and nothing else.
+            if (h_bus) assert (c_addr == h_addr && c_we == h_we && c_re == h_re && c_wdata == h_wdata && !eng_imem);
             // 4. The engine never writes a full queue and never reads an empty one.
             if (eng == E_TX) assert (!tx_full[tx_sm]);
             if (eng == E_RX) assert (!rx_empty[rx_sm]);
@@ -310,7 +313,9 @@ module mimic_store #(
             assert (!rx_run || rx_addr != rx_end);
             assert (!rx_have || rx_run);
             if (f_rx) assert (m_addr == rx_addr && rx_run && rx_addr != rx_end);
-            // 7. The host is shown a register of the store whenever it names one.
+            // 7. An access to the store's own registers never reaches the core.
+            if (own) assert (!(c_we && c_addr == h_addr && eng == E_NONE) && !(c_re && eng == E_NONE));
+            // 8. The host is shown a register of the store whenever it names one.
             if (mine && h_addr == A_STORE_PTR) assert (h_rdata == {22'd0, ptr});
             if (!mine) assert (h_rdata == c_rdata);
         end
