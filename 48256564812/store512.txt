@@ -125,14 +125,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2507
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-(MB), peak = 1999.21 (MB)                                                       
-Total wire length = 2818523 um.                                                 
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 978652 um.                                  
-Total wire length on LAYER Metal3 = 1441117 um.                                 
-Total wire length on LAYER Metal4 = 398753 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 327439.                                                  
 Up-via summary (total 327439):                                                  
                                                                                 
 ------------------                                                              
@@ -149,4 +141,12 @@ Up-via summary (total 327439):
     Completing 10% with 21664 violations.                                       
     elapsed time = 00:01:01, memory = 1945.21 (MB).                             
     Completing 20% with 21664 violations.                                       
-    elapsed time = 00:02:09, memory = 1927.12 (MB).
+    elapsed time = 00:02:09, memory = 1927.12 (MB).                             
+    Completing 30% with 21290 violations.                                       
+    elapsed time = 00:03:12, memory = 1869.68 (MB).                             
+    Completing 40% with 21290 violations.                                       
+    elapsed time = 00:04:32, memory = 1889.78 (MB).                             
+    Completing 50% with 21290 violations.                                       
+    elapsed time = 00:05:56, memory = 1903.45 (MB).                             
+    Completing 60% with 21106 violations.                                       
+    elapsed time = 00:06:51, memory = 1921.99 (MB).
