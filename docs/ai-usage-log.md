@@ -379,6 +379,24 @@ lookup tables. The AI:
   the device, and his program read the switches and set the lights. The
   wiring, the three resistors that stand in for one, the readings and
   the result are his; the AI has no board;
+- read another entry to the same competition again, at the owner's
+  request (Dec 8), for what could be learned from it. Taken from it, as
+  an idea and not as code: bench records kept in the repository where a
+  test reads them. That entry keeps logic-analyser captures of its FPGA
+  runs and checks them on every push. This one had the owner's printouts
+  only as sentences in its documents. The three printouts of the USB
+  session are now files (`flow/fpga/de10_standard/witness/`), and a test
+  plays the nineteen requests the real computer sent against the model
+  again. New board scripts print the SHA-256 of the files on the Pico
+  first. What that entry has and this one does not, beyond that: real
+  parts at the other end of its wires (a memory chip, a temperature
+  sensor), and captures of the wires themselves;
+- wrote, for the owner's next session on the board, a script in which
+  the chip talks to hardware nobody here made: the UART and the I2C
+  controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).
+  Not run on hardware when written. After the evening's lesson it was
+  tried on the model with every register access as slow as a Pico's
+  before anything else;
 - answered the owner's question whether 48 MHz had come within reach
   (Dec 8), after it had noticed that the same sources built with 2.8 ns
   to spare where they had had 0.36 in the build before: the tools had changed
