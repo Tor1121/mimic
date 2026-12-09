@@ -115,13 +115,18 @@ jobs:
               print("macro:", comp.groups() if comp else None)
           PY
           echo "## the supply over the macro, on real shapes (verif/layout/macro_supply.py of branch hw/store)"
-          git fetch -q --depth 1 origin hw/store
+          git fetch -q --depth 1 origin hw/store-rtl
           git show FETCH_HEAD:verif/layout/macro_supply.py > /tmp/macro_supply.py
           git show FETCH_HEAD:verif/layout/RM_IHPSG13_1P_1024x16_c2_bm_bist.supply.json > /tmp/macro.supply.json
           def=$(ls "$run"/final/def/*.def 2>/dev/null | head -1)
           [ -z "$def" ] && def=$(ls "$run"/*fillinsertion*/*.def "$run"/*detailedrouting*/*.def 2>/dev/null | head -1)
           echo "layout read: $def"
           python /tmp/macro_supply.py check "$def" /tmp/macro.supply.json; echo "macro_supply exit code: $?"
+          echo "## the two exact checks in the place of Magic's design rules and the overlap check"
+          rpt=$(find "$run" -type f -name "drc.magic.rpt" | head -1); fb=$(find "$run" -type f -name "feedback.txt" | head -1)
+          echo "report: $rpt   feedback: $fb"
+          [ -n "$rpt" ] && { python /tmp/macro_supply.py drc "$def" "$rpt" /tmp/macro.supply.json; echo "drc exit code: $?"; }
+          [ -n "$fb" ] && { python /tmp/macro_supply.py overlaps "$def" "$fb" /tmp/macro.supply.json; echo "overlaps exit code: $?"; }
           echo "## the map of the macro against the process's own files"
           grep -o '"PDK_ROOT": "[^"]*"' "$run/resolved.json" | head -1
           hash=$(grep -o 'versions/[0-9a-f]\{40\}' "$run/resolved.json" | head -1 | cut -d/ -f2)
