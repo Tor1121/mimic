@@ -122,6 +122,14 @@ jobs:
           [ -z "$def" ] && def=$(ls "$run"/*fillinsertion*/*.def "$run"/*detailedrouting*/*.def 2>/dev/null | head -1)
           echo "layout read: $def"
           python /tmp/macro_supply.py check "$def" /tmp/macro.supply.json; echo "macro_supply exit code: $?"
+          echo "## the map of the macro against the process's own files"
+          grep -o '"PDK_ROOT": "[^"]*"' "$run/resolved.json" | head -1
+          hash=$(grep -o 'versions/[0-9a-f]\{40\}' "$run/resolved.json" | head -1 | cut -d/ -f2)
+          echo "PDK version: $hash"
+          pip install -q klayout
+          git clone -q --filter=blob:none --no-checkout https://github.com/IHP-GmbH/IHP-Open-PDK.git /tmp/pdk
+          ( cd /tmp/pdk && git sparse-checkout set --no-cone '/ihp-sg13g2/libs.ref/sg13g2_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef' '/ihp-sg13g2/libs.ref/sg13g2_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds' && git checkout -q "${hash:-HEAD}" && git log -1 --format='PDK commit read: %H %cs' )
+          python /tmp/macro_supply.py map --verify /tmp/pdk/ihp-sg13g2/libs.ref/sg13g2_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef /tmp/pdk/ihp-sg13g2/libs.ref/sg13g2_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds /tmp/macro.supply.json; echo "map --verify exit code: $?"
           echo "## checks after routing: what each said"
           for pat in "*magic-drc*" "*klayout-drc*" "*illegaloverlap*" "*lvs*" "*netgen*" "*xor*" "*checker-*"; do
             find "$run" -maxdepth 1 -type d -iname "$pat" | sort | while read d; do
