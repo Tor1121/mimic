@@ -53,6 +53,50 @@ jobs:
       - name: Check every latch enable in the final netlist
         run: python3 verif/netlist/check_latches.py tt_submission/tt_um_tor1121_mimic.v
 
+  supply:
+    # Mimic's own check on the routed layout: every supply shape over a memory
+    # macro lies on a column of its own net or over empty space, by the
+    # macro's real shapes (verif/layout/macro_supply.py). It stands where the
+    # flow's power-grid analysis stood, which takes the macro's outline for
+    # its contents (docs/store-study.md, "The power grid over the macro").
+    # The map of the macro kept in the repository is first made again from
+    # the process's own files, at the version this build used, and compared.
+    # A layout with no macro in it passes.
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+      - name: Download the build's run directory
+        uses: actions/download-artifact@v7
+        with:
+          name: GDS_logs
+          path: build
+      - name: The macro's map is what the process's files say
+        run: |
+          run=$(dirname "$(find build -maxdepth 6 -type d -name final | head -1)")
+          hash=$(grep -o 'versions/[0-9a-f]\{40\}' "$run/resolved.json" | head -1 | cut -d/ -f2)
+          test -n "$hash"
+          pip install -q klayout
+          git clone -q --filter=blob:none --no-checkout https://github.com/IHP-GmbH/IHP-Open-PDK.git /tmp/pdk
+          cd /tmp/pdk
+          want=""
+          for map in "$GITHUB_WORKSPACE"/verif/layout/*.supply.json; do
+            name=$(basename "$map" .supply.json)
+            want="$want /ihp-sg13g2/libs.ref/sg13g2_sram/lef/$name.lef /ihp-sg13g2/libs.ref/sg13g2_sram/gds/$name.gds"
+          done
+          git sparse-checkout set --no-cone $want
+          git checkout -q "$hash"
+          for map in "$GITHUB_WORKSPACE"/verif/layout/*.supply.json; do
+            name=$(basename "$map" .supply.json)
+            python3 "$GITHUB_WORKSPACE/verif/layout/macro_supply.py" map --verify \
+              ihp-sg13g2/libs.ref/sg13g2_sram/lef/$name.lef ihp-sg13g2/libs.ref/sg13g2_sram/gds/$name.gds "$map"
+          done
+      - name: Every supply shape over a macro, on the macro's real shapes
+        run: |
+          run=$(dirname "$(find build -maxdepth 6 -type d -name final | head -1)")
+          python3 verif/layout/macro_supply.py check "$run"/final/def/*.def verif/layout/*.supply.json
+
   viewer:
     needs: gds
     runs-on: ubuntu-24.04
