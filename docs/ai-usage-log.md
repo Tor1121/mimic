@@ -415,6 +415,14 @@ lookup tables. The AI:
   (`sw/mimic/store.py`, `sw/tests/test_store.py`) as a wrapper that
   leaves the model's own file untouched, since that file is frozen while
   the held-out round is open;
+- wrote the store's Verilog the same night (Dec 9, branch `hw/store-rtl`;
+  the owner had said "keep working on the next items") as a line-by-line
+  counterpart of the model, and set the two side by side in the lockstep
+  test. That found two faults, one in each. It then wrote down what the
+  engine must never do and asked the prover; the first property failed,
+  on a fault that model and Verilog shared and that no comparison of the
+  two could have shown. All of this is the AI's; none of it is in `main`,
+  and the owner has not reviewed it;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a

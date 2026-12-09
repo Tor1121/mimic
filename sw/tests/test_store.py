@@ -134,6 +134,39 @@ def test_two_machines_ask_at_once_and_are_served_in_turn():
     assert 90 < began[1] - began[0] < 110                             # the second waits for the first
 
 
+def test_a_machine_asked_for_again_during_its_swap_stays_held_until_its_turn():
+    """Found by the proof of the engine (verif/formal/store.sby), in model
+    and Verilog alike: the host asks for a second page for machine 1 while
+    machine 1 is being swapped, and machine 0 is waiting too. When the first
+    swap ends the engine turns to machine 0, and machine 1 must not run in
+    between: it would run the page it was not meant to stay in."""
+    d = Desk()
+    paged(d, 0, 8)
+    paged(d, 1, 9)
+    d.host.store_page(6, BLINK)
+    d.host.set_enabled(0b10)                    # machine 1 alone: it asks for page 5
+    d.run(30)
+    assert d.model.pg_busy and d.model.pg_sm == 1
+    d.host.page_load(1, 6)                      # the host wants page 6 for it after all ...
+    d.host.page_load(0, 5)                      # ... and a page for machine 0, which is served first
+    held = []
+    for _ in range(3 * PAGE_CLOCKS + 30):
+        d.run(1)
+        held.append((d.model.hold >> 1) & 1)
+        if d.model.swaps == 3:
+            break
+    assert d.model.swaps == 3 and 0 not in held[:-1]
+    assert d.model.core.imem[1][:3] == BLINK.instructions and d.model.core.imem[0][:2] == SECOND.instructions
+    assert d.host.page_busy() == 0
+
+
+def test_a_stream_with_nothing_to_move_does_not_start():
+    d = Desk()
+    d.bus.write(STREAM_TX, 100 | (100 << 16) | (1 << 31))
+    d.bus.write(STREAM_RX, 7 | (7 << 16) | (2 << 28) | (1 << 31))
+    assert d.host.stream_left() == (0, False) and d.host.stream_left(rx=True) == (0, False)
+
+
 def test_without_the_bit_the_page_pins_are_not_there():
     d = Desk()
     paged(d)
