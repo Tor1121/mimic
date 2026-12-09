@@ -60,7 +60,17 @@
  59 klayout-render                         done            +  62.2 min
  60 magic-writelef                         done            +  63.9 min
  61 odb-checkdesignantennaproperties       done            +  63.9 min
- 62 magic-drc                              RUNNING/FAILED  +  63.9 min
+ 62 magic-drc                              done            + 131.2 min
+ 63 checker-magicdrc                       done            + 131.2 min
+ 64 magic-spiceextraction                  done            + 131.9 min
+ 65 checker-illegaloverlap                 done            + 131.9 min
+ 66 netgen-lvs                             done            + 132.1 min
+ 67 checker-lvs                            done            + 132.1 min
+ 68 checker-setupviolations                done            + 132.1 min
+ 69 checker-holdviolations                 done            + 132.1 min
+ 70 checker-maxslewviolations              done            + 132.1 min
+ 71 checker-maxcapviolations               done            + 132.1 min
+ 72 misc-reportmanufacturability           done            + 132.1 min
 
 ## Area
 synthesis: 438,191 um^2
@@ -105,9 +115,11 @@ design__instance__count                                      110509
 design__instance__count__stdcell                             39007
 design__instance__utilization                                0.463376
 design__instance__utilization__stdcell                       0.463376
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          2
 design__max_slew_violation__count                            4
+magic__drc_error__count                                      0
 power__total                                                 0.007870713248848915
 route__antenna_violation__count                              0
 route__drc_errors                                            0
@@ -561,28 +573,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-    345000 uses                                                                 
-    350000 uses                                                                 
-    355000 uses                                                                 
-    360000 uses                                                                 
-    365000 uses                                                                 
-    370000 uses                                                                 
-    375000 uses                                                                 
-    380000 uses                                                                 
-    385000 uses                                                                 
-    390000 uses                                                                 
-    395000 uses                                                                 
-    400000 uses                                                                 
-    405000 uses                                                                 
-    410000 uses                                                                 
-    415000 uses                                                                 
-    420000 uses                                                                 
-    425000 uses                                                                 
-    430000 uses                                                                 
-    435000 uses                                                                 
-    440000 uses                                                                 
-    445000 uses                                                                 
-[INFO] Loading tt_um_tor1121_mimic                                              
-                                                                                
-DRC style is now "drc(full)"                                                    
-Loading DRC CIF style.
+[03:54:02] WARNING  [OpenROAD.GlobalRouting] [GRT-0115] Global       flow.py:694
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.                       
+[03:54:02] WARNING  [OpenROAD.DiodeInsertion] [GRT-0296] Disabled    flow.py:694
+                    NDR (to reduce congestion) for net: clk (and 2              
+                    similar warnings)                                           
+[03:54:02] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:694
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[03:54:02] WARNING  [Checker.WireLength] Threshold for               flow.py:694
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[03:54:02] WARNING  [OpenROAD.IRDropReport] 'VSRC_LOC_FILES' was not flow.py:694
+                    given a value, which may make the results of IR             
+                    drop analysis inaccurate. If you are not                    
+                    integrating a top-level chip for manufacture,               
+                    you may ignore this warning, otherwise, see the             
+                    documentation for 'VSRC_LOC_FILES'.                         
+[03:54:02] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_slow_1p08V_125C                                       
+[03:54:02] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.
