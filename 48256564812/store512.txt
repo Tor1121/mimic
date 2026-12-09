@@ -60,7 +60,17 @@
  59 klayout-render                         done            +  69.1 min
  60 magic-writelef                         done            +  70.4 min
  61 odb-checkdesignantennaproperties       done            +  70.4 min
- 62 magic-drc                              RUNNING/FAILED  +  70.4 min
+ 62 magic-drc                              done            + 136.5 min
+ 63 checker-magicdrc                       RUNNING/FAILED  + 136.5 min
+ 64 magic-spiceextraction                  done            + 137.2 min
+ 65 checker-illegaloverlap                 RUNNING/FAILED  + 137.2 min
+ 66 netgen-lvs                             done            + 137.4 min
+ 67 checker-lvs                            done            + 137.4 min
+ 68 checker-setupviolations                done            + 137.4 min
+ 69 checker-holdviolations                 done            + 137.4 min
+ 70 checker-maxslewviolations              done            + 137.4 min
+ 71 checker-maxcapviolations               done            + 137.4 min
+ 72 misc-reportmanufacturability           done            + 137.4 min
 
 ## Area
 synthesis: 458,792 um^2
@@ -106,9 +116,11 @@ design__instance__count                                      106810
 design__instance__count__stdcell                             40964
 design__instance__utilization                                0.519885
 design__instance__utilization__stdcell                       0.501178
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             1
 design__max_fanout_violation__count                          2
 design__max_slew_violation__count                            2
+magic__drc_error__count                                      57927
 power__total                                                 0.011061090044677258
 route__antenna_violation__count                              0
 route__drc_errors                                            0
@@ -562,28 +574,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-    365000 uses                                                                 
-    370000 uses                                                                 
-    375000 uses                                                                 
-    380000 uses                                                                 
-    385000 uses                                                                 
-    390000 uses                                                                 
-    395000 uses                                                                 
-    400000 uses                                                                 
-    405000 uses                                                                 
-    410000 uses                                                                 
-    415000 uses                                                                 
-    420000 uses                                                                 
-    425000 uses                                                                 
-    430000 uses                                                                 
-    435000 uses                                                                 
-    440000 uses                                                                 
-    445000 uses                                                                 
-    450000 uses                                                                 
-    455000 uses                                                                 
-    460000 uses                                                                 
-    465000 uses                                                                 
-[INFO] Loading tt_um_tor1121_mimic                                              
-                                                                                
-DRC style is now "drc(full)"                                                    
-Loading DRC CIF style.
+                    NDR (to reduce congestion) for net: clk (and 1              
+                    similar warnings)                                           
+[10:20:47] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:694
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[10:20:47] WARNING  [Checker.WireLength] Threshold for               flow.py:694
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[10:20:47] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_slow_1p08V_125C                                       
+[10:20:47] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:694
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+[10:20:47] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[10:20:47] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    One or more deferred errors were                            
+                    encountered:                                                
+                    57927 Magic DRC errors found.                               
+                    24 Magic Illegal Overlap errors found.                      
+[10:20:47] ERROR    LibreLane will now quit.                     __main__.py:190
