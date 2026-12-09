@@ -7,7 +7,7 @@ from ..host import SMConfig
 
 
 class DmxTx:
-    def __init__(self, host, sm, prog, pin, clk_hz=50e6):
+    def __init__(self, host, sm, prog, pin, clk_hz=40e6):
         self.host, self.sm = host, sm
         self.frame, self.slot = prog.public["frame"], prog.public["slot"]
         host.load_program(prog, sm)
@@ -46,7 +46,7 @@ class DmxRx:
     """The receiver alone: the levels of every frame with start code 0, one
     at a time, to whoever reads the machine's RX FIFO."""
 
-    def __init__(self, host, sm, prog, pin, clk_hz=50e6, enable=True):
+    def __init__(self, host, sm, prog, pin, clk_hz=40e6, enable=True):
         self.host, self.sm = host, sm
         host.load_program(prog, sm)
         c = SMConfig.for_program(prog)
@@ -78,7 +78,7 @@ class DmxToLeds:
     next frame (with its start code, 140 us at least) is that finish. A desk
     that pauses between slots would make a strip latch early."""
 
-    def __init__(self, host, sm, progs, dmx_pin, led_pin, clk_hz=50e6):
+    def __init__(self, host, sm, progs, dmx_pin, led_pin, clk_hz=40e6):
         rx = DmxRx(host, sm, progs["dmx_rx"], dmx_pin, clk_hz, enable=False)
         self.rx, tx = rx, sm + 1
         host.load_program(progs["leds"], tx)

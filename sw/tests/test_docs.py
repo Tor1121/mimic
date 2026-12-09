@@ -130,11 +130,19 @@ def test_tables_and_code_blocks_are_whole(doc):
     block that opens is closed: a slip in either spoils the page on GitHub
     from there to its end."""
     in_code, width = False, None
-    for number, line in enumerate(doc.read_text().splitlines(), 1):
+    lines = doc.read_text().splitlines()
+    for number, line in enumerate(lines, 1):
         if line.lstrip().startswith("```"):
             in_code, width = not in_code, None
         elif not in_code and line.startswith("|"):
             cells = re.sub(r"`[^`]*`", "", line).replace("\\|", "").count("|") - 1
+            if width is None:
+                # A table starts with a heading and a line of dashes. A row
+                # with neither (a blank line slipped into a table cuts it in
+                # two) is shown by GitHub as text full of bars.
+                below = lines[number] if number < len(lines) else ""
+                assert re.fullmatch(r"\|[\s:|-]+\|", below.strip()), \
+                    "%s line %d: a table row with no heading above it" % (doc.name, number)
             width = width or cells
             assert cells == width, "%s line %d: %d cells in a table of %d" % (doc.name, number, cells, width)
         elif not in_code:

@@ -395,6 +395,28 @@ lookup tables. The AI:
   on the emulator's newest version. The measurement on the Pico is the
   owner's, of December 7; he filed the report under his own name on
   December 9 (wokwi/rp2040js issue 165);
+- began, at the owner's decision of December 9, a study of a memory
+  macro beside the machines, on branches that are not in `main`. For the
+  trial build it took a power-grid step and settings from another
+  entry's public repository, and its first version also copied that
+  entry's settings that switch layout checks off. The tool that reviews
+  what the AI does refused the push; the trial was redone with every
+  check as in `main`. When one check then stopped the build (the flow's
+  power-grid analysis, on nine places where a supply stripe crosses a
+  gap that the macro's outline calls occupied and its layout shows
+  empty), the AI put the facts and the two choices to the owner, and he
+  decided;
+- turned the list of its mistakes into a table with what caught each
+  (`docs/ai-usage.md`, Dec 9), as a review sent to the owner had asked.
+  Three rows are from that study's branch and say so;
+- wrote a tool that counts, from a program alone, the ticks between two
+  of its instructions over every way through it (`sw/mimic/paths.py`,
+  Dec 9), and with it an account of the latest moment a USB answer can
+  begin (`docs/usb-notes.md`). A review sent to the owner had asked for
+  proved timing, which two other entries have; this is less than that
+  and the page says so. The idea of bounding the answer from the program
+  is theirs; the tool and the argument are the AI's, and the model was
+  held against the tool on random programs before the tool was believed;
 - built a page that runs the reference model in a browser (`web/`, Dec 9;
   the owner had said yes to the idea the evening before, after the AI
   had seen such pages in two other entries). The model, the assembler,
@@ -417,6 +439,22 @@ lookup tables. The AI:
   first. What that entry has and this one does not, beyond that: real
   parts at the other end of its wires (a memory chip, a temperature
   sensor), and captures of the wires themselves;
+- read the pages a newcomer opens first (the front page, the tour, the
+  status page, the page for beginners) as a reader who has seen none of
+  them, at the owner's request (Dec 9). Found and put right: a blank line
+  that cut a table of the tour in two, so that its last row showed as
+  text full of bars (the documents' test now fails on a table row with
+  no heading, and was seen to fail on the old page); "22 more" programs
+  by other people where 22 is the whole number; the Manchester receiver
+  missing from both lists of what the chip adds to a PIO; and a status
+  page that did not say the held-out round is next or that the chip's
+  sources are frozen for it. And two things left from the first days,
+  when the clock was expected to be 50 MHz: the front page's example, the
+  worked example of the register page, the tutorial's demonstration and
+  the DMX driver's default all assumed a clock the chip is not built for
+  (now 40 MHz, with the same results), and the tutorial said a look at a
+  FIFO and a byte over SPI take "about 9 us", which was true of an
+  earlier SPI port: they take 672 clocks, 17 us at 40 MHz;
 - wrote, for the owner's next session on the board, a script in which
   the chip talks to hardware nobody here made: the UART and the I2C
   controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).

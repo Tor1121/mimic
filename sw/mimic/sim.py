@@ -70,7 +70,7 @@ class Sim:
         return [((o if (e >> pin) & 1 else i) >> pin) & 1
                 for o, e, i in zip(self.out, self.oe, self.inp)]
 
-    def write_vcd(self, path, names=None, clk_hz=50e6, pins=None):
+    def write_vcd(self, path, names=None, clk_hz=40e6, pins=None):
         """Write the recording as a VCD file. `names` maps pin numbers to
         signal names; `pins` limits which pins are written (default: those
         named, or all sixteen). A bidirectional pad the chip does not drive

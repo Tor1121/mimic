@@ -1,0 +1,89 @@
+name: release
+
+# Keep the evidence of one finished build. The artifacts of a workflow run
+# are deleted by GitHub after 90 days; a release is kept. Started by hand
+# with the number of a finished `gds` run: its artifacts (the layout and
+# netlist as submitted, the whole run directory of the flow with every
+# report and log, the results of the tests on the routed circuit) are packed
+# and attached to a release at the commit the run built, with their SHA-256
+# and a summary taken from the flow's own metrics.
+#
+# The release is made as a draft: it is public only once the repository's
+# owner has looked at it and published it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'The finished gds run whose build is to be kept'
+        required: true
+      tag:
+        description: 'Tag for the release, e.g. build-2026-12-09'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: The run has to be a finished gds run in which every job passed
+        run: |
+          gh run view "$RUN" --json workflowName,status,conclusion,headSha,headBranch,createdAt,jobs > run.json
+          python3 - <<'PY'
+          import json, os
+          r = json.load(open("run.json"))
+          assert r["workflowName"] == "gds", r["workflowName"]
+          assert r["status"] == "completed" and r["conclusion"] == "success", (r["status"], r["conclusion"])
+          bad = [j["name"] for j in r["jobs"] if j["conclusion"] not in ("success", "skipped")]
+          assert not bad, bad
+          open(os.environ["GITHUB_ENV"], "a").write("SHA=%s\n" % r["headSha"])
+          PY
+      - name: Download the run's artifacts
+        run: gh run download "$RUN" --dir evidence
+      - name: Pack them, with their SHA-256
+        run: |
+          mkdir out
+          for d in evidence/*/; do
+            name=$(basename "$d")
+            tar -C evidence -czf "out/$name.tar.gz" "$name"
+          done
+          ( cd out && sha256sum *.tar.gz > SHA256SUMS && cat SHA256SUMS )
+      - name: Write down what the build was
+        run: |
+          python3 - <<'PY' > notes.md
+          import glob, json, os
+          r = json.load(open("run.json"))
+          print("The build of commit `%s` (branch `%s`), gds run %s of %s." % (r["headSha"], r["headBranch"], os.environ["RUN"], r["createdAt"][:10]))
+          print()
+          print("Kept here because a workflow run's artifacts are deleted after 90 days. `SHA256SUMS` lists the archives.")
+          print()
+          print("| Job of the run | Result |")
+          print("| --- | --- |")
+          for j in r["jobs"]:
+              print("| %s | %s |" % (j["name"], j["conclusion"]))
+          m = glob.glob("evidence/**/final/metrics.json", recursive=True)
+          if m:
+              d = json.load(open(m[0]))
+              print()
+              print("From the flow's own `metrics.json`:")
+              print()
+              print("| Metric | Value |")
+              print("| --- | --- |")
+              for k in sorted(d):
+                  if any(t in k for t in ("timing__setup__ws", "timing__hold__ws", "vio__count", "drc_error", "lvs", "antenna",
+                                          "instance__area", "utilization", "wirelength", "max_slew", "max_cap")) \
+                          and "r2r" not in k:
+                      print("| `%s` | %s |" % (k, d[k]))
+          PY
+          cat notes.md
+      - name: Make the draft release
+        run: |
+          gh release create "$TAG" --draft --target "$SHA" --title "Build $TAG" --notes-file notes.md out/*.tar.gz out/SHA256SUMS
