@@ -23,7 +23,7 @@ project:
     - "mimic_crc.v"
     - "mimic_mrx.v"
     - "mimic_store.v"
-    - "RM_IHPSG13_1P_1024x16_c2_bm_bist.v"
+    - "RM_IHPSG13_1P_512x16_c2_bm_bist.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 pinout:

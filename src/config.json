@@ -4,7 +4,8 @@
   "SYNTH_STRATEGY": "AREA 0",
   "VERILOG_DEFINES": [
     "MIMIC_IHP_CELLS",
-    "MIMIC_SRAM_MACRO"
+    "MIMIC_SRAM_MACRO",
+    "MIMIC_SRAM_512"
   ],
   "DRT_ANTENNA_REPAIR_ITERS": 6,
   "DRT_ANTENNA_REPAIR_MARGIN": 15,
@@ -41,7 +42,7 @@
     }
   },
   "MACROS": {
-    "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
+    "RM_IHPSG13_1P_512x16_c2_bm_bist": {
       "instances": {
         "u_core.u_store.u_sram": {
           "location": [
@@ -52,25 +53,25 @@
         }
       },
       "gds": [
-        "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"
+        "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_512x16_c2_bm_bist.gds"
       ],
       "lef": [
-        "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef"
+        "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_512x16_c2_bm_bist.lef"
       ],
       "nl": [],
       "spef": {},
       "spice": [
-        "pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_1024x16_c2_bm_bist.cdl"
+        "pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_512x16_c2_bm_bist.cdl"
       ],
       "lib": {
         "nom_typ_1p20V_25C": [
-          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib"
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_typ_1p20V_25C.lib"
         ],
         "nom_fast_1p32V_m40C": [
-          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib"
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_fast_1p32V_m55C.lib"
         ],
         "nom_slow_1p08V_125C": [
-          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib"
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_slow_1p08V_125C.lib"
         ]
       }
     }
@@ -89,9 +90,9 @@
     "RM_IHPSG13_.*"
   ],
   "ROUTING_OBSTRUCTIONS": [
-    "Metal2 3.36 3.78 240.16 340.24",
-    "Metal3 3.36 3.78 240.16 340.24",
-    "Metal4 3.36 3.78 240.16 340.24"
+    "Metal2 3.36 3.78 240.16 195.12",
+    "Metal3 3.36 3.78 240.16 195.12",
+    "Metal4 3.36 3.78 240.16 195.12"
   ],
   "ERROR_ON_PDN_VIOLATIONS": false,
   "RUN_IRDROP_REPORT": false
