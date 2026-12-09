@@ -1,0 +1,68 @@
+# Experiment branch `exp/sram-spike`: what is not this project's work
+
+This branch is a trial build and is not meant to be merged. It asks one
+question: does the chip of `main` still build with one of IHP's SRAM
+macros in its block? Every check of the build runs as it does on `main`;
+none is switched off or changed.
+
+Copied, unchanged, from
+[kdp1965/ihp-um-janestreet-prism](https://github.com/kdp1965/ihp-um-janestreet-prism)
+(commit 05a68dc, Apache License 2.0), another entry to the same
+competition, whose build steps for SRAM power on this process several
+entries use:
+
+| File here | What it is |
+| --- | --- |
+| `odb_stripes.py` | Draws the tile's Metal4 power stripes across a macro's power columns |
+| the class `ExtendPowerStripes` in `librelane_plugin_mimic_sram.py` | The LibreLane step that runs it |
+| `src/pdn_cfg.tcl` | The power-grid script that step expects |
+
+The macro settings in `src/config.json` (stripe pitch and offset, the
+macro's position on the stripe grid, the power connections) follow that
+repository's and Tiny Tapeout's own SRAM example
+([urish/ttihp-sram-test](https://github.com/urish/ttihp-sram-test), Apache
+License 2.0). The macro itself is IHP's, from the open PDK.
+
+`src/mimic_scratch.v` and the empty module that names the macro's ports
+are this project's.
+
+## Two settings changed on December 9, at the project owner's decision
+
+The first trial (explore run 48235423394) placed and routed without an
+error and kept its timing, and then stopped in the flow's power-grid
+analysis: OpenROAD's PSM reported "shorted shape" nine times, once for each
+supply stripe that crosses the 6.6 um gap between a `VDD!` column and a
+`VDDARRAY!` column of the macro, and nothing else. The macro's abstract
+(LEF) marks that gap as occupied on Metal4. The macro's layout (GDS, from
+the process's public library) has no Metal4 there, in any of its sixteen
+gaps.
+
+The owner was shown this and decided (December 9): go on past these nine
+reports, with an exact check of our own in their place. So, in this
+branch's `src/config.json`:
+
+- `ERROR_ON_PDN_VIOLATIONS: false`. The flow's own description of this
+  check: "power grid violations (as reported by OpenROAD PSM - you may
+  ignore these if LVS passes)".
+- `RUN_IRDROP_REPORT: false`. The voltage-drop report is the step that
+  stopped: PSM refuses to analyse a grid in which it sees a short. It is a
+  report, not a pass/fail check, and this build has none.
+
+Nothing else is switched off. In particular the design-rule checks, the
+overlap check and the comparison of layout with circuit run as in `main`;
+if one of them fails because of the macro, that is reported to the owner
+and not switched off.
+
+In their place: `verif/layout/check_macro_supply.py` (to come with the
+branch that carries the macro into the chip) checks, on the finished
+layout and the macro's own layout file, that every supply shape over the
+macro lies on a column of its own net or over empty space and keeps the
+layer's spacing from everything else.
+
+## Branch exp/store-build
+
+The same flow settings with the real thing in place of the trial's test
+pattern generator: the store of branch `hw/store-rtl` (`src/mimic_store.v`),
+whose memory is this macro when `MIMIC_SRAM_MACRO` is defined. An
+experiment to learn what the store costs in area and timing; never to be
+merged as it is.
