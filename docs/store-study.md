@@ -179,7 +179,7 @@ waits for it.
 | Area | Macro 79,674 um^2. The engine is not written; a guess is 10,000 to 20,000 um^2 of cells. The chip has 554,898 um^2 of cells in 1,225,000 um^2 today |
 | Does the chip route with the macro in it? | **Yes.** The trial build (branch `exp/sram-spike`: the macro and a test pattern generator beside the unchanged chip; explore run 48235423394) placed and routed with no routing error left after 15 rounds, as `main` does, no antenna violation and no slew or load violation. Wire used: 54% of what the layers offer, against 50% without the macro |
 | Does it keep its timing? | **Yes, with less to spare.** After routing, worst case: 1.67 ns of the 25 ns left over (`main`: 2.81 ns); hold margin in the fast corner 142 ps (`main`: 163 ps); no violation in any corner |
-| Does it pass every check? | **Tiny Tapeout's precheck passes for the 512-word store (the last table of "Two checks the macro fails").** Of the flow's own checks two fail, both inside or over the macro. The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
+| Does it pass every check? | **Tiny Tapeout's precheck and all 22 whole-chip tests on the routed netlist pass, for the 512-word store and for the 1,024-word one (the last tables of "Two checks the macro fails").** Of the flow's own checks two fail, both inside or over the macro. The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
 | Speed | The macro's own timing is easy (7.3 ns out, under 1 ns in). The risk is wire: the macro blocks three routing layers over its area |
 | New registers | Five, at 0x1B to 0x1F, the five addresses that are free |
 | FPGA board | The macro becomes an ordinary block RAM there; the rest is the same Verilog |
@@ -398,6 +398,28 @@ and the run on the routed netlist was made again (`gl_retest` run
 48325348445): **all 22 whole-chip tests pass on the routed circuit of the
 512-word build**, the store's among them, with the process's own model of
 the macro and its unknown content at the start.
+
+**The same for 1,024 words (the first wiring, with the larger hold
+margin asked of the tools; `gds` run 48336460043 on
+`exp/store-build-1024a`, December 9).** Before the build, the first
+wiring's own checks were run again on its commit: lint, the comparison
+with the model on every clock, the proofs, the test through the pins with
+the process's model, and on the build machines all 22 whole-chip tests.
+
+| Job | Result |
+| --- | --- |
+| The flow, to the end | passes, with Magic's 115,231 errors and 13 overlap entries reported and passed over |
+| The questions in their place (`supply`) | pass: all 115,231 boxes inside the macro's outline, none outside; the 13 entries on the nine stretches of supply stripe; the macro's map equal to the process's own files |
+| Layout against circuit | 0 errors |
+| Tiny Tapeout's precheck | **passes** |
+| The latch check | passes |
+| The whole-chip tests on the routed netlist, with the process's model of the macro | **22 of 22 pass** |
+| Timing after routing | 1.76 ns to spare in the worst case (6.24 typical, 6.75 best); hold margin 168 ps in the fast corner. The same figures to the last digit as the trial `k1024-first-hold2`: the flow gives the same layout for the same input |
+| What is not clean | three signals change more slowly than the library's limit (`main` has none). The flow reports them and does not stop for them |
+
+The build took 3 hours 53 minutes, of which Magic's pass through the
+memory is more than an hour; a build of `main` takes about two and a
+half.
 
 So the handful of Magic errors that differ from build to build are inside
 the macro's outline too. And the question this section could not answer
