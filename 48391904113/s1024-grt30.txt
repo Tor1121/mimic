@@ -1,0 +1,108 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.7 min
+  7 checker-yosysunmappedcells             done            +   1.7 min
+  8 checker-yosyssynthchecks               done            +   1.7 min
+  9 checker-netlistassignstatements        done            +   1.7 min
+ 10 openroad-checksdcfiles                 done            +   1.7 min
+ 11 openroad-checkmacroinstances           done            +   1.7 min
+ 12 openroad-staprepnr                     done            +   2.0 min
+ 13 openroad-floorplan                     done            +   2.1 min
+ 14 openroad-dumprcvalues                  done            +   2.1 min
+ 15 odb-checkmacroantennaproperties        done            +   2.1 min
+ 16 odb-setpowerconnections                done            +   2.1 min
+ 17 odb-manualmacroplacement               done            +   2.1 min
+ 18 openroad-cutrows                       done            +   2.1 min
+ 19 openroad-tapendcapinsertion            done            +   2.1 min
+ 20 odb-addpdnobstructions                 done            +   2.1 min
+ 21 openroad-generatepdn                   done            +   2.2 min
+ 22 project-extendpowerstripes             done            +   2.2 min
+ 23 odb-removepdnobstructions              done            +   2.2 min
+ 24 odb-addroutingobstructions             RUNNING/FAILED  +   2.2 min
+
+## Area
+synthesis: 458,063 um^2
+ 13 openroad-floorplan                       30599 cells      537,813 um^2  util 0.445
+ 18 openroad-cutrows                         30599 cells      537,813 um^2
+ 19 openroad-tapendcapinsertion              30599 cells      537,813 um^2
+ 21 openroad-generatepdn                     30599 cells      537,813 um^2
+
+## Metrics
+clock__skew__worst_setup                                     1.709771039809379
+design__instance__area                                       537813
+design__instance__area__stdcell                              458140
+design__instance__count                                      30599
+design__instance__count__stdcell                             30598
+design__instance__utilization                                0.445146
+design__instance__utilization__stdcell                       0.405973
+design__max_cap_violation__count                             52
+design__max_fanout_violation__count                          1033
+design__max_slew_violation__count                            9498
+power__total                                                 0.009481724351644516
+timing__hold__tns                                            -98.36174819719204
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -98.36174819719204
+timing__hold__tns__corner:nom_slow_1p08V_125C                -14.922399738253812
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -12.8803265032781
+timing__hold__wns                                            -0.6849254690609144
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.46795024735214574
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6849254690609144
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.5396945265670271
+timing__hold__ws                                             -0.6849254690609144
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.46795024735214574
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6849254690609144
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.5396945265670271
+timing__hold_vio__count                                      2367
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2289
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          28
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            50
+timing__setup__tns                                           -242702.34966674988
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -75539.45247218364
+timing__setup__tns__corner:nom_slow_1p08V_125C               -242702.34966674988
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -147581.29381264918
+timing__setup__wns                                           -109.34351333860837
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -42.63844864535579
+timing__setup__wns__corner:nom_slow_1p08V_125C               -109.34351333860837
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -71.386191423105
+timing__setup__ws                                            -109.34351333860837
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -42.63844864535579
+timing__setup__ws__corner:nom_slow_1p08V_125C                -109.34351333860837
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -71.386191423105
+timing__setup_r2r__ws                                        -109.343513
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -42.638447
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -109.343513
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -71.386192
+timing__setup_vio__count                                     7518
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2506
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2506
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2506
+
+## Tail of the flow log
+extended to full height, 0 duplicate and 0 orphan pin boxes dropped, 44 stripes 
+remain                                                                          
+[INFO] u_core.u_store.u_sram: VGND: 6 tile stripes replaced by 11 on the macro's
+tracks (3 via masters per rail crossing)                                        
+[INFO] VGND: 43 tile stripes kept, 11 full-height stripes added over macro pin  
+columns                                                                         
+[INFO] VGND: 0 via / patch shapes removed from the 0.0 um bands beside 1 macro  
+pin faces                                                                       
+[INFO] VGND: tidy: 0 redundant stripe segments dropped, 0 partial-height stripes
+extended to full height, 0 duplicate and 0 orphan pin boxes dropped, 43 stripes 
+remain                                                                          
+─────────────────────────── Remove PDN obstructions ────────────────────────────
+[20:01:47] VERBOSE  Running 'Odb.RemovePDNObstructions' at          step.py:1127
+                    'runs/wokwi/23-odb-removepdnobstructions'…                  
+[20:01:47] INFO     'PDN_OBSTRUCTIONS' is not defined. Skipping       odb.py:593
+                    'Odb.RemovePDNObstructions'…                                
+─────────────────────────────── Add Obstructions ───────────────────────────────
+[20:01:47] VERBOSE  Running 'Odb.AddRoutingObstructions' at         step.py:1127
+                    'runs/wokwi/24-odb-addroutingobstructions'…                 
+[20:01:47] VERBOSE  Logging subprocess to                           step.py:1321
+                    'runs/wokwi/24-odb-addroutingobstructions/odb-a             
+                    ddroutingobstructions.log'…                                 
+Creating an obstruction on Metal2 at [3360, 3780, 240160, 340240] (DBU)…        
+Creating an obstruction on Metal3 at [3360, 3780, 240160, 340240] (DBU)…        
+Creating an obstruction on Metal4 at [3360, 3780, 240160, 340240] (DBU)…
