@@ -139,6 +139,36 @@ jobs:
               done
             done
           done
+          echo "## Magic's design-rule report: every rule, and how many of its boxes lie inside the macro"
+          cat > /tmp/drcsum.py <<'PY'
+          import sys, re, collections, pathlib, json
+          box = (3.36, 3.78, 3.36 + 236.8, 3.78 + 336.46)        # the macro as placed, in um
+          for f in sys.argv[1:]:
+              text = pathlib.Path(f).read_text(errors="replace")
+              print("file", f, len(text), "bytes")
+              rules, rule, tot = collections.OrderedDict(), None, [0, 0]
+              lines = text.splitlines()
+              for i, line in enumerate(lines):
+                  m = re.fullmatch(r"\s*(-?[\d.]+)(um)?\s+(-?[\d.]+)(um)?\s+(-?[\d.]+)(um)?\s+(-?[\d.]+)(um)?\s*", line)
+                  if m and rule is not None:
+                      x0, y0, x1, y1 = (float(m.group(k)) for k in (1, 3, 5, 7))
+                      inside = box[0] - 0.5 <= x0 and x1 <= box[2] + 0.5 and box[1] - 0.5 <= y0 and y1 <= box[3] + 0.5
+                      rules[rule][0 if inside else 1] += 1; tot[0 if inside else 1] += 1
+                      if not inside and len(rules[rule][2]) < 4: rules[rule][2].append((x0, y0, x1, y1))
+                  elif line.strip() and not set(line.strip()) <= set("-") and not line.startswith("["):
+                      if i + 1 < len(lines) and set(lines[i + 1].strip()) <= set("-") and lines[i + 1].strip():
+                          rule = line.strip()[:150]; rules.setdefault(rule, [0, 0, []])
+              print("boxes inside the macro:", tot[0], " outside:", tot[1])
+              for r, (a, b, ex) in sorted(rules.items(), key=lambda kv: -(kv[1][0] + kv[1][1]))[:40]:
+                  print("%8d inside %6d outside  %s %s" % (a, b, r, ex if b else ""))
+              print([l for l in lines if l.startswith("[")][:6])
+          PY
+          find "$run" -type f \( -iname "*drc*magic*.rpt" -o -iname "*magic*drc*.rpt" -o -iname "drc_violations*.rpt" \) | sort | while read f; do python3 /tmp/drcsum.py "$f"; done
+          echo "## the overlap check: Magic's feedback entries"
+          find "$run" -type f \( -iname "*feedback*" -o -ipath "*illegaloverlap*" -o -ipath "*spiceextraction*log" \) | sort | while read f; do
+            echo "---- $f ($(wc -c < "$f") bytes)"; grep -vE "^\s*$" "$f" | cut -c1-260 | head -120
+          done
+          find "$run" -ipath "*magic-spiceextraction*" -type f -name "*.log" | while read f; do echo "---- $f: lines about errors"; grep -n -i -B3 -A6 "error\|overlap\|feedback" "$f" | cut -c1-260 | head -150; done
           echo "## design rule check reports"
           find "$run" -ipath "*magic-drc*" -type f | sort | while read f; do
             echo "---- $f ($(wc -c < "$f") bytes)"
