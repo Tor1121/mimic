@@ -1,0 +1,104 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.8 min
+  7 checker-yosysunmappedcells             done            +   1.8 min
+  8 checker-yosyssynthchecks               done            +   1.8 min
+  9 checker-netlistassignstatements        done            +   1.8 min
+ 10 openroad-checksdcfiles                 done            +   1.8 min
+ 11 openroad-checkmacroinstances           done            +   1.8 min
+ 12 openroad-staprepnr                     done            +   2.1 min
+ 13 openroad-floorplan                     done            +   2.2 min
+ 14 openroad-dumprcvalues                  done            +   2.2 min
+ 15 odb-checkmacroantennaproperties        done            +   2.2 min
+ 16 odb-setpowerconnections                done            +   2.2 min
+ 17 odb-manualmacroplacement               done            +   2.2 min
+ 18 openroad-cutrows                       done            +   2.2 min
+ 19 openroad-tapendcapinsertion            done            +   2.2 min
+ 20 odb-addpdnobstructions                 done            +   2.2 min
+ 21 openroad-generatepdn                   RUNNING/FAILED  +   2.2 min
+
+## Area
+synthesis: 458,063 um^2
+ 13 openroad-floorplan                       30599 cells      537,813 um^2  util 0.445
+ 18 openroad-cutrows                         30599 cells      537,813 um^2
+ 19 openroad-tapendcapinsertion              30599 cells      537,813 um^2
+
+## Metrics
+clock__skew__worst_setup                                     1.709771039809379
+design__instance__area                                       537813
+design__instance__area__stdcell                              458140
+design__instance__count                                      30599
+design__instance__count__stdcell                             30598
+design__instance__utilization                                0.445146
+design__instance__utilization__stdcell                       0.405973
+design__max_cap_violation__count                             52
+design__max_fanout_violation__count                          1033
+design__max_slew_violation__count                            9498
+power__total                                                 0.009481724351644516
+timing__hold__tns                                            -98.36174819719204
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -98.36174819719204
+timing__hold__tns__corner:nom_slow_1p08V_125C                -14.922399738253812
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -12.8803265032781
+timing__hold__wns                                            -0.6849254690609144
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.46795024735214574
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6849254690609144
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.5396945265670271
+timing__hold__ws                                             -0.6849254690609144
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.46795024735214574
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6849254690609144
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.5396945265670271
+timing__hold_vio__count                                      2367
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2289
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          28
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            50
+timing__setup__tns                                           -242702.34966674988
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -75539.45247218364
+timing__setup__tns__corner:nom_slow_1p08V_125C               -242702.34966674988
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -147581.29381264918
+timing__setup__wns                                           -109.34351333860837
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -42.63844864535579
+timing__setup__wns__corner:nom_slow_1p08V_125C               -109.34351333860837
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -71.386191423105
+timing__setup__ws                                            -109.34351333860837
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -42.63844864535579
+timing__setup__ws__corner:nom_slow_1p08V_125C                -109.34351333860837
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -71.386191423105
+timing__setup_r2r__ws                                        -109.343513
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -42.638447
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -109.343513
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -71.386192
+timing__setup_vio__count                                     7518
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2506
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2506
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2506
+
+## Tail of the flow log
+[21:18:23] WARNING  [PDN-0232] The grid "macro -                 openroad.py:323
+                    u_core.u_store.u_sram" (Instance) does not                  
+                    contain any shapes or vias.                                 
+[21:18:23] ERROR    [PDN-0233] Failed to generate full power     openroad.py:321
+                    grid.                                                       
+PDN-0233                                                                        
+[21:18:23] WARNING  The following warnings were generated by the     flow.py:692
+                    flow:                                                       
+[21:18:23] WARNING  [Checker.LintWarnings] 172 Lint warnings found.  flow.py:694
+[21:18:23] WARNING  [OpenROAD.CheckSDCFiles] 'PNR_SDC_FILE' is not   flow.py:694
+                    defined. Using generic fallback SDC for OpenROAD            
+                    PnR steps.                                                  
+[21:18:23] WARNING  [OpenROAD.CheckSDCFiles] 'SIGNOFF_SDC_FILE' is   flow.py:694
+                    not defined. Using generic fallback SDC for                 
+                    OpenROAD PnR steps.                                         
+[21:18:23] WARNING  [OpenROAD.GeneratePDN] [PDN-0232] The grid       flow.py:694
+                    "macro - u_core.u_store.u_sram" (Instance) does             
+                    not contain any shapes or vias.                             
+[21:18:23] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    OpenROAD.GeneratePDN failed with the                        
+                    following errors:                                           
+                    [PDN-0233] Failed to generate full power                    
+                    grid.                                                       
+[21:18:23] ERROR    LibreLane will now quit.                     __main__.py:190
