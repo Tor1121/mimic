@@ -1,12 +1,16 @@
-# Copy of LibreLane's scripts/openroad/common/pdn_cfg.tcl (identical in
-# 3.0.0rc1 and 3.0.2) without its per-macro grid.  This tile's PDN is a
-# single Metal4 stripe layer (PDN_MULTILAYER 0) and the CFGMEM/SRAM macros
-# are powered by Project.ExtendPowerStripes, which runs the tile stripes
-# across them after GeneratePDN; pdngen's "macro" grid therefore has no
-# shapes or vias, which an unpatched OpenROAD reports as PDN-0232 and then
-# fails with PDN-0233 "Failed to generate full power grid" (the CI).  The
-# development machines carried an OpenROAD patch that skipped that check.
-# Selected through PDN_CFG in src/config.json.
+# This file is LibreLane's scripts/openroad/common/pdn_cfg.tcl (version
+# 3.1.0.dev8, Apache License 2.0; its notice follows), with one change: the
+# ten lines at its end that define a power grid of its own for every macro
+# are left out. src/config.json selects this file with PDN_CFG.
+#
+# Why. The tile has one layer of power grid, vertical Metal4 stripes, and
+# the memory macro takes its supply on that same layer. A grid "for the
+# macro" would have to connect Metal4 to a layer above it, and there is
+# none in the tile, so pdngen makes no shape for it and stops the build
+# ("Failed to generate full power grid"). The macro is connected instead
+# by the step that runs next, flow/macro_stripes.py, which moves the tile
+# stripes that pdngen cuts at the macro onto the macro's supply columns.
+#
 # Copyright 2025 LibreLane Contributors
 #
 # Adapted from OpenLane
@@ -148,6 +152,7 @@ if { $::env(PDN_CORE_RING) == 1 } {
         append_if_flag arg_list PDN_CORE_RING_ALLOW_OUT_OF_DIE -allow_out_of_die
         append_if_flag arg_list PDN_CORE_RING_CONNECT_TO_PADS -connect_to_pads
         append_if_equals arg_list PDN_EXTEND_TO "boundary" -extend_to_boundary
+        append_if_exists_argument arg_list PDN_CORE_RING_CONNECT_TO_PAD_LAYERS -connect_to_pad_layers
 
         set pdn_core_vertical_layer $::env(PDN_VERTICAL_LAYER)
         set pdn_core_horizontal_layer $::env(PDN_HORIZONTAL_LAYER)
@@ -190,4 +195,3 @@ if { $::env(PDN_CORE_RING) == 1 } {
         throw APPLICATION "PDN_CORE_RING cannot be used when PDN_MULTILAYER is set to false."
     }
 }
-
