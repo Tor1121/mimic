@@ -24,7 +24,7 @@ signal.*
 | Does it work? | In simulation, at every level there is: the model, the Verilog compared with the model clock by clock, the whole chip through its pins, and the FPGA wrapper running the board's script |
 | What does it cost? | About 3,500 um^2 of cells, 0.6% more than the chip without it (566,400 against 562,900), and no more wire |
 | Does the chip still route with it? | Yes, at density 40: no routing or design-rule error, no timing violation, and less overflow than the chip without it has at its own setting. At density 42, which `main` used until then, the router stops. **The complete build of the branch passed every job on December 7 (run 47745599249, commit 93b9b43):** layout with DRC, LVS and antenna checks, Tiny Tapeout's precheck, all sixteen whole-chip tests on the routed circuit (sending and receiving a frame among them), the latch check (2,726 latches) and the viewer |
-| What clock does it need? | 40 MHz. The chip is signed off at 40 MHz in the worst case (125 C, 1.08 V) since December 7, with timing-driven placement; before that it was guaranteed only to 36 MHz. "Towards 40 MHz" below tells how |
+| What clock does it need? | 40 MHz. The chip is built for 40 MHz in the worst case (125 C, 1.08 V) since December 7, with timing-driven placement; before that it was guaranteed only to 36 MHz. "Towards 40 MHz" below tells how |
 | Has it met a real cable? | No. The FPGA board test is the next step |
 | Is it in the chip? | Yes: merged into `main` on December 7, at the project owner's decision, after the complete build passed. The board test is still to come |
 
@@ -347,6 +347,54 @@ So the chip stays at 40 MHz. 45 MHz would allow nothing that 40 does not,
 and 48 needs a larger change (reading the next instruction a clock ahead,
 so that fetching and executing are not in one clock), which changes timing
 that programs can see and would have to go through every check again.
+
+### The same question after the flow changed
+
+On December 8 Tiny Tapeout's build action began to install a newer
+LibreLane and Yosys (3.1.0rc1 and 0.71, where the builds above had
+3.1.0.dev8 and 0.70). The chip's own build, unchanged and still asked for
+25 ns, came out with a slowest path of 22.19 ns where it had been 24.64.
+The project's owner asked the obvious question: is 48 MHz now within
+reach without touching the architecture? Eight trial builds, each to
+timing after routing (explore runs 48196049598 and 48206665056). Only
+the clock asked for differs between the rows of a group. "Slowest path"
+is that clock less the slack, in the worst case (125 C, 1.08 V).
+
+| Sources | Clock asked for | Slack, worst case | Slowest path | Hold slack, fast corner | Pins over the slew / capacitance limit |
+| --- | --- | --- | --- | --- | --- |
+| `main` (the chip as it is; the complete build) | 25 ns | +2.81 ns | 22.19 ns | 163 ps | 0 / 0 |
+| `main` | 23 ns | +0.29 ns | 22.71 ns | 152 ps | 0 / 0 |
+| `main` | 21 ns | -3.17 ns | 24.17 ns | 161 ps | 0 / 0 |
+| `main` | 20.8 ns | -2.16 ns | 22.96 ns | 157 ps | 0 / 0 |
+| Branch `speed48` (the CRC start value reshaped, above) | 25 ns | +3.38 ns | 21.62 ns | 133 ps | 4 / 0 |
+| `speed48` | 23 ns | +1.33 ns | 21.67 ns | -22 ps | 9 / 2 |
+| `speed48` | 22 ns | +0.68 ns | **21.32 ns** | -32 ps | 4 / 0 |
+| `speed48` | 21 ns | -1.20 ns | 22.20 ns | 40 ps | 13 / 0 |
+| `speed48` | 20.8 ns | -2.03 ns | 22.83 ns | -5 ps | 2 / 0 |
+
+What the table says:
+
+- **No build reaches 20.8 ns.** The best slowest path is 21.32 ns
+  (46.9 MHz), half a nanosecond short, and that build is not a clean one:
+  a hold violation in the fast corner and four pins over the slew limit.
+- **Asking for a faster clock does not give one.** The chip as it is has
+  its shortest slowest path when asked for 25 ns. Asked for 21 ns it comes
+  out 2 ns slower, with the same area of cells to within 10 um^2. These
+  builds do not say why.
+- **Two nanoseconds is the size of the noise.** The same sources came out
+  at 24.64 and 22.19 ns from two versions of the flow, and between 22.2
+  and 24.2 ns from one version asked four different things. A figure
+  from one build is that build's figure.
+- **The branch is faster than `main`** at every clock asked for, by 0.1
+  to 2.0 ns, and every one of its builds has pins over the slew limit. (Its
+  sources are those of December 7, before the IN rule measured on a real
+  RP2040 went into `main`.)
+
+So the answer is the one of the first try, with newer numbers. The chip
+is built for 40 MHz and described as a 40 MHz chip. Its current layout
+would run at 45 MHz in the worst case; a build asked for 23 ns (43.5 MHz)
+met it with 0.29 ns to spare; and 48 MHz stays on the far side of a
+change to the architecture.
 
 ## What it does not do
 

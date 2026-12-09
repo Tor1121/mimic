@@ -12,9 +12,9 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. An SPI port is the only way in |
-| Can it be made? | Yes, as far as the tools can say. The complete Tiny Tapeout build passes every job: `gds` run 47966528228 (commit b164134, December 8), and the same build repeated on `main` gave the same figures to the last digit (run 47996717517). Three builds of December 8, with a newer flow, give a slightly different and better layout and pass every job too (run 48141617025 and its neighbours; the verification log has the figures). No design-rule, LVS or antenna error; the precheck passes; the whole-chip tests pass on the routed circuit |
-| Clock | 40 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. How much is to spare depends on the version of the flow: 0.36 ns in the sign-off build of December 7, 2.81 ns for the same sources a day later, after Tiny Tapeout's action moved to a newer LibreLane and Yosys. Hold slack in the fast corner: 166 and 163 ps |
-| Size | Cells fill 46% of the 8x4-tile block; 2.60 m of wire; no routing overflow |
+| Can it be made? | Yes, as far as the tools can say. The complete Tiny Tapeout build passes every job. The current one is `gds` run 48195595475 (commit 9ae2a66, December 8), made by the flow as Tiny Tapeout's action installs it now (LibreLane 3.1.0rc1, Yosys 0.71); five builds of that day with this flow give the same layout, line for line of the router's log. The chip's sources have not changed since run 47966528228 (commit b164134), made 22 hours earlier by the flow's previous version: it passes every job too, with a slightly different layout and less time to spare. No design-rule, LVS or antenna error; the precheck passes; the whole-chip tests pass on the routed circuit |
+| Clock | Built for 40 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 22.19 ns there, so 2.81 ns of the 25 are to spare and this layout would run at 45 MHz (52 MHz in typical conditions). The same sources built by the flow's previous version had 0.36 ns to spare: the margin moves with the tools. Hold slack in the fast corner: 163 ps (166 before) |
+| Size | Cells fill 46% of the 8x4-tile block; 2.56 m of wire; no routing overflow |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says |
 | Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; five parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser) |
@@ -35,7 +35,9 @@ design are in [docs/architecture.md](docs/architecture.md).
 2. **A try at 48 MHz**, on a branch. Full-speed USB needs it. It means
    fetching each instruction a clock ahead of executing it, which programs
    must not be able to notice. It goes into the chip only if every check
-   and a complete build pass.
+   and a complete build pass. Asking the tools for a faster clock does
+   not get there: eight trial builds of December 8 stop at 21.3 ns or
+   more, and 48 MHz needs 20.8.
 3. **Freeze** of the hardware in early January, then the final build and
    the write-up.
 
@@ -48,7 +50,11 @@ Hardware:
   December 8, for the same sources. The smaller figure is the one to plan
   with. Any change to the hardware needs its own complete build before it
   is trusted at this clock, and so does the final submission, with
-  whatever flow is current then.
+  whatever flow is current then. For the same reason the chip is not
+  called a 45 MHz chip: one build's slowest path allows it, a trial build
+  asked for 23 ns met it with 0.29 ns to spare, and one asked for 21 ns
+  came out slower than the one asked for 25
+  ([docs/eth-rx-notes.md](docs/eth-rx-notes.md#the-same-question-after-the-flow-changed)).
 - **The design has been built at one placement density** (40) since the
   Ethernet receiver went in; at 42 and above the router stopped then. A
   change to the hardware may need the density tried again.

@@ -586,10 +586,12 @@ configuration code written for a Pico carries over almost line for line.
 >   ends up costing. (3) Tuning how tightly the placement tool packs the
 >   cells (the "density" setting), which turned out to matter a great deal
 >   and unpredictably.
-> - **Speed.** The slowest signal path takes 24.6 ns in the worst case, so
->   the chip is built for a 40 MHz clock; 25 MHz is required. Getting from
->   36 to 40 MHz took one setting that the flow leaves off ("Where the
->   design stands", below).
+> - **Speed.** The chip is built for a 40 MHz clock (25 ns); 25 MHz is
+>   required. The slowest signal path takes 22.2 ns in the worst case in
+>   the current build, and took 24.6 ns in the build before it, made
+>   from the same sources by the previous version of the tools. Getting
+>   from 36 to 40 MHz took one setting that the flow leaves off ("Where
+>   the design stands", below).
 > - **How decisions were made.** By building. A full build takes about four
 >   hours, so we ran many builds side by side with one setting changed in
 >   each, and the tables here are their results. Where a table has fourteen
@@ -600,18 +602,28 @@ configuration code written for a Pico carries over almost line for line.
 
 ### Where the design stands
 
-The design as it is today, with Ethernet both ways and a 40 MHz clock
-(complete build of December 8: `gds` run 47966528228, commit b164134):
+The design as it is today, with Ethernet both ways and a 40 MHz clock.
+Two complete builds of the same Verilog are shown, because the tools
+changed between them: on December 8 Tiny Tapeout's build action moved
+from LibreLane 3.1.0.dev8 with Yosys 0.70 to LibreLane 3.1.0rc1 with
+Yosys 0.71. The left column is what the flow makes now.
 
-| | |
-| --- | --- |
-| Cells after place and route (the tools add buffers) | 556,500 um^2, 46% of the block |
-| Clock | 25 ns (40 MHz); the requirement is 40 ns (25 MHz) |
-| Slack at 25 ns: slow / typical / fast corner | 0.36 / 5.8 / 6.4 ns, so the slowest path is 24.6 ns in the worst case, 19.2 ns typical |
-| Hold slack, fast corner | 166 ps |
-| Wire; overflow after global routing | 2.60 m; 0 |
-| DRC, LVS, antenna, precheck | all pass |
-| Whole-chip tests on the manufactured circuit's netlist | 21 of 21 (17 in the build itself; all 21, four of them written since, in a repeat on its netlist: `gl_retest` run 48022732705) |
+| | Current flow (`gds` run 48195595475, commit 9ae2a66) | The flow before (`gds` run 47966528228, commit b164134) |
+| --- | --- | --- |
+| Cells after place and route (the tools add buffers) | 554,900 um^2, 46% of the block | 556,500 um^2, 46% |
+| Clock | 25 ns (40 MHz); the requirement is 40 ns (25 MHz) | the same |
+| Slack at 25 ns: slow / typical / fast corner | 2.81 / 6.0 / 6.5 ns | 0.36 / 5.8 / 6.4 ns |
+| Slowest path: worst case, typical | 22.2 ns (45 MHz), 19.0 ns | 24.6 ns (40 MHz), 19.2 ns |
+| Hold slack, fast corner | 163 ps | 166 ps |
+| Wire; overflow after global routing | 2.56 m; 0 | 2.60 m; 0 |
+| DRC, LVS, antenna, precheck | all pass | all pass |
+| Whole-chip tests on the manufactured circuit's netlist | 21 of 21, in the build itself | 21 of 21 (17 in the build itself; all 21, four of them written since, in a repeat on its netlist: `gl_retest` run 48022732705) |
+
+The worst case moved by 2.4 ns with nothing changed but the version of
+the tools, while the typical case hardly moved. So the 45 MHz of the left
+column is a property of that layout, not a promise: the chip is described
+as a 40 MHz chip, and what counts in the end is the build made for the
+final submission.
 
 Two settings made 40 MHz possible: density 40 (the Ethernet receiver
 routes there and not at 42) and *timing-driven placement*, which the flow
@@ -1132,6 +1144,8 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | Sign-off with the IN rule measured on an RP2040 (current design) | b164134, density 40 | 47966528228 |
 | The same build repeated on `main` after the merge, every figure identical | 9d15b2b | 47996717517 |
 | Nine builds at a 21 ns clock, towards 48 MHz (experiment; the best reaches 45 MHz) | the signed-off sources (8245324) and branch `speed48`, 218a1c7 | 47901617262, 47902486232 |
+| The current flow (LibreLane 3.1.0rc1, Yosys 0.71): complete builds, all the same layout | 46a6a66, 1017cc0, e0485d5, 9ae2a66, density 40 | 48134690981, 48141617025, 48192289751, 48195595475 (figures: report runs 48191899317 and 48223100027) |
+| Eight builds with the current flow at clocks of 20.8 to 25 ns (experiment; none reaches 48 MHz) | `main` (9ae2a66) and branch `speed48`, 218a1c7 | 48196049598, 48206665056 |
 
 In the three-column table of lesson 2, the default column's slew and area
 figures come from experiment build H1 and its timing from the five-build
@@ -1506,7 +1520,9 @@ This runs on the reference model (`sw/tests/test_usb_device.py`) and, for a
 single request, on the pins of the Verilog and of the gate-level circuit
 (`usb_control_read` in `test/test.py`). A whole enumeration also runs on
 the Verilog, inside the simulation of the FPGA version
-(`flow/fpga/de10_standard/sim`).
+(`flow/fpga/de10_standard/sim`). And on the FPGA board itself a Windows
+laptop has enumerated the device and talked to it (December 8; the first
+try failed, and "A driver as slow as a real one", below, has why).
 
 **What made it fit in the instruction budget.** The full story, including
 the versions that did not work, is in [usb-notes.md](usb-notes.md). The

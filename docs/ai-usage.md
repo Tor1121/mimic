@@ -41,7 +41,12 @@ found. He then ran 300 random programs on the Pico (all as the model
 says), built the FPGA version of the chip, loaded it onto the board and
 ran its scripts there. That session found a wiring fault and, behind it,
 that the chip's SPI clock input takes a spike for an edge; and it found
-that the AI's board scripts failed when run one after another.
+that the AI's board scripts failed when run one after another. The same
+evening he wired the board's USB pins to a plug and put it into his
+laptop: the laptop gave the device up at the same step every time, which
+was a fault in the AI's driver that every test had passed. With that
+fixed, the laptop found the device and his program read the board's
+switches and set its lights through it.
 
 **From outside, the owner** had other AI sessions review the repository
 and compare it with other entries. The README's opening, the decoders by
@@ -79,6 +84,10 @@ A selection; the log has all of it.
 - Its USB driver could lose an answer when it handed the device a packet
   at the wrong clock: found on December 8, three days after it was
   written, by a simulation of the FPGA board.
+- Its USB device answered at its old address for some milliseconds after
+  being given a new one, and a real computer does not wait that long. The
+  tests' driver did the change in no time, so no test showed it; the
+  owner's laptop did, on the first evening.
 - In the first days it took decisions of its own and merged some additions
   without the owner's review (the build's repair margin, the units added
   for USB). The log marks each. Since December 6 nothing goes into the

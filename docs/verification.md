@@ -39,7 +39,7 @@ Three words used throughout:
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
-| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the sign-off build's netlist; three planted faults caught; runs on the final netlist in the `gds` workflow |
+| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
 
 ### 1. Assembler (`make sw`)
@@ -756,6 +756,25 @@ Honest limits: the mutants are single small changes; a fault that needs
 two changes at once is not tried. "Makes no difference" for the 60 is a
 judgement from reading the code, not a proof, and that judgement has been
 wrong once (above).
+
+## On real hardware
+
+The layers above are simulation and proof, with one exception (the
+questions put to a real RP2040 in layer 3). Three things have run on real
+hardware, all done by the project's owner, and each found something that
+the simulations had passed:
+
+| What | What it showed | What it found |
+| --- | --- | --- |
+| Six questions and then 300 random programs on a real RP2040 (a Raspberry Pi Pico, nothing wired) | The model does what the silicon does, for those programs | One rule of the model was wrong, and the emulator shared the mistake (layer 3) |
+| The chip's Verilog on an FPGA board (a DE10-Standard), driven by a Pico over SPI: the self-test, the logic analyser, and SPI, DMX512 and DALI with the chip at both ends | The SPI port, the registers, four machines and the pads work as a circuit at 24 MHz | The SPI clock input takes a one-sample spike for an edge (a change to the chip, proposed and not made); the board scripts failed when run one after another (fixed) |
+| The USB device on that board, with a Windows laptop | A real computer enumerates the device, loads its own driver for it, and a program on it reads five switches and sets five lights | The device took its new address too late for a real computer (fixed in the program and the driver; a test now has the driver at a Pico's pace) |
+
+What this is not: the FPGA is not the chip (no latches, another clock
+tree, other pads), nothing was measured on the wires, and one laptop
+through one hub is one case. The page for the board
+([flow/fpga/de10_standard/README.md](../flow/fpga/de10_standard/README.md),
+"On the board") has every result as it was seen.
 
 ## Not done yet
 

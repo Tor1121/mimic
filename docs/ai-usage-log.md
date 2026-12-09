@@ -379,6 +379,13 @@ lookup tables. The AI:
   the device, and his program read the switches and set the lights. The
   wiring, the three resistors that stand in for one, the readings and
   the result are his; the AI has no board;
+- answered the owner's question whether 48 MHz had come within reach
+  (Dec 8), after it had noticed that the same sources built with 2.8 ns
+  to spare where they had had 0.36 in the build before: the tools had changed
+  under the build. Eight trial builds answered it. None reaches 48 MHz,
+  the chip as it is came out slower when asked for 21 ns than when asked
+  for 25, and the documents keep calling it a 40 MHz chip while showing
+  that the current layout would run at 45;
 - was wrong about one of the 61 planted faults it had read and called
   harmless (Dec 8). The whole run, repeated with the two new proofs,
   caught 1,278 where 1,277 were expected; the extra one is a watchdog

@@ -5,7 +5,9 @@ Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
 the chip ran UART, SPI (controller and target), DMX512 (both ways), DALI
 (controller and lamp) and the logic analyser on a real board, each against
-the chip's own other end through its loopback
+the chip's own other end through its loopback; and the USB device against
+a real computer, a Windows laptop, which found it and through it read the
+board's switches and set its lights
 ([the board page](../flow/fpga/de10_standard/README.md), "On the board").
 
 *New here? [start-here.md](start-here.md) explains what a program for this
@@ -27,7 +29,7 @@ chip is.*
 | **Model** | The program runs on the software model of the chip, and a checker that knows the *protocol* (not the program) looks at the pins: a decoder, or a model of the device at the other end |
 | **Emulator** | The same program, on random settings, is compared instruction by instruction with rp2040js, an emulator of the real RP2040 written by other people |
 | **Chip** | A whole-chip test through the pins and the SPI port, on the Verilog and on the gate-level circuit (`test/test.py`) |
-| **Board** | The script a Pico will run next to the FPGA board, unchanged, against the FPGA wrapper in simulation (`flow/fpga/de10_standard/sim`) |
+| **Board** | The script a Pico runs next to the FPGA board, unchanged, against the FPGA wrapper in simulation (`flow/fpga/de10_standard/sim`). "Real board" in this column means the script has also run on the DE10-Standard itself |
 
 The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
@@ -62,7 +64,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | DMX512 (stage lighting) | send | `dmx_tx` (8) | break, mark, 513 slots | yes | yes | |
 | DMX512 | receive | `dmx_rx` (21) | finds the break, checks the start code, passes the levels on | yes | yes | |
 | DMX512 to WS2812 bridge | both | `dmx_rx` + `leds` (4) | lighting data in, LED-strip signal out, no host taking part | yes | yes | |
-| USB, low speed | device | `usb_device.pio`: four programs (17, 26, 32, 16) | answers every packet inside USB's time limit: tokens, data with CRC16, handshakes, bit stuffing, NRZI | yes: a modelled computer enumerates it, also on a line as bad as the standard allows; asks what Windows asks about its driver; reads switches and sets lights through two requests of the device's own | yes: one request | yes: enumeration, then switches read and lights set |
+| USB, low speed | device | `usb_device.pio`: four programs (17, 26, 32, 16) | answers every packet inside USB's time limit: tokens, data with CRC16, handshakes, bit stuffing, NRZI | yes: a modelled computer enumerates it, also on a line as bad as the standard allows; asks what Windows asks about its driver; reads switches and sets lights through two requests of the device's own | yes: one request | yes: enumeration, then switches read and lights set. Real board: the same with a Windows laptop as the computer |
 | 10 Mbit Ethernet | receive, and answer `ping` | `ethernet_rx` (17) + `relay` (2), beside `ethernet_tx` | the Manchester receiver (a fixed block) finds the bits; the program takes them while the CRC unit checks CRC-32; frames up to 100 bytes queue in the linked FIFOs. Needs the chip at 40 MHz ([eth-rx-notes.md](eth-rx-notes.md)) | yes: frames on a line with jitter and distortion; ARP and ping answered | yes: a frame both ways | yes: a modelled computer pings and gets replies |
 | 10 Mbit Ethernet | send | `ethernet_tx` (25) + `relay` (2) | a frame with preamble and CRC-32, Manchester coded, and link pulses in the quiet | yes | yes | yes: a UDP packet decoded from the pins |
 | CAN, 11-bit identifiers | node | `can_tx` (21), `can_arb` (10), `can_rx` (30) | stuff bits both ways, CRC-15 checked as the frame arrives, the ACK in the next bit, arbitration | yes: 54 tests against a second node written from the specification | yes | |

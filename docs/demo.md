@@ -201,7 +201,7 @@ the circuit does. Beyond that:
 | Demonstration | On the Verilog, and on the circuit after place and route | Read by a decoder nobody here wrote | On hardware |
 | --- | --- | --- | --- |
 | UART | yes (`uart_transmit`, `uart_loopback_two_machines`) | sigrok, for Raspberry Pi's own UART program | yes, on the FPGA board: one machine to another through the loopback |
-| USB device | yes, one control transfer (`usb_control_read`); an enumeration on the Verilog too, in the simulation of the FPGA version, after which a modelled computer reads the board's switches and sets its LEDs | sigrok, the whole enumeration | not yet |
+| USB device | yes, one control transfer (`usb_control_read`); an enumeration on the Verilog too, in the simulation of the FPGA version, after which a modelled computer reads the board's switches and sets its LEDs | sigrok, the whole enumeration | yes, on the FPGA board: a Windows laptop found the device, and a program on it read the switches and set the LEDs |
 | CAN node | yes (`can_node`) | sigrok, both directions | not yet |
 | Ethernet | yes, both ways (`ethernet_frame`, `ethernet_both_ways`) | the Linux kernel | not yet |
 | DMX512 to LED strip | yes (`dmx_to_led_strip`) | sigrok, for each of the two signals in tests of their own | DMX512 sent and received on the FPGA board; the bridge to the LED strip not yet |

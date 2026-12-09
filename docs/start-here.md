@@ -351,8 +351,8 @@ Where Mimic stands (the build of December 8):
 | | |
 | --- | --- |
 | Cells | 46% of the available area |
-| Slowest path, slow corner | 24.6 ns, so the chip is built for a 40 MHz clock (25 ns); 25 MHz is required |
-| Hold slack, fast corner | 166 ps |
+| Slowest path, slow corner | 22.2 ns. The chip is built for a 40 MHz clock (25 ns), so 2.8 ns are to spare; 25 MHz is required |
+| Hold slack, fast corner | 163 ps |
 | DRC, LVS, precheck | all pass |
 
 The surprise of this project was that *area was never the problem; wires
