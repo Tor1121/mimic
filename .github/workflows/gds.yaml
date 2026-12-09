@@ -115,6 +115,9 @@ jobs:
           python3 verif/layout/macro_supply.py overlaps "$run"/final/def/*.def "$entries" verif/layout/*.supply.json
 
   viewer:
+    # Not on this branch: the viewer job publishes the project's website, and
+    # a trial build must not put its layout in the place of the chip's.
+    if: false
     needs: gds
     runs-on: ubuntu-24.04
     permissions:

@@ -95,5 +95,7 @@
     "Metal4 3.36 3.78 240.16 195.12"
   ],
   "ERROR_ON_PDN_VIOLATIONS": false,
-  "RUN_IRDROP_REPORT": false
+  "RUN_IRDROP_REPORT": false,
+  "ERROR_ON_MAGIC_DRC": false,
+  "ERROR_ON_ILLEGAL_OVERLAPS": false
 }

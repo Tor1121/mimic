@@ -66,3 +66,34 @@ pattern generator: the store of branch `hw/store-rtl` (`src/mimic_store.v`),
 whose memory is this macro when `MIMIC_SRAM_MACRO` is defined. An
 experiment to learn what the store costs in area and timing; never to be
 merged as it is.
+
+## Branch exp/store-build-512, from December 9, 10:10 UTC: two more checks may be passed, with two questions in their place
+
+The second trial (gds run 48245371602) ran every check. Routing rules,
+antennas and the comparison of layout with circuit pass. Two fail, and
+both report the macro, not the chip:
+
+- Magic's design-rule check: 115,228 boxes, every one inside the macro's
+  outline (workflow run 48271348501 sorted them).
+- The overlap check: 14 entries, the nine places where a supply stripe
+  passes over the band that the macro's abstract calls occupied and its
+  layout leaves empty.
+
+This was put to the owner with the choices, and he decided as for the
+power grid. On this branch:
+
+- `ERROR_ON_MAGIC_DRC: false` and `ERROR_ON_ILLEGAL_OVERLAPS: false`. Both
+  checks still run and still write their reports; the build goes on past
+  their errors.
+- In their place, in the build's `supply` job, `verif/layout/macro_supply.py
+  drc` and `overlaps` read those reports: every box of Magic's must lie
+  inside a macro's outline and none may be of a Metal4 rule; every overlap
+  entry must be a supply stripe over the blockage where the macro's layout
+  is empty. Either fails the run otherwise.
+
+The purpose is to reach Tiny Tapeout's precheck, which has the process's
+own design-rule check and runs only on a build that passed.
+
+The `viewer` job is off on this branch for another reason: it publishes
+the project's website, and a trial must not replace the chip's layout
+there.
