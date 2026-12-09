@@ -331,8 +331,24 @@ Where the errors are, read from the build's own reports (workflow run
   already checks those very places against the real layout.
 
 The three other projects that use these macros switch both checks off,
-and the power-grid one. This study has not: what is done about the two is
-the owner's decision, as it was for the power grid.
+and the power-grid one.
+
+**The owner's decision (December 9):** as for the power grid. On the
+trial branches both checks keep running, a build may go on past their
+errors, and an exact question stands in the place of each
+(`verif/layout/macro_supply.py`, run by the build's `supply` job):
+
+| The flow's check | The question in its place | What fails it |
+| --- | --- | --- |
+| Magic's design rules | Does every box of Magic's report lie inside a macro's outline? | One box outside, or straddling the outline; a rule of Metal4 even inside (the one layer on which the chip has shapes over the macro); a report that was not read whole |
+| The overlap check | Is every entry a supply stripe over the macro's blockage, where the macro's layout is empty? | An entry of another kind; one outside the macro; one not inside a supply stripe; one on a real shape of the macro |
+
+Eight faults planted in the trial's own results are found
+(`sw/tests/test_macro_supply.py`). What neither question answers is
+whether the macro's own layout obeys the process's rules. That is the
+foundry's to say, and the check that can say it for the whole chip is the
+process's own design-rule check in Tiny Tapeout's precheck, which these
+two errors kept from running. Reaching it is the point of the next build.
 
 ## What is still open
 
