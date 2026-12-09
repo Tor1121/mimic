@@ -19,7 +19,7 @@ from cocotb.triggers import FallingEdge, RisingEdge, Timer
 
 from mimic import regs as R
 from mimic.isa import OP_NAMES
-from mimic.model import Mimic
+from mimic.store import MimicStore
 from stimulus import Stimulus
 
 N = 4
@@ -46,6 +46,17 @@ def rtl_snapshot(dut, model):
          "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
          "crc_owner": u(dut.v_crc_ctl) >> 4,
          "irq_pin_en": u(dut.irq_pin_en)}     # (an output of the core: which signal the top level puts on uo_out[2])
+    pg, tx, rx = u(dut.v_st_pg), u(dut.v_st_tx), u(dut.v_st_rx)
+
+    def stream(v):                          # (addr, end, machine, run, have, word)
+        return (v >> 30, (v >> 20) & 1023, (v >> 18) & 3, (v >> 17) & 1, (v >> 16) & 1, v & 0xFFFF)
+    d["store"] = {"ptr": u(dut.v_st_ptr), "refill": u(dut.v_st_refill), "ahead": u(dut.v_st_ahead),
+                  "pages_en": u(dut.v_st_pages_en), "page_pins": tuple(slices(u(dut.v_st_page_pins), 5)),
+                  "pend": u(dut.v_st_pend), "pend_page": tuple(slices(u(dut.v_st_pend_page), 5)),
+                  "hold": u(dut.v_st_hold),
+                  "pg": (pg >> 31, (pg >> 29) & 3, (pg >> 24) & 31, (pg >> 18) & 63, (pg >> 17) & 1, pg & 0xFFFF,
+                         (pg >> 16) & 1),
+                  "tx": stream(tx), "rx": stream(rx)}
     m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
     d["mrx"] = (m & 1, (m >> 1) & 3, (m >> 3) & 7, (m >> 6) & 1, (m >> 7) & 7, (m >> 10) & 1,
                 (m >> 11) & 1, (m >> 12) & 1, (m >> 13) & 1)
@@ -83,7 +94,7 @@ class Lockstep:
 
     def __init__(self, dut):
         self.dut = dut
-        self.model = Mimic()
+        self.model = MimicStore()         # the model with the store around it (mimic_core has it inside)
         self.cycles = 0
         self.history = []       # recent (cycle, pads, bus) for failure reports
         self.coverage = collections.Counter()
@@ -134,7 +145,7 @@ class Lockstep:
         got = u(dut.bus_rdata)
         addr = bus[1] if bus is not None else peek
         if addr is not None:
-            want = model._bus_read(addr, {}, model.pin_vector(pads))
+            want = model.expect_read(addr, model.pin_vector(pads), bus)
             assert got == want, self.report(f"bus_rdata[0x{addr:02x}]: rtl={got:#x} model={want:#x}",
                                             pads, bus)
         irq_rtl, irq_model = u(dut.host_irq), int(model.host_irq())
@@ -158,6 +169,8 @@ class Lockstep:
     def cover(self, bus):
         """Functional coverage: count what the model did this cycle."""
         c = self.coverage
+        for what in self.model.did:
+            c["store " + what] += 1
         if self.model.linked:
             c["fifo_link"] += len(self.model.linked)
         c["edge_sync"] += len(self.model.edge_synced)

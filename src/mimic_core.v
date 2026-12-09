@@ -20,11 +20,11 @@ module mimic_core #(
     input  wire        clk,
     input  wire        rst_n,
 
-    input  wire [6:0]  bus_addr,
-    input  wire        bus_we,
-    input  wire        bus_re,
-    input  wire [31:0] bus_wdata,
-    output reg  [31:0] bus_rdata,
+    input  wire [6:0]  h_addr,       // the host's accesses; the store (u_store) hands them on, or its own
+    input  wire        h_we,
+    input  wire        h_re,
+    input  wire [31:0] h_wdata,
+    output wire [31:0] h_rdata,
 
     input  wire [15:0] pads_in,      // {ui_in[7:0], uio_in[7:0]}
     output wire [15:0] pads_out,     // {uo_out[7:0], uio_out[7:0]}
@@ -36,6 +36,18 @@ module mimic_core #(
     output wire [3*N_SM-1:0] hostw   // per machine: {read top bytes, FIFO access width code}
 );
     `include "mimic_regs.vh"
+
+    // The register bus as the rest of this module sees it: one access a
+    // clock, the host's or the store's engine's.
+    wire [6:0]  bus_addr;
+    wire        bus_we, bus_re;
+    wire [31:0] bus_wdata;
+    reg  [31:0] bus_rdata;
+    wire        st_imem;                 // the engine writes a program word, to its own place
+    wire [4:0]  st_ptr;
+    wire [N_SM-1:0] st_mask, st_hold, st_pages_en;
+    wire [N_SM*5-1:0] f_page_val, f_page_mask;
+    wire [N_SM-1:0] f_rx_top;
 
     localparam IMEM_SIZE = 32;       // instruction words per machine
 
@@ -204,6 +216,7 @@ module mimic_core #(
             end
             wire [15:0] mem_instr = mem[16*pc +: 16];
             assign hostw[3*g +: 3] = r_extctrl[EXTCTRL_HOSTW_LSB +: 3];
+            assign f_rx_top[g]     = r_extctrl[EXTCTRL_HOSTRX_TOP_LSB];
 
             mimic_fifo #(.DEPTH_LOG2(FIFO_LOG2)) u_fifo (
                 .clk(clk), .rst_n(rst_n), .flush(flush),
@@ -223,7 +236,7 @@ module mimic_core #(
             // the chip does not have
             mimic_sm #(.SM_ID(g), .MRX(g == 0)) u_sm (
                 .clk(clk), .rst_n(rst_n),
-                .en(sm_enable[g]),
+                .en(sm_enable[g] & ~st_hold[g]),
                 .restart(ctrl_restart[g]),
                 .clkdiv_restart(ctrl_div_restart[g]), .pad_oe(drv_oe),
                 .cod_nrzi(cod_ctrl[CODER_NRZI_LSB]), .cod_stuff(cod_ctrl[CODER_STUFF_LSB +: 3]),
@@ -244,6 +257,8 @@ module mimic_core #(
                 .crc_send(crc_send[g]), .crc_send_bit(crc_send_bit),
                 .crc_step(crc_step[g]), .crc_step_bit(crc_step_bit[g]), .crc_sent(crc_sent[g]),
                 .crc_pins_val(f_vpin_val[3*g +: 3]), .crc_pins_mask(f_vpin_mask[3*g +: 3]),
+                .pages_en(st_pages_en[g]),
+                .page_val(f_page_val[5*g +: 5]), .page_mask(f_page_mask[5*g +: 5]),
                 .irq_set(f_irq_set[8*g +: 8]), .irq_clr(f_irq_clr[8*g +: 8]),
                 .txstall(sm_txstall[g]), .rxstall(sm_rxstall[g]),
                 .wdt_fire(sm_wdt_fire[g]),
@@ -342,10 +357,18 @@ module mimic_core #(
         .clk(clk), .rst_n(rst_n),
         .req(bus_we && sw_target), .req_imem(sw_req_imem),
         .req_addr(bus_addr), .req_data(bus_wdata),
-        .imem_ptr(imem_ptr), .imem_mask(imem_mask),
+        .imem_ptr(st_imem ? st_ptr : imem_ptr), .imem_mask(st_imem ? st_mask : imem_mask),
         .accept(sw_accept),
         .sw_setup(sw_setup), .sw_go(sw_go), .sw_addr(sw_addr), .sw_data(sw_data),
         .iw_addr(iw_addr), .iw_mask(iw_mask));
+    mimic_store #(.N_SM(N_SM)) u_store (
+        .clk(clk), .rst_n(rst_n),
+        .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata), .h_rdata(h_rdata),
+        .c_addr(bus_addr), .c_we(bus_we), .c_re(bus_re), .c_wdata(bus_wdata), .c_rdata(bus_rdata),
+        .eng_imem(st_imem), .eng_ptr(st_ptr), .eng_mask(st_mask),
+        .seq_idle(~sw_setup & ~sw_go), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
+        .tx_full(tx_full), .rx_empty(rx_empty), .rx_top(f_rx_top), .sm_enable(sm_enable),
+        .page_val(f_page_val), .page_mask(f_page_mask), .pages_en(st_pages_en), .hold(st_hold));
     wire sw_glob_setup = sw_setup & ~sw_sel_sm;
     wire sw_glob_go    = sw_go & ~sw_sel_sm;
 
@@ -432,7 +455,7 @@ module mimic_core #(
                 endcase
             end
 
-            if (sw_accept && sw_req_imem)
+            if (sw_accept && sw_req_imem && !st_imem)
                 imem_ptr <= imem_ptr + 1'b1;
 
         end

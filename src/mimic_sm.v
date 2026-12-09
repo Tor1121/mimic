@@ -75,6 +75,10 @@ module mimic_sm #(
     output wire        crc_sent,       // a one-bit OUT took the unit's bit instead
     output wire [2:0]  crc_pins_val,   // its write to the unit's control pins 24..26
     output wire [2:0]  crc_pins_mask,
+    // the store (mimic_store), for a machine whose page pins are switched on
+    input  wire        pages_en,
+    output wire [4:0]  page_val,       // its write to the page pins 27..31
+    output wire [4:0]  page_mask,
     output reg  [7:0]  irq_set,
     output reg  [7:0]  irq_clr,
     output wire        txstall,
@@ -604,6 +608,18 @@ module mimic_sm #(
     wire [2:0] cx_m    = cx_on ? cx_mask[2:0] : 3'd0;
     assign crc_pins_mask = cs_m | cx_m;
     assign crc_pins_val  = (cs_val[2:0] & cs_m & ~cx_m) | (cx_val[2:0] & cx_m);
+
+    // The page pins, 27 to 31, the same way and narrower still: SET PINS and
+    // side-set reach them when their base is pin 27 itself.
+    wire [4:0] ps_m5 = {set_count > 3'd4, set_count > 3'd3, set_count > 3'd2, set_count > 3'd1, set_count != 3'd0};
+    wire       ps_on = pages_en & wp & w_setmap & w_ok & (set_base == 5'd27);
+    wire [4:0] px_m5 = {ss_data_bits > 3'd4, ss_data_bits > 3'd3, ss_data_bits > 3'd2,
+                        ss_data_bits > 3'd1, ss_data_bits != 3'd0};
+    wire       px_on = pages_en & ss_active & ~side_pindir & (sideset_base == 5'd27);
+    wire [4:0] ps_m  = ps_on ? ps_m5 : 5'd0;
+    wire [4:0] px_m  = px_on ? px_m5 : 5'd0;
+    assign page_mask = ps_m | px_m;
+    assign page_val  = (idx & ps_m & ~px_m) | (ss_field & px_m);
 
     // ------------------------------------------------ background autopull
     wire refill = active & autopull & ~osr_written & (osr_cnt_e >= pull_thresh)

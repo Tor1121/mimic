@@ -22,6 +22,7 @@ project:
     - "mimic_seq.v"
     - "mimic_crc.v"
     - "mimic_mrx.v"
+    - "mimic_store.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 pinout:

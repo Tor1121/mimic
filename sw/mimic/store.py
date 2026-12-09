@@ -25,7 +25,8 @@ The registers (the five addresses the chip has free):
     STREAM_RX   0x1F  the same, into the store
 
 A program asks for a page itself by writing pins 27 to 31 with SET or
-side-set, if bit 29 of its machine's EXTCTRL (PAGES) is set.
+side-set, mapped with pin 27 as the base, if bit 29 of its machine's
+EXTCTRL (PAGES) is set.
 
 Timing, in clocks, is part of the specification; `sw/tests/test_store.py`
 pins it.
@@ -76,7 +77,8 @@ class MimicStore:
     def reset(self):
         self.core.reset()
         n = self.core.n_sm
-        self.mem = [0] * WORDS
+        if "mem" not in self.__dict__:      # a reset does not clear the macro: what is in it stays
+            self.mem = [0] * WORDS
         self.ptr = 0
         self.ahead = 0                  # the word at `ptr`, read ahead for the host
         self.refill = False             # ... is to be read again
@@ -93,9 +95,13 @@ class MimicStore:
         self.pg_jump = 0                # 1: the jump has been written and runs in the next clock
         self.tx, self.rx = _Stream(), _Stream()
         self.swaps = 0                  # swaps completed (for tests and the page)
+        self.did = []                   # what the store did in the last clock (for coverage)
 
     # ------------------------------------------------------------ one clock
-    def step(self, pads_in=0, bus=None, mid=None):
+    def _plan(self, bus):
+        """What this clock will do, worked out from the state at its start
+        and changing nothing: the host's access to the store's own
+        registers, who gets the macro's port, and who gets the bus."""
         core, n = self.core, self.core.n_sm
         own = bus is not None and STORE_PTR <= bus[1] <= STREAM_RX
         rdata = None
@@ -107,28 +113,24 @@ class MimicStore:
             kind, addr = bus[0], bus[1]
             data = bus[2] & 0xFFFFFFFF if kind == "w" else 0
             if addr == STORE_PTR:
+                rdata = self.ptr
                 if kind == "w":
                     nxt["ptr"], nxt["refill"] = data & (WORDS - 1), True
-                else:
-                    rdata = self.ptr
             elif addr == STORE_DATA:
+                rdata = self.ahead
                 if kind == "w":
                     nxt["mem"] = (self.ptr, data & 0xFFFF)
                     port_free = False
-                else:
-                    rdata = self.ahead
                 nxt["ptr"], nxt["refill"] = (self.ptr + 1) % WORDS, True
             elif addr == PAGE_LOAD:
+                rdata = sum(1 << i for i in range(n) if self.pend[i]) | (self.hold & _mask(n))
                 if kind == "w":
                     nxt["ask"] = ((data >> 8) & 3, data & 31)
-                else:
-                    rdata = sum(1 << i for i in range(n) if self.pend[i]) | (self.hold & _mask(n))
             else:
                 s = self.tx if addr == STREAM_TX else self.rx
+                rdata = s.value()
                 if kind == "w":
                     nxt["stream"] = (s, data)
-                else:
-                    rdata = s.value()
         host_bus = None if own else bus
 
         # 2. the macro's port: the host's read-ahead, then the engine's fetches
@@ -146,13 +148,10 @@ class MimicStore:
         # 3. the bus: the host's access, or one of the engine's
         engine = None
         core_bus = host_bus
-        swap_ptr = None
         if host_bus is None:
             if self.pg_busy and self.pg_have and core.sw_stage == 0:
                 engine = "page_word"
                 core_bus = ("w", R.IMEM_DATA, self.pg_data)
-                swap_ptr = (core.imem_ptr, core.imem_mask)          # the engine has a pointer of its own
-                core.imem_ptr, core.imem_mask = self.pg_word, 1 << self.pg_sm
             elif self.pg_busy and self.pg_word == PAGE_WORDS and self.pg_jump == 0 and core.sw_stage == 0:
                 engine = "page_jump"
                 core_bus = ("w", R.sm_reg(self.pg_sm, R.SM_INSTR), JMP_0)
@@ -162,6 +161,43 @@ class MimicStore:
             elif self._rx_can_take(fetch) and not core.fifo[self.rx.sm].rx_empty:
                 engine = "rx"
                 core_bus = ("r", R.sm_reg(self.rx.sm, R.SM_RXF))
+        return own, rdata, nxt, host_bus, fetch, engine, core_bus
+
+    def expect_read(self, addr, pins, bus=None):
+        """What the read data of the host's bus shows in this clock, with
+        `addr` on its address lines: for an access to one of the store's
+        registers that register; otherwise what the core gives for the
+        address the core is being shown, which is the engine's when the
+        engine has the bus. (The lockstep test looks at the read data in
+        every clock, access or not.)"""
+        own, rdata, _, _, _, _, core_bus = self._plan(bus)
+        if own:
+            return rdata
+        shown = core_bus[1] if core_bus is not None else addr
+        return self.core._bus_read(shown, {}, pins)
+
+    def snapshot(self):
+        """The core's state and the store's (the macro's contents apart)."""
+        d = self.core.snapshot()
+        d["store"] = {"ptr": self.ptr, "refill": int(self.refill), "ahead": self.ahead,
+                      "pages_en": sum(int(b) << i for i, b in enumerate(self.pages_en)),
+                      "page_pins": tuple(self.page_pins), "pend": sum(int(b) << i for i, b in enumerate(self.pend)),
+                      "pend_page": tuple(self.pend_page), "hold": self.hold,
+                      "pg": (int(self.pg_busy), self.pg_sm, self.pg_page, self.pg_word, int(self.pg_have),
+                             self.pg_data, self.pg_jump),
+                      "tx": (self.tx.addr, self.tx.end, self.tx.sm, int(self.tx.run), int(self.tx.have), self.tx.word),
+                      "rx": (self.rx.addr, self.rx.end, self.rx.sm, int(self.rx.run), int(self.rx.have), self.rx.word)}
+        return d
+
+    def step(self, pads_in=0, bus=None, mid=None):
+        core, n = self.core, self.core.n_sm
+        own, rdata, nxt, host_bus, fetch, engine, core_bus = self._plan(bus)
+        if not (own and bus[0] == "r"):
+            rdata = None
+        swap_ptr = None
+        if engine == "page_word":
+            swap_ptr = (core.imem_ptr, core.imem_mask)              # the engine has a pointer of its own
+            core.imem_ptr, core.imem_mask = self.pg_word, 1 << self.pg_sm
 
         # a write of EXTCTRL carries the PAGES bit, which the model does not know
         ext = None
@@ -195,6 +231,19 @@ class MimicStore:
                     asks.append((i, page))
         if "ask" in nxt:
             asks.append(nxt["ask"])                                 # the host's request wins over the program's
+        self.did = ["page asked by a program"] * len(asks)
+        if "ask" in nxt:
+            self.did[-1] = "page asked by the host"
+        if engine:
+            self.did.append("engine: " + engine)
+        if fetch:
+            self.did.append("macro: " + fetch[0])
+        if "mem" in nxt:
+            self.did.append("macro: host write")
+        if "ahead" in nxt:
+            self.did.append("macro: read ahead")
+        if engine and bus is not None:
+            self.did.append("engine and host in one clock")
         for i, page in asks:
             self.pend[i], self.pend_page[i] = True, page
             self.hold |= 1 << i
@@ -210,10 +259,12 @@ class MimicStore:
             self.hold &= ~(1 << self.pg_sm)                         # the forced jump ran in this clock
             self.pg_busy, self.pg_jump = False, 0
             self.swaps += 1
+            self.did.append("swap done")
         if not self.pg_busy:
             for i in range(n):                                      # the lowest machine first
                 if self.pend[i]:
                     self.pend[i] = False
+                    self.hold |= 1 << i                             # (asked for in the very clock its last swap ended)
                     self.pg_busy, self.pg_sm, self.pg_page = True, i, self.pend_page[i]
                     self.pg_word, self.pg_have, self.pg_jump = 0, False, 0
                     break
@@ -272,7 +323,7 @@ class MimicStore:
     def _page_write(sm, e, was):
         """The page a machine names with this clock's instruction, or None.
         Pins 27 to 31 are reached like the CRC unit's pins: by SET PINS and by
-        side-set, when the base is one of them."""
+        side-set, and only when the base is pin 27."""
         if not e.evaluated:
             return None
         instr = e.instr
@@ -280,10 +331,9 @@ class MimicStore:
         mask = val = 0
 
         def pins(data, base, count):
-            k = base - VPIN_PAGE_LSB
-            if not 0 <= k < VPIN_PAGE_COUNT:
+            if base != VPIN_PAGE_LSB:           # the base has to be pin 27 itself
                 return 0, 0
-            return (_mask(count) << k) & 31, ((data & _mask(count)) << k) & 31
+            return _mask(count) & 31, data & _mask(count) & 31
 
         if op == isa.OP_SET and hi == isa.SET_PINS and not e.stalled:
             mask, val = pins(idx, sm.set_base, sm.set_count)

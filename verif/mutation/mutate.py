@@ -54,7 +54,7 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
 # The lockstep bench builds the core; the SPI port and the top level are reached by the chip tests only.
-CORE = ["mimic_core.v", "mimic_sm.v", "mimic_fifo.v", "mimic_cfg.v", "mimic_seq.v", "mimic_crc.v", "mimic_mrx.v"]
+CORE = ["mimic_core.v", "mimic_sm.v", "mimic_fifo.v", "mimic_cfg.v", "mimic_seq.v", "mimic_crc.v", "mimic_mrx.v", "mimic_store.v"]
 SHELL = ["mimic_spi.v", "tt_um_tor1121_mimic.v"]
 # The whole-chip tests that take least time (a fifth of the whole set's).
 QUICK = ["identity_and_reset_values", "reset_held_releases_the_pads", "uart_transmit", "reads_have_no_side_effect_until_clocked",
