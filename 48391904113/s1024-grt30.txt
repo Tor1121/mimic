@@ -62,7 +62,15 @@
  61 odb-checkdesignantennaproperties       done            +  88.3 min
  62 magic-drc                              done            + 159.8 min
  63 checker-magicdrc                       done            + 159.8 min
- 64 magic-spiceextraction                  RUNNING/FAILED  + 160.3 min
+ 64 magic-spiceextraction                  done            + 161.0 min
+ 65 checker-illegaloverlap                 done            + 161.0 min
+ 66 netgen-lvs                             done            + 161.1 min
+ 67 checker-lvs                            done            + 161.1 min
+ 68 checker-setupviolations                done            + 161.1 min
+ 69 checker-holdviolations                 done            + 161.1 min
+ 70 checker-maxslewviolations              done            + 161.1 min
+ 71 checker-maxcapviolations               done            + 161.1 min
+ 72 misc-reportmanufacturability           done            + 161.1 min
 
 ## Area
 synthesis: 458,063 um^2
@@ -108,6 +116,7 @@ design__instance__count                                      104752
 design__instance__count__stdcell                             43472
 design__instance__utilization                                0.581165
 design__instance__utilization__stdcell                       0.551594
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            3
@@ -565,28 +574,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-Extracting sg13cmos5l_mux2_1 into sg13cmos5l_mux2_1.ext:                        
-Extracting sg13cmos5l_a21oi_2 into sg13cmos5l_a21oi_2.ext:                      
-Extracting sg13cmos5l_xnor2_1 into sg13cmos5l_xnor2_1.ext:                      
-Extracting sg13cmos5l_and4_1 into sg13cmos5l_and4_1.ext:                        
-Extracting sg13cmos5l_and3_1 into sg13cmos5l_and3_1.ext:                        
-Extracting sg13cmos5l_nor3_2 into sg13cmos5l_nor3_2.ext:                        
-Extracting sg13cmos5l_or2_1 into sg13cmos5l_or2_1.ext:                          
-Extracting sg13cmos5l_nor4_1 into sg13cmos5l_nor4_1.ext:                        
-Extracting sg13cmos5l_nand3b_1 into sg13cmos5l_nand3b_1.ext:                    
-Extracting sg13cmos5l_mux4_1 into sg13cmos5l_mux4_1.ext:                        
-Extracting sg13cmos5l_nand2b_2 into sg13cmos5l_nand2b_2.ext:                    
-Extracting sg13cmos5l_or3_1 into sg13cmos5l_or3_1.ext:                          
-Extracting sg13cmos5l_nor2_2 into sg13cmos5l_nor2_2.ext:                        
-Extracting sg13cmos5l_nor2b_2 into sg13cmos5l_nor2b_2.ext:                      
-Extracting sg13cmos5l_nand2_2 into sg13cmos5l_nand2_2.ext:                      
-Extracting sg13cmos5l_or4_1 into sg13cmos5l_or4_1.ext:                          
-Extracting sg13cmos5l_nor4_2 into sg13cmos5l_nor4_2.ext:                        
-Extracting sg13cmos5l_decap_8 into sg13cmos5l_decap_8.ext:                      
-Extracting sg13cmos5l_fill_2 into sg13cmos5l_fill_2.ext:                        
-Extracting sg13cmos5l_decap_4 into sg13cmos5l_decap_4.ext:                      
-Extracting sg13cmos5l_fill_1 into sg13cmos5l_fill_1.ext:                        
-Extracting sg13cmos5l_antennanp into sg13cmos5l_antennanp.ext:                  
-Extracting tt_um_tor1121_mimic into tt_um_tor1121_mimic.ext:                    
-tt_um_tor1121_mimic: 13 errors                                                  
-Total of 13 errors (check feedback entries).
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.                       
+[22:40:44] WARNING  [OpenROAD.DiodeInsertion] [GRT-0296] Disabled    flow.py:694
+                    NDR (to reduce congestion) for net: clk_regs                
+                    (and 6 similar warnings)                                    
+[22:40:44] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:694
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[22:40:44] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:694
+                    u_core.u_store.u_sram/A_DIN[8] has no pins on               
+                    routing grid (and 48 similar warnings)                      
+[22:40:44] WARNING  [Checker.WireLength] Threshold for               flow.py:694
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[22:40:44] WARNING  [Checker.MagicDRC] 115231 Magic DRC errors       flow.py:694
+                    found.                                                      
+[22:40:44] WARNING  [Checker.IllegalOverlap] 13 Magic Illegal        flow.py:694
+                    Overlap errors found.                                       
+[22:40:44] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_slow_1p08V_125C                                       
+[22:40:44] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.
