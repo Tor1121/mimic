@@ -53,6 +53,11 @@ module tt_um_tor1121_mimic (
         end
     end
 
+    // EXPERIMENT (exp/sram-spike): one SRAM macro beside the chip, wired to nothing of it
+`ifdef MIMIC_SRAM_SPIKE
+    (* keep *) mimic_scratch u_scratch (.clk(clk), .rst_n(rst_ni));
+`endif
+
     wire [6:0]  bus_addr;
     wire        bus_we, bus_re;
     wire [31:0] bus_wdata, bus_rdata;

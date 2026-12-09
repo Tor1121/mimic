@@ -38,7 +38,7 @@
 
   "//": "MIMIC_IHP_CELLS - host-written state in the library's latch cell instead of flip-flops",
   "//": "(src/mimic_cfg.v). Without it the design is the same at every clock edge, and a quarter larger.",
-  "VERILOG_DEFINES": ["MIMIC_IHP_CELLS"],
+  "VERILOG_DEFINES": ["MIMIC_IHP_CELLS", "MIMIC_SRAM_SPIKE"],
 
   "//": "Antenna repair after detailed routing: more rounds and a margin, for the one net that",
   "//": "three rounds left in violation.",
@@ -108,8 +108,6 @@
 
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
-
-  "PDN_VPITCH": 50.0,
   "PDN_VWIDTH": 2.1,
 
   "//": "Clock",
@@ -122,5 +120,67 @@
   "MAGIC_DEF_LABELS": 0,
 
   "//": "Only export pin area in LEF (without any connected nets)",
-  "MAGIC_WRITE_LEF_PINONLY": 1
+  "MAGIC_WRITE_LEF_PINONLY": 1,
+
+  "//": "EXPERIMENT (exp/sram-spike): one IHP SRAM macro. Settings after kdp1965/ihp-um-janestreet-prism and urish/ttihp-sram-test (both Apache-2.0); NOTICE-sram-spike.md. No check of the build is switched off.",
+  "meta": {
+    "flow": "Classic",
+    "substituting_steps": {
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes"
+    }
+  },
+  "MACROS": {
+    "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
+      "instances": {
+        "u_scratch.u_sram": {
+          "location": [
+            3.36,
+            3.78
+          ],
+          "orientation": "FS"
+        }
+      },
+      "gds": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"
+      ],
+      "lef": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef"
+      ],
+      "nl": [],
+      "spef": {},
+      "spice": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_1024x16_c2_bm_bist.cdl"
+      ],
+      "lib": {
+        "nom_typ_1p20V_25C": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib"
+        ],
+        "nom_fast_1p32V_m40C": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib"
+        ],
+        "nom_slow_1p08V_125C": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib"
+        ]
+      }
+    }
+  },
+  "PDN_MACRO_CONNECTIONS": [
+    "u_scratch\\.u_sram VPWR VGND VDD! VSS!",
+    "u_scratch\\.u_sram VPWR VGND VDDARRAY! VSS!"
+  ],
+  "PDN_CFG": "dir::pdn_cfg.tcl",
+  "PDN_VPITCH": 44.96,
+  "PDN_VSPACING": 3.52,
+  "PDN_VOFFSET": 6.15,
+  "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
+  "EXTEND_STRIPES_PIN_FACE_MARGIN": 0,
+  "MAGIC_MACRO_STD_CELL_SOURCE": "PDK",
+  "MAGIC_EXT_ABSTRACT_CELLS": [
+    "RM_IHPSG13_.*"
+  ],
+  "ROUTING_OBSTRUCTIONS": [
+    "Metal2 3.36 3.78 240.16 340.24",
+    "Metal3 3.36 3.78 240.16 340.24",
+    "Metal4 3.36 3.78 240.16 340.24"
+  ]
 }
