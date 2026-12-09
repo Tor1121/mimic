@@ -46,3 +46,34 @@ jobs:
             test/tb.fst
             test/results.xml
             test/output/*
+
+  # The store's tests through the pins once more, with the process's own
+  # model of the memory macro in place of the plain array. The array starts
+  # with every word 0; the macro's model starts with every word unknown, as
+  # the real memory does, so this run shows that nothing the tests read
+  # depends on what was in the memory before it was written.
+  store_macro_model:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: The macro's model, at the PDK version the Tiny Tapeout flow builds with
+        run: |
+          PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+          mkdir -p "$RUNNER_TEMP/sram"
+          for f in RM_IHPSG13_1P_core_behavioral_bm_bist.v RM_IHPSG13_1P_1024x16_c2_bm_bist.v; do
+            curl -fsSL -o "$RUNNER_TEMP/sram/$f" $PDK/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/$f
+          done
+      - name: The store's tests with it
+        run: |
+          cd test
+          make clean
+          make COCOTB_TEST_MODULES=test_store_chip \
+               MACRO_ARGS="-DMIMIC_SRAM_MACRO $RUNNER_TEMP/sram/RM_IHPSG13_1P_core_behavioral_bm_bist.v $RUNNER_TEMP/sram/RM_IHPSG13_1P_1024x16_c2_bm_bist.v"
+          python -m cocotb_tools.check_results results.xml
+          grep -c "<testcase" results.xml
