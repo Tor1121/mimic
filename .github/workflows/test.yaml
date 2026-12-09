@@ -56,8 +56,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - name: Install iverilog
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+      # Icarus Verilog 13, as the gate-level job has it. The macro's model
+      # delays its inputs through its timing checks; version 12, which the
+      # system's package gives, says "Timing checks are not supported and
+      # delayed signal A_CLK_DELAY will not be driven", and the model then
+      # reads out nothing but unknowns.
+      - name: Install iverilog 13
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
