@@ -12,13 +12,13 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. An SPI port is the only way in |
-| Can it be made? | Yes, as far as the tools can say. The complete Tiny Tapeout build passes every job: `gds` run 47966528228 (commit b164134, December 8), and the same build repeated on `main` gives the same figures to the last digit (run 47996717517). No design-rule, LVS or antenna error; the precheck passes; the whole-chip tests pass on the routed circuit |
-| Clock | 40 MHz in the worst case (125 C, 1.08 V), with 0.36 ns to spare; 25 MHz is required. Hold slack 166 ps in the fast corner |
+| Can it be made? | Yes, as far as the tools can say. The complete Tiny Tapeout build passes every job: `gds` run 47966528228 (commit b164134, December 8), and the same build repeated on `main` gave the same figures to the last digit (run 47996717517). Three builds of December 8, with a newer flow, give a slightly different and better layout and pass every job too (run 48141617025 and its neighbours; the verification log has the figures). No design-rule, LVS or antenna error; the precheck passes; the whole-chip tests pass on the routed circuit |
+| Clock | 40 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. How much is to spare depends on the version of the flow: 0.36 ns in the sign-off build of December 7, 2.81 ns for the same sources a day later, after Tiny Tapeout's action moved to a newer LibreLane and Yosys. Hold slack in the fast corner: 166 and 163 ps |
 | Size | Cells fill 46% of the 8x4-tile block; 2.60 m of wire; no routing overflow |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says |
 | Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; five parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser) |
-| Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,270 were caught by the run; 4 showed holes in the tests, now closed; 3 were real but beyond any simulation's reach, and two proofs now catch them; the other 61 were read and change nothing a program or a host can do |
+| Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8): driven by a Raspberry Pi Pico over SPI it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI. USB and Ethernet have not yet met a real computer or cable. On a real RP2040, 300 random programs came out as the model says |
 
@@ -42,9 +42,12 @@ design are in [docs/architecture.md](docs/architecture.md).
 
 Hardware:
 
-- **The timing margin at 40 MHz is thin**: 0.36 ns in the worst case. Any
-  further change to the hardware needs its own complete build before it is
-  trusted at this clock.
+- **The timing margin at 40 MHz moves with the tools**: 0.36 ns in the
+  worst case with the flow of December 7, 2.81 ns with the flow of
+  December 8, for the same sources. The smaller figure is the one to plan
+  with. Any change to the hardware needs its own complete build before it
+  is trusted at this clock, and so does the final submission, with
+  whatever flow is current then.
 - **The design has been built at one placement density** (40) since the
   Ethernet receiver went in; at 42 and above the router stopped then. A
   change to the hardware may need the density tried again.
@@ -95,10 +98,11 @@ What has not been checked:
 - The whole-chip tests on the Verilog run with flip-flop storage; the latch
   build is covered by the lockstep comparison with the cell's model and by
   the gate-level tests.
-- The 61 planted faults that survive were judged harmless by reading the
-  code, not by proof. The tests and proofs added since the run of all
-  1,343 were each checked against their own faults, one at a time; the run
-  of all 1,343 has not been repeated with them.
+- The 60 planted faults that survive were judged harmless by reading the
+  code, not by proof. That reading has been wrong once: of the 61 it first
+  called harmless, one was a real difference far out of reach (the
+  watchdog's time-out for a setting out of range), and a proof written
+  later caught it.
 
 ## For whoever continues the work
 

@@ -575,8 +575,11 @@ are those of December 8):
 | Timing at 24 MHz, slow model at 85 C | 13.7 ns of slack; Quartus gives the fastest clock of this layout as 36.2 MHz |
 
 Step 5 needs 40 MHz (a period of 25 ns). The 36.2 MHz above does not show
-that this fails, since Quartus works only as hard as the target asks, but
-it has to be compiled at that target before anyone relies on it.
+that this fails, since Quartus works only as hard as the target asks. So
+the owner compiled it at that target too, on December 8 (the `CLOCK`
+parameter at 40 MHz, nothing else changed): 6,241 ALMs, and the fastest
+clock of that layout is 45.7 MHz in the slow model at 85 C, which leaves
+about 3 ns of the 25. That build was not loaded.
 
 That was before the switches and `LEDR5` to `LEDR9` were added on
 December 8 (eleven more pins, a five-bit selector); the figures will
