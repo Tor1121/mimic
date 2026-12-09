@@ -72,16 +72,27 @@ another is today.
 
 Everything the store does, the host can already do by hand: write 32
 words to `IMEM_DATA` to load a program, write words to a machine's `TXF`
-to feed it, read `RXF` to collect what it received. So the store does not
-get paths of its own into the machines. It gets **a small engine that
-performs those same register accesses**, taking the data from the store
-instead of from SPI. The chip's internal bus gets a second master; SPI goes
-first whenever both want it.
+to feed it, read `RXF` to collect what it received. So the store gets no
+new way of changing a machine. It gets **a small engine that makes those
+same four kinds of access**, taking the data from the store instead of
+from SPI, in a clock in which the host makes none. The host goes first
+whenever both want to.
 
 This is the main decision of the study, and the reason for it is checking.
 A page swap is then "what the host does, done by the chip": the write
-sequencer that keeps the latches safe, the queues, the narrow-word settings
-all do the work they do now, and what is proved about them stays proved.
+sequencer that keeps the latches safe, the queues and their flags all do
+the work they do now, and what is proved about them stays proved. In the
+model the engine's access is literally handed to the unchanged model as a
+bus access.
+
+In the Verilog the first version did the same, as a second master of the
+register bus, and its first build had a fifth more wire than the trial
+with the bare macro: every access of the host now passed a multiplexer,
+and a second address decode beside it. The second version leaves the bus
+to the host, as in `main`, and hands each of the engine's four kinds of
+access to the core at the place where the host's of that kind arrives.
+What it does is the same, access for access, and the comparison with the
+model did not have to change.
 
 ### Pages
 
@@ -156,7 +167,7 @@ waits for it.
 | The reference model | `sw/mimic/store.py`: the store as a wrapper around the unchanged model, which hands the model one bus access a clock, the host's or the engine's. 16 tests in `sw/tests/test_store.py`: a program that goes on in another page by itself, in exactly 100 clocks; other machines undisturbed, to the clock; two machines asking at once; a UART sending 40 bytes out of the store; 300 samples of 16 pads, one a clock, into it; and a chip whose store is left alone behaving as the chip, clock by clock |
 | The first thing the chip in `main` cannot do | **An Ethernet frame of full size**: 1,514 bytes and the CRC the chip adds, sent in one burst at 10 Mbit a second by one machine, with the sending program of `main` unchanged (it takes its words 16 bits at a time, which is a setting). In `main` a frame is at most 144 bytes and takes all four machines. Checked by the same decoder as the frames of `main` |
 | The Verilog | Written on the branch `hw/store-rtl` (`src/mimic_store.v`, 275 lines, and about 30 changed lines in the core and the machine), not in `main`. It follows the model step by step, and the lockstep test compares the two after every clock, the store's registers included: 20 seeds of 5,000 clocks of random accesses, and a test with pages asked for by programs (with SET and with side-set) and by the host, both streams, and the host reading and writing the store all at once, which ends by reading the whole memory back through both. All 21 whole-chip tests pass with the store inside the chip and left alone. Two faults were found by setting the Verilog beside the model: a machine asked for a page in the very clock its last swap ended was not held, and the model cleared the store on a reset, which a memory does not do |
-| Through the pins | `test/test_store_chip.py`: the whole chip with its SPI port, driven by the library's own bus class. Words written and read back, a UART sending twelve bytes out of the store, a program going on in another page exactly 100 clocks after it asked. **It failed at its first line**: the SPI port looks at the read data one clock before it says "read", and the store answered only once a read was announced; in a clock in which the engine had the bus the host would even have been shown the engine's register. Read data is now chosen by the host's own address lines, whoever has the bus. Neither the comparison with the model nor the proofs could have found this: both begin behind the SPI port |
+| Through the pins | `test/test_store_chip.py`: the whole chip with its SPI port, driven by the library's own bus class. Words written and read back, a UART sending twelve bytes out of the store, a program going on in another page exactly 100 clocks after it asked. **It failed at its first line**: the SPI port looks at the read data one clock before it says "read", and the store answered only once a read was announced; in a clock in which the engine had the bus the host would even have been shown the engine's register. The store's registers now answer by the address alone, as the core's do (and since the wiring was changed, the bus is the host's alone). Neither the comparison with the model nor the proofs could have found this: both begin behind the SPI port |
 | Proofs | `verif/formal/store.sby`, by induction, with the host, the machines and the rest of the core left free to do anything: a machine is held exactly while a swap of it is asked for or under way; the engine writes program words only to a held machine, only into that machine's memory, only its 32, and then jumps; an access of the host to the core goes first; the engine never writes a full queue or reads an empty one; the memory does one thing a clock; a stream runs only while it has something left to move. **The first of these did not hold when it was written down**: a machine asked for a second time during its swap was let go when the swap ended, if the engine turned to another machine next. Model and Verilog had the fault alike, so comparing them could not show it; the proof did. Fixed in both, with a test |
 | Cells | By a quick synthesis of the engine alone: about 19,500 um^2 and 194 flip-flops, beside the macro's 79,674 um^2. The chip in `main` has 554,898 um^2 of cells |
 | The layout | A trial with the macro beside the unchanged chip (below) |
