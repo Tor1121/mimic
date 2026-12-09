@@ -151,11 +151,26 @@ module mimic_store #(
     wire [9:0]  m_addr = h_mem_wr ? ptr : f_ahead ? ptr : f_page ? {pg_page, pg_word[4:0]} : f_rx ? rx_addr : tx_addr;
     wire [15:0] m_din  = h_mem_wr ? h_wdata[15:0] : rx_word;
 `ifdef MIMIC_SRAM_MACRO
+  // EXPERIMENT (exp/store-build*): a smaller macro takes the low address bits; the rest of the engine is as it is
+  `ifdef MIMIC_SRAM_512
+    RM_IHPSG13_1P_512x16_c2_bm_bist u_sram (
+        .A_CLK(clk), .A_MEN(m_wen | m_ren), .A_WEN(m_wen), .A_REN(m_ren),
+        .A_ADDR(m_addr[8:0]), .A_DIN(m_din), .A_DLY(1'b1), .A_DOUT(m_dout), .A_BM(16'hFFFF),
+        .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
+        .A_BIST_ADDR(9'd0), .A_BIST_DIN(16'd0), .A_BIST_BM(16'd0));
+  `elsif MIMIC_SRAM_256
+    RM_IHPSG13_1P_256x16_c2_bm_bist u_sram (
+        .A_CLK(clk), .A_MEN(m_wen | m_ren), .A_WEN(m_wen), .A_REN(m_ren),
+        .A_ADDR(m_addr[7:0]), .A_DIN(m_din), .A_DLY(1'b1), .A_DOUT(m_dout), .A_BM(16'hFFFF),
+        .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
+        .A_BIST_ADDR(8'd0), .A_BIST_DIN(16'd0), .A_BIST_BM(16'd0));
+  `else
     RM_IHPSG13_1P_1024x16_c2_bm_bist u_sram (
         .A_CLK(clk), .A_MEN(m_wen | m_ren), .A_WEN(m_wen), .A_REN(m_ren),
         .A_ADDR(m_addr), .A_DIN(m_din), .A_DLY(1'b1), .A_DOUT(m_dout), .A_BM(16'hFFFF),
         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
         .A_BIST_ADDR(10'd0), .A_BIST_DIN(16'd0), .A_BIST_BM(16'd0));
+  `endif
 `else
     reg [15:0] mem [0:1023];
     reg [15:0] m_dout_q;
