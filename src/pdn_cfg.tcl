@@ -4,12 +4,18 @@
 # are left out. src/config.json selects this file with PDN_CFG.
 #
 # Why. The tile has one layer of power grid, vertical Metal4 stripes, and
-# the memory macro takes its supply on that same layer. A grid "for the
-# macro" would have to connect Metal4 to a layer above it, and there is
-# none in the tile, so pdngen makes no shape for it and stops the build
-# ("Failed to generate full power grid"). The macro is connected instead
-# by the step that runs next, flow/macro_stripes.py, which moves the tile
-# stripes that pdngen cuts at the macro onto the macro's supply columns.
+# the memory macro takes its supply on that same layer. The grid these ten
+# lines define for the macro would connect Metal4 to a horizontal layer
+# above it, and a Tiny Tapeout tile has no grid on such a layer, so pdngen
+# makes nothing for it and stops the build. With LibreLane's file unchanged (trial of December
+# 9, explore run 48406759052):
+#   [PDN-0232] The grid "macro - u_core.u_store.u_sram" (Instance) does
+#              not contain any shapes or vias.
+#   [PDN-0233] Failed to generate full power grid.
+# No setting of the flow leaves that grid out, hence this copy. The macro
+# is connected instead by the step that runs next, flow/macro_stripes.py,
+# which moves the tile stripes that pdngen cuts at the macro onto the
+# macro's own supply columns.
 #
 # Copyright 2025 LibreLane Contributors
 #
