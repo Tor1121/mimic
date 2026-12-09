@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimic in your browser</title>
+<style>
+  :root {
+    --bg: #f5f4ef; --panel: #ffffff; --ink: #1d1f23; --soft: #5f646d; --line: #d9d6cc;
+    --us: #c2410c; --us-bg: #fbe4d5; --them: #1d5a8a; --them-bg: #d9e8f4; --note: #6b6f76; --note-bg: #e7e5de; --stuff: #8a6d00; --stuff-bg: #f3e7b8;
+    --bad: #a11616; --bad-bg: #fbe3e3; --trace: #1d1f23; --driven: rgba(194, 65, 12, 0.10);
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131519; --panel: #1b1e24; --ink: #e7e5df; --soft: #9aa0aa; --line: #30343c;
+      --us: #f08a4b; --us-bg: #3b2416; --them: #7fb6e3; --them-bg: #17293a; --note: #a3a7ae; --note-bg: #2a2d33; --stuff: #d9b84a; --stuff-bg: #3a3214;
+      --bad: #ff8f8f; --bad-bg: #3a1717; --trace: #e7e5df; --driven: rgba(240, 138, 75, 0.13);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); margin: 0 0 6px; font-weight: 600; }
+  p { margin: 0 0 10px; }
+  a { color: var(--them); }
+  .lead { color: var(--soft); max-width: 78ch; }
+  .grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; margin-top: 16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+  select, button { font: inherit; color: inherit; }
+  select { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  .about { color: var(--soft); margin: 8px 0 0; font-size: 14px; }
+  textarea { width: 100%; font: 13px/1.45 var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+             border-radius: 6px; padding: 8px; resize: vertical; tab-size: 4; white-space: pre; overflow: auto; }
+  textarea:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--them); outline-offset: 1px; }
+  #source { height: 230px; } #script { height: 330px; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+  button.go { background: var(--us); border-color: var(--us); color: #fff; font-weight: 600; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.small { padding: 3px 10px; font-size: 13px; }
+  #status { color: var(--soft); font-size: 14px; }
+  pre { margin: 0; font: 13px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; }
+  #out { min-height: 3em; max-height: 260px; overflow: auto; }
+  .err { background: var(--bad-bg); color: var(--bad); border-radius: 6px; padding: 8px; margin-top: 8px; font: 13px/1.45 var(--mono); white-space: pre-wrap; }
+  .note { background: var(--note-bg); color: var(--ink); border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 14px; }
+  #wavebox { position: relative; }
+  canvas { width: 100%; display: block; touch-action: pan-y; cursor: crosshair; }
+  #wavetitle { font-weight: 600; margin-bottom: 2px; }
+  #foot, #readout { color: var(--soft); font-size: 13px; min-height: 1.4em; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--soft); margin-top: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  details summary { cursor: pointer; color: var(--soft); font-size: 14px; }
+  .hide { display: none !important; }
+  footer { color: var(--soft); font-size: 13px; margin-top: 8px; max-width: 90ch; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mimic in your browser</h1>
+  <p class="lead">Mimic is a chip that speaks other chips' protocols: four small machines, each running a program of
+  up to 32 instructions that moves pins with exact timing. This page runs its reference model, the Python that the
+  chip's Verilog is compared with clock by clock, together with the project's own assembler and host library.
+  It all runs on your computer; nothing is sent anywhere.
+  <a href="https://github.com/Tor1121/mimic">The repository</a> ·
+  <a href="https://github.com/Tor1121/mimic/blob/main/docs/start-here.md">what the chip is</a> ·
+  <a href="https://github.com/Tor1121/mimic/blob/main/docs/isa.md">the instructions</a></p>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <h2><label for="preset">Example</label></h2>
+        <select id="preset" disabled><option>loading…</option></select>
+        <p class="about" id="about"></p>
+      </div>
+      <div class="panel" id="editors">
+        <h2><label for="source">Program (what a machine runs)</label></h2>
+        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <h2 style="margin-top:10px"><label for="script">Script (what the host does)</label></h2>
+        <textarea id="script" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+      <div class="panel hide" id="demonote">
+        <p style="margin:0">This is one of the repository's five demonstrations, run exactly as
+        <code>python3 examples/demos.py</code> runs it. The other end of the wire is a model written from the
+        protocol's specification, and it is that model which says whether the chip spoke the protocol.
+        <a href="https://github.com/Tor1121/mimic/blob/main/docs/demo.md">What each one shows</a> ·
+        <a href="https://github.com/Tor1121/mimic/blob/main/sw/examples/demos.py">its source</a></p>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="bar">
+          <button class="go" id="run" disabled>Run</button>
+          <button id="stop" class="hide">Stop</button>
+          <span id="status" role="status">Starting Python in your browser (about 13 MB, once)…</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>What it printed</h2>
+        <pre id="out"></pre>
+        <div id="err" class="err hide" role="alert"></div>
+        <div id="note" class="note hide"></div>
+      </div>
+      <div class="panel">
+        <h2>The pins</h2>
+        <div id="wavetitle"></div>
+        <div class="bar" style="margin:6px 0">
+          <button class="small" id="zin" aria-label="Zoom in">+</button>
+          <button class="small" id="zout" aria-label="Zoom out">−</button>
+          <button class="small" id="fit">Fit</button>
+          <button class="small" id="vcd" disabled>Download waveform (.vcd)</button>
+          <span id="readout"></span>
+        </div>
+        <div id="wavebox"><canvas id="wave" height="120"></canvas></div>
+        <div id="foot"></div>
+        <div class="legend">
+          <span class="who"><i style="background:var(--us-bg);border:1px solid var(--us)"></i>the chip</span>
+          <span class="who"><i style="background:var(--them-bg);border:1px solid var(--them)"></i>the other end</span>
+          <span class="stuffed hide"><i style="background:var(--stuff-bg);border:1px solid var(--stuff)"></i>a stuff bit</span>
+          <span class="drives"><i style="background:var(--driven)"></i>pad driven by the chip</span>
+          <span>drag to move, wheel or pinch to zoom</span>
+        </div>
+      </div>
+      <div class="panel hide" id="listbox">
+        <details><summary>What the assembler made of the program</summary><pre id="listing"></pre></details>
+      </div>
+    </div>
+  </div>
+  <footer>This is the model, not the silicon: about 15,000 chip clocks a second here, and a run stops after 400,000.
+  The assembler, the model and the host library are the files of the repository, unchanged; the page adds one file
+  that connects them to these boxes.</footer>
+</main>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const el = { preset: $("preset"), about: $("about"), source: $("source"), script: $("script"), run: $("run"), stop: $("stop"),
+             status: $("status"), out: $("out"), err: $("err"), note: $("note"), canvas: $("wave"), title: $("wavetitle"),
+             foot: $("foot"), readout: $("readout"), listing: $("listing"), listbox: $("listbox"), vcd: $("vcd"),
+             editors: $("editors"), demonote: $("demonote") };
+
+let worker = null, presets = [], busy = false, edited = {}, current = null;
+let pic = null;                      // the last result
+let view = { a: 0, b: 1 };           // the samples shown: [a, b)
+
+// ---------------------------------------------------------------- the worker
+function start() {
+  worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  worker.onmessage = (ev) => {
+    const m = ev.data;
+    if (m.type === "ready") {
+      const first = presets.length === 0;
+      presets = m.presets;
+      if (first) fillPresets();
+      setBusy(false);
+      el.status.textContent = "Ready (Python " + m.python + ").";
+      if (first) run();
+    } else if (m.type === "progress") {
+      el.status.textContent = "Running… " + m.clocks.toLocaleString("en") + " clocks";
+    } else if (m.type === "result") {
+      setBusy(false);
+      show(m.result);
+    } else if (m.type === "vcd") {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([m.text], { type: "text/plain" }));
+      a.download = "mimic-" + (current ? current.id : "run") + ".vcd";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } else if (m.type === "failed") {
+      el.status.textContent = "Python could not start: " + m.message;
+    }
+  };
+  worker.onerror = (e) => { el.status.textContent = "The page's worker failed: " + (e.message || "unknown error"); };
+}
+
+function setBusy(b) {
+  busy = b;
+  el.run.disabled = b || presets.length === 0;
+  el.stop.classList.toggle("hide", !b);
+  el.preset.disabled = b || presets.length === 0;
+}
+
+function fillPresets() {
+  el.preset.innerHTML = "";
+  for (const p of presets) {
+    const o = document.createElement("option");
+    o.value = p.id; o.textContent = p.title;
+    el.preset.appendChild(o);
+  }
+  const want = new URLSearchParams(location.search).get("example");
+  choose(presets.find((p) => p.id === want) || presets[0]);
+}
+
+function choose(p) {
+  if (current && !current.demo) edited[current.id] = { source: el.source.value, script: el.script.value };
+  current = p;
+  el.preset.value = p.id;
+  el.about.textContent = p.about;
+  const demo = !!p.demo;
+  el.editors.classList.toggle("hide", demo);
+  el.demonote.classList.toggle("hide", !demo);
+  if (!demo) {
+    const e = edited[p.id] || p;
+    el.source.value = e.source; el.script.value = e.script;
+  }
+}
+
+function run() {
+  if (busy || !current) return;
+  setBusy(true);
+  el.status.textContent = "Running…";
+  el.err.classList.add("hide"); el.note.classList.add("hide");
+  if (current.demo) worker.postMessage({ type: "demo", name: current.demo });
+  else worker.postMessage({ type: "run", source: el.source.value, script: el.script.value });
+}
+
+el.run.onclick = run;
+el.stop.onclick = () => {             // Python cannot be interrupted from outside: start again
+  worker.terminate(); setBusy(true); el.stop.classList.add("hide");
+  el.status.textContent = "Stopped. Starting Python again…";
+  start();
+};
+el.preset.onchange = () => { choose(presets.find((p) => p.id === el.preset.value)); run(); };
+el.vcd.onclick = () => worker.postMessage({ type: "vcd" });
+for (const t of [el.source, el.script]) {
+  t.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
+    if (e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault(); t.setRangeText("    ", t.selectionStart, t.selectionEnd, "end");
+    }
+  });
+}
+
+function selectLine(t, line) {
+  const lines = t.value.split("\n");
+  if (!(line >= 1 && line <= lines.length)) return;
+  const from = lines.slice(0, line - 1).reduce((n, s) => n + s.length + 1, 0);
+  t.focus(); t.setSelectionRange(from, from + lines[line - 1].length);
+}
+
+// ---------------------------------------------------------------- the result
+function show(r) {
+  pic = r;
+  el.out.textContent = r.out || (r.ok ? "(nothing printed)" : "");
+  if (r.error) {
+    const where = { program: "In the program", script: "In the script", page: "In the page" }[r.error.where] || "";
+    el.err.textContent = where + (r.error.line && r.error.where === "script" ? ", line " + r.error.line : "") + ": " + r.error.message;
+    el.err.classList.remove("hide");
+    if (r.error.line) selectLine(r.error.where === "program" ? el.source : el.script, r.error.line);
+  }
+  if (r.note) { el.note.textContent = r.note; el.note.classList.remove("hide"); }
+  el.title.textContent = r.title || "";
+  el.foot.textContent = r.foot || "";
+  el.listing.textContent = r.listing || "";
+  el.listbox.classList.toggle("hide", !r.listing);
+  el.vcd.disabled = !r.clocks;
+  for (const w of document.querySelectorAll(".who")) w.classList.toggle("hide", !r.spans.length);
+  document.querySelector(".stuffed").classList.toggle("hide", !r.spans.some((s) => s[3] === "stuff"));
+  document.querySelector(".drives").classList.toggle("hide", !r.rows.some((row) => row.driven.some((d) => d[1])));
+  const secs = r.seconds ? " in " + r.seconds.toFixed(r.seconds < 10 ? 1 : 0) + " s" : "";
+  el.status.textContent = (r.error ? "Stopped on an error" : "Done") + ": " + r.clocks.toLocaleString("en") + " clocks" + secs + ".";
+  view = { a: 0, b: Math.max(1, samples()) };
+  draw();
+}
+
+function samples() { return pic && pic.samples ? pic.samples : 1; }
+
+// ---------------------------------------------------------------- the picture
+let GUTTER = 108;
+const ROW = 34, TOP = 22, LANE = 20;
+let lanes = [];
+
+function layoutSpans() {
+  lanes = [];
+  const ends = [];
+  for (const s of (pic ? pic.spans : [])) {
+    let k = ends.findIndex((e) => e <= s[0]);
+    if (k < 0) { k = ends.length; ends.push(0); }
+    ends[k] = s[1];
+    lanes.push(k);
+  }
+  return ends.length;
+}
+
+function timeLabel(sample) {
+  const t = sample / (pic ? pic.clk_hz : 40e6);
+  if (t === 0) return "0";
+  if (t < 0.9995e-6) return +(t * 1e9).toPrecision(4) + " ns";
+  if (t < 0.9995e-3) return +(t * 1e6).toPrecision(4) + " µs";
+  return +(t * 1e3).toPrecision(4) + " ms";
+}
+
+function draw() {
+  const c = el.canvas, css = getComputedStyle(document.documentElement);
+  const col = (n) => css.getPropertyValue(n).trim();
+  const nl = layoutSpans();
+  const rows = pic ? pic.rows : [];
+  const w = c.clientWidth, h = TOP + nl * LANE + Math.max(1, rows.length) * ROW + 8;
+  const dpr = window.devicePixelRatio || 1;
+  c.style.height = h + "px"; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  g.font = "12px " + css.getPropertyValue("--mono");
+  g.textBaseline = "middle";
+  if (!pic || !rows.length) {
+    g.fillStyle = col("--soft");
+    g.fillText(pic ? "No pin moved. Use label(pin, \"name\") in the script to show one anyway." : "", 8, h / 2);
+    return;
+  }
+  GUTTER = Math.round(Math.min(Math.max(...rows.map((r) => g.measureText(r.name).width)) + 16, Math.max(84, w * 0.34)));
+  const span = view.b - view.a, px = (w - GUTTER - 6) / span;
+  const X = (k) => GUTTER + (k - view.a) * px;
+
+  // time axis
+  // ticks at round times (1, 2 or 5 of a unit), not at round sample numbers
+  const hz = pic.clk_hz, step = niceStep(span / hz / Math.max(2, Math.floor((w - GUTTER) / 110)));
+  g.strokeStyle = col("--line"); g.fillStyle = col("--soft"); g.lineWidth = 1;
+  for (let i = Math.ceil(view.a / hz / step - 1e-9); i * step * hz < view.b; i++) {
+    const x = Math.round(X(i * step * hz)) + 0.5;
+    g.beginPath(); g.moveTo(x, TOP - 4); g.lineTo(x, h); g.stroke();
+    g.fillText(timeLabel(i * step * hz), x + 3, 9);
+  }
+
+  // the stretches worth naming
+  g.save(); g.beginPath(); g.rect(GUTTER, 0, w - GUTTER, h); g.clip();
+  pic.spans.forEach((s, i) => {
+    const x0 = Math.max(GUTTER, X(s[0])), x1 = Math.min(w, X(s[1]));
+    if (x1 <= x0) return;
+    const y = TOP + lanes[i] * LANE;
+    if (s[3] === "gap") {                 // a time worth pointing at: a bracket, in the chip's colour
+      g.strokeStyle = col("--us"); g.lineWidth = 1.5; g.beginPath();
+      g.moveTo(x0, y + LANE - 5); g.lineTo(x0, y + 5); g.lineTo(x1, y + 5); g.lineTo(x1, y + LANE - 5); g.stroke();
+      g.lineWidth = 1;
+      return;
+    }
+    const kind = ["us", "them", "stuff"].includes(s[3]) ? s[3] : "note";
+    g.fillStyle = col("--" + kind + "-bg"); g.strokeStyle = col("--" + kind);
+    g.fillRect(x0, y, x1 - x0, LANE - 4); g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, LANE - 5);
+    g.fillStyle = col("--ink");
+    if (g.measureText(s[2]).width < x1 - x0 - 8) g.fillText(s[2], x0 + 4, y + (LANE - 4) / 2);
+    else if (x1 - x0 > 24) g.fillText(clip(g, s[2], x1 - x0 - 8), x0 + 4, y + (LANE - 4) / 2);
+  });
+  g.restore();
+
+  // the wires
+  rows.forEach((row, r) => {
+    const y0 = TOP + nl * LANE + r * ROW, hi = y0 + 7, lo = y0 + ROW - 7;
+    g.fillStyle = col("--ink");
+    g.fillText(clip(g, row.name, GUTTER - 10), 4, y0 + ROW / 2);
+    g.save(); g.beginPath(); g.rect(GUTTER, y0, w - GUTTER, ROW); g.clip();
+    // where the chip drives the pad
+    g.fillStyle = col("--driven");
+    eachRun(row.driven, (from, to, v) => { if (v) g.fillRect(X(from), y0 + 3, Math.max(1, X(to) - X(from)), ROW - 6); });
+    // the level; a stretch nobody drives is a grey line half way up
+    g.strokeStyle = col("--trace"); g.lineWidth = 1.5; g.beginPath();
+    let pen = false;
+    const idle = [];
+    eachRun(row.wave, (from, to, v) => {
+      if (v === null) { idle.push([X(from), X(to)]); pen = false; return; }
+      const y = v ? hi : lo, x0 = X(from), x1 = X(to);
+      if (!pen) { g.moveTo(x0, y); pen = true; } else g.lineTo(x0, y);
+      g.lineTo(x1, y);
+    });
+    g.stroke();
+    g.strokeStyle = col("--soft"); g.lineWidth = 1; g.beginPath();
+    for (const [x0, x1] of idle) { g.moveTo(x0, (hi + lo) / 2); g.lineTo(x1, (hi + lo) / 2); }
+    g.stroke(); g.restore();
+  });
+}
+
+function eachRun(runs, f) {              // runs: [[first sample, value], ...]; f(from, to, value) for those in view
+  const end = Math.max(view.b, 1), n = runs.length;
+  let lo = 0, hi = n;                    // the last run that starts at or before the left edge
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (runs[mid][0] <= view.a) lo = mid + 1; else hi = mid; }
+  for (let i = Math.max(0, lo - 1); i < n && runs[i][0] < end; i++) {
+    f(runs[i][0], i + 1 < n ? runs[i + 1][0] : end, runs[i][1]);
+  }
+}
+
+function clip(g, text, width) {
+  if (g.measureText(text).width <= width) return text;
+  let s = text;
+  while (s.length > 1 && g.measureText(s + "…").width > width) s = s.slice(0, -1);
+  return s + "…";
+}
+
+function niceStep(raw) {               // the next of 1, 2, 5, 10, ... times a power of ten
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 5]) if (m * p >= raw) return m * p;
+  return 10 * p;
+}
+
+// ---------------------------------------------------------------- moving about
+function zoom(factor, at) {
+  const total = samples(), span = view.b - view.a;
+  const ns = Math.min(total, Math.max(8, span * factor));
+  const k = at === undefined ? view.a + span / 2 : at;
+  let a = k - (k - view.a) * (ns / span);
+  a = Math.max(0, Math.min(total - ns, a));
+  view = { a, b: a + ns };
+  draw();
+}
+function sampleAt(clientX) {
+  const r = el.canvas.getBoundingClientRect();
+  return view.a + (clientX - r.left - GUTTER) / ((r.width - GUTTER - 6) / (view.b - view.a));
+}
+$("zin").onclick = () => zoom(0.5);
+$("zout").onclick = () => zoom(2);
+$("fit").onclick = () => { view = { a: 0, b: samples() }; draw(); };
+el.canvas.addEventListener("wheel", (e) => { if (!pic) return; e.preventDefault(); zoom(e.deltaY < 0 ? 0.8 : 1.25, sampleAt(e.clientX)); }, { passive: false });
+
+const touches = new Map();
+let pinch = 0;
+el.canvas.addEventListener("pointerdown", (e) => { el.canvas.setPointerCapture(e.pointerId); touches.set(e.pointerId, e.clientX); pinch = 0; });
+el.canvas.addEventListener("pointerup", (e) => { touches.delete(e.pointerId); pinch = 0; });
+el.canvas.addEventListener("pointercancel", (e) => { touches.delete(e.pointerId); pinch = 0; });
+el.canvas.addEventListener("pointermove", (e) => {
+  if (!pic) return;
+  const k = sampleAt(e.clientX);
+  if (touches.size === 0) {
+    el.readout.textContent = k >= view.a && k <= view.b ? "clock " + Math.max(0, Math.round(k)).toLocaleString("en") + " · " + timeLabel(Math.max(0, Math.round(k))) : "";
+    const hit = spanAt(e);
+    el.canvas.title = hit ? (hit[2] || { stuff: "a stuff bit", gap: "the time the line below speaks of" }[hit[3]] || "") : "";
+    return;
+  }
+  const before = touches.get(e.pointerId);
+  touches.set(e.pointerId, e.clientX);
+  if (touches.size === 1) {
+    const r = el.canvas.getBoundingClientRect(), span = view.b - view.a, total = samples();
+    let a = view.a - (e.clientX - before) / ((r.width - GUTTER - 6) / span);
+    a = Math.max(0, Math.min(Math.max(0, total - span), a));
+    view = { a, b: a + span }; draw();
+  } else if (touches.size === 2) {
+    const xs = [...touches.values()], d = Math.abs(xs[0] - xs[1]);
+    if (pinch > 0 && d > 0) zoom(pinch / d, sampleAt((xs[0] + xs[1]) / 2));
+    pinch = d;
+  }
+});
+function spanAt(e) {
+  if (!pic) return null;
+  const r = el.canvas.getBoundingClientRect(), y = e.clientY - r.top, k = sampleAt(e.clientX);
+  return pic.spans.find((s, i) => k >= s[0] && k < s[1] && y >= TOP + lanes[i] * LANE && y < TOP + (lanes[i] + 1) * LANE) || null;
+}
+
+new ResizeObserver(() => draw()).observe(el.canvas.parentElement);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+setBusy(true);
+start();
+</script>
+</body>
+</html>

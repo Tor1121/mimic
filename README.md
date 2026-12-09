@@ -27,6 +27,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 | Clock | built for 40 MHz in the worst case, where 25 MHz is required; the slowest path of the current build would allow 45 MHz |
 | Build | passes the complete Tiny Tapeout flow and precheck; cells fill 46% of the 8x4-tile block |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
+| Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
 
