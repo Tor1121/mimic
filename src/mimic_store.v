@@ -61,8 +61,6 @@ module mimic_store #(
     output reg  [N_SM-1:0]    hold          // machines held for a swap
 );
     `include "mimic_regs.vh"
-    localparam [6:0] A_STORE_PTR = 7'h1B, A_STORE_DATA = 7'h1C, A_PAGE_LOAD = 7'h1D,
-                     A_STREAM_TX = 7'h1E, A_STREAM_RX = 7'h1F;
     localparam [1:0] F_NONE = 2'd0, F_AHEAD = 2'd1, F_PAGE = 2'd2, F_TX = 2'd3;
     localparam [2:0] E_NONE = 3'd0, E_WORD = 3'd1, E_JUMP = 3'd2, E_TX = 3'd3, E_RX = 3'd4;
 
@@ -235,7 +233,7 @@ module mimic_store #(
 
         // EXTCTRL bit 29, on its way through the write sequencer like the rest of the register
         if (seq_setup && seq_addr >= A_SM_BASE && seq_rel[6:4] < N_SM && seq_rel[3:0] == A_SM_EXTCTRL)
-            n_pages_en[seq_rel[5:4]] = seq_data[29];
+            n_pages_en[seq_rel[5:4]] = seq_data[EXTCTRL_PAGES_LSB];
 
         // the host's writes to the store's registers
         if (own && h_addr == A_STORE_PTR && h_we) begin n_ptr = h_wdata[9:0];  n_refill = 1'b1; end
