@@ -34,7 +34,11 @@
 ; lowest bit is RXD: 0, somebody acknowledged.
 ;
 ; It waits for eleven recessive bit times before it starts, so it never cuts
-; into a frame. If another node starts at the same moment, the two send
+; into a frame. It looks at the bus twice a bit time while it waits: the
+; quiet at the end of a frame has one dominant bit in it, the ACK, and a
+; look once a bit time can step over a bit that is a clock short of a bit
+; time (docs/can-notes.md, December 9). Twenty-two quiet looks, 86 ticks
+; from the first to the start bit. If another node starts at the same moment, the two send
 ; their identifiers bit for bit together; the arbiter below takes us off the
 ; bus at the first bit where ours is recessive and the bus is dominant, and
 ; raises IRQ flag 5. This program then stops where it is. The host sees the
@@ -46,13 +50,13 @@
     wait 1 irq 7                ; a whole frame is in the FIFO (the wait lowers the flag)
     out x, 8                    ; the count
 quiet:
-    set y, 9
+    set y, 20
 look:
-    jmp pin high    [6]         ; a look at the bus, once a bit time
+    jmp pin high    [2]         ; a look at the bus, twice a bit time: a single dominant bit cannot fall between two
     jmp quiet                   ; dominant: count again
 high:
-    jmp y-- look                ; ten recessive in a row ...
-    jmp pin go                  ; ... and the eleventh
+    jmp y-- look                ; twenty-one recessive looks in a row ...
+    jmp pin go                  ; ... and the twenty-second
     jmp quiet
 go:
     set pindirs, 1              ; the start bit (TXD's latch holds a 0), from the tick after that last look

@@ -455,6 +455,18 @@ lookup tables. The AI:
   (now 40 MHz, with the same results), and the tutorial said a look at a
   FIFO and a byte over SPI take "about 9 us", which was true of an
   earlier SPI port: they take 672 clocks, 17 us at 40 MHz;
+- found a fault of its own in the CAN transmitter and corrected it (Dec
+  9; `docs/can-notes.md`). The program, written by the AI on December 6,
+  waited for a quiet bus by looking once per bit time, and could step
+  over the one dominant bit that stands in the quiet at the end of every
+  frame; a waiting frame then started too early and was lost. Its 54
+  tests had never combined a slow transceiver with a lost arbitration.
+  The fault showed when the AI ran that combination to check the path
+  tool's numbers for CAN: 16 of 72 runs failed. Two instructions of the
+  program changed, nothing in the chip. Two tests were written and seen
+  to fail on the old program first. The same work wrote down a limit the
+  node has and a real controller does not: a transceiver may not be
+  slower than three eighths of a bit time;
 - wrote, for the owner's next session on the board, a script in which
   the chip talks to hardware nobody here made: the UART and the I2C
   controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).
