@@ -159,6 +159,19 @@ def test_a_link_pulse_every_13_ms_while_nothing_is_sent():
     assert all((1 << 18) <= g <= (1 << 18) + 8 for g in gaps), gaps
 
 
+def test_between_link_pulses_neither_pad_is_driven():
+    """`driven` above means both pads at once. One pad left an output after
+    a pulse is not that, and passed (found by planting faults in the
+    program): here each pad is looked at by itself."""
+    b, eth = bench()
+    one = []
+    for _ in range((1 << 18) + 2000):
+        b.run(1)
+        one.append((b.model.pads_oe >> TD) & 3)
+    on = [i for i, v in enumerate(one) if v]
+    assert on and on[-1] - on[0] == 1 and [one[i] for i in on] == [3, 3]     # two clocks, both pads, and nothing else
+
+
 def test_no_link_pulses_when_not_wanted():
     b, eth = bench(pulse_log2=None)
     assert driven(capture(b, 5000)) == []
@@ -183,3 +196,24 @@ def test_a_frame_and_a_link_pulse_do_not_collide(when):
     assert got[8:-4] == frame and got[-4:] == zlib.crc32(frame).to_bytes(4, "little")
     after = [x for x in bursts if x[0] > frames[0][0]]
     assert len(after) >= 2 and after[0][0] - (frames[0][0] + frames[0][1]) <= (1 << 10) + 8
+
+
+def test_the_end_of_a_frame_to_the_clock_and_the_pair_let_go():
+    """After the last bit of the CRC: TD+ high and TD- low for six clocks
+    (three bit times), both low for one, and then neither pad is driven,
+    for as long as nothing is sent. decode() above asks only that the six
+    clocks are there and that the pair is not both driven a little later;
+    a seventh clock of the pulse, or one pad left driven, passed it (found
+    by planting faults in the program)."""
+    b, eth = bench()
+    eth.send(frame_of(60))
+    seen = []
+    for _ in range(2 * (64 + 8 * 60 + 32) + 400):
+        b.run(1)
+        pads, oe = b.model.pads_out, b.model.pads_oe
+        seen.append(((pads >> TD) & 1, (pads >> (TD + 1)) & 1, (oe >> TD) & 3))
+    start = next(i for i, s in enumerate(seen) if s[2] == 3 and s[0] != s[1])
+    end = start + 2 * (64 + 8 * 60 + 32)                                 # preamble, frame and CRC, two clocks a bit
+    assert seen[end:end + 6] == [(1, 0, 3)] * 6                          # the pulse: six clocks, no more
+    assert seen[end + 6] == (0, 0, 3)                                    # both low, driven, for one clock
+    assert all(s[2] == 0 for s in seen[end + 7:]), [(k, s) for k, s in enumerate(seen[end + 7:]) if s[2]][:3]
