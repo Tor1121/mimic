@@ -403,6 +403,18 @@ lookup tables. The AI:
   refused the push; the trial was redone with every check as in `main`,
   and the rule since is that a check that fails is reported, never
   switched off;
+- read the trial build (Dec 9): the chip routes and keeps its timing with
+  the macro in it, and the flow stops in its power-grid analysis on nine
+  reports of a short where a supply stripe crosses a gap of the macro.
+  The AI looked the gap up in the macro's layout file, found no metal of
+  that layer in it, and put the question to the owner with what three
+  other projects do (switch the check off). He decided to go on past the
+  nine reports with an exact check in their place; the two settings that
+  takes are on the trial branch only, with the account beside them. The
+  same night it wrote the store into the reference model
+  (`sw/mimic/store.py`, `sw/tests/test_store.py`) as a wrapper that
+  leaves the model's own file untouched, since that file is frozen while
+  the held-out round is open;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a

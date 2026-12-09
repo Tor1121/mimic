@@ -94,7 +94,8 @@ A swap of machine *m* to page *p*, step by step:
    `SM_INSTR`.
 4. The hold is released.
 
-About 100 clocks: **2.5 microseconds at 40 MHz**. X, Y, both shift
+In the model it is 100 clocks from the instruction that asks to the first
+instruction of the new page: **2.5 microseconds at 40 MHz**. X, Y, both shift
 registers and the queues keep their contents, so pages can hand values to
 each other. The machine's settings (pins, speed, wrap) belong to the
 machine and stay; a page that needs a different wrap ends with a `jmp`.
@@ -133,15 +134,28 @@ A stream is the engine doing a host's job on one queue.
   the store.
 
 One stream of each kind, each with a start address, an end address and a
-machine number (`STREAM_TX`, `STREAM_RX`). A store word is 16 bits, so the
-machine is set to two-byte words (`HOSTW` = 2, which exists today). 2,048
+machine number (`STREAM_TX`, `STREAM_RX`). A store word is 16 bits and a
+queue word 32. On the way to a machine the store word is written twice
+into the queue word, which is what the SPI port does with a two-byte word
+today, so a program that takes 16 bits at a time gets them whichever way
+it shifts. On the way back the low half is kept, or the top half for a
+program that shifts right (the setting `HOSTRX_TOP`, which exists). 2,048
 bytes are enough for the longest Ethernet frame (1,518 bytes) or for 1,024
 samples of all 16 pads.
 
-How fast: the aim is one word a clock when nothing else wants the store,
-which is what a capture of every clock needs. Whether the engine reaches
-that, or one word in two clocks, is to be measured, and this page will
-give the number.
+How fast, in the model: into the store one word a clock while nothing else
+wants the macro, so a capture of every clock loses nothing; out of the
+store one word in two clocks. The host always goes first, and the engine
+waits for it.
+
+## Where it stands
+
+| Part | State on December 9 |
+| --- | --- |
+| The plan | This page |
+| The reference model | `sw/mimic/store.py`: the store as a wrapper around the unchanged model, which hands the model one bus access a clock, the host's or the engine's. 13 tests in `sw/tests/test_store.py`: a program that goes on in another page by itself, in exactly 100 clocks; other machines undisturbed, to the clock; two machines asking at once; a UART sending 40 bytes out of the store; 300 samples of 16 pads, one a clock, into it; and a chip whose store is left alone behaving as the chip, clock by clock |
+| The Verilog | Not started |
+| The layout | A trial with the macro beside the unchanged chip (below) |
 
 ## What it costs, as far as it is known
 

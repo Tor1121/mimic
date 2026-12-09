@@ -90,7 +90,7 @@ class MimicStore:
         self.pg_sm = self.pg_page = self.pg_word = 0
         self.pg_have = False
         self.pg_data = 0
-        self.pg_jump = 0                # 0: words still to write; 1: jump written; 2: jump done
+        self.pg_jump = 0                # 1: the jump has been written and runs in the next clock
         self.tx, self.rx = _Stream(), _Stream()
         self.swaps = 0                  # swaps completed (for tests and the page)
 
@@ -159,8 +159,7 @@ class MimicStore:
             elif self.tx.have and not core.fifo[self.tx.sm].tx_full:
                 engine = "tx"
                 core_bus = ("w", R.sm_reg(self.tx.sm, R.SM_TXF), self.tx.word | (self.tx.word << 16))
-            elif (self.rx.run and not self.rx.have and self.rx.addr != self.rx.end
-                  and not core.fifo[self.rx.sm].rx_empty):
+            elif self._rx_can_take(fetch) and not core.fifo[self.rx.sm].rx_empty:
                 engine = "rx"
                 core_bus = ("r", R.sm_reg(self.rx.sm, R.SM_RXF))
 
@@ -207,13 +206,8 @@ class MimicStore:
             self.pg_jump = 1
         elif engine == "tx":
             self.tx.have = False
-        elif engine == "rx":
-            top = bool(core.sm[self.rx.sm].extctrl >> HOSTRX_TOP & 1)
-            self.rx.word, self.rx.have = ((r >> 16) if top else r) & 0xFFFF, True
         if self.pg_busy and self.pg_jump == 1 and engine != "page_jump":
-            self.pg_jump = 2                                        # the forced jump ran in this clock
-        elif self.pg_busy and self.pg_jump == 2:
-            self.hold &= ~(1 << self.pg_sm)
+            self.hold &= ~(1 << self.pg_sm)                         # the forced jump ran in this clock
             self.pg_busy, self.pg_jump = False, 0
             self.swaps += 1
         if not self.pg_busy:
@@ -238,6 +232,9 @@ class MimicStore:
                 self.rx.addr = (self.rx.addr + 1) % WORDS
                 if self.rx.addr == self.rx.end:
                     self.rx.run = False
+        if engine == "rx":                                          # after the word before it has gone to the macro
+            top = bool(core.sm[self.rx.sm].extctrl >> HOSTRX_TOP & 1)
+            self.rx.word, self.rx.have = ((r >> 16) if top else r) & 0xFFFF, True
         if self._ext_pending is not None:
             i, on = self._ext_pending
             self.pages_en[i] = on
@@ -257,6 +254,19 @@ class MimicStore:
         if "stream" in nxt:
             nxt["stream"][0].load(nxt["stream"][1])
         return rdata
+
+    def _rx_can_take(self, fetch):
+        """May the incoming stream take a word from the machine this clock?
+        Yes while it has room, counting the word that is on its way to the
+        macro: that one must be going there in this very clock, so that a
+        word a clock is kept up while nothing else wants the macro."""
+        rx = self.rx
+        if not rx.run:
+            return False
+        left = (rx.end - rx.addr) % WORDS
+        if not rx.have:
+            return left >= 1
+        return fetch is not None and fetch[0] == "rx_store" and left >= 2
 
     @staticmethod
     def _page_write(sm, e, was):
@@ -287,3 +297,60 @@ class MimicStore:
         if not mask:
             return None
         return (was & ~mask) | (val & mask)
+
+
+# ---------------------------------------------------------------- for scripts
+from .host import Host, ModelBus      # noqa: E402
+
+
+class StoreBus(ModelBus):
+    """The model's bus with the one thing a host has to know about the store:
+    a word is read ahead in the clock after an access to STORE_PTR or
+    STORE_DATA, so two such accesses are at least two clocks apart. Over SPI
+    they are sixteen apart and nothing needs doing; here a clock is added."""
+
+    def write(self, addr, data):
+        super().write(addr, data)
+        if addr in (STORE_PTR, STORE_DATA):
+            self.idle(1)
+
+    def read(self, addr):
+        value = super().read(addr)
+        if addr == STORE_DATA:
+            self.idle(1)
+        return value
+
+
+class StoreHost(Host):
+    """`Host` with the store's registers."""
+
+    def store_write(self, addr, words):
+        self.bus.write(STORE_PTR, addr)
+        for w in words:
+            self.bus.write(STORE_DATA, w)
+
+    def store_read(self, addr, count):
+        self.bus.write(STORE_PTR, addr)
+        return [self.bus.read(STORE_DATA) for _ in range(count)]
+
+    def store_page(self, page, prog):
+        """Put a program into a page (the rest of the page is `jmp 0`)."""
+        words = list(prog.instructions)
+        self.store_write(page * PAGE_WORDS, words + [JMP_0] * (PAGE_WORDS - len(words)))
+
+    def page_load(self, sm, page):
+        self.bus.write(PAGE_LOAD, (sm << 8) | page)
+
+    def page_busy(self):
+        return self.bus.read(PAGE_LOAD)
+
+    def stream_tx(self, sm, addr, count):
+        self.bus.write(STREAM_TX, addr | (((addr + count) % WORDS) << 16) | (sm << 28) | (1 << 31))
+
+    def stream_rx(self, sm, addr, count):
+        self.bus.write(STREAM_RX, addr | (((addr + count) % WORDS) << 16) | (sm << 28) | (1 << 31))
+
+    def stream_left(self, rx=False):
+        """Words the stream has still to move, and whether it is running."""
+        v = self.bus.read(STREAM_RX if rx else STREAM_TX)
+        return ((v >> 16) - v) % WORDS, bool(v >> 31)
