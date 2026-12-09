@@ -395,6 +395,20 @@ lookup tables. The AI:
   on the emulator's newest version. The measurement on the Pico is the
   owner's, of December 7; he filed the report under his own name on
   December 9 (wokwi/rp2040js issue 165);
+- began, at the owner's decision of December 9, a study of a memory
+  macro beside the machines, on branches that are not in `main`. For the
+  trial build it took a power-grid step and settings from another
+  entry's public repository, and its first version also copied that
+  entry's settings that switch layout checks off. The tool that reviews
+  what the AI does refused the push; the trial was redone with every
+  check as in `main`. When one check then stopped the build (the flow's
+  power-grid analysis, on nine places where a supply stripe crosses a
+  gap that the macro's outline calls occupied and its layout shows
+  empty), the AI put the facts and the two choices to the owner, and he
+  decided;
+- turned the list of its mistakes into a table with what caught each
+  (`docs/ai-usage.md`, Dec 9), as a review sent to the owner had asked.
+  Three rows are from that study's branch and say so;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a

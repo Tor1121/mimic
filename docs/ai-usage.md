@@ -66,29 +66,31 @@ Everything the AI wrote is checked by something it did not write.
 | A tool that plants faults | that the tests would notice a wrong chip |
 | Tiny Tapeout's flow | that it can be manufactured |
 
-## What the AI got wrong
+## What the AI got wrong, and what caught it
 
-A selection; the log has all of it.
+A selection; the log has all of it. The last column is the point: none of
+these was caught by the AI reading its own work again.
 
-- Its rule for an IN that waits on a full FIFO was wrong, and so was the
-  emulator's. The owner's Pico showed it.
-- Its first latch design failed at reset in the gate-level simulation.
-- Its first USB programs would have failed on a real line: found when it
-  modelled the line as badly as the USB standard allows.
-- Its first fault-planting tool counted a check that had not run as a
-  catch, so every fault looked caught.
-- Its board scripts had only ever been tried on a freshly reset chip. On
-  the real board the second one hung after the first, and then crashed
-  where it should have reported that, on an error type MicroPython does
-  not have.
-- Its USB driver could lose an answer when it handed the device a packet
-  at the wrong clock: found on December 8, three days after it was
-  written, by a simulation of the FPGA board.
-- Its USB device answered at its old address for some milliseconds after
-  being given a new one, and a real computer does not wait that long. The
-  tests' driver did the change in no time, so no test showed it; the
-  owner's laptop did, on the first evening.
-- In the first days it took decisions of its own and merged some additions
-  without the owner's review (the build's repair margin, the units added
-  for USB). The log marks each. Since December 6 nothing goes into the
-  chip without his agreement.
+| What was wrong | What caught it | Whose check |
+| --- | --- | --- |
+| Its rule for an IN that waits on a full FIFO. The emulator it was compared with had the same rule | A measurement on a real Pico (Dec 7). The emulator's authors now have a report: [rp2040js issue 165](https://github.com/wokwi/rp2040js/issues/165) | The owner's hardware |
+| Its USB device answered at its old address for some milliseconds after being given a new one. The tests' driver made the change in no time, so no test showed it | A real laptop, on the first evening (Dec 8): the same four requests again and again | The owner's hardware |
+| Its board scripts had only ever been tried on a freshly reset chip. The second hung after the first, then crashed where it should have reported that | The real board | The owner's hardware |
+| Its first latch memory had a race when reset is released | The gate-level simulation, on the cells of the process | Simulation of the real cells |
+| Its USB driver could lose an answer when it handed the device a packet at the wrong clock | A simulation of the FPGA board, three days after the driver was written (Dec 8) | Simulation of the board |
+| Its first USB programs would have failed on a real line | A model of the line made as bad as the USB standard allows | A model from the standard |
+| Its first tests for a group of small protocols passed while missing 43 of 111 planted timing faults | The fault-planting script | Planted faults |
+| Its first fault-planting tool counted a check that had not run as a catch, so every fault looked caught | Running the unchanged design through the tool, which is now the first step of every run | A control run |
+| It called one planted fault harmless after reading the code (Dec 8) | The whole fault-planting run: one catch more than it had predicted | Planted faults |
+| On a branch for a memory macro it copied another project's build settings, among them ones that switch layout checks off (Dec 9) | The tool that reviews what the AI does refused the push. The rule since: a check that fails goes to the owner, and is never switched off by the AI | A review outside the AI's control |
+| In the first days it took decisions of its own and merged additions without the owner's review (the build's repair margin, the units added for USB) | Ended by the owner's rule of December 6: nothing goes into the chip without his agreement. The log marks each earlier case | The owner |
+
+Three more are from a hardware branch that is not in the chip (a study of
+a memory macro, December 9), and belong here because each was caught by a
+different kind of check on the same night:
+
+| What was wrong | What caught it | Whose check |
+| --- | --- | --- |
+| A machine asked for a new program page a second time, while the first swap was under way, was let run too early. The model and the Verilog had the fault alike | A proof by induction: the first property written down did not hold. Comparing model and Verilog could not have shown it | The prover |
+| The new block answered the host's reads only when a read was announced. The SPI port looks one clock earlier | The first whole-chip test of the block through the pins, at its first line | A test at the pins |
+| A machine asked for a page in the very clock its last swap ended was not held | Setting the Verilog beside the model, clock by clock | The lockstep comparison |
