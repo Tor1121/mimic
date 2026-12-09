@@ -305,6 +305,13 @@ and is run again each tick. The model and the Verilog were changed to
 that ([isa.md](isa.md), rule 1), and `sw/tests/test_silicon.py` replays
 the Pico's six words for each of the four cases on the model.
 
+The emulator still gives the earlier level. That was reported to its
+authors on December 9 with a script of twenty lines that shows it:
+[wokwi/rp2040js issue 165](https://github.com/wokwi/rp2040js/issues/165).
+(`make oracle` does not meet the case: it empties every RX FIFO as it
+goes, which is why the comparison with the emulator never showed it and
+the Pico had to.)
+
 Six questions are few. `verif/silicon/pico_random.py` therefore holds 300
 small random programs, each with what the model says the chip will hold
 when the program comes to rest (the words it pushed, its registers, what
