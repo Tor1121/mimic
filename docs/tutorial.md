@@ -176,11 +176,12 @@ keeps it high.
 
 `Sim(spi=True)` puts the chip's SPI port between the driver and the model: the
 host library produces the bytes it would send to the real chip, and time
-passes as it would on the wire. With a 50 MHz clock and SPI at clk/8, a look
-at the FIFO status and one byte into the FIFO take about 9 us against the
-44 us of a slot, so the host keeps a 250 kbit/s frame fed with room to spare; `test_over_spi_at_the_real_clock` checks that, and also that a
-host which goes quiet in the middle of a frame only stretches the idle time
-between two slots.
+passes as it would on the wire. With the chip's 40 MHz clock and SPI at
+clk/8, a look at the FIFO status and one byte into the FIFO take 672
+clocks, about 17 us, against the 44 us of a slot. So the host keeps a
+250 kbit/s frame fed with room to spare; `test_over_spi_at_the_real_clock`
+checks that, and also that a host which goes quiet in the middle of a
+frame only stretches the idle time between two slots.
 
 The same driver, unchanged, then runs against the Verilog. `dmx512_frame` in
 `test/test.py` loads the program over SPI into machine 3, sends two frames and

@@ -156,7 +156,7 @@ host.load_program(prog, 0)      # 1. load: into machine 0's program memory
 cfg = SMConfig.for_program(prog)                             # 2. configure:
 cfg.set_out_shift(True, False, 32)                           #    send the low bit first
 cfg.set_out_pins(12, 1).set_sideset_pins(12)                 #    pin 12 is the TX line
-cfg.set_clkdiv(50e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud
+cfg.set_clkdiv(40e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud, from a 40 MHz clock
 host.sm_init(0, cfg)
 host.set_enabled(1)             # 3. enable machine 0
 host.put(0, ord("A"))           # 4. put a byte in its queue

@@ -404,7 +404,13 @@ lookup tables. The AI:
   by other people where 22 is the whole number; the Manchester receiver
   missing from both lists of what the chip adds to a PIO; and a status
   page that did not say the held-out round is next or that the chip's
-  sources are frozen for it;
+  sources are frozen for it. And two things left from the first days,
+  when the clock was expected to be 50 MHz: the front page's example, the
+  worked example of the register page, the tutorial's demonstration and
+  the DMX driver's default all assumed a clock the chip is not built for
+  (now 40 MHz, with the same results), and the tutorial said a look at a
+  FIFO and a byte over SPI take "about 9 us", which was true of an
+  earlier SPI port: they take 672 clocks, 17 us at 40 MHz;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a

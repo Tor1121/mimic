@@ -4,7 +4,7 @@
     cd sw && python3 examples/dmx_demo.py [out.vcd]
 
 Assembles dmx_tx.pio, runs it on the reference model behind the SPI port
-(what the chip's pins would see with a 50 MHz clock), decodes the line as a
+(what the chip's pins would see with a 40 MHz clock), decodes the line as a
 DMX512 receiver would and writes the waveform to a VCD file.
 """
 import pathlib
@@ -23,7 +23,7 @@ prog = assemble_one((pathlib.Path(__file__).parent / "dmx_tx.pio").read_text())
 print(prog.listing())
 
 sim = Sim(spi=True)                            # host -> SPI -> model, as on the chip
-dmx = DmxTx(sim.host, 0, prog, PIN, clk_hz=50e6)
+dmx = DmxTx(sim.host, 0, prog, PIN, clk_hz=40e6)
 begin = len(sim.out)                           # an output pad is low from reset until here
 
 levels = [255, 128, 0, 64, 32]                 # five dimmer channels
@@ -32,7 +32,7 @@ while not dmx.idle():
     sim.run(1000)
 sim.run(2000)
 
-line = sim.line(PIN)[begin::50]                    # one sample per microsecond
+line = sim.line(PIN)[begin::40]                    # one sample per microsecond
 frames = decode_dmx(line)
 print("\nreceived:", frames)
 assert frames == [[0] + levels]

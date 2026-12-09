@@ -51,25 +51,25 @@ def test_full_frame():
 
 
 def test_over_spi_at_the_real_clock():
-    """The same driver through the SPI port, 50 MHz clock, SPI at clk/8: the
+    """The same driver through the SPI port, 40 MHz clock, SPI at clk/8: the
     host is fast enough to keep 250 kbit/s fed, and a slow host only stretches
     the idle time between slots."""
     sim = Sim(spi=True)
     sim.pads_in = 1 << PIN
-    dmx = DmxTx(sim.host, 0, example("dmx_tx"), PIN, clk_hz=50e6)
+    dmx = DmxTx(sim.host, 0, example("dmx_tx"), PIN, clk_hz=40e6)
     slots = list(range(100, 130))
     dmx.send(slots)
     sim.run(4000)
     while not dmx.idle():
         sim.run(1000)
     sim.run(1000)                                 # the last stop bits
-    wave = sim.line(PIN)[::50]                    # one sample per microsecond
+    wave = sim.line(PIN)[::40]                    # one sample per microsecond
     assert decode_dmx(wave) == [[0] + slots]
     dmx.send([1, 2, 3])
-    sim.run(30000)                                # host goes quiet for 600 us mid-frame
+    sim.run(24000)                                # host goes quiet for 600 us mid-frame
     dmx.host.put(0, 4)
     sim.run(4000)
-    assert decode_dmx(sim.line(PIN)[::50])[1] == [0, 1, 2, 3, 4]
+    assert decode_dmx(sim.line(PIN)[::40])[1] == [0, 1, 2, 3, 4]
 
 
 # --- receiving, and the bridge to an LED strip -------------------------------
