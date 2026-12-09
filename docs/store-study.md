@@ -1,0 +1,203 @@
+# A memory macro for Mimic: the store (a study, nothing built yet)
+
+**Not in the chip.** This page is a plan, written on December 9 on the
+branch `hw/store`. The chip in `main` has no memory macro. Nothing here
+goes into `main` before a complete build has passed and the project owner
+has said yes; the test at the end ("The gate") says what "passed" means.
+
+*New here? [start-here.md](start-here.md) explains the chip, and the
+[glossary](glossary.md) defines the terms.*
+
+> **In short.** Today each of the four machines has 32 instructions, and
+> data waits in queues four words deep. The plan adds one block of ready-made
+> memory, 1,024 words of 16 bits, called **the store**. It does two jobs.
+> It holds up to 32 **pages** (a page is one 32-instruction program), and a
+> machine can swap its program for another page by itself in about 2.5
+> microseconds, so a program can be longer than 32 instructions. And it
+> holds **streams**: up to 2,048 bytes that the chip feeds to a machine, or
+> collects from one, at the machine's own pace: a whole Ethernet frame, or
+> 1,024 samples of all sixteen pads, where today's limits are 156 bytes and
+> one pad.
+> The machines themselves do not change: an instruction still takes one
+> clock, and a program that fits today runs exactly as it does today.
+
+## Why
+
+Three things the chip cannot do today, each with an example.
+
+| Limit today | Example | With the store |
+| --- | --- | --- |
+| A program is at most 32 instructions | The USB device is four programs on four machines, and the one that answers the computer fills its 32 instructions exactly; deciding what to answer is left to the host | A program made of several pages: the machine goes from one to the next by itself |
+| A queue holds 4 words (8 if both directions are joined) | To send an Ethernet frame, all four machines' queues are chained into one of 39 words (156 bytes), and three machines do nothing but pass words along. A full-size frame is 1,518 bytes | The frame waits in the store and one machine sends it; the other three are free |
+| A capture has to fit in the queues | The logic analyser records 1,216 samples of one pin, and uses every queue in the chip for it | 1,024 samples of all 16 pads, one a clock, read afterwards |
+
+There is also a plain reason of size. A latch (the cell a program word is
+kept in today) takes 27.2 um^2 a bit, before the logic that selects a word.
+The macro takes 79,674 um^2 for 16,384 bits: 4.9 um^2 a bit. The four
+program memories together are 2,048 bits; the macro holds eight times that
+in about 1.4 times the area of their latches alone. The competition's own
+brief says the same in general terms.
+
+## What stays as it is
+
+- The four machines, their latch memories, and the path an instruction
+  takes. No instruction is added and none changes. This is the part of the
+  chip that is checked against a real RP2040, proved, and measured at
+  40 MHz; the plan does not touch it.
+- With the new settings left at 0 the chip behaves as the chip in `main`
+  does. Every test there is today has to pass unchanged.
+
+## The store
+
+One macro from the process's own library: `RM_IHPSG13_1P_1024x16_c2_bm_bist`,
+236.8 um by 336.46 um, 6.5% of the chip's area. It has one port: in one
+clock it either reads one word or writes one. What is read appears after
+the next clock edge (in the worst case 7.3 ns after it, so it goes straight
+into flip-flops and is not on any long path).
+
+The host reaches it through two registers, in the same way as it reaches
+the program memories today:
+
+| Register | Contents |
+| --- | --- |
+| `STORE_PTR` | [9:0] the word address the next access goes to |
+| `STORE_DATA` | Write: the word goes to that address. Read: the word at that address. Either way the address then goes up by one |
+
+Nothing divides the store into regions. Page *p* is the 32 words from
+address 32 x *p*. A stream is wherever its two addresses say. If a stream is
+laid over a page, that is the user's mistake, as writing a program over
+another is today.
+
+## One mechanism for both jobs
+
+Everything the store does, the host can already do by hand: write 32
+words to `IMEM_DATA` to load a program, write words to a machine's `TXF`
+to feed it, read `RXF` to collect what it received. So the store does not
+get paths of its own into the machines. It gets **a small engine that
+performs those same register accesses**, taking the data from the store
+instead of from SPI. The chip's internal bus gets a second master; SPI goes
+first whenever both want it.
+
+This is the main decision of the study, and the reason for it is checking.
+A page swap is then "what the host does, done by the chip": the write
+sequencer that keeps the latches safe, the queues, the narrow-word settings
+all do the work they do now, and what is proved about them stays proved.
+
+### Pages
+
+A swap of machine *m* to page *p*, step by step:
+
+1. Machine *m* is held, exactly as if its enable bit were 0.
+2. The 32 words of page *p* are written to its program memory, through the
+   write sequencer. That takes 3 clocks a word, the same as for the host.
+3. The machine is made to run `jmp 0`, as the host does by writing
+   `SM_INSTR`.
+4. The hold is released.
+
+About 100 clocks: **2.5 microseconds at 40 MHz**. X, Y, both shift
+registers and the queues keep their contents, so pages can hand values to
+each other. The machine's settings (pins, speed, wrap) belong to the
+machine and stay; a page that needs a different wrap ends with a `jmp`.
+
+Who asks for a swap:
+
+- **The host**, with one register write (`PAGE_LOAD`: machine and page).
+- **The program itself**, by writing a page number to pins 27 to 31.
+  These are not pads. Mimic already has pins above 15 that lead to a unit
+  instead of the outside world (24 to 26 steer the CRC unit), and this
+  follows the same rule: *new things are reached through settings and pin
+  numbers, never through new instructions.* With SET mapped to pins 27 to
+  31, `set pins, 7` means "continue in page 7". `mov pins, x` and
+  `out pins, 5` work as well, so the page can depend on data: a command
+  byte that has just arrived can choose the page that handles it.
+
+What 2.5 microseconds means in practice: at 115,200 baud a bit lasts 8.7
+microseconds, so a UART program can change page between two bits. At 1 MHz
+or above it cannot, and a swap belongs between frames or phases (after the
+address of an I2C transfer, between a USB packet and its answer when the
+standard allows the time). Every program that uses pages will say where
+its swaps are and why there is time for them.
+
+### Streams
+
+A stream is the engine doing a host's job on one queue.
+
+- **Out of the store:** while the stream runs and machine *m*'s TX queue
+  has room, the engine takes the next store word and writes it to `TXF`,
+  exactly as a host write of that value. It stops at the end address. To
+  the program nothing is different: it sees an empty queue when the data
+  has run out, as it does today.
+- **Into the store:** while machine *m*'s RX queue holds a word and the
+  stream has room, the engine reads `RXF` and writes the low 16 bits to
+  the store.
+
+One stream of each kind, each with a start address, an end address and a
+machine number (`STREAM_TX`, `STREAM_RX`). A store word is 16 bits, so the
+machine is set to two-byte words (`HOSTW` = 2, which exists today). 2,048
+bytes are enough for the longest Ethernet frame (1,518 bytes) or for 1,024
+samples of all 16 pads.
+
+How fast: the aim is one word a clock when nothing else wants the store,
+which is what a capture of every clock needs. Whether the engine reaches
+that, or one word in two clocks, is to be measured, and this page will
+give the number.
+
+## What it costs, as far as it is known
+
+| Question | Answer on December 9 |
+| --- | --- |
+| Area | Macro 79,674 um^2. The engine is not written; a guess is 10,000 to 20,000 um^2 of cells. The chip has 554,898 um^2 of cells in 1,225,000 um^2 today |
+| Does the chip route with the macro in it? | Not known. A trial build with the macro and a test pattern generator beside the unchanged chip is running (branch `exp/sram-spike`). It passed synthesis, floorplan, the power grid's construction and placement; routing was under way when this was written, and the power-grid check reported something that has to be read |
+| Speed | The macro's own timing is easy (7.3 ns out, under 1 ns in). The risk is wire: the macro blocks three routing layers over its area |
+| New registers | Five, at 0x1B to 0x1F, the five addresses that are free |
+| FPGA board | The macro becomes an ordinary block RAM there; the rest is the same Verilog |
+
+## What is still open
+
+1. **Where a swapped machine continues.** The plan says address 0 of the
+   new page. An alternative is the address after the one it left, which
+   would make a page a subroutine. Address 0 is simpler to explain and to
+   check.
+2. **A watchdog that loads a page.** Today the stall watchdog sends a
+   machine to an address. It could send it to a page ("the recovery
+   program"). Left out of the first version.
+3. **Programs that need SET, OUT and side-set all for real pads** cannot
+   name a page. If that turns out to be common, the second way is to read
+   `mov pc, x` with a value of 32 or more as "page". Not planned.
+4. **Pins 28 to 31 as inputs** are free and could read "the outgoing
+   stream is finished" and "the incoming stream is full", so that a
+   program can wait for them. Cheap, probably in.
+
+## Running programs straight from the macro (not this plan)
+
+Other entries keep their programs in a macro and run them from there. For
+Mimic that is a different chip: a memory macro answers one clock after it
+is asked, while a PIO machine reads its instruction and acts on it in the
+same clock. It needs either a fetch one instruction ahead (and a lost
+clock on every jump that is taken, which PIO does not have) or a slower
+clock. It is the second step, to be tried only if this one is in and time
+is left.
+
+## Order of work
+
+1. The trial build: does the chip route and keep its timing with the macro
+   in it? If not, the plan ends here and the chip in `main` is the entry.
+2. The store in the reference model (`sw/mimic`), with tests, and two
+   programs that need it: an Ethernet frame sent from the store, and a
+   program of two pages.
+3. The Verilog, compared with the model clock by clock as every other
+   block is, and proofs for the engine (it never writes a program memory
+   of a machine that is running; a stream never leaves its addresses).
+4. Complete builds.
+
+## The gate
+
+About December 20. The store goes on only if all of this holds; otherwise
+the chip in `main` is submitted as it is:
+
+- a complete build with every check that `main` has, none switched off
+  or weakened, all passing;
+- 40 MHz in the worst case, and no less hold margin than `main` has;
+- every test of today passing unchanged, with the new settings at 0;
+- the two demonstration programs running in the model, in the Verilog and
+  on the routed circuit.

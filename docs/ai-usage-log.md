@@ -389,6 +389,20 @@ lookup tables. The AI:
   model named by hash. The method follows one of those entries and the
   page says so. The AI that organises the round built the chip, so it
   writes none of the programs;
+- was asked by the owner (Dec 9) to try for a memory macro, which the
+  entries it had read have and this one does not, and put two ways to
+  him: leave the machines as they are and add a macro that holds extra
+  program pages and long streams of data, or run the programs from
+  macros. He chose the first, and the second only if time is left. The
+  plan is `docs/store-study.md`; nothing of it is built. A trial build
+  with a macro beside the unchanged chip (branch `exp/sram-spike`, never
+  to be merged) takes its power-grid step and settings from another
+  entry's public repository, named in that branch's notice file. The AI's
+  first version of the trial also copied that entry's settings that
+  switch layout checks off. The tool that reviews what the AI does
+  refused the push; the trial was redone with every check as in `main`,
+  and the rule since is that a check that fails is reported, never
+  switched off;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a
