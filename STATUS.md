@@ -67,9 +67,12 @@ Hardware:
 - **The design has been built at one placement density** (40) since the
   Ethernet receiver went in; at 42 and above the router stopped then. A
   change to the hardware may need the density tried again.
-- The timing analysis treats the latches as transparent and reports a path
-  through one that is in fact still by then. It has not been excluded, so
-  the reported slack is on the cautious side if that path is the worst.
+- The timing analysis treats the latches as transparent and reports paths
+  through them that are in fact still by then. They have not been
+  excluded. For the current build that changes no figure: its slowest
+  path runs from one flip-flop to another (out of the CRC unit, through
+  the pin that says "CRC right", into a state machine) and has no latch
+  on it.
 - Metastability and pad delay on the SPI pins are not covered by
   simulation or proof; the inputs go through two flip-flops (three for the
   SPI clock).
@@ -87,6 +90,14 @@ What the chip does not do:
   implemented.
 - One CRC unit: a protocol that needs a CRC sends or receives, not both at
   once.
+- **I2C at 100 kHz, by the letter of the standard.** The controller is
+  Raspberry Pi's program, run unchanged, and its timing is its own: a
+  START holds the data line low for 10 of the 32 ticks of a clock period
+  before the clock falls, and a STOP has the same 10 ticks. At 100 kHz
+  that is 3.125 us where standard-mode I2C asks for 4.0. Below 78 kHz
+  the figure is met; at 400 kHz, where 0.6 us is asked, it is met with
+  0.78. A real RP2040 running this program does the same
+  (`sw/tests/test_i2c.py` measures it).
 - A long protocol takes several machines (the USB device all four, the CAN
   node three), so fewer things run at once.
 - Ethernet: frames of up to 100 bytes in and 144 out (104 out while the

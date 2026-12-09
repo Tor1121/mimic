@@ -439,6 +439,16 @@ lookup tables. The AI:
   first. What that entry has and this one does not, beyond that: real
   parts at the other end of its wires (a memory chip, a temperature
   sensor), and captures of the wires themselves;
+- wrote down a limit the chip inherits from a program it runs unchanged
+  (Dec 9): Raspberry Pi's I2C controller holds a START for 10 of the 32
+  ticks of a clock period, 3.125 us at 100 kHz where standard-mode I2C
+  asks for 4.0. The AI measured it on the model, made the measurement a
+  test, and put it in `STATUS.md` with the bus speed below which the
+  standard's figure is met. The same day: a test that one machine can be
+  given another program while the other three run through the thousands
+  of clocks the loading takes, and the status page's sentence on the
+  latches in the timing analysis made exact (the slowest path of the
+  current build has no latch on it);
 - read the pages a newcomer opens first (the front page, the tour, the
   status page, the page for beginners) as a reader who has seen none of
   them, at the owner's request (Dec 9). Found and put right: a blank line
