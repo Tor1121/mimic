@@ -60,7 +60,17 @@
  59 klayout-render                         done            +  94.9 min
  60 magic-writelef                         done            +  97.2 min
  61 odb-checkdesignantennaproperties       done            +  97.3 min
- 62 magic-drc                              RUNNING/FAILED  +  97.3 min
+ 62 magic-drc                              done            + 170.7 min
+ 63 checker-magicdrc                       done            + 170.7 min
+ 64 magic-spiceextraction                  done            + 171.4 min
+ 65 checker-illegaloverlap                 done            + 171.4 min
+ 66 netgen-lvs                             done            + 171.6 min
+ 67 checker-lvs                            done            + 171.6 min
+ 68 checker-setupviolations                done            + 171.6 min
+ 69 checker-holdviolations                 RUNNING/FAILED  + 171.6 min
+ 70 checker-maxslewviolations              done            + 171.6 min
+ 71 checker-maxcapviolations               done            + 171.6 min
+ 72 misc-reportmanufacturability           done            + 171.6 min
 
 ## Area
 synthesis: 438,191 um^2
@@ -105,9 +115,11 @@ design__instance__count                                      110604
 design__instance__count__stdcell                             38988
 design__instance__utilization                                0.463322
 design__instance__utilization__stdcell                       0.463322
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             2
 design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            9
+magic__drc_error__count                                      0
 power__total                                                 0.008582746610045433
 route__antenna_violation__count                              0
 route__drc_errors                                            0
@@ -561,28 +573,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-    345000 uses                                                                 
-    350000 uses                                                                 
-    355000 uses                                                                 
-    360000 uses                                                                 
-    365000 uses                                                                 
-    370000 uses                                                                 
-    375000 uses                                                                 
-    380000 uses                                                                 
-    385000 uses                                                                 
-    390000 uses                                                                 
-    395000 uses                                                                 
-    400000 uses                                                                 
-    405000 uses                                                                 
-    410000 uses                                                                 
-    415000 uses                                                                 
-    420000 uses                                                                 
-    425000 uses                                                                 
-    430000 uses                                                                 
-    435000 uses                                                                 
-    440000 uses                                                                 
-    445000 uses                                                                 
-[INFO] Loading tt_um_tor1121_mimic                                              
-                                                                                
-DRC style is now "drc(full)"                                                    
-Loading DRC CIF style.
+[04:33:53] WARNING  [OpenROAD.IRDropReport] 'VSRC_LOC_FILES' was not flow.py:694
+                    given a value, which may make the results of IR             
+                    drop analysis inaccurate. If you are not                    
+                    integrating a top-level chip for manufacture,               
+                    you may ignore this warning, otherwise, see the             
+                    documentation for 'VSRC_LOC_FILES'.                         
+[04:33:53] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_slow_1p08V_125C                                       
+[04:33:53] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:694
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[04:33:53] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[04:33:53] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    One or more deferred errors were                            
+                    encountered:                                                
+                    Hold violations found in the following                      
+                    corners:                                                    
+                    * nom_fast_1p32V_m40C                                       
+[04:33:53] ERROR    LibreLane will now quit.                     __main__.py:190
