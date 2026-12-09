@@ -395,6 +395,32 @@ lookup tables. The AI:
   on the emulator's newest version. The measurement on the Pico is the
   owner's, of December 7; he filed the report under his own name on
   December 9 (wokwi/rp2040js issue 165);
+- began, at the owner's decision of December 9, a study of a memory
+  macro beside the machines, on branches that are not in `main`. For the
+  trial build it took a power-grid step and settings from another
+  entry's public repository, and its first version also copied that
+  entry's settings that switch layout checks off. The tool that reviews
+  what the AI does refused the push; the trial was redone with every
+  check as in `main`. When one check then stopped the build (the flow's
+  power-grid analysis, on nine places where a supply stripe crosses a
+  gap that the macro's outline calls occupied and its layout shows
+  empty), the AI put the facts and the two choices to the owner, and he
+  decided;
+- turned the list of its mistakes into a table with what caught each
+  (`docs/ai-usage.md`, Dec 9), as a review sent to the owner had asked.
+  Three rows are from that study's branch and say so;
+- read another entry to the same competition again, at the owner's
+  request (Dec 8), for what could be learned from it. Taken from it, as
+  an idea and not as code: bench records kept in the repository where a
+  test reads them. That entry keeps logic-analyser captures of its FPGA
+  runs and checks them on every push. This one had the owner's printouts
+  only as sentences in its documents. The three printouts of the USB
+  session are now files (`flow/fpga/de10_standard/witness/`), and a test
+  plays the nineteen requests the real computer sent against the model
+  again. New board scripts print the SHA-256 of the files on the Pico
+  first. What that entry has and this one does not, beyond that: real
+  parts at the other end of its wires (a memory chip, a temperature
+  sensor), and captures of the wires themselves;
 - read the pages a newcomer opens first (the front page, the tour, the
   status page, the page for beginners) as a reader who has seen none of
   them, at the owner's request (Dec 9). Found and put right: a blank line
@@ -411,18 +437,6 @@ lookup tables. The AI:
   (now 40 MHz, with the same results), and the tutorial said a look at a
   FIFO and a byte over SPI take "about 9 us", which was true of an
   earlier SPI port: they take 672 clocks, 17 us at 40 MHz;
-- read another entry to the same competition again, at the owner's
-  request (Dec 8), for what could be learned from it. Taken from it, as
-  an idea and not as code: bench records kept in the repository where a
-  test reads them. That entry keeps logic-analyser captures of its FPGA
-  runs and checks them on every push. This one had the owner's printouts
-  only as sentences in its documents. The three printouts of the USB
-  session are now files (`flow/fpga/de10_standard/witness/`), and a test
-  plays the nineteen requests the real computer sent against the model
-  again. New board scripts print the SHA-256 of the files on the Pico
-  first. What that entry has and this one does not, beyond that: real
-  parts at the other end of its wires (a memory chip, a temperature
-  sensor), and captures of the wires themselves;
 - wrote, for the owner's next session on the board, a script in which
   the chip talks to hardware nobody here made: the UART and the I2C
   controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).
