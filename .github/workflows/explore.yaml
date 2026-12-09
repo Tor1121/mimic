@@ -62,6 +62,57 @@ jobs:
               if any(t in k for t in ("slew", "max_cap", "fanout", "__ws", "wns", "vio__count", "antenna", "drc", "lvs", "instance__area", "utilization", "wirelength", "power__total")):
                   print(f"{k:70s} {m[k]}")
           PY
+          echo "## power grid: what the flow said"
+          ls "$run" | head -80
+          for pat in "*powergridviolations*" "*extendpowerstripes*" "*generatepdn*" "*irdropreport*" "*setpowerconnections*"; do
+            find "$run" -maxdepth 1 -type d -iname "$pat" | sort | while read d; do
+              echo "==== $d"; ls -la "$d" | head -30
+              find "$d" -maxdepth 1 -type f \( -name "*.log" -o -name "*.rpt" -o -name "*.txt" -o -name "*.json" \) | sort | while read f; do
+                echo "---- $f ($(wc -c < "$f") bytes)"
+                grep -vE "^\s*$" "$f" | cut -c1-400 | head -150
+                echo "  ... (last lines)"; tail -40 "$f" | cut -c1-400
+              done
+            done
+          done
+          echo "## power grid: Metal4 shapes of VPWR and VGND near the macro, in the last DEF before routing and in the final one"
+          python - "$run" <<'PY'
+          import glob, re, sys, os
+          run = sys.argv[1]
+          cands = sorted(glob.glob(run + "/*extendpowerstripes*/*.def")) + sorted(glob.glob(run + "/final/def/*.def"))
+          for path in cands:
+              text = open(path).read()
+              dbu = int(re.search(r"UNITS DISTANCE MICRONS (\d+)", text).group(1))
+              sn = text[text.index("SPECIALNETS"):text.index("END SPECIALNETS")]
+              print("====", path, "dbu", dbu)
+              for net in ("VPWR", "VGND"):
+                  m = re.search(r"- " + net + r"\b(.*?);", sn, re.S)
+                  if not m:
+                      print(net, "not found"); continue
+                  body = m.group(1)
+                  segs = re.findall(r"(?:ROUTED|NEW) (\w+) (\d+) \+ SHAPE (\w+) \( (-?\d+) (-?\d+) \) \( (-?\d+|\*) (-?\d+|\*) \)(?: (\w+))?", body)
+                  rows = []
+                  for layer, w, shape, x0, y0, x1, y1, via in segs:
+                      x0, y0 = int(x0) / dbu, int(y0) / dbu
+                      x1 = x0 if x1 == "*" else int(x1) / dbu
+                      y1 = y0 if y1 == "*" else int(y1) / dbu
+                      if layer == "Metal4" and min(x0, x1) < 250 and min(y0, y1) < 360:
+                          rows.append((round(x0, 3), round(y0, 3), round(x1, 3), round(y1, 3), int(w) / dbu, shape))
+                  print(net, "segments in all:", len(segs), "; Metal4 near the macro:", len(rows))
+                  for r in sorted(rows)[:120]:
+                      print("   ", r)
+                  vias = re.findall(r"(?:ROUTED|NEW) (\w+) \d+ \+ SHAPE \w+ \( (-?\d+) (-?\d+) \) (\w+)", body)
+                  near = [(l, int(x) / dbu, int(y) / dbu, v) for l, x, y, v in vias if int(x) / dbu < 250 and int(y) / dbu < 360]
+                  print(net, "vias near the macro:", len(near), sorted(set(v for *_, v in near))[:8])
+              pins = text[text.index("\nPINS"):text.index("END PINS")]
+              for net in ("VPWR", "VGND"):
+                  for blk in re.findall(r"- " + net + r"\b.*?;", pins, re.S)[:1]:
+                      shapes = re.findall(r"LAYER (\w+) \( (-?\d+) (-?\d+) \) \( (-?\d+) (-?\d+) \)\s*\+ (?:FIXED|PLACED) \( (-?\d+) (-?\d+) \)", blk)
+                      print(net, "pin shapes:", len(shapes))
+                      for l, a, b, c, d, px, py in shapes[:60]:
+                          print("   ", l, (int(px) + int(a)) / dbu, (int(py) + int(b)) / dbu, (int(px) + int(c)) / dbu, (int(py) + int(d)) / dbu)
+              comp = re.search(r"- u_scratch\S* (\S+)[^;]*?(?:FIXED|PLACED) \( (-?\d+) (-?\d+) \) (\w+)", text)
+              print("macro:", comp.groups() if comp else None)
+          PY
           echo "## design rule check reports"
           find "$run" -ipath "*magic-drc*" -type f | sort | while read f; do
             echo "---- $f ($(wc -c < "$f") bytes)"
