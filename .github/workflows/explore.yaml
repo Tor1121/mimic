@@ -32,14 +32,88 @@ on:
       run_id:
         description: 'Instead of building: print the report of this finished gds run (its GDS_logs artifact)'
         default: ''
+      stripes_ref:
+        description: 'With run_id: instead of the report, run flow/macro_stripes.py of this branch or commit on that run and compare'
+        default: ''
 
 permissions:
   contents: write
   actions: read
 
 jobs:
+  stripes:
+    if: ${{ inputs.run_id != '' && inputs.stripes_ref != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LIBRELANE_VERSION: 3.1.0.dev8
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.stripes_ref }}
+          path: design
+      - uses: actions/download-artifact@v7
+        with:
+          name: GDS_logs
+          path: build
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Run the step on the power grid pdngen made
+        run: |
+          set +e
+          run=$(dirname "$(find build -maxdepth 6 -type d -name "*-openroad-floorplan" | head -1)")
+          pdn=$(ls -d "$run"/*-openroad-generatepdn | head -1)
+          ref=$(ls -d "$run"/*-project-*stripes* "$run"/*-mimic-stripes* 2>/dev/null | head -1)
+          echo "pdngen: $pdn   reference: $ref"
+          mkdir -p out
+          cp "$pdn"/*.odb out/in.odb
+          cat > out/probe.py <<'PY'
+          import odb
+          want = {"dbSBox": ["create", "destroy", "getViaXY", "getWireShapeType", "getBlockVia", "getTechVia", "isVia", "getSWire"],
+                  "dbBPin": ["create", "destroy", "getBoxes", "getPlacementStatus", "setPlacementStatus"],
+                  "dbBox": ["create", "destroy", "getBox", "getTechLayer"],
+                  "dbInst": ["getTransform", "getOrient", "getBBox", "isBlock", "getITerms"],
+                  "dbMaster": ["getType", "isBlock", "getWidth", "getHeight", "getOrigin"],
+                  "dbTechLayer": ["findV55Spacing", "getSpacing"],
+                  "dbITerm": ["getNet", "getMTerm"], "dbMTerm": ["getSigType", "getMPins"], "dbMPin": ["getGeometry"]}
+          for cls, names in want.items():
+              c = getattr(odb, cls)
+              for n in names:
+                  f = getattr(c, n, None)
+                  print("%-12s %-20s %s  %s" % (cls, n, "yes" if f else "NO ", " | ".join((f.__doc__ or "").split("\n"))[:300] if f else ""))
+          print([n for n in dir(odb) if n.startswith(("dbSBox_", "dbBPin_", "dbBox_"))])
+          PY
+          docker run --rm -v "$PWD":/w -w /w ghcr.io/librelane/librelane:$LIBRELANE_VERSION bash -c '
+            set +e
+            SD=$(python3 -c "import librelane,os;print(os.path.join(os.path.dirname(librelane.__file__),\"scripts\",\"odbpy\"))")
+            echo "scripts: $SD"; which openroad python3
+            export PYTHONPATH=$SD
+            echo "## the interface"; openroad -exit -no_splash -python out/probe.py
+            echo "## the step"
+            openroad -exit -no_splash -python design/flow/macro_stripes.py --output-def out/own.def --output-odb out/own.odb out/in.odb
+            echo "exit code: $?"
+          ' 2>&1 | tee out/step.log
+          ls -la out
+          [ -f out/own.def ] || exit 1
+          python flow/pdn_extract.py "$pdn"/*.def > out/before.pdn.def
+          python flow/pdn_extract.py out/own.def > out/own.pdn.def
+          echo "## what the step changed"
+          python flow/pdn_compare.py out/before.pdn.def out/own.pdn.def
+          if [ -n "$ref" ]; then
+            python flow/pdn_extract.py "$ref"/*.def > out/ref.pdn.def
+            echo "## from our step's result to the reference step's result"
+            python flow/pdn_compare.py out/own.pdn.def out/ref.pdn.def
+          fi
+          echo "## the exact check of the supply over the macro"
+          python design/verif/layout/macro_supply.py check out/own.pdn.def design/verif/layout/*.supply.json
+          echo "check: $?"
+          gzip -9 -c out/own.pdn.def | base64 -w 76 > out/own.b64
+          flow/explore_publish.sh own-stripes.def.gz.b64 out/own.b64
+
   report:
-    if: ${{ inputs.run_id != '' }}
+    if: ${{ inputs.run_id != '' && inputs.stripes_ref == '' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
