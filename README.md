@@ -24,7 +24,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 | Protocols | 30 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet that answers a `ping` |
 | Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
 | At once | four protocols, or one long one spread over the machines |
-| Clock | 40 MHz in the worst case; 25 MHz is required |
+| Clock | built for 40 MHz in the worst case, where 25 MHz is required; the slowest path of the current build would allow 45 MHz |
 | Build | passes the complete Tiny Tapeout flow and precheck; cells fill 46% of the 8x4-tile block |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
 
@@ -113,7 +113,7 @@ The left column is the competition's own wording
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool can plant in the Verilog was tried, 1,343 of them. Every one that changes anything the chip does is now caught | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 47966528228: every job passed | [STATUS.md](STATUS.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 48195595475 (December 8): every job passed | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -187,11 +187,16 @@ of a decision, not an oversight.
   would put a clock between the two. We did not try a macro. The cost is
   real: a long protocol is split over several machines (the USB device
   takes all four, the CAN node three), so fewer things run at once.
-- **The clock.** The build guarantees 40 MHz in the worst case (125 C,
-  1.08 V) and reaches 52 MHz under ordinary conditions. The slowest path
-  is a machine fetching, decoding and executing an instruction and driving
-  a pad in one clock; faster than that would need the instruction fetched
-  a clock ahead, which no program could notice but which we have not built.
+- **The clock.** The chip is built for 40 MHz in the worst case (125 C,
+  1.08 V). In the current build the slowest path takes 22.2 ns there,
+  which would be 45 MHz, and 19.0 ns under ordinary conditions (52 MHz).
+  The slowest path is a machine fetching, decoding and executing an
+  instruction and driving a pad in one clock. Asking the tools for more
+  does not get past it: eight trial builds (the chip as it is, and with
+  one slow piece of logic reshaped), asked for clocks of 20.8 to 25 ns,
+  ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. Getting there
+  would need the instruction fetched a clock ahead, which no program
+  could notice but which we have not built.
 - **46% of the block is cells.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.

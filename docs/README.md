@@ -47,9 +47,9 @@ pages above say what is true now.
 
 | Page | What it is |
 | --- | --- |
-| [usb-notes.md](usb-notes.md) | The low-speed USB device, and why it cannot be a keyboard |
+| [usb-notes.md](usb-notes.md) | The low-speed USB device, why it cannot be a keyboard, and its first evening with a real computer |
 | [can-notes.md](can-notes.md) | The CAN node on three machines, and the trial builds for its one hardware setting |
-| [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, and how the chip reached 40 MHz |
+| [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, how the chip reached 40 MHz, and why it stops short of 48 |
 
 The FPGA version of the chip and the steps for its board are in
 [../flow/fpga/de10_standard/README.md](../flow/fpga/de10_standard/README.md).

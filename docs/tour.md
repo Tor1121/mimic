@@ -72,7 +72,7 @@ tells how each came about and what it cost in area).
 
 | Protocol | What the chip does by itself | Evidence |
 | --- | --- | --- |
-| USB, low-speed device | Four programs answer every packet inside USB's time limit: tokens, data with CRC16, handshakes. The host over SPI only fills in *what* to answer | A modelled computer enumerates the device (reset, descriptors, address, configuration). It still does with the line as bad as the USB tables allow, and with the driver looking only every 4 ms: `sw/tests/test_usb_device.py`, `sw/tests/usb_margins.py`. A program for a computer then reads a board's switches and sets its lights through the device: `sw/tests/test_usb_panel.py`. One request also on the Verilog and the gate-level circuit |
+| USB, low-speed device | Four programs answer every packet inside USB's time limit: tokens, data with CRC16, handshakes. The host over SPI only fills in *what* to answer | A modelled computer enumerates the device (reset, descriptors, address, configuration). It still does with the line as bad as the USB tables allow, and with the driver looking only every 4 ms: `sw/tests/test_usb_device.py`, `sw/tests/usb_margins.py`. A program for a computer then reads a board's switches and sets its lights through the device: `sw/tests/test_usb_panel.py`. On the FPGA board a Windows laptop has done all of this on real wires (December 8). One request also on the Verilog and the gate-level circuit |
 | 10 Mbit Ethernet, both ways | Sends a frame of up to 144 bytes with preamble and CRC-32, Manchester coded, from four linked FIFOs, with link pulses in between; receives frames of up to 100 bytes with the CRC checked as they arrive; answers a `ping` | The kernel of a Linux machine pings the modelled chip and receives its UDP packets (`verif/linux/tap_ping.py`, in the automatic tests); `sw/tests/test_ethernet*.py`; whole-chip tests `ethernet_frame` and `ethernet_both_ways`; [eth-rx-notes.md](eth-rx-notes.md) |
 | Modbus RTU and HDLC | The same CRC unit judges a Modbus frame and makes an HDLC frame check; the same line coder that stuffs bits for USB stuffs them for HDLC. Neither unit was changed | `sw/tests/test_modbus.py`, `test_hdlc.py`; a Modbus device's answer read by sigrok's decoder |
 | CAN (11-bit identifiers) | Three machines are a node: stuff bits removed and added, CRC-15 checked as the frame arrives, the ACK in the bit after it, and arbitration against another node | `sw/tests/test_can.py` against a second node written from the specification; whole-chip test `can_node`; [can-notes.md](can-notes.md) |
@@ -99,8 +99,8 @@ precheck, and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | run 47966528228 (December 8, commit b164134), every job passed |
-| Clock | 40 MHz guaranteed in the slow corner (125 C, 1.08 V), where 25 MHz is required; 52 MHz typical |
+| Complete build | run 48195595475 (December 8, commit 9ae2a66), every job passed |
+| Clock | built for 40 MHz in the slow corner (125 C, 1.08 V), where 25 MHz is required. The slowest path of this build takes 22.2 ns there (45 MHz), 19.0 ns in typical conditions (52 MHz) |
 | Area | cells fill 46% of the 8x4-tile block |
 
 How it got there is the most instructive part of the project: the first
