@@ -164,18 +164,26 @@ class MimicStore:
                 core_bus = ("r", R.sm_reg(self.rx.sm, R.SM_RXF))
         return own, rdata, nxt, host_bus, fetch, engine, core_bus
 
+    def own_read(self, addr):
+        """What one of the store's own registers shows (it is chosen by the
+        address lines alone, access or not)."""
+        n = self.core.n_sm
+        if addr == STORE_PTR:
+            return self.ptr
+        if addr == STORE_DATA:
+            return self.ahead
+        if addr == PAGE_LOAD:
+            return sum(1 << i for i in range(n) if self.pend[i]) | (self.hold & _mask(n))
+        return (self.tx if addr == STREAM_TX else self.rx).value()
+
     def expect_read(self, addr, pins, bus=None):
         """What the read data of the host's bus shows in this clock, with
-        `addr` on its address lines: for an access to one of the store's
-        registers that register; otherwise what the core gives for the
-        address the core is being shown, which is the engine's when the
-        engine has the bus. (The lockstep test looks at the read data in
-        every clock, access or not.)"""
-        own, rdata, _, _, _, _, core_bus = self._plan(bus)
-        if own:
-            return rdata
-        shown = core_bus[1] if core_bus is not None else addr
-        return self.core._bus_read(shown, {}, pins)
+        `addr` on its address lines, whoever has the bus. (The SPI port looks
+        at it a clock before it says "read"; the lockstep test looks in every
+        clock.)"""
+        if STORE_PTR <= addr <= STREAM_RX:
+            return self.own_read(addr)
+        return self.core._bus_read(addr, {}, pins)
 
     def snapshot(self):
         """The core's state and the store's (the macro's contents apart)."""

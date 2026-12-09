@@ -30,7 +30,7 @@ endif
 COMPILE_ARGS += -I$(SRC_DIR)
 VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
-COCOTB_TEST_MODULES = test
+COCOTB_TEST_MODULES = test,test_store_chip
 export PYTHONPATH := $(PWD)/../sw:$(PYTHONPATH)
 
 include $(shell cocotb-config --makefiles)/Makefile.sim

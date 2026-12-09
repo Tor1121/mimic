@@ -52,6 +52,7 @@ module mimic_store #(
     input  wire [N_SM-1:0]    tx_full,
     input  wire [N_SM-1:0]    rx_empty,
     input  wire [N_SM-1:0]    rx_top,       // EXTCTRL.HOSTRX_TOP
+    input  wire [N_SM*32-1:0] rx_head,      // the word at the head of each RX queue
     input  wire [N_SM-1:0]    sm_enable,    // as the host wrote it
     // pages
     input  wire [N_SM*5-1:0]  page_val,     // a machine's write to pins 27..31 ...
@@ -87,7 +88,8 @@ module mimic_store #(
     wire [15:0] tx_word = (last_rd == F_TX)    ? m_dout : tx_word_q;
 
     // ------------------------------------------------ this clock's decisions
-    wire own   = (h_we | h_re) && (h_addr >= A_STORE_PTR) && (h_addr <= A_STREAM_RX);
+    wire mine  = (h_addr >= A_STORE_PTR) && (h_addr <= A_STREAM_RX);
+    wire own   = (h_we | h_re) && mine;
     wire h_bus = (h_we | h_re) && !own;
     wire h_mem_wr = own && h_we && (h_addr == A_STORE_DATA);
 
@@ -128,10 +130,11 @@ module mimic_store #(
     assign eng_ptr  = pg_word[4:0];
     assign eng_mask = {{(N_SM-1){1'b0}}, 1'b1} << pg_sm;
 
-    // what the host reads
+    // what the host reads: chosen by its address lines alone, as in the core
+    // (c_rdata follows the host's address too, whoever has the bus)
     always @* begin
         h_rdata = c_rdata;
-        if (own) begin
+        if (mine) begin
             case (h_addr)
                 A_STORE_PTR:  h_rdata = {22'd0, ptr};
                 A_STORE_DATA: h_rdata = {16'd0, ahead};
@@ -226,7 +229,7 @@ module mimic_store #(
             if (rx_addr + 10'd1 == rx_end) n_rx_run = 1'b0;
         end
         if (eng == E_RX) begin
-            n_rx_word = rx_top[rx_sm] ? c_rdata[31:16] : c_rdata[15:0];
+            n_rx_word = rx_top[rx_sm] ? rx_head[32*rx_sm + 16 +: 16] : rx_head[32*rx_sm +: 16];
             n_rx_have = 1'b1;
         end
 
@@ -312,6 +315,9 @@ module mimic_store #(
             if (f_rx) assert (m_addr == rx_addr && rx_run && rx_addr != rx_end);
             // 7. An access to the store's own registers never reaches the core.
             if (own) assert (!(c_we && c_addr == h_addr && eng == E_NONE) && !(c_re && eng == E_NONE));
+            // 8. The host is shown a register of the store whenever it names one.
+            if (mine && h_addr == A_STORE_PTR) assert (h_rdata == {22'd0, ptr});
+            if (!mine) assert (h_rdata == c_rdata);
         end
         // Reachable: a swap from start to end, and host and engine wanting the bus in one clock.
         cover (f_past && rst_n && pg_busy && pg_jump);

@@ -86,6 +86,13 @@ module mimic_core #(
     wire [2:0]  sm_index = sm_rel[6:4];
     wire [3:0]  sm_off   = sm_rel[3:0];
     wire        sel_sm   = (bus_addr >= A_SM_BASE) && (sm_index < N_SM);
+    // Read data is chosen by the host's own address lines, also in a clock in
+    // which the engine has the bus: the SPI block looks at it one clock before
+    // it says "read", and must find the register it named.
+    wire [6:0]  rd_rel    = h_addr - A_SM_BASE;
+    wire [2:0]  rd_index  = rd_rel[6:4];
+    wire [3:0]  rd_off    = rd_rel[3:0];
+    wire        rd_sel_sm = (h_addr >= A_SM_BASE) && (rd_index < N_SM);
     wire        wr       = bus_we;
     wire        wr_glob  = bus_we & ~sel_sm;
 
@@ -277,7 +284,7 @@ module mimic_core #(
             // read data of this machine's register block
             reg [31:0] rd;
             always @* begin
-                case (sm_off)
+                case (rd_off)
                     A_SM_CLKDIV:    rd = r_clkdiv;
                     A_SM_EXECCTRL:  rd = {exec_stalled, r_execctrl[30:0]};
                     A_SM_SHIFTCTRL: rd = r_shiftctrl;
@@ -367,7 +374,7 @@ module mimic_core #(
         .c_addr(bus_addr), .c_we(bus_we), .c_re(bus_re), .c_wdata(bus_wdata), .c_rdata(bus_rdata),
         .eng_imem(st_imem), .eng_ptr(st_ptr), .eng_mask(st_mask),
         .seq_idle(~sw_setup & ~sw_go), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
-        .tx_full(tx_full), .rx_empty(rx_empty), .rx_top(f_rx_top), .sm_enable(sm_enable),
+        .tx_full(tx_full), .rx_empty(rx_empty), .rx_top(f_rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
         .page_val(f_page_val), .page_mask(f_page_mask), .pages_en(st_pages_en), .hold(st_hold));
     wire sw_glob_setup = sw_setup & ~sw_sel_sm;
     wire sw_glob_go    = sw_go & ~sw_sel_sm;
@@ -483,10 +490,10 @@ module mimic_core #(
 
     always @* begin
         bus_rdata = 32'd0;
-        if (sel_sm) begin
-            bus_rdata = f_rdata[32*sm_index[1:0] +: 32];
+        if (rd_sel_sm) begin
+            bus_rdata = f_rdata[32*rd_index[1:0] +: 32];
         end else begin
-            case (bus_addr)
+            case (h_addr)
                 A_CTRL:              bus_rdata[N_SM-1:0] = sm_enable;
                 A_FSTAT:             bus_rdata = fstat;
                 A_FDEBUG: begin
