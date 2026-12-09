@@ -268,7 +268,7 @@ gives it four narrow ways into the core).
 | `lean1024` | 1,024 | second | 7,658 | **the router gave up** (two nets with no route planned) | | | |
 | `store512` | 512 | first | 615 | clean after 12 rounds | 0.98 ns | 115 ps | 3 |
 | `lean512` | 512 | second | 1,279 | clean after 13 rounds | 1.30 ns | 44 ps | 0 |
-| `store256` | 256 | first | 9,071 | still running when this was written | | | |
+| `store256` | 256 | first | 9,071 | clean after 21 rounds | 0.77 ns | 108 ps | 0 |
 
 (Explore runs 48252963713, 48256564812 and 48260189149. *Overflow* is the
 router's first count of places where more wires want to pass than fit; it
@@ -289,7 +289,17 @@ What these say:
   same design shows between builds (the notes of [eth-rx-notes.md](eth-rx-notes.md) have
   examples of that scatter).
 - **The smallest macro is not the easiest**: 256 words came out with as
-  much overflow as 1,024. The freed area is not where the wires are short.
+  much overflow as 1,024, and took the most rounds to route. The freed
+  area is not where the wires are short.
+- **The layout is the circuit in every build that routed**: the
+  comparison of layout with circuit (LVS) reports no error for `store1`,
+  `store512` and `lean512`, the store and its macro included.
+- **Magic's count is not the same in every build**: 115,237 with the
+  1,024-word store against 115,228 for the same macro beside the
+  unchanged chip, and 57,927 and 57,924 for the two 512-word builds. A
+  handful of its errors therefore depend on the chip around the macro.
+  Whether they lie inside the macro's outline is exactly what the build's
+  own check now asks, and the 512-word build that is running will say.
 - **What 512 words hold**: sixteen pages of a program, or 1,024 bytes of
   a stream. A full-size Ethernet frame is 1,514 bytes, so the first thing
   on this page that `main` cannot do needs the 1,024-word macro; 512
