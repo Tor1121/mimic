@@ -62,7 +62,15 @@
  61 odb-checkdesignantennaproperties       done            +  88.2 min
  62 magic-drc                              done            + 160.5 min
  63 checker-magicdrc                       RUNNING/FAILED  + 160.5 min
- 64 magic-spiceextraction                  RUNNING/FAILED  + 160.5 min
+ 64 magic-spiceextraction                  done            + 161.6 min
+ 65 checker-illegaloverlap                 RUNNING/FAILED  + 161.6 min
+ 66 netgen-lvs                             done            + 161.7 min
+ 67 checker-lvs                            done            + 161.7 min
+ 68 checker-setupviolations                RUNNING/FAILED  + 161.7 min
+ 69 checker-holdviolations                 done            + 161.7 min
+ 70 checker-maxslewviolations              done            + 161.7 min
+ 71 checker-maxcapviolations               done            + 161.7 min
+ 72 misc-reportmanufacturability           done            + 161.7 min
 
 ## Area
 synthesis: 457,762 um^2
@@ -108,6 +116,7 @@ design__instance__count                                      107180
 design__instance__count__stdcell                             42137
 design__instance__utilization                                0.552499
 design__instance__utilization__stdcell                       0.520905
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             1
 design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            8
@@ -578,28 +587,28 @@ Violator List
 [setup reg-reg] _53447_/Q -> _51878_/D : -0.109997
 
 ## Tail of the flow log
-Annotating cell sg13cmos5l_xor2_1                                               
-Cell sg13cmos5l_xor2_1 port order was modified.                                 
-Annotating cell sg13cmos5l_a22oi_1                                              
-Cell sg13cmos5l_a22oi_1 port order was modified.                                
-Annotating cell sg13cmos5l_sdfrbpq_1                                            
-Cell sg13cmos5l_sdfrbpq_1 port order was modified.                              
-Annotating cell sg13cmos5l_sdfrbpq_2                                            
-Cell sg13cmos5l_sdfrbpq_2 port order was modified.                              
-Annotating cell sg13cmos5l_sdfrbp_2                                             
-Cell sg13cmos5l_sdfrbp_2 port order was modified.                               
-Annotating cell sg13cmos5l_sdfrbp_1                                             
-Cell sg13cmos5l_sdfrbp_1 port order was modified.                               
-Annotating cell sg13cmos5l_dfrbpq_2                                             
-Cell sg13cmos5l_dfrbpq_2 port order was modified.                               
-Annotating cell sg13cmos5l_dfrbpq_1                                             
-Cell sg13cmos5l_dfrbpq_1 port order was modified.                               
-Annotating cell sg13cmos5l_fill_1                                               
-Cell sg13cmos5l_fill_1 port order was modified.                                 
-Annotating cell sg13cmos5l_fill_2                                               
-Cell sg13cmos5l_fill_2 port order was modified.                                 
-Annotating cell sg13cmos5l_fill_4                                               
-Cell sg13cmos5l_fill_4 port order was modified.                                 
-Annotating cell sg13cmos5l_fill_8                                               
-Cell sg13cmos5l_fill_8 port order was modified.                                 
-RM_IHPSG13_1P_1024x16_c2_bm_bist matched with the expression 'RM_IHPSG13_.*'
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[15:08:36] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[15:08:36] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:694
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[15:08:36] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[15:08:36] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    One or more deferred errors were                            
+                    encountered:                                                
+                    115237 Magic DRC errors found.                              
+                    13 Magic Illegal Overlap errors found.                      
+                    Setup violations found in the following                     
+                    corners:                                                    
+                    * nom_slow_1p08V_125C                                       
+[15:08:36] ERROR    LibreLane will now quit.                     __main__.py:190
