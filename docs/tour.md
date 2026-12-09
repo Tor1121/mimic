@@ -72,7 +72,7 @@ tells how each came about and what it cost in area).
 
 | Protocol | What the chip does by itself | Evidence |
 | --- | --- | --- |
-| USB, low-speed device | Four programs answer every packet inside USB's time limit: tokens, data with CRC16, handshakes. The host over SPI only fills in *what* to answer | A modelled computer enumerates the device (reset, descriptors, address, configuration). It still does with the line as bad as the USB tables allow, and with the driver looking only every 4 ms: `sw/tests/test_usb_device.py`, `sw/tests/usb_margins.py`. One request also on the Verilog and the gate-level circuit |
+| USB, low-speed device | Four programs answer every packet inside USB's time limit: tokens, data with CRC16, handshakes. The host over SPI only fills in *what* to answer | A modelled computer enumerates the device (reset, descriptors, address, configuration). It still does with the line as bad as the USB tables allow, and with the driver looking only every 4 ms: `sw/tests/test_usb_device.py`, `sw/tests/usb_margins.py`. A program for a computer then reads a board's switches and sets its lights through the device: `sw/tests/test_usb_panel.py`. One request also on the Verilog and the gate-level circuit |
 | 10 Mbit Ethernet, both ways | Sends a frame of up to 144 bytes with preamble and CRC-32, Manchester coded, from four linked FIFOs, with link pulses in between; receives frames of up to 100 bytes with the CRC checked as they arrive; answers a `ping` | The kernel of a Linux machine pings the modelled chip and receives its UDP packets (`verif/linux/tap_ping.py`, in the automatic tests); `sw/tests/test_ethernet*.py`; whole-chip tests `ethernet_frame` and `ethernet_both_ways`; [eth-rx-notes.md](eth-rx-notes.md) |
 | Modbus RTU and HDLC | The same CRC unit judges a Modbus frame and makes an HDLC frame check; the same line coder that stuffs bits for USB stuffs them for HDLC. Neither unit was changed | `sw/tests/test_modbus.py`, `test_hdlc.py`; a Modbus device's answer read by sigrok's decoder |
 | CAN (11-bit identifiers) | Three machines are a node: stuff bits removed and added, CRC-15 checked as the frame arrives, the ACK in the bit after it, and arbitration against another node | `sw/tests/test_can.py` against a second node written from the specification; whole-chip test `can_node`; [can-notes.md](can-notes.md) |
@@ -122,12 +122,13 @@ build.
 ## 5. What has not been shown
 
 - **Silicon.** The chip has not been manufactured.
-- **The design on real hardware.** Everything above is simulation, with
-  one exception: the questions put to a real RP2040, which changed one
-  rule. An FPGA version for a DE10-Standard board (`flow/fpga/`) compiles
-  in Quartus, and its scripts run against it in simulation through its
-  header pins, but it has not yet run on the board. The USB device has
-  never met a real computer, nor the Ethernet receiver a real cable.
+- **The design on real hardware.** Most of what is above is simulation.
+  What is not: the questions put to a real RP2040, which changed one rule,
+  and 300 random programs run on one since, which all came out as the
+  model says. And an FPGA version runs on a DE10-Standard board (`flow/fpga/`),
+  where it passes its self-test, records its own pin and plays both ends
+  of SPI, DMX512 and DALI. The USB device has never met a real computer,
+  nor the Ethernet receiver a real cable.
 - **USB beyond one low-speed device** with one endpoint. **CAN error
   frames** and 29-bit identifiers.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no

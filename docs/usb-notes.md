@@ -397,4 +397,114 @@ built.
 | --- | --- | --- |
 | The host swaps which endpoint machine 2 answers | Programs and driver only | Tokens for the other endpoint get silence, not NAK. A host may put up with a few such errors; it is not USB, and it would be the first thing a real computer is shown |
 | A compare that ignores chosen bits (a mask register for `jmp x!=y`), so one constant matches the IN token of either endpoint | A small change to the Verilog and a new complete build | Hardware is frozen this week; a candidate for the redesign branch |
-| No second endpoint: a device a program on the computer talks to through requests on endpoint 0 (read the board's switches, set its LEDs) | Driver only; fully legal USB | Not a keyboard, but it fits today |
+| No second endpoint: a device a program on the computer talks to through requests on endpoint 0 (read the board's switches, set its LEDs) | Driver only; fully legal USB | Not a keyboard, but it fits today. **The owner chose this one; the next section is what was built** |
+
+## December 8, later: switches and lights on endpoint 0
+
+The third way, built the same day. No change to the chip.
+
+**What the device now does.** Besides the standard requests of an
+enumeration it answers two of its own (*vendor requests*, which USB sets
+aside for exactly this):
+
+| Request | First byte | Number | What happens |
+| --- | --- | --- | --- |
+| read | 0xC0 | 1 | Two bytes back: five switches, and the five lights as last set |
+| write | 0x40 | 2 | The lights become the low five bits of the request's value field. No data stage |
+
+A program on the computer sends them with a USB library
+(`sw/pc/usb_panel.py`, with pyusb). On the DE10-Standard the switches are
+`SW0` to `SW4` and the lights `LEDR5` to `LEDR9`.
+
+**Where the switches and lights are, with all four machines busy.** The
+USB device takes every state machine, so no program can read a switch or
+drive a light. None is needed. The host can read every pad in the `PINS`
+register, so a switch is an input pad. And an output pad that no machine
+writes drives 0, which its bit in `PAD_OUT_INV` turns into 1, so a light
+is an output pad and one register write. (The script already made a 3.3 V
+supply for the pull-up resistor this way.)
+
+**Getting Windows to let a program in.** Windows gives a device of an
+unknown kind no driver, and without one no program can reach it. A device
+can ask for the WinUSB driver that Windows already has, with three small
+tables (Microsoft OS descriptors, version 1.0): a string at index 0xEE
+that says "MSFT100" and names a request number; and, fetched with that
+number, a 40-byte table that says "WINUSB" and a 146-byte one that gives
+the device a GUID to be found by. `mimic/drivers/usb_panel.py` has them.
+Two details decided whether Windows would ask at all, both from the
+[libwdi notes on such devices](https://github.com/pbatard/libwdi/wiki/WCID-Devices):
+
+- Windows asks for string 0xEE only if the device descriptor says USB
+  2.0 or later. Ours said 1.1. It now says 2.0, which a low-speed device
+  may.
+- Windows remembers, by vendor, product and version number, a device that
+  once had no such string, and never asks it again. So the version number
+  went from 1.00 to 2.00 with the change.
+
+**What was tested** (`sw/tests/test_usb_panel.py`, 37 tests, and the
+simulation of the FPGA version):
+
+| Question | Test |
+| --- | --- |
+| Are the three tables right, byte for byte? | Each against the layout in Microsoft's specification, written out by hand in the test |
+| Does a computer that asks as Windows asks get them? | The modelled computer does the whole enumeration, then asks for string 0xEE, takes the request number from it, and fetches both tables head first; 146 bytes in nineteen packets, also on a line as bad as USB allows |
+| Switches and lights | Every switch and every light by itself; no other pad moves; lights stay until set again; the pull-up pad is left alone |
+| A request nobody knows | STALL, and the next request works |
+| The computer's program | `usb_panel.py` itself, with the modelled computer in place of the USB library: follow, read, set, count |
+| A slow driver | The script's side looking once a millisecond, as on the Pico |
+| On the Verilog | The board's script in the simulation of the FPGA version: enumeration, the three tables, a read, a write, and the board's LEDs showing what was written |
+
+**What the simulated board found: a token that got no answer.** The new
+tables are the longest answers the device has given, and in the
+simulation of the FPGA version, with the script as slow as it is over
+SPI, the computer's question for the second table got no answer at all.
+Not a wrong answer and not NAK: silence.
+
+A packet never ends on a 32-bit word, so after each one a few bits of
+its last word were left in the sending machine's shift register. The
+driver removed them before queueing the next packet by making the machine
+execute `out null, 32`, an instruction written into the machine from
+outside. Such an instruction runs at once; if that moment is one of the
+machine's ticks, it takes the tick, and the machine's own instruction
+runs a tick later. Nearly always that is harmless. But if the machine
+was in the middle of reading an IN token, it read the rest of the token
+half a bit late, took it for somebody else's, and did not answer. A new
+test hands over a packet at every clock of a token: with the old driver
+about one clock in ten lost the answer.
+
+It had been there since December 5 and no test had hit it, because the
+enumeration's answers are short and the modelled computer happened never
+to ask at the wrong clock. A real computer repeats a token that gets no
+answer, so on a real bus this would have been an occasional retry that
+nobody notices, which is the worst kind of fault to find later.
+
+The fix is in the program, not the driver. The sending part now ends
+with `out null, 32` itself, at a moment when nothing is being read. That
+needed an instruction, and `usb_in` had none to spare (32 of 32). It got
+one by changing the order: the sending part now comes first in the
+memory and runs on into the listening part, which wraps onto itself, so
+the jump that used to lead back from one to the other is gone. One
+place is left where the driver still writes an instruction into the
+machine: when a computer abandons a transfer whose next packet is
+already queued. That is rare, and the worst it can cost is one repeated
+token.
+
+**And a second one, rarer.** With the first fixed, the same simulation
+lost one more answer in twenty minutes of simulated traffic: the empty
+packet that ends a request, sent in two pieces 300 clocks apart. The
+machine decides whether a packet is ready by how many words wait in its
+FIFO behind the first, which it takes out as soon as it has a tick to do
+so. If it looked in the one tick before that, the first word was still
+there, counted as the second, and a packet of two words looked whole with
+one. The driver now tells the machine "nothing is ready" by itself (a
+number of words no FIFO can hold) while it writes the words, and gives
+the true number when the last is in. A test puts the first word at each
+of 48 clocks around the moment of decision: eight of them lost the
+packet before.
+
+**What is not known.** Whether a real Windows machine does what the
+modelled one does, above all for a low-speed device; nothing here has met
+a real computer. The program's use of pyusb is the one part no test
+reaches. A request that brings data of its own (more than the two bytes
+of its value field) is refused: the driver has no data stage towards the
+device.

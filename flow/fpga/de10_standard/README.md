@@ -4,18 +4,25 @@ This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
 
-**Status: it compiles in Quartus and has been tried in simulation; it has
-not yet run on the board.**
+**Status: steps 1 and 2 have run on the board (December 8, 2026): the
+self-test and both demonstrations pass. Steps 3 to 5 (USB on a real
+computer, Ethernet on a real cable) have been tried in simulation only.**
 
-- *Compiled:* Quartus Prime 19.1 Lite builds the project as it is, at the
-  first attempt ("Built", near the end).
+- *Compiled:* Quartus Prime 19.1 Lite built the project at the first
+  attempt on December 7 ("Built", near the end). On December 8 the slide
+  switches and five more LEDs were wired in for step 3. That version has
+  been simulated and has not been through Quartus yet, so compile again
+  before loading.
 - *Simulated:* the wrapper, with the chip inside it and a stand-in for the
   PLL, runs the scripts of steps 2 to 5 below through the header pins
   named on this page ("Tried in simulation", at the end). That found two
   faults before any hardware was involved.
-- *Not yet:* everything on real pins. The pin numbers are from the board's
-  user manual and have not met the board. Expect to fix something on the
-  first try.
+- *On the board:* the project's owner loaded it on December 8 and ran
+  step 2 from a Raspberry Pi Pico. "On the board", near the end, has what
+  was seen, including the wiring fault of the first hour.
+- *Not yet:* steps 3 to 5, and with them the header pins beyond the four
+  of SPI. Those pin numbers are from the board's user manual and have not
+  met the board.
 
 *New here? [docs/start-here.md](../../../docs/start-here.md) explains what
 the chip is. This page assumes you have read it.*
@@ -82,6 +89,23 @@ manual's tables, but not this numbering, which is in a drawing.
 The full list, including the chip's other inputs and outputs, is in the
 comment at the top of `de10_mimic.v`.
 
+### Finding pin 1 without a multimeter
+
+Once the FPGA is loaded (step 1), the board can show which pin is pin 1:
+`LEDR4` lights whenever `GPIO[0]`, header pin 1, is low.
+
+1. Plug the Pico into the same computer as the board, so that the two
+   share a ground through their USB cables.
+2. Put a jumper wire on a GND pin of the Pico and touch its other end to
+   each of the header's four corner pins. The corners are pins 1, 2, 39
+   and 40, all signal pins, so this is safe.
+3. The corner that lights `LEDR4` is pin 1. Pin 2 is across from it in the
+   other row; odd pins run along pin 1's row, even pins along the other.
+
+Before using pin 12 as ground (pin 11 beside it is 5 V), connect it to
+pin 1 through a resistor of 1 kΩ or more. `LEDR4` on means it is ground;
+on a wrong pin the resistor keeps the mistake harmless.
+
 ## Step 1: build and load the FPGA
 
 1. Open `de10_mimic.qpf` in Quartus.
@@ -96,7 +120,11 @@ comment at the top of `de10_mimic.v`.
 
 What you should see: `LEDR0` on (the PLL has locked), `LEDR1` blinking about
 once a second (the clock is running), `LEDR2` on (out of reset; it goes off
-while you hold `KEY0`).
+while you hold `KEY0`). `LEDR5` to `LEDR9` show five of the chip's outputs
+(GPIO9 and GPIO12 to 15) and are dark for now.
+
+Leave `SW9` down until step 3 asks for it. While it is up, the chip's
+inputs GPIO11 to 15 come from `SW0` to `SW4` and not from the header.
 
 If Quartus says it cannot open the project because it may not write to the
 project's database directory, the repository is probably inside a folder
@@ -125,7 +153,9 @@ inside the FPGA is alive and that the Pico can talk to it.
    [micropython.org/download](https://micropython.org/download/) onto the
    drive that appears. (For a Pico W, take the Pico W file.)
 2. Copy the library and the board scripts to it. With `mpremote`
-   (`pip install mpremote`), from the repository's `sw/` directory:
+   (`pip install mpremote`), from the repository's `sw/` directory. (If
+   Windows answers that `mpremote` is not a command, write `py -m mpremote`
+   in its place.)
 
    ```
    mpremote mkdir :mimic
@@ -148,6 +178,29 @@ machines, 32-word program memories"), then the self-test's steps, ending in
 
 If the first line reports a wrong identity register, the SPI wiring is the
 first thing to check: all four wires, and the common ground.
+
+If the identity is right and the test then says that a program memory
+"does not read back", the wires are disturbing one another: the first
+board session had exactly this ("On the board", near the end). Keep the
+clock wire (GP18) away from the two data wires, use a second ground wire
+(another GND pin of the Pico to header pin 30), and keep all of them
+short. This little test counts the damage:
+
+```python
+import os
+from mimic import regs as R
+def stress(n=200):
+    r = R.sm_reg(0, R.SM_CLKDIV)
+    bad = 0
+    for i in range(n):
+        v = int.from_bytes(os.urandom(4), "little") & 0xFFFFFF00
+        host.bus.write(r, v)
+        bad += host.bus.read(r) != v
+    print(bad, "wrong of", n)
+```
+
+(At the prompt, Ctrl-E starts a paste and Ctrl-D ends it.) `stress()`
+should say `0 wrong of 200` every time.
 
 ### The chip records itself
 
@@ -257,13 +310,68 @@ The Pico should print `bus reset`, then a line for each request. On the computer
 | System | Where |
 | --- | --- |
 | Linux | `lsusb` shows `1209:0001`; `dmesg` shows "new low-speed USB device" and the name "Mimic protocol emulator" |
-| Windows | Device Manager, under "Other devices" or "Universal Serial Bus devices" |
+| Windows | Device Manager, under "Universal Serial Bus devices" (or "Other devices": see the table of drivers below) |
 | macOS | System Information > USB |
 
-No driver will claim the device, and that is expected: it describes itself
-as having no function. Seeing it listed with its name means the computer
-reset it, gave it an address and read its descriptors, with every answer
-sent by the four state machines inside the FPGA at USB's timing.
+Seeing it listed with its name means the computer reset it, gave it an
+address and read its descriptors, with every answer sent by the four state
+machines inside the FPGA at USB's timing.
+
+### Switches and lights from the computer
+
+The device also does something: a program on the computer reads the
+board's switches and sets its LEDs through it. Leave the Pico's script
+running, and:
+
+1. Push `SW9` up. `SW0` to `SW4` are now the chip's inputs GPIO11 to 15.
+2. On the computer, once: `pip install pyusb libusb-package`.
+3. From the repository's `sw/pc` directory: `python usb_panel.py`
+
+```
+switches 00000 -> lights 00000
+switches 00101 -> lights 00101
+```
+
+Move `SW0` to `SW4`. `LEDR5` to `LEDR9` follow, a line appears on the
+computer, and two on the Pico (`the computer reads the switches: 00101`,
+`the computer sets the lights: 00101`).
+
+Nothing on the board connects a switch to its LED. The path is: switch,
+chip input, the Pico reading it over SPI, a USB packet sent by the state
+machines, the program on the computer, a USB packet back, the Pico, chip
+output, LED. Stop the program on the computer and the lights stay as they
+are, whatever the switches do.
+
+| Command | What it does |
+| --- | --- |
+| `python usb_panel.py` | Each light follows its switch |
+| `python usb_panel.py read` | Prints switches and lights once |
+| `python usb_panel.py set 21` | Sets the lights to a number (`0b10101` also works) |
+| `python usb_panel.py count` | Counts upwards on the lights |
+
+How it works: a USB device talks through numbered channels called
+*endpoints*, and every device has endpoint 0, which carries short
+question-and-answer exchanges called *control requests*. The computer used
+them above to read the descriptors. This device adds two of its own:
+"read" (answer: the switches and the lights) and "write" (the lights). A
+keyboard needs a second endpoint, which does not fit in the chip's four
+machines ([usb-notes.md](../../../docs/usb-notes.md) has why); two more
+requests on the endpoint that is already there cost nothing.
+
+What to expect from each system:
+
+| System | Driver |
+| --- | --- |
+| Windows 8 or later | None to install. The device tells Windows that the WinUSB driver it already has will do, and should appear in Device Manager under "Universal Serial Bus devices". If it sits under "Other devices" with a warning sign instead, install WinUSB for it once with [Zadig](https://zadig.akeo.ie) |
+| Linux | None, but an ordinary user may not open a USB device: run the program with `sudo` |
+| macOS | None |
+
+Not tried on a real computer, like the rest of this page. Two things are
+worth knowing before the first try. That Windows asks a *low-speed* device
+which driver it wants is what Microsoft's documentation says for any USB
+2.0 device; we have not seen it happen. And each request takes the Pico a
+few rounds of its loop, so the lights follow a switch after a tenth of a
+second or so, not at once.
 
 ### The pull-up on a pad
 
@@ -454,21 +562,60 @@ What can go wrong, most likely first:
 ## Built
 
 The project was compiled on December 7 by the project's owner with
-Quartus Prime 19.1 Lite, as it is in this directory, on the first attempt:
+Quartus Prime 19.1 Lite, as it is in this directory, on the first attempt,
+and again on December 8 after the chip's Verilog had changed (the figures
+are those of December 8):
 
 | | |
 | --- | --- |
-| Logic | 6,250 ALMs, 15% of the 5CSXFC6D6 |
+| Logic | 6,225 ALMs, 15% of the 5CSXFC6D6 |
 | Registers | 5,231 |
 | Block memory | none: the program memories are registers here |
 | Pins, PLLs | 51, 1 |
-| Timing at 24 MHz, slow model at 85 C | 13.1 ns of slack, so the slowest path is about 28.5 ns |
+| Timing at 24 MHz, slow model at 85 C | 13.7 ns of slack; Quartus gives the fastest clock of this layout as 36.2 MHz |
 
-Step 5 needs 40 MHz (a period of 25 ns). The 28.5 ns above does not show
+Step 5 needs 40 MHz (a period of 25 ns). The 36.2 MHz above does not show
 that this fails, since Quartus works only as hard as the target asks, but
 it has to be compiled at that target before anyone relies on it.
 
-Nothing has been loaded onto the board yet.
+That was before the switches and `LEDR5` to `LEDR9` were added on
+December 8 (eleven more pins, a five-bit selector); the figures will
+differ by a little.
+
+It was loaded onto the board on December 8; "Status", at the top, has
+what was seen.
+
+## On the board
+
+December 8, 2026, by the project's owner: a DE10-Standard, a Raspberry Pi
+Pico with MicroPython on jumper wires, the 24 MHz build.
+
+| What | Result |
+| --- | --- |
+| Loaded | `LEDR0` on, `LEDR1` blinking, `LEDR2` on; `LEDR4` lit when header pin 1 was pulled low. Clock, PLL, reset and the first header pin are where this page says |
+| Self-test, first try | The identity register read right; then "program memory 0 does not read back" |
+| What it was | Simple values written to a register came back right (0x00010000, 0xFFFFFF00); values with many changes of level did not (0x12345600, 0xA5A5A500), and SPI ten times slower was no better. The data wire lay beside the clock wire, and each of its edges could put a spike on the clock that the chip took for a clock edge |
+| After moving the clock wire away and adding a second ground | 600 of 600 random values written and read back at 100 kHz, 200 of 200 at 1 MHz |
+| `selftest.run(host)` at 1 MHz | "UART loopback through two state machines: 8 bytes, all correct", `True` |
+| `la_demo.run(host)` | 896 samples recorded; "the recording reads b'Hi Mimic': what was sent", `True` |
+| `talk_demo.run(host)` | SPI, DMX512 and DALI each "correct", `True` (on a freshly reset chip: see below) |
+
+Two things the session found that no simulation had:
+
+- **The chip takes one noisy sample of its SPI clock for an edge.** The
+  SPI port looks at the clock pin once every chip clock and calls a 0
+  followed by a 1 a rising edge, so a spike that happens to be there at
+  one look counts. Jumper wires are a harsh case, and tidier wiring cured
+  it here, but a board's traces can do the same. A filter that asks for
+  two looks alike would make the chip indifferent to it. That is a change
+  to the chip and has not been made; [STATUS.md](../../../STATUS.md)
+  lists it.
+- **The scripts did not survive being run one after another.**
+  `talk_demo` after `la_demo` waited for ever, because `la_demo` left two
+  FIFOs linked; and where it should then have said "nothing arrived", it
+  crashed, because MicroPython has no `TimeoutError`. Every simulated test
+  had begun with a reset chip. Both are fixed (each script now begins
+  with `host.clear()`), and a test runs the scripts back to back.
 
 ## Tried in simulation
 
@@ -477,7 +624,7 @@ the tools the rest of the repository uses):
 
 ```
 source ~/mimic-tools/env.sh
-make -C flow/fpga/de10_standard/sim        # about seventeen minutes
+make -C flow/fpga/de10_standard/sim        # about twenty minutes
 ```
 
 | Test | What runs | What it shows |
@@ -485,7 +632,7 @@ make -C flow/fpga/de10_standard/sim        # about seventeen minutes
 | `selftest_through_the_header` | `sw/board/selftest.py`, unchanged, over SPI on `GPIO[0]` to `GPIO[3]` | Reset, clock, the four SPI pins and their directions are wired as this page says |
 | `la_demo_through_the_header` | `sw/board/la_demo.py`, unchanged, over the same four pins | The chip's Verilog records a UART it sends itself, and the script reads the eight bytes back from the recording |
 | `talk_demo_through_the_header` | `sw/board/talk_demo.py`, unchanged but for DALI's speed (sixteen times faster, to keep the simulation short) | The chip's Verilog plays both ends of SPI, DMX512 and DALI through its loopback, and each end gets what the other sent |
-| `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it |
+| `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]`; `SW9` up and a pattern on `SW0` to `SW4` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it; asks what Windows asks and is told "WinUSB"; reads the switches, sets the lights, and `LEDR5` to `LEDR9` show them |
 | `eth_demo_sends_udp` | `sw/board/eth_demo.py`, unchanged; what leaves `GPIO[14]` and `GPIO[15]` decoded as a network card would | Two frames with preamble and a right CRC-32, each a UDP packet with a right IP checksum and the expected text; the pair let go in between |
 | `eth_ping_answers_a_computer` | `sw/board/eth_ping.py`, unchanged, at 40 MHz; a modelled computer on the receive line that leaves only the standard's gap between frames | The computer's question for the chip's address is answered, and then its ping |
 

@@ -351,3 +351,48 @@ def enumerate_device(log, addr, reset_bits=100, recovery_bits=200, **how):
         log.append(("get configuration", (yield from control(h, addr, [0x80, 8, 0, 0, 0, 0, 1, 0]))))
         yield from h.idle(20)
     return script
+
+
+def ms_os_queries(log, addr, **how):
+    """What Windows adds for a new device that says it follows USB 2.0
+    (Microsoft OS Descriptors 1.0 Specification): string 0xEE; if that is
+    "MSFT100" with a request number, then with that number the compatible
+    ID and the properties of interface 0, each first its head and then as
+    long as the head says. `log` gets (step, result). Written from that
+    specification, separately from the driver it tests."""
+    def script(h):
+        mark = yield from control(h, addr, get_descriptor(3, 0xEE, 18), **how)
+        log.append(("string 0xEE", mark))
+        if not (isinstance(mark, bytes) and len(mark) == 18 and mark[:2] == b"\x12\x03"
+                and mark[2:16] == "MSFT100".encode("utf-16-le")):
+            return
+        code = mark[16]
+        for name, kind, index, head_length in (("compatible ID", 0xC0, 4, 16), ("properties", 0xC1, 5, 10)):
+            head = yield from control(h, addr, [kind, code, 0, 0, index, 0, head_length, 0], **how)
+            log.append((name + ", head", head))
+            if not (isinstance(head, bytes) and len(head) == head_length):
+                return
+            total = int.from_bytes(head[:4], "little")
+            log.append((name, (yield from control(h, addr, [kind, code, 0, 0, index, 0, total & 0xFF, total >> 8], **how))))
+    return script
+
+
+def on_request(todo, done, addr, **how):
+    """A host that waits, keeping the bus alive, and does each control
+    transfer that turns up in the list `todo` (eight request bytes each);
+    the result goes to the list `done`. It never ends by itself: this is a
+    computer with a program on it that talks to the device now and then."""
+    def script(h):
+        while True:
+            if todo:
+                done.append((yield from control(h, addr, todo.pop(0), **how)))
+            else:
+                yield from h.idle(4)
+    return script
+
+
+def one_after_the_other(*scripts):
+    def script(h):
+        for s in scripts:
+            yield from s(h)
+    return script

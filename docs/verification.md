@@ -34,7 +34,7 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 957 software tests in all (Dec 8), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,225 software tests in all (Dec 8), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
@@ -309,11 +309,11 @@ Six questions are few. `verif/silicon/pico_random.py` therefore holds 300
 small random programs, each with what the model says the chip will hold
 when the program comes to rest (the words it pushed, its registers, what
 is left in its FIFO), as scripts for a Pico that need nothing wired. One
-command runs them all and prints every difference. They have not been run
-on a Pico yet; what has been checked is that the scripts say what they
-should (their MicroPython text assembles to the same words as ours, and
-their runner, tried with the model in the Pico's place, reports no
-difference).
+command runs them all and prints every difference. The project's owner
+ran it on December 8: **300 programs, 300 as the model says, none
+different.** (Before that, the scripts themselves had been checked: their
+MicroPython text assembles to the same words as ours, and their runner,
+tried with the model in the Pico's place, reports no difference.)
 
 A program meets this only if it reads pins with autopush while nobody
 empties its FIFO, and then it had an older sample than a Pico would. It
@@ -742,7 +742,9 @@ them.
   the same clock). It has none: lockstep compares the pads on every clock,
   and every fault the tool can plant there was caught by it.
 - The 300 random programs for a real Pico (`verif/silicon/pico_random.py`)
-  have not been run on one yet.
+  use no pin that is driven, no `OUT` or `MOV` to PC or EXEC and no IRQ:
+  those parts of a program still rest on the emulator and on the official
+  examples.
 - Metastability and pad delays on the SPI pins: the proof and the tests work
   on sampled values.
 - The lockstep test covers the core at the register bus, not through SPI;

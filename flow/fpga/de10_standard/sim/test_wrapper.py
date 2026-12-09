@@ -155,13 +155,29 @@ async def usb_demo_meets_a_computer(dut):
     GPIO6 (`attach=6`, "The pull-up on a pad" in the README). A modelled
     computer on header pins GPIO[12] and GPIO[13] waits for the pull-up,
     then does what a computer does with a new device: reset, descriptors, a
-    new address, a configuration. It must get this device's descriptors."""
+    new address, a configuration. It must get this device's descriptors.
+
+    Then what Windows adds (which driver would the device like? WinUSB),
+    and what the program sw/pc/usb_panel.py does: it reads the board's
+    switches SW[4:0], which SW[9] has put on the chip's inputs, and sets
+    the lights LEDR[9:5]."""
     import usb_demo
+    from mimic.drivers.usb_panel import WinUsb
     board, bus, host, clk = await power_up(dut)
-    seen = []
+    dut.SW.value = (1 << 9) | 0b01101
+    seen, lights = [], []
+
+    def the_program(h):
+        for name, request in (("read", [0xC0, 1, 0, 0, 0, 0, 2, 0]), ("write", [0x40, 2, 0b10110, 0, 0, 0, 0, 0]),
+                              ("read", [0xC0, 1, 0, 0, 0, 0, 2, 0])):
+            seen.append((name, (yield from peers_usb.control(h, 0x2C, request, tries=400))))
+            lights.append(int(str(dut.LEDR.value)[:5], 2))      # LEDR[9:5]; (LEDR[1] is a counter no reset sets)
+        yield from h.idle(20)
     # (resets of 600 bit times: far shorter than a real one, 15,000, but longer than this
     # driver takes for one round, so that it must notice both)
-    usb = peers_usb.Host(peers_usb.enumerate_device(seen, 0x2C, reset_bits=600, tries=400), 16 * 1.0025)
+    usb = peers_usb.Host(peers_usb.one_after_the_other(
+        peers_usb.enumerate_device(seen, 0x2C, reset_bits=600, tries=400),
+        peers_usb.ms_os_queries(seen, 0x2C, tries=400), the_program), 16 * 1.0025)
     state = {"plugged": False, "floated": False}
 
     async def cable():
@@ -211,6 +227,7 @@ async def usb_demo_meets_a_computer(dut):
     assert state["floated"], "the attach pad was never let go"
     assert usb.done, seen
     lang, name = bytes([4, 3, 0x09, 0x04]), usb_demo.string("Mimic")
+    tables = WinUsb(usb_demo.GUID)
     assert seen == [
         ("device, first packet", usb_demo.DEVICE[:8]),
         ("set address", b""),
@@ -224,9 +241,19 @@ async def usb_demo_meets_a_computer(dut):
         ("set feature", "STALL"),
         ("set configuration", b""),
         ("get configuration", b"\x01"),
+        ("string 0xEE", tables.string),
+        ("compatible ID, head", tables.compatible[:16]),
+        ("compatible ID", tables.compatible),
+        ("properties, head", tables.properties[:10]),
+        ("properties", tables.properties),
+        ("read", bytes([0b01101, 0])),
+        ("write", b""),
+        ("read", bytes([0b01101, 0b10110])),
     ], seen
+    assert lights == [0, 0b10110, 0b10110], lights
     assert all(2.0 <= t <= 6.5 for t in usb.turnaround), usb.turnaround
     assert log[0] == "waiting for the computer", log
+    assert log[-2:] == ["the computer sets the lights: 10110", "the computer reads the switches: 01101"], log
     assert log.count("bus reset") == 2 and log.index("bus reset") == 1, log
 
 

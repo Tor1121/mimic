@@ -195,6 +195,28 @@ class Host:
         self.clkdiv_restart(1 << sm)
         self.sm_exec(sm, isa.encode_jmp(isa.JMP_ALWAYS, initial_pc))
 
+    def clear(self):
+        """Put back everything a script can have set, so that scripts may
+        follow one another in any order: every machine stopped and
+        configured as after reset (which also unlinks its FIFOs and empties
+        them), the pads let go, the settings shared by all machines at
+        their reset values, the IRQ flags down.
+
+        It is not a reset: the program memories and the CRC unit's
+        parameters keep what they hold, which is harmless, because nothing
+        uses them until a script has loaded its own."""
+        every = (1 << self.n_sm) - 1
+        self.set_enabled(every, False)
+        for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+                    R.CODER_CTRL, R.CRC_CTRL):
+            self.bus.write(reg, 0)
+        for sm in range(self.n_sm):
+            self.sm_init(sm, SMConfig())
+        self.sm_set_pindirs(0, 0, 0xFF)                 # the pads' latches belong to no machine: any one can clear them
+        self.sm_set_pins(0, 0, 0xFFFF)
+        self.sm_init(0, SMConfig())
+        self.bus.write(R.IRQ, 0xFF)
+
     def sm_clear_fifos(self, sm, shiftctrl=None):
         addr = R.sm_reg(sm, R.SM_SHIFTCTRL)
         if shiftctrl is None:

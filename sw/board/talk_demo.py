@@ -21,9 +21,10 @@ driver it would use on a real bus, and the loopback is the wire:
 Each line it prints ends in "correct" or says what was wrong; the result
 is True if all three were correct.
 
-NOT YET RUN ON HARDWARE. It runs on the reference model behind its SPI
-port and under MicroPython against the recorded traffic
-(sw/tests/test_board.py).
+Ran on the FPGA board on December 8, 2026: all three correct
+(flow/fpga/de10_standard/README.md, "On the board"). It also runs on the
+reference model behind its SPI port and under MicroPython against the
+recorded traffic (sw/tests/test_board.py).
 """
 from mimic import regs as R
 from mimic.drivers.dali import BROADCAST, OFF, QUERY_ACTUAL_LEVEL, QUERY_GEAR_PRESENT, DaliController, DaliLamp
@@ -118,7 +119,7 @@ def run(host, log=print, clk_hz=24000000, dali_bps=1200, timeout=10000, tries=10
     ok = True
     for part in (lambda: spi(host, log, timeout), lambda: dmx(host, log, clk_hz, timeout),
                  lambda: dali(host, log, clk_hz, dali_bps, tries)):
-        host.set_enabled(0xF, False)
+        host.clear()                                 # whatever ran before this, another script or the part before
         bus.write(R.SYSCFG, 1)                       # internal loopback: every pad reads what the chip drives
         try:
             ok = part() and ok

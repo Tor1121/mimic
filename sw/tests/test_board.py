@@ -246,3 +246,78 @@ def test_the_usb_demo_sets_the_device_up_and_switches_the_pull_up_on():
     usb_demo.pull_up(sim.host, 6, False)
     sim.run(4)
     assert not sim.model.pads_oe >> 6 & 1
+
+
+# ---- one script after another, as on a real board ---------------------------------
+
+def settings(sim):
+    """Everything a script can have set that the next one could trip over."""
+    bus, m = sim.host.bus, sim.model
+    shared = [bus.read(r) for r in (R.CTRL, R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV,
+                                    R.PAD_IN_INV, R.CODER_CTRL, R.IRQ, R.FLEVEL)]
+    shared.append(bus.read(R.CRC_CTRL) & R.CRC_CTRL_WMASK)
+    each = [[bus.read(R.sm_reg(sm, r)) for r in (R.SM_CLKDIV, R.SM_EXECCTRL, R.SM_SHIFTCTRL, R.SM_PINCTRL, R.SM_EXTCTRL)]
+            for sm in range(4)]
+    return shared, each, m.pads_oe, m.pads_out
+
+
+def test_clear_puts_back_what_a_script_has_set():
+    """After la_demo.py (FIFOs joined and linked, a pad driven high, the
+    loopback), after usb_demo.py (the line coder, the CRC unit, a pad made
+    a supply, all four machines running) and after a few settings by hand,
+    `host.clear()` leaves the chip as it is after reset."""
+    import la_demo
+    import usb_demo
+    fresh = Sim(spi=True)
+    fresh.host.clear()
+    fresh.run(4)
+    want = settings(fresh)
+    assert want[2] == 0 and want[0][:5] == [0, 0, 0, 0, 0]
+
+    sim = Sim(spi=True)
+    assert la_demo.run(sim.host, log=lambda *a: None) is True
+    usb_demo._sleep_ms = lambda ms: None
+    usb_demo.run(sim.host, seconds=0, attach=6, log=lambda *a: None)
+    for reg, value in ((R.INTE, 0x00FF), (R.INPUT_SYNC_BYPASS, 0xFFFF), (R.PAD_IN_INV, 0x0030), (R.IRQ_FORCE, 0xA5)):
+        sim.host.bus.write(reg, value)
+    sim.run(4)
+    assert settings(sim) != want
+    sim.host.clear()
+    sim.run(4)
+    assert settings(sim) == want
+
+
+def test_the_scripts_run_one_after_another():
+    """As somebody at a board runs them: one prompt, one `host`, script
+    after script. la_demo.py leaves machine 2's TX FIFO fed from machine
+    1's RX FIFO; talk_demo.py's SPI controller is machine 1, so whatever it
+    received went down that link and the script waited for ever. Every
+    simulated test had started from a reset chip; the project's owner found
+    this on the real board on December 8."""
+    import la_demo
+    import talk_demo
+    sim = Sim(spi=True)
+    assert la_demo.run(sim.host, log=lambda *a: None) is True
+    lines = []
+    assert talk_demo.run(sim.host, log=lambda *a: lines.append(" ".join(map(str, a))), dali_bps=19200) is True, lines
+    assert len(lines) == 3 and all(line.endswith("correct") for line in lines), lines
+    assert selftest.run(sim.host, log=lambda *a: None) is True
+    assert la_demo.run(sim.host, log=lambda *a: None) is True
+
+
+@pytest.mark.skipif(shutil.which("micropython") is None, reason="micropython not installed")
+def test_a_timeout_under_micropython_is_a_timeout():
+    """MicroPython has no TimeoutError. The library and the scripts raise
+    and catch one; on the board that was a NameError the first time
+    something really timed out."""
+    code = ("import sys; sys.path.insert(0, %r)\n"
+            "from mimic.host import Host\n"
+            "class Bus:\n"
+            "    def read(self, addr): return 0xFFFFFFFF\n"
+            "    def write(self, addr, data): pass\n"
+            "try:\n"
+            "    Host(Bus()).get_blocking(0, timeout=3)\n"
+            "except TimeoutError as e:\n"
+            "    print('caught:', e)\n" % str(SW))
+    r = subprocess.run(["micropython", "-c", code], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "caught: RX FIFO stayed empty" in r.stdout, r.stdout + r.stderr

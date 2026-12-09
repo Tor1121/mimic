@@ -1,8 +1,12 @@
 # Protocols: what runs on the chip, and how far each was tested
 
 One page with every protocol, the program that speaks it, and the evidence.
-Nothing here has run on silicon or on a real board yet; "tested" means in
-simulation, at the levels named below.
+Nothing here has run on silicon. "Tested" means in simulation, at the
+levels named below, with one addition: on December 8 the FPGA version of
+the chip ran UART, SPI (controller and target), DMX512 (both ways), DALI
+(controller and lamp) and the logic analyser on a real board, each against
+the chip's own other end through its loopback
+([the board page](../flow/fpga/de10_standard/README.md), "On the board").
 
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
@@ -58,7 +62,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | DMX512 (stage lighting) | send | `dmx_tx` (8) | break, mark, 513 slots | yes | yes | |
 | DMX512 | receive | `dmx_rx` (21) | finds the break, checks the start code, passes the levels on | yes | yes | |
 | DMX512 to WS2812 bridge | both | `dmx_rx` + `leds` (4) | lighting data in, LED-strip signal out, no host taking part | yes | yes | |
-| USB, low speed | device | `usb_device.pio`: four programs (17, 26, 32, 16) | answers every packet inside USB's time limit: tokens, data with CRC16, handshakes, bit stuffing, NRZI | yes: a modelled computer enumerates it, also on a line as bad as the standard allows | yes: one request | yes: enumeration |
+| USB, low speed | device | `usb_device.pio`: four programs (17, 26, 32, 16) | answers every packet inside USB's time limit: tokens, data with CRC16, handshakes, bit stuffing, NRZI | yes: a modelled computer enumerates it, also on a line as bad as the standard allows; asks what Windows asks about its driver; reads switches and sets lights through two requests of the device's own | yes: one request | yes: enumeration, then switches read and lights set |
 | 10 Mbit Ethernet | receive, and answer `ping` | `ethernet_rx` (17) + `relay` (2), beside `ethernet_tx` | the Manchester receiver (a fixed block) finds the bits; the program takes them while the CRC unit checks CRC-32; frames up to 100 bytes queue in the linked FIFOs. Needs the chip at 40 MHz ([eth-rx-notes.md](eth-rx-notes.md)) | yes: frames on a line with jitter and distortion; ARP and ping answered | yes: a frame both ways | yes: a modelled computer pings and gets replies |
 | 10 Mbit Ethernet | send | `ethernet_tx` (25) + `relay` (2) | a frame with preamble and CRC-32, Manchester coded, and link pulses in the quiet | yes | yes | yes: a UDP packet decoded from the pins |
 | CAN, 11-bit identifiers | node | `can_tx` (21), `can_arb` (10), `can_rx` (30) | stuff bits both ways, CRC-15 checked as the frame arrives, the ACK in the next bit, arbitration | yes: 54 tests against a second node written from the specification | yes | |
@@ -189,7 +193,8 @@ Notes, so that nothing here is read as more than it is:
 
 ## What is missing
 
-- **Real hardware.** No program on this page has met a real device.
+- **Real hardware.** No program on this page has met a real device other
+  than the chip's own other end, on the FPGA board.
 - **A JTAG or SWD target.** It would be a program; it is not written.
 - **The logic analyser** holds 38 words and keeps nothing from before the
   trigger.
@@ -199,7 +204,9 @@ Notes, so that nothing here is read as more than it is:
   for devices it does not know (SEARCH ROM) does not find it. It needs
   2 microseconds of rest after a 0 bit where the protocol allows 1.
 - **USB**: one low-speed device with one endpoint, so not a keyboard
-  ([usb-notes.md](usb-notes.md), last section, has why). No host.
+  ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit) has why). It answers two requests of
+  its own instead, by which a program on a computer reads five switches
+  and sets five lights. No host.
 - **CAN**: no error frames, no 29-bit identifiers.
 - The devices at the other end of each protocol are models written for
   this project from the specifications. sigrok checks the waveforms, not

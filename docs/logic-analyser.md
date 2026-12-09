@@ -103,9 +103,10 @@ script for a board: a UART machine sends eight bytes, the analyser records
 the pad, and the script decodes the bytes from the samples. It runs on the
 model, under MicroPython, and in the simulation of the FPGA board
 (`flow/fpga/de10_standard/sim`), where it reaches the chip's Verilog
-through the SPI pins only and reads back what was sent. It has not run on
-a board yet; the [board instructions](../flow/fpga/de10_standard/README.md)
-have it as part of step 2.
+through the SPI pins only and reads back what was sent. On December 8 it
+ran on the real board and read back what was sent there too; the
+[board instructions](../flow/fpga/de10_standard/README.md) have it as part
+of step 2.
 
 | Question | Test |
 | --- | --- |

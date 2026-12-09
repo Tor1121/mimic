@@ -145,20 +145,8 @@ payload:
 ; token.
 .program usb_in
 .side_set 3
-.wrap_target
-start:
-    wait 1 pin 0        side 0          ; a packet begins
-    in pins, 1          side 0          ; its first bit
-    wait 0 pin 0        side 0          ; the second begins; a quarter of a bit in
-bits:
-    in pins, 1          side 0          ; three quarters into each bit
-    jmp pin bits        side 0          ; until both lines are low
-    mov x, isr          side 0
-    jmp x!=y start      side 0          ; not an IN for this device
-    mov x, status       side 0          ; zero: a whole packet is waiting
-    jmp !x send         side 0          ; (and no token since the host library last looked: IRQ flag 7)
-    irq set 0           side 0          ; no: a NAK from the handshake machine
-    jmp start           side 0
+; Sending comes first in the memory and runs on into listening, which wraps
+; onto itself: so neither needs a jump back. The machine starts at `start`.
 public send:
     set pindirs, 3      side 0 [1]      ; drive the pair (its latches hold the idle level)
     out x, 17           side 0          ; the count
@@ -185,6 +173,20 @@ crc:
     set pins, 2         side 0 [1]      ; idle for one
     set pindirs, 0      side 0
     mov y, isr          side 0          ; the token back into Y
+    out null, 32        side 0          ; what is left of the last word: the next packet begins on a word
+.wrap_target
+public start:
+    wait 1 pin 0        side 0          ; a packet begins
+    in pins, 1          side 0          ; its first bit
+    wait 0 pin 0        side 0          ; the second begins; a quarter of a bit in
+bits:
+    in pins, 1          side 0          ; three quarters into each bit
+    jmp pin bits        side 0          ; until both lines are low
+    mov x, isr          side 0
+    jmp x!=y start      side 0          ; not an IN for this device
+    mov x, status       side 0          ; zero: a whole packet is waiting
+    jmp !x send         side 0          ; (and no token since the host library last looked: IRQ flag 7)
+    irq set 0           side 0          ; no: a NAK from the handshake machine
 .wrap
 
 ; Machine 3 sends the handshakes. IRQ flag 0 asks for one; it is an ACK if

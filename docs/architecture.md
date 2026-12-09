@@ -2157,8 +2157,10 @@ For USB:
 - Sending a packet again when the computer's ACK did not arrive.
 - A second endpoint (a second channel of data, as a keyboard would need).
   All four machines are used by the one we have, and the one that answers
-  is full; [usb-notes.md](usb-notes.md), last section, has what was tried
-  and what a second endpoint would take.
+  is full; [usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit) has what was tried
+  and what a second endpoint would take. What the one endpoint is used
+  for instead (a computer reads a board's switches and sets its lights)
+  is in the section after it.
 - **None of it has met a real computer.** Everything above is simulation.
 
 For CAN: error frames and 29-bit identifiers

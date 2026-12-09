@@ -30,7 +30,7 @@ def run(host, log=print, cycles_per_bit_div=4, timeout=10000):
         % (info >> 24, info & 0xFF, (info >> 16) & 0xFF))
 
     tx, rx = programs.uart_tx, programs.uart_rx
-    host.set_enabled(0xF, False)
+    host.clear()                                     # whatever ran before this
     bus.write(R.SYSCFG, 1)                           # internal loopback
     host.load_program(tx, 0)
     host.load_program(rx, 1)
