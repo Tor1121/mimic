@@ -1,4 +1,4 @@
-# See it work: five demonstrations, five minutes
+# See it work: six demonstrations, five minutes
 
 Each demonstration below runs on your own computer with nothing but
 Python 3. Each one loads programs into the software model of the chip,
@@ -9,7 +9,7 @@ script stops with an error.
 
 ```
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
-python3 examples/demos.py                 # all five, about ten seconds
+python3 examples/demos.py                 # all six, about fifteen seconds
 python3 examples/demos.py usb can         # or some of them
 python3 examples/demos.py --vcd out       # also write out/<name>.vcd for a waveform viewer
 ```
@@ -19,8 +19,8 @@ Three things to know before reading on:
 - **The pictures are not drawn by hand.** `docs/img/make_waves.py` runs
   these same demonstrations and draws what was on the pins. An automatic
   test fails if a picture in this repository no longer matches a fresh run.
-- **The other end is not ours to bend.** The computer, the CAN node and
-  the lighting desk are models written from each protocol's specification,
+- **The other end is not ours to bend.** The computer, the CAN node, the
+  lighting desk and the I2C controller and device are models written from each protocol's specification,
   in files apart from the programs they talk to (`sw/mimic/peers*.py`).
 - **A model is not a chip.** The last section says how far each of these
   has been taken towards the real circuit, and what has not been done.
@@ -190,6 +190,49 @@ can hand it to each other.
 
 Programs: `sw/examples/dmx_rx.pio`, two programs of 21 and 4 instructions.
 
+## 6. Capture and clone: listen to a device, then be it
+
+```
+python3 examples/demos.py clone
+```
+```
+the controller read from the device: de ad be ef | 01 02 03
+the chip, driving nothing, took down 13 bytes in 4 transfers
+learned: the device at 0x50 answers de ad be ef after 00; 01 02 03 after 10
+the controller read from the chip:   de ad be ef | 01 02 03
+START, byte, acknowledgement and STOP, one after another, the same both times: 20 events
+```
+
+![The two I2C wires while the chip answers in a device's place: the controller sends the address and a register number, then reads four bytes, and before each of those bytes the chip holds the clock low for a short time](img/wave_clone.svg)
+
+I2C is the two-wire bus that small sensors and memories hang on. A
+*controller* (some microcontroller) makes the clock and asks; a *device*
+with an address answers. Here both are models, and the chip does two jobs
+one after the other.
+
+First it **listens**. Two machines watch the wires and hand the host every
+byte that passes, with the acknowledgement that followed it, and drive
+nothing. From that the host makes a table: which bytes the device gave
+after which bytes were written to it.
+
+Then the device is unplugged and the same chip is given other programs: it
+**stands in** for the device at its address. The controller does what it
+did before and reads the same bytes.
+
+The picture shows the trick that makes this safe. What the chip must
+answer depends on what the controller has just written, so the answer
+cannot be prepared: the host has to look it up. Under each bracket the
+chip holds the clock wire low itself, asks the host for the next byte, and
+lets go only when it has it. I2C allows this (slow devices do it), and a
+controller has to wait. So however long the host takes, no bit is late.
+
+What it is not: a model of the device. It replays what was heard. A read
+it never heard gets 0xFF, and writing to it changes nothing it answers.
+
+Programs: `sw/examples/i2c_clone.pio` (10 and 13 instructions), with the
+target programs of `i2c_target.pio` unchanged. Driver:
+`sw/mimic/drivers/i2c_clone.py`.
+
 ## How far each one has been taken
 
 The demonstrations above run on the *model*: a Python description of the
@@ -205,6 +248,7 @@ the circuit does. Beyond that:
 | CAN node | yes (`can_node`) | sigrok, both directions | not yet |
 | Ethernet | yes, both ways (`ethernet_frame`, `ethernet_both_ways`) | the Linux kernel | not yet |
 | DMX512 to LED strip | yes (`dmx_to_led_strip`) | sigrok, for each of the two signals in tests of their own | DMX512 sent and received on the FPGA board; the bridge to the LED strip not yet |
+| Capture and clone | no: on the model only so far | sigrok, the transfer from the device and the same one from the chip | not yet |
 
 The names in the second column are whole-chip tests in `test/test.py`:
 they drive the chip through its pins only, and they pass on the netlist

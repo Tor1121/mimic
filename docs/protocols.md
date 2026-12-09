@@ -47,6 +47,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | SPI, mode 0 | controller | `spi_mode0` (2) | clock and data both ways | yes | | |
 | SPI, mode 0 | target | `spi_target` (22) | answers on MISO while taking MOSI; lets MISO go when not selected; the watchdog notices a transfer that was cut short, so the next one starts on a byte | yes: against a modelled controller at many clock rates, and against the chip's own controller through the loopback | yes | |
 | I2C | target | `i2c_watch` (8), `i2c_target` (28), `i2c_answer` (13), on three machines | START and STOP seen at any moment; its address acknowledged in the ninth clock; bytes taken and acknowledged; bytes sent; a repeated START | yes: the controller is Raspberry Pi's own `i2c` program on the fourth machine, and a decoder checks the wires | yes | |
+| I2C | a listener, and then a stand-in for a device it heard | `i2c_listen` (10) with `i2c_watch`; then `i2c_answer_wait` (13) with `i2c_watch` and `i2c_target` | listening: every byte on the wires with its acknowledgement, whoever sent it, while driving nothing; the chip notes if the host fetched too slowly. Standing in: the device's address acknowledged, and for each byte read from it the clock held low until the host has given that byte, so no answer is late | yes: a modelled controller and a modelled device; the chip's report equals a decoder's reading of the wires at 100 and 400 kHz; with the device removed the controller gets the same bytes and the wires carry the same START, bytes, acknowledgements and STOP | | |
 | MIDI | send and receive | `uart_tx`, `uart_rx` at 31,250 baud | a MIDI stream is UART bytes | yes: note and controller messages sent, read by sigrok's MIDI decoder, and received | | |
 | Modbus RTU (industrial controllers) | send | `modbus_tx` (15) | UART bytes with the frame's CRC-16 appended by the CRC unit; the host never computes it | yes: the CRC against the published example and a calculation; read by sigrok's Modbus decoder ("CRC correct") | | |
 | Infrared remote control (RC5, Philips) | send and receive | `rc5_tx` (18), `rc5_rx` (16) | sending: carrier and code from one machine, 32 pulses of 36 kHz to a burst, every bit 256 ticks to the tick; receiving behind an IR receiver module: follows the change in the middle of every bit, the stall watchdog gives up on what is not a command | yes: every pulse of the carrier, the code against the definition, the toggle bit; a remote control from 18% fast to 25% slow, a flash of light, a command cut short, a command beginning at any moment of the watchdog's round, the chip's own sender; read by sigrok's RC5 decoder | | |
@@ -138,6 +139,7 @@ tests on every change.
 | SPI target | the chip answering a modelled controller | `spi` | the controller's bytes on MOSI and the chip's answers on MISO |
 | I2C controller | Raspberry Pi's program writing to and reading from a modelled target | `i2c` | START, address, every byte, every ACK and the final NACK, STOP |
 | I2C target | the chip (three machines) answering Raspberry Pi's controller | `i2c` | the chip's acknowledgements and the byte it sent |
+| I2C stand-in | a modelled device answering a modelled controller, and then the chip in that device's place | `i2c` | the same transfer both times: a write, a repeated START, four bytes read, the last one not acknowledged |
 | WS2812 LED strip | Raspberry Pi's program | `rgb_led_ws281x` | the five colours |
 | APA102 LED strip | Raspberry Pi's program | `spi`, 32-bit words | the three frames |
 | 1-Wire | Raspberry Pi's program and a modelled device | `onewire_link`, `onewire_network` | reset, presence, "Skip ROM", the bytes both ways |
@@ -202,6 +204,12 @@ Notes, so that nothing here is read as more than it is:
   trigger.
 - **The I2C target** takes four bytes between two visits of the host (its
   FIFO); a fifth is acknowledged and lost. It does not stretch the clock.
+- **The I2C stand-in** replays and models nothing: it answers what the
+  device was heard to answer after the same bytes were written, and 0xFF
+  to anything else. What is written to it changes none of its answers. It
+  holds the clock for reads only, so the host must come by between one
+  write and the next (about twenty bit times). It has met no real device
+  and no real controller.
 - **The 1-Wire device** answers READ ROM only: a master that *searches*
   for devices it does not know (SEARCH ROM) does not find it. It needs
   2 microseconds of rest after a 0 bit where the protocol allows 1.

@@ -1,4 +1,4 @@
-"""docs/demo.md shows five demonstrations, their output and a picture of
+"""docs/demo.md shows six demonstrations, their output and a picture of
 each. Here they are run: each must pass by its own checks, every line it
 prints must stand in the document as printed, and the pictures in the
 repository must be the ones a fresh run draws."""

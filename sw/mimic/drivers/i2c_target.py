@@ -39,6 +39,7 @@ class I2CTarget:
         c = SMConfig.for_program(p)
         c.set_in_pins(sda).set_out_pins(sda, 1).set_set_pins(sda, 1).set_jmp_pin(sda)
         c.set_out_shift(False, False, 32).set_clkdiv_int_frac(1)
+        self._answer_config(c, sda)
         host.sm_init(self.answer, c)
 
         both = (1 << sda) | (1 << scl)
@@ -46,6 +47,10 @@ class I2CTarget:
         host.sm_set_pindirs(self.target, 0, both)
         host.bus.write(R.IRQ, (1 << self.START) | (1 << self.SEND) | (1 << self.STOP))
         host.set_enabled(sum(1 << s for s in sms))
+
+    def _answer_config(self, c, sda):
+        """For a driver that puts another program in the place of
+        i2c_answer: its settings beyond the ones above."""
 
     def queue(self, data):
         """Bytes for the controller to read from us, in order (the FIFO
