@@ -757,6 +757,50 @@ two changes at once is not tried. "Makes no difference" for the 60 is a
 judgement from reading the code, not a proof, and that judgement has been
 wrong once (above).
 
+#### The store's Verilog (December 9, on its branch)
+
+The store (`src/mimic_store.v`, [store-study.md](store-study.md)) is new
+Verilog, so the same question was put to it: the tool can make 299
+mutants of it, and all were run (`mutation` run 48410128481), with the
+store's two proofs added to the checks a mutant has to pass.
+
+| | Mutants |
+| --- | --- |
+| Caught by lockstep | 273 |
+| Caught by the store's proofs | 4 |
+| Caught because a test never ended | 3 |
+| Survived that run | 19 |
+
+The 19 were read in the source, and this time not only read:
+
+- **One was a hole in the tests.** The stream into the store may take a
+  word from a machine in the very clock in which the word before it goes
+  into the memory, if two addresses are left. With "two" changed to
+  "three" the last word but one is taken a clock late and nothing is
+  lost, so only a comparison on every clock can see it, and the random
+  lockstep run seldom ends a stream at full rate. A directed lockstep
+  test now runs every length from 1 to 9 at a word a clock
+  (`store_stream_in_to_its_last_word`) and catches it.
+- **Eleven are in the lines that wire up the memory macro,** which the
+  lockstep run does not build: it uses a plain array in the macro's
+  place. The tool now has a check for them: the store's tests through the
+  pins with the process's own model of the macro. Four are caught: the
+  memory's enable (`|` for `&`), one bit of its write mask, its self-test
+  switched on, and its delay setting, which the model itself refuses
+  ("A_DLY must be tied to 1'b1"). The other seven change the level of a
+  self-test input, and the model takes no self-test input into account
+  while self-test is off.
+- **Seven make no difference:** a number that only has to differ from
+  four others; a comparison that a proven property already makes true
+  (a stream that runs has an address left); bits above the sixteen that
+  a program word has; two widths of zero padding; a default that is
+  always overwritten; and the array reading when it was not asked to,
+  which says that nothing relies on the memory holding its output.
+
+**So 285 of 299 make a check fail, and the other 14 change nothing the
+chip does** (seven of them by the word of the macro's model, not of the
+macro).
+
 ## On real hardware
 
 The layers above are simulation and proof, with one exception (the

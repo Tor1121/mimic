@@ -19,6 +19,11 @@ stopping at the first that fails:
              the write sequencer, the store's engine, in the state machine the stall watchdog,
              in the top level the reset synchroniser): the proof (verif/formal; needs
              SymbiYosys on the path or named by MUTATE_SBY, skipped without it)
+  macro      for the store: its tests through the pins with the process's
+             own model of the memory macro in the array's place (needs
+             PDK_SRAM, the directory of the model's two Verilog files;
+             skipped without it). The plain runs build the array, so this is
+             the only check that sees how the macro is wired up
   chip       the whole-chip tests through the pins and the SPI port (test/)
 
 A mutant no check notices is a *survivor*. A survivor is either a hole in
@@ -232,10 +237,38 @@ def failed(results, at_least=1):
     return any(case.find("failure") is not None or case.find("error") is not None for case in cases)
 
 
-def chip_tests():
+def chip_tests(file="test.py"):
     """The names of the whole-chip tests, in the order of the file."""
-    text = (ROOT / "test" / "test.py").read_text()
+    text = (ROOT / "test" / file).read_text()
     return re.findall(r"@cocotb\.test\([^)]*\)\s*\nasync def (\w+)", text)
+
+
+SRAM = os.environ.get("PDK_SRAM")
+SRAM_FILES = ["RM_IHPSG13_1P_core_behavioral_bm_bist.v", "RM_IHPSG13_1P_1024x16_c2_bm_bist.v"]
+
+
+def macro_stage(src, tmp, tests=None):
+    """The store's pin tests with the macro's model: True if one fails,
+    "timeout", or False. `tests`: only these (default: all of the file)."""
+    names = chip_tests("test_store_chip.py")
+    tests = tests or names
+    res = os.path.join(tmp, "macro.xml")
+    env = dict(os.environ, COCOTB_TEST_FILTER="\\|".join(tests))
+    args = "-DMIMIC_SRAM_MACRO " + " ".join(os.path.join(SRAM, f) for f in SRAM_FILES)
+    # SIM_ARGS=-n: the model stops the simulation itself if it is wired up in a
+    # way it forbids ($stop); without -n the simulator would then wait for
+    # somebody to type a command.
+    code, out = run(["make", "-C", str(ROOT / "test"), "SRC_DIR=%s" % src, "SIM_BUILD=%s/macro" % tmp,
+                     "COCOTB_TEST_MODULES=test_store_chip", "MACRO_ARGS=%s" % args, "SIM_ARGS=-n",
+                     "COCOTB_RESULTS_FILE=%s" % res], tmp, env, timeout=2700)
+    if code == "timeout":
+        return "timeout"
+    if re.search(r"u_sram\S* ERROR: ", out):     # refused by the model's own check of its pins
+        return True
+    said = re.search(r"TESTS=(\d+) PASS=(\d+) FAIL=(\d+)", out)
+    if said and int(said.group(1)) == len(tests) and int(said.group(3)) > 0:
+        return True                             # (a simulator that falls over after a failed test leaves no results file)
+    return failed(res, len(tests))
 
 
 def check(mutant, chip, seeds, cycles):
@@ -246,7 +279,7 @@ def check(mutant, chip, seeds, cycles):
 
 
 def check_(mutant, chip, seeds, cycles):
-    """'invalid' (does not compile), 'lockstep', 'latch', 'formal' or 'chip'
+    """'invalid' (does not compile), 'lockstep', 'latch', 'formal', 'macro' or 'chip'
     (the check that caught it), 'timeout', or 'survived'. A check whose
     bench does not build with the mutant is passed over; if none could be
     run to the end, Harness is raised."""
@@ -298,8 +331,13 @@ def check_(mutant, chip, seeds, cycles):
                     return "invalid"            # the proof's tools cannot build it (an endless loop that the
                                                 # simulator's compiler let through)
             ran += 1
+        if name == "mimic_store.v" and SRAM:
+            caught = macro_stage(src, tmp)
+            if caught:
+                return "timeout" if caught == "timeout" else "macro"
+            ran += 1
         if chip or name in SHELL:
-            every = chip_tests()
+            every = chip_tests() + chip_tests("test_store_chip.py")
             assert set(QUICK) <= set(every), "the list of quick tests names one that is gone"
             for group, tests in enumerate((QUICK, [t for t in every if t not in QUICK])):
                 res = os.path.join(tmp, "chip%d.xml" % group)
@@ -369,7 +407,7 @@ def summary(results):
     caught = valid - count.get("survived", 0)
     print("\n%d mutants, %d do not build; of the other %d: %d caught (%s), %d survived"
           % (len(results), count.get("invalid", 0), valid, caught,
-             ", ".join("%d by %s" % (count[k], k) for k in ("lockstep", "latch", "formal", "chip", "timeout") if k in count),
+             ", ".join("%d by %s" % (count[k], k) for k in ("lockstep", "latch", "formal", "macro", "chip", "timeout") if k in count),
              count.get("survived", 0)))
     for r in results:
         if r["result"] == "survived":

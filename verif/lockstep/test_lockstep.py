@@ -530,3 +530,55 @@ async def store_under_load(dut):
     need = ["page asked by a program", "page asked by the host", "swap done", "engine: tx", "engine: rx", "engine: page_word",
             "engine and host in one clock", "macro: host write", "macro: read ahead"]
     assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}
+
+
+@cocotb.test()
+async def store_stream_in_to_its_last_word(dut):
+    """The stream into the store at its full rate, a word a clock, down to
+    the last word. In the clock in which one word goes into the memory the
+    next may be taken from the queue only if there is room for it after the
+    one in hand: with two addresses left, yes; with one, no. The random run
+    above seldom ends a stream at full rate, and a fault planted in that
+    comparison (two for three) went unnoticed there. Here every length from
+    1 to 9 is run with the queue full at the start, alone and with the host
+    at the store's port in the clocks that matter."""
+    import random
+    from mimic.asm import assemble_one
+    from mimic.host import SMConfig
+    from mimic.store import STORE_DATA, STORE_PTR, STREAM_RX
+    ls = await start(dut)
+    r = random.Random(4242)
+    took = 0
+    for host_in_the_way in (False, True):
+        for length in range(1, 10):
+            await ls.reset()
+
+            async def w(addr, data):
+                await ls.step(0x5A5A, ("w", addr, data))
+                for _ in range(2 if R.is_sequenced(addr) else 1 if addr in (STORE_PTR, STORE_DATA) else 0):
+                    await ls.step(0x5A5A)
+
+            feed = assemble_one(".program feed\n in pins, 16\n")            # a word into the queue on every clock
+            c = SMConfig.for_program(feed)
+            c.set_in_pins(0).set_in_shift(False, True, 16).set_wrap(0, 0)
+            await w(R.IMEM_PTR, 1 << (R.IMEM_PTR_MASK_LSB + 2))
+            await w(R.IMEM_DATA, feed.instructions[0])
+            for off, val in ((R.SM_CLKDIV, c.clkdiv), (R.SM_EXECCTRL, c.execctrl), (R.SM_SHIFTCTRL, c.shiftctrl),
+                             (R.SM_PINCTRL, c.pinctrl), (R.SM_EXTCTRL, c.extctrl)):
+                await w(R.sm_reg(2, off), val)
+            await w(R.sm_reg(2, R.SM_INSTR), 0)
+            await w(R.CTRL, 0b0100)
+            for _ in range(8):                                               # the queue fills and the machine waits
+                await ls.step(0x5A5A)
+            await w(STREAM_RX, 100 | ((100 + length) << 16) | (2 << 28) | (1 << 31))
+            for k in range(length + 12):
+                bus = None
+                if host_in_the_way and r.random() < 0.4:
+                    bus = r.choice([("r", STORE_DATA), ("w", STORE_DATA, r.getrandbits(16)), ("r", STREAM_RX),
+                                    ("r", R.sm_reg(2, R.SM_RXF))])
+                await ls.step(r.getrandbits(16), bus)
+                took += "engine: rx" in ls.model.did
+            assert not ls.model.rx.run, "the stream did not end"
+    dut._log.info("streams into the store to their last word: %d words taken by the engine" % took)
+    assert took >= 2 * sum(range(1, 10)) - 40
+
