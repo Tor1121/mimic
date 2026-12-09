@@ -4,35 +4,117 @@
   3 checker-linterrors                     done            +   0.0 min
   4 checker-lintwarnings                   done            +   0.0 min
   5 yosys-jsonheader                       done            +   0.0 min
-  6 yosys-synthesis                        RUNNING/FAILED  +   0.5 min
+  6 yosys-synthesis                        done            +   2.6 min
+  7 checker-yosysunmappedcells             done            +   2.6 min
+  8 checker-yosyssynthchecks               done            +   2.6 min
+  9 checker-netlistassignstatements        done            +   2.6 min
+ 10 openroad-checksdcfiles                 done            +   2.6 min
+ 11 openroad-checkmacroinstances           done            +   2.6 min
+ 12 openroad-staprepnr                     done            +   3.1 min
+ 13 openroad-floorplan                     done            +   3.1 min
+ 14 openroad-dumprcvalues                  done            +   3.1 min
+ 15 odb-checkmacroantennaproperties        done            +   3.2 min
+ 16 odb-setpowerconnections                done            +   3.2 min
+ 17 odb-manualmacroplacement               done            +   3.2 min
+ 18 openroad-cutrows                       done            +   3.2 min
+ 19 openroad-tapendcapinsertion            done            +   3.2 min
+ 20 odb-addpdnobstructions                 done            +   3.2 min
+ 21 openroad-generatepdn                   done            +   3.3 min
+ 22 project-extendpowerstripes             done            +   3.3 min
+ 23 odb-removepdnobstructions              done            +   3.3 min
+ 24 odb-addroutingobstructions             done            +   3.3 min
+ 25 openroad-globalplacementskipio         done            +   3.3 min
+ 26 openroad-ioplacement                   done            +   3.3 min
+ 27 odb-customioplacement                  done            +   3.3 min
+ 28 odb-applydeftemplate                   done            +   3.3 min
+ 29 openroad-globalplacement               done            +   5.7 min
+ 30 odb-writeverilogheader                 done            +   5.7 min
+ 31 checker-powergridviolations            done            +   5.7 min
+ 32 openroad-stamidpnr                     RUNNING/FAILED  +   6.0 min
 
 ## Area
+synthesis: 457,762 um^2
+ 13 openroad-floorplan                       31259 cells      537,507 um^2  util 0.445
+ 18 openroad-cutrows                         31259 cells      537,507 um^2
+ 19 openroad-tapendcapinsertion              31259 cells      537,507 um^2
+ 21 openroad-generatepdn                     31259 cells      537,507 um^2
+ 29 openroad-globalplacement                 36014 cells      572,022 um^2
+     [INFO GPL-0023] Placement target density:       0.4700
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.5834
+     [INFO GPL-1012] Total routability artificial inflation: 103175.67 (+19.97%)
 
 ## Metrics
+clock__skew__worst_setup                                     1.710374557062634
+design__instance__area                                       572022
+design__instance__area__stdcell                              492348
+design__instance__count                                      36014
+design__instance__count__stdcell                             36013
+design__instance__utilization                                0.473461
+design__instance__utilization__stdcell                       0.436286
+design__max_cap_violation__count                             61
+design__max_fanout_violation__count                          1025
+design__max_slew_violation__count                            10227
+power__total                                                 0.00670106615871191
+timing__hold__tns                                            -108.59669737506633
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -108.59669737506633
+timing__hold__tns__corner:nom_slow_1p08V_125C                -14.562372164753993
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -12.634967207896706
+timing__hold__wns                                            -0.628582148568051
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4491676047126304
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.628582148568051
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.5070913277257447
+timing__hold__ws                                             -0.628582148568051
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4491676047126304
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.628582148568051
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.5070913277257447
+timing__hold_vio__count                                      2401
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2323
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          28
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            50
+timing__setup__tns                                           -242873.9895117228
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -75603.54638461968
+timing__setup__tns__corner:nom_slow_1p08V_125C               -242873.9895117228
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -147691.72830044056
+timing__setup__wns                                           -109.37334902892675
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -42.65199159028239
+timing__setup__wns__corner:nom_slow_1p08V_125C               -109.37334902892675
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -71.40675453045947
+timing__setup__ws                                            -109.37334902892675
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -42.65199159028239
+timing__setup__ws__corner:nom_slow_1p08V_125C                -109.37334902892675
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -71.40675453045947
+timing__setup_r2r__ws                                        -109.373352
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -42.651993
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -109.373352
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -71.406754
+timing__setup_vio__count                                     7521
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2507
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2507
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2507
 
 ## Tail of the flow log
-   Area for cell type $_ANDNOT_ is unknown!                                     
-   Area for cell type $_AND_ is unknown!                                        
-   Area for cell type $_MUX_ is unknown!                                        
-   Area for cell type $_NAND_ is unknown!                                       
-   Area for cell type $_NOR_ is unknown!                                        
-   Area for cell type $_NOT_ is unknown!                                        
-   Area for cell type $_ORNOT_ is unknown!                                      
-   Area for cell type $_OR_ is unknown!                                         
-   Area for cell type $_XNOR_ is unknown!                                       
-   Area for cell type $_XOR_ is unknown!                                        
-   Area for cell type \RM_IHPSG13_1P_1024x16_c2_bm_bist is unknown!             
-                                                                                
-   Chip area for module '\tt_um_tor1121_mimic': 197250.681600                   
-     of which used for sequential elements: 123059.865600 (62.39%)              
-                                                                                
-[INFO] Using generated ABC strategy script                                      
-'/home/runner/work/mimic/mimic/runs/wokwi/06-yosys-synthesis/AREA_0.abc'…       
-                                                                                
-159. Executing ABC pass (technology mapping using ABC).                         
-                                                                                
-159.1. Summary of detected clock domains:                                       
-  39190 cells in clk={ }, en={ }, arst={ }, srst={ }                            
-                                                                                
-159.2. Extracting gate netlist of module `\tt_um_tor1121_mimic' to              
-`/tmp/yosys-abc-VllUHl/input.blif'..
++ read_liberty -corner nom_typ_1p20V_25C                                        
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_
+typ_1p20V_25C.lib                                                               
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/29-openroad-globalplacement/tt_um_tor1
+121_mimic.odb'…                                                                 
++ read_db                                                                       
+/home/runner/work/mimic/mimic/runs/wokwi/29-openroad-globalplacement/tt_um_tor11
+21_mimic.odb                                                                    
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 5.0                                             
+[INFO] Setting input delay to: 5.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ estimate_parasitics -placement
