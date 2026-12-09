@@ -163,6 +163,7 @@ inside the FPGA is alive and that the Pico can talk to it.
    mpremote cp mimic/__init__.py mimic/isa.py mimic/regs.py mimic/program.py mimic/host.py mimic/spi.py :mimic/
    mpremote cp -r mimic/drivers :mimic/
    mpremote cp board/programs.py board/selftest.py board/la_demo.py board/talk_demo.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
+   mpremote cp board/peer_demo.py board/witness.py :
    ```
 
 3. Open a prompt on the Pico (`mpremote`) and run:
@@ -266,6 +267,69 @@ The last question goes to a lamp that does not exist. That nobody answers
 is also timed by the chip: the Pico counts the rounds of the receiver's
 stall watchdog, so the script uses no clock of the Pico's at all. A line
 that does not end in "correct" says what was sent and what came back.
+
+### The chip talks to the Pico's own UART and I2C
+
+*Not yet run on the board. It runs on the model, with the script as slow
+as a Pico makes it (`sw/tests/test_peer_demo.py`).*
+
+In everything above the chip was at both ends of the wire. Here the other
+end is hardware nobody on this project made: the UART and the I2C
+controller inside the Pico's own chip, used through MicroPython's
+`machine.UART` and `machine.I2C`. The Pico goes on being the chip's host
+over SPI as well.
+
+Six more wires and two resistors, all 3.3 V. The SPI wires stay.
+
+| From | To | What |
+| --- | --- | --- |
+| Pico GP5 (pin 7) | header pin 13 (`GPIO[10]`, chip pad 0) | UART: the chip sends, the Pico receives |
+| Pico GP4 (pin 6) | header pin 14 (`GPIO[11]`, chip pad 1) | UART: the Pico sends, the chip receives |
+| Pico GP6 (pin 9) | header pin 17 (`GPIO[14]`, chip pad 4) | I2C data (SDA) |
+| Pico GP7 (pin 10) | header pin 18 (`GPIO[15]`, chip pad 5) | I2C clock (SCL) |
+| 2.2 kΩ | between header pin 17 and 3.3 V (header pin 29) | pull-up for SDA |
+| 2.2 kΩ | between header pin 18 and 3.3 V | pull-up for SCL |
+
+The two resistors are part of I2C: nobody on an I2C bus ever drives a wire
+high. Each side only pulls it low or lets go, and the resistor brings it
+back up. Without them the wires stay wherever they were left.
+
+```python
+>>> import pico_fpga, peer_demo
+>>> host = pico_fpga.connect()
+>>> peer_demo.run(host)
+peer_demo: the chip at 24000000 Hz against the Pico's own UART and I2C
+sha256 ................ peer_demo.py
+  (six more lines like it)
+UART 9600: the chip sent 12 bytes, the Pico's UART received them: correct
+UART 9600: the Pico's UART sent 16 bytes, the chip received them: correct
+UART 115200: the chip sent 12 bytes, the Pico's UART received them: correct
+UART 115200: the Pico's UART sent 16 bytes, the chip received them: correct
+I2C 100 kHz: the Pico finds one device, at 0x42: correct
+I2C 100 kHz: the Pico wrote 4 bytes, the chip has them: correct
+I2C 100 kHz: the Pico read 4 bytes that the chip had ready: correct
+I2C 100 kHz: the Pico read register 0x10 as from a sensor: correct
+I2C 100 kHz: with nothing ready the Pico reads ff: correct
+I2C 100 kHz: nobody answers at 0x43: correct
+  (the last five again at 400 kHz)
+True
+```
+
+One part at a time, with only its wires in place:
+`peer_demo.run(host, parts=("uart",))` or `parts=("i2c",)`.
+
+| If it says | Look at |
+| --- | --- |
+| "the Pico's UART received nothing" | the wire from header pin 13 to Pico pin 7 |
+| "the chip received nothing" | the wire from Pico pin 6 to header pin 14 |
+| both of those | the two UART wires may be on each other's pins |
+| "the Pico finds devices at no address" | the two I2C wires and the two resistors; each resistor goes from its wire to 3.3 V, not to ground |
+| an error from MicroPython that names a timeout, in the I2C part | SCL is held low or has no pull-up |
+| wrong bytes at 115,200 and right ones at 9,600 | long wires side by side: the same cure as for SPI, a ground wire near them and some distance between them |
+
+The lines that begin with `sha256` name the files on the Pico, so the
+printout says which code made it. Keep the whole printout: copied into
+[witness/](witness/README.md), it is the record of the run.
 
 ## Step 3: a USB device on a real computer
 

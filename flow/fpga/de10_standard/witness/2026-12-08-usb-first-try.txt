@@ -1,0 +1,30 @@
+# What: the Pico's printout of sw/board/usb_demo.py on the first try that reached the computer.
+# When, who, set-up: as 2026-12-08-usb-pico.txt, half an hour earlier.
+# Code: commit 9ae2a66 (the driver before the fix).
+# What it shows: the computer gives the device an address, asks once at that address, gets no
+#   answer to its IN tokens, and starts over with the next address. docs/usb-notes.md,
+#   "December 8, evening", has why. The printout was copied while the script was still running.
+>>> import pico_fpga, usb_demo
+>>> host = pico_fpga.connect()
+>>> usb_demo.run(host, attach=6)
+waiting for the computer
+bus reset
+request 80 06 00 01 00 00 40 00 address 0
+bus reset
+request 00 05 15 00 00 00 00 00 address 0
+request 80 06 00 01 00 00 12 00 address 21
+bus reset
+request 80 06 00 01 00 00 40 00 address 0
+bus reset
+request 00 05 16 00 00 00 00 00 address 0
+request 80 06 00 01 00 00 12 00 address 22
+bus reset
+request 80 06 00 01 00 00 40 00 address 0
+bus reset
+request 00 05 17 00 00 00 00 00 address 0
+request 80 06 00 01 00 00 12 00 address 23
+bus reset
+request 80 06 00 01 00 00 40 00 address 0
+bus reset
+request 00 05 18 00 00 00 00 00 address 0
+request 80 06 00 01 00 00 12 00 address 24

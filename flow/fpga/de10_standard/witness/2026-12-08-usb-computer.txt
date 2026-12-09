@@ -1,0 +1,89 @@
+# What: the computer's side of the same session: sw/pc/usb_panel.py on the Windows laptop, four runs.
+# When, who: December 8, 2026, the project's owner. Set-up and code: see 2026-12-08-usb-pico.txt.
+# Nothing was installed on the laptop for the device but the Python libraries pyusb and libusb-package.
+# The owner also saw LEDR5 to LEDR9 of the board show each value. (The first and the second run were
+# each stopped with Ctrl-C.) Lines beginning with # are not part of the printout.
+C:\work\mimic>py sw\pc\usb_panel.py
+switches 00000 -> lights 00000
+switches 00001 -> lights 00001
+switches 00011 -> lights 00011
+switches 00111 -> lights 00111
+switches 01111 -> lights 01111
+switches 00111 -> lights 00111
+switches 00011 -> lights 00011
+switches 00001 -> lights 00001
+switches 00000 -> lights 00000
+
+C:\work\mimic>py sw\pc\usb_panel.py count
+lights 00000
+lights 00001
+lights 00010
+lights 00011
+lights 00100
+lights 00101
+lights 00110
+lights 00111
+lights 01000
+lights 01001
+lights 01010
+lights 01011
+lights 01100
+lights 01101
+lights 01110
+lights 01111
+lights 10000
+lights 10001
+lights 10010
+lights 10011
+lights 10100
+lights 10101
+lights 10110
+lights 10111
+lights 11000
+lights 11001
+lights 11010
+lights 11011
+lights 11100
+lights 11101
+lights 11110
+lights 11111
+lights 00000
+lights 00001
+lights 00010
+lights 00011
+lights 00100
+lights 00101
+lights 00110
+lights 00111
+lights 01000
+lights 01001
+lights 01010
+lights 01011
+lights 01100
+lights 01101
+lights 01110
+lights 01111
+lights 10000
+lights 10001
+lights 10010
+lights 10011
+lights 10100
+lights 10101
+lights 10110
+lights 10111
+lights 11000
+lights 11001
+lights 11010
+lights 11011
+lights 11100
+lights 11101
+lights 11110
+lights 11111
+lights 00000
+lights 00001
+
+C:\work\mimic>py sw\pc\usb_panel.py set 21
+lights 10101
+
+C:\work\mimic>py sw\pc\usb_panel.py read
+switches 00000  lights 10101
