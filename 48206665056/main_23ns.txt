@@ -1,0 +1,38 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        RUNNING/FAILED  +   2.2 min
+
+## Area
+
+## Metrics
+
+## Tail of the flow log
+     2726 7.42E+04   sg13cmos5l_dlhrq_1                                         
+     1317 7.17E+03   sg13cmos5l_inv_1                                           
+     1289 2.34E+04   sg13cmos5l_mux2_1                                          
+      401 1.53E+04   sg13cmos5l_mux4_1                                          
+     2950 2.14E+04   sg13cmos5l_nand2_1                                         
+      762 6.91E+03   sg13cmos5l_nand2b_1                                        
+      610  5533.92   sg13cmos5l_nand3_1                                         
+       64  812.851   sg13cmos5l_nand3b_1                                        
+      306 3.33E+03   sg13cmos5l_nand4_1                                         
+     3058 2.22E+04   sg13cmos5l_nor2_1                                          
+      612 5.55E+03   sg13cmos5l_nor2b_1                                         
+      655  5942.16   sg13cmos5l_nor3_1                                          
+      141 1.53E+03   sg13cmos5l_nor4_1                                          
+     4087 3.71E+04   sg13cmos5l_o21ai_1                                         
+      236 2.14E+03   sg13cmos5l_or2_1                                           
+       61  774.749   sg13cmos5l_or3_1                                           
+       20  290.304   sg13cmos5l_or4_1                                           
+        1    7.258   sg13cmos5l_tiehi                                           
+      462 6.71E+03   sg13cmos5l_xnor2_1                                         
+      282 4.09E+03   sg13cmos5l_xor2_1                                          
+                                                                                
+   Chip area for module '\tt_um_tor1121_mimic': 435522.603600                   
+     of which used for sequential elements: 113556.038400 (26.07%)              
+                                                                                
+165. Executing Verilog backend.
