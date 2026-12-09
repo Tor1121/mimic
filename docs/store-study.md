@@ -107,9 +107,10 @@ Who asks for a swap:
   instead of the outside world (24 to 26 steer the CRC unit), and this
   follows the same rule: *new things are reached through settings and pin
   numbers, never through new instructions.* With SET mapped to pins 27 to
-  31, `set pins, 7` means "continue in page 7". `mov pins, x` and
-  `out pins, 5` work as well, so the page can depend on data: a command
-  byte that has just arrived can choose the page that handles it.
+  31, `set pins, 7` means "continue in page 7"; side-set reaches them as
+  well. These are the two ways the CRC unit's pins are reached today, and
+  like those, the page pins exist only for a machine that has the
+  feature switched on (one new bit in `EXTCTRL`).
 
 What 2.5 microseconds means in practice: at 115,200 baud a bit lasts 8.7
 microseconds, so a UART program can change page between two bits. At 1 MHz
@@ -161,9 +162,10 @@ give the number.
 2. **A watchdog that loads a page.** Today the stall watchdog sends a
    machine to an address. It could send it to a page ("the recovery
    program"). Left out of the first version.
-3. **Programs that need SET, OUT and side-set all for real pads** cannot
-   name a page. If that turns out to be common, the second way is to read
-   `mov pc, x` with a value of 32 or more as "page". Not planned.
+3. **A page chosen by data.** With `out pins` allowed to reach the page
+   pins as well, a command byte that has just arrived could choose the
+   page that handles it. The CRC unit's pins do not allow this, and the
+   study has not decided whether the page pins should.
 4. **Pins 28 to 31 as inputs** are free and could read "the outgoing
    stream is finished" and "the incoming stream is full", so that a
    program can wait for them. Cheap, probably in.
