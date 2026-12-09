@@ -114,6 +114,23 @@ jobs:
               comp = re.search(r"- u_scratch\S* (\S+)[^;]*?(?:FIXED|PLACED) \( (-?\d+) (-?\d+) \) (\w+)", text)
               print("macro:", comp.groups() if comp else None)
           PY
+          echo "## the supply over the macro, on real shapes (verif/layout/macro_supply.py of branch hw/store)"
+          git fetch -q --depth 1 origin hw/store
+          git show FETCH_HEAD:verif/layout/macro_supply.py > /tmp/macro_supply.py
+          git show FETCH_HEAD:verif/layout/RM_IHPSG13_1P_1024x16_c2_bm_bist.supply.json > /tmp/macro.supply.json
+          def=$(ls "$run"/final/def/*.def 2>/dev/null | head -1)
+          [ -z "$def" ] && def=$(ls "$run"/*fillinsertion*/*.def "$run"/*detailedrouting*/*.def 2>/dev/null | head -1)
+          echo "layout read: $def"
+          python /tmp/macro_supply.py check "$def" /tmp/macro.supply.json; echo "macro_supply exit code: $?"
+          echo "## checks after routing: what each said"
+          for pat in "*magic-drc*" "*klayout-drc*" "*illegaloverlap*" "*lvs*" "*netgen*" "*xor*" "*checker-*"; do
+            find "$run" -maxdepth 1 -type d -iname "$pat" | sort | while read d; do
+              echo "==== $d"
+              find "$d" -maxdepth 2 -type f \( -name "*.log" -o -name "*.rpt" -o -name "*.txt" \) | sort | while read f; do
+                echo "---- $f ($(wc -c < "$f") bytes)"; grep -vE "^\s*$" "$f" | cut -c1-300 | head -40; echo "  ... (last lines)"; tail -25 "$f" | cut -c1-300
+              done
+            done
+          done
           echo "## design rule check reports"
           find "$run" -ipath "*magic-drc*" -type f | sort | while read f; do
             echo "---- $f ($(wc -c < "$f") bytes)"
