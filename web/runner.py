@@ -167,7 +167,7 @@ def _demos():
 
 
 def demo(name):
-    """One of the five demonstrations, exactly as `python3 examples/demos.py`
+    """One of the six demonstrations, exactly as `python3 examples/demos.py`
     runs it, with the picture docs/demo.md shows."""
     d = _demos()
     lines = []

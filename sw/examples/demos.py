@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Five demonstrations on the software model of the chip. Python 3 is all
+"""Six demonstrations on the software model of the chip. Python 3 is all
 they need.
 
     cd sw
-    python3 examples/demos.py                 # all five
+    python3 examples/demos.py                 # all six
     python3 examples/demos.py usb can         # some of them
     python3 examples/demos.py --vcd out       # also write a waveform file for each into out/
 
@@ -12,6 +12,7 @@ they need.
     can       a frame from another node is acknowledged; a frame of ours is acknowledged by it
     ethernet  a modelled computer asks for the chip's address and pings it
     bridge    a lighting desk (DMX512) drives an LED strip through the chip, with no host
+    clone     the chip listens to an I2C device, then answers in its place
 
 In each, the other end of the wire is a model written from the protocol's
 specification, apart from the programs it talks to (mimic/peers*.py), and it
@@ -37,7 +38,8 @@ from mimic.drivers.can import CanNode                       # noqa: E402
 from mimic.drivers.dmx import DmxToLeds                     # noqa: E402
 from mimic.drivers.usb_device import Control, UsbDevice     # noqa: E402
 from mimic.host import SMConfig                             # noqa: E402
-from mimic.peers import decode_leds, dmx_line               # noqa: E402
+from mimic.drivers.i2c_clone import I2CClone, I2CListener, learn   # noqa: E402
+from mimic.peers import I2CController, I2CSlave, decode_i2c, decode_leds, dmx_line   # noqa: E402
 from mimic.peers_eth import Cable                           # noqa: E402
 from mimic.sim import Sim                                   # noqa: E402
 
@@ -465,12 +467,107 @@ def bridge(say=print):
     return sim, {dmx: "dmx", led: "leds"}, pic
 
 
-DEMOS = {"uart": uart, "usb": usb, "can": can, "ethernet": ethernet, "bridge": bridge}
+# ---- 6. capture and clone: an I2C device -----------------------------------------
+def clone(say=print):
+    """The chip listens to a controller talking to an I2C device, without
+    driving the wires. Then the device is unplugged, the chip is given other
+    programs and what it heard, and it answers in the device's place."""
+    clk, sda_pad, scl_pad, half, addr = 40e6, 0, 1, 200, 0x50          # 100 kHz
+    device = I2CSlave(addr)
+    device.mem[0:4] = [0xDE, 0xAD, 0xBE, 0xEF]                         # "who are you"
+    device.mem[0x10:0x13] = [1, 2, 3]                                  # "your settings"
+    script = [("w", addr, b"\x00", True), ("r", addr, 4), ("w", addr, b"\x10"), ("r", addr, 3)]
+    wires = {"scl": [1], "sda": [1], "held": [0], "others": []}
+
+    def pads():
+        m = sim.model
+        low = [(m.pads_oe >> p) & 1 and not (m.pads_out >> p) & 1 for p in (sda_pad, scl_pad)]
+        scl, sda = wires["scl"][-1], wires["sda"][-1]
+        for x in wires["others"]:
+            x.step(scl, sda)
+        wires["sda"].append(int(not low[0] and all(x.sda_out for x in wires["others"])))
+        wires["scl"].append(int(not low[1] and all(x.scl_out for x in wires["others"])))
+        wires["held"].append(int(bool(low[1])))
+        return (wires["sda"][-1] << sda_pad) | (wires["scl"][-1] << scl_pad)
+
+    def hexes(data):
+        return " ".join("%02x" % b for b in data)
+
+    sim = Sim(pads=pads, spi=True)                   # the host talks to the chip over SPI, at 5 MHz: its time is real
+    host = sim.host
+    target, extra = programs("i2c_target"), programs("i2c_clone")
+
+    # 1. listen
+    listener = I2CListener(host, target["i2c_watch"], extra["i2c_listen"], sda_pad)
+    controller = I2CController(script, half=half)
+    wires["others"] = [controller, device]
+    heard = []
+    while not controller.done:
+        heard += listener.read()
+    heard += listener.read()
+    original = [r for r in controller.results if isinstance(r, bytes)]
+    on_wires = decode_i2c(wires["scl"], wires["sda"])
+    assert heard == [e for e in on_wires if e != "P"] and not any(sim.oe)
+    say("the controller read from the device: %s" % " | ".join(hexes(r) for r in original))
+    say("the chip, driving nothing, took down %d bytes in %d transfers" % (
+        sum(1 for e in heard if e != "S"), heard.count("S")))
+    table = learn(heard)
+    for a, answers in table.items():
+        say("learned: the device at 0x%02x answers %s" % (a, "; ".join(
+            "%s after %s" % (hexes(v), hexes(k)) for k, v in answers.items())))
+
+    # 2. the device is unplugged; the same chip takes its place
+    host.clear()
+    begin = len(wires["scl"])
+    stand_in = I2CClone(host, target, extra["i2c_answer_wait"], sda_pad, addr, table[addr])
+    controller = I2CController(script, half=half)
+    wires["others"] = [controller]
+    start = len(wires["scl"])
+    while not controller.done:
+        stand_in.service()
+    cloned = [r for r in controller.results if isinstance(r, bytes)]
+    say("the controller read from the chip:   %s" % " | ".join(hexes(r) for r in cloned))
+    again = decode_i2c(wires["scl"][begin:], wires["sda"][begin:])
+    say("START, byte, acknowledgement and STOP, one after another, the same both times: %d events" % len(again))
+    assert cloned == original and again == on_wires
+
+    # the picture: the first exchange with the chip in the device's place
+    scl, sda, held = wires["scl"], wires["sda"], wires["held"]
+    rises = [i for i in range(start, len(scl)) if scl[i] and not scl[i - 1]]
+    stop = next(i for i in range(rises[6 * 9 - 1], len(scl)) if scl[i] and scl[i - 1] and sda[i] and not sda[i - 1])
+    a, b = rises[0] - 3 * half, stop + 2 * half
+    labels = [("address 0x50, write", "them"), ("register 0", "them"), ("address 0x50, read", "them"),
+              ("0xDE", "us"), ("0xAD", "us"), ("0xBE", "us"), ("0xEF", "us")]
+    spans, k = [], 0
+    for n, (label, kind) in enumerate(labels):
+        first = rises[k] if n != 2 else rises[k + 1]             # the rise before the repeated START carries no bit
+        k = rises.index(first)
+        spans.append((first - half // 2 - a, rises[k + 8] + half - a, label, kind))
+        k += 9
+    i = a
+    while i < b:                                     # where the chip holds the clock low, waiting for the host
+        if held[i]:
+            j = i
+            while j < b and held[j]:
+                j += 1
+            spans.append((i - a, j - a, "", "gap"))
+            i = j
+        else:
+            i += 1
+    pic = Picture("Capture and clone: the chip answers in an I2C device's place, at 100 kHz",
+                  [("SCL", scl[a:b]), ("SDA", sda[a:b])], spans, clk,
+                  "under each bracket the chip holds the clock low while it asks the host for the next byte and the host "
+                  "gives it over SPI; the controller waits, as the standard says it must")
+    return sim, {sda_pad: "sda", scl_pad: "scl"}, pic
+
+
+DEMOS = {"uart": uart, "usb": usb, "can": can, "ethernet": ethernet, "bridge": bridge, "clone": clone}
 TITLES = {"uart": "the four-instruction transmitter sends two letters",
           "usb": "a computer finds a low-speed USB device and reads what it is",
           "can": "a frame from another node is acknowledged, and one of ours by it",
           "ethernet": "a computer asks for the chip's address and pings it",
-          "bridge": "a lighting desk drives an LED strip through the chip, with no host"}
+          "bridge": "a lighting desk drives an LED strip through the chip, with no host",
+          "clone": "the chip listens to an I2C device, then answers in its place"}
 
 
 def main(argv):

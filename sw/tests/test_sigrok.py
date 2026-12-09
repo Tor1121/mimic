@@ -129,6 +129,22 @@ def test_i2c_target(bench):
                    "Start", "Address read: 3A", "ACK", "Data read: 5A", "NACK", "Stop"]
 
 
+def test_i2c_clone():
+    """The chip in a device's place (sw/examples/i2c_clone.pio), holding the
+    clock while the host looks up each byte: sigrok reads the same transfer
+    as from the device itself."""
+    import test_i2c_clone as t
+    script = t.SCRIPT[:2]
+    first, heard, _ = t.listen(script=script)
+    second, _, _ = t.clone(t.learn(heard)[t.ADDR], script=script)
+    out = [i2c_events(decode(pack(b.scl, b.sda), 40_000_000, "i2c:scl=0:sda=1", channels=2, idle=3, lead=10))
+           for b in (first, second)]
+    assert out[0] == ["Start", "Address write: 50", "ACK", "Data write: 00", "ACK",
+                      "Start repeat", "Address read: 50", "ACK", "Data read: DE", "ACK", "Data read: AD", "ACK",
+                      "Data read: BE", "ACK", "Data read: EF", "NACK", "Stop"]
+    assert out[1] == out[0]
+
+
 # ---- LED strips, 1-Wire, infrared, PWM ----------------------------------------
 def test_ws2812(bench):
     """A tick is two clocks and a bit ten ticks; at 16 million clocks a

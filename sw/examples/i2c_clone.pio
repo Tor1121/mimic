@@ -1,0 +1,84 @@
+; Capture and clone: two programs with which the chip first takes down what
+; an I2C device says and then stands in for it. They work with the programs
+; of i2c_target.pio, which are not changed.
+;
+;   i2c_listen        drives nothing and reports every byte on the wires
+;   i2c_answer_wait   sends the bytes read from us, and holds the clock
+;                     until the host has said what the next byte is
+;
+; The host side is sw/mimic/drivers/i2c_clone.py.
+
+; I2C, from the side: a listener. It drives nothing. It takes every byte
+; that passes on the two wires, whoever sent it and whatever the address,
+; with the acknowledgement that followed, and hands them to the host.
+;
+; Two machines. The first is i2c_watch from i2c_target.pio, unchanged: it
+; raises IRQ flag 4 at every START (SDA falls while SCL is high). The second
+; is the program below.
+;
+; What the host reads, one word for each thing seen:
+;
+;   all ones       a START
+;   nine bits      a byte and, as the lowest bit, its ninth clock: 0 means
+;                  it was acknowledged
+;
+; A STOP is not reported: what matters to the reader is where a transfer
+; begins, and each one begins with a START. (i2c_watch raises flag 0 at a
+; STOP for a host that wants it.)
+;
+; IN base: SDA, and SCL is the next pad. JMP pin: 20 (IRQ flag 4). ISR
+; shifts left, autopush at 9 bits. A tick every clock.
+;
+; If the host does not fetch the words in time the queue fills, the IN
+; below waits, and clock edges pass unseen. The chip records that it had to
+; wait (FDEBUG.RXSTALL), and the driver refuses a capture in which it did.
+.program i2c_listen
+.wrap_target
+public idle:
+    wait 1 gpio 20          ; a START
+restart:
+    irq clear 4
+    mov isr, ~null          ; all ones (this also forgets a bit taken at a STOP or before a repeated START)
+    push noblock
+    wait 0 pin 1            ; SCL is still high at a START: the first bit comes after it has fallen
+bit:
+    wait 1 pin 1            ; SCL rises
+    in pins, 1              ; SDA; the ninth of each nine sends the word to the host
+    wait 0 pin 1            ; SCL falls
+    jmp pin restart         ; a START came while it was high
+    jmp bit
+
+; In the place of i2c_answer, with i2c_watch and i2c_target as they are.
+;
+; i2c_answer sends what the host queued beforehand. A clone does not know
+; beforehand: what it must answer depends on what the controller has just
+; written. So this program asks. Before each byte it pulls SCL low itself
+; and raises IRQ flag 1; the host sees the flag, clears it and gives one
+; byte; only then is SCL let go. A controller has to wait while a target
+; holds SCL low (the standard calls it clock stretching, and slow devices
+; do it), so however long the host takes, no bit is late.
+;
+; IN base, OUT pin and SET pin: SDA. JMP pin: SDA. Side-set: one optional
+; bit, on directions, base SCL. OSR shifts left, no autopull. A tick every
+; two clocks, so that the delay of seven below is 16 clocks: 400 ns at
+; 40 MHz between a bit being put on SDA and SCL being let go (the standard
+; asks for 250 ns). The host gives each byte inverted, in the top eight
+; bits of a word, as for i2c_answer.
+.program i2c_answer_wait
+.side_set 1 opt pindirs
+top:
+    wait 1 irq 5            ; our address was called for reading and acknowledged; SCL is low
+byte:
+    irq set 1 side 1        ; hold SCL low, and ask the host for a byte
+    pull                    ; (waits for it)
+    set x, 7
+rbit:
+    out pindirs, 1 [7]      ; a bit on SDA (the first of these also ends the ACK) ...
+    wait 1 pin 1 side 0     ; ... and then SCL let go, which changes something only for the first bit; it rises
+    wait 0 pin 1
+    jmp x-- rbit
+    set pindirs, 0          ; let SDA go: the controller answers
+    wait 1 pin 1
+    jmp pin top             ; SDA high: "no more"
+    wait 0 pin 1
+    jmp byte                ; SDA low: "another byte"

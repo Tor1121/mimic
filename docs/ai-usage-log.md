@@ -186,6 +186,17 @@ lookup tables. The AI:
   Ethernet receiver's trial builds). Both designs are the AI's. Its tests
   found three faults in its own first versions (two races between the
   SPI target's watchdog and the bus, and an address bit taken twice);
+- wrote "capture and clone" for I2C (Dec 9): a listener, and a stand-in
+  that answers in a device's place, as two programs with a driver, a
+  demonstration and its picture. The owner asked for more work on the
+  chip as it is and the AI chose this from the list of ideas made after
+  reading other entries (the idea only; no code of theirs). The design is
+  the AI's, and its first one was wrong: it queued the answer before the
+  read began, and the AI's own trial at twice the speed got a stale byte.
+  The second holds the clock until the host has answered. A test the AI
+  wrote for "a slow host is only slow" then failed for writes, and the
+  claim was cut down to what is true (reads only), with the limit written
+  into the driver and a test of the limit itself;
 - wrote a logic analyser as a program (Dec 7). Two other entries have a
   logic analyser in hardware; the owner asked whether this chip would get
   one. The AI proposed doing it with a one-instruction program and the

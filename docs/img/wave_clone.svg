@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 249" font-family="sans-serif" font-size="11">
+<rect width="960" height="249" fill="#ffffff"/>
+<text x="16" y="24" font-size="14" fill="#222222">Capture and clone: the chip answers in an I2C device's place, at 100 kHz</text>
+<rect x="117.2" y="44" width="92.3" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="117.2" x2="117.2" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="212.1" y="44" width="92.3" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="212.1" x2="212.1" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="325.4" y="44" width="92.3" height="96" fill="#30589c" opacity="0.09"/>
+<line x1="325.4" x2="325.4" y1="44" y2="140" stroke="#30589c" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="456.8" y="44" width="92.3" height="96" fill="#b3541e" opacity="0.16"/>
+<line x1="456.8" x2="456.8" y1="44" y2="140" stroke="#b3541e" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="580.6" y="44" width="92.3" height="96" fill="#b3541e" opacity="0.16"/>
+<line x1="580.6" x2="580.6" y1="44" y2="140" stroke="#b3541e" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="704.3" y="44" width="92.3" height="96" fill="#b3541e" opacity="0.16"/>
+<line x1="704.3" x2="704.3" y1="44" y2="140" stroke="#b3541e" stroke-width="0.8" stroke-dasharray="3,3"/>
+<rect x="828.0" y="44" width="92.3" height="96" fill="#b3541e" opacity="0.16"/>
+<line x1="828.0" x2="828.0" y1="44" y2="140" stroke="#b3541e" stroke-width="0.8" stroke-dasharray="3,3"/>
+<path d="M417.9,44V40H459.5V44" fill="none" stroke="#b3541e" stroke-width="1.2"/>
+<path d="M549.3,44V40H583.2V44" fill="none" stroke="#b3541e" stroke-width="1.2"/>
+<path d="M673.1,44V40H706.9V44" fill="none" stroke="#b3541e" stroke-width="1.2"/>
+<path d="M796.8,44V40H830.7V44" fill="none" stroke="#b3541e" stroke-width="1.2"/>
+<line x1="163.3" x2="163.3" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="163.3" y="156" text-anchor="middle" fill="#30589c">address 0x50, write</text>
+<line x1="258.2" x2="258.2" y1="140" y2="161" stroke="#30589c" stroke-width="0.8"/>
+<text x="258.2" y="172" text-anchor="middle" fill="#30589c">register 0</text>
+<line x1="371.6" x2="371.6" y1="140" y2="145" stroke="#30589c" stroke-width="0.8"/>
+<text x="371.6" y="156" text-anchor="middle" fill="#30589c">address 0x50, read</text>
+<line x1="503.0" x2="503.0" y1="140" y2="145" stroke="#b3541e" stroke-width="0.8"/>
+<text x="503.0" y="156" text-anchor="middle" fill="#b3541e" font-weight="bold">0xDE</text>
+<line x1="626.7" x2="626.7" y1="140" y2="145" stroke="#b3541e" stroke-width="0.8"/>
+<text x="626.7" y="156" text-anchor="middle" fill="#b3541e" font-weight="bold">0xAD</text>
+<line x1="750.4" x2="750.4" y1="140" y2="145" stroke="#b3541e" stroke-width="0.8"/>
+<text x="750.4" y="156" text-anchor="middle" fill="#b3541e" font-weight="bold">0xBE</text>
+<line x1="874.2" x2="874.2" y1="140" y2="145" stroke="#b3541e" stroke-width="0.8"/>
+<text x="874.2" y="156" text-anchor="middle" fill="#b3541e" font-weight="bold">0xEF</text>
+<text x="94" y="71.0" text-anchor="end" fill="#222222" font-size="12">SCL</text>
+<path d="M104.0,52H114.5V82H119.8V52H125.1V82H130.3V52H135.6V82H140.9V52H146.2V82H151.4V52H156.7V82H162.0V52H167.3V82H172.5V52H177.8V82H183.1V52H188.4V82H193.6V52H198.9V82H204.2V52H209.4V82H214.7V52H220.0V82H225.3V52H230.5V82H235.8V52H241.1V82H246.3V52H251.6V82H256.9V52H262.2V82H267.4V52H272.7V82H278.0V52H283.3V82H288.5V52H293.8V82H299.1V52H304.4V82H312.3V52H322.8V82H328.0V52H333.3V82H338.6V52H343.9V82H349.1V52H354.4V82H359.7V52H365.0V82H370.2V52H375.5V82H380.8V52H386.1V82H391.3V52H396.6V82H401.9V52H407.2V82H412.4V52H417.7V82H459.5V52H464.8V82H470.0V52H475.3V82H480.6V52H485.9V82H491.1V52H496.4V82H501.7V52H507.0V82H512.2V52H517.5V82H522.8V52H528.1V82H533.3V52H538.6V82H543.9V52H549.1V82H583.2V52H588.5V82H593.8V52H599.0V82H604.3V52H609.6V82H614.8V52H620.1V82H625.4V52H630.7V82H635.9V52H641.2V82H646.5V52H651.8V82H657.0V52H662.3V82H667.6V52H672.9V82H706.9V52H712.2V82H717.5V52H722.8V82H728.0V52H733.3V82H738.6V52H743.9V82H749.1V52H754.4V82H759.7V52H765.0V82H770.2V52H775.5V82H780.8V52H786.1V82H791.3V52H796.6V82H830.7V52H835.9V82H841.2V52H846.5V82H851.8V52H857.0V82H862.3V52H867.6V82H872.9V52H878.1V82H883.4V52H888.7V82H893.9V52H899.2V82H904.5V52H909.8V82H915.0V52H920.3V82H928.2V52H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="94" y="121.0" text-anchor="end" fill="#222222" font-size="12">SDA</text>
+<path d="M104.0,102H109.3V132H117.2V102H127.7V132H138.2V102H148.8V132H209.6V102H212.1V132H304.5V102H317.5V132H325.4V102H336.0V132H346.5V102H357.1V132H399.2V102H407.5V132H459.1V102H475.5V132H486.0V102H528.2V132H538.8V102H541.2V132H551.8V102H588.7V132H599.3V102H609.8V132H620.3V102H641.4V132H652.0V102H665.0V132H675.5V102H712.4V132H723.0V102H775.7V132H786.3V102H788.7V132H799.2V102H857.2V132H867.8V102H923.0V132H933.5V102H944.0" fill="none" stroke="#111111" stroke-width="1.4"/>
+<text x="16" y="213" fill="#444444">under each bracket the chip holds the clock low while it asks the host for the next byte and the host gives it over SPI; the controller waits, as the</text>
+<text x="16" y="228" fill="#444444">standard says it must</text>
+<text x="16" y="243" fill="#777777">798 microseconds across, from the software model of the chip (sw/examples/demos.py); one clock is 25.0 ns</text>
+</svg>
