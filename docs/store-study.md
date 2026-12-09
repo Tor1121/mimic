@@ -179,7 +179,7 @@ waits for it.
 | Area | Macro 79,674 um^2. The engine is not written; a guess is 10,000 to 20,000 um^2 of cells. The chip has 554,898 um^2 of cells in 1,225,000 um^2 today |
 | Does the chip route with the macro in it? | **Yes.** The trial build (branch `exp/sram-spike`: the macro and a test pattern generator beside the unchanged chip; explore run 48235423394) placed and routed with no routing error left after 15 rounds, as `main` does, no antenna violation and no slew or load violation. Wire used: 54% of what the layers offer, against 50% without the macro |
 | Does it keep its timing? | **Yes, with less to spare.** After routing, worst case: 1.67 ns of the 25 ns left over (`main`: 2.81 ns); hold margin in the fast corner 142 ps (`main`: 163 ps); no violation in any corner |
-| Does it pass every check? | **Not yet: the build stops at the power-grid analysis**, and the checks after it (design rules, layout against circuit) have not run. See "The power grid over the macro" below |
+| Does it pass every check? | **No, two fail, both inside or over the macro.** The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
 | Speed | The macro's own timing is easy (7.3 ns out, under 1 ns in). The risk is wire: the macro blocks three routing layers over its area |
 | New registers | Five, at 0x1B to 0x1F, the five addresses that are free |
 | FPGA board | The macro becomes an ordinary block RAM there; the rest is the same Verilog |
@@ -250,6 +250,89 @@ What the checks after this one say about the macro (design rules, overlaps,
 layout against circuit, Tiny Tapeout's precheck) is what the second trial
 is for. If one of them fails because of the macro, that goes to the owner
 as this one did.
+
+## The builds with the store in the chip (December 9)
+
+Until here the macro stood beside an unchanged chip. These are the first
+builds of the chip with the store wired in: the Verilog of `hw/store-rtl`
+with the macro in place of the simulation's array, by the complete flow,
+at three sizes of macro and with both versions of the engine's wiring
+("first" has the engine as a second user of the register bus; "second"
+gives it four narrow ways into the core).
+
+| Build | Words | Wiring | Overflow after global routing | Detailed routing | To spare at 25 ns, worst case | Hold margin, fast corner | Signals too slow or too loaded |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `main` (no store) | | | 0 | clean | 2.81 ns | 163 ps | 0 |
+| macro beside the unchanged chip | 1,024 | | 0 | clean | 1.67 ns | 142 ps | 0 |
+| `store1` | 1,024 | first | 9,078 | clean after 15 rounds | 0.45 ns | **-26 ps, 7 paths fail** | 7 |
+| `lean1024` | 1,024 | second | 7,658 | **the router gave up** (two nets with no route planned) | | | |
+| `store512` | 512 | first | 615 | clean after 12 rounds | 0.98 ns | 115 ps | 3 |
+| `lean512` | 512 | second | 1,279 | clean after 13 rounds | 1.30 ns | 44 ps | 0 |
+| `store256` | 256 | first | 9,071 | still running when this was written | | | |
+
+(Explore runs 48252963713, 48256564812 and 48260189149. *Overflow* is the
+router's first count of places where more wires want to pass than fit; it
+works those out afterwards if it can.)
+
+What these say:
+
+- **With 512 words the chip routes and keeps its timing, with either
+  wiring**, and has about 1 ns to spare where `main` has 2.8.
+- **With 1,024 words it is at the edge.** One build routes but fails hold
+  in the fast corner by 26 ps; the other does not route at all. Both
+  could be within reach of a setting (the hold margin the tools are asked
+  for, the placement density), but neither is a pass today.
+- **The second wiring is not clearly better.** It was written because
+  `store1` looked short of wire. At 512 words it has a little more slack
+  and a little less hold margin; at 1,024 it fared worse. Two builds a
+  wiring are not enough to tell a difference from the scatter that the
+  same design shows between builds (the notes of [eth-rx-notes.md](eth-rx-notes.md) have
+  examples of that scatter).
+- **The smallest macro is not the easiest**: 256 words came out with as
+  much overflow as 1,024. The freed area is not where the wires are short.
+- **What 512 words hold**: sixteen pages of a program, or 1,024 bytes of
+  a stream. A full-size Ethernet frame is 1,514 bytes, so the first thing
+  on this page that `main` cannot do needs the 1,024-word macro; 512
+  words send a frame of up to 1,024 bytes.
+
+## Two checks the macro fails
+
+The second trial (the macro beside the unchanged chip, `gds` run
+48245371602) went through every step after the power-grid analysis.
+What each said:
+
+| Check | Result |
+| --- | --- |
+| The router's own design rules | 0 errors |
+| Antennas | 0 |
+| Layout against circuit (LVS) | **0 errors: the layout is the circuit, macro included** |
+| Timing in every corner | no violation; 1.67 ns and 142 ps, as in the first trial |
+| Magic's design-rule check | **115,228 errors** |
+| The overlap check | **14 errors** |
+| Tiny Tapeout's precheck (with the process's own design-rule check, by KLayout) | not run: it runs only when the build above it passed |
+
+Where the errors are, read from the build's own reports (workflow run
+48271348501):
+
+- **All 115,228 boxes of Magic's report lie inside the macro's outline;
+  none is outside it.** By rule: 61,440 "Metal2 minimum area", 51,662
+  "can't overlap those layers", and five kinds of a few hundred each that
+  concern the memory cells' diffusion and contacts. The macro is the
+  process's own block, drawn to the rules for memory cells, which are
+  tighter than the rules for ordinary cells; Magic's rule file does not
+  know all of them. Magic also took 71 minutes for this step, where it
+  takes a few on `main`.
+- **The 14 overlap entries are the nine places of the power-grid
+  section**, each "obsm4 and metal4": a supply stripe of the tile passing
+  over the band, 6.12 um tall, between the macro's two rows of supply
+  columns. The macro's outline calls that band occupied on Metal4; its
+  layout has nothing on that layer there. Nine stripes, of which five are
+  cut in two by the way Magic reports them. `verif/layout/macro_supply.py`
+  already checks those very places against the real layout.
+
+The three other projects that use these macros switch both checks off,
+and the power-grid one. This study has not: what is done about the two is
+the owner's decision, as it was for the power grid.
 
 ## What is still open
 
