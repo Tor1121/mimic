@@ -343,7 +343,7 @@ errors, and an exact question stands in the place of each
 | Magic's design rules | Does every box of Magic's report lie inside a macro's outline? | One box outside, or straddling the outline; a rule of Metal4 even inside (the one layer on which the chip has shapes over the macro); a report that was not read whole |
 | The overlap check | Is every entry a supply stripe over the macro's blockage, where the macro's layout is empty? | An entry of another kind; one outside the macro; one not inside a supply stripe; one on a real shape of the macro |
 
-Eight faults planted in the trial's own results are found
+Nine faults planted in the trial's own results are found
 (`sw/tests/test_macro_supply.py`). What neither question answers is
 whether the macro's own layout obeys the process's rules. That is the
 foundry's to say, and the check that can say it for the whole chip is the
