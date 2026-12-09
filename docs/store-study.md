@@ -271,7 +271,7 @@ gives it four narrow ways into the core).
 | `store256` | 256 | first | 9,071 | clean after 21 rounds | 0.77 ns | 108 ps | 0 |
 | `k1024-first-hold2` (the hold margin asked of the tools raised from 0.15/0.1 to 0.25/0.2 ns) | 1,024 | first | 589 | clean after 16 rounds | **1.76 ns** | **168 ps** | 3 |
 | `k1024-d50` (placement density 50) | 1,024 | second | 8,110 | clean after 14 rounds | **-2.02 ns, fails** | 42 ps | 8 |
-| `k1024-hold2` (the same margins as the row above the last) | 1,024 | second | 8,328 | still at ten violations after many rounds when this was written | | | |
+| `k1024-hold2` (the same margins as the row above the last) | 1,024 | second | 8,328 | clean in the end, after the stubborn places were worked over many times | **-1.90 ns, fails** | 69 ps | |
 
 (Explore runs 48252963713, 48256564812, 48260189149 and, for the last three
 rows, 48301245171. *Overflow* is the
@@ -394,8 +394,10 @@ the test's SPI port converts the pads in the same way at every sample
 and never stopped. With the model's memory preset to zeros, to ones or
 to a pattern, the test passes unchanged. The recorder now looks at its
 own pad, the store's test passes on the Verilog with the model as it is,
-and the run on the routed netlist was started again (`gl_retest` run
-48325348445); its result belongs here when it is in.
+and the run on the routed netlist was made again (`gl_retest` run
+48325348445): **all 22 whole-chip tests pass on the routed circuit of the
+512-word build**, the store's among them, with the process's own model of
+the macro and its unknown content at the start.
 
 So the handful of Magic errors that differ from build to build are inside
 the macro's outline too. And the question this section could not answer
