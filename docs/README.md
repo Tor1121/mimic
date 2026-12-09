@@ -35,6 +35,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | Page | What it is |
 | --- | --- |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
+| [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Registered; the draw is on December 10 |
 | [verification-log.md](verification-log.md) | The record of every run, with its date and result |
 | [ai-usage.md](ai-usage.md) | What the AI did, what the owner decided, and why the result does not rest on the AI's word |
 | [ai-usage-log.md](ai-usage-log.md) | The same, day by day, with what went wrong |

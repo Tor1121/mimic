@@ -1,0 +1,134 @@
+# libsigrokdecode at commit 71f451443029322d57376214c330b518efd84f88 (2024-10-01): every decoder,
+# with the `inputs`, `tags` and `longname` its pd.py declares. Made by reading those files; not edited.
+# name	inputs	tags	longname
+ac97	logic	Audio,PC	
+ad5626	spi	IC,Analog/digital	Analog Devices AD5626
+ad79x0	spi	IC,Analog/digital	Analog Devices AD79x0
+ade77xx	spi	Analog/digital,IC,Sensor	Analog Devices ADE77xx
+adf435x	spi	Clock/timing,IC,Wireless/RF	Analog Devices ADF4350/1
+adns5020	spi	IC,PC,Sensor	Avago ADNS-5020
+adxl345	spi	IC,Sensor	Analog Devices ADXL345
+am230x	logic	IC,Sensor	Aosong AM230x/DHTxx/RHTxx
+amulet_ascii	uart	Display	Amulet LCD ASCII
+arm_etmv3	uart	Debug/trace	ARM Embedded Trace Macroblock v3
+arm_itm	uart	Debug/trace	ARM Instrumentation Trace Macroblock
+arm_tpiu	uart	Debug/trace	ARM Trace Port Interface Unit
+atsha204a	i2c	Security/crypto,IC,Memory	Microchip ATSHA204A
+aud	logic	Debug/trace	Advanced User Debugger
+avr_isp	spi	Debug/trace	AVR In-System Programming
+avr_pdi	logic	Debug/trace	Atmel Program and Debug Interface
+caliper	logic	Analog/digital,Sensor	Digital calipers
+can	logic	Automotive	Controller Area Network
+cc1101	spi	IC,Wireless/RF	Texas Instruments CC1101
+cec	logic	Display,PC	HDMI-CEC
+cfp	mdio	Networking	100 Gigabit C form-factor pluggable
+cjtag	logic	Debug/trace	Compact Joint Test Action Group (IEEE 1149.7)
+counter	logic	Util	Edge counter
+dali	logic	Embedded/industrial,Lighting	Digital Addressable Lighting Interface
+dcf77	logic	Clock/timing	DCF77 time protocol
+dmx512	uart	Embedded/industrial,Lighting	Digital MultipleX 512
+ds1307	i2c	Clock/timing,IC	Dallas DS1307
+ds2408	onewire_network	Embedded/industrial,IC	Maxim DS2408
+ds243x	onewire_network	IC,Memory	Maxim DS2432/3
+ds28ea00	onewire_network	IC,Sensor	Maxim DS28EA00 1-Wire digital thermometer
+dsi	logic	Embedded/industrial,Lighting	Digital Serial Interface
+edid	i2c	Display,Memory,PC	Extended Display Identification Data
+eeprom24xx	i2c	IC,Memory	24xx I²C EEPROM
+eeprom93xx	microwire	IC,Memory	93xx Microwire EEPROM
+em4100	logic	IC,RFID	RFID EM4100
+em4305	logic	IC,RFID	RFID EM4205/EM4305
+enc28j60	spi	Embedded/industrial,Networking	Microchip ENC28J60
+flexray	logic	Automotive	FlexRay
+graycode	logic	Encoding	Gray code and rotary encoder
+guess_bitrate	logic	Clock/timing,Util	Guess bitrate/baudrate
+hdcp	i2c	PC,Security/crypto	HDCP over HDMI
+i2c	logic	Embedded/industrial	Inter-Integrated Circuit
+i2cdemux	i2c	Util	I²C demultiplexer
+i2cfilter	i2c	Util	I²C filter
+i2s	logic	Audio,PC	Integrated Interchip Sound
+ieee488	logic	PC,Retro computing	IEEE-488 GPIB/HPIB/IEC
+ir_irmp	logic	IR	IR IRMP
+ir_nec	logic	IR	IR NEC
+ir_rc5	logic	IR	IR RC-5
+ir_rc6	logic	IR	IR RC-6
+ir_sirc	logic	IR	Sony IR (SIRC)
+jitter	logic	Clock/timing,Util	Timing jitter calculation
+jtag	logic	Debug/trace	Joint Test Action Group (IEEE 1149.1)
+jtag_ejtag	jtag	Debug/trace	Joint Test Action Group / EJTAG (MIPS)
+jtag_stm32	jtag	Debug/trace	Joint Test Action Group / ST STM32
+lfast	logic	Embedded/industrial	NXP LFAST interface
+lin	uart	Automotive	Local Interconnect Network
+lm75	i2c	Sensor	National LM75
+lpc	logic	PC	Low Pin Count
+ltc242x	spi	IC,Analog/digital	Linear Technology LTC242x
+ltc26x7	i2c	IC,Analog/digital	Linear Technology LTC26x7
+maple_bus	logic	Retro computing	SEGA Maple bus
+max72xx	spi	Display	Maxim MAX7219/MAX7221
+mcp230xx	i2c	IC	Microchip MCP230XX
+mcs48	logic	Retro computing	Intel MCS-48
+mdio	logic	Networking	Management Data Input/Output
+microwire	logic	Embedded/industrial	Microwire
+midi	uart	Audio,PC	Musical Instrument Digital Interface
+miller	logic	Encoding	Miller encoding
+mlx90614	i2c	IC,Sensor	Melexis MLX90614
+modbus	uart	Embedded/industrial	Modbus RTU over RS232/RS485
+morse	logic	Encoding	Morse code
+mrf24j40	spi	IC,Wireless/RF	Microchip MRF24J40
+mxc6225xu	i2c	IC,Sensor	MEMSIC MXC6225XU
+nes_gamepad	spi	Retro computing	Nintendo Entertainment System gamepad
+nrf24l01	spi	IC,Wireless/RF	Nordic Semiconductor nRF24L01(+)
+nrf905	spi	IC,Wireless/RF	Nordic Semiconductor nRF905
+numbers_and_state	logic	Encoding,Util	Interpret bit patters as numbers or state enums
+nunchuk	i2c	Sensor	Nintendo Wii Nunchuk
+onewire_link	logic	Embedded/industrial	1-Wire serial communication bus (link layer)
+onewire_network	onewire_link	Embedded/industrial	1-Wire serial communication bus (network layer)
+ook	logic	Encoding	On-off keying
+ook_oregon	ook	Sensor	Oregon Scientific
+ook_vis	ook	Encoding	On-off keying visualisation
+pan1321	uart	Wireless/RF	Panasonic PAN1321
+parallel	logic	Util	Parallel sync bus
+pca9571	i2c	Embedded/industrial,IC	NXP PCA9571
+pjdl	logic	Embedded/industrial	Padded Jittering Data Link
+pjon	pjon_link	Embedded/industrial	PJON
+ps2	logic	PC	PS/2
+pwm	logic	Encoding	Pulse-width modulation
+qi	logic	Embedded/industrial,Wireless/RF	Qi charger protocol
+rc_encode	logic	IC,IR	Remote control encoder
+rfm12	spi	Wireless/RF	HopeRF RFM12
+rgb_led_spi	spi	Display	RGB LED string decoder (SPI)
+rgb_led_ws281x	logic	Display,IC	RGB LED string decoder (WS281x)
+rtc8564	i2c	Clock/timing	Epson RTC-8564 JE/NB
+sae_j1850_vpw	logic	Automotive	SAE J1850 VPW.
+sbus_futaba	uart	Remote Control	Futaba SBUS (Serial bus)
+sda2506	logic	IC,Memory	Siemens SDA 2506-5
+sdcard_sd	logic	Memory	Secure Digital card (SD mode)
+sdcard_spi	spi	Memory	Secure Digital card (SPI mode)
+sdq	logic	Embedded/industrial	Texas Instruments SDQ
+seven_segment	logic	Display	7-segment display
+signature	logic	Debug/trace,Util,Encoding	Signature analysis
+sipi	lfast	Embedded/industrial	NXP SIPI interface
+sle44xx	logic	Memory	SLE44xx memory card
+spdif	logic	Audio,PC	Sony/Philips Digital Interface Format
+spi	logic	Embedded/industrial	Serial Peripheral Interface
+spiflash	spi	IC,Memory	SPI flash/EEPROM chips
+ssi32	spi	Embedded/industrial	Synchronous Serial Interface (32bit)
+st25r39xx_spi	spi	IC,Wireless/RF	STMicroelectronics ST25R39xx
+st7735	logic	Display,IC	Sitronix ST7735
+stepper_motor	logic	Embedded/industrial	Stepper motor position / speed
+swd	logic	Debug/trace	Serial Wire Debug
+swim	logic	Debug/trace	STM8 SWIM bus
+t55xx	logic	IC,RFID	RFID T55xx
+tca6408a	i2c	Embedded/industrial,IC	Texas Instruments TCA6408A
+tdm_audio	logic	Audio	Time division multiplex audio
+timing	logic	Clock/timing,Util	Timing calculation with frequency and averaging
+tlc5620	logic	IC,Analog/digital	Texas Instruments TLC5620
+uart	logic	Embedded/industrial	Universal Asynchronous Receiver/Transmitter
+usb_packet	usb_signalling	PC	Universal Serial Bus (LS/FS) packet
+usb_power_delivery	logic	PC	USB Power Delivery
+usb_request	usb_packet	PC	Universal Serial Bus (LS/FS) transaction/request
+usb_signalling	logic	PC	Universal Serial Bus (LS/FS) signalling
+wiegand	logic	Embedded/industrial,RFID	Wiegand interface
+x2444m	spi	IC,Memory	Xicor X2444M/P
+xfp	i2c	Networking	10 Gigabit Small Form Factor Pluggable Module (XFP)
+xy2-100	logic	Embedded/industrial	XY2-100(E) and XY-200(E) galvanometer protocol
+z80	logic	Retro computing	Zilog Z80 CPU
