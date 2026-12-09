@@ -16,7 +16,7 @@ stopping at the first that fails:
              models; skipped without it). The plain run stores that state in
              flip-flops, which hides faults in what opens the latches
   formal     for the blocks that have a proof (the SPI port, the FIFO pair,
-             the write sequencer, in the state machine the stall watchdog,
+             the write sequencer, the store's engine, in the state machine the stall watchdog,
              in the top level the reset synchroniser): the proof (verif/formal; needs
              SymbiYosys on the path or named by MUTATE_SBY, skipped without it)
   chip       the whole-chip tests through the pins and the SPI port (test/)
@@ -63,6 +63,7 @@ NONE = ("mimic_core.v", 0, 0, "", "none (the design as it is: must survive)")
 # Blocks with a proof (verif/formal): the proof is run on their mutants too.
 PROOFS = {"mimic_spi.v": ["spi.sby", "prove"], "mimic_fifo.v": ["fifo.sby"], "mimic_seq.v": ["seq.sby"],
           "mimic_sm.v": ["wdt.sby", "prove"],       # (of the state machine, its stall watchdog only)
+          "mimic_store.v": ["store.sby"],           # (the store's engine: its proofs and its cover points)
           "tt_um_tor1121_mimic.v": ["reset.sby", "prove"]}      # (of the top level, its reset synchroniser only)
 SBY = os.environ.get("MUTATE_SBY") or shutil.which("sby")
 
