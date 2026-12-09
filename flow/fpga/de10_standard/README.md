@@ -4,25 +4,26 @@ This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
 
-**Status: steps 1 and 2 have run on the board (December 8, 2026): the
-self-test and both demonstrations pass. Steps 3 to 5 (USB on a real
-computer, Ethernet on a real cable) have been tried in simulation only.**
+**Status: steps 1 to 3 have run on the board (December 8, 2026): the
+self-test and both demonstrations pass, and a Windows laptop found the USB
+device and talked to it. Steps 4 and 5 (Ethernet on a real cable) have
+been tried in simulation only.**
 
 - *Compiled:* Quartus Prime 19.1 Lite built the project at the first
   attempt on December 7 ("Built", near the end). On December 8 the slide
-  switches and five more LEDs were wired in for step 3. That version has
-  been simulated and has not been through Quartus yet, so compile again
-  before loading.
+  switches and five more LEDs were wired in for step 3, and the owner
+  compiled and loaded that version the same evening.
 - *Simulated:* the wrapper, with the chip inside it and a stand-in for the
   PLL, runs the scripts of steps 2 to 5 below through the header pins
   named on this page ("Tried in simulation", at the end). That found two
   faults before any hardware was involved.
 - *On the board:* the project's owner loaded it on December 8 and ran
-  step 2 from a Raspberry Pi Pico. "On the board", near the end, has what
-  was seen, including the wiring fault of the first hour.
-- *Not yet:* steps 3 to 5, and with them the header pins beyond the four
-  of SPI. Those pin numbers are from the board's user manual and have not
-  met the board.
+  steps 2 and 3 from a Raspberry Pi Pico. "On the board", near the end,
+  has what was seen: a wiring fault in the first hour, and in the evening
+  a fault in the USB driver that only a real computer could show.
+- *Not yet:* steps 4 and 5, and with them header pins 17 and 18 and the
+  receive pins. Those pin numbers are from the board's user manual and
+  have not met the board. (Pins 1 to 4, 15, 16 and 19 have.)
 
 *New here? [docs/start-here.md](../../../docs/start-here.md) explains what
 the chip is. This page assumes you have read it.*
@@ -317,6 +318,17 @@ Seeing it listed with its name means the computer reset it, gave it an
 address and read its descriptors, with every answer sent by the four state
 machines inside the FPGA at USB's timing.
 
+What the Pico prints tells you how far the computer got. Each `request`
+line is one question from the computer, as its eight bytes, and the
+address the device had when it came:
+
+| On the Pico | Meaning |
+| --- | --- |
+| `bus reset` once, then nothing | The computer does not see a device. D- is not being pulled high: "If it does not appear", below |
+| `request 80 06 00 01 ...` at `address 0`, a reset, `request 00 05 ...` | The computer has found the device, read the start of its description and is giving it an address |
+| Requests at the new address, with no reset between them | The address took. From here on the computer reads the rest and picks a driver |
+| The same few lines again and again, each time with the next address | The computer got no answer at the new address and is starting over. This is what the owner's laptop did on the first evening, and the driver was changed for it ("On the board") |
+
 ### Switches and lights from the computer
 
 The device also does something: a program on the computer reads the
@@ -366,12 +378,13 @@ What to expect from each system:
 | Linux | None, but an ordinary user may not open a USB device: run the program with `sudo` |
 | macOS | None |
 
-Not tried on a real computer, like the rest of this page. Two things are
-worth knowing before the first try. That Windows asks a *low-speed* device
-which driver it wants is what Microsoft's documentation says for any USB
-2.0 device; we have not seen it happen. And each request takes the Pico a
-few rounds of its loop, so the lights follow a switch after a tenth of a
-second or so, not at once.
+The Windows row has been seen: on the owner's laptop the program opened
+the device with nothing installed but the two Python libraries, which it
+can only do once Windows has loaded WinUSB. So Windows does ask a
+*low-speed* device which driver it wants, as Microsoft's documentation
+says it does for any USB 2.0 device. Linux and macOS have not been tried.
+Each request takes the Pico a few rounds of its loop, so the lights follow
+a switch after a tenth of a second or so, not at once.
 
 ### The pull-up on a pad
 
@@ -387,11 +400,33 @@ The script then switches that pad to 3.3 V when the chip is ready. Each
 time you start it, it first lets the pad float for a moment, which the
 computer takes for unplugging the device and plugging it in again.
 
+No 1.5 kΩ resistor at hand? Three of 1 kΩ make one: two side by side
+(500 Ω together) and the third in a row with them. That is what the
+owner's first try used.
+
 ### If it does not appear
 
 In rough order of likelihood:
 
 1. **Wiring.** D+ and D- swapped is the classic. The pull-up must be on D-.
+   The chip can tell you what it sees on the two wires, which saves a
+   multimeter. Stop the script (Ctrl-C) and type:
+
+   ```python
+   >>> from mimic import regs as R
+   >>> usb_demo.pull_up(host, 6, True)         # if the resistor is on header pin 19
+   >>> bin(host.bus.read(R.PINS) & 0x4C)
+   ```
+
+   | Answer | Meaning |
+   | --- | --- |
+   | `'0b1001000'` | Right: the pull-up pad is high, D- is high, D+ is low |
+   | `'0b1000000'` | The pad is high and D- is not: the 3.3 V stops somewhere between header pin 19, the resistor and header pin 16. Move the wire of pin 16 along that path, one joint at a time, and read again |
+   | `'0b1000100'` | D+ is high and D- is not: the two are swapped |
+   | `'0b1001100'` | Both high: the plug's cable does not reach a computer (hub, cable, the G wire) |
+
+   On the owner's first try this read `'0b0'` with the mask for the two
+   USB wires alone, and the cause was on the breadboard.
 2. **The hub, or the port.** In simulation the programs take a line as
    bad as USB allows, with or without a hub in between. A real line has not
    been tried. If it fails through the hub, try a port directly on the
@@ -399,12 +434,13 @@ In rough order of likelihood:
    worth knowing about.
 3. **The Pico answering too slowly.** The state machines answer every
    packet in time by themselves, but the *content* of an answer comes from
-   the Python on the Pico. In simulation the device enumerates with the
-   Pico's side looking only every 4 ms. If the real one is slower than a
-   computer's patience, the Pico's output shows the same request repeating.
+   the Python on the Pico. A computer waits for content (the device says
+   "not yet" by itself, as often as it is asked), so slowness alone is not
+   a fault. The one place where it was, the change of address, is now done
+   by the chip ("On the board").
 4. **Edges that are too sharp.** See the last lines of `de10_mimic.qsf`.
-5. **Something we have not thought of.** This design has only ever met a
-   simulated computer. The logic analyzer on D+ and D- (PulseView decodes
+5. **Something we have not thought of.** This design has met one real
+   computer, through one hub. The logic analyzer on D+ and D- (PulseView decodes
    USB low-speed) will show what was actually sent, and that capture is
    exactly what is needed to fix it.
 
@@ -585,8 +621,9 @@ That was before the switches and `LEDR5` to `LEDR9` were added on
 December 8 (eleven more pins, a five-bit selector); the figures will
 differ by a little.
 
-It was loaded onto the board on December 8; "Status", at the top, has
-what was seen.
+It was loaded onto the board on December 8, and the version with the
+switches was compiled and loaded that evening (its figures were not
+noted); "On the board" has what was seen.
 
 ## On the board
 
@@ -603,7 +640,24 @@ Pico with MicroPython on jumper wires, the 24 MHz build.
 | `la_demo.run(host)` | 896 samples recorded; "the recording reads b'Hi Mimic': what was sent", `True` |
 | `talk_demo.run(host)` | SPI, DMX512 and DALI each "correct", `True` (on a freshly reset chip: see below) |
 
-Two things the session found that no simulation had:
+The same evening, step 3: the build with the switches, the USB plug in a
+hub on a Windows laptop, D+ and D- straight to header pins 15 and 16 (no
+33 Ω resistors were at hand), and the pull-up, made of three 1 kΩ
+resistors, on header pin 19 (`attach=6`).
+
+| What | Result |
+| --- | --- |
+| First try | `bus reset` once, then nothing, and no device on the laptop. The chip's own reading of the two wires (`PINS`) showed D- low with the pull-up on: a connection on the breadboard |
+| With that mended | The laptop found the device, read the first packet of its description, gave it an address, asked again at that address, and started over: addresses 21, 22, 23, 24, the same four requests each time |
+| What it was | The chip heard requests at the new address, but answered them at the old one for some milliseconds more, because the Pico made that change. The laptop asked sooner. Now the chip makes the change itself ([usb-notes.md](../../../docs/usb-notes.md#december-8-evening-the-first-real-computer)) |
+| With the new driver (two files on the Pico; the FPGA as it was) | One address (29) and no reset after it; nineteen requests, among them `80 06 ee 03`, which is Windows asking the device which driver it wants; then the program's requests |
+| `py sw\pc\usb_panel.py` | `switches 00000 -> lights 00000`, then a line for each of eight changes of `SW0` to `SW3`, up to `01111` and back, each with the lights equal to the switches, and `LEDR5` to `LEDR8` lit as printed |
+| `usb_panel.py count` | The lights counted from 00000 to 11111 twice and went on, 66 steps without a miss, each one a line on the Pico as well, and `LEDR5` to `LEDR9` counted with them |
+| `usb_panel.py set 21`, then `read` | `lights 10101`; `switches 00000  lights 10101` |
+
+Nothing was installed on the laptop but the two Python libraries.
+
+Three things the session found that no simulation had:
 
 - **The chip takes one noisy sample of its SPI clock for an edge.** The
   SPI port looks at the clock pin once every chip clock and calls a 0
@@ -619,6 +673,13 @@ Two things the session found that no simulation had:
   crashed, because MicroPython has no `TimeoutError`. Every simulated test
   had begun with a reset chip. Both are fixed (each script now begins
   with `host.clear()`), and a test runs the scripts back to back.
+- **A real computer is in more of a hurry than the modelled one, and the
+  Pico is slower than the modelled driver.** The USB device's change of
+  address was left to the Pico, which needs a few milliseconds for it;
+  the tests' driver did it in no time. With the model's driver slowed to
+  the Pico's 200 µs a register access, the model fails where the bench
+  did. The change of address is now made by the chip's program, and that
+  slowed driver is a test.
 
 ## Tried in simulation
 
@@ -642,8 +703,9 @@ make -C flow/fpga/de10_standard/sim        # about twenty minutes
 What is real in it: `de10_mimic.v`, the chip's Verilog, the header's pin
 numbers, the SPI framing, the scripts. What is not: the PLL (replaced by
 a 24 MHz clock), Quartus and its timing, the Pico, the cable, and the
-computer. The modelled computer keeps USB's rules but is far more patient
-and far quicker to retry than a real one.
+computer. The modelled computer keeps USB's rules, but it is not a real
+one: the owner's laptop used a new address sooner than this one does, and
+that was enough to show a fault this bench had passed ("On the board").
 
 Two of the first three tests failed on their first run, each for a fault
 in a program or driver that every earlier test had missed. The USB one:

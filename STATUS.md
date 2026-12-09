@@ -20,16 +20,17 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; five parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser) |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8): driven by a Raspberry Pi Pico over SPI it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI. USB and Ethernet have not yet met a real computer or cable. On a real RP2040, 300 random programs came out as the model says |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8): driven by a Raspberry Pi Pico over SPI it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI; and as a USB device it was found by a Windows laptop, on which a program then read the board's switches and set its lights through it. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
 
 ## What is next
 
 1. **The FPGA board, the rest.** The build is loaded, and the self-test,
    the logic-analyser demonstration and the script in which the chip
-   plays both ends of SPI, DMX512 and DALI pass on it. Next: a USB device
-   on a real computer, through which a program on that computer reads the
-   board's switches and sets its LEDs; Ethernet packets on a real cable, and answering a
-   `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
+   plays both ends of SPI, DMX512 and DALI pass on it. So does the USB
+   device: a Windows laptop found it, and a program on the laptop read
+   the board's switches and set its LEDs through it (the first try showed
+   a fault in the driver, since fixed). Next: Ethernet packets on a real
+   cable, and answering a `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
 2. **A try at 48 MHz**, on a branch. Full-speed USB needs it. It means
    fetching each instruction a clock ahead of executing it, which programs
@@ -81,7 +82,8 @@ What the chip does not do:
   mouse; a second endpoint does not fit in the four machines as they are
   ([docs/usb-notes.md](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)). What it does instead: a
   program on a computer reads a board's switches and sets its lights
-  through requests on the one endpoint. CAN: no error
+  through requests on the one endpoint. It has met one real computer (a
+  Windows laptop, through a hub). CAN: no error
   frames, no 29-bit identifiers. DALI: a lamp with three queries and five
   commands, no addressing by search. 1-Wire device: READ ROM only, no
   search.

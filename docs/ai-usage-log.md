@@ -347,7 +347,8 @@ lookup tables. The AI:
   recommended this way and warned that it could not confirm Windows'
   side for a low-speed device; it then found in other people's notes
   that Windows asks only devices that claim USB 2.0, which the device did
-  not, and changed that. Nothing of it has met a real computer;
+  not, and changed that. (It met a real computer the same evening: two
+  entries down);
 - found, through that work, two faults in its own USB driver of December
   5 (Dec 8). Neither had been hit by 156 tests, because the answers of an
   enumeration are short and the modelled computer never asked at the
@@ -364,6 +365,20 @@ lookup tables. The AI:
   measurements (simple values pass, busy ones fail, at any speed) said
   why. The filter that would cure it is a change to the chip and is the
   owner's to decide;
+- was shown by the owner's first try of the USB device on a real computer
+  (Dec 8, evening) a fault that all its USB tests had passed. The device
+  answered at its old address for some milliseconds after being given a
+  new one, because the AI had left that change to the driver on the Pico
+  and had tested with a driver whose register accesses took no time. It
+  had written down, two days before, that a computer may use the new
+  address after 2 ms, and fixed the half of it that its tests could see.
+  From the owner's printout (the same four requests, each time with the
+  next address) the AI made the modelled driver as slow as a Pico,
+  saw the model fail at the same step, and moved the change into the
+  chip's program. The owner then ran the new driver: the laptop found
+  the device, and his program read the switches and set the lights. The
+  wiring, the three resistors that stand in for one, the readings and
+  the result are his; the AI has no board;
 - was wrong about one of the 61 planted faults it had read and called
   harmless (Dec 8). The whole run, repeated with the two new proofs,
   caught 1,278 where 1,277 were expected; the extra one is a watchdog

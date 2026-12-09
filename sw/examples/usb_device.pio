@@ -150,8 +150,8 @@ payload:
 ; with no help from the host library. (Until December 8 the host library
 ; changed Y when it saw that the packet had gone, which from the far side of
 ; SPI takes some milliseconds. A computer may use the new address 2 ms after
-; the request, and the first one this was plugged into did: its IN tokens
-; got no answer and it gave the device up.)
+; the request, and the first one this was plugged into was quicker than
+; the driver: its IN tokens got no answer and it gave the device up.)
 .program usb_in
 .side_set 3
 ; Sending comes first in the memory and runs on into listening, which wraps
