@@ -364,3 +364,75 @@ def test_both_start_at_once_and_ours_is_the_lower(ours, theirs):
     assert got == [(0x100, b"first", False), (theirs, b"theirs", False)]
     assert bus.node.heard == [(ours, b"ours", False)]
     assert n.tx.lost == 0 and n.tx.acked == [True] and bus.node.acked == [True, True]
+
+
+# ---- when a waiting transmitter may start --------------------------------------
+#
+# A frame may begin when the bus has been recessive for eleven bit times: the
+# bit after the ACK slot, seven that end the frame, three of intermission.
+# The one dominant bit in the middle of that quiet is the ACK. A transmitter
+# that looked at the bus once a bit time could step over it: an ACK seen
+# through a slow transceiver is a clock shorter than a bit time here, and one
+# sent by another node is as long as that node's clock makes it. It then
+# counted the quiet before the ACK as well, and started inside the end of the
+# frame it had just lost to. Found on December 9 by trying a transceiver's
+# delay together with a lost arbitration, which no test had done. The
+# transmitter now looks twice a bit time.
+
+class Script:
+    """A bus level for each clock, as another node would drive it."""
+
+    def __init__(self, levels):
+        self.levels, self.t = levels, 0
+
+    def clock(self, level):
+        self.t += 1
+        return self.levels[self.t - 1] if self.t <= len(self.levels) else 1
+
+
+def first_start(bus, after):
+    return next((i for i, (ours, _) in enumerate(bus.seen) if i > after and ours == 0), None)
+
+
+@pytest.mark.parametrize("width", [BIT - 1, BIT, BIT * 5 // 8 + 2])
+def test_one_dominant_bit_is_never_stepped_over(width):
+    """A frame is waiting. The bus is quiet for a long time but for one
+    dominant bit, a clock short of a bit time, a whole one, or as short as
+    the program is written to catch. At whatever moment that bit comes, the
+    frame does not start before the bus has been quiet for ten bit times
+    after it (CAN takes a start in the last bit of the intermission for a
+    start), and starts within eleven and a half."""
+    for phase in range(2 * BIT):
+        quiet = 9 * BIT + phase                   # less than eleven bit times: no start before the pulse
+        bus, tx = transmitter(Script([1] * quiet + [0] * width))
+        tx.send(0x123, b"\x01")
+        tx.poll()
+        assert first_start(bus, 0) is None
+        bus.sim.run(quiet + width - len(bus.seen) + 14 * BIT)
+        end = quiet + width
+        start = first_start(bus, 0)
+        assert start is not None, "phase %d: it never started" % phase
+        assert 10 * BIT <= start - end <= 11.5 * BIT, "phase %d: started %.2f bit times after the dominant bit" % (
+            phase, (start - end) / BIT)
+
+
+@pytest.mark.parametrize("delay", [0, 3, 5, 6])
+def test_a_frame_that_lost_the_bus_does_not_start_again_inside_the_winner_s(delay):
+    """Both start together and ours loses at the first bit that differs.
+    The driver starts the transmitter afresh while the winner's frame is
+    still on the bus, and at the end of that frame our own receiver sends
+    the ACK, which the waiting transmitter sees through the transceiver's
+    delay. Every frame arrives, at every phase of the two clocks."""
+    for pre in range(0, BIT, 2):
+        bus = Bus(can.Node(BIT), delay)
+        n = CanNode(bus.sim.host, PROGS, TXD, RXD, clk_hz=24e6, bitrate=24e6 / BIT)
+        bus.sim.run(BIT * 10 + pre)
+        bus.node.send(0x100, b"first")
+        bus.sim.run(BIT * 20)
+        bus.node.send(0x3FF, b"theirs")
+        n.send(0x400, b"ours")
+        got = run(bus, n, BIT * 500)
+        assert bus.node.errors == [], "phase %d" % pre
+        assert got == [(0x100, b"first", False), (0x3FF, b"theirs", False)]
+        assert bus.node.heard == [(0x400, b"ours", False)]
+        assert bus.node.acked == [True, True] and n.tx.acked == [True]
