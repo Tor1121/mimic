@@ -42,7 +42,8 @@
  41 openroad-checkantennas                 done            +  17.9 min
  42 odb-diodesonports                      done            +  17.9 min
  43 openroad-repairantennas                done            +  18.7 min
- 44 openroad-stamidpnr-3                   RUNNING/FAILED  +  18.7 min
+ 44 openroad-stamidpnr-3                   done            +  19.0 min
+ 45 openroad-detailedrouting               RUNNING/FAILED  +  21.6 min
 
 ## Area
 synthesis: 457,762 um^2
@@ -69,9 +70,13 @@ Total           629939        428492           68.02%             9 /  0 / 7658
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4343580 um
 
+## Detailed routing
+violations per iteration: (none yet)
+elapsed per report: 00:02:31
+
 ## Metrics
 antenna__violating__nets                                     0
-clock__skew__worst_setup                                     0.360706
+clock__skew__worst_setup                                     1.0004
 design__instance__area                                       665966
 design__instance__area__stdcell                              586293
 design__instance__count                                      41980
@@ -79,9 +84,9 @@ design__instance__count__stdcell                             41979
 design__instance__utilization                                0.551218
 design__instance__utilization__stdcell                       0.519533
 design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          0
+design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            0
-power__total                                                 0.00813762
+power__total                                                 0.00824684
 route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -108.59669737506633
@@ -91,10 +96,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4491676047126304
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.628582148568051
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.357354
+timing__hold__ws                                             0.27281
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4491676047126304
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.628582148568051
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.357354
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.27281
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2323
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          28
@@ -107,42 +112,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -42.65199159028239
 timing__setup__wns__corner:nom_slow_1p08V_125C               -109.37334902892675
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            6.40756
+timing__setup__ws                                            6.79565
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -42.65199159028239
 timing__setup__ws__corner:nom_slow_1p08V_125C                -109.37334902892675
-timing__setup__ws__corner:nom_typ_1p20V_25C                  6.40756
-timing__setup_r2r__ws                                        11.851
+timing__setup__ws__corner:nom_typ_1p20V_25C                  6.79565
+timing__setup_r2r__ws                                        11.8457
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -42.651993
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -109.373352
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              11.851
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              11.8457
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2507
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2507
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-+ read_liberty -corner nom_typ_1p20V_25C                                        
-/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
-26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_
-typ_1p20V_25C.lib                                                               
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/43-openroad-repairantennas/1-openroad-
-diodeinsertion/tt_um_tor1121_mimic.odb'…                                        
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/43-openroad-repairantennas/1-openroad-d
-iodeinsertion/tt_um_tor1121_mimic.odb                                           
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 5.0                                             
-[INFO] Setting input delay to: 5.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-+ estimate_parasitics -global_routing
+[08:51:04] WARNING  [OpenROAD.GlobalRouting] [GRT-0273] Disabled NDR flow.py:694
+                    (to reduce congestion) for net:                             
+                    clknet_0_clk_regs (and 3 similar warnings)                  
+[08:51:04] WARNING  [OpenROAD.GlobalRouting] [GRT-0115] Global       flow.py:694
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.                       
+[08:51:04] WARNING  [OpenROAD.DiodeInsertion] [GRT-0296] Disabled    flow.py:694
+                    NDR (to reduce congestion) for net: clk (and 3              
+                    similar warnings)                                           
+[08:51:04] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:694
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[08:51:04] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:694
+                    u_core.u_store.u_sram/A_DIN[8] has no pins on               
+                    routing grid (and 48 similar warnings)                      
+[08:51:04] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    OpenROAD.DetailedRouting failed with the                    
+                    following errors:                                           
+                    [DRT-0218] Guide is not connected to design                 
+                    for net _02836_                                             
+                    [DRT-0218] Guide is not connected to design                 
+                    for net u_core.f_tx_level[14\]                              
+[08:51:04] ERROR    LibreLane will now quit.                     __main__.py:190
