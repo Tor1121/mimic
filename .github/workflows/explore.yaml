@@ -122,6 +122,13 @@ jobs:
           [ -z "$def" ] && def=$(ls "$run"/*fillinsertion*/*.def "$run"/*detailedrouting*/*.def 2>/dev/null | head -1)
           echo "layout read: $def"
           python /tmp/macro_supply.py check "$def" /tmp/macro.supply.json; echo "macro_supply exit code: $?"
+          echo "## signals slower than the library's limit, after routing (slow corner)"
+          sta=$(find "$run" -maxdepth 1 -type d -name "*stapostpnr*" | head -1)
+          ls "$sta/nom_slow_1p08V_125C" 2>/dev/null | tr '\n' ' '; echo
+          for f in "$sta"/nom_slow_1p08V_125C/*viol*.rpt "$sta"/nom_slow_1p08V_125C/checks.rpt; do
+            [ -f "$f" ] || continue
+            echo "---- $f"; grep -n -i -B2 -A14 "slew" "$f" | cut -c1-200 | head -90
+          done
           echo "## the two exact checks in the place of Magic's design rules and the overlap check"
           rpt=$(find "$run" -type f -name "drc.magic.rpt" | head -1); fb=$(find "$run" -type f -name "feedback.txt" | head -1)
           echo "report: $rpt   feedback: $fb"
