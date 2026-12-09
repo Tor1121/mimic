@@ -269,8 +269,12 @@ gives it four narrow ways into the core).
 | `store512` | 512 | first | 615 | clean after 12 rounds | 0.98 ns | 115 ps | 3 |
 | `lean512` | 512 | second | 1,279 | clean after 13 rounds | 1.30 ns | 44 ps | 0 |
 | `store256` | 256 | first | 9,071 | clean after 21 rounds | 0.77 ns | 108 ps | 0 |
+| `k1024-first-hold2` (the hold margin asked of the tools raised from 0.15/0.1 to 0.25/0.2 ns) | 1,024 | first | 589 | clean after 16 rounds | **1.76 ns** | **168 ps** | 3 |
+| `k1024-d50` (placement density 50) | 1,024 | second | 8,110 | clean after 14 rounds | **-2.02 ns, fails** | 42 ps | 8 |
+| `k1024-hold2` (the same margins as the row above the last) | 1,024 | second | 8,328 | still at ten violations after many rounds when this was written | | | |
 
-(Explore runs 48252963713, 48256564812 and 48260189149. *Overflow* is the
+(Explore runs 48252963713, 48256564812, 48260189149 and, for the last three
+rows, 48301245171. *Overflow* is the
 router's first count of places where more wires want to pass than fit; it
 works those out afterwards if it can.)
 
@@ -278,10 +282,15 @@ What these say:
 
 - **With 512 words the chip routes and keeps its timing, with either
   wiring**, and has about 1 ns to spare where `main` has 2.8.
-- **With 1,024 words it is at the edge.** One build routes but fails hold
-  in the fast corner by 26 ps; the other does not route at all. Both
-  could be within reach of a setting (the hold margin the tools are asked
-  for, the placement density), but neither is a pass today.
+- **With 1,024 words it was at the edge, and one setting brought it
+  in.** The first two builds: one routes but fails hold in the fast
+  corner by 26 ps, the other does not route at all. A retry of the first
+  wiring with a larger hold margin asked of the tools routes with little
+  overflow, 1.76 ns to spare and 168 ps of hold margin, better than any
+  512-word build. It is one build, of the first wiring, and the scatter
+  between builds of this design is as large as the difference; the
+  second wiring with the same margins or another density did not come
+  out as well.
 - **The second wiring is not clearly better.** It was written because
   `store1` looked short of wire. At 512 words it has a little more slack
   and a little less hold margin; at 1,024 it fared worse. Two builds a
@@ -369,7 +378,24 @@ two errors kept from running. Reaching it is the point of the next build.
 | The questions in their place (`supply`) | pass: all 57,924 boxes inside the macro's outline, none outside; the 26 entries on the nine stretches of supply stripe over the blockage; 22 stripes on the macro's columns; the macro's map equal to the process's own files |
 | **Tiny Tapeout's precheck**, with the process's own design-rule check over the whole chip, macro included | **passes** |
 | The latch check | passes |
-| The whole-chip tests on the routed netlist | **do not run yet**: the test bench has no model of the macro ("unknown module"). This is a gap in the test bench, the next thing to close, and until it is closed nothing says the routed chip with the store works |
+| The whole-chip tests on the routed netlist, with the process's own model of the macro (`gl_retest` run 48312442897) | 21 of 22 pass. The store's own test stopped on an unknown value on the SPI data-out pad; see below |
+
+**The unknown value, and what it was.** The process's model of the macro
+starts with unknown content, as the real memory starts with anything; the
+array this study had simulated with starts at zero. The same stop shows
+on the plain Verilog once the model stands in for the array, at the same
+clock, so it is not a matter of the routed circuit. What is unknown is a
+word that was never written, sitting in the read-ahead register after
+the host has read up to it. It reaches the data-out pad while the
+address bits of a later access pass by that register's address, and the
+test's recorder, which was watching another pad, converted all eight
+pads to a number and stopped. No bit that the host samples is unknown:
+the test's SPI port converts the pads in the same way at every sample
+and never stopped. With the model's memory preset to zeros, to ones or
+to a pattern, the test passes unchanged. The recorder now looks at its
+own pad, the store's test passes on the Verilog with the model as it is,
+and the run on the routed netlist was started again (`gl_retest` run
+48325348445); its result belongs here when it is in.
 
 So the handful of Magic errors that differ from build to build are inside
 the macro's outline too. And the question this section could not answer
