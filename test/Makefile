@@ -10,6 +10,11 @@ ifneq ($(GATES),yes)
 
 SIM_BUILD        = sim_build/rtl
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
+# MACRO_ARGS: to simulate the Verilog with the process's own model of the
+# memory macro in place of the array, which starts at zero where the real
+# memory starts with anything:
+#   make MACRO_ARGS="-DMIMIC_SRAM_MACRO <pdk>/RM_IHPSG13_1P_core_behavioral_bm_bist.v <pdk>/RM_IHPSG13_1P_1024x16_c2_bm_bist.v"
+COMPILE_ARGS    += $(MACRO_ARGS)
 
 else
 
