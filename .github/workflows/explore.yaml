@@ -51,9 +51,10 @@ jobs:
           github-token: ${{ github.token }}
       - name: Report
         run: |
-          run=$(dirname "$(find build -maxdepth 5 -type d -name final | head -1)")
+          set +e
+          run=$(dirname "$(find build -maxdepth 6 -type d -name "*-openroad-floorplan" | head -1)")
           echo "run directory: $run"
-          python flow/explore_report.py "$run"
+          python flow/explore_report.py "$run" | head -60
           echo "## metrics.json, timing and checks"
           python - "$run" <<'PY'
           import json, sys
@@ -78,7 +79,7 @@ jobs:
           python - "$run" <<'PY'
           import glob, re, sys, os
           run = sys.argv[1]
-          cands = sorted(glob.glob(run + "/*extendpowerstripes*/*.def")) + sorted(glob.glob(run + "/final/def/*.def"))
+          cands = sorted(glob.glob(run + "/*extendpowerstripes*/*.def")) + sorted(glob.glob(run + "/*-openroad-rcx/*.def"))[:1] + sorted(glob.glob(run + "/*fillinsertion*/*.def"))[:1]
           for path in cands:
               text = open(path).read()
               dbu = int(re.search(r"UNITS DISTANCE MICRONS (\d+)", text).group(1))
