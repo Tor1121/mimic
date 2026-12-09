@@ -6,7 +6,7 @@ import random
 import pytest
 
 from mimic import regs as R
-from mimic.asm import assemble_one
+from mimic.asm import assemble, assemble_one
 from mimic.host import Host, ModelBus, SMConfig
 from mimic.model import Mimic
 from mimic.store import (EXTCTRL_PAGES_LSB, PAGE_LOAD, STORE_DATA, STORE_PTR, STREAM_RX, STREAM_TX, MimicStore,
@@ -22,13 +22,14 @@ PAGE_CLOCKS = 100        # from the instruction that names a page to the first i
 class Desk:
     def __init__(self, store=True):
         self.model = MimicStore() if store else Mimic()
-        self.pads_in, self.out, self.pcs = 0, [], []
+        self.pads_in, self.out, self.oe, self.pcs = 0, [], [], []
         self.pads = lambda: self.pads_in
         self.bus = (StoreBus if store else ModelBus)(self.model, lambda: self.pads(), self._trace)
         self.host = (StoreHost if store else Host)(self.bus, 4)
 
     def _trace(self, cycle, out, oe):
         self.out.append(out)
+        self.oe.append(oe)
         self.pcs.append(tuple(s.pc for s in self.model.sm))
 
     def run(self, n):
@@ -170,6 +171,47 @@ def test_a_uart_sends_forty_bytes_out_of_the_store():
     assert bytes(got) == text
     assert h.stream_left() == (0, False)
     assert not h.bus.read(R.FDEBUG) >> R.FDEBUG_TXOVER_LSB & 15       # the engine never wrote a full queue
+
+
+def test_an_ethernet_frame_of_full_size_goes_out_of_the_store_from_one_machine():
+    """The chip in `main` sends frames of up to 144 bytes and needs all four
+    machines for it (three pass words along). The same program, unchanged,
+    on one machine with the store behind it: the longest frame there is,
+    1,514 bytes and the CRC the chip adds. It takes its words 16 bits at a
+    time, which is one setting."""
+    import zlib
+
+    import test_ethernet as te
+    d = Desk()
+    h = d.host
+    p = assemble((EXAMPLES / "ethernet_tx.pio").read_text())["ethernet_tx"]
+    h.load_program(p, 2)
+    c = SMConfig.for_program(p)
+    c.set_out_pins(te.TD, 2).set_set_pins(te.TD, 2).set_sideset_pins(R.VPIN_CRC_LSB)
+    c.set_out_shift(True, True, 16).set_clkdiv_int_frac(1)
+    c.set_coder().set_crc()
+    h.sm_init(2, c)
+    for which in (0, 1):
+        h.crc_config(which, 32, 0x04C11DB7, residue=0xC704DD7B, init_ones=True, send_inverted=True)
+    h.coder_config(nrzi=False, stuff=0, idle=0, manchester=True)
+    h.set_enabled(0b0100)
+    frame = te.frame_of(1514)
+    words = [62, len(frame) * 8 - 2, 0x5555, 0x5555, 0x5555, 0xD555]
+    words += [int.from_bytes(frame[i:i + 2], "little") for i in range(0, len(frame), 2)]
+    assert len(words) == 763                                          # three quarters of the store
+    h.store_write(0, words)
+    h.stream_tx(2, 0, len(words))
+    d.run(30)
+    t0 = len(d.out)
+    h.bus.write(R.IRQ_FORCE, 1 << 4)                                  # go
+    d.run(2 * (64 + 8 * len(frame) + 32) + 400)
+    wave = [((o >> te.TD) & 1, (o >> (te.TD + 1)) & 1, (e >> te.TD) & 3 == 3) for o, e in zip(d.out[t0:], d.oe[t0:])]
+    got = te.as_bytes(te.decode(wave))
+    assert got[:8] == bytes([0x55] * 7 + [0xD5])
+    assert got[8:-4] == frame
+    assert got[-4:] == zlib.crc32(frame).to_bytes(4, "little")
+    assert h.stream_left() == (0, False)
+    assert d.model.core.sm_enable == 0b0100                           # one machine did it; the other three were never started
 
 
 def test_a_capture_of_every_clock_goes_into_the_store():

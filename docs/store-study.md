@@ -153,7 +153,8 @@ waits for it.
 | Part | State on December 9 |
 | --- | --- |
 | The plan | This page |
-| The reference model | `sw/mimic/store.py`: the store as a wrapper around the unchanged model, which hands the model one bus access a clock, the host's or the engine's. 13 tests in `sw/tests/test_store.py`: a program that goes on in another page by itself, in exactly 100 clocks; other machines undisturbed, to the clock; two machines asking at once; a UART sending 40 bytes out of the store; 300 samples of 16 pads, one a clock, into it; and a chip whose store is left alone behaving as the chip, clock by clock |
+| The reference model | `sw/mimic/store.py`: the store as a wrapper around the unchanged model, which hands the model one bus access a clock, the host's or the engine's. 14 tests in `sw/tests/test_store.py`: a program that goes on in another page by itself, in exactly 100 clocks; other machines undisturbed, to the clock; two machines asking at once; a UART sending 40 bytes out of the store; 300 samples of 16 pads, one a clock, into it; and a chip whose store is left alone behaving as the chip, clock by clock |
+| The first thing the chip in `main` cannot do | **An Ethernet frame of full size**: 1,514 bytes and the CRC the chip adds, sent in one burst at 10 Mbit a second by one machine, with the sending program of `main` unchanged (it takes its words 16 bits at a time, which is a setting). In `main` a frame is at most 144 bytes and takes all four machines. Checked by the same decoder as the frames of `main` |
 | The Verilog | Not started |
 | The layout | A trial with the macro beside the unchanged chip (below) |
 
