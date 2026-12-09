@@ -18,9 +18,10 @@ computer's side. On Windows the device asks for the WinUSB driver by
 itself (mimic/drivers/usb_panel.py says how), so nothing has to be
 installed there but the Python library.
 
-NOT YET RUN ON HARDWARE. The same driver code enumerates against a modelled
-computer, and answers the same requests, in sw/tests/test_usb_device.py and
-sw/tests/test_usb_panel.py.
+Ran on a DE10-Standard with a Windows laptop on December 8, 2026
+(flow/fpga/de10_standard/README.md, "On the board"). The same driver code
+enumerates against a modelled computer, and answers the same requests, in
+sw/tests/test_usb_device.py and sw/tests/test_usb_panel.py.
 
 D+ is chip GPIO `dp`, D- the next one. D- needs 1.5 kOhm to 3.3 V: that
 resistor is how a low-speed device says "I am here". Wired to 3.3 V it says

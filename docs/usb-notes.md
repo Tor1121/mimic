@@ -286,7 +286,9 @@ request, always.
   address (2 ms at the earliest). Now machine 0 (SETUP, OUT) gets it when
   the request is read, machine 2 (IN) when the status stage is over or when
   a SETUP arrives at the new address, whichever the driver sees first.
-  `set_rx_address`, `set_tx_address`.
+  `set_rx_address`, `set_tx_address`. (That second half was still a race
+  against the 2 ms, and the first real computer won it: "December 8,
+  evening", at the end. Machine 2 now takes the new address by itself.)
 - *The test bench.* `Bus` replayed the start of a fixed line while the
   device was being set up, so the machines were enabled in the middle of a
   token and took the first real packet in whichever phase they happened to
@@ -502,9 +504,151 @@ the true number when the last is in. A test puts the first word at each
 of 48 clocks around the moment of decision: eight of them lost the
 packet before.
 
-**What is not known.** Whether a real Windows machine does what the
-modelled one does, above all for a low-speed device; nothing here has met
-a real computer. The program's use of pyusb is the one part no test
-reaches. A request that brings data of its own (more than the two bytes
-of its value field) is refused: the driver has no data stage towards the
+**What was not known when this was written.** Whether a real Windows
+machine does what the modelled one does, above all for a low-speed
+device, and whether the program's use of pyusb works, which no test
+reaches. Both were answered the same evening (next part). What stays: a
+request that brings data of its own (more than the two bytes of its value
+field) is refused, because the driver has no data stage towards the
 device.
+
+## December 8, evening: the first real computer
+
+The project's owner wired the FPGA board's two USB pins to a plug and put
+the plug into a hub on a Windows laptop. This part is what
+happened, in order, because the one fault it found is of a kind no test
+here had been built to find.
+
+**The set-up.** The DE10-Standard build at 24 MHz, a Raspberry Pi Pico
+running `sw/board/usb_demo.py` over SPI at 1 MHz, the pull-up on chip pad
+6 (`attach=6`). The pull-up was three 1 kΩ resistors, two side by side
+and one in a row with them, which makes 1.5 kΩ. There were no 33 Ω series
+resistors at hand, so D+ and D- went straight to the FPGA's pins.
+
+**First: nothing.** The Pico printed `bus reset` once and then nothing,
+and the laptop saw no device. A reset is "both lines low for a long
+time", and the driver cannot tell that from a D- line that is simply
+never pulled high. Reading the chip's own view of the two pads said so
+(`PINS` showed D- low with the pull-up switched on), and the cause was a
+connection on the breadboard.
+
+**Then: the same four lines for ever.**
+
+```
+bus reset
+request 80 06 00 01 00 00 40 00 address 0
+bus reset
+request 00 05 15 00 00 00 00 00 address 0
+request 80 06 00 01 00 00 12 00 address 21
+bus reset
+request 80 06 00 01 00 00 40 00 address 0
+bus reset
+request 00 05 16 00 00 00 00 00 address 0
+request 80 06 00 01 00 00 12 00 address 22
+```
+
+Read as a conversation: the computer asks for the device's description
+(`80 06 00 01`, "get descriptor, device"), takes the first packet, resets
+the bus, gives the device address 21 (`00 05 15`: 0x15 is 21), and asks
+for the description again at address 21. Then it gives up, resets, and
+starts over with address 22, then 23, then 24. So everything worked up to
+the first question at the new address, and the device had *received* that
+question (the Pico printed it). What was missing had to be the answer.
+
+**Why.** Two machines need the address. Machine 0 hears SETUP and OUT
+tokens and had its new address in time (it gets it when the request is
+read). Machine 2 answers IN tokens, and an IN token is how the computer
+collects every answer. Machine 2 has to keep the old address until it has
+answered the status stage of SET_ADDRESS, and the driver gave it the new
+one when it noticed that this answer had gone out: one round of the
+Pico's loop to notice, then seven register writes, with the machine
+stopped for most of them. From MicroPython over SPI that comes to a few
+milliseconds (an estimate from the loop, not a measurement). USB lets a computer
+use the new address 2 ms after the request, and this one was quicker than
+the Pico. Its IN
+tokens at address 21 met a machine that still listened for address 0, or
+was stopped, and a token for somebody else gets no answer at all. A
+computer puts up with three unanswered tokens and then abandons the
+device.
+
+The earlier fix of this request (two parts up) had seen the 2 ms and
+dealt with half of it.
+
+**Why no test had shown it.** The tests' "slow driver" looked at the
+chip only once a millisecond, and its computer used the new address after
+2 ms, the soonest USB allows. But each of its register accesses took no
+time (40 clocks in one test). On the Pico one takes about 200 µs, which
+is 4,800 clocks, and a change of address is seven of them after the two
+that notice. Given that one figure, the model fails at the same step as
+the bench, at the first attempt. A computer that asks again four bit
+times after a NAK instead of forty, which a real one may, does not by
+itself make the old driver fail; the new test has both.
+
+**The fix: the chip changes the address itself.** Machine 2 uses Y as a
+counter while it sends, so after every packet the token it listens for
+has to be put back into Y. Until now it came back from the ISR, which
+still held the token just matched. Now it comes from the FIFO: the last
+word of every queued packet is the IN token to listen for afterwards, and
+the program ends its sending with `out null, 32` (drop the rest of the
+last data word) and `out y, 32` (take the token). For nearly every packet
+that word is the token the packet was sent for. For the empty packet that
+ends a SET_ADDRESS it is the token of the new address. The device then
+answers at the new address about a microsecond after that packet has
+left, with the Pico doing nothing. `usb_in` is still 32
+instructions: one `mov` became an `out`.
+
+| | Before | Now |
+| --- | --- | --- |
+| Words in the FIFO for a packet of 8 bytes | 4 | 5 (the first is in the OSR before the fifth is written) |
+| IN answered at the new address | when the driver has seen the status packet gone and rewritten Y: a few milliseconds on the Pico | about 1 µs after the status packet |
+| Machine 2 stopped for the change | for five register writes | never |
+
+What it costs: the chip does not look at the computer's handshake. If the
+computer did not get the status packet and asks for it again at the old
+address, nobody answers, and it starts over with a reset. A device with a
+processor waits for the ACK before it changes address.
+
+**Tests.** `test_a_host_that_does_not_wait_enumerates_the_device_through_a_driver_at_a_real_one_s_pace`
+is the bench in the model: it fails on the driver as it was (at "device,
+two packets", the first transfer at the new address) and passes now. The
+same at four other paces (100 to 500 µs an access, the driver looking
+every 1 or 2 ms, three to seven bit times between tries) was run by hand
+and passes. `test_the_new_address_is_answered_with_the_driver_asleep`: the
+driver queues the status packet and is not heard of again; an IN at the
+new address eight bit times after the request gets a NAK, and one at the
+old address gets nothing. `test_a_status_packet_that_is_dropped_leaves_the_address_alone`.
+`usb_control_read` passes on the Verilog with the new program.
+
+**On the laptop, with the new driver.** Two files changed on the Pico;
+the FPGA stayed as it was.
+
+```
+bus reset
+request 80 06 00 01 00 00 40 00 address 0
+bus reset
+request 00 05 1d 00 00 00 00 00 address 0
+request 80 06 00 01 00 00 12 00 address 29
+request 80 06 00 02 00 00 ff 00 address 29
+request 80 06 ee 03 00 00 12 00 address 29
+request 80 06 00 03 00 00 ff 00 address 29
+request 80 06 02 03 09 04 ff 00 address 29
+```
+
+and twelve more lines, all at address 29, with no reset. The third line
+at the new address, `80 06 ee 03`, is Windows asking for string 0xEE:
+"do you have a wish about your driver?". The device says yes and names
+WinUSB (the tables of the part before this), and those requests do not
+show here because the script prints only standard ones.
+
+Then the program on the laptop, `sw/pc/usb_panel.py`, with nothing
+installed but the two Python libraries. Following: eight changes of the
+switches, from `00000` up to `01111` and back, each printed with the
+lights equal to the switches. `count`: the lights from 00000 to 11111
+twice and on, 66 steps, none missed. `set 21`: `lights 10101`. `read`:
+`switches 00000  lights 10101`. The Pico's own printout has the same
+steps from the chip's side, and the board's five LEDs showed them.
+
+So the open question of the part before this is answered: Windows does
+ask a low-speed device which driver it wants, and loads WinUSB for it.
+What has been tried is one laptop and one hub. Nothing was measured on
+the wires, and there were no series resistors on them.

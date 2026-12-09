@@ -66,7 +66,7 @@ set feature:             STALL
 set configuration:       done
 get configuration:       01
 the computer read the name 'Mimic'; address 0x2c, configuration 1
-answers began 2.9 to 4.2 bit times after the computer's packet (USB allows up to 6.5); the chip's host looked 168 times in 6822 bit times
+answers began 2.9 to 4.2 bit times after the computer's packet (USB allows up to 6.5); the chip's host looked 168 times in 6841 bit times
 ```
 
 A computer that finds a new USB device resets it, reads its *descriptors*

@@ -127,8 +127,10 @@ build.
   and 300 random programs run on one since, which all came out as the
   model says. And an FPGA version runs on a DE10-Standard board (`flow/fpga/`),
   where it passes its self-test, records its own pin and plays both ends
-  of SPI, DMX512 and DALI. The USB device has never met a real computer,
-  nor the Ethernet receiver a real cable.
+  of SPI, DMX512 and DALI, and where a Windows laptop found the USB
+  device and a program on it read the board's switches and set its
+  lights. That is one computer and one hub. The Ethernet programs have
+  not met a real cable.
 - **USB beyond one low-speed device** with one endpoint. **CAN error
   frames** and 29-bit identifiers.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no

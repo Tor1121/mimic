@@ -119,7 +119,7 @@ The left column is the competition's own wording
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
-| What has not been shown | No silicon. An FPGA version runs on its board and passes its self-test and two demonstrations there; USB and Ethernet have not yet met a real computer or cable | [docs/tour.md](docs/tour.md), section 5 |
+| What has not been shown | No silicon. An FPGA version runs on its board: it passes its self-test and two demonstrations there, and a Windows laptop found its USB device and talked to it. Ethernet has not yet met a real cable | [docs/tour.md](docs/tour.md), section 5 |
 
 ## Try it
 
@@ -201,8 +201,9 @@ of a decision, not an oversight.
 And what has not been shown: the chip has not been manufactured. The
 nearest thing is an FPGA version, which runs on its board: driven by a
 Raspberry Pi Pico it passes its self-test, records its own pin, and plays
-both ends of SPI, DMX512 and DALI. USB on a real computer and Ethernet on
-a real cable are next ([flow/fpga/](flow/fpga/de10_standard/README.md)).
+both ends of SPI, DMX512 and DALI, and a Windows laptop found its USB
+device and read the board's switches through it. Ethernet on a real cable
+is next ([flow/fpga/](flow/fpga/de10_standard/README.md)).
 [STATUS.md](STATUS.md) lists the known gaps.
 
 ## Reading order

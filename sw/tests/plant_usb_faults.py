@@ -14,7 +14,7 @@ import sys
 SW = pathlib.Path(__file__).resolve().parent.parent
 DRIVER = SW / "mimic" / "drivers" / "usb_device.py"
 PROGRAMS = SW / "examples" / "usb_device.pio"
-TESTS = ("enumerates or address_is_changed or new_address or ends_early or holds_back or stall_ends or any_clock or any_bits or reset or three_looks"
+TESTS = ("enumerates or address_is_changed or new_address or leaves_the_address or ends_early or holds_back or stall_ends or any_clock or any_bits or reset or three_looks"
          " or moment_of_decision"
          )   # (enumerates: also on bad lines and with a slow driver)
 
@@ -26,14 +26,25 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
      "        self._exec(self.IN, isa.encode_jmp(isa.JMP_ALWAYS, 0))", True),
     ("the number of words that must wait is set before the words are written",
      "        self._in_cfg.set_mov_status(False, 15)\n", "        self._in_cfg.set_mov_status(False, len(words))\n", True),
-    ("the sending part is taken for listening", ">= self._listening)\n\n    def cancel", "< self._listening)\n\n    def cancel", True),
-    ("the address for IN changes before the status stage is over",
-     'self._tx, self._then = [("DATA1", b"")], lambda: dev.set_tx_address(value & 0x7F)',
-     'self._tx = [("DATA1", b"")]; dev.set_tx_address(value & 0x7F)', True),
-    ("the address for SETUP changes only after the status stage (too late for a slow driver)",
-     "                dev.set_rx_address(value & 0x7F)        # SETUP and OUT: now; IN: when the status stage is over\n"
-     "                self._tx, self._then = [(\"DATA1\", b\"\")], lambda: dev.set_tx_address(value & 0x7F)",
-     "                self._tx, self._then = [(\"DATA1\", b\"\")], lambda: dev.set_address(value & 0x7F)", True),
+    ("the sending part is taken for listening", ">= self._listening)\n        if gone and", "< self._listening)\n        if gone and", True),
+    ("the packet that ends a SET_ADDRESS names the old address for IN",
+     'self._tx = [("DATA1", b"", value & 0x7F)]', 'self._tx = [("DATA1", b"")]', True),
+    ("the address for IN is changed by the driver when it sees the packet gone, as until December 8 (too late for a real computer)",
+     "        if dev.sent() and self._tx:\n            dev.queue(*self._tx.pop(0))",
+     "        if dev.sent() and self._tx:\n            t = self._tx.pop(0)\n            dev.queue(*t[:2])\n"
+     "            self._late = t[2] if len(t) > 2 else None\n"
+     "        elif dev.sent() and getattr(self, '_late', None) is not None:\n"
+     "            dev.set_tx_address(self._late)\n            self._late = None", True),
+    ("the address for SETUP is not changed",
+     "                dev.set_rx_address(value & 0x7F)        # SETUP and OUT: now; IN: the chip, when the status stage is over\n", "", True),
+    ("every packet names address 0 for IN afterwards",
+     "        self._next_addr = self.addr if then_addr is None else then_addr\n", "        self._next_addr = then_addr or 0\n", True),
+    ("a packet is queued without its last word, the token",
+     '        words.append(token_word("IN", self._next_addr))\n', "", True),
+    ("the fifth word of a packet is written before the first has left the FIFO",
+     "        self.host.bus.idle(self._bit)        # the FIFO holds four: the first has to be in the OSR before the fifth comes\n", "", True),
+    ("a packet that is taken back still changes the address the driver believes in",
+     "            self._next_addr = None                               # its token word goes with it: the address stays\n", "", True),
     ("no empty packet after a full last one", "if not parts or (len(data) < length and len(parts[-1]) == self.packet):", "if not parts:", True),
     ("an empty packet after every full last one (dropped at the next SETUP)",
      "(len(data) < length and len(parts[-1]) == self.packet)", "len(parts[-1]) == self.packet", False),
@@ -58,7 +69,9 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("cancel() leaves the first word in the OSR",
      "                self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))        # out null, 32\n        if not held:",
      "                pass\n        if not held:", True),
-    ("no STALL for a request the device does not know", "                dev.stall()", "                pass", True),
+    ("no STALL for a standard request the device does not know",
+     "            else:\n                dev.stall()", "            else:\n                pass", True),
+    # (the STALL for a vendor request nobody knows: tests/plant_panel_faults.py, whose tests have such requests)
     ("the handshake machine does not look at the stall flag", ".set_status_irq(self.STALLED)", "", True),
     # in the programs
     ("machine 0 does not wait for the second bit to get in step",
@@ -71,9 +84,12 @@ FAULTS = [   # (what, text in the driver, what it becomes, a host can see it)
     ("machine 1 also says so each time its watchdog fires",
      'ended:\n    irq set 4               ; "a packet has ended"\npublic idle:\n',
      'ended:\npublic idle:\n    irq set 4               ; "a packet has ended"\n', True),
-    ("machine 2 does not drop what is left of a packet's last word",
-     "    out null, 32        side 0          ; what is left of the last word: the next packet begins on a word\n",
+    ("machine 2 does not drop what is left of a packet's last stream word",
+     "    out null, 32        side 0          ; what is left of the last stream word: the token word is next\n",
      "    mov y, y            side 0\n", True),
+    ("machine 2 takes its token back from the ISR and leaves the token word in the FIFO",
+     "    out y, 32           side 0          ; the IN token to answer from now on (the OSR is empty again)\n",
+     "    mov y, isr          side 0\n", True),
     ("machine 2 sends without looking whether the whole packet is there", "    jmp !x send         side 0 ", "    jmp send            side 0 ", True),
     ("the check is switched on a bit late", "    set y, 16           side 0b101      ; CRC16 on (set B) for what follows", "    set y, 16           side 0     ", True),
     ("a stuff bit due after the last payload bit takes a turn of the check (the jump there does not count)",

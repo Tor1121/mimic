@@ -1161,7 +1161,9 @@ lengths are 40 ns minus the reported slack.
 > make the chip a low-speed USB device. It answers a computer's requests
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
-> an address). It works in simulation and has not yet met a real computer.
+> an address). On the FPGA board a Windows laptop has done the same, and a
+> program on it reads the board's switches and sets its lights through
+> the device (December 8).
 > ([demo.md](demo.md), section 2, runs it and shows the wires.)
 >
 > The same building blocks, in a different combination, send **10 Mbit
@@ -1738,10 +1740,24 @@ the request is complete the computer sends only IN tokens to the old
 address, and machine 0 does not handle IN. The first SETUP to the new
 address is then heard however slow the driver is.
 
-With both changes the enumeration passes at all three speeds, on a line at
-the allowed limits. Two tests keep it that way: one with the driver looking
-once a millisecond, and one where the driver goes to sleep in the middle of
-SET_ADDRESS.
+Machine 2, which answers IN tokens, has to keep the old address until it
+has answered the status stage, so it could not be changed early in the
+same way. The driver changed it when it saw that answer gone, and that
+was still a race. The first real computer won it on December 8: it asked
+at the new address before the Pico had made the change, its IN tokens got
+no answer, and it started over, every time. Now the last word
+of every packet in machine 2's FIFO is the token to listen for after that
+packet, and the program takes it into Y when it has sent. The empty
+packet that ends a SET_ADDRESS carries the token of the new address, so
+the chip changes address by itself, about a microsecond after that
+packet. ([usb-notes.md](usb-notes.md#december-8-evening-the-first-real-computer)
+has the session and why no test had shown this.)
+
+With these changes the enumeration passes at all three speeds, on a line
+at the allowed limits. Three tests keep it that way: one with the driver
+looking once a millisecond, one where every register access also takes
+the 200 µs it takes from a Pico and the computer asks again at once, and
+one where the driver goes to sleep in the middle of SET_ADDRESS.
 
 One more change for the real bus, in the driver: a reset is "both lines low
 for 10 ms". The driver recognised it by finding both lines low on two
@@ -2161,7 +2177,9 @@ For USB:
   and what a second endpoint would take. What the one endpoint is used
   for instead (a computer reads a board's switches and sets its lights)
   is in the section after it.
-- **None of it has met a real computer.** Everything above is simulation.
+- **It has met one real computer** (a Windows laptop, through a hub, on
+  the FPGA board; December 8). Other computers, other hubs and a direct
+  port have not been tried, nor has anything been measured on the wires.
 
 For CAN: error frames and 29-bit identifiers
 ([can-notes.md](can-notes.md)). For Ethernet: the electrical side, and
