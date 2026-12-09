@@ -1,0 +1,23 @@
+# Decoders left out of the pool because this repository already speaks the protocol they read,
+# with where. Frozen with the rule, before the draw. name<TAB>where in the repository
+can	sw/examples/can.pio
+dali	sw/examples/dali.pio, dali_rx.pio
+graycode	the official quadrature_encoder program (docs/protocols.md, "Quadrature encoders")
+i2c	sw/examples/i2c_target.pio and the official i2c program
+i2s	pico-extras audio_i2s (docs/protocols.md)
+ir_nec	the official nec_carrier and nec_receive programs
+ir_rc5	sw/examples/rc5.pio
+jtag	sw/examples/jtag.pio
+onewire_link	sw/examples/onewire_device.pio and the official onewire program
+ook	the official manchester_encoding and differential_manchester programs (this decoder reads those codes)
+ps2	sw/examples/ps2_rx.pio, ps2_tx.pio
+pwm	the official pwm program
+rgb_led_ws281x	the official ws2812 program
+sdcard_sd	pico-extras sd_clk and sd_cmd_or_dat (docs/protocols.md)
+spdif	pico-extras audio_spdif (docs/protocols.md)
+spi	sw/examples/spi_mode0.pio, spi_target.pio and the official spi programs
+st7735	the official st7789_lcd program (a display controller of the same family, on the same serial bus)
+swd	the Raspberry Pi Debug Probe's probe program (docs/protocols.md)
+uart	sw/examples/uart_tx.pio, uart_rx.pio
+usb_signalling	sw/examples/usb_device.pio and Pico-PIO-USB
+wiegand	sw/examples/wiegand.pio

@@ -379,6 +379,16 @@ lookup tables. The AI:
   the device, and his program read the switches and set the lights. The
   wiring, the three resistors that stand in for one, the readings and
   the result are his; the AI has no board;
+- read two more entries (Dec 8, late; the owner had been sent a review
+  that named them) and found both ahead of this one in three things: a
+  round of protocols drawn at random and written blind, timing that is
+  proved and not only tested, and program memories in SRAM macros. It
+  registered a round of the first kind for this chip
+  (`docs/held-out.md`): the pool from sigrok's decoder list by a rule,
+  the draw by a public random number two days ahead, the Verilog and the
+  model named by hash. The method follows one of those entries and the
+  page says so. The AI that organises the round built the chip, so it
+  writes none of the programs;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a
