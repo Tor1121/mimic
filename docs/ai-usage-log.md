@@ -478,7 +478,12 @@ lookup tables. The AI:
   written in that page: the transmitter does not read the ACK slot three
   quarters of the way through on the wire, but a little past its middle
   at 1 Mbit/s. The tests are the AI's and so is the reading of the 29;
-  what does not rest on it is that each new test fails on its fault;
+  what does not rest on it is that each new test fails on its fault.
+  The same day the tool went over DMX512 and Ethernet receiving. The DMX
+  receiver, written by the AI on December 8 (its test file had twelve tests
+  for sender and receiver together), let 31 of 94 faults pass; two of the nine holes were faults a lamp would show (a
+  frame that is not levels taken for levels, slots taken before a
+  break). The Ethernet receiver's tests caught all 58;
 - wrote, for the owner's next session on the board, a script in which
   the chip talks to hardware nobody here made: the UART and the I2C
   controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).
