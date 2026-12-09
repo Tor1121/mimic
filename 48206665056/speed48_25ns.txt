@@ -42,7 +42,18 @@
  41 odb-diodesonports                      done            +   8.2 min
  42 openroad-repairantennas                done            +   8.6 min
  43 openroad-stamidpnr-3                   done            +   8.8 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  54.5 min
+ 44 openroad-detailedrouting               done            +  59.1 min
+ 45 odb-removeroutingobstructions          done            +  59.1 min
+ 46 openroad-checkantennas-1               done            +  59.2 min
+ 47 checker-trdrc                          done            +  59.2 min
+ 48 odb-reportdisconnectedpins             done            +  59.2 min
+ 49 checker-disconnectedpins               done            +  59.2 min
+ 50 odb-reportwirelength                   done            +  59.2 min
+ 51 checker-wirelength                     done            +  59.2 min
+ 52 openroad-fillinsertion                 done            +  59.3 min
+ 53 odb-cellfrequencytables                done            +  59.3 min
+ 54 openroad-rcx                           done            +  59.4 min
+ 55 openroad-stapostpnr                    RUNNING/FAILED  +  59.4 min
 
 ## Area
 synthesis: 438,191 um^2
@@ -60,6 +71,8 @@ synthesis: 438,191 um^2
  37 openroad-resizertimingpostcts            38857 cells      559,022 um^2
  39 openroad-globalrouting                   38857 cells      559,022 um^2
  42 openroad-repairantennas                  38962 cells      559,594 um^2
+ 44 openroad-detailedrouting                 39007 cells      559,839 um^2
+ 54 openroad-rcx                            110509 cells    1,208,173 um^2
 
 ## Global routing
 Metal2          212597        141936           66.76%             0 /  0 /  0
@@ -70,22 +83,28 @@ Total           683729        389155           56.92%             1 /  0 / 56
 [INFO GRT-0018] Total wirelength: 3756211 um
 
 ## Detailed routing
-violations per iteration: (none yet)
+violations per iteration: 36336 18519 16010 800 18 0 2273 463 361 1 0 39 5 8 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:00 00:00:10 00:00:00 00:01:08 00:01:07 00:00:01 00:00:01 00:02:18
+Viol/Layer      Metal3
+Short                8
 
 ## Metrics
 antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.49369
-design__instance__area                                       559594
-design__instance__area__stdcell                              559594
-design__instance__count                                      38962
-design__instance__count__stdcell                             38962
-design__instance__utilization                                0.463174
-design__instance__utilization__stdcell                       0.463174
+design__instance__area                                       1208170
+design__instance__area__stdcell                              559839
+design__instance__count                                      110509
+design__instance__count__stdcell                             39007
+design__instance__utilization                                0.463376
+design__instance__utilization__stdcell                       0.463376
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          2
 design__max_slew_violation__count                            0
 power__total                                                 0.00756782
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            2789387
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -77.84096787469667
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -123,29 +142,32 @@ timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2316
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2340
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
+## Check reports in openroad-stapostpnr
+files: COMMANDS config.json nom_fast_1p32V_m40C/_env_ThreadPoolExecutor-4_0.tcl nom_fast_1p32V_m40C/resolved.sdc nom_fast_1p32V_m40C/sta.log nom_slow_1p08V_125C/_env_ThreadPoolExecutor-4_1.tcl nom_slow_1p08V_125C/resolved.sdc nom_slow_1p08V_125C/sta.log nom_typ_1p20V_25C/_env_ThreadPoolExecutor-4_2.tcl nom_typ_1p20V_25C/resolved.sdc nom_typ_1p20V_25C/sta.log state_in.json
+
 ## Tail of the flow log
-[INFO] Running antenna repair iteration 2…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 1 antenna violations.                                     
-[INFO DPL-0501] Legalized with 0 moves: displacement total 0.0 u, max 0.0 u;    
-HPWL 2258567.5 -> 2258567.5 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.28s                                                  
-[INFO GRT-0015] Inserted 1 diodes.                                              
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/drt-run-2/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 894 pins.                                            
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 162 unique inst patterns.
+[02:41:14] INFO     Running RCX for corners matching nom_*      openroad.py:2306
+                    (/home/runner/work/mimic/mimic/runs/wokwi/5                 
+                    4-openroad-rcx/nom/rcx.log)…                                
+[02:41:14] VERBOSE  OpenROAD will use 4 threads                  openroad.py:565
+[02:41:14] VERBOSE  Logging subprocess to                           step.py:1321
+                    'runs/wokwi/54-openroad-rcx/nom/rcx.log'…                   
+[02:41:22] INFO     Finished RCX for corners matching nom_*.    openroad.py:2315
+────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
+[02:41:22] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1127
+                    'runs/wokwi/55-openroad-stapostpnr'…                        
+[02:41:22] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:804
+                    timing corner…                                              
+[02:41:22] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:804
+                    timing corner…                                              
+[02:41:22] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:804
+                    timing corner…                                              
+[02:41:22] VERBOSE  Logging subprocess to                           step.py:1321
+                    'runs/wokwi/55-openroad-stapostpnr/nom_fast_1p3             
+                    2V_m40C/sta.log'…                                           
+[02:41:22] VERBOSE  Logging subprocess to                           step.py:1321
+                    'runs/wokwi/55-openroad-stapostpnr/nom_typ_1p20             
+                    V_25C/sta.log'…                                             
+[02:41:22] VERBOSE  Logging subprocess to                           step.py:1321
+                    'runs/wokwi/55-openroad-stapostpnr/nom_slow_1p0             
+                    8V_125C/sta.log'…
