@@ -222,7 +222,9 @@ has a stripe on it. Two things it found on the way:
   of the 56 shapes in its layout is one of the 56 supply rectangles of its
   abstract. Whatever a stripe touches there is a supply column.
 - The trial's 22 stripes pass, with nine stretches over empty space: the
-  same nine places.
+  same nine places. This is the routed layout of the first trial itself
+  (gds run 48235398407), read by the check in a workflow run
+  (48246265228), not a copy of it.
 
 Seven faults planted in a layout are found by it
 (`sw/tests/test_macro_supply.py`): a stripe on the other net's column, one
