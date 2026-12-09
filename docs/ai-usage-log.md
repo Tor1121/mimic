@@ -389,6 +389,12 @@ lookup tables. The AI:
   model named by hash. The method follows one of those entries and the
   page says so. The AI that organises the round built the chip, so it
   writes none of the programs;
+- drafted, at the owner's word, the report of the one place where the
+  emulator and the real chip had been found to differ (an IN that waits
+  for room in the RX FIFO), with a script of twenty lines that shows it
+  on the emulator's newest version. The measurement on the Pico is the
+  owner's, of December 7; he filed the report under his own name on
+  December 9 (wokwi/rp2040js issue 165);
 - built a page that runs the reference model in a browser (`web/`, Dec 9;
   the owner had said yes to the idea the evening before, after the AI
   had seen such pages in two other entries). The model, the assembler,
