@@ -191,6 +191,21 @@ jobs:
             head -c 20000 "$f" | head -300
           done
 
+      - name: Publish the power grid before and after the stripe step
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          run=$(dirname "$(find build -maxdepth 6 -type d -name "*-openroad-floorplan" | head -1)")
+          for d in "$run"/*-openroad-generatepdn "$run"/*-project-*stripes*; do
+            def=$(ls "$d"/*.def 2>/dev/null | head -1)
+            [ -z "$def" ] && continue
+            name=pdn-$(basename "$d")
+            python flow/pdn_extract.py "$def" | gzip -9 | base64 -w 76 > "$name.b64"
+            ls -la "$def" "$name.b64"
+            flow/explore_publish.sh "$name.def.gz.b64" "$name.b64"
+          done
+
   case:
     if: ${{ inputs.run_id == '' }}
     name: ${{ matrix.case.name }}
