@@ -7,6 +7,7 @@ any others."""
 import random
 
 import cocotb
+from cocotb.triggers import RisingEdge
 
 import test as chip
 from mimic.asm import assemble_one
@@ -70,3 +71,73 @@ async def store_through_the_pins(dut):
     assert gap - first == 6 + 3 + 100, (first, gap)     # the last pulse, its two instructions, `set pins, 5`, the swap
     assert "1" not in wave[first + 7:gap]
     assert wave[gap:gap + 70] == "1110000" * 10 and got["busy"] == 0
+
+
+@cocotb.test()
+async def full_size_ethernet_frame_from_the_store(dut):
+    """The longest Ethernet frame there is, 1,514 bytes, sent by one state
+    machine with the store behind it, through the chip's pins: TD+ on
+    uio[4], TD- on uio[5], two clocks a bit, Manchester from the line coder
+    and the CRC-32 from the unit. `main` sends at most 144 bytes and needs
+    all four machines for it. The program is `ethernet_tx.pio` unchanged;
+    it takes its words 16 bits at a time, which is one setting.
+
+    The frame goes into the store over SPI, 763 words, which is most of the
+    time this test takes; the stream then feeds the machine's queue faster
+    than the line empties it."""
+    import zlib
+    from mimic import regs as R
+    from mimic.asm import assemble
+    spi, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    wave = []
+
+    async def watch():
+        while True:
+            await RisingEdge(dut.clk)
+            o, e = dut.uio_out.value, dut.uio_oe.value
+            wave.append((int(o[4]), int(o[5]), int(e[4]) & int(e[5])))
+    head = bytes.fromhex("ffffffffffff 02004d696d63 0800")
+    frame = head + bytes((7 * i + 3) & 0xFF for i in range(1514 - len(head)))
+    got = {}
+
+    def body():
+        p = assemble((chip.EXAMPLES / "ethernet_tx.pio").read_text())["ethernet_tx"]
+        host.load_program(p, 2)
+        c = SMConfig.for_program(p)
+        c.set_out_pins(4, 2).set_set_pins(4, 2).set_sideset_pins(R.VPIN_CRC_LSB)
+        c.set_out_shift(True, True, 16).set_clkdiv_int_frac(1)
+        c.set_coder().set_crc()
+        host.sm_init(2, c)
+        for which in (0, 1):
+            host.crc_config(which, 32, 0x04C11DB7, residue=0xC704DD7B, init_ones=True, send_inverted=True)
+        host.coder_config(nrzi=False, stuff=0, idle=0, manchester=True)
+        host.set_enabled(0b0100)
+        words = [62, len(frame) * 8 - 2, 0x5555, 0x5555, 0x5555, 0xD555]
+        words += [int.from_bytes(frame[i:i + 2], "little") for i in range(0, len(frame), 2)]
+        assert len(words) == 763                                          # three quarters of the store
+        host.store_write(0, words)
+        host.stream_tx(2, 0, len(words))
+        bus.idle(30)
+        got["start"] = len(wave)
+        bus.write(R.IRQ_FORCE, 1 << 4)                                    # go
+        bus.idle(2 * (64 + 8 * len(frame) + 32) + 400)
+        got["left"] = host.stream_left()
+        got["enabled"] = bus.read(R.CTRL) & 15
+    watcher = cocotb.start_soon(watch())
+    await chip.bridge(body)()
+    watcher.cancel()
+
+    line = wave[got["start"]:]
+    first = next(i for i, (p, n, d) in enumerate(line) if d and p != n)
+    nbits = 64 + 8 * len(frame) + 32
+    halves = line[first:first + 2 * nbits]
+    assert all(d and p != n for p, n, d in halves), "the burst has a gap or a clock with both pins alike"
+    assert all(halves[2 * k][0] != halves[2 * k + 1][0] for k in range(nbits)), "a bit without its edge in the middle"
+    bits = [halves[2 * k + 1][0] for k in range(nbits)]                  # a 1 is low, then high
+    out = bytes(sum(bits[8 * i + j] << j for j in range(8)) for i in range(nbits // 8))
+    assert out[:8] == bytes([0x55] * 7 + [0xD5])
+    assert out[8:-4] == frame
+    assert out[-4:] == zlib.crc32(frame).to_bytes(4, "little")
+    assert line[first + 2 * nbits:first + 2 * nbits + 6] == [(1, 0, 1)] * 6    # the pulse that ends a frame
+    assert got["left"] == (0, False) and got["enabled"] == 0b0100              # one machine did it
