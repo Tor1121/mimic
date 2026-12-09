@@ -44,6 +44,7 @@ class UsbDevice:
         D+ (D- is the next one; both bidirectional). clk_hz: sixteen times
         the bit rate, 24 MHz for low speed."""
         self.host, self.dp, self.addr, self.rx_addr = host, dp, None, None
+        self._next_addr = None                                   # the address the queued packet's token word is for
         div = int(round(clk_hz / 1.5e6 / 2))                      # clocks per tick, at two ticks a bit
         self._bit = 2 * div                                      # clocks per bit
         host.coder_config(nrzi=True, stuff=6, idle=0, pair=dp)
@@ -124,8 +125,10 @@ class UsbDevice:
         self.rx_addr = addr
 
     def set_tx_address(self, addr):
-        """The address at which machine 2 answers IN: after a SET_ADDRESS,
-        once the status stage (an IN at the old address) has been answered."""
+        """The address at which machine 2 answers IN, set from here: when
+        the device is set up and after a bus reset. (After a SET_ADDRESS
+        the chip changes it by itself: queue(), `then_addr`.) Nothing may be
+        queued."""
         bit = 1 << self.IN
         on = self.host._enable & bit
         self.host.set_enabled(bit, False)
@@ -133,19 +136,31 @@ class UsbDevice:
         self._exec(self.IN, isa.encode(isa.OP_OUT, (3 << 5) | 0, 0))                 # out null, 32: OSR empty again
         self._exec(self.IN, isa.encode_jmp(isa.JMP_ALWAYS, self._listening))         # jmp start
         self.host.set_enabled(on)
-        self.addr = addr
+        self.addr, self._next_addr = addr, None
 
     def _osr_count(self):
         return (self.host.bus.read(R.sm_reg(self.IN, R.SM_DBG_STATE)) >> 8) & 0x3F
 
-    def queue(self, name, payload=b""):
+    def queue(self, name, payload=b"", then_addr=None):
         """Queue one data packet ("DATA0" or "DATA1", up to eight bytes) as
         the answer to the next IN. Until it is all in the FIFO the device
         answers NAK; the CRC is appended by the chip.
 
+        then_addr: the address at which the device answers IN once this
+        packet has gone out; None for the one it has. Only the empty packet
+        that ends a SET_ADDRESS names another. The change is made by the
+        chip, two ticks after the packet: a computer may use the new address
+        2 ms after the request, and this side of SPI cannot promise to have
+        seen the packet go by then. (What that costs: the chip does not
+        look at the computer's handshake, so if the computer did not get
+        that packet and asks for it again at the old address, nobody
+        answers. It then starts over with a bus reset.)
+
         The first word is the count and the first fifteen bits of sync and
         identifier; the sixteenth bit and the payload follow as a stream of
-        bits, so there is always a second word.
+        bits, so there is always a second word. The last word is the IN
+        token for machine 2 to listen for afterwards: sending uses up the
+        register that held it.
 
         Nothing here makes the machine execute an instruction. A packet
         never ends on a word, and what is left of its last word has to go
@@ -172,7 +187,11 @@ class UsbDevice:
         self._in_cfg.set_mov_status(False, 15)
         self.host.bus.write(execctrl, self._in_cfg.execctrl)
         count = 8 * len(payload) - 2 if payload else 0
-        for w in [count | ((head & 0x7FFF) << 17)] + words:
+        self._next_addr = self.addr if then_addr is None else then_addr
+        words.append(token_word("IN", self._next_addr))
+        self.host.put(self.IN, count | ((head & 0x7FFF) << 17))
+        self.host.bus.idle(self._bit)        # the FIFO holds four: the first has to be in the OSR before the fifth comes
+        for w in words:                      # (over SPI that takes no waiting: a write is longer than a tick)
             self.host.put(self.IN, w)
         self._in_cfg.set_mov_status(False, len(words))
         self.host.bus.write(execctrl, self._in_cfg.execctrl)
@@ -180,10 +199,14 @@ class UsbDevice:
     def sent(self):
         """True when the queued packet has gone out (or none was queued):
         nothing in the FIFO and the machine back at listening. (Every packet
-        has a second word, and the last word of a packet leaves the FIFO
-        only while the machine is sending it.)"""
-        return (self.host.tx_empty(self.IN)
+        has a second word, and the last word of a packet, the token, leaves
+        the FIFO only when the machine has sent the packet.) From then on
+        `addr` is the address that packet's token word named."""
+        gone = (self.host.tx_empty(self.IN)
                 and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) >= self._listening)
+        if gone and self._next_addr is not None:
+            self.addr, self._next_addr = self._next_addr, None
+        return gone
 
     def cancel(self):
         """Drop a packet that was queued and has not gone out: a new SETUP
@@ -201,6 +224,7 @@ class UsbDevice:
             self.host.set_enabled(bit, False)
         listening = held or self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) >= self._listening
         if listening:
+            self._next_addr = None                               # its token word goes with it: the address stays
             self.host.sm_clear_fifos(self.IN, self._in_cfg.shiftctrl)
             if self._osr_count() < 32:
                 # The packet's first word is already in the OSR (an empty OSR takes a word as soon as there
@@ -280,8 +304,9 @@ class UsbDevice:
 class Control:
     """Endpoint 0 for the standard requests of an enumeration, from the far
     side of SPI. `poll()` now and then (not more often than every three bit
-    times): it reads what arrived, queues the next packet of the answer when
-    the last one has gone, and changes the address when SET_ADDRESS is over.
+    times): it reads what arrived and queues the next packet of the answer
+    when the last one has gone. (The address after a SET_ADDRESS is changed
+    by the chip: UsbDevice.queue().)
     descriptors: {(type, index): bytes}, as GET_DESCRIPTOR names them.
 
     vendor: called for every request that is not a standard one (a vendor
@@ -300,7 +325,7 @@ class Control:
     def __init__(self, dev, descriptors, packet=8, vendor=None):
         self.dev, self.descriptors, self.packet, self.vendor = dev, descriptors, packet, vendor
         self.configuration = 0
-        self._tx, self._then = [], None
+        self._tx = []
 
     def _answer(self, data, length):
         """The packets of a data stage: DATA1 first, alternating, with an
@@ -317,7 +342,7 @@ class Control:
         ("RESET",), ("SETUP", eight bytes), ("OUT", b"") or None."""
         dev = self.dev
         if dev.reset_seen():
-            self._tx, self._then = [], None
+            self._tx = []
             dev.cancel()
             if dev.addr or dev.rx_addr or self.configuration:
                 self.configuration = 0
@@ -326,9 +351,7 @@ class Control:
         r = dev.request()
         if r is not None and r[0] == "SETUP":
             kind, request, value, index, length = struct.unpack("<BBHHH", r[1])
-            if self._then is not None:
-                self._then()                # the host has moved on: so has the status stage this was waiting for
-            self._tx, self._then = [], None
+            self._tx = []
             answer = None
             if kind & 0x60 and self.vendor is not None and (kind & 0x80 or not length):
                 answer = self.vendor(kind, request, value, index, length)
@@ -346,8 +369,8 @@ class Control:
             elif (kind, request) == (0x80, self.GET_CONFIGURATION):
                 self._tx = self._answer(bytes([self.configuration]), length)
             elif (kind, request) == (0x00, self.SET_ADDRESS):
-                dev.set_rx_address(value & 0x7F)        # SETUP and OUT: now; IN: when the status stage is over
-                self._tx, self._then = [("DATA1", b"")], lambda: dev.set_tx_address(value & 0x7F)
+                dev.set_rx_address(value & 0x7F)        # SETUP and OUT: now; IN: the chip, when the status stage is over
+                self._tx = [("DATA1", b"", value & 0x7F)]
             elif (kind, request) == (0x00, self.SET_CONFIGURATION):
                 self._tx = [("DATA1", b"")]
                 self.configuration = value & 0xFF
@@ -355,11 +378,7 @@ class Control:
                 dev.stall()
         if r is not None and r[0] == "OUT":
             # the status stage of a read: the host has all it wants, whatever was still to come
-            self._tx, self._then = [], None
-        if dev.sent():
-            if self._tx:
-                dev.queue(*self._tx.pop(0))
-            elif self._then is not None:
-                self._then()
-                self._then = None
+            self._tx = []
+        if dev.sent() and self._tx:
+            dev.queue(*self._tx.pop(0))
         return r

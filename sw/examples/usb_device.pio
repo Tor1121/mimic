@@ -122,11 +122,12 @@ payload:
 ; FIFO. First word: the payload's bit count minus 2 (0 for an empty packet)
 ; in the low 17 bits, and above it the first fifteen bits of sync and
 ; identifier. After that a stream of bits: the sixteenth, then the payload.
-; So every packet is two words at least, and "a packet is ready" is one
+; So every packet has a second word, and "a packet is ready" is one
 ; test: the TX FIFO holds what follows the first word (MOV STATUS with N set
-; by the host to the number of those words, before it writes the packet; the
+; by the host to the number of those words when it has written them all; the
 ; first word is moved into the OSR as soon as it is written). A packet half
-; written over SPI is then never sent. The CRC unit appends CRC16.
+; written over SPI is then never sent. The CRC unit appends CRC16. After the
+; stream comes one more word, the token for Y (below).
 ;
 ; Side-set: the three unit controls (CRC_EN, CRC_SEND, CRC_SET), each raised
 ; one tick before the bit it is for; OUT and SET pins: the pair. A bit is an
@@ -141,8 +142,16 @@ payload:
 ; to the stuff bit and the packet came out one bit short: for every payload
 ; that ends in six ones. Y is set to 16, not 15, because that jump counts.
 ;
-; Y counts while sending and is restored from the ISR, which still holds the
-; token.
+; Y counts while sending, so the token has to come back into it afterwards.
+; It comes from the FIFO: the last word of every packet is the IN token to
+; answer from then on. For nearly every packet that is the token it was
+; sent for. For the empty packet that ends a SET_ADDRESS it is the token of
+; the new address, so the device answers there two ticks after that packet,
+; with no help from the host library. (Until December 8 the host library
+; changed Y when it saw that the packet had gone, which from the far side of
+; SPI takes some milliseconds. A computer may use the new address 2 ms after
+; the request, and the first one this was plugged into did: its IN tokens
+; got no answer and it gave the device up.)
 .program usb_in
 .side_set 3
 ; Sending comes first in the memory and runs on into listening, which wraps
@@ -172,8 +181,8 @@ crc:
     set pins, 0         side 0 [3]      ; both lines low for two bit times
     set pins, 2         side 0 [1]      ; idle for one
     set pindirs, 0      side 0
-    mov y, isr          side 0          ; the token back into Y
-    out null, 32        side 0          ; what is left of the last word: the next packet begins on a word
+    out null, 32        side 0          ; what is left of the last stream word: the token word is next
+    out y, 32           side 0          ; the IN token to answer from now on (the OSR is empty again)
 .wrap_target
 public start:
     wait 1 pin 0        side 0          ; a packet begins

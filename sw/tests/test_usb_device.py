@@ -204,7 +204,7 @@ def test_requests_one_after_the_other_and_the_host_s_own_handshakes_in_between()
 DESCRIPTOR = [0x12, 0x01, 0x10, 0x01, 0x00, 0x00, 0x00, 0x08]   # the first eight bytes of a device descriptor
 
 
-def queue_data(bus, name, payload, pause=0):
+def queue_data(bus, name, payload, pause=0, addr=ADDR):
     """What the host library would write to machine 2's TX FIFO for one data
     packet: from the test host's description of a packet, not the driver's."""
     bits = usb_ls.SYNC + usb_ls.pid_bits(name) + [b for byte in payload for b in usb_ls.lsb_first(byte, 8)]
@@ -212,11 +212,14 @@ def queue_data(bus, name, payload, pause=0):
     first = [(count >> k) & 1 for k in range(17)] + bits[:15]      # the count, then fifteen bits of sync and identifier
     rest = bits[15:]                                               # the sixteenth, then the payload
     words = [word(rest[i:i + 32]) for i in range(0, len(rest), 32)]
+    words.append(token_word("IN", addr))                           # last: the token machine 2 listens for afterwards
     m = bus.b.model.sm[2]                                    # STATUS_N: how many words follow the first
     bus.b.bus.write(R.sm_reg(2, R.SM_EXECCTRL),
                     (m.execctrl & ~(0xF << R.EXECCTRL_STATUS_N_LSB)) | (len(words) << R.EXECCTRL_STATUS_N_LSB))
     bus.b.run(4)
-    for w in [word(first)] + words:
+    bus.b.host.put(2, word(first))
+    bus.b.run(max(pause, BIT))                               # the FIFO holds four: the first word has to have left it
+    for w in words:
         bus.b.host.put(2, w)
         bus.b.run(pause)
 
@@ -549,12 +552,46 @@ def test_a_host_enumerates_the_device_through_a_driver_as_slow_as_a_real_one():
     assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
 
 
-def test_the_first_setup_at_a_new_address_is_heard_with_the_driver_asleep():
+def test_a_host_that_does_not_wait_enumerates_the_device_through_a_driver_at_a_real_one_s_pace():
+    """The enumeration once more, with both sides as on the bench. The
+    driver: every register access takes 200 us (4,800 clocks; MicroPython
+    over SPI), and a millisecond passes between two polls. The host: after a
+    NAK it asks again four bit times later, not forty, and it uses the new
+    address 2 ms after SET_ADDRESS. So an IN token is on the wires at nearly
+    every moment at which the driver does something.
+
+    Written after the first try on a real computer, with the driver as it
+    was: this is where that one fails, at the same step as on the bench
+    (the first IN at the new address gets no answer)."""
+    log, pause, sleep = [], 4800, 24000
+    host = usb_ls.Host(usb_ls.enumerate_device(log, 0x15, reset_bits=4 * (sleep + 8 * pause) // BIT, recovery_bits=3000,
+                                               tries=5000, gap=4), BIT * 1.0025, frame=1500)
+    bus = Bus(host, addr=0, pause=pause)
+    ep0 = usb_device.Control(bus.dev, DESCRIPTORS)
+    while not host.done and bus.i < 6_000_000:
+        bus.b.run(sleep)
+        ep0.poll()
+    assert host.done and not host.babble
+    assert log == ENUMERATION
+    assert bus.dev.addr == 0x15 and ep0.configuration == 1
+    assert all(2.0 <= t <= 6.5 for t in host.turnaround), host.turnaround
+
+
+def test_the_new_address_is_answered_with_the_driver_asleep():
     """SET_ADDRESS; the driver queues the empty packet of the status stage
-    and is not heard of again. The host finishes the request and sends a
-    SETUP to the new address at once: ACK. Machine 0 was given the new
-    address when the request was read, before the status stage, not after
-    it (when it would have depended on how soon the driver looks again)."""
+    and is not heard of again. The host finishes the request and, eight bit
+    times later, uses the new address: a SETUP (ACK) and an IN (NAK: nothing
+    is queued, but the device is there). An IN at the old address gets no
+    answer any more.
+
+    Machine 0 was given the new address when the request was read, before
+    the status stage. Machine 2 takes it from the last word of the status
+    stage's packet, by itself. Until December 8 the driver gave it to
+    machine 2 when it saw that the packet had gone: some milliseconds later
+    from MicroPython over SPI. The first real computer this was plugged
+    into (the owner's, the same day) used the new address sooner than that,
+    got no answer to three INs and began again with a bus reset, for as
+    long as it was left plugged in."""
     log, cpu = [], {"awake": True}
 
     def script(h):
@@ -565,6 +602,10 @@ def test_the_first_setup_at_a_new_address_is_heard_with_the_driver_asleep():
         yield from h.idle(3)
         yield from h.send(usb_ls.data("DATA0", REQUEST))
         log.append((yield from h.receive()) == usb_ls.handshake("ACK"))
+        for addr in (0x2C, 0, 0x2C):
+            yield from h.idle(4)
+            yield from h.send(usb_ls.token("IN", addr, 0))
+            log.append((yield from h.receive()))
         yield from h.idle(20)
 
     host = usb_ls.Host(script, BIT)
@@ -574,9 +615,30 @@ def test_the_first_setup_at_a_new_address_is_heard_with_the_driver_asleep():
         bus.b.run(64)
         if cpu["awake"]:
             ep0.poll()
-            cpu["awake"] = ep0._then is None or bool(ep0._tx)       # asleep from the poll that queued the status stage's packet
-    assert log == [b"", True]
-    assert bus.dev.rx_addr == 0x2C and bus.dev.addr == 0            # IN is still answered at the old address: nobody switched it
+            cpu["awake"] = bus.dev._next_addr != 0x2C               # asleep from the poll that queued the status stage's packet
+    nak = usb_ls.handshake("NAK")
+    assert log == [b"", True, nak, None, nak]
+    assert bus.b.model.sm[2].y == token_word("IN", 0x2C)
+    assert bus.dev.rx_addr == 0x2C and bus.dev.addr == 0            # what the driver knows: it has not looked since
+    assert bus.dev.sent() and bus.dev.addr == 0x2C                  # and now it has
+
+
+def test_a_status_packet_that_is_dropped_leaves_the_address_alone():
+    """The host sends SET_ADDRESS and, before the status stage, another
+    SETUP at the old address (it may: a SETUP ends whatever came before).
+    The driver takes the queued packet back, and its last word, the token
+    of the new address, goes with it: IN is answered where it was."""
+    bus = Bus(usb_ls.Line(BIT, DP, DM).idle(8))
+    bus.dev.queue("DATA1", b"", then_addr=0x2C)
+    assert not bus.dev.sent() and bus.dev.cancel() and bus.dev.sent()
+    bus.b.run(4 * BIT)
+    assert bus.dev.addr == ADDR and bus.b.model.sm[2].y == token_word("IN") and bus.b.model.sm[2].osr_cnt == 32
+    line, _ = in_token()
+    bus2 = Bus(line)
+    bus2.dev.queue("DATA1", b"", then_addr=0x2C)
+    bus2.dev.cancel()
+    bus2.run()
+    assert [s for _, s in bus2.answers()] == [usb_ls.symbols(usb_ls.handshake("NAK"))]
 
 
 @pytest.mark.parametrize("k,pause", [(k, 0) for k in range(-16, 104, 3)] + [(k, 3) for k in range(14, 42)])
