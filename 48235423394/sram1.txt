@@ -125,14 +125,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2433
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 436.92   
-(MB), peak = 436.51 (MB)                                                        
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 109117 vertical wires in 5 frboxes and 171391         
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 36177 vertical wires in 5 frboxes and 24939 horizontal
 wires in 2 frboxes.                                                             
 [INFO DRT-0182] Complete track assignment.                                      
 [INFO DRT-0267] cpu time = 00:00:22, elapsed time = 00:00:09, memory = 1087.12  
@@ -149,4 +141,12 @@ wires in 2 frboxes.
     Completing 30% with 6024 violations.                                        
     elapsed time = 00:02:54, memory = 1517.43 (MB).                             
     Completing 40% with 6024 violations.                                        
-    elapsed time = 00:04:06, memory = 1523.55 (MB).
+    elapsed time = 00:04:06, memory = 1523.55 (MB).                             
+    Completing 50% with 6024 violations.                                        
+    elapsed time = 00:05:08, memory = 1564.95 (MB).                             
+    Completing 60% with 12762 violations.                                       
+    elapsed time = 00:06:10, memory = 1644.64 (MB).                             
+    Completing 70% with 12762 violations.                                       
+    elapsed time = 00:07:18, memory = 1636.22 (MB).                             
+    Completing 80% with 18982 violations.                                       
+    elapsed time = 00:08:25, memory = 1690.15 (MB).
