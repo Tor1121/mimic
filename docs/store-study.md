@@ -197,17 +197,42 @@ it is from the column under it. So the stripe touches nothing there.
 The three other chips we know of that use these macros in this process
 (the entry whose flow the trial borrows from, and two more) all set the
 flow not to stop on power-grid violations, and two further checks with it.
-This project has not done that: a check that fails is reported to the
-project's owner, not switched off. The question for him is open:
 
-- allow the build to go on past these nine reports, and put an exact check
-  in their place (from the final layout and the macro's layout file: every
-  supply shape over the macro lies on a column of its own net or over
-  empty space, and the analysis reports these nine crossings and no other);
-- or leave the macro out.
+**The owner's decision (December 9): go on past these nine reports, with
+an exact check of our own in their place.** Two settings of the flow are
+changed for it, on the trial branch only so far, and nothing else:
 
-Until that is decided, what the later checks say about the macro is not
-known.
+- `ERROR_ON_PDN_VIOLATIONS` off. The flow describes this check itself as
+  "power grid violations (as reported by OpenROAD PSM - you may ignore
+  these if LVS passes)". LVS, the comparison of the layout with the
+  circuit, stays on.
+- `RUN_IRDROP_REPORT` off. The voltage-drop report is the step that stops:
+  the tool will not analyse a grid in which it sees a short. It is a
+  report, not a pass/fail check, and the build with the macro has none.
+
+The check in their place is `verif/layout/macro_supply.py`. It reads the
+routed layout and a map of the macro made from the process's own two
+files, and asks the question on real shapes: every supply shape over a
+macro lies on a column of its own net or over empty space, keeps the
+layer's spacing from everything else, and every supply pin of the macro
+has a stripe on it. Two things it found on the way:
+
+- The macro has **nothing on that layer but its 56 supply columns**: each
+  of the 56 shapes in its layout is one of the 56 supply rectangles of its
+  abstract. Whatever a stripe touches there is a supply column.
+- The trial's 22 stripes pass, with nine stretches over empty space: the
+  same nine places.
+
+Six faults planted in a layout are found by it
+(`sw/tests/test_macro_supply.py`): a stripe on the other net's column, one
+too close to it, a wire and a via on another layer over the macro, a
+supply pin left without a stripe, a macro moved half a column, and a macro
+for which there is no map.
+
+What the checks after this one say about the macro (design rules, overlaps,
+layout against circuit, Tiny Tapeout's precheck) is what the second trial
+is for. If one of them fails because of the macro, that goes to the owner
+as this one did.
 
 ## What is still open
 
