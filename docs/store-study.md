@@ -179,7 +179,7 @@ waits for it.
 | Area | Macro 79,674 um^2. The engine is not written; a guess is 10,000 to 20,000 um^2 of cells. The chip has 554,898 um^2 of cells in 1,225,000 um^2 today |
 | Does the chip route with the macro in it? | **Yes.** The trial build (branch `exp/sram-spike`: the macro and a test pattern generator beside the unchanged chip; explore run 48235423394) placed and routed with no routing error left after 15 rounds, as `main` does, no antenna violation and no slew or load violation. Wire used: 54% of what the layers offer, against 50% without the macro |
 | Does it keep its timing? | **Yes, with less to spare.** After routing, worst case: 1.67 ns of the 25 ns left over (`main`: 2.81 ns); hold margin in the fast corner 142 ps (`main`: 163 ps); no violation in any corner |
-| Does it pass every check? | **No, two fail, both inside or over the macro.** The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
+| Does it pass every check? | **Tiny Tapeout's precheck passes for the 512-word store (the last table of "Two checks the macro fails").** Of the flow's own checks two fail, both inside or over the macro. The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
 | Speed | The macro's own timing is easy (7.3 ns out, under 1 ns in). The risk is wire: the macro blocks three routing layers over its area |
 | New registers | Five, at 0x1B to 0x1F, the five addresses that are free |
 | FPGA board | The macro becomes an ordinary block RAM there; the rest is the same Verilog |
@@ -268,7 +268,7 @@ gives it four narrow ways into the core).
 | `lean1024` | 1,024 | second | 7,658 | **the router gave up** (two nets with no route planned) | | | |
 | `store512` | 512 | first | 615 | clean after 12 rounds | 0.98 ns | 115 ps | 3 |
 | `lean512` | 512 | second | 1,279 | clean after 13 rounds | 1.30 ns | 44 ps | 0 |
-| `store256` | 256 | first | 9,071 | still running when this was written | | | |
+| `store256` | 256 | first | 9,071 | clean after 21 rounds | 0.77 ns | 108 ps | 0 |
 
 (Explore runs 48252963713, 48256564812 and 48260189149. *Overflow* is the
 router's first count of places where more wires want to pass than fit; it
@@ -289,7 +289,17 @@ What these say:
   same design shows between builds (the notes of [eth-rx-notes.md](eth-rx-notes.md) have
   examples of that scatter).
 - **The smallest macro is not the easiest**: 256 words came out with as
-  much overflow as 1,024. The freed area is not where the wires are short.
+  much overflow as 1,024, and took the most rounds to route. The freed
+  area is not where the wires are short.
+- **The layout is the circuit in every build that routed**: the
+  comparison of layout with circuit (LVS) reports no error for `store1`,
+  `store512` and `lean512`, the store and its macro included.
+- **Magic's count is not the same in every build**: 115,237 with the
+  1,024-word store against 115,228 for the same macro beside the
+  unchanged chip, and 57,927 and 57,924 for the two 512-word builds. A
+  handful of its errors therefore depend on the chip around the macro.
+  Whether they lie inside the macro's outline is exactly what the build's
+  own check now asks, and the 512-word build that is running will say.
 - **What 512 words hold**: sixteen pages of a program, or 1,024 bytes of
   a stream. A full-size Ethernet frame is 1,514 bytes, so the first thing
   on this page that `main` cannot do needs the 1,024-word macro; 512
@@ -349,6 +359,22 @@ whether the macro's own layout obeys the process's rules. That is the
 foundry's to say, and the check that can say it for the whole chip is the
 process's own design-rule check in Tiny Tapeout's precheck, which these
 two errors kept from running. Reaching it is the point of the next build.
+
+**That build (the 512-word store, second wiring; `gds` run 48278529144 on
+`exp/store-build-512`, December 9):**
+
+| Job | Result |
+| --- | --- |
+| The flow, to the end | passes, with Magic's 57,924 errors and 26 overlap entries reported and passed over |
+| The questions in their place (`supply`) | pass: all 57,924 boxes inside the macro's outline, none outside; the 26 entries on the nine stretches of supply stripe over the blockage; 22 stripes on the macro's columns; the macro's map equal to the process's own files |
+| **Tiny Tapeout's precheck**, with the process's own design-rule check over the whole chip, macro included | **passes** |
+| The latch check | passes |
+| The whole-chip tests on the routed netlist | **do not run yet**: the test bench has no model of the macro ("unknown module"). This is a gap in the test bench, the next thing to close, and until it is closed nothing says the routed chip with the store works |
+
+So the handful of Magic errors that differ from build to build are inside
+the macro's outline too. And the question this section could not answer
+is answered for 512 words: the process's own rules, as Tiny Tapeout
+checks them, have nothing against the chip with the macro in it.
 
 ## What is still open
 
