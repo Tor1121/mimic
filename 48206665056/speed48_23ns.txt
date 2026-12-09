@@ -42,7 +42,17 @@
  41 odb-diodesonports                      done            +  12.1 min
  42 openroad-repairantennas                done            +  12.8 min
  43 openroad-stamidpnr-3                   done            +  13.1 min
- 44 openroad-detailedrouting               RUNNING/FAILED  +  84.9 min
+ 44 openroad-detailedrouting               done            +  91.3 min
+ 45 odb-removeroutingobstructions          done            +  91.3 min
+ 46 openroad-checkantennas-1               done            +  91.5 min
+ 47 checker-trdrc                          done            +  91.5 min
+ 48 odb-reportdisconnectedpins             done            +  91.5 min
+ 49 checker-disconnectedpins               done            +  91.5 min
+ 50 odb-reportwirelength                   done            +  91.5 min
+ 51 checker-wirelength                     done            +  91.5 min
+ 52 openroad-fillinsertion                 done            +  91.6 min
+ 53 odb-cellfrequencytables                done            +  91.6 min
+ 54 openroad-rcx                           RUNNING/FAILED  +  91.6 min
 
 ## Area
 synthesis: 438,191 um^2
@@ -60,6 +70,7 @@ synthesis: 438,191 um^2
  37 openroad-resizertimingpostcts            38858 cells      559,066 um^2
  39 openroad-globalrouting                   38858 cells      559,066 um^2
  42 openroad-repairantennas                  38949 cells      559,561 um^2
+ 44 openroad-detailedrouting                 38988 cells      559,773 um^2
 
 ## Global routing
 Metal2          212597        144477           67.96%             1 /  0 /  2
@@ -70,22 +81,28 @@ Total           683729        396325           57.97%             5 /  0 / 407
 [INFO GRT-0018] Total wirelength: 3828261 um
 
 ## Detailed routing
-violations per iteration: (none yet)
+violations per iteration: 37826 19043 17002 943 12 5 5 0 1967 270 214 5 0 80 4 2 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:00 00:00:12 00:00:00 00:01:34 00:01:32 00:00:01 00:00:00 00:03:09
+Viol/Layer      Metal2 Metal3
+Short                1      1
 
 ## Metrics
 antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.638328
-design__instance__area                                       559561
-design__instance__area__stdcell                              559561
-design__instance__count                                      38949
-design__instance__count__stdcell                             38949
-design__instance__utilization                                0.463147
-design__instance__utilization__stdcell                       0.463147
+design__instance__area                                       1208170
+design__instance__area__stdcell                              559773
+design__instance__count                                      110604
+design__instance__count__stdcell                             38988
+design__instance__utilization                                0.463322
+design__instance__utilization__stdcell                       0.463322
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.00824321
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            2826023
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -77.84096787469667
 timing__hold__tns__corner:nom_slow_1p08V_125C                0
@@ -124,28 +141,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2374
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0012] Found 2 antenna violations.                                     
-[INFO DPL-0501] Legalized with 0 moves: displacement total 0.0 u, max 0.0 u;    
-HPWL 2273104.2 -> 2273104.2 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.34s                                                  
-[INFO GRT-0015] Inserted 2 diodes.                                              
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-detailedrouting/drt-run-2/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 908 pins.                                            
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 165 unique inst patterns.                            
-[INFO DRT-0082]   Complete 10000 groups.                                        
-[INFO DRT-0082]   Complete 20000 groups.
+                                  Cells by SCL                                  
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ SCL                             ┃ Count                                      ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+└─────────────────────────────────┴────────────────────────────────────────────┘
+                             Buffers by Cell Master                             
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+┃ Buffer                                                      ┃ Count          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+│ sg13cmos5l_buf_1                                            │ 4504           │
+│ sg13cmos5l_buf_16                                           │ 65             │
+│ sg13cmos5l_buf_2                                            │ 670            │
+│ sg13cmos5l_buf_4                                            │ 1124           │
+│ sg13cmos5l_buf_8                                            │ 389            │
+│ sg13cmos5l_dlygate4sd3_1                                    │ 3264           │
+└─────────────────────────────────────────────────────────────┴────────────────┘
+───────────────── Parasitic Resistance/Capacitance Extraction ──────────────────
+[03:13:51] VERBOSE  Running 'OpenROAD.RCX' at                       step.py:1127
+                    'runs/wokwi/54-openroad-rcx'…                               
+[03:13:51] INFO     Running RCX for corners matching nom_*      openroad.py:2306
+                    (/home/runner/work/mimic/mimic/runs/wokwi/5                 
+                    4-openroad-rcx/nom/rcx.log)…                                
+[03:13:51] VERBOSE  OpenROAD will use 4 threads                  openroad.py:565
+[03:13:51] VERBOSE  Logging subprocess to                           step.py:1321
+                    'runs/wokwi/54-openroad-rcx/nom/rcx.log'…
