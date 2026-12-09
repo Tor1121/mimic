@@ -204,7 +204,7 @@ module mimic_store #(
         if (eng == E_JUMP) n_pg_jump = 1'b1;
         if (eng == E_TX)   n_tx_have = 1'b0;
         if (pg_busy && pg_jump) begin                 // the forced jump runs in this clock
-            n_hold[pg_sm] = 1'b0;
+            n_hold[pg_sm] = n_pend[pg_sm];            // (asked for again meanwhile: it stays held)
             n_pg_busy = 1'b0;  n_pg_jump = 1'b0;
         end
         if (!n_pg_busy) begin
@@ -238,11 +238,13 @@ module mimic_store #(
         if (own && h_addr == A_STORE_PTR && h_we) begin n_ptr = h_wdata[9:0];  n_refill = 1'b1; end
         if (own && h_addr == A_STORE_DATA)        begin n_ptr = ptr + 10'd1;   n_refill = 1'b1; end
         if (own && h_we && h_addr == A_STREAM_TX) begin
-            n_tx_addr = h_wdata[9:0];  n_tx_end = h_wdata[25:16];  n_tx_sm = h_wdata[29:28];  n_tx_run = h_wdata[31];
+            n_tx_addr = h_wdata[9:0];  n_tx_end = h_wdata[25:16];  n_tx_sm = h_wdata[29:28];
+            n_tx_run = h_wdata[31] && (h_wdata[9:0] != h_wdata[25:16]);      // nothing to move: it does not start
             n_tx_have = 1'b0;
         end
         if (own && h_we && h_addr == A_STREAM_RX) begin
-            n_rx_addr = h_wdata[9:0];  n_rx_end = h_wdata[25:16];  n_rx_sm = h_wdata[29:28];  n_rx_run = h_wdata[31];
+            n_rx_addr = h_wdata[9:0];  n_rx_end = h_wdata[25:16];  n_rx_sm = h_wdata[29:28];
+            n_rx_run = h_wdata[31] && (h_wdata[9:0] != h_wdata[25:16]);
             n_rx_have = 1'b0;
         end
     end
@@ -270,6 +272,53 @@ module mimic_store #(
     end
 
     wire _unused = &{sm_enable, seq_rel[6], 1'b0};
+
+`ifdef FORMAL
+    // Proven by induction (verif/formal/store.sby), whatever the host, the
+    // machines and the rest of the core do.
+    reg f_past = 1'b0;
+    initial assume (!rst_n);
+    wire [N_SM-1:0] f_serving = pg_busy ? ({{(N_SM-1){1'b0}}, 1'b1} << pg_sm) : {N_SM{1'b0}};
+    always @(posedge clk) begin
+        f_past <= 1'b1;
+        if (f_past) assume (rst_n);
+        if (f_past && rst_n) begin
+            // 1. A machine is held exactly while a swap of it is asked for or under way.
+            assert (hold == (pend | f_serving));
+            // 2. So the engine writes a program word, and the jump that ends
+            //    a swap, only to a machine that is held, ...
+            if (eng == E_WORD || eng == E_JUMP) assert (hold[pg_sm]);
+            // ... the word goes to that machine's memory alone, at an address inside it, ...
+            if (eng == E_WORD) assert (eng_mask == f_serving && pg_word < 6'd32);
+            // ... and a swap writes its 32 words before it jumps.
+            if (eng == E_JUMP) assert (pg_word == 6'd32 && !pg_have);
+            assert (pg_word <= 6'd32);
+            assert (!pg_have || pg_word < 6'd32);
+            assert (!pg_jump || (pg_busy && pg_word == 6'd32 && !pg_have));
+            // 3. The host goes first: with an access of the host to the core,
+            //    the core sees that access and nothing else.
+            if (h_bus) assert (c_addr == h_addr && c_we == h_we && c_re == h_re && c_wdata == h_wdata && !eng_imem);
+            // 4. The engine never writes a full queue and never reads an empty one.
+            if (eng == E_TX) assert (!tx_full[tx_sm]);
+            if (eng == E_RX) assert (!rx_empty[rx_sm]);
+            // 5. The memory does one thing a clock.
+            assert (!(m_wen && m_ren));
+            assert ({1'b0, h_mem_wr} + f_ahead + f_page + f_rx + f_tx <= 3'd1);
+            // 6. A stream runs only while it has something left to move, and one
+            //    into the store writes at its own address, inside what it was given.
+            assert (!tx_run || tx_addr != tx_end);
+            assert (!rx_run || rx_addr != rx_end);
+            assert (!rx_have || rx_run);
+            if (f_rx) assert (m_addr == rx_addr && rx_run && rx_addr != rx_end);
+            // 7. An access to the store's own registers never reaches the core.
+            if (own) assert (!(c_we && c_addr == h_addr && eng == E_NONE) && !(c_re && eng == E_NONE));
+        end
+        // Reachable: a swap from start to end, and host and engine wanting the bus in one clock.
+        cover (f_past && rst_n && pg_busy && pg_jump);
+        cover (f_past && rst_n && h_bus && pg_busy && pg_have && seq_idle);
+        cover (f_past && rst_n && eng == E_RX && f_rx);
+    end
+`endif
 endmodule
 
 `default_nettype wire

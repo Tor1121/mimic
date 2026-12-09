@@ -60,7 +60,8 @@ class _Stream:
 
     def load(self, data):
         self.addr, self.end = data & (WORDS - 1), (data >> 16) & (WORDS - 1)
-        self.sm, self.run = (data >> 28) & 3, bool(data >> 31 & 1)
+        self.sm = (data >> 28) & 3
+        self.run = bool(data >> 31 & 1) and self.addr != self.end      # nothing to move: it does not start
         self.have = False
 
 
@@ -256,7 +257,8 @@ class MimicStore:
         elif engine == "tx":
             self.tx.have = False
         if self.pg_busy and self.pg_jump == 1 and engine != "page_jump":
-            self.hold &= ~(1 << self.pg_sm)                         # the forced jump ran in this clock
+            if not self.pend[self.pg_sm]:                           # (asked for again meanwhile: it stays held)
+                self.hold &= ~(1 << self.pg_sm)                     # the forced jump ran in this clock
             self.pg_busy, self.pg_jump = False, 0
             self.swaps += 1
             self.did.append("swap done")
