@@ -58,7 +58,9 @@
  57 magic-streamout                        done            +  99.6 min
  58 klayout-streamout                      done            +  99.6 min
  59 klayout-render                         done            +  99.6 min
- 60 magic-writelef                         RUNNING/FAILED  +  99.6 min
+ 60 magic-writelef                         done            + 101.0 min
+ 61 odb-checkdesignantennaproperties       done            + 101.0 min
+ 62 magic-drc                              RUNNING/FAILED  + 101.0 min
 
 ## Area
 synthesis: 496,804 um^2
@@ -634,28 +636,28 @@ Violator List
 [setup reg-reg] _53159_/Q -> _55147_/D : -0.021439
 
 ## Tail of the flow log
-Reading "sg13cmos5l_IOPadIOVss".                                                
-Reading "sg13cmos5l_IOPadIOVdd".                                                
-Reading "sg13cmos5l_IOPadAnalog".                                               
-Reading "sg13cmos5l_Filler4000".                                                
-Reading "sg13cmos5l_Filler400".                                                 
-Reading "sg13cmos5l_Filler2000".                                                
-Reading "sg13cmos5l_Filler200".                                                 
-Reading "sg13cmos5l_Filler10000".                                               
-Reading "sg13cmos5l_Filler1000".                                                
-Reading "sg13cmos5l_Corner".                                                    
-Cell (REFRESHLAYOUT?) couldn't be read                                          
-No such file or directory                                                       
-Creating new cell                                                               
-> def read                                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/54-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def -noblockage                                                         
-Reading DEF data from file                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/54-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def.                                                                    
-This action cannot be undone.                                                   
-  Processed 3 vias total.                                                       
-  Processed 1 non-default rules total.                                          
-  Processed 104671 subcell instances total.                                     
-  Processed 45 pins total.                                                      
-  Processed 2 special nets total.
+    400000 uses                                                                 
+    405000 uses                                                                 
+    410000 uses                                                                 
+    415000 uses                                                                 
+    420000 uses                                                                 
+    425000 uses                                                                 
+    430000 uses                                                                 
+    435000 uses                                                                 
+    440000 uses                                                                 
+    445000 uses                                                                 
+    450000 uses                                                                 
+    455000 uses                                                                 
+    460000 uses                                                                 
+    465000 uses                                                                 
+    470000 uses                                                                 
+    475000 uses                                                                 
+    480000 uses                                                                 
+    485000 uses                                                                 
+    490000 uses                                                                 
+    495000 uses                                                                 
+    500000 uses                                                                 
+    505000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
