@@ -38,7 +38,9 @@
 
   "//": "MIMIC_IHP_CELLS - host-written state in the library's latch cell instead of flip-flops",
   "//": "(src/mimic_cfg.v). Without it the design is the same at every clock edge, and a quarter larger.",
-  "VERILOG_DEFINES": ["MIMIC_IHP_CELLS"],
+  "//": "MIMIC_SRAM_MACRO - the store's memory (src/mimic_store.v) is IHP's 1,024 x 16 SRAM macro. Without",
+  "//": "it the store keeps its words in a plain array, which is what simulation and the FPGA build use.",
+  "VERILOG_DEFINES": ["MIMIC_IHP_CELLS", "MIMIC_SRAM_MACRO"],
 
   "//": "Antenna repair after detailed routing: more rounds and a margin, for the one net that",
   "//": "three rounds left in violation.",
@@ -71,8 +73,11 @@
   "//": "in the fast corner after routing. The template's 0.1 passes, but one full build came out",
   "//": "with 35 ps to spare. 0.15 costs 6,700 um^2 and gave 169 ps where 0.1 gave 89; 0.2 costs",
   "//": "29,000 um^2 for 34 ps more. The margin after global routing changed nothing by itself.",
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.15,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "//": "Dec 9, with the store: 0.25 and 0.2. With 0.15 and 0.1 the first build with the macro wired in",
+  "//": "failed hold in the fast corner by 26 ps (seven paths); with these it had 168 ps",
+  "//": "(docs/store-study.md, \"The builds with the store in the chip\").",
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.2,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
@@ -109,7 +114,14 @@
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
 
-  "PDN_VPITCH": 50.0,
+  "//": "Mimic, with the store: the power stripes are 44.96 um apart, where the template has 50.",
+  "//": "The macro takes its supply on columns of the same layer, a ground column every 11.24 um and a",
+  "//": "supply column 5.62 um after each. 44.96 is four times 11.24, and a ground stripe follows its",
+  "//": "supply stripe at 2.1 + 3.52 = 5.62 um, so with this offset every stripe that would cross the",
+  "//": "macro falls on a column of its own net. Over the rest of the block the grid is a little denser.",
+  "PDN_VPITCH": 44.96,
+  "PDN_VSPACING": 3.52,
+  "PDN_VOFFSET": 6.15,
   "PDN_VWIDTH": 2.1,
 
   "//": "Clock",
@@ -122,5 +134,91 @@
   "MAGIC_DEF_LABELS": 0,
 
   "//": "Only export pin area in LEF (without any connected nets)",
-  "MAGIC_WRITE_LEF_PINONLY": 1
+  "MAGIC_WRITE_LEF_PINONLY": 1,
+
+  "//": "----------------------------------------------------------------------------------------",
+  "//": "The store's memory macro (docs/store-study.md). Everything from here on is Mimic's.",
+  "//": "The macro is IHP's, from the open PDK; its position, the stripe grid above and the power",
+  "//": "connections follow two public Tiny Tapeout designs that use these macros (the study names them).",
+  "//": "----------------------------------------------------------------------------------------",
+
+  "//": "One macro, in the lower left corner of the block (FS: mirrored top to bottom).",
+  "//": "Layout, abstract, circuit and timing all come from the PDK (pdk_dir::).",
+  "MACROS": {
+    "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
+      "instances": {
+        "u_core.u_store.u_sram": {"location": [3.36, 3.78], "orientation": "FS"}
+      },
+      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"],
+      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef"],
+      "nl": [],
+      "spef": {},
+      "spice": ["pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_1024x16_c2_bm_bist.cdl"],
+      "lib": {
+        "nom_typ_1p20V_25C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib"],
+        "nom_fast_1p32V_m40C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib"],
+        "nom_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib"]
+      }
+    }
+  },
+
+  "//": "The router keeps off the macro's area on Metal2, Metal3 and Metal4.",
+  "ROUTING_OBSTRUCTIONS": [
+    "Metal2 3.36 3.78 240.16 340.24",
+    "Metal3 3.36 3.78 240.16 340.24",
+    "Metal4 3.36 3.78 240.16 340.24"
+  ],
+
+  "//": "The macro's two supplies (logic and memory cells) and its ground are the chip's VPWR and VGND.",
+  "PDN_MACRO_CONNECTIONS": [
+    "u_core\\.u_store\\.u_sram VPWR VGND VDD! VSS!",
+    "u_core\\.u_store\\.u_sram VPWR VGND VDDARRAY! VSS!"
+  ],
+
+  "//": "How the macro gets its power. A tile has one layer of power stripes, and the flow's power-grid",
+  "//": "step cuts every stripe that would cross a macro. Left alone, the flow's own configuration then",
+  "//": "stops (PDN-0232, PDN-0233: it wants a second grid layer for the macro, and a tile has none), so",
+  "//": "src/pdn_cfg.tcl is that configuration without its macro part, and a step of our own, run straight",
+  "//": "after the flow's, lays each cut stripe on the macro's nearest supply column of its net",
+  "//": "(flow/macro_stripes.py, registered in librelane_plugin_mimic.py; 20 tests in sw/tests).",
+  "PDN_CFG": "dir::pdn_cfg.tcl",
+  "meta": {
+    "flow": "Classic",
+    "substituting_steps": {"+OpenROAD.GeneratePDN": "Mimic.StripesOverMacros"}
+  },
+
+  "//": "Ten more stripes over the macro, each named by its net and the centre of the column it runs on.",
+  "//": "The flow cuts twelve stripes; with only those twelve put back, the build kept less margin",
+  "//": "(1.41 ns and 25 ps of hold, against 1.76 ns and 168 ps with these ten as well), so the macro's",
+  "//": "supply is taken on 22 of its columns. The step refuses a name that is not a free column of that net.",
+  "MACRO_STRIPES_MORE": ["VPWR 31.505", "VPWR 76.465", "VPWR 155.815", "VPWR 178.295", "VPWR 200.775",
+                         "VGND 37.125", "VGND 82.085", "VGND 139.785", "VGND 183.915", "VGND 206.395"],
+
+  "//": "Magic reads the macro's standard cells from the PDK, and the comparison of layout with circuit",
+  "//": "(LVS) takes the macro as one box with pins: it checks that the macro is wired as the Verilog",
+  "//": "says, not the macro's inside, which is IHP's.",
+  "MAGIC_MACRO_STD_CELL_SOURCE": "PDK",
+  "MAGIC_EXT_ABSTRACT_CELLS": ["RM_IHPSG13_.*"],
+
+  "//": "FOUR CHECKS OF THE FLOW THAT REPORT THE MACRO ITSELF, AND WHAT STANDS IN THEIR PLACE.",
+  "//": "Each was shown to the project's owner with what it reports, and he decided (December 9) to go",
+  "//": "on past it with an exact check of our own. The build's `supply` job runs those checks on the",
+  "//": "finished layout and the macro's own layout file, and fails the run if one of them does",
+  "//": "(verif/layout/macro_supply.py; docs/store-study.md, \"Two checks the macro fails\").",
+  "//": "1. Power-grid analysis: nine times \"shorted shape\", where a stripe crosses the gap between the",
+  "//": "   macro's two supply columns. The macro's abstract calls the gap occupied; its layout has no",
+  "//": "   metal there. Ours instead: every supply shape over the macro lies on a column of its own net",
+  "//": "   or over empty space, at the layer's spacing from everything else, and every supply pin has a stripe.",
+  "ERROR_ON_PDN_VIOLATIONS": false,
+  "//": "2. The voltage-drop report will not run on a grid in which that analysis sees a short. It is a",
+  "//": "   report, not a pass/fail check; this build has none.",
+  "RUN_IRDROP_REPORT": false,
+  "//": "3. Magic's design-rule check still runs: about 115,000 boxes, all inside the macro (Magic's rules",
+  "//": "   do not cover a memory's cells). Ours instead: every box lies inside the macro's outline and",
+  "//": "   none is of a rule of the stripes' layer. Tiny Tapeout's precheck, with the process's own",
+  "//": "   design rules, runs on the whole chip as before.",
+  "ERROR_ON_MAGIC_DRC": false,
+  "//": "4. The overlap check still runs: its entries are the same crossings as in 1. Ours instead: every",
+  "//": "   entry is a supply stripe over the abstract's blockage where the macro's layout is empty.",
+  "ERROR_ON_ILLEGAL_OVERLAPS": false
 }

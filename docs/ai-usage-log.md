@@ -434,6 +434,19 @@ lookup tables. The AI:
   on a fault that model and Verilog shared and that no comparison of the
   two could have shown. All of this is the AI's; none of it is in `main`,
   and the owner has not reviewed it;
+- replaced the copied power-grid script by a step of the project's own
+  (Dec 9; the owner had said "let's write our own"). The trial builds had
+  run another entry's script, unchanged and credited. The AI wrote
+  `flow/macro_stripes.py` from the idea (a stripe the flow cuts at the
+  macro goes onto the macro's nearest supply column) and from the layout
+  database's interface, tested its planning part on plain numbers, and
+  then ran both on the same database and compared the results shape by
+  shape. It also ran the flow's own configuration unchanged, to show that
+  it stops. A build with only the twelve moved stripes kept less timing
+  margin than the first passing build, which had ten more; the AI told
+  the owner and asks for the ten by name. The four flow settings that
+  let a build go on past a check, each decided by the owner, are in
+  `src/config.json` with what was reported and what is checked instead;
 - drafted, at the owner's word, the report of the one place where the
   emulator and the real chip had been found to differ (an IN that waits
   for room in the RX FIFO), with a script of twenty lines that shows it

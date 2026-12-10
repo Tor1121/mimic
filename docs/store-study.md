@@ -1,9 +1,12 @@
-# A memory macro for Mimic: the store (a study, nothing built yet)
+# A memory macro for Mimic: the store
 
-**Not in the chip.** This page is a plan, written on December 9 on the
-branch `hw/store`. The chip in `main` has no memory macro. Nothing here
-goes into `main` before a complete build has passed and the project owner
-has said yes; the test at the end ("The gate") says what "passed" means.
+**Not in `main` yet.** This page began on December 9 as a plan and has
+grown into the record of what was built from it on the branch
+`hw/store-rtl`: the store's model, its Verilog, its proofs and tests, and
+complete builds of the chip with the macro in it. The chip in `main` has
+no memory macro. Nothing here goes into `main` before a complete build has
+passed and the project owner has said yes; the test at the end ("The
+gate") says what "passed" means.
 
 *New here? [start-here.md](start-here.md) explains the chip, and the
 [glossary](glossary.md) defines the terms.*
@@ -194,10 +197,77 @@ waits for it.
 
 ## The power grid over the macro
 
-The chip's supply runs in vertical stripes on the fourth metal layer. The
-macro has its own supply columns on the same layer, so the stripes are laid
-exactly on those columns (the step that does this comes from another
-entry's public flow, named in the trial branch's notice file).
+The chip's supply runs in vertical stripes on the fourth metal layer:
+supply (`VPWR`) and ground (`VGND`) in turn, each 2.1 um wide and as tall
+as the block. The macro takes its supply on the same layer, on 56 columns
+that run its whole height. So the plan is simple: let the stripes that
+cross the macro run on the macro's own columns.
+
+### Our own step in the build
+
+The flow does not do that by itself. Its power-grid step reads the macro's
+*abstract* (the simplified outline the tools place and route with), sees
+the layer occupied, and **cuts every stripe that would cross the macro**,
+leaving the piece above it. Twelve stripes are cut, and the macro is then
+connected to nothing. The flow's answer for macros is a second grid layer
+above them, which a Tiny Tapeout block does not have: left as it comes,
+the flow stops with two errors (PDN-0232, PDN-0233; explore run
+48406759052).
+
+Two files of ours deal with it:
+
+- `src/pdn_cfg.tcl` is the flow's own power-grid configuration without
+  the ten lines at its end that ask for the second layer.
+- `flow/macro_stripes.py` is a step that runs straight after the flow's.
+  **It moves each cut stripe onto the nearest free supply column of its
+  own net**, gives it the column's width (2.81 um) and the full height of
+  the block's other stripes, and moves every connection the cut piece had
+  to a row of cells along with it. It refuses to go on, and changes
+  nothing, if a supply pin of the macro would be left without a stripe, if
+  two stripes of different nets would come closer than the layer allows,
+  or if a moved connection would miss its row.
+
+The idea of laying a cut stripe on the macro's nearest column is not
+ours: another entry to the competition does it in its public flow, and
+our first trial builds ran that entry's script, copied unchanged and
+credited on the trial branch. The step here was then written from the
+idea and from the layout database's interface, with none of that code,
+and is tested apart from the flow (20 tests in
+`sw/tests/test_macro_stripes.py`, on stripes and columns given as plain
+numbers). The stripe spacing, the macro's place on the grid and its power
+connections follow the same entry and Tiny Tapeout's own example project
+for these memories.
+
+**Does it do what the copied script did?** Both were run on the same
+database, the one the flow's power-grid step leaves (explore runs
+48403735478, 48406151670 and 48442286196), and their results compared shape by shape:
+the same cut pieces are removed, every connection to a row of cells is
+identical, and the stripes differ only at their very ends (ours end where
+the block's other stripes end, 3.56 and 707.08 um; the script's 0.22 um
+short of that).
+
+**Twelve stripes or twenty-two.** The copied script, as it was set up,
+put ten more stripes on free columns beside the twelve it moved. A
+complete build with only the twelve (`gds` run 48406712847) passes
+everything that reads the layout (the flow, Tiny Tapeout's precheck, the
+latch check, the tests on the routed netlist, layout against circuit, and
+the three questions below), but it keeps less in hand:
+
+| Stripes over the macro | To spare at 25 ns, worst case | Hold margin, fast corner | Signals too slow / too loaded |
+| --- | --- | --- | --- |
+| 22 (the first passing build, explore run 48336460043) | 1.76 ns | 168 ps | 3 / 1 |
+| 12 | 1.41 ns | 25 ps | 15 / 5 |
+
+One build each cannot tell cause from the scatter between builds, so the
+choice was made the careful way round: the step takes more stripes by
+name (`MACRO_STRIPES_MORE` in `src/config.json`: a net and the centre of
+a free column of that net) and the ten are asked for. Two more trials,
+with the flow's repair step after global routing switched on, did no
+better with either number of stripes (explore runs 48436190077 and
+48442730995: 1.26 ns and 33 ps with 12, 1.46 ns and 138 ps with 22), so
+that step stays off, as in `main`.
+
+### The nine crossings
 
 Most of the macro's positive columns are in two pieces: one for its logic
 (`VDD!`) and one for its memory cells (`VDDARRAY!`), with a gap of 6.6 um
@@ -223,7 +293,8 @@ flow not to stop on power-grid violations, and two further checks with it.
 
 **The owner's decision (December 9): go on past these nine reports, with
 an exact check of our own in their place.** Two settings of the flow are
-changed for it, on the trial branch only so far, and nothing else:
+changed for it (in `src/config.json`, where each is explained), and two
+more further down this page, and nothing else:
 
 - `ERROR_ON_PDN_VIOLATIONS` off. The flow describes this check itself as
   "power grid violations (as reported by OpenROAD PSM - you may ignore
@@ -360,8 +431,8 @@ Where the errors are, read from the build's own reports (workflow run
 The three other projects that use these macros switch both checks off,
 and the power-grid one.
 
-**The owner's decision (December 9):** as for the power grid. On the
-trial branches both checks keep running, a build may go on past their
+**The owner's decision (December 9):** as for the power grid. Both
+checks keep running, a build may go on past their
 errors, and an exact question stands in the place of each
 (`verif/layout/macro_supply.py`, run by the build's `supply` job):
 
@@ -435,10 +506,14 @@ nothing of it touches `main`. This branch is back at the first wiring
 for that reason: it is the one of which the 1,024-word build passed. The
 second wiring, with the same macro, missed its timing by 1.9 and 2.0 ns
 in two trials and did not route in a third, so "four narrow ways" was a
-tidier drawing and a worse chip. Still to do before it can be offered:
-the slow net and the overloaded buffer, the build's settings brought
-here from the trial branch with their questions, a build on the FPGA
-board, and the full-size Ethernet frame as a demonstration.
+tidier drawing and a worse chip. What was still to do then,
+and where it stands: the build's settings are in this branch's
+`src/config.json`, each with its reason, and the stripes over the macro
+are laid by our own step ("The power grid over the macro"); the
+full-size Ethernet frame is sent from the store on the routed netlist
+("Where it stands"); the slow net and the overloaded buffer are still
+there (two trials with the flow's repair step did not remove them); and
+on an FPGA the store has been synthesised, not yet run on the board.
 
 So the handful of Magic errors that differ from build to build are inside
 the macro's outline too. And the question this section could not answer
