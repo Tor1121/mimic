@@ -61,6 +61,7 @@ jobs:
     # changed and the comparison has to fail.
     needs: gds
     runs-on: ubuntu-24.04
+    timeout-minutes: 30          # the three comparisons take five minutes
     steps:
       - name: checkout repo
         uses: actions/checkout@v6

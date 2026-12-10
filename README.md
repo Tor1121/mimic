@@ -137,11 +137,17 @@ git clone https://github.com/Tor1121/mimic && cd mimic/sw
 python3 examples/demos.py        # six demonstrations, about fifteen seconds
 ```
 
-A modelled computer finds the chip as a USB device and reads its name;
-another CAN node's frame is acknowledged within the one bit time CAN
-allows; a `ping` over Ethernet is answered; a stage-lighting signal comes
-out as an LED-strip signal with no host taking part; the chip listens to
-an I2C device and then answers in its place.
+The six, in the order they run:
+
+1. the four-instruction UART transmitter from above sends two letters;
+2. a modelled computer finds the chip as a USB device and reads its name;
+3. another CAN node's frame is acknowledged within the one bit time CAN
+   allows;
+4. a `ping` over Ethernet is answered;
+5. a stage-lighting signal comes out as an LED-strip signal, with no host
+   taking part;
+6. the chip listens to an I2C device and then answers in its place.
+
 [docs/demo.md](docs/demo.md) shows each with its output and a picture of
 the wires, like this one of the CAN frame:
 
@@ -201,9 +207,12 @@ of a decision, not an oversight.
   instruction and driving a pad in one clock. Asking the tools for more
   does not get past it: eight trial builds (the chip as it is, and with
   one slow piece of logic reshaped), asked for clocks of 20.8 to 25 ns,
-  ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. Getting there
-  would need the instruction fetched a clock ahead, which no program
-  could notice but which we have not built.
+  ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. The larger
+  change, fetching each instruction a clock ahead so that no program can
+  notice, was built on a branch in three versions and made the chip
+  slower each time: its registers and extra reads cost more in wiring
+  than the fetch they take off the path
+  ([the record](docs/verification-log.md), December 10). So 40 MHz it is.
 - **46% of the block is cells.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.

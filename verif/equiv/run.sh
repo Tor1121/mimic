@@ -64,7 +64,14 @@ YS
 yosys -q -l gold.log gold.ys || { echo "FAILED: reading the Verilog"; tail -2 gold.log; exit 2; }
 yosys -q -l gate.log gate.ys || { echo "FAILED: reading the netlist"; tail -2 gate.log; exit 2; }
 CUT="python3 $HERE/cut_registers.py"
-$CUT gold.il /dev/null names.txt > /dev/null
+$CUT gold.il /dev/null names.txt > cut_first.txt
+# These scripts read Yosys's text form of a design (RTLIL) as the 2026-06-01 tools write it. A
+# Yosys that writes it another way must give no verdict at all, and say why, at once.
+if ! [ -s names.txt ] || grep -q PROBLEM cut_first.txt; then
+    echo "FAILED: the flip-flops of the Verilog were not recognised in the output of $(yosys -V | cut -d' ' -f1-2)."
+    echo "        verif/equiv reads the text form written by the oss-cad-suite of 2026-06-01; no verdict."
+    exit 2
+fi
 $CUT gold_opt.il /dev/null names_opt.txt > /dev/null
 python3 - <<'PY'
 a = {}

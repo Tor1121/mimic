@@ -348,6 +348,11 @@ and 48 needs a larger change (reading the next instruction a clock ahead,
 so that fetching and executing are not in one clock), which changes timing
 that programs can see and would have to go through every check again.
 
+*Since then (December 10):* that larger change was built on a branch in
+three versions, none of which a program can notice, and each made the chip
+slower, not faster. [verification-log.md](verification-log.md) has the
+figures.
+
 ### The same question after the flow changed
 
 On December 8 Tiny Tapeout's build action began to install a newer
