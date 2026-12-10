@@ -584,7 +584,9 @@ twenty-one planted faults are in this logic (the two halves of a byte
 swapped, four lines for a register that is no FIFO or in the command
 byte, the bit for reads used for writes and the other way round, the
 three pins taken during a write or kept a clock too long, and so on).
-The two deep covers have not been repeated since this logic was added.
+The two deep covers, which ask for a whole 32-bit word on one line, were
+repeated with this logic in the block: reached at clocks 242 and 245, as
+before, in 61 minutes.
 
 **The stall watchdog** (`verif/formal/wdt.sby`, properties in
 `verif/formal/wdt_props.v`). The watchdog is what gets a program off a dead
