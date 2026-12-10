@@ -62,7 +62,15 @@
  61 odb-checkdesignantennaproperties       done            + 176.0 min
  62 magic-drc                              done            + 258.6 min
  63 checker-magicdrc                       done            + 258.6 min
- 64 magic-spiceextraction                  RUNNING/FAILED  + 259.0 min
+ 64 magic-spiceextraction                  done            + 259.7 min
+ 65 checker-illegaloverlap                 done            + 259.7 min
+ 66 netgen-lvs                             done            + 259.8 min
+ 67 checker-lvs                            done            + 259.8 min
+ 68 checker-setupviolations                RUNNING/FAILED  + 259.8 min
+ 69 checker-holdviolations                 done            + 259.8 min
+ 70 checker-maxslewviolations              done            + 259.8 min
+ 71 checker-maxcapviolations               done            + 259.8 min
+ 72 misc-reportmanufacturability           done            + 259.8 min
 
 ## Area
 synthesis: 527,412 um^2
@@ -107,6 +115,7 @@ design__instance__count                                      102110
 design__instance__count__stdcell                             47410
 design__instance__utilization                                0.646564
 design__instance__utilization__stdcell                       0.621611
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             6
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            19
@@ -697,28 +706,28 @@ Violator List
 [setup in-reg] uio_in[0] -> _56116_/D : -0.007214
 
 ## Tail of the flow log
-Extracting sg13cmos5l_mux4_1 into sg13cmos5l_mux4_1.ext:                        
-Extracting sg13cmos5l_a21o_1 into sg13cmos5l_a21o_1.ext:                        
-Extracting sg13cmos5l_nand3_1 into sg13cmos5l_nand3_1.ext:                      
-Extracting sg13cmos5l_mux2_1 into sg13cmos5l_mux2_1.ext:                        
-Extracting sg13cmos5l_nand4_1 into sg13cmos5l_nand4_1.ext:                      
-Extracting sg13cmos5l_a21oi_2 into sg13cmos5l_a21oi_2.ext:                      
-Extracting sg13cmos5l_and4_1 into sg13cmos5l_and4_1.ext:                        
-Extracting sg13cmos5l_nor2b_2 into sg13cmos5l_nor2b_2.ext:                      
-Extracting sg13cmos5l_nor4_1 into sg13cmos5l_nor4_1.ext:                        
-Extracting sg13cmos5l_nor2b_1 into sg13cmos5l_nor2b_1.ext:                      
-Extracting sg13cmos5l_nor2_2 into sg13cmos5l_nor2_2.ext:                        
-Extracting sg13cmos5l_or3_1 into sg13cmos5l_or3_1.ext:                          
-Extracting sg13cmos5l_nand3b_1 into sg13cmos5l_nand3b_1.ext:                    
-Extracting sg13cmos5l_nand2_2 into sg13cmos5l_nand2_2.ext:                      
-Extracting sg13cmos5l_nor3_2 into sg13cmos5l_nor3_2.ext:                        
-Extracting sg13cmos5l_nand2b_2 into sg13cmos5l_nand2b_2.ext:                    
-Extracting sg13cmos5l_nor4_2 into sg13cmos5l_nor4_2.ext:                        
-Extracting sg13cmos5l_fill_2 into sg13cmos5l_fill_2.ext:                        
-Extracting sg13cmos5l_decap_8 into sg13cmos5l_decap_8.ext:                      
-Extracting sg13cmos5l_fill_1 into sg13cmos5l_fill_1.ext:                        
-Extracting sg13cmos5l_decap_4 into sg13cmos5l_decap_4.ext:                      
-Extracting sg13cmos5l_antennanp into sg13cmos5l_antennanp.ext:                  
-Extracting tt_um_tor1121_mimic into tt_um_tor1121_mimic.ext:                    
-tt_um_tor1121_mimic: 13 errors                                                  
-Total of 13 errors (check feedback entries).
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[10:37:32] WARNING  [Checker.MagicDRC] 115234 Magic DRC errors       flow.py:694
+                    found.                                                      
+[10:37:32] WARNING  [Checker.IllegalOverlap] 13 Magic Illegal        flow.py:694
+                    Overlap errors found.                                       
+[10:37:32] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_slow_1p08V_125C                                       
+[10:37:32] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:694
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[10:37:32] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[10:37:32] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    One or more deferred errors were                            
+                    encountered:                                                
+                    Setup violations found in the following                     
+                    corners:                                                    
+                    * nom_slow_1p08V_125C                                       
+[10:37:32] ERROR    LibreLane will now quit.                     __main__.py:190
