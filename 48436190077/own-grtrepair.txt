@@ -38,7 +38,9 @@
  37 openroad-stamidpnr-1                   done            +   4.0 min
  38 openroad-resizertimingpostcts          done            +   5.4 min
  39 openroad-stamidpnr-2                   done            +   5.6 min
- 40 openroad-globalrouting                 RUNNING/FAILED  +   5.6 min
+ 40 openroad-globalrouting                 done            +   9.8 min
+ 41 openroad-checkantennas                 done            +   9.9 min
+ 42 openroad-repairdesignpostgrt           RUNNING/FAILED  +   9.9 min
 
 ## Area
 synthesis: 458,063 um^2
@@ -54,10 +56,18 @@ synthesis: 458,063 um^2
  35 openroad-detailedplacement               37134 cells      595,622 um^2
  36 openroad-cts                             37551 cells      606,859 um^2
  38 openroad-resizertimingpostcts            43349 cells      701,538 um^2
+ 40 openroad-globalrouting                   43349 cells      701,538 um^2
 
 ## Global routing
+Metal2          196669        151991           77.28%             1 /  1 / 13
+Metal3          243671        203763           83.62%             3 /  0 / 1052
+Metal4          193212         63402           32.81%             1 /  0 / 13
+Total           633552        419156           66.16%             5 /  1 / 1078
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4164444 um
 
 ## Metrics
+antenna__violating__nets                                     60
 clock__skew__worst_setup                                     0.362317
 design__instance__area                                       701538
 design__instance__area__stdcell                              621864
@@ -69,6 +79,7 @@ design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.0114425
+route__antenna_violation__count                              60
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -98.36174819719204
 timing__hold__tns__corner:nom_slow_1p08V_125C                -14.922399738253812
@@ -107,28 +118,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2506
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[00:11:42] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clk                                    
-[00:11:42] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_0_clk_regs                      
-[00:11:42] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_0_0_clk_regs                  
-[00:11:42] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_1_0_clk_regs                  
-[00:11:42] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clk_regs                               
+[INFO GRT-0002] Maximum degree: 9                                               
+                                                                                
+[INFO GRT-0053] Routing resources analysis:                                     
+          Routing      Original      Derated      Resource                      
+Layer     Direction    Resources     Resources    Reduction (%)                 
+---------------------------------------------------------------                 
+Metal1     Horizontal          0             0          0.00%                   
+Metal2     Vertical       297294        196669          33.85%                  
+Metal3     Horizontal     370052        243671          34.15%                  
+Metal4     Vertical       289311        193212          33.22%                  
+---------------------------------------------------------------                 
+                                                                                
+[INFO GRT-0101] Running extra iterations to remove congestion.                  
 [INFO GRT-0102] Start extra iteration 1/50                                      
 [INFO GRT-0102] Start extra iteration 2/50                                      
 [INFO GRT-0102] Start extra iteration 3/50                                      
 [INFO GRT-0102] Start extra iteration 4/50                                      
 [INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50
+[INFO GRT-0102] Start extra iteration 6/50                                      
+[INFO GRT-0102] Start extra iteration 7/50                                      
+[INFO GRT-0102] Start extra iteration 8/50                                      
+[INFO GRT-0102] Start extra iteration 9/50                                      
+[INFO GRT-0102] Start extra iteration 10/50                                     
+[INFO GRT-0102] Start extra iteration 11/50                                     
+[INFO GRT-0102] Start extra iteration 12/50
