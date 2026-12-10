@@ -17,10 +17,10 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Size | Cells fill 52% of the 8x4-tile block and the memory block another 7%; 2.95 m of wire |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. The emulator has that rule wrong still; it was reported to its authors on December 9 |
-| Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
+| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8): driven by a Raspberry Pi Pico over SPI it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI; and as a USB device it was found by a Windows laptop, on which a program then read the board's switches and set its lights through it. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI. As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
 
 ## What is next
 
@@ -43,12 +43,17 @@ design are in [docs/architecture.md](docs/architecture.md).
    a fault in the driver, since fixed). Next: Ethernet packets on a real
    cable, and answering a `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
-3. **A try at 48 MHz**, on a branch. Full-speed USB needs it. It means
-   fetching each instruction a clock ahead of executing it, which programs
-   must not be able to notice. It goes into the chip only if every check
-   and a complete build pass. Asking the tools for a faster clock does
-   not get there: eight trial builds of December 8 stop at 21.3 ns or
-   more, and 48 MHz needs 20.8.
+3. **A try at 48 MHz: made, and dropped** (December 10). Full-speed USB
+   would need 48 MHz. Asking the tools for a faster clock does not get
+   there: eight trial builds of December 8 stop at 21.3 ns or more, and
+   48 MHz needs 20.8. The larger change is fetching each instruction a
+   clock ahead of executing it, which programs must not be able to
+   notice. Three versions of it were built on a branch. All three pass
+   the comparison with the model, and all three are slower than the chip
+   without them (they miss 48 MHz by 4 to 7 ns, where it misses by 1.6):
+   the extra registers and memory reads add 8 to 15 % of cells to a block
+   whose limit is wiring. The chip stays at 40 MHz
+   ([the record](docs/verification-log.md)).
 4. **Freeze** of the hardware in early January, then the final build and
    the write-up.
 

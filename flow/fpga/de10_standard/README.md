@@ -163,7 +163,7 @@ inside the FPGA is alive and that the Pico can talk to it.
    mpremote cp mimic/__init__.py mimic/isa.py mimic/regs.py mimic/program.py mimic/host.py mimic/spi.py :mimic/
    mpremote cp -r mimic/drivers :mimic/
    mpremote cp board/programs.py board/selftest.py board/la_demo.py board/talk_demo.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
-   mpremote cp board/peer_demo.py board/witness.py :
+   mpremote cp board/peer_demo.py board/witness.py board/wire_test.py :
    ```
 
 3. Open a prompt on the Pico (`mpremote`) and run:
@@ -186,23 +186,32 @@ If the identity is right and the test then says that a program memory
 board session had exactly this ("On the board", near the end). Keep the
 clock wire (GP18) away from the two data wires, use a second ground wire
 (another GND pin of the Pico to header pin 30), and keep all of them
-short. This little test counts the damage:
+short.
+
+To know and not guess, count. `wire_test.py` writes values to a register
+that does nothing, reads them back, and counts the wrong ones: the two
+values that came back right on that first session (few changes of level),
+the two that did not (many), 600 random ones, and 100 reads of the identity
+register, where nothing is written at all. It does so at 100 kHz, 1 MHz and
+3 MHz and prints one row of a table for each:
 
 ```python
-import os
-from mimic import regs as R
-def stress(n=200):
-    r = R.sm_reg(0, R.SM_CLKDIV)
-    bad = 0
-    for i in range(n):
-        v = int.from_bytes(os.urandom(4), "little") & 0xFFFFFF00
-        host.bus.write(r, v)
-        bad += host.bus.read(r) != v
-    print(bad, "wrong of", n)
+>>> import wire_test
+>>> wire_test.run(pico_fpga.connect, "wires side by side, one ground")
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| wires side by side, one ground | 100 kHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| wires side by side, one ground | 1 MHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| wires side by side, one ground | 3 MHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
 ```
 
-(At the prompt, Ctrl-E starts a paste and Ctrl-D ends it.) `stress()`
-should say `0 wrong of 200` every time.
+(The numbers above are what the reference model gives, which has no wires.
+Under a row with wrong values it prints up to four of them, as written and
+as read.) Change one thing about the wiring, run it again with a label that
+says what, and compare the rows. Things worth a row each: the wires side by
+side or apart; one ground wire or two; a resistor of 100 to 220 Ω in the
+data wire (GP19) at the Pico's end, which slows the edge that does the
+disturbing. Every count should be `0`.
 
 ### The chip records itself
 

@@ -52,6 +52,7 @@ the main branch. "Here" is the name to give `check.py`.
 | The Linux kernel pings the model of the chip over Ethernet | `verify`, job linux | `linux` |
 | The chip can be manufactured as designed: layout rules, layout against circuit, timing at every corner, Tiny Tapeout's precheck | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds and precheck | not in one command: it takes hours and Tiny Tapeout's flow. Fork the repository and push, and the same jobs run for you |
 | The placed and routed chip passes the whole-chip tests, cell by cell, and every latch opens only when it should | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
+| The netlist that is laid out is the circuit of the Verilog, for every input and every state; and the comparison fails when one gate is changed | `gds`, job equiv | `verif/equiv/run.sh <netlist> <the process's .lib file>` on a build's netlist (see [verification.md](verification.md), layer 9) |
 | The FPGA version is the same chip and passes the board's own scripts in simulation | `verify`, job fpga | `fpga` |
 | The six demonstrations print what [demo.md](demo.md) shows, and their pictures are drawn from those runs | `verify`, job software | `demos`, `docs` |
 | The numbers in the documents are the repository's: every link, every file named, every program size, every count of tests | [`docs`](https://github.com/Tor1121/mimic/actions/workflows/docs.yaml?query=branch%3Amain) | `docs` |
