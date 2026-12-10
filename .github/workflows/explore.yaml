@@ -317,6 +317,19 @@ jobs:
             flow/explore_publish.sh "$name.def.gz.b64" "$name.b64"
           done
 
+      - name: Publish the routed netlist (what the layout-equals-design proof reads)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          nl=$(find build -path "*final/nl/*" -name "*.nl.v" | head -1)
+          [ -z "$nl" ] && nl=$(find build -name "*.nl.v" | tail -1)
+          ls -la "$nl" && sha256sum "$nl"
+          grep -c "^ *sg13cmos5l_" "$nl"
+          gzip -9 < "$nl" | base64 -w 76 > netlist.b64
+          ls -la netlist.b64
+          flow/explore_publish.sh "netlist.nl.v.gz.b64" netlist.b64
+
   case:
     if: ${{ inputs.run_id == '' }}
     name: ${{ matrix.case.name }}
