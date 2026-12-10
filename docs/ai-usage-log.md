@@ -1,16 +1,37 @@
 # Use of AI tools: the day-by-day record
 
-The full record behind [ai-usage.md](ai-usage.md): what the AI did in each
-session, what the owner decided, and what went wrong, in the order it
-happened. "The owner" is the person who entered the competition and owns
-this repository.
+The full record behind [ai-usage.md](ai-usage.md): for each day, what the
+owner decided and did, what the AI did, and what went wrong. "The owner"
+is the person who entered the competition and owns this repository. The
+AI is Claude (Anthropic), working as a coding agent with a shell; its
+commits are authored as "Claude" in the git history.
 
-## 2026-12-01: first implementation session
+How to read it. The owner's part of each day comes first. The AI's part is
+a list, and it keeps its mistakes in: an entry that says the AI "was
+wrong", "found a fault of its own" or did something "without asking" is
+there on purpose. Where a later day changed what an entry says, a note in
+italics (*Since then:*) says so.
 
-Tool: Claude (Anthropic), working as a coding agent with a shell.
+| Day | What it is mostly about |
+| --- | --- |
+| [December 1](#december-1-the-first-two-sessions) | The first design, model, Verilog and tests |
+| [December 2 and 3](#december-2-and-3-making-it-route) | Making it route: thirty builds and a new way of storing state |
+| [December 4](#december-4-the-order-of-work-and-the-first-additions) | The owner's order of work; FIFO links, the CRC unit, the first USB study |
+| [December 5](#december-5-usb-first-ethernet-sending-documents-a-newcomer-can-read) | USB into the chip; Ethernet sending begun; the documents rewritten |
+| [December 6](#december-6-the-rule-for-what-goes-into-the-chip) | The owner's rule for merging; CAN; Ethernet receiving; the FPGA kit |
+| [December 7](#december-7-a-real-rp2040-corrects-the-model) | The owner's measurement on a real RP2040; 40 MHz; sigrok; planted faults |
+| [December 8](#december-8-the-fpga-board-and-a-real-computer-on-the-usb-pins) | The owner's sessions on the FPGA board and with a real computer |
+| [December 9](#december-9-the-emulators-authors-get-a-report-a-memory-macro-is-studied) | The report to the emulator's authors; a memory macro; faults planted in programs |
+| [December 10](#december-10-i2c-by-the-letter-of-the-standard) | I2C in standard mode |
 
-In this session the AI produced, from the project owner's brief and the architecture
-discussion that preceded it:
+## December 1: the first two sessions
+
+**The owner** wrote the brief, decided that the chip should be built on
+compatibility with Raspberry Pi's PIO, and settled the architecture with
+the AI in the discussion that came before any code. Later in the day he
+created the GitHub repository and asked the AI to keep going.
+
+**The AI, first session,** produced from that brief and discussion:
 
 - the architecture decisions recorded in `docs/architecture.md`,
 - the assembler, reference model and host library in `sw/`,
@@ -25,13 +46,7 @@ How the work was checked, so that it does not rest on the AI's say-so:
   the comparison was shown to catch planted bugs;
 - the same tests pass on a gate-level netlist with the foundry's cell models.
 
-What has **not** been independently checked yet is listed in
-`docs/verification.md` under "Not done yet".
-
-## 2026-12-01: second session
-
-Tool: the same. The owner created the GitHub repository and asked the AI to keep
-going. The AI:
+**The AI, second session:**
 
 - built the comparison with rp2040js (`verif/oracle/`) and worked through
   every disagreement against the datasheet (`docs/verification.md` lists
@@ -43,12 +58,15 @@ going. The AI:
 - wrote the tests that run the official pico-examples programs, the I2C slave
   model and decoder, and the Python port of `pio_i2c.c`;
 - wrote, but could not run, the MicroPython script for checking the open
-  datasheet questions on a real Pico.
+  datasheet questions on a real Pico. *Since then:* the owner ran it on
+  December 7, and one of its six answers changed the chip (see that day).
 
-## Session 3 (2026-12-02): making it route
+## December 2 and 3: making it route
 
-Tool: the same, working unattended; the owner approved running a prebuilt
-OpenROAD in the AI's workspace. The AI:
+**The owner** approved running a prebuilt OpenROAD in the AI's workspace;
+the AI worked unattended.
+
+**The AI:**
 
 - diagnosed why the design did not route (placement density, post-placement
   buffers, one horizontal layer) by running some thirty builds through a
@@ -71,7 +89,7 @@ OpenROAD in the AI's workspace. The AI:
 The table in `docs/architecture.md`, section 6, is the record of those
 builds; its numbers are from the build logs.
 
-Later in the same session, while the sign-off builds ran, the AI also:
+While the sign-off builds ran, the AI also:
 
 - moved the write sequencer into its own module and proved its timing
   discipline by induction; added the Pico-PIO-USB packet test;
@@ -83,7 +101,7 @@ Later in the same session, while the sign-off builds ran, the AI also:
 - moved the SPI bus into the library so that the board and the simulations
   share it, wrote the board code in `sw/board/`, and checked it under
   MicroPython against recorded traffic. It could not run the board code on
-  hardware, and says so in the file.
+  hardware. *Since then:* the owner ran it on the FPGA board on December 8;
 - traced the flow's slew warnings to weak gates on long routed wires, ran
   fourteen builds with different repair margins and set the margin in
   `src/config.json` from their results (first 70%, then 80% once four
@@ -96,10 +114,17 @@ Later in the same session, while the sign-off builds ran, the AI also:
   takes a second. The planted-fault script exists because a proof that
   passes in a second deserves suspicion.
 
-Session 3, from December 4. The owner set the order of work: reduce the area,
-then add features, speed last; and chose the features and their order: FIFO
-links first, then the CRC unit and line coder (he wants USB), then pin
-lookup tables. The AI:
+## December 4: the order of work, and the first additions
+
+**The owner** set the order of work: make the design smaller, then add
+features, speed last. He chose the features and their order: FIFO links
+first, then the CRC unit and the line coder (he wanted USB), then pin
+lookup tables. Shown what could be done differently in the CRC unit and at
+what cost, he chose to keep the design as written and change it only if it
+did not work. He agreed that the line coder would be settled against a USB
+device program in the model before any Verilog was written.
+
+**The AI:**
 
 - measured where the area is (`flow/ablate.py`), found and made the three
   rewrites that keep the behaviour, and reported two that it measured and
@@ -148,7 +173,35 @@ lookup tables. The AI:
   modelled host that enumerates it, and found four faults in its own
   driver that way (section 7 of the architecture notes); one of them, a
   packet that outlives its transfer, it could only narrow in software and
-  says so there;
+  says so there.
+
+## December 5: USB first, Ethernet sending, documents a newcomer can read
+
+**The owner** asked whether pin lookup tables were still worth building
+and put USB first. He found the design explanations hard to read, asked
+for concrete examples, defined terms and a reading order, and approved the
+style of one page before the rest was rewritten. He gave the instruction
+to start on Ethernet sending, with receiving to be tried on its own branch
+and on an FPGA board, for which he bought the parts. He passed on an
+outside review of the design.
+
+**The AI:**
+
+- on the owner's instruction (Dec 5: "start working on the sending
+  ethernet", with receiving to be tried on a separate branch and on his
+  FPGA board), worked out how the chip can send 10BASE-T at all (the FIFO
+  chain as the frame buffer, the CRC unit for the checksum) and added the
+  one thing missing, a Manchester setting of the line coder. It had first
+  told him Ethernet needed a faster clock than the chip has; that was
+  wrong for sending and it said so. An outside review he passed on
+  proposed a FIFO crossbar and an event fabric; the AI advised against
+  both, on the ring-against-chain measurements, and for the review's third
+  idea, a host-free gateway demonstration;
+- rewrote the documents for a first-time reader at the owner's request (Dec
+  5: he found the design explanations hard to read and asked for concrete
+  examples, defined terms and a reading order; he approved the style of
+  `docs/start-here.md` before the rest was rewritten). The facts and tables
+  are the same; the wording is the AI's;
 - after the owner asked (Dec 5) whether pin lookup tables were still worth
   building and chose to put USB first, looked at whether a lookup table
   would close the hole above: it would not (three more instructions in a
@@ -158,45 +211,147 @@ lookup tables. The AI:
   and why it should not simply be pushed; he did not object, and it went to
   `main` on December 6 after three clean experiment builds, at the density
   the AI chose from them (54);
+- merged branch `usb` into `main` on December 5, after experiment builds
+  with the USB units routed clean at three densities, without waiting for
+  the owner's review of what the branch adds. The last commit he can go back
+  to without them is b485c77, which is signed off.
+
+## December 6: the rule for what goes into the chip
+
+**The owner** set the rule the project has kept since: every new feature
+on a branch, merged only after a complete clean build and his yes. He
+asked for Ethernet receiving after the AI had advised against it, and
+asked how another entry could receive if this one could not, which was the
+right question. Shown CAN's trial builds, he decided it should go in once
+its complete build had passed. He asked for another entry's public
+repository to be read for what could be learned, and decided to keep this
+repository public.
+
+**The AI:**
+
+- brought Ethernet sending to `main` on December 6. Its first place and
+  route was bad (two of three builds stopped in the router); the AI's
+  explanation, an extra rotator, was wrong, as the rewrite without the
+  rotator showed; what found a way through was building at more
+  densities. The density (42) is the AI's choice from those builds;
+- built CAN: one new coder setting (hardware) and a node on three state
+  machines, first on a branch. The AI had planned CAN "on the existing
+  coder" and was wrong about that; it said so, laid out two ways on, and
+  recommended the setting. Whether it went into the chip was the owner's
+  decision: shown the trial builds, he asked what reason there was not to
+  merge it if it was clean, and it was merged when the complete build of
+  the branch had passed;
+- built Ethernet receiving on branch `eth-rx` (December 6 and 7), after
+  first advising against it. The owner asked for it, and asked how another
+  entry could receive if this one could not; that question was the right
+  one. He also set the rule it was built under: features go on, each on a
+  branch, each merged only if its builds are clean and he says yes. The
+  AI's part: the study of how many samples a bit it takes (its own first
+  guess, four, was wrong, and it said so); the block, the program, the
+  driver, the tests. Two things it got wrong on the way, both recorded in
+  [eth-rx-notes.md](eth-rx-notes.md): an arrangement that used the
+  transmitting machine as part of the receive queue, so that no link
+  pulses were sent while listening (no test caught it; it was noticed
+  while writing the driver for the reply), and a block wired to all four
+  machines where one was enough, which the trial builds showed to cost
+  more routing than the chip has;
+- wrote the FPGA test kit for the owner's DE10-Standard board
+  (`flow/fpga/de10_standard/`, `sw/board/pico_fpga.py`,
+  `sw/board/usb_demo.py`) on December 6, without Quartus or the board, so
+  it was neither compiled nor run when written. The pin numbers are from
+  the board's manual. *Since then:* the owner compiled it at the first
+  attempt on December 7 and ran it on the board and on a real USB port
+  on December 8 (see that day);
+- found on December 6, while preparing that test, that the USB programs
+  would not have been reliable on a real line, and rewrote three of the
+  four. The AI had carried "a hub may shorten the start-of-packet pattern"
+  as an open item for two days and had told the owner so. That was wrong for
+  low speed: it is a high-speed rule, which the AI saw when it read the
+  specification's tables to do the work. What those tables do allow
+  (edges 75 ns off, a last bit 300 ns long) the programs failed, in the
+  model, once the modelled computer was given such edges; the cause and
+  the fix are in `docs/architecture.md`, "How much a real line may
+  wobble". Nothing in the chip changed. The diagnosis, the rewrite and the
+  choice not to change the chip's divider for it are the AI's. The same
+  day it ran the enumeration with a driver as slow as MicroPython over SPI
+  will be, which no test had done, and that failed too (a FIFO of four
+  words for six; the fourth program rewritten, and the order in which the
+  driver changes the address). All of this was simulation. *Since then:*
+  the owner's laptop found the device on December 8, after one more
+  fault that only the real computer showed (see that day);
+- simulated the FPGA wrapper with the scripts written for the Pico, before
+  anybody had the board, and so found a second fault in its own USB
+  driver the same day: three looks at the pins, which the AI had argued
+  only a bus reset could satisfy, fell on three ends of packet. The fix
+  asks the chip whether a packet ended in between. The AI's first test for
+  it did not reproduce the failure; its own planted-fault script showed
+  that, and a test made to order replaced it;
+- found, the same day, a fault in the USB sending program that the AI had
+  written days before and that its own tests had not shown: a packet whose
+  data ends in six ones went out one bit short. It surfaced in a first CAN
+  transmitter on an experiment branch. The AI's tests had varied timing
+  far more than data; a test over awkward endings is there now;
+- added link pulses to the Ethernet transmitter (the stall watchdog as
+  their timer: the AI's idea) and a board script that sends UDP packets;
+  running that script against the simulated wrapper showed a third fault
+  of the AI's own, in the Ethernet program: the unsent part of a frame's
+  last word led the next frame;
+- wrote the DMX512 receiver and the host-free bridge from a lighting desk
+  to an LED strip (December 6). The AI had proposed such a bridge to
+  the owner in answer to an outside review that asked for an autonomous
+  gateway, and it was on the order of work agreed with him. The design
+  (forwarding byte by byte, so that the desk's break becomes the strip's
+  latch, and the limit that follows from storing nothing) is the AI's;
+- wrote `docs/tour.md`, a short tour for a reader who has to judge the
+  project quickly, at its own suggestion (the idea of such a page came
+  from looking at another entry, as recorded above);
 - at the owner's request (Dec 6) read another entry's public repository to
   see how this one compares and what could be learned. Nothing was copied.
   Two ideas were noted for later, as ideas: sampling an input on both clock
   edges (for an Ethernet receiver) and a walkthrough page for judges. He
   asked whether to make this repository private; the AI pointed out that
   the free builds this project runs on are for public repositories, and he
-  chose to stay public;
-- at the owner's request (Dec 7) searched for other public entries and
-  read the front pages of fourteen, as stored copies up to some weeks old;
-  none was run and nothing was copied. Ideas noted, as ideas: decoding this chip's waveforms with a
-  decoder nobody here wrote (sigrok); a page that lists every protocol
-  with its program and how far it was tested; a table in the README that
-  sets each judging criterion beside its evidence; protocols drawn at
-  random from a list published beforehand and written after the feature
-  freeze, as a test of "a new protocol is a new program"; captures from the
-  board test kept in the repository and checked by the automatic tests;
-  a real operating system's network stack pinging the simulated chip; a
-  new protocol written by a fresh AI session that has only the documents.
-  The first two were then written (`docs/protocols.md`, the table in the
-  README), at the owner's word;
-- at the owner's request (Dec 7) took his name out of the documents and
-  the notes written to him out of the status file. What this file records
-  is unchanged; it now says "the owner";
-- wrote an SPI target and an I2C target as programs (Dec 7), from the list
-  of ideas the owner had agreed to, in the order he chose (after the
-  Ethernet receiver's trial builds). Both designs are the AI's. Its tests
-  found three faults in its own first versions (two races between the
-  SPI target's watchdog and the bus, and an address bit taken twice);
-- wrote "capture and clone" for I2C (Dec 9): a listener, and a stand-in
-  that answers in a device's place, as two programs with a driver, a
-  demonstration and its picture. The owner asked for more work on the
-  chip as it is and the AI chose this from the list of ideas made after
-  reading other entries (the idea only; no code of theirs). The design is
-  the AI's, and its first one was wrong: it queued the answer before the
-  read began, and the AI's own trial at twice the speed got a stale byte.
-  The second holds the clock until the host has answered. A test the AI
-  wrote for "a slow host is only slow" then failed for writes, and the
-  claim was cut down to what is true (reads only), with the limit written
-  into the driver and a test of the limit itself;
+  chose to stay public.
+
+## December 7: a real RP2040 corrects the model
+
+**The owner** ran the AI's script of six open questions on a real RP2040
+(a Raspberry Pi Pico W). Five answers were the model's; the sixth was not,
+and the emulator the model had been checked against was wrong in the same
+way. He ran a second script that separated the possible rules. This is the
+one fault in the chip's behaviour that hardware found, and no simulation
+here could have found it.
+
+The same day he decided to merge Ethernet receiving and the 40 MHz clock
+once their complete builds had passed; chose, of three ways on for speed,
+a try at 48 MHz that keeps the behaviour; said yes to a logic analyser
+made as a program; set the plan to finish and test this design on the FPGA
+board before any redesign; had other AI assistants review the repository
+and compare it with other entries, and passed the reviews on; asked for
+the other public entries to be searched; and had his name taken out of the
+documents.
+
+**The AI:**
+
+- changed the model and the Verilog after the owner ran the Pico script
+  on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
+  IN with autopush on a full FIFO. The AI had taken that rule from its
+  reading of the datasheet, and the emulator agreed with it; the chip
+  does not. The AI wrote the second script that separates the possible
+  rules, the owner ran it, and the change follows the measurement;
+- tried for 48 MHz with a change that keeps the behaviour (Dec 7, the
+  owner's choice among three ways the AI put to him: stay at 40 MHz, this
+  try, or a redesign). It reached 45 MHz in trial builds, and the AI
+  advised leaving the chip at 40 MHz;
+- searched for flow settings that meet 40 MHz (Dec 7): eighteen trial
+  builds in four rounds, chosen by the AI. Its first guesses (repair
+  margins, a fanout limit) changed nothing; timing-driven placement, tried
+  in the third round after the AI read where the slow path's time went,
+  met it; its complete build passed and the owner decided to merge it;
+- merged Ethernet receiving into `main` (Dec 7) at the owner's decision,
+  after its complete build passed; the AI had recommended it, with the
+  open points (40 MHz in the worst case, no real cable yet, a lost first
+  ping on a slow host) stated;
 - wrote a logic analyser as a program (Dec 7). Two other entries have a
   logic analyser in hardware; the owner asked whether this chip would get
   one. The AI proposed doing it with a one-instruction program and the
@@ -207,25 +362,15 @@ lookup tables. The AI:
   I2C transfer was taken up as a test. The limit on wide, fast recordings
   through the relays was not in the AI's plan or in that review: the tests
   found it;
-- rewrote the README's framing (Dec 7) after the owner passed on two more
-  reviews by other AI assistants, one of this repository and one comparing
-  it with other entries. Taken from them: say first what the chip does that
-  a PIO cannot do alone, state the cost of 32 instructions per machine, of
-  the clock and of the half-empty block up front, and move the record of
-  runs out of the document a reader lands on (`verification-log.md`). Not
-  taken: their estimate of the entry's chances, which the AI thinks too
-  high. "Stop adding hardware", which one review and the AI both
-  proposed, is not settled: the owner asked for the speed work to go ahead,
-  and trial builds for it were started the same night;
-- merged Ethernet receiving into `main` (Dec 7) at the owner's decision,
-  after its complete build passed; the AI had recommended it, with the
-  open points (40 MHz in the worst case, no real cable yet, a lost first
-  ping on a slow host) stated;
-- searched for flow settings that meet 40 MHz (Dec 7): eighteen trial
-  builds in four rounds, chosen by the AI. Its first guesses (repair
-  margins, a fanout limit) changed nothing; timing-driven placement, tried
-  in the third round after the AI read where the slow path's time went,
-  met it; its complete build passed and the owner decided to merge it;
+- wrote a board script that shows the logic analyser with no wiring
+  beyond the self-test (Dec 7; the owner picked it from five next steps
+  the AI listed, and set the plan: finish and test this design this week,
+  try the redesign for speed next week on a branch);
+- wrote an SPI target and an I2C target as programs (Dec 7), from the list
+  of ideas the owner had agreed to, in the order he chose (after the
+  Ethernet receiver's trial builds). Both designs are the AI's. Its tests
+  found three faults in its own first versions (two races between the
+  SPI target's watchdog and the bus, and an address bit taken twice);
 - ran sigrok's protocol decoders over the model's waveforms (Dec 7), an
   idea noted from other entries and on the list the owner had agreed to.
   The point is that these decoders are not the AI's: every decoder used
@@ -248,15 +393,143 @@ lookup tables. The AI:
   no difference; for the holes it wrote two checks (state compared while
   reset is held; a whole-chip test that holds reset) and made the proofs
   a stage of the tool;
-- wrote a board script that shows the logic analyser with no wiring
-  beyond the self-test (Dec 7; the owner picked it from five next steps
-  the AI listed, and set the plan: finish and test this design this week,
-  try the redesign for speed next week on a branch);
 - found why two machines of the fault-planting runs were shut down each
   time (a mutant that makes a loop endless), after first taking it for
   chance; and judged the seventeen surviving mutants by reading the code
   at each. That judgement is the AI's and has not been checked by anyone
   else;
+- at the owner's request (Dec 7) searched for other public entries and
+  read the front pages of fourteen, as stored copies up to some weeks old;
+  none was run and nothing was copied. Ideas noted, as ideas: decoding this chip's waveforms with a
+  decoder nobody here wrote (sigrok); a page that lists every protocol
+  with its program and how far it was tested; a table in the README that
+  sets each judging criterion beside its evidence; protocols drawn at
+  random from a list published beforehand and written after the feature
+  freeze, as a test of "a new protocol is a new program"; captures from the
+  board test kept in the repository and checked by the automatic tests;
+  a real operating system's network stack pinging the simulated chip; a
+  new protocol written by a fresh AI session that has only the documents.
+  The first two were then written (`docs/protocols.md`, the table in the
+  README), at the owner's word;
+- rewrote the README's framing (Dec 7) after the owner passed on two more
+  reviews by other AI assistants, one of this repository and one comparing
+  it with other entries. Taken from them: say first what the chip does that
+  a PIO cannot do alone, state the cost of 32 instructions per machine, of
+  the clock and of the half-empty block up front, and move the record of
+  runs out of the document a reader lands on (`verification-log.md`). Not
+  taken: their estimate of the entry's chances, which the AI thinks too
+  high. "Stop adding hardware", which one review and the AI both
+  proposed, is not settled: the owner asked for the speed work to go ahead,
+  and trial builds for it were started the same night;
+- at the owner's request (Dec 7) took his name out of the documents and
+  the notes written to him out of the status file. What this file records
+  is unchanged; it now says "the owner".
+
+## December 8: the FPGA board, and a real computer on the USB pins
+
+**The owner** ran 300 random programs on the Pico: 300 as the model says.
+
+He built the FPGA version of the chip, loaded it onto a DE10-Standard
+board and drove it from a Pico over jumper wires. The first self-test
+failed. His measurements (simple values pass, busy ones fail, at any
+speed) showed why, against the AI's first advice: the chip's SPI clock
+input takes a one-sample spike for a clock edge. With the wiring changed,
+the self-test and both demonstrations passed on the board.
+
+That evening he wired the board's USB pins to a plug, with three resistors
+standing in for one, and put it into his laptop. The laptop gave the
+device up at the same step every time. His printout of the requests led
+to a fault in the AI's driver that every USB test had passed. With
+the corrected driver the laptop found the device, and his program read the
+board's switches and set its lights through it.
+
+He also set the day's order of work; chose demonstrations with pictures
+before more features; asked whether the USB device could be a keyboard
+and, told it could not, chose the way on that changes no hardware; asked
+whether 48 MHz had come within reach; chose the Linux `ping` test as the
+next step; found a paragraph standing twice in the architecture page and
+had every document read through, three times, until it was done properly;
+and passed on a review that named two stronger entries.
+
+**The AI:**
+
+- wrote a set of 300 random programs for the owner's Pico, with the
+  model's prediction for each (Dec 8), after his first measurement had
+  shown the emulator wrong. The AI has no Pico: the scripts are checked
+  only as far as that allows. The owner ran them the same day: 300
+  programs, 300 as the model says;
+- was shown by the owner's first session on the real board (Dec 8) three
+  things it had not known. Its scripts had never been run one after
+  another: the second hung after the first. Its error handling had never
+  been run under MicroPython with a real error: it crashed on a missing
+  name. And the chip's SPI clock input counts a one-sample spike as a
+  clock, which jumper wires showed within the hour; the AI's first
+  advice, to slow the SPI clock down, was wrong, and the owner's
+  measurements (simple values pass, busy ones fail, at any speed) said
+  why. The filter that would cure it is a change to the chip and is the
+  owner's to decide;
+- was shown by the owner's first try of the USB device on a real computer
+  (Dec 8, evening) a fault that all its USB tests had passed. The device
+  answered at its old address for some milliseconds after being given a
+  new one, because the AI had left that change to the driver on the Pico
+  and had tested with a driver whose register accesses took no time. It
+  had written down, two days before, that a computer may use the new
+  address after 2 ms, and fixed the half of it that its tests could see.
+  From the owner's printout (the same four requests, each time with the
+  next address) the AI made the modelled driver as slow as a Pico,
+  saw the model fail at the same step, and moved the change into the
+  chip's program. The owner then ran the new driver: the laptop found
+  the device, and his program read the switches and set the lights. The
+  wiring, the three resistors that stand in for one, the readings and
+  the result are his; the AI has no board;
+- built, at the owner's choice of three ways on (Dec 8), the USB device's
+  switches and lights: two requests on endpoint 0, the tables that ask
+  Windows for its own driver, a program for the computer. The AI had
+  recommended this way and warned that it could not confirm Windows'
+  side for a low-speed device; it then found in other people's notes
+  that Windows asks only devices that claim USB 2.0, which the device did
+  not, and changed that. (It met a real computer the same evening: two
+  entries down);
+- found, through that work, two faults in its own USB driver of December
+  5 (Dec 8). Neither had been hit by 156 tests, because the answers of an
+  enumeration are short and the modelled computer never asked at the
+  wrong clock. The simulation of the FPGA board, asked for a 146-byte
+  answer at the pace of a real SPI link, lost two packets in twenty
+  minutes; each led to a test that hits the fault at every clock;
+- looked into a USB keyboard at the owner's request, to report before
+  building anything, and found that it does not fit: a keyboard needs a
+  second endpoint, and the machine that answers is full
+  ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit)). The AI did not build the
+  version that would work only by a host's tolerance of errors, and put
+  the choice to the owner;
+- wrote, for the owner's next session on the board, a script in which
+  the chip talks to hardware nobody here made: the UART and the I2C
+  controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).
+  Not yet run on hardware. After the evening's lesson it was
+  tried on the model with every register access as slow as a Pico's
+  before anything else;
+- read another entry to the same competition again, at the owner's
+  request (Dec 8), for what could be learned from it. Taken from it, as
+  an idea and not as code: bench records kept in the repository where a
+  test reads them. That entry keeps logic-analyser captures of its FPGA
+  runs and checks them on every push. This one had the owner's printouts
+  only as sentences in its documents. The three printouts of the USB
+  session are now files (`flow/fpga/de10_standard/witness/`), and a test
+  plays the nineteen requests the real computer sent against the model
+  again. New board scripts print the SHA-256 of the files on the Pico
+  first. What that entry has and this one does not, beyond that: real
+  parts at the other end of its wires (a memory chip, a temperature
+  sensor), and captures of the wires themselves;
+- read two more entries (Dec 8, late; the owner had been sent a review
+  that named them) and found both ahead of this one in three things: a
+  round of protocols drawn at random and written blind, timing that is
+  proved and not only tested, and program memories in SRAM macros. It
+  registered a round of the first kind for this chip
+  (`docs/held-out.md`): the pool from sigrok's decoder list by a rule,
+  the draw by a public random number two days ahead, the Verilog and the
+  model named by hash. The method follows one of those entries and the
+  page says so. The AI that organises the round built the chip, so it
+  writes none of the programs;
 - wrote the receiving side of Modbus, LIN and DALI (Dec 8; the owner
   set the order of work and asked the AI to carry on through it by
   itself). The first DALI receiver counted ticks from the start of a
@@ -293,6 +566,33 @@ lookup tables. The AI:
   host; the AI found that by running the real speed once, and changed
   the driver to take the time from the chip (rounds of the stall
   watchdog);
+- wrote a 1-Wire device (Dec 8, from the list): a serial-number chip on
+  two machines, read by Raspberry Pi's own 1-Wire master on a third. The
+  first version had three faults. It took two bits in one slot (its own
+  release of the wire takes two clocks to show at its input), which the
+  first run showed. It decided on the command too late for a master that
+  reads at once, and it cut its own presence pulse short after a reset
+  in the middle of its code (both machines write one pad's direction).
+  Those two did not show against Raspberry Pi's master; they were found
+  by tests of what the protocol allows instead of what one master does,
+  and a master made of a list of lows now pins every timing limit to the
+  clock. What the device still cannot do is on the protocols page;
+- wrote host drivers for MIDI, Wiegand and PS/2 (Dec 8), which until then
+  had programs and tests but nothing a user could call;
+- wrote a page of five demonstrations with waveform pictures
+  (`docs/demo.md`, Dec 8; the owner picked it first from a list of seven
+  things the AI offered). The pictures are drawn from the runs, and a test
+  fails if the page or a picture no longer matches one. The AI's first
+  version of the Ethernet demonstration hung: its modelled computer sent
+  the next ping while the chip was still answering the last. That was a
+  fault of the demonstration's computer, not of the chip, and the
+  computer now waits for each answer as `ping` does;
+- let Linux's own network stack ping the modelled chip (Dec 8; the owner
+  chose it as the next step). The AI's first version passed with a slow
+  host too, which contradicted the documented limit; the cause was the
+  script, which gave the kernel's frames to the line only while the
+  chip's host was idle. Served at every clock, the slow host loses the
+  first ping, as the documents say;
 - ran the fault-planting tool on every fault it can make (Dec 8, 1,343;
   the owner had asked what else could be done) and read all 68 survivors
   in the source. Four were holes in the AI's own tests: the host
@@ -309,43 +609,19 @@ lookup tables. The AI:
   interrupt-pin switch to the lockstep comparison, the gap it had noted
   the night before. The count of survivors that "make no difference" is
   now 61, still on the AI's reading alone;
-- wrote `check.py` and [check-it-yourself.md](check-it-yourself.md)
-  (Dec 9): one command that runs every check and a page with, for each
-  claim, the command and the automatic run. The owner asked where the
-  project stands among the public entries; the AI read their front pages
-  (nothing of theirs was run or copied) and found that the strongest give
-  a judge such a table, which this repository's evidence tables lacked: a
-  way to run each claim again. A test written for the page found that
-  the lint was in no automatic run, and it was added to one; and the
-  script's own first full run found that the document check failed after
-  the emulator check had installed its packages, which was corrected;
-- wrote a page of five demonstrations with waveform pictures
-  (`docs/demo.md`, Dec 8; the owner picked it first from a list of seven
-  things the AI offered). The pictures are drawn from the runs, and a test
-  fails if the page or a picture no longer matches one. The AI's first
-  version of the Ethernet demonstration hung: its modelled computer sent
-  the next ping while the chip was still answering the last. That was a
-  fault of the demonstration's computer, not of the chip, and the
-  computer now waits for each answer as `ping` does;
-- looked into a USB keyboard at the owner's request, to report before
-  building anything, and found that it does not fit: a keyboard needs a
-  second endpoint, and the machine that answers is full
-  ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit)). The AI did not build the
-  version that would work only by a host's tolerance of errors, and put
-  the choice to the owner;
-- wrote a 1-Wire device (Dec 8, from the list): a serial-number chip on
-  two machines, read by Raspberry Pi's own 1-Wire master on a third. The
-  first version had three faults. It took two bits in one slot (its own
-  release of the wire takes two clocks to show at its input), which the
-  first run showed. It decided on the command too late for a master that
-  reads at once, and it cut its own presence pulse short after a reset
-  in the middle of its code (both machines write one pad's direction).
-  Those two did not show against Raspberry Pi's master; they were found
-  by tests of what the protocol allows instead of what one master does,
-  and a master made of a list of lows now pins every timing limit to the
-  clock. What the device still cannot do is on the protocols page;
-- wrote host drivers for MIDI, Wiegand and PS/2 (Dec 8), which until then
-  had programs and tests but nothing a user could call;
+- was wrong about one of the 61 planted faults it had read and called
+  harmless (Dec 8). The whole run, repeated with the two new proofs,
+  caught 1,278 where 1,277 were expected; the extra one is a watchdog
+  time-out cut down to the wrong value for a setting out of range, which
+  the AI had read as "the same value". A proof caught what its reading
+  had passed;
+- answered the owner's question whether 48 MHz had come within reach
+  (Dec 8), after it had noticed that the same sources built with 2.8 ns
+  to spare where they had had 0.36 in the build before: the tools had changed
+  under the build. Eight trial builds answered it. None reaches 48 MHz,
+  the chip as it is came out slower when asked for 21 ns than when asked
+  for 25, and the documents keep calling it a 40 MHz chip while showing
+  that the current layout would run at 45;
 - went through the documents at the owner's request (Dec 8) after he
   found a paragraph standing twice in the architecture page, left by one
   of the AI's rewrites. Reading alone had missed it, so the AI wrote a
@@ -361,55 +637,21 @@ lookup tables. The AI:
   the owner's Pico measurement changed it. Both were paragraphs the AI
   had written, then changed the chip, and not gone back to. The
   verification log has the list. It also added an index of the documents
-  (`docs/README.md`) and three more checks;
-- built, at the owner's choice of three ways on (Dec 8), the USB device's
-  switches and lights: two requests on endpoint 0, the tables that ask
-  Windows for its own driver, a program for the computer. The AI had
-  recommended this way and warned that it could not confirm Windows'
-  side for a low-speed device; it then found in other people's notes
-  that Windows asks only devices that claim USB 2.0, which the device did
-  not, and changed that. (It met a real computer the same evening: two
-  entries down);
-- found, through that work, two faults in its own USB driver of December
-  5 (Dec 8). Neither had been hit by 156 tests, because the answers of an
-  enumeration are short and the modelled computer never asked at the
-  wrong clock. The simulation of the FPGA board, asked for a 146-byte
-  answer at the pace of a real SPI link, lost two packets in twenty
-  minutes; each led to a test that hits the fault at every clock;
-- was shown by the owner's first session on the real board (Dec 8) three
-  things it had not known. Its scripts had never been run one after
-  another: the second hung after the first. Its error handling had never
-  been run under MicroPython with a real error: it crashed on a missing
-  name. And the chip's SPI clock input counts a one-sample spike as a
-  clock, which jumper wires showed within the hour; the AI's first
-  advice, to slow the SPI clock down, was wrong, and the owner's
-  measurements (simple values pass, busy ones fail, at any speed) said
-  why. The filter that would cure it is a change to the chip and is the
-  owner's to decide;
-- was shown by the owner's first try of the USB device on a real computer
-  (Dec 8, evening) a fault that all its USB tests had passed. The device
-  answered at its old address for some milliseconds after being given a
-  new one, because the AI had left that change to the driver on the Pico
-  and had tested with a driver whose register accesses took no time. It
-  had written down, two days before, that a computer may use the new
-  address after 2 ms, and fixed the half of it that its tests could see.
-  From the owner's printout (the same four requests, each time with the
-  next address) the AI made the modelled driver as slow as a Pico,
-  saw the model fail at the same step, and moved the change into the
-  chip's program. The owner then ran the new driver: the laptop found
-  the device, and his program read the switches and set the lights. The
-  wiring, the three resistors that stand in for one, the readings and
-  the result are his; the AI has no board;
-- read two more entries (Dec 8, late; the owner had been sent a review
-  that named them) and found both ahead of this one in three things: a
-  round of protocols drawn at random and written blind, timing that is
-  proved and not only tested, and program memories in SRAM macros. It
-  registered a round of the first kind for this chip
-  (`docs/held-out.md`): the pool from sigrok's decoder list by a rule,
-  the draw by a public random number two days ahead, the Verilog and the
-  model named by hash. The method follows one of those entries and the
-  page says so. The AI that organises the round built the chip, so it
-  writes none of the programs;
+  (`docs/README.md`) and three more checks.
+
+## December 9: the emulator's authors get a report; a memory macro is studied
+
+**The owner** filed the report of the fault his Pico measurement had
+found in the RP2040 emulator, under his own name (wokwi/rp2040js issue
+165). He decided to study a memory macro for the chip, on branches outside
+`main`, and when one of the flow's checks stopped that build he was shown
+the facts and decided how to go on. He asked where the project stands
+among the public entries, asked for more work on the chip as it is, said
+yes to a page that runs the model in a browser, and had the pages a
+newcomer opens first read as a newcomer would.
+
+**The AI:**
+
 - drafted, at the owner's word, the report of the one place where the
   emulator and the real chip had been found to differ (an IN that waits
   for room in the RX FIFO), with a script of twenty lines that shows it
@@ -427,73 +669,6 @@ lookup tables. The AI:
   gap that the macro's outline calls occupied and its layout shows
   empty), the AI put the facts and the two choices to the owner, and he
   decided;
-- turned the list of its mistakes into a table with what caught each
-  (`docs/ai-usage.md`, Dec 9), as a review sent to the owner had asked.
-  Three rows are from that study's branch and say so;
-- wrote a tool that counts, from a program alone, the ticks between two
-  of its instructions over every way through it (`sw/mimic/paths.py`,
-  Dec 9), and with it an account of the latest moment a USB answer can
-  begin (`docs/usb-notes.md`). A review sent to the owner had asked for
-  proved timing, which two other entries have; this is less than that
-  and the page says so. The idea of bounding the answer from the program
-  is theirs; the tool and the argument are the AI's, and the model was
-  held against the tool on random programs before the tool was believed;
-- built a page that runs the reference model in a browser (`web/`, Dec 9;
-  the owner had said yes to the idea the evening before, after the AI
-  had seen such pages in two other entries). The model, the assembler,
-  the host library and the five demonstrations are the repository's
-  files, unchanged, run by Pyodide; the page adds one Python file and a
-  picture of the pins. The AI tried it in a headless browser (every
-  example, a phone-sized screen, dark colours, the Stop button) and the
-  same Python under Node; `sw/tests/test_web.py` runs it under ordinary
-  Python on every push. The idea of such a page is those entries'; no
-  code of theirs was read for it;
-- read another entry to the same competition again, at the owner's
-  request (Dec 8), for what could be learned from it. Taken from it, as
-  an idea and not as code: bench records kept in the repository where a
-  test reads them. That entry keeps logic-analyser captures of its FPGA
-  runs and checks them on every push. This one had the owner's printouts
-  only as sentences in its documents. The three printouts of the USB
-  session are now files (`flow/fpga/de10_standard/witness/`), and a test
-  plays the nineteen requests the real computer sent against the model
-  again. New board scripts print the SHA-256 of the files on the Pico
-  first. What that entry has and this one does not, beyond that: real
-  parts at the other end of its wires (a memory chip, a temperature
-  sensor), and captures of the wires themselves;
-- wrote down a limit the chip inherits from a program it runs unchanged
-  (Dec 9): Raspberry Pi's I2C controller holds a START for 10 of the 32
-  ticks of a clock period, 3.125 us at 100 kHz where standard-mode I2C
-  asks for 4.0. The AI measured it on the model, made the measurement a
-  test, and put it in `STATUS.md` with the bus speed below which the
-  standard's figure is met. The same day: a test that one machine can be
-  given another program while the other three run through the thousands
-  of clocks the loading takes, and the status page's sentence on the
-  latches in the timing analysis made exact (the slowest path of the
-  current build has no latch on it);
-- answered the owner's question (Dec 10) whether anything could be done
-  about that I2C limit. It expected to need a program of its own and
-  found, reading how START and STOP are made, that the driver alone can
-  do it: they are instructions the host hands the unchanged program, and
-  sending one twice holds the lines twice as long. Measuring every time
-  in the standard's table then showed one more short by 12 ns at exactly
-  100 kHz, in the program itself, so the page now says 96.2 kHz and why.
-  The driver's option, the measurement and both tests are the AI's;
-- read the pages a newcomer opens first (the front page, the tour, the
-  status page, the page for beginners) as a reader who has seen none of
-  them, at the owner's request (Dec 9). Found and put right: a blank line
-  that cut a table of the tour in two, so that its last row showed as
-  text full of bars (the documents' test now fails on a table row with
-  no heading, and was seen to fail on the old page); "22 more" programs
-  by other people where 22 is the whole number; the Manchester receiver
-  missing from both lists of what the chip adds to a PIO; and a status
-  page that did not say the held-out round is next or that the chip's
-  sources are frozen for it. And two things left from the first days,
-  when the clock was expected to be 50 MHz: the front page's example, the
-  worked example of the register page, the tutorial's demonstration and
-  the DMX driver's default all assumed a clock the chip is not built for
-  (now 40 MHz, with the same results), and the tutorial said a look at a
-  FIFO and a byte over SPI take "about 9 us", which was true of an
-  earlier SPI port: they take 672 clocks, 17 us at 40 MHz;
 - found a fault of its own in the CAN transmitter and corrected it (Dec
   9; `docs/can-notes.md`). The program, written by the AI on December 6,
   waited for a quiet bus by looking once per bit time, and could step
@@ -525,146 +700,119 @@ lookup tables. The AI:
   break). The Ethernet receiver's tests caught all 58; the sender's let
   37 of 121 pass, four of them holes (one pad of the pair left driven
   after a frame or a link pulse, which no test looked at);
-- wrote, for the owner's next session on the board, a script in which
-  the chip talks to hardware nobody here made: the UART and the I2C
-  controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).
-  Not run on hardware when written. After the evening's lesson it was
-  tried on the model with every register access as slow as a Pico's
-  before anything else;
-- answered the owner's question whether 48 MHz had come within reach
-  (Dec 8), after it had noticed that the same sources built with 2.8 ns
-  to spare where they had had 0.36 in the build before: the tools had changed
-  under the build. Eight trial builds answered it. None reaches 48 MHz,
-  the chip as it is came out slower when asked for 21 ns than when asked
-  for 25, and the documents keep calling it a 40 MHz chip while showing
-  that the current layout would run at 45;
-- was wrong about one of the 61 planted faults it had read and called
-  harmless (Dec 8). The whole run, repeated with the two new proofs,
-  caught 1,278 where 1,277 were expected; the extra one is a watchdog
-  time-out cut down to the wrong value for a setting out of range, which
-  the AI had read as "the same value". A proof caught what its reading
-  had passed;
-- changed the model and the Verilog after the owner ran the Pico script
-  on a real RP2040 (Dec 7) and it showed one of the AI's rules wrong: an
-  IN with autopush on a full FIFO. The AI had taken that rule from its
-  reading of the datasheet, and the emulator agreed with it; the chip
-  does not. The AI wrote the second script that separates the possible
-  rules, the owner ran it, and the change follows the measurement;
-- wrote a set of 300 random programs for the owner's Pico, with the
-  model's prediction for each (Dec 8), after his first measurement had
-  shown the emulator wrong. The AI has no Pico: the scripts are checked
-  only as far as that allows, and the first run on hardware is the
-  owner's;
-- let Linux's own network stack ping the modelled chip (Dec 8; the owner
-  chose it as the next step). The AI's first version passed with a slow
-  host too, which contradicted the documented limit; the cause was the
-  script, which gave the kernel's frames to the line only while the
-  chip's host was idle. Served at every clock, the slow host loses the
-  first ping, as the documents say;
-- tried for 48 MHz with a change that keeps the behaviour (Dec 7, the
-  owner's choice among three ways the AI put to him: stay at 40 MHz, this
-  try, or a redesign). It reached 45 MHz in trial builds, and the AI
-  advised leaving the chip at 40 MHz;
-- rewrote the documents for a first-time reader at the owner's request (Dec
-  5: he found the design explanations hard to read and asked for concrete
-  examples, defined terms and a reading order; he approved the style of
-  `docs/start-here.md` before the rest was rewritten). The facts and tables
-  are the same; the wording is the AI's;
-- on the owner's instruction (Dec 5: "start working on the sending
-  ethernet", with receiving to be tried on a separate branch and on his
-  FPGA board), worked out how the chip can send 10BASE-T at all (the FIFO
-  chain as the frame buffer, the CRC unit for the checksum) and added the
-  one thing missing, a Manchester setting of the line coder. It had first
-  told him Ethernet needed a faster clock than the chip has; that was
-  wrong for sending and it said so. An outside review he passed on
-  proposed a FIFO crossbar and an event fabric; the AI advised against
-  both, on the ring-against-chain measurements, and for the review's third
-  idea, a host-free gateway demonstration;
-- brought Ethernet sending to `main` on December 6. Its first place and
-  route was bad (two of three builds stopped in the router); the AI's
-  explanation, an extra rotator, was wrong, as the rewrite without the
-  rotator showed; what found a way through was building at more
-  densities. The density (42) is the AI's choice from those builds;
-- wrote the FPGA test kit for the owner's DE10-Standard board
-  (`flow/fpga/de10_standard/`, `sw/board/pico_fpga.py`,
-  `sw/board/usb_demo.py`) on December 6, without Quartus or the board: it
-  has not been compiled or run, and its README says so. The pin numbers
-  are from the board's manual. The first build and the first run on a real
-  USB port are the owner's;
-- found on December 6, while preparing that test, that the USB programs
-  would not have been reliable on a real line, and rewrote three of the
-  four. The AI had carried "a hub may shorten the start-of-packet pattern"
-  as an open item for two days and had told the owner so. That was wrong for
-  low speed: it is a high-speed rule, which the AI saw when it read the
-  specification's tables to do the work. What those tables do allow
-  (edges 75 ns off, a last bit 300 ns long) the programs failed, in the
-  model, once the modelled computer was given such edges; the cause and
-  the fix are in `docs/architecture.md`, "How much a real line may
-  wobble". Nothing in the chip changed. The diagnosis, the rewrite and the
-  choice not to change the chip's divider for it are the AI's. The same
-  day it ran the enumeration with a driver as slow as MicroPython over SPI
-  will be, which no test had done, and that failed too (a FIFO of four
-  words for six; the fourth program rewritten, and the order in which the
-  driver changes the address). All of this is simulation: whether it holds
-  on a real line is what the owner's FPGA test will show;
-- wrote the DMX512 receiver and the host-free bridge from a lighting desk
-  to an LED strip (December 6). The AI had proposed such a bridge to
-  the owner in answer to an outside review that asked for an autonomous
-  gateway, and it was on the order of work agreed with him. The design
-  (forwarding byte by byte, so that the desk's break becomes the strip's
-  latch, and the limit that follows from storing nothing) is the AI's;
-- found, the same day, a fault in the USB sending program that the AI had
-  written days before and that its own tests had not shown: a packet whose
-  data ends in six ones went out one bit short. It surfaced in a first CAN
-  transmitter on an experiment branch. The AI's tests had varied timing
-  far more than data; a test over awkward endings is there now;
-- simulated the FPGA wrapper with the scripts written for the Pico, before
-  anybody has the board, and so found a second fault in its own USB
-  driver the same day: three looks at the pins, which the AI had argued
-  only a bus reset could satisfy, fell on three ends of packet. The fix
-  asks the chip whether a packet ended in between. The AI's first test for
-  it did not reproduce the failure; its own planted-fault script showed
-  that, and a test made to order replaced it;
-- added link pulses to the Ethernet transmitter (the stall watchdog as
-  their timer: the AI's idea) and a board script that sends UDP packets;
-  running that script against the simulated wrapper showed a third fault
-  of the AI's own, in the Ethernet program: the unsent part of a frame's
-  last word led the next frame;
-- wrote `docs/tour.md`, a short tour for a reader who has to judge the
-  project quickly, at its own suggestion (the idea of such a page came
-  from looking at another entry, as recorded above);
-- built CAN: one new coder setting (hardware) and a node on three state
-  machines, first on a branch. The AI had planned CAN "on the existing
-  coder" and was wrong about that; it said so, laid out two ways on, and
-  recommended the setting. Whether it went into the chip was the owner's
-  decision: shown the trial builds, he asked what reason there was not to
-  merge it if it was clean, and it was merged when the complete build of
-  the branch had passed;
-- built Ethernet receiving on branch `eth-rx` (December 6 and 7), after
-  first advising against it. The owner asked for it, and asked how another
-  entry could receive if this one could not; that question was the right
-  one. He also set the rule it was built under: features go on, each on a
-  branch, each merged only if its builds are clean and he says yes. The
-  AI's part: the study of how many samples a bit it takes (its own first
-  guess, four, was wrong, and it said so); the block, the program, the
-  driver, the tests. Two things it got wrong on the way, both recorded in
-  [eth-rx-notes.md](eth-rx-notes.md): an arrangement that used the
-  transmitting machine as part of the receive queue, so that no link
-  pulses were sent while listening (no test caught it; it was noticed
-  while writing the driver for the reply), and a block wired to all four
-  machines where one was enough, which the trial builds showed to cost
-  more routing than the chip has;
-- merged branch `usb` into `main` on December 5, after experiment builds
-  with the USB units routed clean at three densities, without waiting for
-  the owner's review of what the branch adds. The last commit he can go back
-  to without them is b485c77, which is signed off.
+- wrote a tool that counts, from a program alone, the ticks between two
+  of its instructions over every way through it (`sw/mimic/paths.py`,
+  Dec 9), and with it an account of the latest moment a USB answer can
+  begin (`docs/usb-notes.md`). A review sent to the owner had asked for
+  proved timing, which two other entries have; this is less than that
+  and the page says so. The idea of bounding the answer from the program
+  is theirs; the tool and the argument are the AI's, and the model was
+  held against the tool on random programs before the tool was believed;
+- built a page that runs the reference model in a browser (`web/`, Dec 9;
+  the owner had said yes to the idea the evening before, after the AI
+  had seen such pages in two other entries). The model, the assembler,
+  the host library and the five demonstrations are the repository's
+  files, unchanged, run by Pyodide; the page adds one Python file and a
+  picture of the pins. The AI tried it in a headless browser (every
+  example, a phone-sized screen, dark colours, the Stop button) and the
+  same Python under Node; `sw/tests/test_web.py` runs it under ordinary
+  Python on every push. The idea of such a page is those entries'; no
+  code of theirs was read for it;
+- wrote `check.py` and [check-it-yourself.md](check-it-yourself.md)
+  (Dec 9): one command that runs every check and a page with, for each
+  claim, the command and the automatic run. The owner asked where the
+  project stands among the public entries; the AI read their front pages
+  (nothing of theirs was run or copied) and found that the strongest give
+  a judge such a table, which this repository's evidence tables lacked: a
+  way to run each claim again. A test written for the page found that
+  the lint was in no automatic run, and it was added to one; and the
+  script's own first full run found that the document check failed after
+  the emulator check had installed its packages, which was corrected;
+- wrote "capture and clone" for I2C (Dec 9): a listener, and a stand-in
+  that answers in a device's place, as two programs with a driver, a
+  demonstration and its picture. The owner asked for more work on the
+  chip as it is and the AI chose this from the list of ideas made after
+  reading other entries (the idea only; no code of theirs). The design is
+  the AI's, and its first one was wrong: it queued the answer before the
+  read began, and the AI's own trial at twice the speed got a stale byte.
+  The second holds the clock until the host has answered. A test the AI
+  wrote for "a slow host is only slow" then failed for writes, and the
+  claim was cut down to what is true (reads only), with the limit written
+  into the driver and a test of the limit itself;
+- read the pages a newcomer opens first (the front page, the tour, the
+  status page, the page for beginners) as a reader who has seen none of
+  them, at the owner's request (Dec 9). Found and put right: a blank line
+  that cut a table of the tour in two, so that its last row showed as
+  text full of bars (the documents' test now fails on a table row with
+  no heading, and was seen to fail on the old page); "22 more" programs
+  by other people where 22 is the whole number; the Manchester receiver
+  missing from both lists of what the chip adds to a PIO; and a status
+  page that did not say the held-out round is next or that the chip's
+  sources are frozen for it. And two things left from the first days,
+  when the clock was expected to be 50 MHz: the front page's example, the
+  worked example of the register page, the tutorial's demonstration and
+  the DMX driver's default all assumed a clock the chip is not built for
+  (now 40 MHz, with the same results), and the tutorial said a look at a
+  FIFO and a byte over SPI take "about 9 us", which was true of an
+  earlier SPI port: they take 672 clocks, 17 us at 40 MHz;
+- wrote down a limit the chip inherits from a program it runs unchanged
+  (Dec 9): Raspberry Pi's I2C controller holds a START for 10 of the 32
+  ticks of a clock period, 3.125 us at 100 kHz where standard-mode I2C
+  asks for 4.0. The AI measured it on the model, made the measurement a
+  test, and put it in `STATUS.md` with the bus speed below which the
+  standard's figure is met. The same day: a test that one machine can be
+  given another program while the other three run through the thousands
+  of clocks the loading takes, and the status page's sentence on the
+  latches in the timing analysis made exact (the slowest path of the
+  current build has no latch on it);
+- turned the list of its mistakes into a table with what caught each
+  (`docs/ai-usage.md`, Dec 9), as a review sent to the owner had asked.
+  Three rows are from that study's branch and say so.
 
-Commits made by the AI are authored as "Claude" in the git history.
+## December 10: I2C by the letter of the standard
 
-Additional checks that do not rest on the AI's say-so: the programs under
-test are Raspberry Pi's own, unmodified; the second opinion on instruction
-semantics is an emulator written by other people.
+**The owner** asked whether anything could be done about the I2C timing
+limit written down the day before.
 
-The project owner's role so far: project direction and scope, the decision to build on
-PIO compatibility, review. To be updated as he takes over the RTL and the
-physical flow.
+**The AI:**
+
+- answered the owner's question (Dec 10) whether anything could be done
+  about that I2C limit. It expected to need a program of its own and
+  found, reading how START and STOP are made, that the driver alone can
+  do it: they are instructions the host hands the unchanged program, and
+  sending one twice holds the lines twice as long. Measuring every time
+  in the standard's table then showed one more short by 12 ns at exactly
+  100 kHz, in the program itself, so the page now says 96.2 kHz and why.
+  The driver's option, the measurement and both tests are the AI's.
+
+## What does not rest on the AI
+
+The programs under test are Raspberry Pi's own, unmodified. The second
+opinion on what an instruction does is an emulator written by other
+people, and, since December 7, the owner's real RP2040. The
+protocols are read by sigrok's decoders and by the Linux kernel, which
+nobody here wrote. [ai-usage.md](ai-usage.md) has the whole table, and the
+list of what the AI got wrong with what caught each.
+
+## The owner's part, in one place
+
+- **Direction.** What to build and in what order, from the decision to
+  build on PIO compatibility to each feature since (the table of his
+  decisions is in [ai-usage.md](ai-usage.md)).
+- **The rules.** Nothing into the chip without a complete passing build
+  and his yes; features on branches; documents a second-year student can
+  read; this record kept true.
+- **Hardware.** Every measurement on real hardware in this repository is
+  his: the six questions and the 300 random programs on a Raspberry Pi
+  Pico, the FPGA build and its sessions on the DE10-Standard, the USB
+  device on a real laptop. Two faults in the design and three in the AI's
+  scripts and drivers were found only there.
+- **Outside criticism.** Reviews of the repository by other AI assistants,
+  and comparisons with other entries, which he commissioned and passed on;
+  several of the checks that now carry the project came from them.
+- **The report upstream.** The fault his measurement found in the RP2040
+  emulator, reported to its authors under his name.
+
+The AI wrote the Verilog, the model, the tests and the documents, and
+proposed most of the design. That division is stated on the first page of
+[ai-usage.md](ai-usage.md) and is not changed by anything here.
