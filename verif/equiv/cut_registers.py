@@ -85,7 +85,21 @@ def bits(sig, widths):
     return out
 
 
-def main(src, dst, names_out, gold_names=None, only=None, pairs=None):
+def read_codes(path):
+    """The re-encoded states (find_encoding.py's output): a list of
+    (register bits, flip-flop outputs, {register value: flip-flop values})."""
+    groups = []
+    for line in open(path) if path else []:
+        t = line.split()
+        if t and t[0] == "group":
+            cut = t.index("|")
+            groups.append((t[1:cut], t[cut + 1:], {}))
+        elif t and t[0] == "code":
+            groups[-1][2][t[1]] = t[2]
+    return groups
+
+
+def main(src, dst, names_out, gold_names=None, only=None, pairs=None, codes=None):
     lines = open(src).read().split("\n")
     gold = None
     if gold_names:
@@ -166,9 +180,122 @@ def main(src, dst, names_out, gold_names=None, only=None, pairs=None):
         else:
             new.append("  connect %s %s" % (name, sig))
 
+    def wire():
+        count["wire"] = count.get("wire", 0) + 1
+        name = "$cut$w$%d" % count["wire"]
+        new.insert(0, "  wire %s" % name)
+        return name
+
+    def gate2(kind, a, b):
+        y = wire()
+        new.append("  cell %s $cut$g$%d\n    connect \\A %s\n    connect \\B %s\n    connect \\Y %s\n  end" % (
+            kind, count["wire"], a, b, y))
+        return y
+
+    def inv(a):
+        y = wire()
+        inverter(a, y)
+        return y
+
+    def any_of(sigs):
+        out = "1'0"
+        for x in sigs:
+            out = x if out == "1'0" else gate2("$_OR_", out, x)
+        return out
+
+    def is_value(sigs, value):
+        """1 when the signals, highest first, spell `value`."""
+        out = "1'1"
+        for x, bit in zip(sigs, value):
+            lit = x if bit == "1" else inv(x)
+            out = lit if out == "1'1" else gate2("$_AND_", out, lit)
+        return out
+
+    def normal(c, which):
+        """A flip-flop's clock as a rising edge, or its reset as active high."""
+        m = FF.match(c["type"])
+        if which == "clk":
+            return inv(c["conn"]["\\C"]) if m.group(1) == "N" else c["conn"]["\\C"]
+        if m.group(2) is None:
+            return "1'0"
+        return inv(c["conn"]["\\R"]) if m.group(2) == "N" else c["conn"]["\\R"]
+
+    # A state that synthesis re-encoded. Both sides get the same ports: the
+    # register's bits as the Verilog has them. On the netlist side the
+    # flip-flops are fed the code of those bits, and their next values are
+    # decoded back. Only the listed values are let in (anything else is
+    # replaced by the reset value on both sides), and two extra outputs say
+    # that neither side can step out of the list.
+    by_q = {c["conn"].get("\\Q"): c for c in cells if FF.match(c["type"])}
+    in_group = set()
+    for reg_bits, ff_qs, table in read_codes(codes):
+        base = re.sub(r"\[\d+\]$", "", reg_bits[0]) + ".code"
+        mine = reg_bits if gold is None else ff_qs
+        if any(q not in by_q for q in mine):
+            problems.append("re-encoded state %s: a flip-flop of it is not in this design" % base)
+            continue
+        ffs = [by_q[q] for q in mine]
+        raw_reset = "".join(FF.match(c["type"]).group(3) or "0" for c in ffs)
+        if gold is None:
+            reset_value = raw_reset
+        else:
+            back = {pattern: value for value, pattern in table.items()}
+            if raw_reset not in back or len(back) != len(table):
+                problems.append("re-encoded state %s: the flip-flops' reset values are no listed code" % base)
+                continue
+            reset_value = back[raw_reset]
+        if reset_value not in table:
+            problems.append("re-encoded state %s: its reset value is not listed" % base)
+            continue
+        for c in ffs:
+            in_group.add(c["conn"]["\\Q"])
+            for k in range(c["first"], c["last"] + 1):
+                drop.add(k)
+        ins = []
+        for name in reg_bits:
+            port("input", name + ".ff_q")
+            ins.append(name + ".ff_q")
+        listed = any_of(is_value(ins, v) for v in sorted(table))
+        clean = []
+        for x, r in zip(ins, reset_value):          # the value, or the reset value if it is not a listed one
+            clean.append(gate2("$_OR_", gate2("$_AND_", listed, x), gate2("$_AND_", inv(listed), "1'" + r)))
+        if gold is None:
+            for c, x in zip(ffs, clean):
+                new.append("  connect %s %s" % (c["conn"]["\\Q"], x))
+            nxt = [c["conn"]["\\D"] for c in ffs]
+            for i, name in enumerate(reg_bits):
+                port("output", name + ".ff_d", nxt[i])
+                port("output", name + ".ff_clk", normal(ffs[i], "clk"))
+                port("output", name + ".ff_arst", normal(ffs[i], "arst"))
+                port("output", name + ".ff_rval", "1'" + reset_value[i])
+            port("output", base + ".stays_listed", any_of(is_value(nxt, v) for v in sorted(table)))
+            port("output", base + ".netlist_stays_listed", "1'1")
+            for j in range(len(ff_qs)):
+                port("output", base + ".ff%d_clk" % j, normal(ffs[0], "clk"))
+                port("output", base + ".ff%d_arst" % j, normal(ffs[0], "arst"))
+        else:
+            for j, c in enumerate(ffs):
+                new.append("  connect %s %s" % (c["conn"]["\\Q"], any_of(
+                    is_value(clean, v) for v, pattern in sorted(table.items()) if pattern[j] == "1")))
+            nxt = [c["conn"]["\\D"] for c in ffs]
+            hit = {v: is_value(nxt, pattern) for v, pattern in sorted(table.items())}
+            for i, name in enumerate(reg_bits):
+                port("output", name + ".ff_d", any_of(h for v, h in hit.items() if v[i] == "1"))
+                port("output", name + ".ff_clk", normal(ffs[0], "clk"))
+                port("output", name + ".ff_arst", normal(ffs[0], "arst"))
+                port("output", name + ".ff_rval", "1'" + reset_value[i])
+            port("output", base + ".stays_listed", "1'1")
+            port("output", base + ".netlist_stays_listed", any_of(hit.values()))
+            for j, c in enumerate(ffs):
+                port("output", base + ".ff%d_clk" % j, normal(c, "clk"))
+                port("output", base + ".ff%d_arst" % j, normal(c, "arst"))
+        count["coded"] = count.get("coded", 0) + len(reg_bits)
+
     seen = set()
     for c in cells:
         m = FF.match(c["type"])
+        if m and c["conn"]["\\Q"] in in_group:
+            continue
         if not m:
             if STORAGE.search(c["type"]):
                 problems.append("a storage cell this tool does not cut: %s %s" % (c["type"], c["name"]))
@@ -225,8 +352,8 @@ def main(src, dst, names_out, gold_names=None, only=None, pairs=None):
     out = [line for i, line in enumerate(lines[:last_end]) if i not in drop]
     open(dst, "w").write("\n".join(out + new + lines[last_end:]))
     open(names_out, "w").write("".join(" ".join(r) + "\n" for r in sorted(records)))
-    print("%s: %d flip-flops cut, %d of them stored inverted; %d left as flip-flops" % (
-        src, len(records), count["inverted"], len(left_in)))
+    print("%s: %d flip-flops cut, %d of them stored inverted; %d register bits in another code; %d left as flip-flops" % (
+        src, len(records), count["inverted"], count.get("coded", 0), len(left_in)))
     for q in sorted(left_in):
         print("LEFT:", q, " ".join(n for n in names_of(q) if n != q and not re.match(r"\\\\(net|_)\\d", n))[:160])
     for p in problems[:30]:
