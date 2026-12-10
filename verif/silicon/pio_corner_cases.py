@@ -11,7 +11,12 @@
 # ending in DIFFERENT is a place where the model must change (and the RTL with
 # it, through the lockstep test).
 #
-# STATUS: written from the MicroPython documentation, not yet run on hardware.
+# STATUS: run by the project's owner on a Raspberry Pi Pico W on December 7,
+# 2026. Five of the six answers were the model's. The sixth (an IN with
+# autopush that waits on a full RX FIFO while its pin changes) was not; a
+# second script, pio_in_stall.py, separated the possible rules, and the model
+# and the Verilog were changed to what the chip does (docs/verification.md,
+# "A real RP2040"; the Pico's words are replayed by sw/tests/test_silicon.py).
 
 import time
 import rp2
