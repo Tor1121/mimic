@@ -8,7 +8,7 @@ page is [../README.md](../README.md); where the project stands today is in
 
 | If you have | Open | What it is |
 | --- | --- | --- |
-| 5 minutes | [demo.md](demo.md) | Five protocols running on the model of the chip, each with its output and a picture of the wires |
+| 5 minutes | [demo.md](demo.md) | Six demonstrations on the model of the chip, each with its output and a picture of the wires |
 | 15 minutes | [tour.md](tour.md) | Each claim the project makes, with the evidence for it, and what has not been shown |
 | 20 minutes and one digital logic course | [start-here.md](start-here.md) | What the chip is for and how it works, from the beginning |
 
@@ -34,6 +34,7 @@ page is [../README.md](../README.md); where the project stands today is in
 
 | Page | What it is |
 | --- | --- |
+| [check-it-yourself.md](check-it-yourself.md) | Each claim with the command that checks it on your machine and the automatic run that checks it on every change; one script runs them all |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
 | [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Registered; the draw is on December 10 |
 | [verification-log.md](verification-log.md) | The record of every run, with its date and result |

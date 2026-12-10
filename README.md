@@ -102,6 +102,11 @@ the outside witnesses:
 [docs/verification.md](docs/verification.md) has each of these in detail,
 and what they do not show.
 
+**Do not take our word for it.** `python3 check.py quick` checks the first
+claims in a minute, and [docs/check-it-yourself.md](docs/check-it-yourself.md)
+gives, for every claim, the command that checks it and the automatic run
+that checks it on every change.
+
 ## What the competition asks, and where the answer is
 
 The left column is the competition's own wording
@@ -264,6 +269,18 @@ docs/         everything listed under "Reading order"
 ```
 
 ## Running the checks
+
+One script runs every check and prints a line a claim
+([docs/check-it-yourself.md](docs/check-it-yourself.md) has the claim
+behind each line, and what no command can show):
+
+```
+python3 check.py quick        # a minute; Python 3 and pytest
+python3 check.py              # everything this machine has the tools for
+python3 check.py --list       # what there is and what each needs
+```
+
+The checks one at a time:
 
 ```
 tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)

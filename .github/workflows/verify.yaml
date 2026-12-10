@@ -130,3 +130,5 @@ jobs:
           github-token: ${{ github.token }}
       - name: Proofs by induction, the FIFO pair and the write sequencer
         run: make formal
+      - name: Verilator's lint of the whole chip (the suite has Verilator)
+        run: make lint
