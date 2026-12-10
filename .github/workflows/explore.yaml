@@ -276,6 +276,31 @@ jobs:
           for f in "$sta"/nom_slow_1p08V_125C/max.rpt "$sta"/nom_slow_1p08V_125C/checks.rpt; do
             [ -f "$f" ] && { echo "## $f: $(grep -c "^Startpoint" "$f") paths"; python3 flow/path_table.py "$f"; }
           done
+          echo "## the named nets along the slowest path, and along the slowest path of each other start"
+          python3 - "$sta"/nom_slow_1p08V_125C/max.rpt <<'PY'
+          import re, sys
+          text = open(sys.argv[1], errors="replace").read()
+          seen = set()
+          for block in re.split(r"(?m)^Startpoint: ", text)[1:]:
+              start = block.split()[0]
+              end = re.search(r"(?m)^Endpoint: (\S+)", block).group(1)
+              key = start
+              if key in seen or len(seen) >= 6:
+                  continue
+              seen.add(key)
+              slack = re.search(r"(?m)^\s*(-?[\d.]+)\s+slack", block)
+              print("== %s -> %s  slack %s" % (start, end, slack.group(1) if slack else "?"))
+              head = block.split("\n")[:4]
+              print("   " + " | ".join(h.strip() for h in head))
+              last = None
+              for line in block.split("\n"):
+                  m = re.match(r"\s+(\S+) \(net\)", line)
+                  t = re.match(r"\s*\d*\s+[\d.]*\s+[\d.]+\s+[\d.]+\s+([\d.]+) [v^] (\S+) \((\S+)\)", line)
+                  if t:
+                      last = (t.group(1), t.group(2), t.group(3))
+                  if m and ("." in m.group(1) or "[" in m.group(1)) and not m.group(1).startswith(("net", "wire", "max_cap", "clknet")):
+                      print("   %8s ns  %s  (after %s %s)" % (last[0] if last else "", m.group(1), last[1] if last else "", last[2] if last else ""))
+          PY
 
       - name: Publish the power grid before and after the stripe step
         env:
