@@ -127,10 +127,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2506
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 131284 vertical wires in 5 frboxes and 197373         
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 43645 vertical wires in 5 frboxes and 30698 horizontal
 wires in 2 frboxes.                                                             
 [INFO DRT-0182] Complete track assignment.                                      
 [INFO DRT-0267] cpu time = 00:00:26, elapsed time = 00:00:10, memory = 1229.60  
@@ -151,4 +147,8 @@ wires in 2 frboxes.
     Completing 50% with 7741 violations.                                        
     elapsed time = 00:07:05, memory = 1766.26 (MB).                             
     Completing 60% with 16219 violations.                                       
-    elapsed time = 00:08:26, memory = 1838.43 (MB).
+    elapsed time = 00:08:26, memory = 1838.43 (MB).                             
+    Completing 70% with 16219 violations.                                       
+    elapsed time = 00:10:10, memory = 1846.16 (MB).                             
+    Completing 80% with 24383 violations.                                       
+    elapsed time = 00:11:34, memory = 1874.41 (MB).
