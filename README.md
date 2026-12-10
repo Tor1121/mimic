@@ -261,6 +261,7 @@ verif/oracle/    the model compared with an emulator of the real RP2040
 verif/lockstep/  the Verilog compared with the model, every register, every clock
 verif/formal/    mathematical proofs for five parts of the chip
 verif/netlist/   a structural check of the gate-level circuit
+verif/equiv/     the routed netlist proved to be the circuit of the Verilog
 verif/mutation/  faults planted in the Verilog, to test the checks
 verif/linux/     the Linux kernel pings the model of the chip
 test/         whole-chip tests through the pins

@@ -3,16 +3,17 @@
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
 > **In short.** A chip cannot be patched after it is made, so the question
-> this page answers is: *how do we know it is right?* There are eight
+> this page answers is: *how do we know it is right?* There are nine
 > layers of checking, each answering one question, and wherever possible
 > the judge is something we did not write: Raspberry Pi's assembler, an
 > emulator of the real chip, a real Pico, sigrok's decoders, the Linux
-> kernel, a mathematical solver. The last layer turns the question round:
-> a tool plants 1,343 small faults in the Verilog, one at a time, to see
-> whether the other layers notice. Every fault that changes anything is
-> now caught.
+> kernel, a mathematical solver. Layer 8 turns the question round: a tool
+> plants 1,343 small faults in the Verilog, one at a time, to see whether
+> the other layers notice. Every fault that changes anything is now
+> caught. Layer 9 closes the last gap between all of that and the chip:
+> the netlist that is laid out is proved to be the circuit of the Verilog.
 
-How to read this page: the table below is the whole story in eight rows.
+How to read this page: the table below is the whole story in nine rows.
 Each layer then has its own section, which starts with a short summary
 and ends with what that layer does *not* show. The dates, run numbers and
 results of every run are kept apart, in
@@ -34,13 +35,14 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,393 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,400 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
+| 9. The routed netlist against the Verilog | Is the chip that will be made, after synthesis, placement and routing have had their way, still the circuit of the Verilog? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 17,478 outputs over 5,061 inputs; all 2,726 latches and all 2,317 registers accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
 
@@ -834,6 +836,89 @@ What this does not show: five program files of twenty-eight have been
 through it. The USB device's programs have 351 such faults and its tests
 take six minutes a run, which is a job for the build machines and not yet
 done.
+
+### 9. The routed netlist against the Verilog (`verif/equiv`)
+
+> **In short.** Everything above checks the Verilog, or a netlist a test
+> happens to exercise. Between the Verilog and the chip stand three
+> programs that rewrite the circuit: synthesis turns it into cells of the
+> process, placement and routing add some 10,000 buffers and delay cells and a
+> clock tree. This check takes the netlist at the far end, the one the
+> layout is drawn from, and proves that it computes what the Verilog
+> computes: not for the cases a test tried, for every input and every
+> state. A netlist with one gate changed fails it.
+
+**The idea.** A circuit with memory is hard to compare, because two
+circuits may differ now and only show it a million clocks later. So the
+memory is taken out of both. Every flip-flop, every latch and (on the
+store's branch) the memory macro is removed, and its pins become pins of
+the circuit: what it holds is an input, what it is told is an output.
+What is left has no memory, and for such a circuit "the same" is a
+question a solver answers outright. If the two sides have the same memory
+elements, start them the same way, and tell each of them the same thing
+in every situation, they stay the same for ever.
+
+| Step | What is done | With what |
+| --- | --- | --- |
+| 1 | The Verilog is read and flattened | Yosys |
+| 2 | The netlist is read, each cell as the process's library file describes it (its logic function, or "a flip-flop with this clock, this reset") | Yosys, the `.lib` file of IHP's open PDK |
+| 3 | Every memory element is cut out of both, and its pins get the same names on both sides | `verif/equiv/cut_registers.py` |
+| 4 | Both are written as circuits of AND gates and inverters, and compared output by output, matched by name | ABC, `cec` |
+
+**Matching the registers** is the part that is ours, and where it could
+go wrong. A latch is easy: the Verilog names the library's latch cell
+itself, so the netlist has it under the same name. A flip-flop has lost
+its name in the netlist; what survives is the name of the wire it drives.
+Four cases, in the order the script tries them:
+
+| Case | How many, on the chip of `main` | How it is matched |
+| --- | --- | --- |
+| The wire carries a name of the register's signal (its own, or another name of the same signal; place and route may have put a buffer in between) | 2,304 | By name, through every name the signal has |
+| The register resets to 1, the library's flip-flop resets to 0, so synthesis stores it inverted and no wire carries its name | 11 | Both sides are run side by side on the same random inputs; the flip-flop that is always the opposite of the register is the one |
+| Synthesis gave a small state machine another code (the Manchester receiver's state: two bits in the Verilog, three flip-flops in the netlist) | 2 register bits, 3 flip-flops | The code is found the same way, by running both sides. The comparison then gets the code as a claim to check: it holds at reset, it still holds after any step, and neither side can reach a value that is not listed |
+| A register of the Verilog has no flip-flop at all, because nothing reads it | 0 here (4 bits on the store's branch) | Its value is made a free input on both sides, so the comparison passes only if no output depends on it |
+
+Nothing rests on how a match was found. A wrong match, a wrong code or a
+register wrongly called unread makes the comparison fail, because the
+solver then finds an input for which the two sides tell some memory
+element different things.
+
+**What it compares, for each memory element:** the value it will take at
+the next clock, its clock, its reset and the value reset gives it; for a
+latch its data, its enable and its reset; and the chip's own outputs.
+
+**Result** (the `equiv` job of the `gds` workflow, on every build):
+
+| | Chip of `main` | With the store (on its branch) |
+| --- | --- | --- |
+| Inputs of the cut circuit | 5,061 | 5,270 |
+| Outputs compared | 17,478 | 18,336 |
+| Verdict | equivalent | equivalent |
+| Time | about two minutes | about two and a half |
+
+Three controls keep the verdict honest. **One gate changed** (a NAND made
+a NOR, by `verif/equiv/plant.py`): the job runs this on every build and
+fails unless the comparison fails. Two more were tried by hand on
+December 10 and fail as they should: **a flip-flop's input rewired** to
+another signal, and **the state machine's code with two values swapped**.
+
+**What it does not show.**
+
+- That the Verilog is right: that is every layer above this one.
+- That the layout is the netlist: that is the flow's comparison of layout
+  with circuit (LVS), which runs on every build.
+- That the cells do what the library file says, or that the timing holds:
+  the first is the foundry's, the second the flow's timing analysis.
+- Undefined values. Where the Verilog leaves a value open (a `case` with
+  no default, a shift past the end), synthesis may pick any value. The
+  comparison is run twice, with every such value taken as 0 and as 1, and
+  the netlist is equivalent both times. That is strong evidence that no
+  open value reaches an output, not a proof of it.
+- It trusts Yosys to read the Verilog. The chip's own synthesis is also
+  Yosys, so a fault in the way Yosys reads Verilog would be on both
+  sides. The lockstep comparison and the whole-chip tests on the netlist
+  do not share that weakness, since they run the netlist against the
+  model.
 
 ## On real hardware
 

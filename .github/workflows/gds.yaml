@@ -53,6 +53,47 @@ jobs:
       - name: Check every latch enable in the final netlist
         run: python3 verif/netlist/check_latches.py tt_submission/tt_um_tor1121_mimic.v
 
+  equiv:
+    # Mimic's own check that the layout is the design: the routed netlist
+    # that will be manufactured is compared with the Verilog in src/, for
+    # every input and every state (verif/equiv/run.sh; docs/verification.md,
+    # "The routed netlist is the Verilog"). Then one gate of the netlist is
+    # changed and the comparison has to fail.
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+      - name: Download the build
+        uses: actions/download-artifact@v7
+        with:
+          name: GDS_logs
+          path: build
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - name: The cell library's own description of each cell
+        run: |
+          # the liberty file of the process, at the commit of the PDK the build used
+          PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26
+          curl -fsSL -o stdcell.lib $PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+          sha256sum stdcell.lib
+      - name: The routed netlist is the Verilog
+        run: |
+          nl=$(find build -path "*final/nl/*" -name "*.nl.v" | head -1)
+          ls -la "$nl" && sha256sum "$nl"
+          verif/equiv/run.sh "$nl" stdcell.lib "$RUNNER_TEMP/equiv"
+      - name: The same with every undefined value of the Verilog taken as 1 instead of 0
+        run: |
+          nl=$(find build -path "*final/nl/*" -name "*.nl.v" | head -1)
+          FILL=one verif/equiv/run.sh "$nl" stdcell.lib "$RUNNER_TEMP/equiv1"
+      - name: With one gate of the netlist changed, the comparison fails
+        run: |
+          nl=$(find build -path "*final/nl/*" -name "*.nl.v" | head -1)
+          python3 verif/equiv/plant.py "$nl" "$RUNNER_TEMP/wrong.nl.v"
+          if verif/equiv/run.sh "$RUNNER_TEMP/wrong.nl.v" stdcell.lib "$RUNNER_TEMP/equiv_wrong"; then
+            echo "::error::a netlist with a wrong gate was called equivalent"; exit 1
+          fi
+          grep -q "Verification failed\|are NOT EQUIVALENT" "$RUNNER_TEMP/equiv_wrong/cec.log"
+
   viewer:
     needs: gds
     runs-on: ubuntu-24.04

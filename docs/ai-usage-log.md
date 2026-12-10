@@ -772,7 +772,8 @@ newcomer opens first read as a newcomer would.
 ## December 10: I2C by the letter of the standard
 
 **The owner** asked whether anything could be done about the I2C timing
-limit written down the day before.
+limit written down the day before, and kept the AI at work through the
+night on the list agreed after the survey of other entries.
 
 **The AI:**
 
@@ -783,7 +784,24 @@ limit written down the day before.
   sending one twice holds the lines twice as long. Measuring every time
   in the standard's table then showed one more short by 12 ns at exactly
   100 kHz, in the program itself, so the page now says 96.2 kHz and why.
-  The driver's option, the measurement and both tests are the AI's.
+  The driver's option, the measurement and both tests are the AI's;
+- proved the routed netlist equal to the Verilog (Dec 10; `verif/equiv`),
+  which the strongest other entries have and this one lacked. The method
+  (cut both sides at every memory element, compare what is left) is the
+  textbook one; the scripts are the AI's and the comparison itself is
+  ABC's. Three things went wrong on the way. Its first plan, proving one
+  point at a time, stood still at the first hard one after ten minutes,
+  and was replaced by ABC's checker, which takes seventeen seconds. Its
+  first way of telling which flip-flop is which register, by what each
+  depends on, guessed wrong for a register that synthesis had re-encoded
+  under its own names; the comparison failed, as it is meant to when a
+  match is wrong, and the registers are now found by running both sides.
+  And its tool wrote the new pins into the wrong module of the file
+  whenever another module followed the design, which the first netlist
+  with a memory macro in it showed. What the result
+  rests on that is not the AI's: Yosys to read both sides, the process's
+  library file for what each cell does, and ABC for the verdict. A
+  netlist with one gate changed is run on every build and has to fail.
 
 ## What does not rest on the AI
 

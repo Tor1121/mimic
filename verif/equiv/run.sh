@@ -3,7 +3,7 @@
 #
 #   verif/equiv/run.sh <routed netlist .nl.v> <cell library .lib> [work dir] [src dir]
 #
-# How it goes about it (docs to come; WORK IN PROGRESS, not yet a claim):
+# How it goes about it (docs/verification.md, layer 9, has the reasons):
 #   1. Yosys reads the Verilog and, separately, the netlist on the library's
 #      own description of every cell (the .lib file).
 #   2. Every memory element is taken out of both and its pins become ports
@@ -13,7 +13,8 @@
 #   3. What is left has no memory. Both sides are written as AIGER and ABC's
 #      equivalence checker compares them, port by port by name.
 # Exit code 0 only if ABC says the two are equivalent and nothing was left
-# unmatched.
+# unmatched. FILL=one takes every undefined value of the Verilog as 1
+# instead of 0 (the build's job runs both).
 set -uo pipefail
 NL="$(realpath "$1")"; LIB="$(realpath "$2")"; W="${3:-/tmp/equiv}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; S="$(realpath "${4:-$HERE/../../src}")"
