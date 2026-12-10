@@ -801,7 +801,14 @@ night on the list agreed after the survey of other entries.
   with a memory macro in it showed. What the result
   rests on that is not the AI's: Yosys to read both sides, the process's
   library file for what each cell does, and ABC for the verdict. A
-  netlist with one gate changed is run on every build and has to fail.
+  netlist with one gate changed is run on every build and has to fail;
+- wrote a wiring test for the owner's next session with the board
+  (Dec 10; `sw/board/wire_test.py`). The owner's plan for that session is
+  his own: leave the wires side by side, as they were when they failed,
+  and change one thing at a time, starting with a second ground wire. The
+  script makes each try a row of numbers. It is tested on the model with
+  that session's fault planted, since a test that cannot report wrong
+  values is no use on a bench.
 
 ## What does not rest on the AI
 
