@@ -43,7 +43,7 @@
  42 odb-diodesonports                      done            +  11.8 min
  43 openroad-repairantennas                done            +  12.3 min
  44 openroad-stamidpnr-3                   done            +  12.6 min
- 45 openroad-detailedrouting               RUNNING/FAILED  +  68.2 min
+ 45 openroad-detailedrouting               RUNNING/FAILED  +  75.0 min
 
 ## Area
 synthesis: 460,076 um^2
@@ -125,28 +125,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         3505
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 2077.28  
-(MB), peak = 2221.16 (MB)                                                       
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 133959 vertical wires in 5 frboxes and 200617         
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 44353 vertical wires in 5 frboxes and 31849 horizontal
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:31, elapsed time = 00:00:13, memory = 2314.61  
-(MB), peak = 2314.38 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2314.61  
-(MB), peak = 2314.38 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.                               
-    Completing 10% with 0 violations.                                           
-    elapsed time = 00:00:08, memory = 2349.25 (MB).                             
-    Completing 20% with 0 violations.                                           
-    elapsed time = 00:00:19, memory = 2379.47 (MB).                             
-    Completing 30% with 255 violations.                                         
-    elapsed time = 00:00:29, memory = 2449.73 (MB).
+[INFO] Running antenna repair iteration 2…                                      
++ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
+[INFO GRT-0012] Found 1 antenna violations.                                     
+[INFO DPL-0501] Legalized with 0 moves: displacement total 0.0 u, max 0.0 u;    
+HPWL 2306342.4 -> 2306342.4 u (+0.0 %).                                         
+[INFO DPL-0500] Runtime: 0.28s                                                  
+[INFO GRT-0015] Inserted 1 diodes.                                              
++ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
+/home/runner/work/mimic/mimic/runs/wokwi/45-openroad-detailedrouting/drt-run-2/t
+t_um_tor1121_mimic.drc                                                          
+[INFO DRT-0024]   Complete GatPoly.                                             
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 996 pins.                                            
+[INFO DRT-0079]   Complete 100 unique inst patterns.                            
+[INFO DRT-0081]   Complete 163 unique inst patterns.
