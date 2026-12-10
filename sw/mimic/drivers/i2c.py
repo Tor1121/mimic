@@ -7,6 +7,8 @@ notices. Here the watchdog vectors the machine to the program's own error
 instruction (`irq wait 0 rel`), so a dead bus looks to the driver exactly like
 a NAK and the same recovery code handles both.
 """
+import math
+
 from .. import isa
 from .. import regs as R
 from ..host import SMConfig
@@ -15,13 +17,34 @@ ICOUNT_LSB, FINAL_LSB, DATA_LSB, NAK_LSB = 10, 9, 1, 0
 SC0_SD0, SC0_SD1, SC1_SD0, SC1_SD1 = range(4)      # order of set_scl_sda's instructions
 
 
+# Standard-mode I2C (up to 100 kHz) asks for these times, in nanoseconds, and
+# the program gives each of them this many ticks at the least when the
+# driver is in standard mode (sw/tests/test_i2c.py measures every one):
+#   a START held before the clock falls        4,000   20 ticks
+#   the clock high before a repeated START     4,700   20
+#   the clock high before a STOP               4,000   20
+#   the bus free between a STOP and a START    4,700   20 or more
+#   the clock low                              4,700   15 (between two bytes)
+#   the clock high                             4,000   16
+STANDARD_TICK_NS = 4700 / 15           # so the shortest low of 15 ticks is long enough
+
+
 class I2CMaster:
     def __init__(self, host, sm, i2c_prog, set_scl_sda_prog, pin_sda, clkdiv=1,
-                 watchdog_log2=None):
+                 watchdog_log2=None, standard_mode=False):
         """`i2c_prog` and `set_scl_sda_prog` are the two programs of i2c.pio,
         assembled. SCL is the pin after SDA. One bit takes 32 ticks.
 
-        `watchdog_log2`: give up on a stretched clock after 2**N ticks."""
+        `watchdog_log2`: give up on a stretched clock after 2**N ticks.
+
+        `standard_mode`: hold START, repeated START and STOP twice as long.
+        Raspberry Pi's driver gives each of them 10 ticks, 3.125 us at 100
+        kHz, where standard-mode I2C asks for 4.0 and 4.7. The program is the
+        same; the driver sends the instruction that sets the lines a second
+        time, which changes nothing on the bus and takes ten more ticks.
+        With a tick of at least 313.4 ns (`standard_clkdiv`), every
+        standard-mode time is then met."""
+        self.standard = standard_mode
         self.host, self.bus, self.sm = host, host.bus, sm
         self.seq = set_scl_sda_prog.instructions
         self.entry = i2c_prog.public["entry_point"]
@@ -81,25 +104,42 @@ class I2CMaster:
     def get(self):
         return self.host.get(self.sm) & 0xFF
 
+    @staticmethod
+    def standard_clkdiv(clk_hz):
+        """The smallest whole divider at which standard mode's times are met:
+        13 at 40 MHz, which is 96.2 kHz. (A whole divider, so that every tick
+        is the same length.)"""
+        return max(1, math.ceil(clk_hz * STANDARD_TICK_NS / 1e9))
+
+    def _exec(self, words):
+        """Run these words as instructions, one after another (the program's
+        escape: a count, then the instructions)."""
+        self.put_or_err((len(words) - 1) << ICOUNT_LSB)
+        for w in words:
+            self.put_or_err(w)
+
+    def _states(self, *states):
+        """The instructions that set the two lines to each state in turn; in
+        standard mode a state marked with True is held for a second ten
+        ticks."""
+        out = []
+        for st in states:
+            st, long = st if isinstance(st, tuple) else (st, False)
+            out += [self.seq[st]] * (2 if long and self.standard else 1)
+        return out
+
     def start(self):
-        self.put_or_err(2 << ICOUNT_LSB)           # escape: run the next 3 words as instructions
-        self.put_or_err(self.seq[SC1_SD0])         # idle bus: pull SDA low
-        self.put_or_err(self.seq[SC0_SD0])         # then the clock
-        self.put_or_err(isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_NONE, isa.SRC_NULL))
+        # idle bus: pull SDA low, then the clock
+        self._exec(self._states((SC1_SD0, True), SC0_SD0)
+                   + [isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_NONE, isa.SRC_NULL)])
 
     def stop(self):
-        self.put_or_err(2 << ICOUNT_LSB)
-        self.put_or_err(self.seq[SC0_SD0])
-        self.put_or_err(self.seq[SC1_SD0])
-        self.put_or_err(self.seq[SC1_SD1])
+        # clock up with SDA low, then SDA up; and the bus left free a while
+        self._exec(self._states(SC0_SD0, (SC1_SD0, True), (SC1_SD1, True)))
 
     def repstart(self):
-        self.put_or_err(4 << ICOUNT_LSB)
-        self.put_or_err(self.seq[SC0_SD1])
-        self.put_or_err(self.seq[SC1_SD1])
-        self.put_or_err(self.seq[SC1_SD0])
-        self.put_or_err(self.seq[SC0_SD0])
-        self.put_or_err(isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_NONE, isa.SRC_NULL))
+        self._exec(self._states(SC0_SD1, (SC1_SD1, True), (SC1_SD0, True), SC0_SD0)
+                   + [isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_NONE, isa.SRC_NULL)])
 
     def wait_idle(self, timeout=1_000_000):
         stalled = 1 << (R.FDEBUG_TXSTALL_LSB + self.sm)
@@ -130,10 +170,29 @@ class I2CMaster:
                 self.put_or_err((byte << DATA_LSB) | ((not data) << FINAL_LSB) | 1)
         return self._finish()
 
-    def read_blocking(self, addr, count):
+    def write_read_blocking(self, addr, data, count):
+        """Write `data`, then read `count` bytes after a repeated START, with
+        no STOP between (the usual way to read a device's register). Returns
+        the bytes read, or None on error."""
+        data = list(data)
+        self.start()
+        self.rx_enable(False)
+        self.put16((addr << 2) | 1)
+        while data and not self.check_error():
+            if not self.host.tx_full(self.sm):
+                self.put_or_err((data.pop(0) << DATA_LSB) | 1)
+        if self.check_error():
+            self._finish()
+            return None
+        return self.read_blocking(addr, count, restart=True)
+
+    def read_blocking(self, addr, count, restart=False):
         """Returns the bytes read, or None on error."""
         out = []
-        self.start()
+        if restart:
+            self.repstart()
+        else:
+            self.start()
         self.rx_enable(True)
         while not self.host.rx_empty(self.sm):
             self.get()
