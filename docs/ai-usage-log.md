@@ -820,7 +820,11 @@ newcomer opens first read as a newcomer would.
 
 **The owner** asked whether anything could be done about the I2C timing
 limit written down the day before, and supplied the public random number
-for the held-out round.
+for the held-out round. He decided that the memory macro goes into the
+chip. He had asked what spoke against it, and was told: about 1 ns of
+timing margin, one of the build's checks that stays switched off for the
+macro, a changed copy of the foundry's outline file, and a held-out round
+that is about the chip before it.
 
 **The AI:**
 
@@ -844,7 +848,16 @@ for the held-out round.
   the session could not open it either, and that row does not count.
   The verdicts are the organiser's and in one case stricter than the
   session's own claim. Every report is in the repository as the session
-  wrote it.
+  wrote it;
+- found a way to switch three of the four checks back on that the store's
+  build had needed off (Dec 10), and prepared the store for `main` at the
+  owner's decision. The idea, a copy of the macro's outline file without
+  the bands that the layout does not have, is another entry's; the script
+  that makes the copy and refuses if the layout has metal there, and the
+  control build that fails without it, are the AI's. The page on the store
+  had set a gate on December 9, "every check that `main` has, none
+  switched off": that gate is not met in one point, and the page, the
+  status and the pull request say so in those words.
 
 ## What does not rest on the AI
 
