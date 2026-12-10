@@ -24,8 +24,9 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 | Protocols | 30 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet that answers a `ping` |
 | Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
 | At once | four protocols, or one long one spread over the machines |
-| Clock | built for 40 MHz in the worst case, where 25 MHz is required; the slowest path of the current build would allow 45 MHz |
-| Build | passes the complete Tiny Tapeout flow and precheck; cells fill 46% of the 8x4-tile block |
+| Clock | built for 40 MHz in the worst case, where 25 MHz is required; the slowest path of the current build would allow 43 MHz |
+| Memory | 1,024 words beside the machines: a program goes on in another 32-instruction page by itself, and one machine sends a full-size Ethernet frame |
+| Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 52% of the 8x4-tile block, the memory 7% |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
 | Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
 
@@ -76,6 +77,7 @@ by itself:
 | Gets a program off a bus that has gone dead | A stuck program waits for ever; the processor has to notice and restart it | The stall watchdog; it also drops a half-received PS/2 frame, times Ethernet's link pulses, and finds the end of a frame for Modbus, LIN and DALI, whose frames end with silence |
 | Answers a `ping` over 10 Mbit Ethernet | Each bit lasts four clocks, too short for a program to find its edge; and the frame's checksum and length again need a processor | A small fixed receiver finds the bits, a program takes them; the Linux kernel pings the modelled chip in the automatic tests |
 | Checks a frame's CRC as the frame arrives, and stuffs bits, for protocols it was not built for | A PIO has no CRC and no bit stuffing; its processor computes them, too late to act within the frame | Two small units, written for USB, also carry CAN, Ethernet, Modbus and HDLC without change |
+| Runs a program longer than 32 instructions, and sends a full-size Ethernet frame (1,518 bytes) from one machine | A PIO program is at most 32 instructions and a queue 8 words; the processor reloads the one and refills the other | The store: 1,024 words from which the chip itself swaps a machine's program in 2.5 microseconds, or feeds and empties a queue at the machine's pace ([docs/store-study.md](docs/store-study.md)) |
 | Records its own pins like a logic analyser | Nothing was built for this: it is a one-instruction program and the FIFO links | [docs/logic-analyser.md](docs/logic-analyser.md) |
 
 [docs/tour.md](docs/tour.md), section 4, has the list of additions;
@@ -119,7 +121,7 @@ The left column is the competition's own wording
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool can plant in the Verilog was tried, 1,343 of them. Every one that changes anything the chip does is now caught | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 48195595475 (December 8): every job passed | [STATUS.md](STATUS.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 48575292771 (December 10): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -188,23 +190,27 @@ of a decision, not an oversight.
 - **32 instructions per machine.** A PIO jump holds a 5-bit address, so a
   machine that runs existing programs unchanged can address 32 words and no
   more. (A real PIO shares 32 among its four machines; here each has its
-  own.) The memories are built from latches, not an SRAM macro: a machine
-  reads its instruction and executes it in the same clock, which is what
-  makes timing a matter of counting instructions, and a clocked memory
-  would put a clock between the two. We did not try a macro. The cost is
-  real: a long protocol is split over several machines (the USB device
-  takes all four, the CAN node three), so fewer things run at once.
+  own.) The program memories are built from latches, not an SRAM macro: a
+  machine reads its instruction and executes it in the same clock, which
+  is what makes timing a matter of counting instructions, and a clocked
+  memory would put a clock between the two. A memory macro does stand
+  beside them (the store): it holds 32 further pages, and a machine can
+  swap its program for one of them in 100 clocks. That lengthens a
+  program wherever it has 2.5 microseconds to spare. It does not give a
+  machine more than 32 instructions at one moment, and the USB device
+  and the CAN node, written before the store, still take four machines
+  and three.
 - **The clock.** The chip is built for 40 MHz in the worst case (125 C,
-  1.08 V). In the current build the slowest path takes 22.2 ns there,
-  which would be 45 MHz, and 19.0 ns under ordinary conditions (52 MHz).
+  1.08 V). In the current build the slowest path takes 23.2 ns there,
+  which would be 43 MHz, and 18.8 ns under ordinary conditions (53 MHz).
   The slowest path is a machine fetching, decoding and executing an
   instruction and driving a pad in one clock. Asking the tools for more
-  does not get past it: eight trial builds (the chip as it is, and with
+  does not get past it: eight trial builds (the chip before the store, and with
   one slow piece of logic reshaped), asked for clocks of 20.8 to 25 ns,
   ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. Getting there
   would need the instruction fetched a clock ahead, which no program
   could notice but which we have not built.
-- **46% of the block is cells.** The limit is wiring, not ideas: the
+- **52% of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.
   [docs/architecture.md](docs/architecture.md), section 6, has the

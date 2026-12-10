@@ -587,8 +587,9 @@ configuration code written for a Pico carries over almost line for line.
 >   cells (the "density" setting), which turned out to matter a great deal
 >   and unpredictably.
 > - **Speed.** The chip is built for a 40 MHz clock (25 ns); 25 MHz is
->   required. The slowest signal path takes 22.2 ns in the worst case in
->   the current build, and took 24.6 ns in the build before it, made
+>   required. The slowest signal path takes 23.2 ns in the worst case in
+>   the current build, the first with the memory block in it. Without
+>   that block it took 22.2 ns, and 24.6 ns in the build before, made
 >   from the same sources by the previous version of the tools. Getting
 >   from 36 to 40 MHz took one setting that the flow leaves off ("Where
 >   the design stands", below).
@@ -603,8 +604,23 @@ configuration code written for a Pico carries over almost line for line.
 ### Where the design stands
 
 The design as it is today, with Ethernet both ways and a 40 MHz clock.
-Two complete builds of the same Verilog are shown, because the tools
-changed between them: on December 8 Tiny Tapeout's build action moved
+The chip as it is now, with the store (a memory block of 1,024 words
+beside the machines; [store-study.md](store-study.md) is its whole
+story), `gds` run 48575292771 of December 10:
+
+| | With the store |
+| --- | --- |
+| Cells after place and route | 622,500 um^2, 52% of the block; the memory block 79,700 um^2, 7% |
+| Slack at 25 ns: slow / typical / fast corner | 1.76 / 6.2 / 6.7 ns |
+| Slowest path: worst case, typical | 23.2 ns (43 MHz), 18.8 ns |
+| Hold slack, fast corner | 167 ps |
+| Wire | 2.95 m |
+| LVS, antenna, the router's rules, precheck | all pass |
+| Magic's design-rule check | switched off for the memory block: 115,231 reports, all inside it ([STATUS.md](../STATUS.md)) |
+
+The rest of this section is the chip before the store, which is where
+the experiments were made. Two complete builds of that Verilog are shown,
+because the tools changed between them: on December 8 Tiny Tapeout's build action moved
 from LibreLane 3.1.0.dev8 with Yosys 0.70 to LibreLane 3.1.0rc1 with
 Yosys 0.71. The left column is what the flow makes now.
 

@@ -1,12 +1,15 @@
 # A memory macro for Mimic: the store
 
-**Not in `main` yet.** This page began on December 9 as a plan and has
-grown into the record of what was built from it on the branch
-`hw/store-rtl`: the store's model, its Verilog, its proofs and tests, and
-complete builds of the chip with the macro in it. The chip in `main` has
-no memory macro. Nothing here goes into `main` before a complete build has
-passed and the project owner has said yes; the test at the end ("The
-gate") says what "passed" means.
+**What this page is.** It began on December 9 as a plan and grew into the
+record of what was built from it: the store's model, its Verilog, its
+proofs and tests, and complete builds of the chip with the macro in it.
+The project owner decided on December 10 that the store goes into the
+chip, in the form of the section "A trimmed outline", knowing the one
+point in which the gate at the end of this page is not met (one of the
+flow's checks stays switched off for the macro; that section and "The
+gate" say which and why). Most of the page is written as the work went,
+so it speaks of "the branch" and of `main` as two things; the sections are
+dated.
 
 *New here? [start-here.md](start-here.md) explains the chip, and the
 [glossary](glossary.md) defines the terms.*
@@ -534,13 +537,13 @@ the macro's outline too. And the question this section could not answer
 is answered for 512 words: the process's own rules, as Tiny Tapeout
 checks them, have nothing against the chip with the macro in it.
 
-## A trimmed outline: three of the four checks back on (experiment, December 10)
+## A trimmed outline: three of the four checks back on (December 10)
 
 Four settings of the flow are switched off for the macro on this branch,
 each with an exact check of our own in its place (the two sections above).
-This experiment asks how many of them can be switched back on. It lives on
-a branch of its own, `exp/trim-lef`, and nothing of it is in the store's
-branch.
+This section asks how many of them can be switched back on. It was tried
+on a branch of its own (`exp/trim-lef`), and it is the form in which the
+store goes into the chip.
 
 **Where three of the four reports come from.** The tools do not read the
 macro's layout while they place and route. They read its *abstract* (a LEF
@@ -595,8 +598,10 @@ again), and the build has one more step. `verif/layout/macro_supply.py`,
 which reads the routed layout itself, stays on either way: it is the
 check that does not depend on any abstract.
 
-**Not decided.** Whether the store goes forward in this form is the
-owner's decision; until then the store's branch is as described above.
+**Decided.** Shown this table and the control, the owner chose this form
+on December 10. So of the four settings named in the two sections above,
+one is still off in the chip's build: `ERROR_ON_MAGIC_DRC`. The other
+three are at the flow's defaults and pass.
 
 ## What is still open
 
@@ -640,8 +645,8 @@ is left.
 
 ## The gate
 
-About December 20. The store goes on only if all of this holds; otherwise
-the chip in `main` is submitted as it is:
+Written on December 9, before anything was built: the store goes on only
+if all of this holds; otherwise the chip without it is submitted as it is:
 
 - a complete build with every check that `main` has, none switched off
   or weakened, all passing;
@@ -649,3 +654,15 @@ the chip in `main` is submitted as it is:
 - every test of today passing unchanged, with the new settings at 0;
 - the two demonstration programs running in the model, in the Verilog and
   on the routed circuit.
+
+**How it came out (December 10).**
+
+| The gate asked for | What there is |
+| --- | --- |
+| A complete build with every check that `main` has, none switched off or weakened | **Not met in one point.** Every job of the complete build passes, Tiny Tapeout's precheck with the process's own design-rule check among them, and three of the four settings that had been switched off for the macro are back at the flow's defaults. One is not: Magic's design-rule check stops on 115,231 reports, every one inside the outline of the foundry's memory block, whose inner layout follows rules that Magic's rule file for ordinary cells does not know. The check still runs and its count is kept; it does not stop the build. In its place stands a count of our own: every report must lie inside the macro's outline, and none may be about Metal4, the one layer on which the chip has shapes over the macro ("Two checks the macro fails") |
+| 40 MHz in the worst case, and no less hold margin than `main` | Met: 1.76 ns to spare of the 25, where `main` has 2.81; hold margin 167 ps, where `main` has 163 |
+| Every test of today passing unchanged, with the new settings at 0 | Met |
+| The two demonstration programs in the model, in the Verilog and on the routed circuit | Met: the full-size Ethernet frame from the store, and a program that goes on in another page |
+
+The owner was shown the first row as it stands and decided to go on.
+

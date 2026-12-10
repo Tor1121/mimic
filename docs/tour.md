@@ -98,9 +98,9 @@ precheck, and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | run 48195595475 (December 8, commit 9ae2a66), every job passed |
-| Clock | built for 40 MHz in the slow corner (125 C, 1.08 V), where 25 MHz is required. The slowest path of this build takes 22.2 ns there (45 MHz), 19.0 ns in typical conditions (52 MHz) |
-| Area | cells fill 46% of the 8x4-tile block |
+| Complete build | run 48575292771 (December 10), every job passed; one of the flow's own checks is switched off for the memory block ([STATUS.md](../STATUS.md)) |
+| Clock | built for 40 MHz in the slow corner (125 C, 1.08 V), where 25 MHz is required. The slowest path of this build takes 23.2 ns there (43 MHz), 18.8 ns in typical conditions (53 MHz) |
+| Area | cells fill 52% of the 8x4-tile block, the memory block 7% |
 
 How it got there is the most instructive part of the project: the first
 design did not fit, and the route to one that does is section 6 of
