@@ -33,7 +33,8 @@ module mimic_core #(
     output wire        host_irq,
     output wire        irq_pin_en,
     output wire [7:0]  fifo_status,  // {TX not full [3:0], RX not empty [3:0]}
-    output wire [3*N_SM-1:0] hostw   // per machine: {read top bytes, FIFO access width code}
+    output wire [3*N_SM-1:0] hostw,  // per machine: {read top bytes, FIFO access width code}
+    output wire [1:0]  hostnib       // FIFO data four bits to an SPI clock: {reads, writes}
 );
     `include "mimic_regs.vh"
 
@@ -44,7 +45,7 @@ module mimic_core #(
     reg [7:0]      irq;
     reg [N_SM-1:0] dbg_rxstall, dbg_rxunder, dbg_txover, dbg_txstall, dbg_wdt;
     wire [15:0]    inte;
-    wire [1:0]     syscfg;
+    wire [3:0]     syscfg;
     wire [15:0]    sync_bypass;
     wire [15:0]    out_inv, in_inv;   // pad overrides
     wire [7:0]     oe_inv;
@@ -321,6 +322,7 @@ module mimic_core #(
     wire [15:0] intr = {wdt_w[3:0], irq[3:0], txnf_w[3:0], rxne_w[3:0]};
     assign host_irq    = |(intr & inte);
     assign irq_pin_en  = syscfg[SYSCFG_IRQ_PIN_EN_LSB];
+    assign hostnib     = {syscfg[SYSCFG_HOSTNIB_R_LSB], syscfg[SYSCFG_HOSTNIB_W_LSB]};
     assign fifo_status = intr[7:0];
     assign pads_out    = drv_out;
     assign pads_oe     = drv_oe;
@@ -356,8 +358,8 @@ module mimic_core #(
     mimic_cfg #(.W(16), .MASK(INTE_WMASK[15:0]), .LATCH(LATCH)) u_inte (
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(inte),
         .setup(sw_glob_setup & (sw_addr == A_INTE)), .go(sw_glob_go & (sw_addr == A_INTE)));
-    mimic_cfg #(.W(2), .MASK(SYSCFG_WMASK[1:0]), .LATCH(LATCH)) u_syscfg (
-        .clk(clk), .rst_n(rst_n), .d(sw_data[1:0]), .q(syscfg),
+    mimic_cfg #(.W(4), .MASK(SYSCFG_WMASK[3:0]), .LATCH(LATCH)) u_syscfg (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[3:0]), .q(syscfg),
         .setup(sw_glob_setup & (sw_addr == A_SYSCFG)), .go(sw_glob_go & (sw_addr == A_SYSCFG)));
     mimic_cfg #(.W(16), .LATCH(LATCH)) u_out_inv (
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(out_inv),
@@ -482,7 +484,7 @@ module mimic_core #(
                                                   2'd0, fifo_depth_w};
                 A_INTR:              bus_rdata = {16'd0, intr};
                 A_INTE:              bus_rdata = {16'd0, inte};
-                A_SYSCFG:            bus_rdata = {30'd0, syscfg};
+                A_SYSCFG:            bus_rdata = {28'd0, syscfg};
                 A_PAD_OUT_INV:       bus_rdata = {16'd0, out_inv};
                 A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};

@@ -61,10 +61,14 @@ module tt_um_tor1121_mimic (
     wire        host_irq, irq_pin_en, miso;
     wire [7:0]  fifo_status;
     wire [3*N_SM-1:0] hostw;
+    wire [1:0]  hostnib;
+    wire [2:0]  host_dq;
+    wire        host_dq_en;
 
     mimic_spi #(.N_SM(N_SM)) u_spi (
         .clk(clk), .rst_n(rst_ni),
         .sck(ui_in[1]), .csn(ui_in[0]), .mosi(ui_in[2]), .miso(miso),
+        .dq_in(ui_in[5:3]), .dq_out(host_dq), .dq_out_en(host_dq_en), .hostnib(hostnib),
         .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
         .fifo_status(fifo_status), .hostw(hostw)
@@ -76,13 +80,16 @@ module tt_um_tor1121_mimic (
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
         .pads_in({ui_in, uio_in}), .pads_out(pads_out), .pads_oe(pads_oe),
         .host_irq(host_irq), .irq_pin_en(irq_pin_en),
-        .fifo_status(fifo_status), .hostw(hostw)
+        .fifo_status(fifo_status), .hostw(hostw), .hostnib(hostnib)
     );
 
     assign uio_out = pads_out[7:0];
     assign uio_oe  = pads_oe;
-    assign uo_out  = {pads_out[15:12], miso,
-                      irq_pin_en ? host_irq : pads_out[10], pads_out[9:8]};
+    // uo_out[2:0] are pins 10..8 (pin 10 or the host's interrupt), except
+    // while the host reads FIFO data four bits at a time: then they carry
+    // the three low bits and MISO the top one (SYSCFG.HOSTNIB_R).
+    wire [2:0] uo_low = {irq_pin_en ? host_irq : pads_out[10], pads_out[9:8]};
+    assign uo_out  = {pads_out[15:12], miso, host_dq_en ? host_dq : uo_low};
 
     wire _unused = &{ena, 1'b0};
 endmodule

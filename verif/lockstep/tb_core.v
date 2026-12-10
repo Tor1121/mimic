@@ -26,6 +26,7 @@ module tb_core;
     wire        host_irq, irq_pin_en;
     wire [7:0]  fifo_status;
     wire [3*N-1:0] hostw;
+    wire [1:0]  hostnib;
 
     mimic_core #(.N_SM(N), .LATCH(`LS_LATCH)) dut (
         .clk(clk), .rst_n(rst_n),
@@ -33,7 +34,7 @@ module tb_core;
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
         .pads_in(pads_in), .pads_out(pads_out), .pads_oe(pads_oe),
         .host_irq(host_irq), .irq_pin_en(irq_pin_en),
-        .fifo_status(fifo_status), .hostw(hostw)
+        .fifo_status(fifo_status), .hostw(hostw), .hostnib(hostnib)
     );
 
     wire [7:0]   v_irq       = dut.irq;
