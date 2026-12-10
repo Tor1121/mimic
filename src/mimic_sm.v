@@ -46,6 +46,11 @@ module mimic_sm #(
     // instruction memory (address is relative to this machine's window)
     output wire [4:0]  pc_o,
     input  wire [15:0] mem_instr,
+    // where the program counter goes at the end of this clock, for a memory
+    // that hands over the next instruction a clock ahead (mimic_core)
+    output wire [1:0]  pc_sel,          // 0 stays, 1 next in line, 2 jump, 3 watchdog vector
+    output wire [4:0]  pc_seq,          // the next in line (with the wrap)
+    output wire [4:0]  pc_jump,         // the jump's target
 
     // environment
     input  wire [31:0] pins,
@@ -753,6 +758,13 @@ module mimic_sm #(
     // ------------------------------------------------------------ outputs
     assign pc_o         = pc;
     assign cur_instr    = instr;
+    // the same three cases, in the same order, as the update of `pc` above
+    wire pc_to_wdt  = evaluate & stall & wdt_fire;
+    wire pc_to_jump = evaluate & ~stall & jump;
+    wire pc_to_seq  = evaluate & ~stall & ~jump & ~exec_valid;
+    assign pc_sel  = pc_to_wdt ? 2'd3 : pc_to_jump ? 2'd2 : pc_to_seq ? 2'd1 : 2'd0;
+    assign pc_seq  = (pc == wrap_top) ? wrap_bottom : pc + 5'd1;
+    assign pc_jump = jump_addr;
     assign exec_stalled = forced;
     assign dbg_x        = x;
     assign dbg_y        = y;
