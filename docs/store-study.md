@@ -534,6 +534,70 @@ the macro's outline too. And the question this section could not answer
 is answered for 512 words: the process's own rules, as Tiny Tapeout
 checks them, have nothing against the chip with the macro in it.
 
+## A trimmed outline: three of the four checks back on (experiment, December 10)
+
+Four settings of the flow are switched off for the macro on this branch,
+each with an exact check of our own in its place (the two sections above).
+This experiment asks how many of them can be switched back on. It lives on
+a branch of its own, `exp/trim-lef`, and nothing of it is in the store's
+branch.
+
+**Where three of the four reports come from.** The tools do not read the
+macro's layout while they place and route. They read its *abstract* (a LEF
+file: the outline, the pins, and the areas a router must keep out of). Most
+supply columns of this macro are in two pieces with a gap of 6.64 um
+between them, and the abstract marks a band across each gap as occupied on
+Metal4. The layout has no metal there. Our stripes run along the columns,
+so each crosses such a band, and the power-grid analysis, the voltage-drop
+report and the overlap check each report a short or an overlap that is not
+in the layout.
+
+**The change.** `flow/trim_macro_lef.py` writes a copy of the abstract in
+which the band is cut out where it crosses a gap: 16 rectangles, each as
+wide as a column plus the clearance the abstract itself keeps beside its
+columns. Every other line is copied. The script refuses, and writes
+nothing, if the layout has Metal4 in a piece it would cut away
+(`sw/tests/test_trim_macro_lef.py`, six tests, plants that case). The copy
+is `src/RM_IHPSG13_1P_1024x16_c2_bm_bist.trimmed.lef`; its first lines name
+the file it was made from by checksum.
+
+One more thing had to change for the power-grid check to mean anything.
+The flow counts power-grid violations inside its own grid step, which runs
+before our stripe step has put the stripes over the macro back; at that
+moment the macro is not connected at all, and the count is 13,579. A second
+small step, `Mimic.CheckPowerGrid`, asks the same tool the same question
+again after our step, and that count is what the flow's checker reads.
+
+**What the build says** (`gds` run 48479356595, complete, every job
+passed: the build, the supply check, the latch check, Tiny Tapeout's
+precheck, the gate-level tests):
+
+| Setting | On the store's branch | In this experiment |
+| --- | --- | --- |
+| `ERROR_ON_PDN_VIOLATIONS` | off | **on: 0 violations** |
+| `RUN_IRDROP_REPORT` | off | **on: the report runs; worst drop 0.22 mV (typical corner)** |
+| `ERROR_ON_ILLEGAL_OVERLAPS` | off | **on: passes** |
+| `ERROR_ON_MAGIC_DRC` | off | off: 115,231 boxes, every one inside the macro, as before |
+
+The layout is the same as the store's build to the last digit (slowest
+path 1.760 ns to spare in the slow corner, 167 ps of hold slack, 3 pins
+over the slew limit, 1 over the fanout limit), which is as it should be:
+the abstract changed, not the circuit or its settings.
+
+**The control.** The same branch with the foundry's abstract as it came,
+run as far as the power-grid checker (trial run 48480899198), stops there
+with 9 violations, "shorted shape" among them. So it is the trimmed
+abstract that satisfies the check, not the new step.
+
+**What it costs.** The repository would carry a changed copy of a file
+that is the foundry's (2,488 lines, made by a script that can be run
+again), and the build has one more step. `verif/layout/macro_supply.py`,
+which reads the routed layout itself, stays on either way: it is the
+check that does not depend on any abstract.
+
+**Not decided.** Whether the store goes forward in this form is the
+owner's decision; until then the store's branch is as described above.
+
 ## What is still open
 
 1. **Where a swapped machine continues.** The plan says address 0 of the
