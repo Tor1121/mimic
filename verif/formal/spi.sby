@@ -2,11 +2,17 @@
 # says (spi_props.vh), for every master that keeps the timing rules. Proof by
 # k-induction; `cover` shows the rules allow traffic; `deep` covers whole
 # 32-bit words, a search some 250 clocks deep that takes about 45 minutes.
-#   sby -f spi.sby prove cover
+# `fastwrite` is a second proof, for a master that only writes and keeps two
+# clocks between changes of SCK (clk/4) where the first keeps three: the
+# theorems about write strobes hold there too. What MISO carries is not
+# claimed at that speed. `fastcover` shows such writes happen.
+#   sby -f spi.sby prove cover fastwrite fastcover
 [tasks]
 prove
 cover
 deep
+fastwrite
+fastcover
 
 [options]
 prove: mode prove
@@ -15,13 +21,20 @@ cover: mode cover
 cover: depth 115
 deep: mode cover
 deep: depth 262
+fastwrite: mode prove
+fastwrite: depth 10
+fastcover: mode cover
+fastcover: depth 112
 
 [engines]
 smtbmc bitwuzla
 
 [script]
-~deep: read_verilog -formal -DFORMAL -I. mimic_spi.v
+prove: read_verilog -formal -DFORMAL -I. mimic_spi.v
+cover: read_verilog -formal -DFORMAL -I. mimic_spi.v
 deep: read_verilog -formal -DFORMAL -DF_DEEP_COVER -I. mimic_spi.v
+fastwrite: read_verilog -formal -DFORMAL -DF_MIN_HALF=2 -DF_WRITES_ONLY -I. mimic_spi.v
+fastcover: read_verilog -formal -DFORMAL -DF_MIN_HALF=2 -DF_WRITES_ONLY -I. mimic_spi.v
 prep -top mimic_spi
 async2sync
 

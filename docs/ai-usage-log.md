@@ -852,7 +852,21 @@ round.
   page showed that `mimic-asm` takes 53 of the 55 there, where the
   official assembler takes none, and the page now says so. The owner had
   asked what else could be done while a build ran; the choice of this
-  was the AI's.
+  was the AI's;
+- found that the SPI port already takes writes at twice its documented
+  speed (Dec 10). Three sessions of the held-out round had run into the
+  port's 5 Mbit/s, and the owner chose that as the next work. Before
+  designing anything the AI measured the present chip in simulation:
+  reading stops working just below a sixth of the chip's clock, writing
+  only below a half. The limit in the documents was the limit of reading.
+  The AI proposed three ways on, with their risks; the owner chose the
+  two it recommended: first to prove, test and document writes at a
+  quarter of the clock with no change to the chip (this entry), then
+  four data lines on a branch. A port clocked by the host's own clock
+  was set aside as too great a risk to the only way into the chip. What
+  is claimed is what was checked: a proof for every master that keeps
+  the rule, a test through the pins, and the host library's arithmetic.
+  Nothing was measured on a board.
 
 ## What does not rest on the AI
 

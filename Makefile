@@ -23,7 +23,7 @@ formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer
 	cd verif/formal && sby -f seq.sby
 	cd verif/formal && sby -f wdt.sby
 	cd verif/formal && sby -f reset.sby
-	cd verif/formal && sby -f spi.sby prove cover
+	cd verif/formal && sby -f spi.sby prove cover fastwrite fastcover
 	cd verif/formal && python3 mutate_spi.py
 
 lockstep:        ## RTL vs model, every register, every clock (SEEDS=, CYCLES=)

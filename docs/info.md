@@ -32,7 +32,8 @@ SPI slave interface on `ui_in[2:0]` and `uo_out[3]`.
 ## How to test
 
 1. Clock the design at up to 40 MHz and release reset.
-2. Over SPI (mode 0, SCK at most clk/8), read register `0x0E`: it returns
+2. Over SPI (mode 0, SCK at most clk/8; clk/4 for transactions that only
+   write), read register `0x0E`: it returns
    `0x4D494D43`.
 3. Set `SYSCFG.LOOPBACK`, load the UART transmit and receive programs into two
    state machines and send bytes from one to the other: no external hardware
