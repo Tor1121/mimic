@@ -125,10 +125,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2635
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal3 = 1668265 um.                                 
-Total wire length on LAYER Metal4 = 635976 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 423713.                                                  
 Up-via summary (total 423713):                                                  
                                                                                 
 ------------------                                                              
@@ -149,4 +145,8 @@ Up-via summary (total 423713):
     Completing 30% with 54299 violations.                                       
     elapsed time = 00:07:36, memory = 2275.13 (MB).                             
     Completing 40% with 54299 violations.                                       
-    elapsed time = 00:11:11, memory = 2336.59 (MB).
+    elapsed time = 00:11:11, memory = 2336.59 (MB).                             
+    Completing 50% with 54299 violations.                                       
+    elapsed time = 00:14:57, memory = 2356.62 (MB).                             
+    Completing 60% with 45555 violations.                                       
+    elapsed time = 00:17:27, memory = 2309.12 (MB).
