@@ -96,14 +96,22 @@ What the chip does not do:
   implemented.
 - One CRC unit: a protocol that needs a CRC sends or receives, not both at
   once.
-- **I2C at 100 kHz, by the letter of the standard.** The controller is
-  Raspberry Pi's program, run unchanged, and its timing is its own: a
-  START holds the data line low for 10 of the 32 ticks of a clock period
-  before the clock falls, and a STOP has the same 10 ticks. At 100 kHz
-  that is 3.125 us where standard-mode I2C asks for 4.0. Below 78 kHz
-  the figure is met; at 400 kHz, where 0.6 us is asked, it is met with
-  0.78. A real RP2040 running this program does the same
-  (`sw/tests/test_i2c.py` measures it).
+- **I2C at exactly 100 kHz, by the letter of the standard.** The
+  controller is Raspberry Pi's program, run unchanged. With Raspberry
+  Pi's driver as it is, a START holds the data line low for 10 of the 32
+  ticks of a clock period before the clock falls, and a STOP and a
+  repeated START have the same 10 ticks: 3.125 us at 100 kHz, where
+  standard-mode I2C asks for 4.0 and 4.7 (at 400 kHz, where 0.6 us is
+  asked, it is met with 0.78). A real RP2040 running this program does
+  the same. **Our driver has a standard mode for it** (`standard_mode` of
+  `I2CMaster`): the program stays as it is, and the driver sends the
+  instruction that holds the lines a second time, which gives 20 ticks.
+  What is left is in the program itself: between two bytes the clock is
+  low for 15 ticks, 4.69 us at exactly 100 kHz where 4.70 is asked. So
+  the standard-mode speed of this chip is 96.2 kHz (a divider of 13 at 40
+  MHz), not 100.0, and at that speed every time in the standard's table
+  is met; `sw/tests/test_i2c.py` measures all eight on the wires, and
+  finds the three short ones when standard mode is off.
 - A long protocol takes several machines (the USB device all four, the CAN
   node three), so fewer things run at once.
 - Ethernet: frames of up to 100 bytes in and 144 out (104 out while the
