@@ -144,14 +144,14 @@
 
   "//": "One macro, in the lower left corner of the block (FS: mirrored top to bottom).",
   "//": "Layout, abstract, circuit and timing all come from the PDK (pdk_dir::).",
+  "//": "EXPERIMENT (branch exp/trim-lef, not for main): the flow reads a copy of the macro's abstract",
+  "//": "from which the band across the gaps in its supply columns is cut (flow/trim_macro_lef.py).",
   "MACROS": {
     "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
       "instances": {
         "u_core.u_store.u_sram": {"location": [3.36, 3.78], "orientation": "FS"}
       },
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"],
-      "//": "EXPERIMENT (branch exp/trim-lef, not for main): the flow reads a copy of the macro's abstract",
-      "//": "from which the band across the gaps in its supply columns is cut (flow/trim_macro_lef.py).",
       "lef": ["dir::RM_IHPSG13_1P_1024x16_c2_bm_bist.trimmed.lef"],
       "nl": [],
       "spef": {},
