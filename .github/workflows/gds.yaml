@@ -69,7 +69,11 @@ jobs:
         with:
           name: GDS_logs
           path: build
-      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - name: Yosys and ABC, the versions the proofs in verify.yaml use
+        uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}      # without it the download is refused when GitHub is busy
       - name: The cell library's own description of each cell
         run: |
           # the liberty file of the process, at the commit of the PDK the build used
