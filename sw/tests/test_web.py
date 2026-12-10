@@ -21,7 +21,8 @@ WANT = {"uart": "machine 1 received 'H'\nmachine 1 received 'i'\n",
         "demo-usb": "the computer read the name 'Mimic'",
         "demo-can": "found nothing wrong with it",
         "demo-ethernet": "icmp_seq=2",
-        "demo-bridge": "register accesses by the host while this ran: 0"}
+        "demo-bridge": "register accesses by the host while this ran: 0",
+        "demo-clone": "the controller read from the chip:   de ad be ef | 01 02 03"}
 
 
 def test_every_example_is_expected_here():
