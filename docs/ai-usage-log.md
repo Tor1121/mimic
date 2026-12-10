@@ -470,6 +470,14 @@ lookup tables. The AI:
   of clocks the loading takes, and the status page's sentence on the
   latches in the timing analysis made exact (the slowest path of the
   current build has no latch on it);
+- answered the owner's question (Dec 10) whether anything could be done
+  about that I2C limit. It expected to need a program of its own and
+  found, reading how START and STOP are made, that the driver alone can
+  do it: they are instructions the host hands the unchanged program, and
+  sending one twice holds the lines twice as long. Measuring every time
+  in the standard's table then showed one more short by 12 ns at exactly
+  100 kHz, in the program itself, so the page now says 96.2 kHz and why.
+  The driver's option, the measurement and both tests are the AI's;
 - read the pages a newcomer opens first (the front page, the tour, the
   status page, the page for beginners) as a reader who has seen none of
   them, at the owner's request (Dec 9). Found and put right: a blank line

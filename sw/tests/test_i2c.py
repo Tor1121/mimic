@@ -106,8 +106,8 @@ def test_start_and_stop_are_as_long_as_the_program_makes_them():
     them before SCL falls (a STOP lets SDA rise 10 after SCL has risen).
     Ten of 32 is 3.125 us at 100 kHz, where standard-mode I2C asks for 4.0;
     at 400 kHz it is 0.78 us, where 0.6 is asked. A real RP2040 running this
-    program does the same. STATUS.md lists it under what is weaker, with
-    the bus speed below which the standard's figure is met (78 kHz)."""
+    program does the same. STATUS.md lists it under what is weaker; the
+    driver's standard mode, tested below, is the way around it."""
     b = I2CBench()
     b.scl, b.sda = [], []
     b.master.write_blocking(ADDR, b"\x10\xAB")
@@ -120,3 +120,110 @@ def test_start_and_stop_are_as_long_as_the_program_makes_them():
     setup = stop - max(k for k in rises if k <= stop)
     assert rises[4] - rises[3] == 32
     assert (hold, setup) == (10, 10)
+
+
+def bus_times(scl, sda, clock_ns):
+    """The times standard-mode I2C names, measured on a recorded bus, each as
+    the shortest one seen, in nanoseconds. `scl` and `sda` have one sample a
+    chip clock."""
+    t = {}
+
+    def least(name, clocks):
+        t[name] = min(t.get(name, clocks * clock_ns), clocks * clock_ns)
+
+    rise = fall = change = stopped = None          # when SCL last rose and fell, SDA last moved, a STOP was
+    event_in_high = False
+    in_transfer = False
+    for k in range(1, len(scl)):
+        if sda[k] != sda[k - 1]:
+            if scl[k] and scl[k - 1]:              # SDA moves while the clock is high: START or STOP
+                event_in_high = True
+                if sda[k] == 0:
+                    if in_transfer:
+                        least("clock high before a repeated START", k - rise)
+                    elif stopped is not None:
+                        least("bus free between STOP and START", k - stopped)
+                    in_transfer, started = True, k
+                else:
+                    least("clock high before a STOP", k - rise)
+                    in_transfer, stopped = False, k
+            elif fall is not None and in_transfer:
+                least("data held after the clock falls", k - fall)
+            change = k
+        if scl[k] and not scl[k - 1]:
+            if in_transfer and fall is not None:
+                least("clock low", k - fall)
+                least("data set up before the clock rises", k - change)
+            rise, event_in_high = k, False
+        if scl[k - 1] and not scl[k]:
+            if in_transfer and sda[k] == 0 and event_in_high:
+                least("START held before the clock falls", k - started)
+            elif in_transfer and not event_in_high:
+                least("clock high", k - rise)
+            fall = k
+    return t
+
+
+# what the standard asks in standard mode (NXP UM10204, table 10), in nanoseconds
+STANDARD_MODE = {
+    "START held before the clock falls": 4000,
+    "clock high before a repeated START": 4700,
+    "clock high before a STOP": 4000,
+    "bus free between STOP and START": 4700,
+    "clock low": 4700,
+    "clock high": 4000,
+    "data set up before the clock rises": 250,
+    "data held after the clock falls": 0,
+}
+
+
+def _three_transfers(b):
+    b.scl, b.sda = [], []
+    assert b.master.write_blocking(ADDR, [0x10, 0xDE, 0xAD, 0xBE]) == 0
+    assert b.master.write_read_blocking(ADDR, [0x11], 2) == [0xAD, 0xBE]
+    assert b.master.read_blocking(ADDR, 1) is not None
+    b.run(600)
+    return b.scl, b.sda
+
+
+def test_in_standard_mode_every_time_the_standard_names_is_met():
+    """Raspberry Pi's program, unchanged, with the driver's standard mode
+    and the divider it names for a 40 MHz chip (13: 96.2 kHz). A write, a
+    write followed by a read after a repeated START, and a read, back to
+    back; every time of the standard's table is measured on the wires."""
+    clk_hz = 40_000_000
+    div = I2CMaster.standard_clkdiv(clk_hz)
+    assert div == 13
+    b = I2CBench(standard_mode=True, clkdiv=div)
+    scl, sda = _three_transfers(b)
+    times = bus_times(scl, sda, 1e9 / clk_hz)
+    assert set(times) == set(STANDARD_MODE)
+    short = {k: (v, STANDARD_MODE[k]) for k, v in times.items() if v < STANDARD_MODE[k]}
+    assert not short, short
+    # and the shortest of them are what the driver's table says, in ticks
+    tick = div * 1e9 / clk_hz
+    assert times["START held before the clock falls"] == 20 * tick
+    assert times["clock high before a STOP"] == 20 * tick
+    assert times["clock low"] == 15 * tick
+    assert times["clock high"] == 16 * tick
+
+
+def test_without_standard_mode_the_same_measurement_finds_the_short_ones():
+    """The measurement is not a formality: Raspberry Pi's driver as it is, at
+    the same speed, is short in exactly the three places it gives ten ticks."""
+    clk_hz = 40_000_000
+    b = I2CBench(clkdiv=13)
+    scl, sda = _three_transfers(b)
+    times = bus_times(scl, sda, 1e9 / clk_hz)
+    short = sorted(k for k, v in times.items() if v < STANDARD_MODE[k])
+    assert short == ["START held before the clock falls", "clock high before a STOP",
+                     "clock high before a repeated START"]
+
+
+def test_a_register_is_read_after_a_repeated_start():
+    b = I2CBench()
+    b.slave.mem[0x20:0x23] = [0x11, 0x22, 0x33]
+    assert b.master.write_read_blocking(ADDR, [0x20], 3) == [0x11, 0x22, 0x33]
+    ev = b.events()
+    assert ev[0] == "S" and ev[-1] == "P" and ev.count("P") == 1
+    assert (ADDR << 1 | 1, True) in ev and (0x33, False) in ev
