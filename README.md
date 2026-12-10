@@ -137,11 +137,17 @@ git clone https://github.com/Tor1121/mimic && cd mimic/sw
 python3 examples/demos.py        # six demonstrations, about fifteen seconds
 ```
 
-A modelled computer finds the chip as a USB device and reads its name;
-another CAN node's frame is acknowledged within the one bit time CAN
-allows; a `ping` over Ethernet is answered; a stage-lighting signal comes
-out as an LED-strip signal with no host taking part; the chip listens to
-an I2C device and then answers in its place.
+The six, in the order they run:
+
+1. the four-instruction UART transmitter from above sends two letters;
+2. a modelled computer finds the chip as a USB device and reads its name;
+3. another CAN node's frame is acknowledged within the one bit time CAN
+   allows;
+4. a `ping` over Ethernet is answered;
+5. a stage-lighting signal comes out as an LED-strip signal, with no host
+   taking part;
+6. the chip listens to an I2C device and then answers in its place.
+
 [docs/demo.md](docs/demo.md) shows each with its output and a picture of
 the wires, like this one of the CAN frame:
 
