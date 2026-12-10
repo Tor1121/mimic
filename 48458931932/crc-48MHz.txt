@@ -64,7 +64,13 @@
  63 checker-magicdrc                       done            + 159.9 min
  64 magic-spiceextraction                  done            + 160.9 min
  65 checker-illegaloverlap                 done            + 160.9 min
- 66 netgen-lvs                             RUNNING/FAILED  + 160.9 min
+ 66 netgen-lvs                             done            + 161.1 min
+ 67 checker-lvs                            done            + 161.1 min
+ 68 checker-setupviolations                RUNNING/FAILED  + 161.1 min
+ 69 checker-holdviolations                 done            + 161.1 min
+ 70 checker-maxslewviolations              done            + 161.1 min
+ 71 checker-maxcapviolations               done            + 161.1 min
+ 72 misc-reportmanufacturability           done            + 161.1 min
 
 ## Area
 synthesis: 460,076 um^2
@@ -109,6 +115,7 @@ design__instance__count                                      105416
 design__instance__count__stdcell                             43938
 design__instance__utilization                                0.582265
 design__instance__utilization__stdcell                       0.552773
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             1
 design__max_fanout_violation__count                          3
 design__max_slew_violation__count                            21
@@ -637,28 +644,28 @@ Violator List
 [setup reg-reg] _52963_/Q -> _53181_/D : -0.009603
 
 ## Tail of the flow log
-  Class: sg13cmos5l_or3_1      instances:  79                                   
-  Class: sg13cmos5l_or4_1      instances:  37                                   
-  Class: sg13cmos5l_decap_4    instances:   1                                   
-  Class: sg13cmos5l_buf_2      instances: 805                                   
-  Class: sg13cmos5l_fill_1     instances:   1                                   
-  Class: sg13cmos5l_inv_1      instances: 1466                                  
-  Class: sg13cmos5l_o21ai_1    instances: 3681                                  
-  Class: sg13cmos5l_dlygate4sd3_1 instances: 5704                               
-  Class: sg13cmos5l_nand3_1    instances: 695                                   
-  Class: sg13cmos5l_nand3b_1   instances:  52                                   
-  Class: sg13cmos5l_nor4_2     instances:   2                                   
-  Class: sg13cmos5l_nor3_1     instances: 644                                   
-  Class: sg13cmos5l_nand2b_1   instances: 749                                   
-  Class: sg13cmos5l_mux4_1     instances: 335                                   
-  Class: sg13cmos5l_nand4_1    instances: 317                                   
-  Class: sg13cmos5l_buf_8      instances: 370                                   
-  Class: sg13cmos5l_tiehi      instances:  18                                   
-  Class: sg13cmos5l_a221oi_1   instances: 951                                   
-  Class: sg13cmos5l_nor4_1     instances: 145                                   
-  Class: sg13cmos5l_nor3_2     instances:  20                                   
-  Class: RM_IHPSG13_1P_1024x16_c2_bm_bist instances:   1                        
-Circuit contains 43846 nets, and 1 disconnected pin.                            
-                                                                                
-Circuit 1 contains 43943 devices, Circuit 2 contains 43943 devices.             
-Circuit 1 contains 43846 nets,    Circuit 2 contains 43846 nets.
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[05:27:45] WARNING  [Checker.MagicDRC] 115235 Magic DRC errors       flow.py:694
+                    found.                                                      
+[05:27:45] WARNING  [Checker.IllegalOverlap] 12 Magic Illegal        flow.py:694
+                    Overlap errors found.                                       
+[05:27:45] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_slow_1p08V_125C                                       
+[05:27:45] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:694
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[05:27:45] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[05:27:45] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    One or more deferred errors were                            
+                    encountered:                                                
+                    Setup violations found in the following                     
+                    corners:                                                    
+                    * nom_slow_1p08V_125C                                       
+[05:27:45] ERROR    LibreLane will now quit.                     __main__.py:190
