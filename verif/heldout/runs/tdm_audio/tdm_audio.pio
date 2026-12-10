@@ -1,0 +1,157 @@
+; TDM audio (Cirrus Logic AN301): a frame of N channel blocks on one data
+; wire (SDATA), a bit clock (SCLK) and a frame pulse (FSYNC) whose rising
+; edge marks the start of a frame. Most significant bit first.
+;
+; What AN301 fixes and what these programs do with it:
+;   - "the beginning [of a frame] is always indicated by the rising edge" of
+;     FSYNC. Two placements of the first block: with that edge (the generic
+;     interface of Figure 2; here `aligned`), or one SCLK period after it
+;     (the Cirrus format of Figures 4 and 5; here `delayed`, where the last
+;     bit of block N lies inside the FSYNC pulse of the next frame).
+;   - FSYNC width: one SCLK period, one channel block, or (a converter that
+;     makes the clocks) half the frame. tdm_tx makes the one-period pulse;
+;     tdm_tx_wide any number of periods high and low.
+;   - The note does not say on which SCLK edge the wires change. These
+;     programs change SDATA and FSYNC when SCLK falls, so a receiver takes
+;     them when SCLK rises (my reading; it is the common one, and the
+;     decoder's option `edge` has both).
+;
+; A bit is two ticks: SCLK low, SCLK high. SCLK = f_clk / (2 * divider).
+
+
+; ---- the chip makes the clocks and sends: FSYNC one SCLK period wide ----------
+;
+; Pins: OUT pin = SDATA. Side-set, two pins: SCLK and, the next pad up, FSYNC.
+; OSR shifts left, autopull at the width of a channel block (16, 24, 32).
+; The host queues first the number of bits in a frame less 2 (one word),
+; then every channel block left-justified in a 32-bit word, for ever.
+; With nothing queued the machine waits with SCLK low: the frame is
+; stretched, no bit is lost and none invented. (So it is at the start,
+; entered at `delayed`: FSYNC's leading period, then the wait for the
+; first block.)
+;
+; The frame is one bit outside the loop and frame-1 bits inside it. Entered
+; at `aligned`, the bit outside the loop (FSYNC high) is the first of the
+; frame; entered at `delayed`, the loop comes first, so the same bit is the
+; last of the frame and FSYNC is high one period before the first block.
+
+.program tdm_tx
+.side_set 2                         ; bit 0: SCLK, bit 1: FSYNC
+
+public delayed:
+    out y, 32           side 0b00   ; frame length - 2
+    jmp reload          side 0b10   ; FSYNC rises a full period before the first block
+public aligned:
+    out y, 32           side 0b00
+.wrap_target
+    out pins, 1         side 0b10   ; the bit with FSYNC high
+reload:
+    mov x, y            side 0b11
+bitloop:
+    out pins, 1         side 0b00   ; every other bit of the frame
+    jmp x-- bitloop     side 0b01
+.wrap
+
+
+; ---- the same with FSYNC high for H periods and low for L (H, L >= 2) ---------
+;
+; One channel block wide: H = block, L = frame - block. Half the frame (a
+; converter as clock master, Figure 5): H = L = frame / 2.
+; The host queues H - 2, then L - 2, then the blocks. The ISR is not used
+; for input here; it keeps H - 2.
+
+.program tdm_tx_wide
+.side_set 2
+
+public delayed:
+    out isr, 32         side 0b00   ; H - 2
+    out y, 32           side 0b00   ; L - 2
+    jmp reload          side 0b10
+public aligned:
+    out isr, 32         side 0b00
+    out y, 32           side 0b00
+.wrap_target
+    out pins, 1         side 0b10   ; aligned: first bit of the frame. delayed: the last
+reload:
+    mov x, isr          side 0b11
+high:
+    out pins, 1         side 0b10
+    jmp x-- high        side 0b11
+    out pins, 1         side 0b00
+    mov x, y            side 0b01
+low:
+    out pins, 1         side 0b00
+    jmp x-- low         side 0b01
+.wrap
+
+
+; ---- somebody else makes the clocks and sends; the chip listens --------------
+;
+; IN pins, three pads in a row: SDATA, SCLK, FSYNC. ISR shifts left,
+; autopush at the width of a channel block: one RX word per block, the
+; block in its low bits. The host queues the frame length - 2 once.
+; A bit is taken one tick after SCLK is seen high. At the bit where FSYNC
+; must be high the program waits for it, so a clock pulse lost or gained
+; is put right at the next frame (the block count of autopush is not).
+; The bit where FSYNC is awaited takes five ticks, so an SCLK period must
+; be five chip clocks: shown at f_clk / 5 from the chip's own sender and
+; at f_clk / 6 from a sender on another clock. A stream that stops: in
+; the delayed format its very last block stays in the ISR, because the
+; program waits for the FSYNC pulse that lies on that block's last bit.
+
+.program tdm_rx
+public delayed:
+    pull
+    mov y, osr
+    wait 0 pin 2
+    wait 1 pin 2                    ; FSYNC rises, about when SCLK falls
+    wait 0 pin 1                    ; (SCLK surely low, whichever of the two came first)
+    wait 1 pin 1                    ; the bit now on the wires ends the old frame: let it pass
+    jmp reload
+public aligned:
+    pull
+    mov y, osr
+    wait 0 pin 2
+    wait 1 pin 2                    ; FSYNC rises: the first frame taken is a whole one
+.wrap_target
+    wait 0 pin 1
+    wait 1 pin 2                    ; FSYNC high: aligned, the first bit of a frame; delayed, the last
+    wait 1 pin 1
+    in pins, 1
+reload:
+    mov x, y
+bitloop:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1
+    jmp x-- bitloop
+.wrap
+
+
+; ---- somebody else makes the clocks; the chip sends its blocks ---------------
+;
+; (A converter as "system clock slave", Figure 4.) IN pins: SCLK, FSYNC.
+; OUT pin: SDATA. OSR shifts left, autopull at the block width. The first
+; bit goes out at the first rising edge of FSYNC (aligned) or at the fall
+; of SCLK after it (delayed); from there the program counts nothing and
+; follows SCLK, so the host must keep whole frames queued.
+; A bit appears about four clocks after SCLK falls and must be there before
+; SCLK rises: shown with an SCLK of f_clk / 10.
+
+.program tdm_tx_slave
+public delayed:
+    wait 0 pin 1
+    wait 1 pin 1                    ; FSYNC rises, about when SCLK falls
+    wait 0 pin 0                    ; (SCLK surely low, whichever of the two came first)
+    wait 1 pin 0                    ; one period later ...
+    wait 0 pin 0                    ; ... the first block begins
+    jmp send
+public aligned:
+    wait 0 pin 1
+    wait 1 pin 1                    ; FSYNC rises: the first block begins
+.wrap_target
+send:
+    out pins, 1
+    wait 1 pin 0
+    wait 0 pin 0
+.wrap

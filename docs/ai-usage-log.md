@@ -775,7 +775,8 @@ newcomer opens first read as a newcomer would.
 limit written down the day before, and kept the AI at work through the
 night on the list agreed after the survey of other entries. He asked
 three times whether a faster clock was really out of reach; the try he
-asked for is below.
+asked for is below. He supplied the public random number for the held-out
+round.
 
 **The AI:**
 
@@ -829,7 +830,20 @@ asked for is below.
   twice the build after it showed another. The plain reading is the one
   the block has given since December 2: it is short of wires, and logic
   added to save time costs more time in wiring than it saves. The
-  figures are in the record of runs.
+  figures are in the record of runs;
+- ran the held-out round as its organiser (Dec 10). The rules were fixed
+  on December 8 and the owner decided that the eight blind sessions are
+  sessions of the same AI model, each with a copy of the repository, the
+  brief and one specification. The owner fetched the public random
+  number, since the AI's computer could not reach it. The organising AI
+  named the eight specifications, set up the decoders of the registered
+  version, started the sessions, ran their tests again afterwards and
+  wrote the results; it wrote none of the programs. It got one thing
+  wrong: it named a specification for `xy2-100` that it had not opened,
+  the session could not open it either, and that row does not count.
+  The verdicts are the organiser's and in one case stricter than the
+  session's own claim. Every report is in the repository as the session
+  wrote it.
 
 ## What does not rest on the AI
 

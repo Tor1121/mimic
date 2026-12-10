@@ -1,2 +1,10 @@
 # One public specification for each drawn protocol: filled in after the draw and before any session starts.
 # name	address	date or revision
+ir_irmp	https://www.mikrocontroller.net/articles/IRMP_-_english	"IRMP - english", the IRMP project's own documentation (wiki article by the library's author), as served on 2026-12-10
+aud	https://www.renesas.com/en/document/mah/sh-2e-sh7058-f-ztat-tm-hardware-manual	Renesas SH-2E SH7058 F-ZTAT Hardware Manual, Rev. 3.00, September 2004, the section on the Advanced User Debugger (AUD)
+em4100	https://static.chipdip.ru/lib/500/DOC032500449.pdf	EM Microelectronic-Marin SA, EM4100 "Read Only Contactless Identification Device" data sheet, copyright 2004 (a distributor's copy)
+am230x	https://cdn.sparkfun.com/assets/f/7/d/9/c/DHT22.pdf	Aosong Electronics, "Digital-output relative humidity & temperature sensor/module DHT22 (DHT22 also named as AM2302)" data sheet (a distributor's copy, undated)
+mcs48	https://ftp.mirrorservice.org/sites/www.bitsavers.org/components/intel/8048/9800270D_MCS-48_Family_Users_Manual_Jul78.pdf	Intel, MCS-48 Family of Single Chip Microcomputers User's Manual, 9800270D, July 1978
+tdm_audio	https://statics.cirrus.com/pubs/appNote/AN301REV1.pdf	Cirrus Logic application note AN301, "Time Division Multiplexed Audio Interface: A Tutorial", Rev. 1, September 2006
+lpc	https://archive.org/download/downloadcenter.intel.com/downloadmirror.intel.com_Sept20th2019.tar/downloadmirror.intel.com%2F27361%2Feng%2FLPC_25128901.pdf	Intel Low Pin Count (LPC) Interface Specification, Revision 1.1, August 2002, document 251289-001
+xy2-100	https://manualshive.com/en/manual/scannermax/mach-dsp/1206772?page=13	ScannerMAX Mach-DSP User's Manual, the chapter on the digital serial interface (XY2-100), pages 12 to 14 of that copy

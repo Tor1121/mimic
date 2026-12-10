@@ -1,0 +1,132 @@
+; Intel MCS-48 (8048, 8035, 8049, 8039): the bus of an external program
+; memory, from the side of the processor.
+;
+; Written from the MCS-48 Family User's Manual (Intel 9800270D, July 1978):
+; section 3.1.1 (the four steps of a fetch), 3.1.2 (how the counter counts),
+; 3.1.3 and 3.7 (what port 2 carries between fetches), 3.1.4 (the latch and
+; the memory) and the A.C. tables of chapter 6 (tLL, tAL, tLA, tCC, tRD,
+; tAD, tDR, tAFC).
+;
+; A fetch, as the manual has it:
+;   1. the 12-bit program counter goes out: its low eight bits on BUS, its
+;      high four on the lower half of port 2 (P20..P23);
+;   2. ALE says when the address is valid, and its trailing (falling) edge
+;      latches the low eight bits outside;
+;   3. BUS goes back to input (floats); /PSEN goes low and enables the memory;
+;   4. the processor takes what is on BUS as the instruction, and /PSEN goes
+;      high again. Port 2 gets its I/O data back ("restored when the fetch
+;      is complete"), and holds it at the next rising edge of ALE.
+;
+; Pins. OUT and IN base 0, OUT count 12:
+;   pads 0..7    BUS (DB0..DB7), bidirectional
+;   pads 8..11   P20..P23: A8..A11 during a fetch, port data otherwise
+; Side-set base 12, two pins:
+;   pad 12       ALE     (side bit 0)
+;   pad 13       /PSEN   (side bit 1), through PAD_OUT_INV: side bit 1 set
+;                        is /PSEN low. So the pad is high from the moment the
+;                        host writes that register, and an instruction the
+;                        host executes during set-up (side bits 0) leaves the
+;                        bus at rest: ALE low, /PSEN high.
+;
+; OSR shifts right, no autopull. ISR shifts left, no autopush. STATUS is
+; "the TX FIFO is empty" (STATUS_SEL TX, N = 1).
+; One word from the host starts a run of fetches from consecutive addresses:
+;   bits 11..0    the first address, inverted
+;   bits 19..12   the number of fetches, less one
+;   bits 31..28   what port 2's lower half holds outside the fetches
+; X holds the inverted program counter: `jmp x--` is then "count up", and
+; `mov pins, !x` puts the counter on BUS and port 2 in one go. (The driver
+; never lets a run pass address 7FF hex: the manual's counter goes from
+; 7FF to 000 and leaves bit 11 alone, section 3.1.2.)
+; Each instruction byte fetched is one word in the RX FIFO.
+;
+; ALE comes in every machine cycle, fetch or not (manual, 3.6: "every
+; machine cycle"; /PSEN only "during fetch of external program memory").
+; So with no run queued the machine goes on making cycles of ALE alone,
+; BUS floating and port 2 at its data, and a run starts at the next ALE.
+;
+; One machine cycle is 28 ticks, on every way through the program. Times
+; below are for a tick of 50 ns (divider 2 at 40 MHz: a cycle of 1.4 us,
+; an 8049 or 8039 with a 10.7 MHz crystal) and, in brackets, of 100 ns
+; (divider 4: 2.8 us, an 8048 or 8035 with a 5.36 MHz crystal). The limits
+; are the manual's for the 8049 [8048].
+
+.program mcs48_cpu
+.side_set 2
+
+.wrap_target
+top:                                   ; tick 0 of a cycle: ALE rises
+    mov y, status       side 0b01      ; is a run queued?
+    jmp !y load         side 0b01      ; yes
+    nop                 side 0b01 [5]  ; no: a cycle without a fetch. ALE high 8 ticks as in any cycle,
+    nop                 side 0b00 [7]  ; then low for 20
+    nop                 side 0b00 [7]
+    jmp top             side 0b00 [3]
+cycle:                                 ; tick 0 of the later cycles of a run: ALE rises;
+    jmp addr            side 0b01 [4]  ; port 2 still holds its I/O data (3.1.3)
+load:                                  ; ticks 2..4 of the first cycle of a run
+    pull block          side 0b01      ; (does not wait: STATUS said there is a word)
+    out x, 12           side 0b01      ; the inverted address
+    out y, 8            side 0b01      ; fetches, less one. The OSR is now the port 2 data, at bits 11..8
+addr:                                  ; tick 5
+    mov pins, !x        side 0b01      ; the counter to the latches: P20..P23 show A8..A11
+    mov pindirs, !null  side 0b01 [1]  ; BUS drives A0..A7. tAL = 2 ticks: 100 ns >= 70 [200 >= 150]
+                                       ; ALE has been high 8 ticks: tLL = 400 ns >= 150 [800 >= 400]
+    jmp x-- hold        side 0b00 [1]  ; tick 8: ALE falls, the address is latched. Counter + 1.
+hold:                                  ; tLA = 2 ticks: 100 ns >= 50 [200 >= 80]
+    mov pindirs, null   side 0b00      ; BUS floats, one tick before /PSEN: tAFC = 50 ns >= -10 [100 >= 0]
+    nop                 side 0b10 [6]  ; tick 11: /PSEN low for 7 ticks: tCC = 350 ns >= 300 [700 >= 700]
+    in pins, 8          side 0b00      ; tick 18: /PSEN rises, and BUS as it was two clocks before (the
+                                       ; input synchroniser) is the instruction: taken 6 ticks or more
+                                       ; after /PSEN fell, 300 ns >= tRD = 200 [650 >= 500], and 11 or
+                                       ; more after the address came out, 550 ns >= tAD = 400 [1150 >= 950]
+    mov pins, osr       side 0b00 [6]  ; fetch complete: port 2 back to its I/O data. BUS stays
+                                       ; floating for 15 ticks: the memory must let go within
+                                       ; tDR = 100 ns [200], two ticks
+    push block          side 0b00      ; the byte to the host (the one place the machine can wait:
+                                       ; bus at rest, cycle stretched, if the host lets the FIFO fill)
+    jmp y-- cycle       side 0b00      ; tick 27. Next cycle of the run, or back to `top`
+.wrap
+
+
+; ---------------------------------------------------------------------------
+; The other side of the same bus: the chip answers as the program memory.
+;
+; It is not a memory. The chip has nowhere to keep a table that an address
+; could look into, and its host is some 17 us away over SPI, where the
+; manual gives a memory tAD = 400 ns [950] from the address to the data.
+; What it can be is a memory for a processor whose fetches the host knows
+; beforehand (code that runs straight on): the host queues the bytes in
+; the order they will be fetched, and this program hands out the next one
+; at every /PSEN, with the timing of a memory. It also does what the 8212
+; latch of section 3.1.4 does, so that the host can see afterwards which
+; address each byte went to.
+;
+; Pins. IN base 0, OUT base 0, OUT count 8:
+;   pads 0..7        BUS, bidirectional
+;   input pads 8..11 A8..A11 (P20..P23 of the processor)
+;   input pad 12     ALE; also the JMP pin
+;   input pad 13     /PSEN, read inverted (PAD_IN_INV): 1 is "fetch"
+; OSR: no autopull, one byte a word. ISR shifts left, no autopush.
+; Watchdog: vector `quiet`, after 32 ticks (8049) or 64 (8048) of waiting:
+; longer than /PSEN is ever low, shorter than a machine cycle. One clock a
+; tick.
+
+.program mcs48_mem
+fresh:
+    pull block              ; the next byte of the stream ...
+    mov pins, osr           ; ... on the output latches; BUS is not driven yet
+public quiet:               ; (also where the watchdog sends a cycle that had no /PSEN)
+    mov pindirs, null       ; BUS is not ours
+    wait 1 gpio 12          ; ALE high
+follow:
+    in pins, 12             ; BUS and A8..A11 are followed while ALE is high ...
+    jmp pin follow          ; ... and kept when it falls: the value is from the clock of
+                            ; the edge or the one before, inside tAL and tLA
+    wait 1 gpio 13          ; /PSEN falls: this cycle is a fetch
+    mov pindirs, !null      ; BUS driven, three clocks after /PSEN's pad fell:
+                            ; 75 ns (100 with the clocks' phase) <= tRD = 200 [500]
+    push noblock            ; the address, for the host
+    wait 0 gpio 13          ; /PSEN rises: the processor has taken the byte
+    mov pindirs, null       ; let go, three clocks after the pad rose: <= tDR = 100 [200]
+    jmp fresh
