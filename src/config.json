@@ -80,6 +80,8 @@
     "u_core\\.u_store\\.u_sram VPWR VGND VDDARRAY! VSS!"
   ],
   "PDN_CFG": "dir::pdn_cfg.tcl",
+  "MACRO_STRIPES_MORE": ["VPWR 31.505", "VPWR 76.465", "VPWR 155.815", "VPWR 178.295", "VPWR 200.775",
+                         "VGND 37.125", "VGND 82.085", "VGND 139.785", "VGND 183.915", "VGND 206.395"],
   "PDN_VSPACING": 3.52,
   "PDN_VOFFSET": 6.15,
   "MAGIC_MACRO_STD_CELL_SOURCE": "PDK",

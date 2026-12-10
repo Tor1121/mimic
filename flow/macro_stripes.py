@@ -24,6 +24,10 @@ This step puts each cut stripe back, on the macro's terms:
      of vias, which pdngen made above the macro) moves with it, to the same
      rail at the stripe's new place. The rail must reach that far.
   5. The tile's power pin loses the cut piece and gains the new stripe.
+  6. More stripes can be asked for by name: a net and the centre of a
+     column ("VPWR 31.505", in microns). Each must be a free column of
+     that net; it gets a stripe like the others and a via stack on every
+     rail that the moved stripes of its net at that macro are joined to.
 
 It stops, changing nothing, if a supply pin of a macro would be left
 without a stripe, if two stripes of different nets would come closer than
@@ -129,8 +133,11 @@ def owner(key, pieces, full, macros, reach):
     return found[0]
 
 
-def plan(stripes, vias, rails, macros, spacing, reach):
-    """Decide what to remove and what to add. Raises StripeError; changes nothing."""
+def plan(stripes, vias, rails, macros, spacing, reach, extra=()):
+    """Decide what to remove and what to add. Raises StripeError; changes nothing.
+    `extra`: [(net, centre of a column), ...], more stripes asked for by name.
+    In the Plan, `moved_vias` is [(via, new x)]: a via to take away (None for
+    a via that is only added) and where one like it goes."""
     cut, full = cut_stripes(stripes)
     notes = []
     by_macro = {}
@@ -138,6 +145,7 @@ def plan(stripes, vias, rails, macros, spacing, reach):
         by_macro.setdefault(owner(key, pieces, full, macros, reach).name, []).append(key)
 
     remove, add, moved = [], [], []
+    extra = list(extra)
     for m in macros:
         keys = by_macro.get(m.name, [])
         cols = columns(m, spacing)
@@ -180,12 +188,35 @@ def plan(stripes, vias, rails, macros, spacing, reach):
                                    and r.x1 <= nx - half and nx + half <= r.x2 for r in rails):
                             raise StripeError("%s: no %s rail at y = %d reaches x = %d" % (m.name, net, v.y, nx))
                         moved.append((v, nx))
+        # stripes asked for by name, on columns of this macro
+        taken = {(k[0], c) for k, c in placed}
+        for net, centre in [e for e in extra]:
+            col = [c for c in cols.get(net, []) if c[0] + c[1] == 2 * centre]
+            if not col:
+                continue
+            extra.remove((net, centre))
+            if (net, col[0]) in taken:
+                raise StripeError("%s: the %s column at x = %d has a stripe already" % (m.name, net, centre))
+            taken.add((net, col[0]))
+            rows = sorted({(v.name, v.y, v.width) for v, nx in moved if v.net == net
+                           and any(k[0] == net and (c[0] + c[1]) // 2 == nx for k, c in placed)})
+            if not rows:
+                raise StripeError("%s: no moved %s stripe to take the rail connections from for x = %d" % (m.name, net, centre))
+            add.append(Stripe(net, col[0][0], full[net][0], col[0][1], full[net][1]))
+            notes.append("%s: one more %s stripe, as asked, on the column at x = %d" % (m.name, net, centre))
+            for name, y, width in rows:
+                half = (width + 1) // 2
+                if not any(r.net == net and r.y1 <= y <= r.y2 and r.x1 <= centre - half and centre + half <= r.x2 for r in rails):
+                    raise StripeError("%s: no %s rail at y = %d reaches x = %d" % (m.name, net, y, centre))
+                moved.append((Via(net, name, None, y, width), centre))
         # every supply pin of the macro must have a stripe of its net on one of its shapes
         for name, net in sorted({(p.name, p.net) for p in m.pins if p.net}):
             shapes = [p for p in m.pins if p.name == name]
             if not any(s.net == net and _gap(s.x1, s.x2, p.x1, p.x2) < 0 for s in add for p in shapes):
                 raise StripeError("%s: pin %s would have no %s stripe" % (m.name, name, net))
 
+    if extra:
+        raise StripeError("no free column for the stripe asked for: %s at x = %d" % extra[0])
     kept = [s for s in stripes if s not in remove]
     for s in add:
         for t in kept + add:
@@ -332,7 +363,8 @@ def _rewrite_pins(odb, net, tech_layer, removed, added):
                           % (net.getName(), dropped, len(removed), len(todo)))
 
 
-def apply(odb, block):
+def apply(odb, block, extra=()):
+    """`extra`: ["NET x", ...] with x the centre of a column in microns."""
     nets, layer, stripes, vias, rails, macros, handle = _scene(block)
     tech_layer = handle["layer"]
     dbu = block.getDbUnitsPerMicron()
@@ -344,7 +376,11 @@ def apply(odb, block):
     spacing = _spacing(tech_layer, widest, longest)
     reach = max([s.x2 - s.x1 for s in stripes] or [0]) * 8          # further than any halo pdngen keeps
     print("[INFO] spacing kept between nets on %s: %s um" % (layer, um(spacing)))
-    p = plan(stripes, vias, rails, macros, spacing, reach)
+    asked = []
+    for e in extra:
+        net, x = e.split()
+        asked.append((net, int(round(float(x) * dbu))))
+    p = plan(stripes, vias, rails, macros, spacing, reach, asked)
     for note in p.notes:
         print("[INFO] " + note + " (database units, %d to the micron)" % dbu)
 
@@ -360,16 +396,26 @@ def apply(odb, block):
             for sw, box, _ in handle[("stripe", s)]:
                 swire = sw
                 destroy(box)
+        by_name = {}
         for v, nx in mine:
+            if v.x is None:
+                continue
             for sw, box, via in handle[("via", v)]:
+                by_name[v.name] = (sw, via)
                 destroy(box)
+                create(sw, via, nx, v.y, "STRIPE")
+        for v, nx in mine:                                      # the stripes asked for by name: vias like the moved ones
+            if v.x is None:
+                sw, via = by_name[v.name]
                 create(sw, via, nx, v.y, "STRIPE")
         for s in new:
             create(swire, tech_layer, s.x1, s.y1, s.x2, s.y2, "STRIPE")
         _rewrite_pins(odb, net, tech_layer, gone, new)
         print("[INFO] %s: %d cut pieces removed, %d stripes of full height added at x = %s um, %d vias moved"
               % (net_name, len(gone), len(new),
-                 ", ".join(um((s.x1 + s.x2) // 2) for s in sorted(new)), len(mine)))
+                 ", ".join(um((s.x1 + s.x2) // 2) for s in sorted(new)), sum(1 for v, nx in mine if v.x is not None))
+              + (", %d vias added for the stripes asked for" % sum(1 for v, nx in mine if v.x is None)
+                 if any(v.x is None for v, nx in mine) else ""))
     for m in macros:
         for name, net in sorted({(q.name, q.net) for q in m.pins if q.net}):
             n = len({(s.x1, s.x2) for s in p.add if s.net == net
@@ -383,10 +429,11 @@ def main():
     from reader import click_odb, click
 
     @click.command()
+    @click.option("--more", "more", multiple=True, help='one more stripe: "NET x", x the centre of a column in microns')
     @click_odb
-    def run(reader):
+    def run(reader, more):
         try:
-            apply(odb, reader.block)
+            apply(odb, reader.block, more)
         except StripeError as e:
             print("[ERROR] %s" % e, file=sys.stderr)
             sys.exit(1)

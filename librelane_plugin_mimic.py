@@ -9,7 +9,9 @@ macro's own supply columns. What it does and what stops it is written at
 the top of flow/macro_stripes.py.
 """
 import os
+from typing import List, Optional
 
+from librelane.config import Variable
 from librelane.steps import Step
 from librelane.steps.odb import OdbpyStep
 
@@ -25,5 +27,20 @@ class StripesOverMacros(OdbpyStep):
     id = "Mimic.StripesOverMacros"
     name = "Power Stripes over the Supply Columns of Macros"
 
+    config_vars = OdbpyStep.config_vars + [
+        Variable(
+            "MACRO_STRIPES_MORE",
+            Optional[List[str]],
+            'More stripes over macros than the ones the power-grid step cut: each "<net> <x>", x being the centre '
+            "of a supply column of that net in microns. The step refuses a place that is not such a column.",
+        ),
+    ]
+
     def get_script_path(self):
         return os.path.join(os.path.dirname(os.path.abspath(__file__)), "flow", "macro_stripes.py")
+
+    def get_command(self):
+        more = []
+        for entry in self.config["MACRO_STRIPES_MORE"] or []:
+            more += ["--more", entry]
+        return super().get_command() + more

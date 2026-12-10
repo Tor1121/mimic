@@ -71,6 +71,37 @@ def test_the_chips_twelve_cut_stripes_go_to_the_nearest_columns():
     assert {(s.y1, s.y2, s.x2 - s.x1) for s in p.add} == {(BOTTOM, TOP, 2810)}       # full height, the column's width
 
 
+MORE = [("VPWR", x) for x in (31505, 76465, 155815, 178295, 200775)] + \
+       [("VGND", x) for x in (37125, 82085, 139785, 183915, 206395)]
+
+
+def test_ten_more_stripes_by_name_give_the_twenty_two_of_the_build_that_passed():
+    """gds run 48336460043 had 22 stripes over the macro; the build with the
+    twelve alone kept less margin. The ten others are asked for by name."""
+    stripes, vias = grid()
+    p = ms.plan(stripes, vias, rails(), [sram()], SPACING, REACH, MORE)
+    assert centres(p, "VPWR") == [9025, 31505, 53985, 76465, 108885, 134635, 155815, 178295, 189535, 200775, 234495]
+    assert centres(p, "VGND") == [14645, 37125, 59605, 82085, 103735, 139785, 150195, 183915, 195155, 206395, 228875]
+    assert {(s.y1, s.y2, s.x2 - s.x1) for s in p.add} == {(BOTTOM, TOP, 2810)}
+    per_stripe = {}
+    for v, nx in p.moved_vias:
+        per_stripe.setdefault((v.net, nx), set()).add((v.name, v.y))
+    assert len(per_stripe) == 22 and {len(rows) for rows in per_stripe.values()} == {48 * 3}
+    assert len({frozenset(rows) for (net, nx), rows in per_stripe.items() if net == "VPWR"}) == 1     # the same rails for all
+
+
+@pytest.mark.parametrize("more, message", [
+    ([("VPWR", 31000)], "no free column for the stripe asked for: VPWR at x = 31000"),        # no column there
+    ([("VPWR", 37125)], "no free column for the stripe asked for: VPWR at x = 37125"),        # a ground column
+    ([("VPWR", 9025)], "the VPWR column at x = 9025 has a stripe already"),
+    ([("VPWR", 31505), ("VPWR", 31505)], "the VPWR column at x = 31505 has a stripe already"),
+])
+def test_a_stripe_asked_for_where_it_cannot_go_stops_the_step(more, message):
+    stripes, vias = grid()
+    with pytest.raises(ms.StripeError, match=message):
+        ms.plan(stripes, vias, rails(), [sram()], SPACING, REACH, more)
+
+
 def test_every_via_moves_with_its_stripe_to_the_same_rail():
     stripes, vias = grid()
     p = ms.plan(stripes, vias, rails(), [sram()], SPACING, REACH)
