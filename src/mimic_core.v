@@ -226,27 +226,25 @@ module mimic_core #(
             // machine sees exactly what it saw when the memory was read in
             // the same clock; but the 32-way read is no longer in front of
             // the instruction's own logic. During a clock the program counter
-            // can only stay, go to the next in line, jump, or go to the
-            // watchdog's vector: all three places are read at once and the
-            // machine's verdict chooses among them at the end of the clock.
-            // A word the host is about to write (the sequencer's set-up
-            // clock) is taken from the bus, because the memory shows it from
-            // the next clock on.
+            // can only stay, go to the next in line, or go to one other
+            // place (a jump's target, or the watchdog's vector: never both,
+            // and the instruction's kind says which). The two places are read
+            // at once and the machine's verdict chooses at the end of the
+            // clock. A word the host is about to write (the sequencer's
+            // set-up clock) is taken from the bus, because the memory shows
+            // it from the next clock on.
             wire [1:0]  pc_sel;
-            wire [4:0]  pc_seq, pc_jump;
-            wire [4:0]  pc_wdt  = r_extctrl[21:17];
+            wire [4:0]  pc_seq, pc_alt;
             wire        iw_mine = sw_setup & sw_imem & iw_mask[g];
             reg  [15:0] instr_q;
-            wire [15:0] rd_seq  = (iw_mine && iw_addr == pc_seq)  ? sw_data[15:0] : mem[16*pc_seq  +: 16];
-            wire [15:0] rd_jump = (iw_mine && iw_addr == pc_jump) ? sw_data[15:0] : mem[16*pc_jump +: 16];
-            wire [15:0] rd_wdt  = (iw_mine && iw_addr == pc_wdt)  ? sw_data[15:0] : mem[16*pc_wdt  +: 16];
-            wire [15:0] rd_stay = (iw_mine && iw_addr == pc)      ? sw_data[15:0] : instr_q;
+            wire [15:0] rd_seq  = (iw_mine && iw_addr == pc_seq) ? sw_data[15:0] : mem[16*pc_seq +: 16];
+            wire [15:0] rd_alt  = (iw_mine && iw_addr == pc_alt) ? sw_data[15:0] : mem[16*pc_alt +: 16];
+            wire [15:0] rd_stay = (iw_mine && iw_addr == pc)     ? sw_data[15:0] : instr_q;
             always @(posedge clk or negedge rst_n) begin
                 if (!rst_n)
                     instr_q <= 16'd0;
                 else
-                    instr_q <= (pc_sel == 2'd3) ? rd_wdt : (pc_sel == 2'd2) ? rd_jump
-                             : (pc_sel == 2'd1) ? rd_seq : rd_stay;
+                    instr_q <= pc_sel[1] ? rd_alt : pc_sel[0] ? rd_seq : rd_stay;
             end
             wire [15:0] mem_instr = instr_q;
             assign hostw[3*g +: 3] = r_extctrl[EXTCTRL_HOSTW_LSB +: 3];
@@ -282,7 +280,7 @@ module mimic_core #(
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
                 .cfg_extctrl(r_extctrl),
                 .pc_o(pc), .mem_instr(mem_instr),
-                .pc_sel(pc_sel), .pc_seq(pc_seq), .pc_jump(pc_jump),
+                .pc_sel(pc_sel), .pc_seq(pc_seq), .pc_alt(pc_alt),
                 .pins(pins), .irq(irq),
                 .tx_empty(tx_empty[g]), .tx_data(tx_rdata), .tx_level(txl),
                 .tx_pop(sm_pop),

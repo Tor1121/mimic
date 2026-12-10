@@ -48,9 +48,9 @@ module mimic_sm #(
     input  wire [15:0] mem_instr,
     // where the program counter goes at the end of this clock, for a memory
     // that hands over the next instruction a clock ahead (mimic_core)
-    output wire [1:0]  pc_sel,          // 0 stays, 1 next in line, 2 jump, 3 watchdog vector
+    output wire [1:0]  pc_sel,          // 0 stays, 1 next in line, 2 the other place
     output wire [4:0]  pc_seq,          // the next in line (with the wrap)
-    output wire [4:0]  pc_jump,         // the jump's target
+    output wire [4:0]  pc_alt,          // the other place: a jump's target or the watchdog's vector
 
     // environment
     input  wire [31:0] pins,
@@ -762,9 +762,14 @@ module mimic_sm #(
     wire pc_to_wdt  = evaluate & stall & wdt_fire;
     wire pc_to_jump = evaluate & ~stall & jump;
     wire pc_to_seq  = evaluate & ~stall & ~jump & ~exec_valid;
-    assign pc_sel  = pc_to_wdt ? 2'd3 : pc_to_jump ? 2'd2 : pc_to_seq ? 2'd1 : 2'd0;
+    assign pc_sel  = (pc_to_wdt | pc_to_jump) ? 2'd2 : pc_to_seq ? 2'd1 : 2'd0;
     assign pc_seq  = (pc == wrap_top) ? wrap_bottom : pc + 5'd1;
-    assign pc_jump = jump_addr;
+    // One instruction cannot both jump and be sent to the watchdog's vector:
+    // the watchdog counts only the waits of WAIT, IN and IRQ, and those never
+    // jump. So which of the two places is the "other" one is known from the
+    // instruction's kind alone, early, and one read serves both.
+    wire pc_alt_wdt = (op == OP_WAIT) | (op == OP_IN) | (op == OP_IRQ);
+    assign pc_alt  = pc_alt_wdt ? wdt_vec : jump_addr;
     assign exec_stalled = forced;
     assign dbg_x        = x;
     assign dbg_y        = y;
