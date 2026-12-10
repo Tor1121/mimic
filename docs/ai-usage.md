@@ -32,6 +32,8 @@ work on real hardware, and brought in outside criticism.
 | Dec 7 | The rule his Pico measurement showed to be wrong is changed in the chip, once its build has passed (it passed on December 8) |
 | Dec 8 | Demonstrations with pictures of the wires before more features; a check whether the USB device could be a keyboard (it cannot, as programs alone); every document read through for mistakes before anything else is added |
 | Dec 8 | Of three ways on for the USB device, the one that changes no hardware: a program on a computer reads a board's switches and sets its lights through it. And `info.yaml` to name the 40 MHz the build guarantees |
+| Dec 9 | A memory macro for the chip is studied, on branches outside `main`. When one of the flow's checks stopped that build on the macro itself, he was shown what it reported and decided how to go on: past it, with an exact check of our own in its place |
+| Dec 9 | The fault his measurement had found in the RP2040 emulator is reported to its authors, under his name |
 
 **On hardware, the owner** put six questions to a real RP2040 on a
 Raspberry Pi Pico. One answer differed from the AI's model and from the

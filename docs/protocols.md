@@ -137,7 +137,7 @@ tests on every change.
 | UART | Raspberry Pi's transmitter | `uart` | the seven bytes sent |
 | SPI controller, both clock phases, with and without chip select | Raspberry Pi's four programs | `spi` | the bytes sent, only while selected |
 | SPI target | the chip answering a modelled controller | `spi` | the controller's bytes on MOSI and the chip's answers on MISO |
-| I2C controller | Raspberry Pi's program writing to and reading from a modelled target | `i2c` | START, address, every byte, every ACK and the final NACK, STOP |
+| I2C controller | Raspberry Pi's program writing to and reading from a modelled target, and reading a register after a repeated START; in the driver's standard mode every time of the standard's table is measured on the wires | `i2c` | START, address, every byte, every ACK and the final NACK, STOP |
 | I2C target | the chip (three machines) answering Raspberry Pi's controller | `i2c` | the chip's acknowledgements and the byte it sent |
 | I2C stand-in | a modelled device answering a modelled controller, and then the chip in that device's place | `i2c` | the same transfer both times: a write, a repeated START, four bytes read, the last one not acknowledged |
 | WS2812 LED strip | Raspberry Pi's program | `rgb_led_ws281x` | the five colours |
