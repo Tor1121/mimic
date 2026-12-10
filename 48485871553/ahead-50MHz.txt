@@ -57,7 +57,10 @@
  56 openroad-stapostpnr                    done            + 173.0 min
  57 magic-streamout                        done            + 174.2 min
  58 klayout-streamout                      done            + 174.2 min
- 59 klayout-render                         RUNNING/FAILED  + 174.2 min
+ 59 klayout-render                         done            + 174.3 min
+ 60 magic-writelef                         done            + 176.0 min
+ 61 odb-checkdesignantennaproperties       done            + 176.0 min
+ 62 magic-drc                              RUNNING/FAILED  + 176.0 min
 
 ## Area
 synthesis: 527,412 um^2
@@ -691,28 +694,28 @@ Violator List
 [setup in-reg] uio_in[0] -> _56116_/D : -0.007214
 
 ## Tail of the flow log
-Reading "sg13cmos5l_io_nor2_x1".                                                
-Reading "sg13cmos5l_io_tie".                                                    
-Reading "sg13cmos5l_io_inv_x1".                                                 
-Reading "sg13cmos5l_io_nand2_x1".                                               
-Reading "sg13g2_SecondaryProtection".                                           
-Reading "M2_M1_OS_789120990531".                                                
-Reading "M2_M1_OS_789120990530".                                                
-Reading "sg13cmos5l_GateLevelUpInv".                                            
-Reading "sg13cmos5l_Clamp_N2N2D".                                               
-Reading "sg13cmos5l_Clamp_P2N2D".                                               
-Reading "sg13cmos5l_Clamp_N15N15D".                                             
-Reading "sg13cmos5l_Clamp_P15N15D".                                             
-Reading "sg13cmos5l_Clamp_N8N8D".                                               
-Reading "sg13cmos5l_GateDecode".                                                
-Reading "sg13cmos5l_Clamp_P8N8D".                                               
-Reading "sg13cmos5l_LevelDown".                                                 
-Reading "sg13cmos5l_Clamp_N43N43D4R".                                           
-Reading "sg13cmos5l_RCClampInverter".                                           
-Reading "sg13cmos5l_RCClampResistor".                                           
-Reading "sg13cmos5l_Clamp_N20N0D".                                              
-Reading "sg13cmos5l_SecondaryProtection".                                       
-Reading "sg13cmos5l_DCPDiode".                                                  
-Reading "sg13cmos5l_Clamp_P20N0D".                                              
-Reading "sg13cmos5l_DCNDiode".                                                  
-Reading "sg13cmos5l_IOPadVss".
+    435000 uses                                                                 
+    440000 uses                                                                 
+    445000 uses                                                                 
+    450000 uses                                                                 
+    455000 uses                                                                 
+    460000 uses                                                                 
+    465000 uses                                                                 
+    470000 uses                                                                 
+    475000 uses                                                                 
+    480000 uses                                                                 
+    485000 uses                                                                 
+    490000 uses                                                                 
+    495000 uses                                                                 
+    500000 uses                                                                 
+    505000 uses                                                                 
+    510000 uses                                                                 
+    515000 uses                                                                 
+    520000 uses                                                                 
+    525000 uses                                                                 
+    530000 uses                                                                 
+    535000 uses                                                                 
+    540000 uses                                                                 
+[INFO] Loading tt_um_tor1121_mimic                                              
+                                                                                
+DRC style is now "drc(full)"
