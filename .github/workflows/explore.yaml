@@ -267,6 +267,16 @@ jobs:
             head -c 20000 "$f" | head -300
           done
 
+      - name: The slowest paths after routing, slow corner
+        run: |
+          set +e
+          run=$(dirname "$(find build -maxdepth 6 -type d -name "*-openroad-floorplan" | head -1)")
+          sta=$(find "$run" -maxdepth 1 -type d -name "*stapostpnr*" | head -1)
+          ls -la "$sta" "$sta"/nom_slow_1p08V_125C | head -60
+          for f in "$sta"/nom_slow_1p08V_125C/max.rpt "$sta"/nom_slow_1p08V_125C/checks.rpt; do
+            [ -f "$f" ] && { echo "## $f: $(grep -c "^Startpoint" "$f") paths"; python3 flow/path_table.py "$f"; }
+          done
+
       - name: Publish the power grid before and after the stripe step
         env:
           GITHUB_TOKEN: ${{ github.token }}
