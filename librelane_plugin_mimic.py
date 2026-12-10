@@ -9,11 +9,14 @@ macro's own supply columns. What it does and what stops it is written at
 the top of flow/macro_stripes.py.
 """
 import os
+from glob import glob
 from typing import List, Optional
 
+from librelane.common import aggregate_metrics
 from librelane.config import Variable
 from librelane.steps import Step
 from librelane.steps.odb import OdbpyStep
+from librelane.steps.openroad import OpenROADStep, get_psm_error_count
 
 
 @Step.factory.register()
@@ -44,3 +47,30 @@ class StripesOverMacros(OdbpyStep):
         for entry in self.config["MACRO_STRIPES_MORE"] or []:
             more += ["--more", entry]
         return super().get_command() + more
+
+
+@Step.factory.register()
+class CheckPowerGrid(OpenROADStep):
+    """
+    EXPERIMENT (branch exp/trim-lef). OpenROAD's power-grid check on the grid
+    as it is after the stripes over the macro are back, counted as the
+    flow's own power-grid step counts it. The flow's count is taken before
+    that, when the macro is not connected at all.
+    """
+
+    id = "Mimic.CheckPowerGrid"
+    name = "Power Grid Check after the Stripes over Macros"
+
+    outputs = []
+
+    def get_script_path(self):
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)), "flow", "check_power_grid.tcl")
+
+    def run(self, state_in, **kwargs):
+        views_updates, metrics_updates = super().run(state_in, **kwargs)
+        for report in glob(os.path.join(self.step_dir, "*-grid-errors.rpt")):
+            net = os.path.basename(report).split("-", maxsplit=1)[0]
+            with open(report, encoding="utf8") as f:
+                metrics_updates[f"design__power_grid_violation__count__net:{net}"] = get_psm_error_count(f)
+        return views_updates, aggregate_metrics(
+            metrics_updates, {"design__power_grid_violation__count": (0, lambda x: sum(x))})

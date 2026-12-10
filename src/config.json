@@ -186,7 +186,10 @@
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "meta": {
     "flow": "Classic",
-    "substituting_steps": {"+OpenROAD.GeneratePDN": "Mimic.StripesOverMacros"}
+    "substituting_steps": {
+      "+OpenROAD.GeneratePDN": "Mimic.StripesOverMacros",
+      "+Mimic.StripesOverMacros": "Mimic.CheckPowerGrid"
+    }
   },
 
   "//": "Ten more stripes over the macro, each named by its net and the centre of the column it runs on.",
