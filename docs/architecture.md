@@ -537,7 +537,10 @@ The link is SPI mode 0. The chip samples the SPI signals with its own
 clock, so the SPI clock may run at up to one eighth of the chip clock.
 A transaction that only writes may run at a quarter, because the limit
 comes from the answer on MISO and a write needs none
-([registers.md](registers.md), "SPI framing").
+([registers.md](registers.md), "SPI framing"). FIFO data can also travel
+on four lines, four bits to an SPI clock, if the host is lent three input
+pins for writing and three output pins for reading (`SYSCFG.HOSTNIB_W`,
+`HOSTNIB_R`; the same section).
 
 **A transaction** is one command byte followed by data for as long as chip
 select stays low:

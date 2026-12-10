@@ -49,6 +49,29 @@ FAULTS = {
         ("load_read <= word_end;", "load_read <= 1'b0;"),
     "RX FIFO not treated as a FIFO register":
         ("(sm_rel[3:0] == A_SM_TXF || sm_rel[3:0] == A_SM_RXF)", "(sm_rel[3:0] == A_SM_TXF)"),
+    # the four data lines
+    "four lines: the two halves of a byte swapped":
+        ("nib ? {shift_in[3:0], dq_s[5:3], mosi_q}", "nib ? {dq_s[5:3], mosi_q, shift_in[3:0]}"),
+    "four lines also for a register that is no FIFO":
+        ("wire       nib      = !is_cmd && is_fifo && (rw ? hostnib[0] : hostnib[1]);",
+         "wire       nib      = !is_cmd && (rw ? hostnib[0] : hostnib[1]);"),
+    "four lines in the command byte too":
+        ("wire       nib      = !is_cmd && is_fifo && (rw ? hostnib[0] : hostnib[1]);",
+         "wire       nib      = is_fifo && (rw ? hostnib[0] : hostnib[1]);"),
+    "reads on four lines follow the bit for writes":
+        ("(rw ? hostnib[0] : hostnib[1])", "hostnib[0]"),
+    "writes on four lines follow the bit for reads":
+        ("(rw ? hostnib[0] : hostnib[1])", "hostnib[1]"),
+    "the three pins taken during a write too":
+        ("assign dq_out_en = selected && nib && !rw;", "assign dq_out_en = selected && nib;"),
+    "the three pins kept a clock after chip select":
+        ("assign dq_out_en = selected && nib && !rw;", "assign dq_out_en = nib && !rw;"),
+    "a read on four lines shifted out a bit at a time":
+        ("tx_shift <= nib ? {tx_shift[3:0], 4'b0000} : {tx_shift[6:0], 1'b0};", "tx_shift <= {tx_shift[6:0], 1'b0};"),
+    "four lines: second half of a byte counted as a bit":
+        ("bitcnt <= nib ? {~bitcnt[2], 2'b00} : bitcnt + 3'd1;", "bitcnt <= (nib && !bitcnt[2]) ? 3'd4 : bitcnt + 3'd1;"),
+    "the low three bits of a half byte read from the wrong end":
+        ("assign dq_out    = tx_shift[6:4];", "assign dq_out    = tx_shift[2:0];"),
 }
 
 
@@ -60,6 +83,12 @@ WRITE_FAULTS = [
     "write strobe also after two bytes",
     "SCK edge taken one synchroniser stage early",
     "RX FIFO not treated as a FIFO register",
+    "four lines: the two halves of a byte swapped",
+    "four lines also for a register that is no FIFO",
+    "four lines in the command byte too",
+    "writes on four lines follow the bit for reads",
+    "the three pins taken during a write too",
+    "four lines: second half of a byte counted as a bit",
 ]
 
 

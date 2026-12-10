@@ -20,6 +20,15 @@
 // left out there: the block moves MISO three clocks after SCK falls, which
 // is too late for such a master, and it has no need of MISO.
 //
+// FOUR DATA LINES (SYSCFG.HOSTNIB_W, HOSTNIB_R; `hostnib` here). The master
+// may set either bit, between transactions. The data of a FIFO register's
+// transaction then travels four bits to an SCK cycle: written on
+// {dq_in, mosi}, read from {miso, dq_out}. The shadow knows the rule from the
+// pins' side, and the theorems are the same ones: a write strobe for every
+// complete word, the right half byte on the four outputs at every rising
+// edge of a read. One more: dq_out_en, which hands three output pins to the
+// port, is high only inside the data of such a read.
+//
 // THE SHADOW follows the raw pins, not the block's synchronised copies, and
 // says what a transaction means: command byte, address, words of one, two or
 // four bytes, least significant byte first.
@@ -51,6 +60,8 @@
     reg [2:0]  f_sck_h = 3'b000;                    // SCK as it was 1, 2, 3 clocks ago
     reg [2:0]  f_csn_h = 3'b111;
     reg [1:0]  f_mosi_h = 2'b00;
+    reg [5:0]  f_dq_h = 6'd0;                       // dq_in as it was 1 and 2 clocks ago
+    reg [1:0]  f_nib_p;
     reg [2:0]  f_since_sck = 3'd7, f_since_csn = 3'd7;   // clocks since the last change
     reg [3*N_SM-1:0] f_hostw_p;
     reg [31:0] f_rdata_p;
@@ -67,6 +78,8 @@
         f_sck_h  <= {f_sck_h[1:0], sck};
         f_csn_h  <= {f_csn_h[1:0], csn};
         f_mosi_h <= {f_mosi_h[0], mosi};
+        f_dq_h   <= {f_dq_h[2:0], dq_in};
+        f_nib_p  <= hostnib;
         f_since_sck <= f_sck_changed ? 3'd1 : (f_since_sck == 3'd7 ? 3'd7 : f_since_sck + 3'd1);
         f_since_csn <= f_csn_changed ? 3'd1 : (f_since_csn == 3'd7 ? 3'd7 : f_since_csn + 3'd1);
         f_hostw_p <= hostw;  f_rdata_p <= bus_rdata;  f_addr_p <= bus_addr;
@@ -82,6 +95,11 @@
         if (f_csn_changed)
             assume (f_since_sck >= `F_MIN_HALF && f_since_csn >= `F_MIN_HALF && !sck && !f_sck_h[0]);
         if (mosi != f_mosi_h[0]) assume (!sck && !f_sck_h[0]);
+        if (dq_in != f_dq_h[2:0]) assume (!sck && !f_sck_h[0]);
+        if (f_t < 3'd4) assume (dq_in == 3'd0);
+        // the mode changes only between transactions (a write to SYSCFG is
+        // long over when the next chip select falls)
+        if (f_past && hostnib != f_nib_p) assume (csn && f_csn_h == 3'b111);
 `ifdef F_WRITES_ONLY
         // the fast master only writes: every command byte has its top bit set
         if (fs_byte_end && fs_cmd) assume (fs_rx[7]);
@@ -111,6 +129,14 @@
         end
     endfunction
 
+    function f_fifo(input [6:0] a);
+        reg [6:0] rel;
+        begin
+            rel = a - A_SM_BASE;
+            f_fifo = a >= A_SM_BASE && rel[6:4] < N_SM && (rel[3:0] == A_SM_TXF || rel[3:0] == A_SM_RXF);
+        end
+    endfunction
+
     function f_top_end(input [6:0] a, input [3*N_SM-1:0] hw);
         reg [6:0] rel;
         begin
@@ -133,9 +159,11 @@
     reg [31:0] fs_rword = 32'd0;                  // the word being read
     reg [7:0]  fs_status = 8'd0;
 
-    wire [7:0] fs_rx   = {fs_shift, mosi};
+    // four lines: in the data of a FIFO register's transaction, if the mode says so
+    wire       fs_nib  = !fs_cmd && f_fifo(fs_addr) && (fs_rw ? hostnib[0] : hostnib[1]);
+    wire [7:0] fs_rx   = fs_nib ? {fs_shift[3:0], dq_in, mosi} : {fs_shift, mosi};
     wire [1:0] fs_last = f_last_byte(fs_addr, hostw);
-    wire       fs_byte_end = f_rise && fs_bit == 3'd7;
+    wire       fs_byte_end = f_rise && (fs_nib ? fs_bit[2] : fs_bit == 3'd7);
     wire       fs_word_end = fs_byte_end && !fs_cmd && fs_byte == fs_last;
     wire [31:0] fs_word = (fs_last == 2'd0) ? {4{fs_rx}}
                         : (fs_last == 2'd1) ? {2{fs_rx, fs_low[7:0]}}
@@ -161,7 +189,7 @@
             fs_bit <= 3'd0;  fs_cmd <= 1'b1;  fs_byte <= 2'd0;  fs_rw <= 1'b0;
         end else if (f_rise) begin
             fs_shift <= fs_rx[6:0];
-            fs_bit <= fs_bit + 3'd1;
+            fs_bit <= fs_nib ? {~fs_bit[2], 2'b00} : fs_bit + 3'd1;
             if (fs_first_read_bit) fs_rword <= bus_rdata;
             if (fs_byte_end) begin
                 if (fs_cmd) begin
@@ -213,10 +241,18 @@
             assert (!bus_re);                                       // a write never reads
             if (!fs_cmd) assert (fs_rw);                            // (what makes that inductive)
             assert (!f_r_due && f_rev == 3'b000);
+            assert (!dq_out_en);                                    // and never takes the three pins
 `else
-            // what the master samples
-            if (f_rise) assert (miso == fs_out[3'd7 - fs_bit]);
+            // what the master samples: a bit on MISO, or half a byte on four pins
+            // (during a write on four lines MISO is zero, as during any write)
+            if (f_rise && !(fs_nib && !fs_rw)) assert (miso == fs_out[3'd7 - fs_bit]);
+            if (f_rise && fs_nib && !fs_rw)
+                assert (dq_out_en && {miso, dq_out} == (fs_bit[2] ? fs_out[3:0] : fs_out[7:4]));
 `endif
+            // the three pins are the port's only inside the data of a read
+            // on four lines (as the block sees the pins, two clocks on)
+            if (dq_out_en) assert (!f_csn_h[1] && !fd_cmd && !fd_rw && f_fifo(fd_addr) && hostnib[1]);
+            if (f_csn_h[1] && f_csn_h[2]) assert (!dq_out_en);
         end
     end
 
@@ -250,6 +286,7 @@
 
     // the byte the block is sending now, by its own registers
     wire [7:0] f_cur = is_cmd ? fs_status : rw ? 8'd0 : rword[8*rd_byte +: 8];
+    wire       fd_nib = !fd_cmd && f_fifo(fd_addr) && (fd_rw ? hostnib[0] : hostnib[1]);
 
     always @(*) begin
         if (f_live) begin
@@ -257,6 +294,8 @@
             assert (sck_s == f_sck_h);
             assert (csn_s == f_csn_h[1:0]);
             assert (mosi_s == f_mosi_h);
+            assert (dq_s == f_dq_h);
+            assert (dq_out_en == (!csn_s[1] && !fd_cmd && !fd_rw && f_fifo(fd_addr) && hostnib[1]));
             // the timers agree with the history
             assert ((f_since_sck == 3'd1) == (f_sck_h[0] != f_sck_h[1]));
             assert ((f_since_sck == 3'd2) == (f_sck_h[0] == f_sck_h[1] && f_sck_h[1] != f_sck_h[2]));
@@ -267,6 +306,7 @@
 
             // the shadow's own state is one a transaction can be in
             if (fs_cmd) assert (!fs_rw && fs_byte == 2'd0);
+            if (fs_nib) assert (fs_bit[1:0] == 2'd0);
             if (!fs_cmd) assert (fs_byte <= fs_last);
 
             // control state
@@ -304,7 +344,7 @@
             end else if (!sck_s[2])
                 assert (tx_shift == (f_cur << bitcnt));
             else if (bitcnt != 3'd0)
-                assert (tx_shift == (f_cur << (bitcnt - 3'd1)));
+                assert (tx_shift == (f_cur << (bitcnt - (fd_nib ? 3'd4 : 3'd1))));
             else
                 assert (!is_cmd);                   // SCK high after a whole byte: not the command's start
 `endif
@@ -317,16 +357,19 @@
     always @(posedge clk) begin
 `ifdef F_DEEP_COVER
         // whole 32-bit words: some 250 clocks deep, run by hand (task "deep")
-        cover (f_live && bus_we && fs_last == 2'd3 && bus_wdata == 32'h12345678);
-        cover (f_live && f_rise && !fs_cmd && !fs_rw && fs_bit == 3'd7 && fs_byte == 2'd3
+        cover (f_live && bus_we && !fs_nib && fs_last == 2'd3 && bus_wdata == 32'h12345678);
+        cover (f_live && f_rise && !fs_cmd && !fs_rw && !fs_nib && fs_bit == 3'd7 && fs_byte == 2'd3
                && fs_rword == 32'hCAFE0042);
 `elsif F_WRITES_ONLY
-        cover (f_live && bus_we && fs_last == 2'd0);                // a one-byte FIFO word written
-        cover (f_live && bus_we && fs_last == 2'd1 && bus_wdata[15:0] == 16'hA55A);   // two bytes
+        cover (f_live && bus_we && fs_nib && fs_last == 2'd1 && bus_wdata[15:0] == 16'hC33C);   // two bytes on four lines
+        cover (f_live && bus_we && !fs_nib && fs_last == 2'd0);     // a one-byte FIFO word written, on one line
+        cover (f_live && bus_we && !fs_nib && fs_last == 2'd1 && bus_wdata[15:0] == 16'hA55A);   // two bytes, on one line
 `else
         cover (f_live && bus_re);                                   // a read begins
-        cover (f_live && bus_we && fs_last == 2'd0);                // a one-byte FIFO word written
+        cover (f_live && bus_we && !fs_nib && fs_last == 2'd0);     // a one-byte FIFO word written, on one line
         cover (f_live && f_rise && !fs_cmd && !fs_rw && fs_bit == 3'd7
-               && fs_out == 8'hA5);                                 // a byte read back
+               && fs_out == 8'hA5);                                 // a byte read back, on one line
+        cover (f_live && bus_we && fs_nib && fs_last == 2'd0 && bus_wdata[7:0] == 8'h3C);       // a byte written on four lines
+        cover (f_live && f_rise && fs_nib && !fs_rw && fs_bit == 3'd4 && fs_out == 8'hA5);      // a byte read on four lines
 `endif
     end

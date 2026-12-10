@@ -866,7 +866,17 @@ round.
   was set aside as too great a risk to the only way into the chip. What
   is claimed is what was checked: a proof for every master that keeps
   the rule, a test through the pins, and the host library's arithmetic.
-  Nothing was measured on a board.
+  Nothing was measured on a board;
+- built the four data lines for FIFO data (Dec 10; on a branch, not in
+  the chip of `main`). The owner agreed to the pins the host borrows:
+  three inputs for writing, three outputs for reading. The AI chose the
+  rest: that only FIFO registers use the four lines, so that a host can
+  always reach the register that switches the mode; one bit for each
+  direction, so that a design which only writes lends no output pins;
+  the high half of a byte first. It wrote the Verilog, extended the proof
+  before trusting it, and planted ten more faults. Its first statement of
+  the theorem was wrong (it demanded read data on the pins during a
+  write) and the solver refused it within seconds; the Verilog was right.
 
 ## What does not rest on the AI
 
