@@ -1,0 +1,265 @@
+; Infrared remote-control codes as IRMP reads them: the output of an
+; infrared receiver module, which rests high and is low during a burst of
+; carrier ("pulse" in IRMP's tables), high when dark ("pause").
+;
+; Written from the tables of https://www.mikrocontroller.net/articles/IRMP_-_english
+;
+; Seven programs. Five send, one for each way of coding a bit, and a
+; machine runs one of them at a time:
+;
+;     ir_pdist     pulse distance         NEC, NEC42, JVC, SAMSUNG32/48, MATSUSHITA, TECHNICS, VINCENT
+;     ir_pwidth    pulse width            SIRCS
+;     ir_biphase   biphase                RC5, RC5X
+;     ir_pdwidth   pulse distance width   SPEAKER
+;     ir_rc6       biphase with a leader and a long toggle bit: RC6
+;
+; ir_carrier, on a second machine, turns the line into the pulses of
+; carrier an LED needs. ir_pdist_rx is the other direction: the chip as
+; the receiver of NEC and SAMSUNG32 frames.
+;
+; ---------------------------------------------------------------------------
+; ir_pdist: the pulse-distance codes. A frame is
+;
+;     start pulse, start pause,
+;     n bits, each a pulse of one unit and then a pause of one unit (a 0)
+;                                               or of three units (a 1),
+;     stop bit: one more pulse of one unit.
+;
+; This is NEC (9000/4500 us, 32 bits, unit 560 us), NEC's key-repeat frame
+; (9000/2250 us and no bits at all), NEC42, JVC, SAMSUNG32 and SAMSUNG48
+; (4500/4500, unit 550), MATSUSHITA and TECHNICS (3488/3488, unit 872),
+; VINCENT ... The tick is half a unit, set by the clock divider; the rest
+; comes from the host, shifted right through autopull: one word of
+; lengths, then the data.
+;
+;     8 bits   ticks of start pulse, less 1
+;     8 bits   ticks of start pause, less 5
+;     8 bits   number of data bits n (0 to 255)
+;     8 bits   the dark time the program keeps after the stop bit before
+;              it takes another frame, in units of 8 ticks, less one
+;     n bits   the data, in the order they are sent, in as many words as
+;              they need
+;
+; (The lengths fill a word of their own because an OUT of several bits
+; cannot take them from two words; the data go one bit at a time and can.
+; What is left of the last word is dropped by the PULL.)
+;
+; Side-set pin: the line. OSR shifts right, autopull at 32.
+
+.program ir_pdist
+.side_set 1 opt
+.wrap_target
+    pull block          side 1      ; dark, until there is a frame (does nothing if autopull already has it)
+    out x, 8
+start_pulse:
+    jmp x-- start_pulse side 0      ; x + 1 ticks of burst
+    out x, 8            side 1
+start_pause:
+    jmp x-- start_pause             ; with the four ticks around the loop: x + 5 ticks dark
+    out y, 8
+    out isr, 8                      ; the dark time after the frame waits in the ISR
+more:
+    jmp y-- bit                     ; (the last tick of every pause)
+    mov x, isr          side 0 [1]  ; no bits left: the stop bit, two ticks of burst
+gap:
+    jmp x-- gap         side 1 [7]  ; and (x + 1) * 8 ticks dark
+.wrap
+bit:
+    out x, 1            side 0 [1]  ; a bit: two ticks of burst ...
+    jmp !x more         side 1      ; ... and two ticks dark for a 0
+    jmp more                   [3]  ; or six for a 1
+
+; ---------------------------------------------------------------------------
+; ir_pwidth: the pulse-width code, SIRCS (Sony). A frame is a start pulse of
+; 2400 us and a pause of 600 us, then 12 to 20 bits, each a pulse of 600 us
+; (a 0) or 1200 us (a 1) and a pause of 600 us. There is no stop bit: the
+; last pause is the dark time after the frame. The tick is 300 us.
+;
+; From the host, shifted right through autopull:
+;
+;     8 bits   number of data bits, less one
+;     8 bits   dark time after the frame, in units of 8 ticks, less one
+;     n bits   the data, in the order they are sent
+;
+; Side-set pin: the line. OSR shifts right, autopull at 32.
+
+.program ir_pwidth
+.side_set 1 opt
+.wrap_target
+    pull block          side 1      ; dark, until there is a frame
+    out y, 8
+    out isr, 8          side 0 [7]  ; start pulse: 8 ticks
+pw_bit:
+    out x, 1            side 1 [1]  ; the pause before each bit: 2 ticks
+    jmp !x pw_short     side 0      ; burst: 2 ticks for a 0 (this one and the jump below) ...
+    nop                        [1]  ; ... 4 for a 1
+pw_short:
+    jmp y-- pw_bit
+    mov x, isr          side 1
+pw_gap:
+    jmp x-- pw_gap             [7]  ; (x + 1) * 8 ticks dark, and one before
+.wrap
+
+; ---------------------------------------------------------------------------
+; ir_biphase: the biphase (Manchester) codes: RC5 and RC5X (half a bit is
+; 889 us), SIEMENS and RUWIDO (275 us), and by the divider others of the
+; same shape. A 1 is dark for half a bit and then a burst; a 0 is a burst
+; and then dark. On the line of a receiver module, which is low during a
+; burst, the first half of every bit is therefore the level of the bit
+; itself and the second half its opposite. The start bits are ones like
+; any others and come from the host with the data. (For the codes that
+; have it the other way round, the host complements the bits.) The tick is
+; a quarter of half a bit (222 us for RC5).
+;
+; From the host, shifted right through autopull:
+;
+;     8 bits   number of bits, less one
+;     8 bits   dark time after the frame, in units of 8 ticks, less one
+;     n bits   the bits, in the order they are sent (start bits first)
+;
+; OUT pin and side-set pin: the line. OSR shifts right, autopull at 32.
+
+.program ir_biphase
+.side_set 1 opt
+.wrap_target
+    pull block          side 1      ; dark, until there is a frame
+    out y, 8
+    out isr, 8
+bp_bit:
+    out x, 1                        ; (the last tick of the half before)
+    mov pins, x                [3]  ; first half: 4 ticks at the level of the bit
+    mov pins, !x               [1]  ; second half: 4 ticks at the other, with the two instructions that follow
+    jmp y-- bp_bit
+    mov x, isr
+bp_gap:
+    jmp x-- bp_gap      side 1 [7]  ; (x + 1) * 8 ticks dark
+.wrap
+
+; ---------------------------------------------------------------------------
+; ir_pdwidth: the codes IRMP calls "pulse distance width", where every bit
+; lasts four units: a 0 is a pulse of one unit and a pause of three, a 1 a
+; pulse of three and a pause of one. ROOMBA (unit 930 us; its start bit has
+; the shape of a 1), SPEAKER (its start bit and its stop bit have the shape
+; of a 0) ... The start bit and the stop bit come from the host as bits
+; like the others. The tick is half a unit.
+;
+; From the host, shifted right through autopull:
+;
+;     8 bits   number of bits, less one
+;     8 bits   dark time after the frame, in units of 8 ticks, less one
+;     n bits   the bits, in the order they are sent
+;
+; OUT pin and side-set pin: the line. OSR shifts right, autopull at 32.
+
+.program ir_pdwidth
+.side_set 1 opt
+.wrap_target
+    pull block          side 1      ; dark, until there is a frame
+    out y, 8
+    out isr, 8
+dw_bit:
+    out x, 1            side 0 [1]  ; two ticks of burst
+    mov pins, !x               [3]  ; four ticks: still burst for a 1, dark for a 0
+    jmp y-- dw_bit      side 1 [1]  ; two ticks dark
+    mov x, isr
+dw_gap:
+    jmp x-- dw_gap             [7]  ; (x + 1) * 8 ticks dark, and one before
+.wrap
+
+; ---------------------------------------------------------------------------
+; ir_rc6: RC6 (Philips), a biphase code with two things RC5 has not: a
+; leader (a burst of 2666 us and a pause of 889 us), and one bit, the
+; toggle bit, that is twice as long as the others. Half a bit is 444 us; a
+; 1 is a burst and then dark (the other way round from RC5), so the first
+; half of a bit on the line is the opposite of the bit. A frame: leader, a
+; start bit (1), three mode bits (000), the toggle bit, 16 data bits (8 of
+; address, 8 of command), most significant first. The tick is a quarter of
+; half a bit (111 us).
+;
+; From the host, shifted right through autopull:
+;
+;     8 bits   dark time after the frame, in units of 8 ticks, less one
+;     4 bits   start bit and mode bits, in the order they are sent
+;     1 bit    the toggle bit
+;     16 bits  the data, in the order they are sent
+;
+; OUT pin and side-set pin: the line. OSR shifts right, autopull at 32.
+
+.program ir_rc6
+.side_set 1 opt
+.wrap_target
+    pull block          side 1      ; dark, until there is a frame
+    out isr, 8
+    set y, 3            side 0 [7]  ; the leader: 24 ticks of burst ...
+    nop                        [7]
+    nop                        [7]
+    nop                 side 1 [6]  ; ... and 8 ticks dark, with the tick that follows
+rc6_head:
+    out x, 1                        ; (the last tick of the half before)
+    mov pins, !x               [3]  ; first half: 4 ticks at the opposite of the bit
+    mov pins, x                [1]  ; second half: 4 ticks, with the two instructions that follow
+    jmp y-- rc6_head                ; the start bit and the three mode bits
+    out x, 1
+    mov pins, !x               [7]  ; the toggle bit: halves of 8 ticks
+    mov pins, x                [5]
+    set y, 15
+rc6_data:
+    out x, 1
+    mov pins, !x               [3]
+    mov pins, x                [1]
+    jmp y-- rc6_data                ; 16 bits of data
+    mov x, isr
+rc6_gap:
+    jmp x-- rc6_gap     side 1 [7]  ; (x + 1) * 8 ticks dark
+.wrap
+
+; ---------------------------------------------------------------------------
+; ir_carrier: what an infrared LED needs. The five programs above make the
+; line as a receiver module gives it. A second machine with this program
+; watches that line and, while it is low, drives the LED with pulses of
+; carrier: a tick is a quarter of a carrier period (6.58 us for the 38 kHz
+; of most of IRMP's codes, 6.94 us for 36 kHz, 6.25 us for 40 kHz), a pulse
+; is one tick on and three off. A burst always ends with a whole pulse.
+;
+; JMP pin: the line (the pad of the other machine). SET pin: the LED.
+
+.program ir_carrier
+.wrap_target
+    jmp pin 0                       ; the line is high: dark
+    set pins, 1                     ; low: a pulse ...
+    set pins, 0                [1]  ; ... and the rest of the period
+.wrap
+
+; ---------------------------------------------------------------------------
+; ir_pdist_rx: the other direction for the 32-bit pulse-distance codes (NEC,
+; SAMSUNG32): the chip behind a receiver module, in the place IRMP itself
+; takes. A burst of more than 2.2 ms is a start pulse; after it, for each of
+; 32 bits: wait for the end of the burst and look at the line 1.25 units
+; later. Still dark: a 1. The next burst already: a 0. Time is taken anew
+; from the end of every burst, so the remote's clock may be a fifth off.
+;
+; A frame that breaks off (NEC's key-repeat frame does: it has no bits) is
+; ended by the stall watchdog, 512 ticks (18 ms), vector `start`.
+;
+; To the host: the 32 bits, the first one sent in bit 0.
+;
+; IN pin and JMP pin: the line. ISR shifts right, autopush at 32. The tick
+; is a sixteenth of a unit (35 us).
+
+.program ir_pdist_rx
+.wrap_target
+public start:
+    mov isr, null                   ; nothing of a frame that broke off is kept
+    set x, 31
+    wait 0 pin 0                    ; a burst begins
+measure:
+    jmp pin start                   ; over within 64 ticks: not a start pulse
+    jmp x-- measure
+    wait 1 pin 0                    ; the start pause
+    set x, 31
+rx_bit:
+    wait 0 pin 0                    ; the next burst (it is there already after a 0)
+    wait 1 pin 0              [19]  ; its end, and 20 ticks more
+    in pins, 1                      ; dark: a 1. A burst: a 0
+    jmp x-- rx_bit
+.wrap

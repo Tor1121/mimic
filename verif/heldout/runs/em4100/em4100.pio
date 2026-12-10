@@ -1,0 +1,285 @@
+; EM4100, the read-only 64-bit identification chip of 125 kHz contactless
+; cards (EM Microelectronic-Marin, data sheet of 2004).
+;
+; What the data sheet says the chip does, and what is copied here:
+;
+;   - It holds 64 bits and "these 64 bits are outputted serially in order
+;     to control the modulator"; "when the last bit is sent, the chip will
+;     continue with the first bit until the power goes off". No pause, no
+;     start: a reader finds the beginning by the nine header bits, which
+;     are all 1 and cannot occur anywhere else.
+;   - Manchester version: "there is always a transition from ON to OFF or
+;     from OFF to ON in the middle of bit period", and a bit lasts 64 or 32
+;     periods of the field (512 or 256 microseconds at 125 kHz).
+;   - Bi-phase version: "at the beginning of each bit, a transition will
+;     occur"; a 1 keeps its level for the whole bit, a 0 changes in its
+;     middle. Also 64 or 32 periods.
+;   - PSK version: the switch goes on and off with every period of the
+;     field, and a shift of phase where a bit begins is a 0. 16 periods.
+;
+; Of these, sigrok's decoder reads the Manchester version only. The
+; programs, in this order: em4100_tag (Manchester), em4100_tag_field (the
+; same, timed by the field itself), em4100_biphase, em4100_psk; then the
+; other side, em4100_reader and em4100_field.
+;
+; The pad is the data sheet's "modulator control" (figure 6): the signal
+; that switches the load on the coil. The coil, the rectifier and the
+; switch are analogue parts outside this chip.
+;
+; All four card programs keep the 64 bits inside the machine, so that once the
+; host has given them the card repeats for ever with nobody feeding it:
+; the half being sent is in the OSR and, as a copy, in X; the other half
+; waits in the ISR. When the OSR is empty the two change places (three
+; MOVs). Y holds the bit. Nothing is left for a counter, and none is
+; needed: `jmp !osre` says when 32 bits have gone.
+;
+; From the host: two words, the first 32 bits and then the last 32, first
+; bit at the top. The machine starts at `load` and waits there, the pad at
+; rest, until it has both. OSR shifts left, no autopull, threshold 32.
+
+; ---- Manchester -----------------------------------------------------------
+; Side-set pin: the pad. Sixteen ticks a bit: a tick is four periods of the
+; field (64 periods a bit) or two (32 periods a bit).
+;
+; A 1 is high for the first half of the bit and low for the second; a 0 is
+; low and then high. The text of the data sheet does not say which way
+; round (its figure 6 does, and the figure could not be read in this
+; session). This way round is what sigrok's decoder reads at its default
+; setting; the driver can turn the pad over with PAD_OUT_INV. See the
+; report.
+;
+; Counting ticks for one bit, from the instruction that starts its first
+; half: 8 (first half) + 2 (second half) + 1 (`jmp !osre`) + 3 (`same`, or
+; the three MOVs) + 2 (`out`, `jmp !y`) = 16, on every path.
+
+.program em4100_tag
+.side_set 1 opt
+
+public load:
+    pull block
+    mov isr, osr                ; the first 32 bits: the ISR is where the half to send next waits
+    pull block
+    mov x, osr                  ; the last 32
+.wrap_target
+    mov osr, isr                ; the waiting half is sent next ...
+    mov isr, x                  ; ... the half just sent waits ...
+    mov x, osr                  ; ... and X keeps a copy of what is going out
+bit:
+    out y, 1
+    jmp !y nought
+    nop             side 1 [7]  ; a 1: high for half a bit ...
+    jmp tail        side 0 [1]  ; ... then low
+nought:
+    nop             side 0 [7]  ; a 0: low for half a bit ...
+    nop             side 1 [1]  ; ... then high
+tail:
+    jmp !osre same              ; bits left in this half: three ticks at `same`
+.wrap                           ; none left: the three MOVs at the top, the same three ticks
+same:
+    jmp bit                [2]
+
+; ---- Manchester, timed by the field ----------------------------------------
+; "Timings are derived from the field frequency and are specified as a
+; number of RF periods": the real chip has no clock but the field on its
+; coil. em4100_tag above counts the chip's own clock, for a field the host
+; names. This one counts the field: its JMP pin is the field as a square
+; wave (the data sheet's clock extractor, an analogue part), every half
+; bit is 32 periods of it (16 where the driver changes the two `set y`),
+; and a bit is 64 periods whether the field is 100 kHz or 150 kHz.
+;
+; A tick is one clock (divider 1). All that happens between two periods of
+; the field takes seven clocks at most (where the halves of the card change
+; places), so the field may be anything up to a few hundred kHz with a
+; 40 MHz clock; the pad changes two to seven clocks after the fall of the
+; field that ends a half bit. (The first half bit of a card begins where
+; the host's words happen to come and can be most of a period short.)
+;
+; OUT pin and IN pin: the pad, a bidirectional one, as in em4100_biphase.
+; A 1 is high then low: `out pins` puts the bit itself on the pad for the
+; first half.
+
+.program em4100_tag_field
+public load:
+    pull block
+    mov isr, osr
+    pull block
+    mov x, osr
+.wrap_target
+    mov osr, isr
+    mov isr, x
+    mov x, osr
+bit:
+    out pins, 1                 ; the first half: the bit
+    set y, 31
+first:
+    wait 1 jmppin               ; one period of the field
+    wait 0 jmppin
+    jmp y-- first
+    mov pins, !pins             ; the second half: its opposite
+    set y, 31
+second:
+    wait 1 jmppin
+    wait 0 jmppin
+    jmp y-- second
+    jmp !osre bit
+.wrap
+
+; ---- Bi-phase -------------------------------------------------------------
+; SET pin and IN pin: the pad (the program reads back what it drives, to
+; turn it over: `mov pins, !pins`). OUT pin: the pad as well, one pin.
+; Sixteen ticks a bit, as above.
+;
+; Every bit begins with a change; a 0 changes again in its middle. One bit:
+; 1 (change) + 1 (`out`) + 1 (`jmp !y`) + 5 = 8 to the middle; then 1 + 4
+; (`jmp !osre`) + 3 (`same`, or the MOVs) = 8 to the next beginning. (A 1
+; spends the tick of the second change in `jmp tail`.)
+
+.program em4100_biphase
+public load:
+    pull block
+    mov isr, osr
+    pull block
+    mov x, osr
+.wrap_target
+    mov osr, isr
+    mov isr, x
+    mov x, osr
+bit:
+    mov pins, !pins             ; the change at the beginning of every bit
+    out y, 1
+    jmp !y nought          [5]
+    jmp tail                    ; a 1: no change in the middle
+nought:
+    mov pins, !pins             ; a 0: a change in the middle
+tail:
+    jmp !osre same         [3]
+.wrap
+same:
+    jmp bit                [2]
+
+; ---- PSK --------------------------------------------------------------------
+; "Modulation switch goes ON and OFF alternately every period of carrier
+; frequency. When a phase shift occurs, a logical 0 is read from the
+; memory. If no shift phase occurs after a data rate cycle, a logical 1 is
+; read." A bit is 16 periods of the field.
+;
+; OUT pin and IN pin: the pad, a bidirectional one (`mov pins, !pins`
+; turns over what it reads back). A tick is an eighth of a period of the
+; field (40 clocks for 125 kHz), a bit 128 ticks. The pad turns over at
+; the beginning of every period; where a bit begins it does so for a 1
+; and misses once for a 0, which is the shift of phase: on for two periods
+; or off for two.
+;
+; Y is the bit first and then counts periods. Of the sixteen beginnings of
+; periods in a bit, the first is at `bit` + 3 ticks (tick 0), fourteen are
+; in the loop (ticks 8 to 112) and the last (tick 120) stands alone,
+; because the seven ticks after it are where the next bit is fetched:
+; 1 (`jmp !osre`) + 3 (`same`, or the MOVs) + 2 (`out`) + 1 (`jmp !y`).
+
+.program em4100_psk
+public load:
+    pull block
+    mov isr, osr
+    pull block
+    mov x, osr
+.wrap_target
+    mov osr, isr
+    mov isr, x
+    mov x, osr
+bit:
+    out y, 1           [1]
+    jmp !y shift
+    mov pins, !pins             ; tick 0, a 1: the switch goes on as it was going
+carry:
+    set y, 13          [6]
+period:
+    mov pins, !pins             ; ticks 8, 16, ... 112
+    jmp y-- period     [6]
+    mov pins, !pins             ; tick 120
+    jmp !osre same
+.wrap
+same:
+    jmp bit            [2]
+shift:
+    jmp carry                   ; tick 0, a 0: the switch stays for a period more
+
+; ---- The other side: a reader --------------------------------------------
+; The data sheet describes the card only. A reader makes the field and
+; listens: an analogue front end (outside this chip) turns the load on its
+; coil back into a level, and this program takes the Manchester cards from
+; that level: it finds the middle of the bits, finds the header, and gives
+; the host the 55 bits after it. Whole cards only: nothing is pushed until
+; the 64th bit has come.
+;
+; IN pin and JMP pin: the level, in the sense of em4100_tag (a 1 is high
+; then low). ISR shifts left, no autopush. 32 ticks a bit: a tick is two
+; periods of the field (64 periods a bit) or one (32). The machine starts
+; at `start`. The stall watchdog, 2^6 ticks (two bit times) with vector
+; `lost`, takes the program back to the hunt when the card has gone: a
+; Manchester line changes at least once a bit.
+;
+; Time is taken from the change in the middle of every bit, as in
+; dali_rx.pio. Twenty ticks after one (five eighths of a bit: an eighth
+; into the next bit) the level is the next bit, and says which way its
+; middle will go; the program waits for that. A program that has taken a
+; change *between* two bits for a middle is put right by the first bit
+; that differs from the one before it, and the stop bit before the header
+; is such a bit, so the header is always counted from true middles.
+;
+; Nine 1s in a row are the header: they can be nowhere else in a card.
+; (Before the lock is right, ten 0s in a row can look like it: two data
+; rows of 0000. What follows is then pushed as a card, and its parities
+; are wrong; the driver checks them, and reads until two cards agree.)
+;
+; To the host, for every card: first the word with the last 23 bits in
+; its low end (the last 18 data rows' bits, the column parities, the stop
+; bit), then the word with the first 32 bits after the header.
+;
+; X counts the 1s of the header and is all ones when it has run out, which
+; serves as "this is the first word"; Y counts bits; the OSR keeps the
+; first word until the second is whole.
+
+.program em4100_reader
+public lost:
+.wrap_target
+public start:
+hunt:
+    set x, 8                    ; nine 1s to find
+    set y, 31          [16]     ; (and the length of the first word, for later)
+ones:
+    jmp pin high                ; an eighth into a bit: high, a 1
+    wait 1 pin 0                ; low, a 0: its middle, and the count begins again
+    jmp hunt
+high:
+    wait 0 pin 0                ; the middle of the 1
+    jmp x-- ones       [18]
+bit:
+    in pins, 1                  ; an eighth into a bit: the level is the bit
+    jmp y-- middle
+    jmp !x whole                ; a word is full. The second: the card is whole
+    mov osr, isr                ; the first: keep it,
+    set y, 22                   ; 23 bits to come,
+    set x, 0                    ; and the next full word is the second
+middle:
+    jmp pin falls
+    wait 1 pin 0
+    jmp bit            [18]
+falls:
+    wait 0 pin 0
+    jmp bit            [18]
+whole:
+    push block                  ; the last 23 bits (above them, what the shifting left of the first word)
+    mov isr, osr
+    push block                  ; the first 32
+.wrap
+
+; The field itself, should the chip have to make it: a square wave for the
+; coil's driver. Side-set pin: the driver. Two ticks a period: a divider of
+; 160 gives 125 kHz from 40 MHz.
+
+.program em4100_field
+.side_set 1
+.wrap_target
+    nop                side 1
+    nop                side 0
+.wrap

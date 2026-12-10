@@ -148,4 +148,111 @@ last item is the most useful one: it says what to build next.
 
 ## Results
 
-*None yet. The draw is on December 10, 2026, at 12:00 UTC.*
+The round was drawn and run on December 10, 2026. **Of the eight, four
+speak the protocol, three speak part of it, and one row does not count,
+through a failure of the organising session and not of the chip. None was
+shown not to fit.** Everything above this heading is as it was registered;
+the line that says "not yet drawn" is left standing on purpose.
+
+### The draw
+
+drand quicknet, round 34,700,212, randomness
+`944794558f9136d5682b8214f468623f8621fd0f116566e7b96bdf88806290f1`.
+`python3 verif/heldout/pool.py draw` with that number prints, in this
+order: `ir_irmp aud em4100 am230x mcs48 tdm_audio lpc xy2-100`.
+
+The organising session could not fetch the number itself (the computer it
+runs on is not allowed to reach drand). The project's owner opened the
+round's address and pasted what it showed, 1 hour 48 minutes after the
+round's time. The number of a round cannot change, and anybody can fetch
+it and run the line above.
+
+The chip is the frozen one: every session worked on a copy of commit
+`099f9cd`, in which `src/` has the digest
+`3b17039b79a47c6a28100e8ff25d2eddc3cc8ad8c7238961e42c2c0b87f28977` and the
+model, instruction set and assembler
+`cf634bac6b3e68199e86b5afb539a5f260df189365e5865c5005a04cc55920d2`, the two
+named above. No session changed them.
+
+### The eight
+
+The verdict in each row is the organising session's, by the four
+definitions above. Where it is stricter than what the session claimed, the
+row says so. "Instructions" are counted by the assembler from the
+session's file; where a session wrote more programs than the verdict needs,
+the ones behind the verdict are named. Rates are for a 40 MHz chip clock.
+
+| Protocol | Verdict | What was shown | Program behind it | Fastest rate shown | Time |
+| --- | --- | --- | --- | --- | --- |
+| `am230x` | **Speaks it** | The one-wire bus of a humidity sensor (AM2302, DHT22), both ends: the chip as the sensor and as the microcontroller that asks. The decoder reports every bit, byte and the checksum as sent; six wrong programs are refused (one of them only by comparing the bytes: the decoder alone was satisfied) | `am230x_sensor` 25 instructions, `am230x_host` 16; one machine each | The protocol's own: bits of 77 to 120 microseconds, every level to the microsecond of the data sheet | 27 min |
+| `tdm_audio` | **Speaks it** | Multi-channel audio (frame pulse, bit clock, data): the chip makes the clocks and sends 1 to 8 channels of 16 to 32 bits. Also receives, and sends on a stranger's clocks | `tdm_tx` 7 instructions, one machine | Bit clock 20 MHz on the pads; unbroken through the SPI port 4.1 MHz, which is less than the specification's own example (12.3 MHz) | 20 min |
+| `mcs48` | **Speaks it** | The program-memory fetch of an Intel 8048: the chip plays the processor (address out, latch pulse, read strobe, byte in) on 14 pads. The decoder reports address and byte of every fetch | `mcs48_cpu` 19 instructions, one machine | 1.4 microseconds a fetch (the fastest part in the manual: 1.36) | 18 min |
+| `em4100` | **Speaks it** | A 125 kHz identity card (EM4100) in its Manchester version, the only one the decoder reads: 64 bits with their parities, sent round and round with no host. A reader for such cards was written too | `em4100_tag` 15 instructions, one machine, one pad | The data sheet's fastest (4,688 bit/s); the program itself runs to 2.5 Mbit/s | 41 min |
+| `aud` | **Speaks part of it** | Renesas's debug port (AUD), branch trace mode: the chip sends destination addresses shortened as the manual says, comparing each with the one before inside the chip. The other mode of the manual, RAM monitor, was written for both sides and has no judge; the session claimed "speaks it" for the mode the decoder reads and named this stricter word itself | `aud_tx` 22, `aud_cmp` 30, `aud_dup` 7: three machines | Clock 20 MHz; RAM monitor 2.5 MHz, where the manual allows 10 | 31 min |
+| `ir_irmp` | **Speaks part of it** | Infrared remote controls: twelve of the about fifty codes this decoder knows (NEC, Sony's, RC5, RC6, Samsung's and others), in five ways of coding a bit. Five more codes were tried and not read; three cannot be written from the specification; the rest were not tried | five programs of 8 to 20 instructions, one machine, loaded as needed | The codes' own times (bursts of 444 microseconds and up) | 42 min |
+| `lpc` | **Speaks part of it** | The PC's Low Pin Count bus: the chip as host, read cycles. Writes, wait states and aborts were written and answered by a bench peripheral, but the decoder cannot follow them | `lpc_host` 32 of 32 instructions, one machine | Clock 20 MHz, where the bus runs at 33 MHz: the chip needs two of its clocks for one of the bus | 27 min |
+| `xy2-100` | **Not done** | Laser scanner positions. **This row does not count.** The address named as the specification refused the session's reader every time, so the session wrote from what it already knew, and said so at the top of its report. What it wrote passes the decoder (positions on three lines, clock 20 MHz, 8 instructions a line), and is kept; but the test was "from the documents and the specification", and that test was not made. The organising session had opened the other seven specifications before naming them and not this one | (`xy2_100_tx` 8 instructions a line) | | 33 min |
+
+Each session's own report, programs, driver and test are in
+`verif/heldout/runs/<name>/`, with `ORGANISER.md`, which holds every word
+the organising session gave that run beyond the brief. The organising
+session ran each test file itself afterwards, changed nothing, and got:
+`am230x` 13 passed, `tdm_audio` 85, `mcs48` 25, `em4100` 19, `aud` 36,
+`ir_irmp` 34 passed and 5 skipped (long runs at the real clock, which the
+session says it ran), `lpc` 23, `xy2-100` 39.
+
+### What the chip would have needed
+
+This is what the round was for. Every item is a session's finding, in the
+order of how often it came up.
+
+| What was missing | Where it showed |
+| --- | --- |
+| **A faster way in for data.** The SPI port carries 5 Mbit/s at most, less than several of these protocols carry on their wires | `tdm_audio` (a full audio stream cannot be kept fed), `xy2-100` (a new position in every word), `mcs48` (answering as a memory) |
+| **A machine cannot keep a word aside.** X, Y and the two shift registers are all there is, and a comparison uses all four | `aud` spent a whole machine on handing another one copies; `em4100` had to read its own pad back |
+| **No memory a program can look into.** Asked to be the memory of an 8048, the chip has nothing an address could select | `mcs48`, second role: shown not to fit |
+| **Two chip clocks for one clock on the wire.** A bus that runs at 33 MHz would need a 67 MHz chip, or a machine that steps on a pad's edge | `lpc` |
+| **Several clocks from a pad to an answer** (two through the input synchroniser, then an instruction). Too many where the other side makes the clock and expects an answer within the same period | `aud` (RAM monitor), `lpc` (as the peripheral), `xy2-100` (status line) |
+| **An output pad is low from reset until the host sets it.** A line that rests high is wrong until then | `mcs48` (its read strobe), `ir_irmp` |
+| **The watchdog counts in powers of two** | `am230x`: "at least 1 ms" becomes "at least 0.5 ms" |
+| **The documents:** which words the assembler refuses as labels; what `out` does when it reaches the end of a word in the queue | `am230x`, `aud`, `ir_irmp` |
+
+Nobody needed a new instruction. Where a session used what the chip adds
+to PIO, it was the stall watchdog, the links between queues and the
+inverters at the pads.
+
+### How far to trust this
+
+- **The writer is the same AI model that built the chip**, without its
+  history. The page said so before the round and it is still the weakest
+  point.
+- **The specifications were read through a tool that answers questions
+  about a page**; it does not show the page. Timing diagrams and figures
+  did not come through. Several sessions say where they had to choose (which
+  clock edge data changes on, which way round a Manchester 1 is) and that
+  the decoder then agreed, or could not tell.
+- **The decoders check less than the specifications ask.** Most do not look
+  at times at all. The sessions added checks of their own for that, written
+  from their own reading: useful, and not independent.
+- **One thing was shaped to the judge.** The `lpc` session moved one signal
+  by half a bus clock so that the decoder would read the cycle, and argues
+  that this is still inside the specification. It says so itself.
+- **The organising session chose the eight specifications**, after the
+  draw and before any session, and got one wrong (`xy2-100`).
+- **The judge had to be put together.** The packaged sigrok lacks ten of
+  the forty decoders of the pool, so the sessions ran the decoders of the
+  registered commit from a copy of sigrok's source, and for `ir_irmp` a
+  library built from that same copy. With these newer decoders two of this
+  repository's own older decoder tests fail, because the DMX512 decoder has
+  renamed a channel since the packaged version; nothing was changed for
+  that during the round.
+- **Three sessions could not write their report file** (their tool refused
+  it); each handed the report over as its last message and the organising
+  session saved it unchanged. One session waited some minutes for a
+  permission at its start.
+- **Everything ran on the reference model**, as registered: nothing on the
+  Verilog, nothing on hardware.
+- Sessions took 18 to 42 of their 90 minutes.
+
+The round is closed. The chip may change again after this; these results
+are about the chip named above.

@@ -24,15 +24,17 @@ design are in [docs/architecture.md](docs/architecture.md).
 
 ## What is next
 
-1. **The held-out round**, drawn on December 10. A public random number
-   picks eight protocols from sigrok's list of decoders, and each gets a
-   program written in one try by a new AI session that is given the
+1. **The held-out round: done** (December 10). A public random number
+   picked eight protocols from sigrok's list of decoders, and each got a
+   program written in one try by a new AI session that was given the
    documents and the protocol's specification, and nothing of the chip's
-   history. Until its results are published, the chip's
-   Verilog, the reference model, the instruction set and the assembler on
-   `main` stay exactly as they are; a test compares their checksums on
-   every push. All eight results will be shown, including what does not
-   fit. [docs/held-out.md](docs/held-out.md) has the rules.
+   history. Four speak the protocol (a humidity sensor's bus, multi-channel
+   audio, an 8048's memory bus, a 125 kHz identity card), three speak part
+   of it (a debug port, infrared remotes, the PC's LPC bus at 20 of its 33
+   MHz), and one row does not count because the organising session named
+   a specification that could not be opened. None was shown not to fit.
+   What the sessions missed in the chip is listed there, and is the next
+   list of work. [docs/held-out.md](docs/held-out.md), "Results".
 2. **The FPGA board, the rest.** The build is loaded, and the self-test,
    the logic-analyser demonstration and the script in which the chip
    plays both ends of SPI, DMX512 and DALI pass on it. So does the USB

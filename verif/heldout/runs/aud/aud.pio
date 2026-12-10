@@ -1,0 +1,357 @@
+; AUD (Advanced User Debugger) of the Renesas SH7058, branch trace mode:
+; the chip in the place of the microcontroller's AUD pins.
+;
+; From the SH7058 hardware manual (Rev. 3.00), section 20.3:
+;   - AUDCK runs all the time; AUDATA3-0 carry one 4-bit unit per AUDCK cycle.
+;   - With nothing to report AUDATA is 0011 and AUDSYNC is high.
+;   - At a branch, AUDATA is 10xx for one AUDCK cycle with AUDSYNC still
+;     high (xx: 00 = 4, 01 = 8, 10 = 16, 11 = 32 address bits follow), then
+;     AUDSYNC goes low and the destination address follows, A3-A0 first,
+;     one unit per cycle; AUDSYNC goes high again after the last unit and
+;     AUDATA returns to 0011.
+;   - How many bits follow is decided by comparing the address with the
+;     address output before it: only the units below the matching upper
+;     part (A31-A4, A31-A8, A31-A16, or nothing) are sent. The first
+;     comparison is against H'00000000.
+;
+; Three programs on three machines in a row, joined by FIFO links, so that
+; the host writes 32-bit destination addresses and nothing else:
+;
+;   aud_dup  (machine n)    every address three times, for the next machine
+;   aud_cmp  (machine n+1)  compares it with the one before, chooses 4/8/16/32
+;   aud_tx   (machine n+2)  AUDCK, AUDSYNC and AUDATA
+;
+; aud_tx alone is the wire protocol; a host that does the comparison itself
+; can feed it directly (two words a branch: entry, address).
+;
+; Further down: aud_rx, the listening end of the same mode, and three
+; programs for the other mode of the interface, RAM monitor (section 20.4),
+; which sigrok's decoder does not read.
+;
+; Not here: an output cut short by the next branch (figure 20.3). aud_tx
+; finishes every address it begins; aud_rx understands outputs cut short.
+
+; ---------------------------------------------------------------------------
+; aud_tx: the pins. Every instruction is half an AUDCK cycle and carries the
+; level of AUDCK in its side-set, low and high in turn, so AUDCK is the
+; tick rate divided by two and never waits. AUDATA and AUDSYNC change only
+; in instructions that make AUDCK low ("L" below) and hold through the
+; rising edge to the next fall.
+;
+; Side-set, two pins: AUDCK (bit 0), AUDSYNC (bit 1).
+; OUT and SET pins: AUDATA0..3 (four pins, AUDATA0 the lowest).
+; OSR shifts right, no autopull. STATUS: all-ones while the TX FIFO holds
+; fewer than 2 words (STATUS_N = 2), so a frame starts only when both of its
+; words are there and nothing ever waits in the middle of one.
+; TX FIFO, per branch: first the address of one of the four entries below
+; (0, 3, 6, 9), then the destination address.
+
+.program aud_tx
+.side_set 2
+
+public e4:                          ; "A31-A4 as before": 1000, one unit
+    set x, 0           side 3       ; H  units to send, less one
+    set pins, 8        side 2       ; L  the header, AUDSYNC still high
+    jmp unit           side 3       ; H
+public e8:                          ; 1001, two units
+    set x, 1           side 3
+    set pins, 9        side 2
+    jmp unit           side 3
+public e16:                         ; 1010, four units
+    set x, 3           side 3
+    set pins, 10       side 2
+    jmp unit           side 3
+public e32:                         ; 1011, eight units
+    set x, 7           side 3
+    set pins, 11       side 2
+    nop                side 3
+unit:
+    out pins, 4        side 0       ; L  four address bits, AUDSYNC low
+    jmp x-- unit       side 1       ; H
+.wrap_target
+public idle:
+    set pins, 3        side 2       ; L  0011, AUDSYNC high
+    mov y, status      side 3       ; H  a branch waiting (two words)?
+    jmp !y frame       side 2       ; L
+    nop                side 3       ; H
+.wrap
+frame:
+    pull block         side 3       ; H  which entry
+    out y, 32          side 2       ; L
+    pull block         side 3       ; H  the address
+    mov pc, y          side 2       ; L  to the entry, which starts at H
+
+; ---------------------------------------------------------------------------
+; aud_cmp: which of the four headers. From its TX FIFO, three words per
+; branch: the address before this one, this address, this address again.
+; To its RX FIFO (linked to aud_tx): the entry of aud_tx, then the address.
+; "The upper k bits match" is "equal after shifting both right": the OSR
+; holds the new address and the ISR the old one, both shifting right, and
+; X and Y take them for the comparison.
+;
+; No pins. ISR and OSR shift right; no autopush, no autopull.
+
+.program aud_cmp
+.wrap_target
+    pull block                      ; the address before (the first time: 0, from the host)
+    mov isr, osr
+    pull block                      ; this address
+    out null, 4                     ; A31-A4 of both
+    in null, 4
+    mov x, osr
+    mov y, isr
+    jmp x!=y not4
+    set x, 0                        ; aud_tx's e4
+    jmp done
+not4:
+    out null, 4                     ; A31-A8
+    in null, 4
+    mov x, osr
+    mov y, isr
+    jmp x!=y not8
+    set x, 3                        ; e8
+    jmp done
+not8:
+    out null, 8                     ; A31-A16
+    in null, 8
+    mov x, osr
+    mov y, isr
+    jmp x!=y not16
+    set x, 6                        ; e16
+    jmp done
+not16:
+    set x, 9                        ; e32
+done:
+    mov isr, x
+    push block                      ; the entry
+    pull block                      ; this address, the second copy
+    mov isr, osr
+    push block                      ; the address
+.wrap
+
+; ---------------------------------------------------------------------------
+; aud_dup: every word of the TX FIFO three times to the RX FIFO (linked to
+; aud_cmp). With one word of 0 put in front of the stream by the host, the
+; next machine reads (before, this, this), (this, next, next), ...
+
+.program aud_dup
+.wrap_target
+    pull block
+    mov isr, osr
+    push block
+    mov isr, osr
+    push block
+    mov isr, osr
+    push block
+.wrap
+
+; ---------------------------------------------------------------------------
+; aud_rx: the other end of the same wires, a tool that listens to a
+; microcontroller's AUD pins in branch trace mode and gives the host the
+; full 32-bit destination addresses.
+;
+; A unit is taken a little after AUDCK rises (the sender changes AUDATA and
+; AUDSYNC when AUDCK falls, or at least holds them past the rising edge).
+; While AUDSYNC is high the unit is remembered (in the OSR): the last one
+; before AUDSYNC falls is the header 10xx, and it says how many units the
+; address has. The ISR starts as the address before and shifts right, so
+; after the n units it holds (new low bits : old upper bits), and turning
+; it by 32 - 4n bits makes it (old upper bits : new low bits), the address.
+; If AUDSYNC rises before the n units are in, the output was cut short by
+; another branch (figure 20.3): it is dropped, the address before stays
+; what it was, and the unit on the pins is looked at as the next header.
+;
+; The header is used twice as a jump: AUDATA0..3 and AUDCK are the five
+; lowest IN pins, AUDCK is high when a unit is taken, so a header reads
+; 1 10xx = 24 + xx (`mov pc, osr`) and, inverted, 0 01xx = 4 + (3 - xx)
+; (`mov pc, !osr`). The two tables below must stay at 24..27 and 4..7.
+; The second is a slide: entered at 4, 5, 6 or 7 it turns the ISR by
+; 16+24+28+28 = 96, 24+28+28 = 80, 28+28 = 56 or 28 bits, which is 0, 16,
+; 24 or 28 turns of a 32-bit register.
+;
+; IN pins: AUDATA0..3, AUDCK, AUDSYNC on six pads in a row. JMP pin:
+; AUDSYNC, with PAD_IN_INV set for that pad, so that `jmp pin` jumps while
+; an address is on the pins. ISR and OSR shift right, no autopush. Y holds
+; the address before, 0 at the start.
+
+.program aud_rx
+unit:
+    in pins, 4              ;  0
+    jmp x-- again           ;  1  more to come?
+whole:
+    mov pc, !osr            ;  2  all n units are in: turn
+    jmp hunt                ;  3  (not reached)
+public slide:
+    in isr, 16              ;  4  header 1011 enters here: no turn in all
+    in isr, 24              ;  5  1010: 16 bits
+    in isr, 28              ;  6  1001: 24 bits
+    in isr, 28              ;  7  1000: 28 bits
+    mov y, isr              ;  8
+    push noblock            ;  9  (a host that does not read loses addresses, not its place in the stream)
+.wrap_target
+public hunt:
+    wait 0 pin 4            ; 10
+    wait 1 pin 4            ; 11  AUDCK rises
+    jmp pin first           ; 12  AUDSYNC low: the first unit of an address
+high:
+    mov osr, pins           ; 13  AUDSYNC high: 0011, or a header
+    mov isr, y              ; 14  the address before
+.wrap
+first:
+    in pins, 4              ; 15  the first unit
+    mov pc, osr             ; 16  how many more, by the header
+again:
+    wait 0 pin 4            ; 17
+    wait 1 pin 4            ; 18
+    jmp pin unit            ; 19  AUDSYNC still low: the next unit
+    jmp high                ; 20  high already: cut short. This unit may be the next header
+two:
+    set x, 0                ; 21  one more unit
+    jmp again               ; 22
+    jmp hunt                ; 23  (not reached)
+public by_header:
+    jmp whole               ; 24  1000: that was the only unit
+    jmp two                 ; 25  1001
+    jmp four                ; 26  1010
+    set x, 6                ; 27  1011: seven more
+    jmp again               ; 28
+four:
+    set x, 2                ; 29  three more
+    jmp again               ; 30
+
+; ===========================================================================
+; RAM monitor mode (section 20.4 of the manual). sigrok's decoder does not
+; read this mode, so nothing below has been before the judge; it is tested
+; only against this project's own reading of the manual, which leaves open
+; more than it settles (see REPORT.md). The reading used here:
+;
+;   - The tool drives AUDCK and AUDSYNC. AUDSYNC is active low. One unit of
+;     AUDATA per AUDCK cycle; whoever drives AUDATA changes it while AUDCK is
+;     low, and the other side takes it once AUDCK is high.
+;   - The tool pulls AUDSYNC low with the first unit and sends: 0000 (spare
+;     bits), DIR (1, write, size), the address A3-A0 first, and for a write
+;     the data D3-D0 first.
+;   - Then the tool lets go of AUDATA and the AUD drives it: 0000 (Not
+;     ready) until the access is done, then the Ready flag (0001; 0101 bus
+;     error; bit 1 command error) for as long as AUDSYNC stays low.
+;   - The tool sees the flag and lets AUDSYNC go high. After a read the AUD
+;     then sends the data, D3-D0 first, a unit per AUDCK cycle, the first
+;     one as soon as AUDSYNC is high.
+
+; ---------------------------------------------------------------------------
+; aud_mon: the tool's side (the one that asks).
+;
+; Side-set, two pins, optional: AUDCK (bit 0), AUDSYNC (bit 1). OUT, SET and
+; IN pins: AUDATA0..3, on bidirectional pads. OSR and ISR shift right; no
+; autopull, no autopush. AUDCK is the tick rate divided by 8.
+; TX FIFO, per access: (units to send - 1) | (units of data to read << 16),
+; then the units to send, eight to a word, first unit lowest.
+; RX FIFO: the Ready flag in the top four bits; after a read a second word
+; with the data in the top bits.
+
+.program aud_mon
+.side_set 2 opt
+.wrap_target
+top:
+    pull block          side 3     ; how much to send and to read; AUDCK and AUDSYNC high
+    out x, 16
+    out y, 16
+    set pindirs, 15                ; AUDATA is ours
+send:
+    pull ifempty block             ; the next eight units when the last are gone
+    out pins, 4         side 0 [3] ; a unit, AUDCK low; with the first one AUDSYNC goes low
+    jmp x-- send        side 1 [2] ; AUDCK high: the AUD takes the unit
+    set pindirs, 0      side 0 [3] ; input/output switchover: let go as AUDCK falls
+flag:
+    nop                 side 1 [3] ; AUDCK high
+    in pins, 4          side 0     ; AUDCK falls; this reads what was there while it was high
+    mov x, isr
+    jmp !x flag                    ; 0000: Not ready
+    push block                     ; the Ready flag
+    jmp y-- read        side 2 [3] ; AUDSYNC high again; a read: go and take the data
+.wrap                              ; a write: that was all
+read:
+    nop                 side 3 [3] ; AUDCK high
+    in pins, 4          side 2 [3] ; a unit of data, taken as AUDCK falls
+    jmp y-- read
+    push block
+    jmp top
+
+; ---------------------------------------------------------------------------
+; aud_ram_in and aud_ram_out: the microcontroller's side (the one that
+; answers), on two machines of a chip whose host plays the memory. The first
+; takes the command and hands DIR, the address and the data of a write to the
+; host; the second answers Not ready until the host has written its reply,
+; then Ready and, after a read, the data.
+;
+; aud_ram_in. IN pins: AUDATA0..3, AUDCK, AUDSYNC on six pads in a row. ISR
+; shifts right, OSR shifts left; no autopush, no autopull.
+; RX FIFO, per access: DIR in the top four bits; the address; for a write
+; the data in the top bits.
+
+.program aud_ram_in
+.wrap_target
+    wait 1 pin 5            ; AUDSYNC high: between two accesses
+    wait 0 pin 5            ; low: one begins
+    set y, 1                ; two units: the spare bits and DIR
+first:
+    wait 0 pin 4
+    wait 1 pin 4            ; AUDCK rises
+    in pins, 4
+    jmp y-- first
+    mov osr, isr            ; DIR to the top of the OSR, the spare bits under it
+    push block
+    set y, 7                ; the address: eight units
+units:
+    wait 0 pin 4
+    wait 1 pin 4
+    in pins, 4
+    jmp y-- units
+    push block              ; the address, or (the second time here) the data
+    out null, 1             ; DIR bit 3, always 1. The second time the OSR gives the spare bits: "not a write"
+    out y, 1                ; DIR bit 2: write?
+    jmp !y reply
+    out y, 1                ; DIR bit 1: longword?
+    out x, 1                ; DIR bit 0: word?
+    jmp !y short
+    set y, 7                ; eight units of data
+    jmp units
+short:
+    set y, 1                ; two
+    jmp !x units
+    set y, 3                ; four
+    jmp units
+reply:
+    irq set 4               ; over to aud_ram_out
+.wrap
+
+; aud_ram_out. OUT, SET and IN pins as above (AUDATA on bidirectional
+; pads). OSR shifts right, no autopull.
+; TX FIFO, per access: the data to return (anything if none), then the
+; Ready flag | (units of data << 4).
+
+.program aud_ram_out
+.wrap_target
+top:
+    set pindirs, 0          ; AUDATA let go
+    wait 1 irq 4            ; a command is in
+    wait 0 pin 4            ; AUDCK falls: the tool lets go
+    set pins, 0             ; Not ready ...
+    set pindirs, 15         ; ... for as long as the host takes
+    pull block              ; the data
+    mov x, osr
+    pull block              ; the flag and the number of units
+    wait 1 pin 4
+    wait 0 pin 4            ; AUDCK falls
+    out pins, 4             ; the Ready flag, which stays while AUDSYNC is low
+    out y, 28
+    mov osr, x
+    wait 1 pin 5            ; AUDSYNC high
+    jmp y-- data            ; nothing to send (a write, an error): let go
+.wrap
+data:
+    out pins, 4             ; a unit of data ...
+    wait 1 pin 4
+    wait 0 pin 4            ; ... until AUDCK has been high and falls again
+    jmp y-- data
+    jmp top
