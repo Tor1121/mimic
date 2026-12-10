@@ -843,7 +843,16 @@ round.
   the session could not open it either, and that row does not count.
   The verdicts are the organiser's and in one case stricter than the
   session's own claim. Every report is in the repository as the session
-  wrote it.
+  wrote it;
+- wrote down the two things the round's sessions had to find out for
+  themselves (Dec 10; [isa.md](isa.md), "Two things that catch people
+  out"): which words the assembler refuses as names, and that an `out`
+  never reaches into the next FIFO word. The AI's first draft said the
+  words are refused as program names too. The test written beside the
+  page showed that `mimic-asm` takes 53 of the 55 there, where the
+  official assembler takes none, and the page now says so. The owner had
+  asked what else could be done while a build ran; the choice of this
+  was the AI's.
 
 ## What does not rest on the AI
 

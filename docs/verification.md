@@ -35,7 +35,7 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,405 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,411 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
@@ -55,6 +55,8 @@ Three words used throughout:
 pico-examples tree (24 files, 34 programs) and our own examples with both
 `pioasm` and `mimic-asm` and requires identical instruction words, wrap
 points, origin, side-set settings and public symbols.
+It also tries each of the assembler's 55 own words as a name on both
+tools ([isa.md](isa.md), "Some words cannot be names").
 
 ### 2. Reference model (`make sw`)
 
@@ -151,7 +153,8 @@ loopback: the receiver's verdict for a good packet and for five damaged ones.
 
 `test_defined_behaviour.py` has one directed test for each numbered rule under
 "Defined behaviour" in [isa.md](isa.md): the corners the datasheet leaves
-open, where a silent change would break programs that rely on them.
+open, where a silent change would break programs that rely on them. Three
+more tests there hold what an `out` does at the end of a FIFO word.
 
 **A decoder nobody here wrote.** The decoders and device models used above
 were written for this project from the specifications, so a misreading
