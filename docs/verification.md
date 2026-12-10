@@ -559,8 +559,9 @@ Four cover statements show that the rules permit traffic (a read strobe, a
 one-byte FIFO write, the same with three or more spikes on each of the three
 wires on the way, a byte read back); two deeper ones (a whole 32-bit word
 written, and one read) need a search some 250 clocks deep and are a separate
-task, `deep`, run by hand: for the block as it was before the spike filter
-both were reached, at clocks 242 and 245, in 43 minutes.
+task, `deep`, run by hand: both were reached, at clocks 242 and 246, in 54
+minutes (with spikes for the solver to place, and so more to search; before
+the filter it was 242 and 245 in 43 minutes).
 
 **The stall watchdog** (`verif/formal/wdt.sby`, properties in
 `verif/formal/wdt_props.v`). The watchdog is what gets a program off a dead

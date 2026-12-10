@@ -772,7 +772,9 @@ newcomer opens first read as a newcomer would.
 ## December 10: I2C by the letter of the standard
 
 **The owner** asked whether anything could be done about the I2C timing
-limit written down the day before.
+limit written down the day before, and about the spikes on the SPI clock
+that his first board session had found. He plans to repeat that session
+with the wires left side by side.
 
 **The AI:**
 
@@ -784,6 +786,24 @@ limit written down the day before.
   in the standard's table then showed one more short by 12 ns at exactly
   100 kHz, in the program itself, so the page now says 96.2 kHz and why.
   The driver's option, the measurement and both tests are the AI's.
+- answered the other half of that question, about the spikes on the SPI
+  clock that the first board session found (December 8): the owner agreed
+  to a filter being tried on a branch of its own. The AI wrote the test
+  first (a spike in every half period of the clock, on each of the three
+  wires; the chip as it was fails all 48 cases), then the filter, then
+  reworked the SPI block's proof so that the solver may put spikes on the
+  pins. Two things went wrong on the way and are worth knowing. The rule
+  the AI had proposed two days earlier (a rising edge is three looks 0, 1,
+  1) was wrong: a downward spike while the clock is high gives 1, 0, 1, 1
+  and would have counted as an edge; the AI saw it while working out what
+  the new test should fail on, and built a filter that keeps a state
+  instead. And the first working version cost speed (clk/10 where the
+  documents promise clk/8), which would have meant re-checking every
+  claim made through the SPI port; the version kept lets MISO run ahead of
+  the filter and gives the speed back. The idea of the filter was already
+  in the board session's notes; the design, the test, the proof and the
+  planted faults are the AI's. It is a change to the hardware and waits
+  for a complete build and the owner's decision.
 
 ## What does not rest on the AI
 
