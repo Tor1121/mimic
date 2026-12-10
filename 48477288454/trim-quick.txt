@@ -1,0 +1,28 @@
+no steps yet
+3.1.0rc1: Pulling from librelane/librelane
+f8a162874268: Pulling fs layer
+91219d389d47: Pulling fs layer
+91219d389d47: Verifying Checksum
+91219d389d47: Download complete
+f8a162874268: Verifying Checksum
+f8a162874268: Download complete
+f8a162874268: Pull complete
+91219d389d47: Pull complete
+Digest: sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+Status: Downloaded newer image for ghcr.io/librelane/librelane:3.1.0rc1
+ghcr.io/librelane/librelane:3.1.0rc1
+[05:10:47] WARNING  DISPLAY environment variable not set. GUI    container.py:53
+                    features will not be available.                             
+[05:10:47] INFO     Running containerized command:              container.py:249
+Version e73adb4045731ddec21634146d536380057f6a26 not found locally, attempting 
+to download…
+Downloading common.tar.zst… ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+Downloading sg13cmos5l_io.tar.zst… ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+Downloading sg13cmos5l_sram.tar.zst… ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+Downloading sg13cmos5l_stdcell.tar.zst… ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+[05:11:05] ERROR    Errors have occurred while loading the       __main__.py:160
+                    design configuration file.                                  
+[05:11:05] ERROR    One or more keys unrecognized for dataclass  __main__.py:162
+                    Macro: //                                                   
+[05:11:05] ERROR    LibreLane will now quit. Please check your   __main__.py:164
+                    configuration.
