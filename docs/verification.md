@@ -35,7 +35,7 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,403 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,404 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
@@ -894,7 +894,9 @@ element different things.
 the next clock, its clock, its reset and the value reset gives it; for a
 latch its data, its enable and its reset; and the chip's own outputs.
 
-**Result** (the `equiv` job of the `gds` workflow, on every build):
+**Result** (the `equiv` job of the `gds` workflow, on every build; in CI
+first in `gds` run 48524836615, where the comparison itself took 14
+seconds and the job with its three comparisons five minutes):
 
 | | Chip of `main` | With the store (on its branch) |
 | --- | --- | --- |
@@ -926,6 +928,14 @@ another signal, and **the state machine's code with two values swapped**.
   sides. The lockstep comparison and the whole-chip tests on the netlist
   do not share that weakness, since they run the netlist against the
   model.
+- It is tied to one version of the tools. The scripts read the text form
+  in which Yosys writes a design, as the tools of 2026-06-01 write it,
+  and the job installs exactly those. The job's first runs in CI showed
+  what happens otherwise: with the newest Yosys the scripts recognised no
+  flip-flop and stopped with an error. That is the right way to fail, a
+  refusal and not a verdict, but it took 46 minutes to get there. Now
+  `run.sh` checks this first and stops at once
+  (`test_another_yosys_gets_no_verdict`), and the job has a time limit.
 
 ## On real hardware
 

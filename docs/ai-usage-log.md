@@ -773,7 +773,9 @@ newcomer opens first read as a newcomer would.
 
 **The owner** asked whether anything could be done about the I2C timing
 limit written down the day before, and kept the AI at work through the
-night on the list agreed after the survey of other entries.
+night on the list agreed after the survey of other entries. He asked
+three times whether a faster clock was really out of reach; the try he
+asked for is below.
 
 **The AI:**
 
@@ -808,7 +810,26 @@ night on the list agreed after the survey of other entries.
   and change one thing at a time, starting with a second ground wire. The
   script makes each try a row of numbers. It is tested on the model with
   that session's fault planted, since a test that cannot report wrong
-  values is no use on a bench.
+  values is no use on a bench;
+- got the netlist proof's job wrong twice before it ran in CI (Dec 10).
+  It had written the job without the two lines every other proof job
+  here has, a token for the download and the version of the tools, so
+  the first run was refused at the download. Run again with the newest
+  tools, its own scripts could not read that Yosys's output; they stopped
+  with an error and gave no verdict, which is right, but only after 46
+  minutes. With the version named the job passes, and the scripts now
+  refuse at once. Holding the pull request until the job had run in CI
+  is what kept this out of `main`;
+- tried for 48 MHz at the owner's insistence, and failed (Dec 10). The AI
+  had first said the change (reading each instruction a clock ahead) was
+  too large to try now; reading the slowest path showed it was a day's
+  work, and it said so. It then built three versions. Each passes the
+  comparison with the model, and each is slower than the chip without
+  it. Twice the AI named the path that would be the last obstacle, and
+  twice the build after it showed another. The plain reading is the one
+  the block has given since December 2: it is short of wires, and logic
+  added to save time costs more time in wiring than it saves. The
+  figures are in the record of runs.
 
 ## What does not rest on the AI
 

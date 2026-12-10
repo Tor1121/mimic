@@ -41,12 +41,17 @@ design are in [docs/architecture.md](docs/architecture.md).
    a fault in the driver, since fixed). Next: Ethernet packets on a real
    cable, and answering a `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
-3. **A try at 48 MHz**, on a branch. Full-speed USB needs it. It means
-   fetching each instruction a clock ahead of executing it, which programs
-   must not be able to notice. It goes into the chip only if every check
-   and a complete build pass. Asking the tools for a faster clock does
-   not get there: eight trial builds of December 8 stop at 21.3 ns or
-   more, and 48 MHz needs 20.8.
+3. **A try at 48 MHz: made, and dropped** (December 10). Full-speed USB
+   would need 48 MHz. Asking the tools for a faster clock does not get
+   there: eight trial builds of December 8 stop at 21.3 ns or more, and
+   48 MHz needs 20.8. The larger change is fetching each instruction a
+   clock ahead of executing it, which programs must not be able to
+   notice. Three versions of it were built on a branch. All three pass
+   the comparison with the model, and all three are slower than the chip
+   without them (they miss 48 MHz by 4 to 7 ns, where it misses by 1.6):
+   the extra registers and memory reads add 8 to 15 % of cells to a block
+   whose limit is wiring. The chip stays at 40 MHz
+   ([the record](docs/verification-log.md)).
 4. **Freeze** of the hardware in early January, then the final build and
    the write-up.
 

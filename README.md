@@ -207,9 +207,12 @@ of a decision, not an oversight.
   instruction and driving a pad in one clock. Asking the tools for more
   does not get past it: eight trial builds (the chip as it is, and with
   one slow piece of logic reshaped), asked for clocks of 20.8 to 25 ns,
-  ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. Getting there
-  would need the instruction fetched a clock ahead, which no program
-  could notice but which we have not built.
+  ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. The larger
+  change, fetching each instruction a clock ahead so that no program can
+  notice, was built on a branch in three versions and made the chip
+  slower each time: its registers and extra reads cost more in wiring
+  than the fetch they take off the path
+  ([the record](docs/verification-log.md), December 10). So 40 MHz it is.
 - **46% of the block is cells.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.

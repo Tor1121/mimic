@@ -183,3 +183,30 @@ def test_the_planted_fault_changes_exactly_one_cell():
     text = " sg13cmos5l_nand2_1 a (.A(x));\n" * 3 + " sg13cmos5l_inv_1 b (.A(x));\n"
     out = PLANT.plant(text)
     assert out != text and out.count("sg13cmos5l_nor2_1 ") == 1 and out.count("sg13cmos5l_nand2_1 ") == 2
+
+
+def test_another_yosys_gets_no_verdict(tmp_path):
+    """The scripts read Yosys's text form of a design as one version of the
+    tools writes it. A Yosys that writes it another way (here: a stand-in
+    whose output has no flip-flop the scripts know) must make run.sh stop at
+    once with exit code 2 and say why. The first run of the proof in CI met
+    exactly this with a newer Yosys."""
+    import os
+    import stat
+    import subprocess
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "yosys").write_text(
+        "#!/bin/sh\n"
+        "[ \"$1\" = -V ] && { echo 'Yosys 9.99 (stand-in)'; exit 0; }\n"
+        "for f in \"$@\"; do case \"$f\" in *.ys) "
+        "for out in $(sed -n 's/^write_rtlil //p' \"$f\"); do printf 'module \\\\top\\nend\\n' > \"$out\"; done;; esac; done\n")
+    (stub / "yosys").chmod(0o755)
+    (tmp_path / "n.v").write_text("module tt_um_tor1121_mimic(); endmodule\n")
+    (tmp_path / "l.lib").write_text("library(x) { }\n")
+    r = subprocess.run(["bash", str(ROOT / "verif" / "equiv" / "run.sh"), str(tmp_path / "n.v"), str(tmp_path / "l.lib"),
+                        str(tmp_path / "work")], capture_output=True, text=True, timeout=120,
+                       env=dict(os.environ, PATH=str(stub) + os.pathsep + os.environ["PATH"]))
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "no verdict" in r.stdout and "Yosys 9.99" in r.stdout, r.stdout
+
