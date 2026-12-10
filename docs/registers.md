@@ -403,6 +403,15 @@ from PIO; an SPI controller's quad mode does not without glue.
 `mimic.spi.SpiBus` follows what is written to `SYSCFG` and picks the
 exchange; `Sim(spi=True)` models it.
 
+What it is for, in one example: the held-out round's audio session could
+keep its stream fed at a third of the rate of the specification's own
+example, because 8 channels of 32 bits at 48 kHz are 12.3 Mbit/s. A
+32-bit word is then due every 104 clocks; on one line it takes 256 to
+send, on four lines 64. `sw/tests/test_heldout_followup.py` runs that
+session's program at the full rate with the host behind the port: on four
+lines the clock on the wire never pauses and sigrok's decoder reads every
+sample; on one line it pauses.
+
 What this rests on: a proof on the Verilog for every master that keeps
 the rule (task `fastwrite` of `verif/formal/spi.sby`), and a whole-chip
 test through the pins (`spi_writes_at_a_quarter_of_the_clock`); for the

@@ -39,7 +39,13 @@ design are in [docs/architecture.md](docs/architecture.md).
    has a first answer that changes nothing in the chip: a transaction that
    only writes may run at a quarter of the chip's clock, 10 Mbit/s, which
    is proven and tested but not yet measured on a board
-   ([docs/registers.md](docs/registers.md), "SPI framing").
+   ([docs/registers.md](docs/registers.md), "SPI framing"). The second
+   answer is in the chip of this branch: FIFO data on four lines, 20
+   Mbit/s at the ordinary SPI clock. With it the audio stream that the
+   round's session could feed at a third of its rate runs unbroken at the
+   full rate, 8 channels of 32 bits at 48,000 frames a second, with that
+   session's program unchanged and sigrok's decoder reading every sample
+   (`sw/tests/test_heldout_followup.py`, on the reference model).
 2. **The FPGA board, the rest.** The build is loaded, and the self-test,
    the logic-analyser demonstration and the script in which the chip
    plays both ends of SPI, DMX512 and DALI pass on it. So does the USB
