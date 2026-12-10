@@ -321,3 +321,90 @@ def test_a_timeout_under_micropython_is_a_timeout():
             "    print('caught:', e)\n" % str(SW))
     r = subprocess.run(["micropython", "-c", code], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and "caught: RX FIFO stayed empty" in r.stdout, r.stdout + r.stderr
+
+
+def test_wire_test_finds_nothing_wrong_on_the_model():
+    """sw/board/wire_test.py on the model behind its SPI port: every count is
+    zero, the divider it borrows is put back, and the table has one row for
+    each speed."""
+    import wire_test
+    sims = []
+
+    def connect(spi_hz):
+        sims.append(Sim(spi=True))
+        sims[-1].host.bus.write(R.sm_reg(0, R.SM_CLKDIV), 0x00030000)
+        return sims[-1].host
+    lines = []
+    assert wire_test.run(connect, "the model", speeds=(100000, 3000000), n=60, log=lines.append) is True
+    lines[:1] = lines[0].split("\n")                    # the table's two heading lines
+    assert len(set(line.count("|") for line in lines)) == 1, lines
+    lines = lines[1:]
+    assert lines[1] == "| the model | 100 kHz | 0 of 10 | 0 of 10 | 0 of 10 | 0 of 60 |", lines[1]
+    assert lines[2].startswith("| the model | 3 MHz | 0 of 10 |")
+    for sim in sims:
+        assert sim.host.bus.read(R.sm_reg(0, R.SM_CLKDIV)) == 0x00030000
+        assert sim.model.sm_enable == 0
+
+
+def test_wire_test_tells_busy_values_from_quiet_ones():
+    """The fault of the first board session, planted: a write whose data has
+    many changes of level arrives shifted by one bit, as after one clock edge
+    too many. The script must report the quiet values and the identity as
+    right, the busy ones as wrong, and show what it read."""
+    import wire_test
+    sim = Sim(spi=True)
+    inner = sim.bus.xfer
+
+    def edges(data):
+        bits = "".join("{:08b}".format(b) for b in data)
+        return sum(a != b for a, b in zip(bits, bits[1:]))
+
+    def xfer(tx):
+        tx = bytes(tx)
+        if tx[0] & 0x80 and edges(tx[1:]) > 8:
+            shifted = (int.from_bytes(tx[1:], "big") >> 1).to_bytes(len(tx) - 1, "big")
+            return inner(tx[:1] + shifted)
+        return inner(tx)
+    sim.bus.xfer = xfer
+    counts, examples = wire_test.count(sim.host, n=120)
+    assert counts["identity"] == (0, 20)
+    assert counts["few"] == (0, 20)
+    assert counts["many"] == (20, 20)
+    assert counts["random"][0] > 100 and counts["random"][1] == 120
+    assert examples and examples[0][0] == "many" and examples[0][1] != examples[0][2]
+    lines = []
+    assert wire_test.run(lambda spi_hz: sim.host, "planted", speeds=(1000000,), n=12, log=lines.append) is False
+    assert any("wrote 0x12345600, read 0x" in line for line in lines), lines
+
+
+@pytest.mark.skipif(shutil.which("micropython") is None, reason="micropython not installed")
+def test_wire_test_under_micropython(tmp_path):
+    """The wiring test runs under MicroPython and puts the same bytes on the
+    wires as under CPython (the same "random" values among them)."""
+    import wire_test
+    sim = Sim(spi=True)
+    log = []
+    inner = sim.bus.xfer
+
+    def xfer(tx):
+        rx = inner(tx)
+        log.append([bytes(tx).hex(), bytes(rx).hex()])
+        return rx
+    sim.bus.xfer = xfer
+    counts, examples = wire_test.count(sim.host, n=60)
+    assert not examples
+    (tmp_path / "traffic.json").write_text(json.dumps(log))
+    (tmp_path / "wire_replay.py").write_text(
+        "import wire_test\n"
+        "def run(host, log, n=60):\n"
+        "    counts, examples = wire_test.count(host, n)\n"
+        "    log(wire_test.header())\n"
+        "    log(wire_test.row('replay', 1000000, counts))\n"
+        "    return not examples\n")
+    r = subprocess.run(["micropython", str(SW / "tests" / "upy_replay.py"), str(tmp_path / "traffic.json"), str(SW),
+                        "wire_replay"], capture_output=True, text=True, timeout=120,
+                       env={"MICROPYPATH": str(tmp_path) + ":.frozen", "PATH": "/usr/bin:/bin"})
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "| replay | 1 MHz | 0 of 10 | 0 of 10 | 0 of 10 | 0 of 60 |" in r.stdout
+    assert f"{len(log)} transactions identical" in r.stdout
+

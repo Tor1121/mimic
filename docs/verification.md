@@ -35,7 +35,7 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,400 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,403 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
@@ -444,7 +444,14 @@ SPI port, checks that it fails on a chip whose MISO is stuck and on one whose
 loopback does not switch on, and then runs it under MicroPython (the unix
 port) against the recorded SPI traffic: the host library, the SPI bus and the
 self-test put byte for byte the same transactions on the wire as under
-CPython (134 of them when this was written). What this does not cover is the dozen lines of `tt_demo.py` that
+CPython (134 of them when this was written). `sw/board/wire_test.py` is for
+a board whose SPI wires disturb one another, which the first board session
+met: it writes and reads back values with few and with many changes of
+level and counts the wrong ones, one row of a table for each SPI speed, so
+that two ways of wiring can be compared. The same file tests it on the
+model (every count zero, the register it borrows put back), with that
+session's fault planted (busy values wrong, quiet ones and the identity
+right) and under MicroPython. What this does not cover is the dozen lines of `tt_demo.py` that
 touch the board's SDK and `machine`; those cannot be run without the board.
 `SpiModel`, which puts the reference model behind an SPI port for these
 tests, works a transaction at a time; it is not a cycle-accurate model of
