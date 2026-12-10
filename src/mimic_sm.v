@@ -769,7 +769,14 @@ module mimic_sm #(
     // jump. So which of the two places is the "other" one is known from the
     // instruction's kind alone, early, and one read serves both.
     wire pc_alt_wdt = (op == OP_WAIT) | (op == OP_IN) | (op == OP_IRQ);
-    assign pc_alt  = pc_alt_wdt ? wdt_vec : jump_addr;
+    // The target of a jump, without the question of whether it is taken:
+    // `jump_addr` above is zero unless the instruction jumps, which puts
+    // every condition for jumping (and for stalling) in front of the memory
+    // read. Whether it jumps is `pc_sel`'s business, after the read. A jump
+    // is JMP (target in the instruction) or OUT or MOV to the PC (target in
+    // the low five bits of the value delivered).
+    wire [4:0] jump_tgt = (op == OP_JMP) ? idx : res[4:0];
+    assign pc_alt  = pc_alt_wdt ? wdt_vec : jump_tgt;
     assign exec_stalled = forced;
     assign dbg_x        = x;
     assign dbg_y        = y;
