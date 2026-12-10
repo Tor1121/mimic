@@ -17,7 +17,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Size | Cells fill 46% of the 8x4-tile block; 2.56 m of wire; no routing overflow |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. The emulator has that rule wrong still; it was reported to its authors on December 9 |
-| Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 21 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; five parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser) |
+| Is the circuit the model? | The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 22 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; five parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser) |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8): driven by a Raspberry Pi Pico over SPI it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI; and as a USB device it was found by a Windows laptop, on which a program then read the board's switches and set its lights through it. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
@@ -75,14 +75,20 @@ Hardware:
   on it.
 - Metastability and pad delay on the SPI pins are not covered by
   simulation or proof; the inputs go through two flip-flops (three for the
-  SPI clock).
-- **The SPI clock input has no filter against spikes.** One look at the
-  pin that differs from the look before counts as an edge. On the FPGA
-  board, with the data wire lying beside the clock wire, that corrupted
-  writes until the wires were moved apart
+  SPI clock and chip select).
+- **The spike filter on the SPI pins has not met a real board.** On the
+  FPGA board, with the data wire lying beside the clock wire, short spikes
+  on the clock were taken for clock edges and corrupted writes until the
+  wires were moved apart
   ([the board page](flow/fpga/de10_standard/README.md), "On the board").
-  Asking for two looks alike would cure it and cost one clock of delay. It
-  is a change to the hardware: proposed, not made.
+  The SPI clock and chip select now go through a filter that asks for two
+  looks alike before it believes a change, so a spike shorter than one
+  chip clock is ignored; the SPI speed limit is unchanged (clk/8). A proof
+  and a whole-chip test say so
+  ([verification.md](docs/verification.md), "The SPI block"). What is
+  missing is the board session repeated with the wires side by side. And
+  the filter has limits: a disturbance longer than one chip clock (25 ns
+  at 40 MHz) is a pulse to the chip, not a spike.
 
 What the chip does not do:
 

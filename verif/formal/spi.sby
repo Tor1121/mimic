@@ -1,7 +1,7 @@
 # mimic_spi does what a description of the protocol written from the pins
 # says (spi_props.vh), for every master that keeps the timing rules. Proof by
 # k-induction; `cover` shows the rules allow traffic; `deep` covers whole
-# 32-bit words, a search some 250 clocks deep that takes about 45 minutes.
+# 32-bit words, a search some 260 clocks deep that is run by hand.
 #   sby -f spi.sby prove cover
 [tasks]
 prove
@@ -12,9 +12,9 @@ deep
 prove: mode prove
 prove: depth 10
 cover: mode cover
-cover: depth 115
+cover: depth 120
 deep: mode cover
-deep: depth 262
+deep: depth 270
 
 [engines]
 smtbmc bitwuzla

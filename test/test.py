@@ -438,6 +438,71 @@ async def spi_clock_at_any_phase(dut):
 
 
 @cocotb.test()
+async def spi_ignores_spikes(dut):
+    """Jumper wires lying next to each other put a short spike on one wire
+    whenever its neighbour changes (the first session on a real board showed
+    it: values with many edges were written wrong at any speed). A spike
+    shorter than one chip clock is seen in one sample at the most, and must
+    not count as an edge. Here one wire at a time carries a spike in every
+    half period of SCK, against whatever level it has then:
+      SCK and chip select: just after each edge of SCK (where the data wire
+        changes), a little later, in the middle, and just before the next;
+      MOSI: just after each edge of SCK, which is where the chip reads it.
+    Each transfer starts at another point in the chip's clock period, and
+    all of it is done twice: with a slow host and with one at the limit."""
+    spi, bus, host = await start(dut)
+    plain = spi.xfer
+    width = CLK_NS - 2                      # a spike of 0.9 of a chip clock
+    spike = [SCK, 0]                        # the wire, and ns after each edge of SCK
+
+    async def xfer_with_spikes(tx):
+        done = [False]
+
+        async def spikes():
+            wire, after = spike
+            await Timer(spi.half + after, unit="ns")                # chip select is low; SCK is in its first low half
+            while not done[0]:
+                level = (spi.ui >> wire) & 1
+                spi._set(wire, level ^ 1)
+                await Timer(width, unit="ns")
+                spi._set(wire, level)
+                await Timer(spi.half - width, unit="ns")            # the same place in the next half period
+        task = cocotb.start_soon(spikes())
+        rx = await plain(tx)
+        done[0] = True
+        await task
+        return rx
+    bus.xfer = resume(xfer_with_spikes)
+
+    bad, n = [], 0
+    values = (0x12345600, 0xA5A5A500, 0xDEADBE00)
+    for clocks in (8, 4):                                           # a slow host, and one at the limit, clk/8
+        spi.half = clocks * CLK_NS
+        places = sorted({2, CLK_NS + 3, spi.half // 2, spi.half - width - CLK_NS - 2})
+        cases = [("SCK", SCK, t) for t in places] + [("chip select", CSN, t) for t in places] + [("MOSI", MOSI, 2)]
+        for name, wire, after in cases:
+            spike[:] = [wire, after]
+            for m, value in enumerate(values):
+                n += 1
+                await Timer(1 + (7 * n) % 19, unit="ns")            # another phase against the chip's clock
+
+                def body():
+                    ok = bus.read(R.ID) == R.ID_VALUE
+                    bus.write(R.sm_reg(2, R.SM_CLKDIV), value)      # CLKDIV keeps bits 31..8
+                    ok &= bus.read(R.sm_reg(2, R.SM_CLKDIV)) == value
+                    if m == 1:                                      # and a stream: 8 bytes, 2 words
+                        bus.write_stream(R.sm_reg(1, R.SM_TXF), [value ^ 0x5A5A5A5A, value])
+                        ok &= bus.read(R.FLEVEL) == 2 << 8
+                        host.sm_clear_fifos(1)
+                    return ok
+                if not await bridge(body)():
+                    bad.append((clocks, name, after, hex(value)))
+    assert not bad, (f"{len(bad)} of {n} failed; by wire: "
+                     f"{ {w: sum(b[1] == w for b in bad) for w in ('SCK', 'chip select', 'MOSI')} }; "
+                     f"(clocks in half a period of SCK, wire with the spikes, ns after each SCK edge, value): {bad}")
+
+
+@cocotb.test()
 async def dmx512_frame(dut):
     """The program written in docs/tutorial.md, with its driver as it is: a
     DMX512 frame (break, mark, start code, slots of 8N2 at four machine cycles

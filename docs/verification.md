@@ -407,6 +407,7 @@ place and route.
 | `narrow_fifo_words` | FIFO words of 8 and 16 bits in both directions |
 | `jtag_through_the_pins` | The JTAG program loaded over SPI, a model of a JTAG device on `uio[3:0]`, its ID read back through the FIFOs |
 | `spi_clock_at_any_phase` | The host's SPI clock unrelated to the chip's clock (below) |
+| `spi_ignores_spikes` | A spike shorter than one chip clock in every half period of SCK, on SCK, on chip select or on MOSI (below) |
 | `dmx512_frame` | The program and driver of [tutorial.md](tutorial.md) as they are; the frame decoded from `uo_out[5]` |
 | `dmx_to_led_strip` | One machine sends DMX512; two linked machines receive it and send each level down a WS2812 line, with the host idle |
 | `fifo_link_relay` | Three machines pass UART bytes along through a FIFO link, with the host idle |
@@ -427,7 +428,25 @@ with faster clocks, the interface still works at every phase with a 60 ns
 half period (clk/6) and fails at 50 ns (clk/5): the documented limit leaves
 one clock of margin in each half period, in a simulation without pad or wire
 delay. Metastability itself cannot be simulated this way; the inputs go
-through two flip-flops (three for SCK) before anything uses them.
+through two flip-flops (three for SCK and chip select) before anything uses
+them.
+
+Wires on a board disturb one another: an edge on one puts a short spike on
+its neighbour. The first session on a real board showed what that does to a
+chip that takes any change of its SPI clock pin for an edge. Values with many
+changes of level (0x12345600, 0xA5A5A500) were written wrong at any speed,
+until the wires were moved apart. `spi_ignores_spikes` is that fault as a
+test. One wire at a time carries a spike 0.9 of a chip clock long in every
+half period of SCK, against whatever level the wire has then: SCK and chip
+select just after each edge of SCK (where the data wire changes), one clock
+later, in the middle and just before the next edge; MOSI just after each
+edge, which is where the chip reads it. Registers are written and read back
+with the values of that session, and a FIFO is written as a stream. All of it
+runs twice, with a slow host (clk/16) and with one at the limit (clk/8): 48
+cases. The chip as it was before the filter fails all 48. With the filter
+all pass; with MOSI read one clock earlier (a fault planted by hand) the six
+MOSI cases fail and no others. What the test cannot show is a real wire: the
+board session has not been repeated with the wires side by side.
 
 The SPI framing in these tests is `mimic.spi.SpiBus`, the class the board
 next to the real chip uses (`sw/board/tt_demo.py`); only the function that
@@ -482,8 +501,8 @@ only in the cycle after a flush.
 with the transactions they happen to send, and nothing else models it. The
 proof compares it, for all time, with a second description of the protocol
 that is written from the pins' side and knows nothing of how the block is
-built: it watches the raw SCK, chip select and MOSI and says what a
-transaction means.
+built: it watches SCK, chip select and MOSI as the master sends them and
+says what a transaction means.
 
 The master is any master that keeps the rules: mode 0, SCK low while chip
 select moves, at least three clocks between any two changes of SCK or chip
@@ -491,13 +510,24 @@ select (the documented limit is four, SCK no faster than clk/8), MOSI
 changing only while SCK is low. Everything else is left to the solver: how
 long each phase of SCK lasts, where chip select rises (also in the middle of
 a byte or a word), the bytes, the register contents, the FIFO word widths.
-Proven by k-induction:
 
-1. a write strobe comes once for every complete word, within three clocks of
+Between that master and the block's pins the solver may also put spikes:
+any sample of a pin (the block looks once a clock) may be turned over. The
+rules for them: on SCK and on chip select never two samples in a row, and
+not in the sample before, of, or after a real change of that wire; on MOSI
+anywhere but the one sample the block reads. A spike right at an edge is
+left out because it is that edge one clock early or late, and a master with
+its edges one clock away is already among the masters above; that is one use
+of the spare clock in each half period. (The test above does put spikes
+there.)
+
+Proven by k-induction, for every such master and every such set of spikes:
+
+1. a write strobe comes once for every complete word, within four clocks of
    the SCK edge that completes it, with that word's address and data (a
    narrow word repeated to fill 32 bits), and at no other time;
 2. a read strobe (the side effect: a FIFO pop) comes once for every word
-   read, within three clocks of the SCK edge that takes the word's first
+   read, within four clocks of the SCK edge that takes the word's first
    bit, and at no other time; in particular a host that stops after the
    command byte has read nothing;
 3. at every rising SCK edge MISO already carries the right bit: the status
@@ -505,7 +535,7 @@ Proven by k-induction:
    before the side effect; a narrow FIFO word from the low or the top end as
    configured), zero during a write.
 
-The proof needs to know that the block is the pin-side description two
+The proof needs to know that the block is the pin-side description three
 clocks later, so the file also asserts that, register by register; those
 assertions are proven along with the rest, not assumed. Assumptions beyond
 the master's rules: chip select is high for four clocks after reset, the
@@ -515,19 +545,22 @@ well defined; a FIFO level that moves under a read is the model's and the
 lockstep test's business).
 
 `verif/formal/mutate_spi.py` asks whether the proof can fail. It plants
-eleven faults in the block, one at a time (read strobe a bit late, narrow
+seventeen faults in the block, one at a time (read strobe a bit late, narrow
 write not repeated, bytes swapped, wrong word width for the program memory,
-a stray write strobe, status byte not frozen, the SCK edge taken a
-synchroniser stage early, and so on): the proof fails for every one. It
+a stray write strobe, status byte not frozen, SCK taken a synchroniser stage
+early, the filter left out on SCK or on chip select, a filter that lets a
+spike through while SCK is low, MISO waiting for the filter, MOSI read a
+clock early, and so on): the proof fails for every one. It
 also runs the proof with the master allowed two clocks between edges, where
 it fails (MISO is not ready in time), and with four, where it passes. That
 agrees with the simulation above (works at clk/6, fails at clk/5) and says
 why the documented limit of clk/8 has a clock to spare in each half period.
-Three cover statements show that the rules permit traffic (a read strobe, a
-one-byte FIFO write, a byte read back); two deeper ones (a whole 32-bit word
+Four cover statements show that the rules permit traffic (a read strobe, a
+one-byte FIFO write, the same with three or more spikes on each of the three
+wires on the way, a byte read back); two deeper ones (a whole 32-bit word
 written, and one read) need a search some 250 clocks deep and are a separate
-task, `deep`, run by hand: both were reached, at clocks 242 and 245, in 43
-minutes.
+task, `deep`, run by hand: for the block as it was before the spike filter
+both were reached, at clocks 242 and 245, in 43 minutes.
 
 **The stall watchdog** (`verif/formal/wdt.sby`, properties in
 `verif/formal/wdt_props.v`). The watchdog is what gets a program off a dead
@@ -845,7 +878,7 @@ the simulations had passed:
 | What | What it showed | What it found |
 | --- | --- | --- |
 | Six questions and then 300 random programs on a real RP2040 (a Raspberry Pi Pico, nothing wired) | The model does what the silicon does, for those programs | One rule of the model was wrong, and the emulator shared the mistake (layer 3) |
-| The chip's Verilog on an FPGA board (a DE10-Standard), driven by a Pico over SPI: the self-test, the logic analyser, and SPI, DMX512 and DALI with the chip at both ends | The SPI port, the registers, four machines and the pads work as a circuit at 24 MHz | The SPI clock input takes a one-sample spike for an edge (a change to the chip, proposed and not made); the board scripts failed when run one after another (fixed) |
+| The chip's Verilog on an FPGA board (a DE10-Standard), driven by a Pico over SPI: the self-test, the logic analyser, and SPI, DMX512 and DALI with the chip at both ends | The SPI port, the registers, four machines and the pads work as a circuit at 24 MHz | The SPI clock input took a one-sample spike for an edge (since then filtered in the chip; the board session not yet repeated); the board scripts failed when run one after another (fixed) |
 | The USB device on that board, with a Windows laptop | A real computer enumerates the device, loads its own driver for it, and a program on it reads five switches and sets five lights | The device took its new address too late for a real computer (fixed in the program and the driver; a test now has the driver at a Pico's pace) |
 
 What this is not: the FPGA is not the chip (no latches, another clock

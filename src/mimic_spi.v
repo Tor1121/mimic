@@ -18,6 +18,21 @@
 // nothing is lost if the host stops early.
 //
 // SCK, CSn and MOSI are sampled by clk: SCK must be no faster than clk/8.
+//
+// SPIKES. On a board the three wires run next to each other, and an edge on
+// one puts a short spike on its neighbours. A spike on SCK that was taken for
+// a clock edge would shift every later bit of the transaction. So SCK and CSn
+// each go through a filter: the filtered level changes only when two samples
+// in a row agree on the new level, which a spike shorter than one period of
+// clk can never bring about (it is in one sample at the most). MOSI is taken
+// one clock after SCK was first seen high, when a spike set off by that edge
+// of SCK is over.
+//
+// The filter costs one clock, and MISO has none to give: at clk/8 the host
+// reads it four clocks after SCK falls. So MISO does not wait for the filter.
+// It shows the next bit as soon as SCK is seen low once, and goes back to the
+// bit before if the samples after it say that was a spike. A host reads MISO
+// only when SCK rises, so it never sees those two clocks.
 
 `default_nettype none
 
@@ -44,12 +59,19 @@ module mimic_spi #(
     `include "mimic_regs.vh"
 
     // ------------------------------------------------------- synchronisers
-    reg [2:0] sck_s;
-    reg [1:0] csn_s, mosi_s;
-    wire sck_rise = (sck_s[2:1] == 2'b01);
-    wire sck_fall = (sck_s[2:1] == 2'b10);
-    wire selected = ~csn_s[1];
-    wire mosi_q   = mosi_s[1];
+    // Bit 0 of each is the stage that may go metastable; the others are
+    // clean samples, [1] the newer one.
+    reg [2:0] sck_s, csn_s;
+    reg [1:0] mosi_s;
+    reg       sck_f, csn_f;                            // the filtered levels, one clock ago
+    // the filtered level now: the two clean samples if they agree, or else
+    // what it was
+    wire sck_now  = (sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;
+    wire csn_now  = (csn_s[2] == csn_s[1]) ? csn_s[1] : csn_f;
+    wire sck_rise =  sck_now && !sck_f;
+    wire sck_fall = !sck_now &&  sck_f;
+    wire selected = ~csn_now;
+    wire mosi_q   = mosi_s[1];                         // sampled with the second high sample of SCK
 
     // ---------------------------------------------------------------- state
     reg [2:0]  bitcnt;
@@ -62,8 +84,10 @@ module mimic_spi #(
     reg        load_read;      // capture bus_rdata into rword in this cycle
     reg [7:0]  tx_shift;
 
+    reg        miso_q;         // MISO: tx_shift[7], or the bit after it (see SPIKES)
+
     assign bus_addr = addr;
-    assign miso     = tx_shift[7];
+    assign miso     = miso_q;
 
     // ------------------------------------------------- bytes per word here
     wire [6:0] sm_rel   = addr - A_SM_BASE;
@@ -79,20 +103,34 @@ module mimic_spi #(
     wire [1:0] rd_first = (is_fifo && rx_top) ? ~last_byte : 2'd0;
     wire [1:0] rd_byte  = rd_first + bytecnt;
 
+    // what tx_shift becomes when SCK falls: the next bit, or at a byte
+    // boundary the next byte
+    wire [7:0] tx_next  = (bitcnt != 3'd0)  ? {tx_shift[6:0], 1'b0}
+                        : (is_cmd || rw)    ? 8'd0
+                        :                     rword[8*rd_byte +: 8];
+    // SCK was high and one of its two newest samples is low: a falling
+    // edge, or a spike
+    wire       sck_low_seen = sck_f && !(sck_s[2] && sck_s[1]);
+
     wire [7:0] rx_byte  = {shift_in, mosi_q};
     wire       byte_end = sck_rise && (bitcnt == 3'd7);
     wire       word_end = byte_end && !is_cmd && (bytecnt == last_byte);
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            sck_s <= 3'b000;  csn_s <= 2'b11;  mosi_s <= 2'b00;
+            sck_s <= 3'b000;  csn_s <= 3'b111;  mosi_s <= 2'b00;
+            sck_f <= 1'b0;  csn_f <= 1'b1;
             bitcnt <= 3'd0;  shift_in <= 7'd0;  is_cmd <= 1'b1;  rw <= 1'b0;
             addr <= 7'd0;  bytecnt <= 2'd0;  rword <= 32'd0;  load_read <= 1'b0;
-            tx_shift <= 8'd0;  bus_we <= 1'b0;  bus_re <= 1'b0;  bus_wdata <= 32'd0;
+            tx_shift <= 8'd0;  miso_q <= 1'b0;  bus_we <= 1'b0;  bus_re <= 1'b0;  bus_wdata <= 32'd0;
         end else begin
             sck_s  <= {sck_s[1:0], sck};
-            csn_s  <= {csn_s[0], csn};
+            csn_s  <= {csn_s[1:0], csn};
             mosi_s <= {mosi_s[0], mosi};
+            sck_f  <= sck_now;
+            csn_f  <= csn_now;
+            miso_q <= !selected    ? fifo_status[7]       // as tx_shift, below
+                    : sck_low_seen ? tx_next[7] : tx_shift[7];
 
             bus_we <= 1'b0;
             bus_re <= 1'b0;
@@ -144,12 +182,8 @@ module mimic_spi #(
                     end
                 end
 
-                if (sck_fall) begin
-                    if (bitcnt == 3'd0)        // a byte boundary: load the next byte
-                        tx_shift <= (is_cmd || rw) ? 8'd0 : rword[8*rd_byte +: 8];
-                    else
-                        tx_shift <= {tx_shift[6:0], 1'b0};
-                end
+                if (sck_fall)
+                    tx_shift <= tx_next;
             end
         end
     end

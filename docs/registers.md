@@ -344,3 +344,11 @@ least sixteen clocks apart. `CTRL`, `IRQ`, `IRQ_FORCE`, `FDEBUG`, `IMEM_PTR`,
 chip select is low. Four bytes per word, except `IMEM_DATA` (two) and the FIFO
 registers (`HOSTW`). MISO returns `{TX not full [3:0], RX not empty [3:0]}`
 during the command byte.
+
+Spikes. The chip looks at SCK, chip select and MOSI once in every period of
+its own clock. A spike on SCK or on chip select that is shorter than one such
+period is ignored: the chip believes a change of level only when two looks in
+a row agree. MOSI is read one clock after SCK was first seen high, so a
+spike that the rising edge of SCK itself puts on MOSI is over by then. Read
+MISO when SCK rises, as SPI mode 0 says: after a spike on SCK, MISO can show
+the following bit for up to two clocks while SCK is high.

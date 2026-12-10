@@ -34,12 +34,27 @@ FAULTS = {
         ("bus_we <= word_end;", "bus_we <= word_end || (byte_end && bytecnt == 2'd1);"),
     "status byte not frozen":
         ("tx_shift <= fifo_status;       // first byte out is the status",
-         "tx_shift <= fifo_status; end if (is_cmd && bitcnt == 3'd0 && !sck_s[2]) begin tx_shift <= fifo_status;"),
+         "tx_shift <= fifo_status; end if (is_cmd && bitcnt == 3'd0 && !sck_f) begin tx_shift <= fifo_status;"),
     "MISO not zero during a write":
-        ("tx_shift <= (is_cmd || rw) ? 8'd0 : rword[8*rd_byte +: 8];",
-         "tx_shift <= is_cmd ? 8'd0 : rword[8*rd_byte +: 8];"),
-    "SCK edge taken one synchroniser stage early":
-        ("wire sck_rise = (sck_s[2:1] == 2'b01);", "wire sck_rise = (sck_s[1:0] == 2'b01);"),
+        ("                        : (is_cmd || rw)    ? 8'd0",
+         "                        : is_cmd            ? 8'd0"),
+    "SCK taken one synchroniser stage early":
+        ("wire sck_now  = (sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;",
+         "wire sck_now  = (sck_s[1] == sck_s[0]) ? sck_s[0] : sck_f;"),
+    "no spike filter on SCK":
+        ("wire sck_now  = (sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;", "wire sck_now  = sck_s[1];"),
+    "no spike filter on chip select":
+        ("wire csn_now  = (csn_s[2] == csn_s[1]) ? csn_s[1] : csn_f;", "wire csn_now  = csn_s[1];"),
+    "SCK filter lets a spike through when low":
+        ("wire sck_now  = (sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;",
+         "wire sck_now  = (sck_s[2] == sck_s[1] || !sck_f) ? sck_s[1] : sck_f;"),
+    "MISO waits for the filter":
+        (": sck_low_seen ? tx_next[7] : tx_shift[7];", ": tx_shift[7];"),
+    "MISO runs ahead whenever SCK is low":
+        ("wire       sck_low_seen = sck_f && !(sck_s[2] && sck_s[1]);", "wire       sck_low_seen = !(sck_s[2] && sck_s[1]);"),
+    "MOSI read with the first high sample of SCK":
+        ("wire mosi_q   = mosi_s[1];",
+         "reg mosi_d; always @(posedge clk) mosi_d <= mosi_s[1]; wire mosi_q = mosi_d;"),
     "next word of a read stream not fetched":
         ("load_read <= word_end;", "load_read <= 1'b0;"),
     "RX FIFO not treated as a FIFO register":

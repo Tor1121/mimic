@@ -183,7 +183,8 @@ first thing to check: all four wires, and the common ground.
 
 If the identity is right and the test then says that a program memory
 "does not read back", the wires are disturbing one another: the first
-board session had exactly this ("On the board", near the end). Keep the
+board session had exactly this ("On the board", near the end), with a
+build from before the chip filtered spikes on its SPI clock. Keep the
 clock wire (GP18) away from the two data wires, use a second ground wire
 (another GND pin of the Pico to header pin 30), and keep all of them
 short. This little test counts the damage:
@@ -728,9 +729,12 @@ Three things the session found that no simulation had:
   followed by a 1 a rising edge, so a spike that happens to be there at
   one look counts. Jumper wires are a harsh case, and tidier wiring cured
   it here, but a board's traces can do the same. A filter that asks for
-  two looks alike would make the chip indifferent to it. That is a change
-  to the chip and has not been made; [STATUS.md](../../../STATUS.md)
-  lists it.
+  two looks alike would make the chip indifferent to it. *Since then:*
+  that filter is in the chip's Verilog, on the SPI clock and on chip
+  select, with a test that puts a spike in every half period of the clock
+  and a proof ([verification.md](../../../docs/verification.md), "The SPI
+  block"). This session has not been repeated with the wires side by
+  side; [STATUS.md](../../../STATUS.md) lists that.
 - **The scripts did not survive being run one after another.**
   `talk_demo` after `la_demo` waited for ever, because `la_demo` left two
   FIFOs linked; and where it should then have said "nothing arrived", it
