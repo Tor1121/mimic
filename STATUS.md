@@ -84,7 +84,7 @@ Hardware:
   The SPI clock and chip select now go through a filter that asks for two
   looks alike before it believes a change, so a spike shorter than one
   chip clock is ignored; the SPI speed limit is unchanged (clk/8). A proof
-  and a whole-chip test say so
+  and a whole-chip test, which also passes on the routed netlist, say so
   ([verification.md](docs/verification.md), "The SPI block"). What is
   missing is the board session repeated with the wires side by side. And
   the filter has limits: a disturbance longer than one chip clock (25 ns
