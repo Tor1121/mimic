@@ -27,7 +27,7 @@ the host library. These are the register writes behind them, in order.
 | `load_program` | 0x0F | `IMEM_PTR` | 0x00000100 | The next program words go to machine 0's memory, from word 0 |
 | | 0x10 | `IMEM_DATA` | 0x9FA0, 0xF727, 0x6001, 0x0642 | The four instructions, one write each |
 | `sm_init` | 0x00 | `CTRL` | 0 | Machine 0 stopped while it is set up |
-| | 0x20 | `SM0_CLKDIV` | 0x00364100 | A tick every 54.25 clocks: 8 ticks a bit at 115,200 baud from 50 MHz |
+| | 0x20 | `SM0_CLKDIV` | 0x002B6700 | A tick every 43.4 clocks: 8 ticks a bit at 115,200 baud from 40 MHz |
 | | 0x21 | `SM0_EXECCTRL` | 0x40003000 | The program wraps from word 3 to word 0; side-set is optional |
 | | 0x22 | `SM0_SHIFTCTRL` | 0x000C0000 | Shift out to the right (low bit first), no automatic refill |
 | | 0x25 | `SM0_PINCTRL` | 0x4010300C | OUT and side-set both on pin 12, one pin each |

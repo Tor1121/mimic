@@ -239,7 +239,17 @@ does the chip manage without it?* Each answer is one feature.
 | Decode the line's signalling in software | **A line coder** and a clock divider that follows the incoming signal | USB, below |
 | Wire a test cable from output to input | **Loopback**: a switch that connects outputs to inputs inside the chip | The first test on real silicon needs no external hardware |
 
-Two of these need a little more explanation.
+One more addition has no line in this table, because it replaces nothing
+a processor would do: the **Manchester receiver**. Ethernet at 10 Mbit
+sends each bit as an edge in the middle of the bit's time, rising for a 1
+and falling for a 0 (the **Manchester code**). A bit lasts four of the
+chip's clocks, so a program has four instructions for it: too few to find
+that edge and to follow a sender whose clock drifts. A small fixed circuit
+does that part, and a program takes the bits from it one at a time with an
+ordinary `in` instruction. With it the chip receives Ethernet frames and
+answers a `ping`.
+
+Two of the table's lines need a little more explanation.
 
 **The CRC unit.** A **CRC** (cyclic redundancy check) is a checksum that
 protocols append to a message so the receiver can detect corruption. The

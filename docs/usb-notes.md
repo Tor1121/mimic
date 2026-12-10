@@ -652,3 +652,74 @@ So the open question of the part before this is answered: Windows does
 ask a low-speed device which driver it wants, and loads WinUSB for it.
 What has been tried is one laptop and one hub. Nothing was measured on
 the wires, and there were no series resistors on them.
+
+## December 9: the latest answer, worked out from the programs
+
+> **In short.** A USB device has to begin its answer between 2 and 6.5 bit
+> times after the computer's packet ends. Until now this page could say
+> "it did, in every test". It can now say more: between noticing the end
+> of the packet and driving the first bit, the programs have **no way
+> round**. A tool walks every way an answer can take through them and
+> counts the ticks. With everything the programs do not fix taken at its
+> worst, the latest answer there can be starts 5.3 bit times after the
+> packet, and the earliest 2.6.
+
+**The tool.** `sw/mimic/paths.py`. A machine runs one instruction a tick
+and then waits that instruction's delay, so the time from one instruction
+to another is a sum along the way taken, and the question is which ways
+there are. The tool follows them all: a jump on a pin or on data both
+ways, a loop counted by `jmp x--` its true number of times when the
+count was `set`. Where it cannot count a loop it says "not bounded", and
+it names every instruction on the way that might have to wait.
+
+**What it finds in the three programs that take part in an answer.**
+
+| From | To | Ticks | Ways |
+| --- | --- | --- | --- |
+| `usb_in` has seen the end of an IN token | its first bit (a data packet is ready) | 8 | 1 |
+| the same | it raises IRQ flag 0 (nothing ready: NAK) | 4 | 1 |
+| `usb_data` has seen the end of a data packet, CRC good | it raises IRQ flag 0 (ACK) | 2 | 1 |
+| `usb_hs` sees flag 0 | its first bit | 12 or 13 | 3 |
+
+One way each for the receivers: what is in the packet does not change
+when the answer comes. The handshake machine has three ways, of 12 or 13
+ticks, for its three answers.
+
+**What the programs do not fix**, in clocks (a bit time is 16):
+
+- *Noticing.* Each receiver looks for the end of the packet once in 2
+  ticks (the tool gives the loop's length too), through the input
+  synchroniser: 0 to 19 clocks after the lines go low.
+- *From one machine to the other.* The handshake machine takes the flag
+  at its next tick: up to 4 clocks.
+- *The pad* changes in the clock after its instruction.
+- The computer holds both lines low for 2 bit times before its packet has
+  ended, and the standard counts from that end.
+
+**The windows that follow**, in bit times after the end of the packet:
+
+| Answer | Earliest | Latest | In 48 runs (16 phases, the computer's clock 1.5% slow, exact, 1.5% fast) |
+| --- | --- | --- | --- |
+| Data packet | 2.56 | 3.75 | 2.94 in every one |
+| ACK | 2.62 | 4.31 | 2.94 to 3.25 |
+| NAK | 3.62 | 5.31 | 4.00 to 4.19 |
+| USB allows | 2 | 6.5 | |
+
+`sw/tests/test_paths.py` computes the windows from the tool's numbers,
+checks that each lies inside what USB allows, and runs the 48. It also
+checks the tool itself: on 40 random programs, and on the demonstration's
+37 answers, the model takes exactly the times the tool says.
+
+**What this is and is not.** It is an argument from every path of the
+programs as they are in the chip, plus the four facts above about the
+chip around them. It is not a proof checked by a machine, as two other
+entries have for their timing; the four facts are stated, not derived,
+and the tool is under 300 lines of Python that the model was held
+against, not a verified one. What it rules out is the failure a test can miss: a rare
+branch that is slower than the ones the tests happened to take.
+
+The measured times are much nearer the early end of each window than the
+late one, because the receivers keep their ticks in step with the edges
+on the line (`EDGESYNC`), so "noticing" takes the same 6 clocks every
+time and not up to 19. The windows do not assume that.
+

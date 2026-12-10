@@ -81,6 +81,119 @@ class I2CSlave:
             self.sda_out = self.out >> (7 - self.bits) & 1
 
 
+class I2CController:
+    """A controller made of software: it makes the clock and carries out a
+    list of transfers, one after another, on its own. Not the chip and not a
+    program for it: it stands for whatever microcontroller a device is
+    wired to.
+
+    transfers: [("w", address, bytes) or ("r", address, count), ...]. A
+    transfer whose entry has a fourth item that is true ends with no STOP,
+    so that the next one begins with a repeated START.
+
+    `half` is half a bit time in clocks. Every time the standard asks for
+    is at least that long: SCL low, SCL high, the hold after a START and the
+    setup before a STOP. At 40 MHz, half = 200 is 100 kHz with 5 us for
+    each. Like I2CSlave, `step(scl, sda)` takes the levels on the wires in
+    one clock and leaves in `scl_out` and `sda_out` what this side does in
+    the next (0 pulls the wire low). It waits for SCL to rise before it
+    counts the high time, so a device may stretch the clock.
+
+    Afterwards: `done`; `results`, one entry a transfer: for a write the
+    number of bytes acknowledged, or -1 if the address was not; for a read
+    the bytes, or None if the address was not acknowledged."""
+
+    def __init__(self, transfers, half=200, gap=None):
+        self.half, self.gap = half, half * 4 if gap is None else gap
+        self.scl_out = self.sda_out = 1
+        self.scl = self.sda = 1
+        self.results = []
+        self.done = False
+        self._run = self._script(list(transfers))
+
+    def step(self, scl, sda):
+        self.scl, self.sda = scl, sda
+        if not self.done:
+            try:
+                next(self._run)
+            except StopIteration:
+                self.done = True
+
+    def _wait(self, clocks):
+        for _ in range(clocks):
+            yield
+
+    def _bit(self, level):
+        """One clock of SCL with `level` on SDA (1 lets it go). Leaves in
+        `self._seen` what SDA was in the middle of the high time."""
+        q = self.half // 2
+        yield from self._wait(q)
+        self.sda_out = level
+        yield from self._wait(self.half - q)
+        self.scl_out = 1
+        yield
+        while not self.scl:                     # somebody holds the clock low
+            yield
+        yield from self._wait(q)
+        self._seen = self.sda
+        yield from self._wait(self.half - q)
+        self.scl_out = 0
+
+    def _byte(self, value):
+        """Send eight bits; leaves in `self._seen` the ninth clock: 0 is an acknowledgement."""
+        for i in range(7, -1, -1):
+            yield from self._bit((value >> i) & 1)
+        yield from self._bit(1)
+
+    def _script(self, transfers):
+        held = False                            # the last transfer ended without a STOP
+        for t in transfers:
+            kind, addr, what = t[0], t[1], t[2]
+            keep = len(t) > 3 and bool(t[3])
+            if held:                            # a repeated START: SDA up while SCL is low, SCL up, SDA down
+                yield from self._wait(self.half // 2)
+                self.sda_out = 1
+                yield from self._wait(self.half)
+                self.scl_out = 1
+                yield from self._wait(self.half)
+            else:
+                yield from self._wait(self.gap)
+            self.sda_out = 0                    # START
+            yield from self._wait(self.half)
+            self.scl_out = 0
+            yield from self._byte((addr << 1) | (kind == "r"))
+            acked = not self._seen
+            if kind == "w":
+                n = 0
+                if acked:
+                    for b in bytes(what):
+                        yield from self._byte(b)
+                        if self._seen:
+                            break
+                        n += 1
+                self.results.append(n if acked else -1)
+            else:
+                got = []
+                if acked:
+                    for i in range(what):
+                        value = 0
+                        for _ in range(8):
+                            yield from self._bit(1)
+                            value = (value << 1) | self._seen
+                        got.append(value)
+                        yield from self._bit(1 if i == what - 1 else 0)     # "another" (0) or "no more" (1)
+                self.results.append(bytes(got) if acked else None)
+            held = keep and acked
+            if not held:                        # STOP: SDA down while SCL is low, SCL up, SDA up
+                yield from self._wait(self.half // 2)
+                self.sda_out = 0
+                yield from self._wait(self.half)
+                self.scl_out = 1
+                yield from self._wait(self.half)
+                self.sda_out = 1
+        yield from self._wait(self.gap)
+
+
 def decode_i2c(scl, sda):
     """Decode sampled bus levels into ["S", (byte, acked), ..., "P", ...]."""
     out, bits = [], None

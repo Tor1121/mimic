@@ -27,6 +27,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 | Clock | built for 40 MHz in the worst case, where 25 MHz is required; the slowest path of the current build would allow 45 MHz |
 | Build | passes the complete Tiny Tapeout flow and precheck; cells fill 46% of the 8x4-tile block |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
+| Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
 
@@ -69,7 +70,7 @@ by itself:
 | What the chip does by itself | Why a PIO alone cannot | Shown by |
 | --- | --- | --- |
 | Answers a USB packet with ACK, NAK or data inside USB's limit of 6.5 bit times | The answer depends on a CRC and an address; a host over SPI is far too slow to decide | A low-speed USB device in four programs, enumerated by a modelled computer, which then reads a board's switches and sets its lights through it |
-| Acknowledges a CAN frame in the bit after its CRC, and gives way when another node wins the bus | Same: the CRC verdict is needed one bit time (1 to 8 microseconds) after the last bit | A CAN node in three programs, 54 tests against a second node |
+| Acknowledges a CAN frame in the bit after its CRC, and gives way when another node wins the bus | Same: the CRC verdict is needed one bit time (1 to 8 microseconds) after the last bit | A CAN node in three programs, 72 tests against a second node |
 | Turns one protocol into another with no host taking part | A PIO's machines can only hand data to the processor | A stage-lighting signal (DMX512) in, an LED-strip signal out, through a FIFO link |
 | Sends an Ethernet frame of 144 bytes in one burst, with its checksum | A machine's queue holds 16 bytes, which last 13 microseconds on the wire; the processor has to keep refilling it | The machines' queues linked into one; the CRC unit appends CRC-32 |
 | Gets a program off a bus that has gone dead | A stuck program waits for ever; the processor has to notice and restart it | The stall watchdog; it also drops a half-received PS/2 frame, times Ethernet's link pulses, and finds the end of a frame for Modbus, LIN and DALI, whose frames end with silence |
@@ -108,7 +109,7 @@ The left column is the competition's own wording
 
 | The competition asks | The answer in one line | Where to look |
 | --- | --- | --- |
-| "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
+| "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people. Each machine has its own 32, so one can be given another program while the other three go on without missing a clock (`sw/tests/test_reprogram.py`) | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
 | Which protocols are demonstrated | 30 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways. For 21 of them the waveforms are also read by sigrok's decoders, which nobody here wrote; and the kernel of a Linux machine pings the modelled chip over Ethernet in the automatic tests | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
@@ -118,7 +119,7 @@ The left column is the competition's own wording
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
-| How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
+| How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong with what caught each mistake, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
 | What has not been shown | No silicon. An FPGA version runs on its board: it passes its self-test and two demonstrations there, and a Windows laptop found its USB device and talked to it. Ethernet has not yet met a real cable | [docs/tour.md](docs/tour.md), section 5 |
 
 ## Try it
@@ -128,13 +129,14 @@ chip.
 
 ```
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
-python3 examples/demos.py        # five demonstrations, about ten seconds
+python3 examples/demos.py        # six demonstrations, about fifteen seconds
 ```
 
 A modelled computer finds the chip as a USB device and reads its name;
 another CAN node's frame is acknowledged within the one bit time CAN
 allows; a `ping` over Ethernet is answered; a stage-lighting signal comes
-out as an LED-strip signal with no host taking part.
+out as an LED-strip signal with no host taking part; the chip listens to
+an I2C device and then answers in its place.
 [docs/demo.md](docs/demo.md) shows each with its output and a picture of
 the wires, like this one of the CAN frame:
 
@@ -156,7 +158,7 @@ host.load_program(prog, 0)      # 1. load: into machine 0's program memory
 cfg = SMConfig.for_program(prog)                             # 2. configure:
 cfg.set_out_shift(True, False, 32)                           #    send the low bit first
 cfg.set_out_pins(12, 1).set_sideset_pins(12)                 #    pin 12 is the TX line
-cfg.set_clkdiv(50e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud
+cfg.set_clkdiv(40e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud, from a 40 MHz clock
 host.sm_init(0, cfg)
 host.set_enabled(1)             # 3. enable machine 0
 host.put(0, ord("A"))           # 4. put a byte in its queue

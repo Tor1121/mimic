@@ -51,25 +51,25 @@ def test_full_frame():
 
 
 def test_over_spi_at_the_real_clock():
-    """The same driver through the SPI port, 50 MHz clock, SPI at clk/8: the
+    """The same driver through the SPI port, 40 MHz clock, SPI at clk/8: the
     host is fast enough to keep 250 kbit/s fed, and a slow host only stretches
     the idle time between slots."""
     sim = Sim(spi=True)
     sim.pads_in = 1 << PIN
-    dmx = DmxTx(sim.host, 0, example("dmx_tx"), PIN, clk_hz=50e6)
+    dmx = DmxTx(sim.host, 0, example("dmx_tx"), PIN, clk_hz=40e6)
     slots = list(range(100, 130))
     dmx.send(slots)
     sim.run(4000)
     while not dmx.idle():
         sim.run(1000)
     sim.run(1000)                                 # the last stop bits
-    wave = sim.line(PIN)[::50]                    # one sample per microsecond
+    wave = sim.line(PIN)[::40]                    # one sample per microsecond
     assert decode_dmx(wave) == [[0] + slots]
     dmx.send([1, 2, 3])
-    sim.run(30000)                                # host goes quiet for 600 us mid-frame
+    sim.run(24000)                                # host goes quiet for 600 us mid-frame
     dmx.host.put(0, 4)
     sim.run(4000)
-    assert decode_dmx(sim.line(PIN)[::50])[1] == [0, 1, 2, 3, 4]
+    assert decode_dmx(sim.line(PIN)[::40])[1] == [0, 1, 2, 3, 4]
 
 
 # --- receiving, and the bridge to an LED strip -------------------------------
@@ -111,7 +111,39 @@ def test_the_receiver_takes_the_levels_of_frames_with_start_code_0():
     assert flags == 4
 
 
-@pytest.mark.parametrize("percent", [-2, 0, 2])
+# The three tests that follow were written after faults planted in the
+# receiver and in `leds` (verif/mutation/programs.py) had passed every test
+# above: 31 of 94.
+
+def received(sim, wave):
+    rx = DmxRx(sim.host, 0, RX["dmx_rx"], DMX_IN, CLK)
+    sim.play()
+    got = []
+    for _ in range(len(wave) // 200 + 6):
+        sim.run(200)
+        got += rx.levels()
+    return got
+
+
+def test_a_frame_with_another_start_code_is_skipped_whatever_its_slots_hold():
+    """Zeros among the slots of a frame that is not levels: a receiver that
+    took one of them for a start code would hand the slots after it to the
+    strip as levels."""
+    wave = dmx_line([[0x17, 0, 0, 5, 0, 7], [0x55, 0, 1, 2], [0, 9, 8], [0xCC, 0, 0, 0, 1], [0, 0, 3]], DMX_BIT)
+    assert received(play(wave, DMX_IN), wave) == [9, 8, 0, 3]
+
+
+def test_nothing_is_taken_before_the_first_break():
+    """Switched on in the middle of a frame: slots, and the first of them a
+    zero, as a start code would be. None of it is levels until a break has
+    been seen."""
+    slots = dmx_line([[0, 5, 6, 0, 7]], DMX_BIT, brk=0, mark=0, idle=10)       # no break in front of them
+    frame = dmx_line([[0, 1, 2]], DMX_BIT)
+    wave = slots + frame
+    assert received(play(wave, DMX_IN), wave) == [1, 2]
+
+
+@pytest.mark.parametrize("percent", [-4, -2, 0, 2, 4])
 def test_the_receiver_with_a_desk_whose_clock_is_off(percent):
     levels = [0, 255, 1, 128, 0x7F, 0xFE]
     wave = dmx_line([[0] + levels], DMX_BIT)
@@ -150,6 +182,29 @@ def test_a_lighting_desk_drives_an_led_strip_with_no_host(which):
     lows = [n for v, n in runs(line) if v == 0]
     assert max(n for n in lows if n < LED_RESET) <= 11 * DMX_BIT - 7 * LED_BIT          # 35 us between two bytes at most
     assert min(n for n in lows if n > LED_RESET) >= (23 + 3 + 11) * DMX_BIT              # a break, a mark and a start code: 148 us
+
+
+def test_the_strip_s_bits_are_the_lengths_the_program_says():
+    """`leds`: a bit is ten ticks, high for three (a 0) or six (a 1). The
+    decoder of the test above takes anything near that, as a strip does,
+    and so let a tick more or less pass. Here every pulse is measured."""
+    frames = [[0, 0x00, 0xFF, 0xA5, 0x5A, 0x01, 0x80]]
+    wave = dmx_line(frames, DMX_BIT)
+    sim = play(wave, DMX_IN)
+    DmxToLeds(sim.host, 0, RX, DMX_IN, LED, CLK)
+    sim.play()
+    sim.run(len(wave) + 2000)
+    line = sim.line(LED)
+    assert decode_leds(line, LED_BIT, LED_RESET) == [frames[0][1:]]
+    pulses = runs(line)
+    first = next(i for i, (v, n) in enumerate(pulses) if v == 1)
+    highs = [n for v, n in pulses[first:] if v == 1]
+    assert len(highs) == 48 and set(highs) == {3, 6}
+    bits = [b for byte in frames[0][1:] for b in [(byte >> k) & 1 for k in range(7, -1, -1)]]
+    assert [n == 6 for n in highs] == [bool(b) for b in bits]
+    lows = [n for v, n in pulses[first:] if v == 0]
+    inside = [(lows[i], bits[i]) for i in range(48) if i % 8 != 7]        # the low after a bit, not counting the wait for the next byte
+    assert all(low == (4 if bit else 7) for low, bit in inside), inside
 
 
 def test_a_desk_that_pauses_between_slots_makes_the_strip_latch_early():

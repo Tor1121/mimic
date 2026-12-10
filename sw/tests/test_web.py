@@ -1,0 +1,113 @@
+"""The page that runs the model in a browser (web/): its one Python file
+under ordinary Python, and the claims the page makes about itself."""
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import zipfile
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "web"))
+import build     # noqa: E402
+import runner    # noqa: E402
+
+PRESETS = runner.presets()
+WANT = {"uart": "machine 1 received 'H'\nmachine 1 received 'i'\n",
+        "square": "try:",
+        "demo-uart": "read b'Hi'",
+        "demo-usb": "the computer read the name 'Mimic'",
+        "demo-can": "found nothing wrong with it",
+        "demo-ethernet": "icmp_seq=2",
+        "demo-bridge": "register accesses by the host while this ran: 0"}
+
+
+def test_every_example_is_expected_here():
+    assert [p["id"] for p in PRESETS] == list(WANT)
+
+
+@pytest.mark.parametrize("preset", PRESETS, ids=lambda p: p["id"])
+def test_an_example_runs_and_says_what_it_should(preset):
+    r = runner.demo(preset["demo"]) if "demo" in preset else runner.run(preset["source"], preset["script"])
+    assert r["ok"] and "error" not in r and "note" not in r
+    assert WANT[preset["id"]] in r["out"]
+    assert r["rows"] and r["samples"] > 0
+    for row in r["rows"]:
+        at = [k for k, _ in row["wave"]]
+        assert at[0] == 0 and at == sorted(set(at)) and at[-1] < r["samples"]
+        assert all(v in (0, 1, None) for _, v in row["wave"])
+        assert all(a[1] != b[1] for a, b in zip(row["wave"], row["wave"][1:]))
+    for a, b, text, kind in r["spans"]:
+        assert 0 <= a < b <= r["samples"] and kind in ("us", "them", "note", "stuff", "gap")        # the five kinds docs/img/make_waves.py draws
+    json.dumps(r)
+    assert "$enddefinitions" in runner.vcd()
+
+
+def test_the_uart_example_draws_what_it_sends():
+    """The row of the TX pad is the two letters, low bit first, 24 clocks a bit."""
+    p = next(p for p in PRESETS if p["id"] == "uart")
+    r = runner.run(p["source"], p["script"])
+    tx = next(row for row in r["rows"] if row["name"] == "TX")
+    line = []
+    for (k, v), (nxt, _) in zip(tx["wave"], tx["wave"][1:] + [[r["samples"], None]]):
+        line += [v] * (nxt - k)
+    starts = [k for k in range(1, len(line)) if line[k - 1] == 1 and line[k] == 0]
+    first = starts[0]
+    got = [sum(line[s + 12 + 24 * (b + 1)] << b for b in range(8)) for s in (first, first + 240)]
+    assert bytes(got) == b"Hi"
+    assert [row["name"] for row in r["rows"]] == ["TX", "RX"]          # in the order the script named them
+
+
+def test_mistakes_are_reported_with_their_line():
+    r = runner.run(".program a\n    bogus x\n", "")
+    assert not r["ok"] and r["error"]["where"] == "program" and r["error"]["line"] == 2
+    r = runner.run(".program a\n    nop\n", "x = 1\n\ny = 1 / 0\n")
+    assert not r["ok"] and r["error"] == {"where": "script", "line": 3, "message": "ZeroDivisionError: division by zero"}
+    r = runner.run(".program a\n    nop\n", "x = (\n")
+    assert r["error"]["where"] == "script" and r["error"]["line"] == 1
+
+
+def test_a_script_that_never_ends_is_stopped_and_its_picture_kept():
+    r = runner.run((ROOT / "sw" / "examples" / "square.pio").read_text(),
+                   next(p for p in PRESETS if p["id"] == "square")["script"].replace("sim.run(200)", "sim.run(10 ** 9)"),
+                   budget=3000)
+    assert r["ok"] and "3000 clocks" in r["note"] and r["clocks"] == 3000 and r["rows"]
+
+
+def test_the_archive_is_enough_by_itself(tmp_path):
+    """What the page unpacks, on a path with nothing else of the repository
+    on it, runs an example."""
+    with zipfile.ZipFile(tmp_path / "mimic.zip", "w") as z:
+        for name, p in build.archive_files():
+            z.write(p, name)
+    with zipfile.ZipFile(tmp_path / "mimic.zip") as z:
+        z.extractall(tmp_path / "mimic")
+    code = ("import sys; sys.path.insert(0, 'web'); import runner; p = runner.presets()[0]; "
+            "r = runner.run(p['source'], p['script']); print(r['out']); d = runner.demo('bridge'); print(d['ok'])")
+    out = subprocess.run([sys.executable, "-I", "-c", code], cwd=tmp_path / "mimic", capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert "machine 1 received 'H'" in out.stdout and out.stdout.strip().endswith("True")
+
+
+def test_the_page_fetches_nothing_from_elsewhere():
+    """It says so. Links to click are allowed; things to load are not."""
+    for name in ("index.html", "worker.js"):
+        text = (ROOT / "web" / name).read_text()
+        loads = re.findall(r"""(?:src|import|from|fetch\(|new URL\()\s*=?\s*\(?["'](https?:[^"']+)""", text)
+        assert not loads, (name, loads)
+        for url in re.findall(r"""href=["'](https?:[^"']+)""", text):
+            assert url.startswith("https://github.com/Tor1121/mimic"), url
+    assert "<link" not in (ROOT / "web" / "index.html").read_text()
+
+
+def test_links_of_the_page_lead_to_files_that_exist():
+    text = (ROOT / "web" / "index.html").read_text()
+    for path in re.findall(r"github\.com/Tor1121/mimic/blob/main/([^\"'#]+)", text):
+        assert (ROOT / path).exists(), path
+
+
+def test_the_build_pins_the_version_the_workflow_installs():
+    gds = (ROOT / ".github" / "workflows" / "gds.yaml").read_text()
+    assert "pyodide@" + build.PYODIDE_VERSION in gds

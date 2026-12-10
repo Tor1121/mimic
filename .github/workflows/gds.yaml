@@ -122,3 +122,42 @@ jobs:
       id-token: write # to verify the deployment originates from an appropriate source
     steps:
       - uses: TinyTapeout/tt-gds-action/viewer@ttihp27a
+
+  # The page that runs the model in a browser (web/), put beside the viewer:
+  # a repository has one website, and the job above has just published it
+  # with the layout alone. This job takes what was published, adds play/ and
+  # publishes again. It is an extra: if it fails, the build is not the worse
+  # for it, so it never turns a run red.
+  play:
+    needs: viewer
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: What the viewer job published
+        uses: actions/download-artifact@v7
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: published
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Build the page, with the Python it runs
+        run: |
+          mkdir site && tar -xf published/artifact.tar -C site
+          mkdir pyo && (cd pyo && npm install --no-save pyodide@314.0.8)
+          python3 web/build.py site/play --pyodide pyo/node_modules/pyodide
+      - name: Every example of the page, under the page's own Python
+        run: node web/check.mjs site/play
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          name: github-pages-play-${{ github.run_attempt }}
+      - name: Give the listing a moment to show the new artifact
+        run: sleep 30
+      - uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-play-${{ github.run_attempt }}

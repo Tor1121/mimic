@@ -9,6 +9,7 @@ import pytest
 from mimic import peers_can as can
 from mimic.asm import assemble
 from mimic.drivers.can import CanNode, CanRx, CanTx
+from mimic.paths import span
 from mimic.sim import Sim
 
 from util import EXAMPLES
@@ -17,6 +18,7 @@ TXD, RXD = 4, 5
 BIT = 24                            # chip clocks a bit: 1 Mbit/s from 24 MHz
 RX_BIT = BIT
 PROGS = assemble((EXAMPLES / "can.pio").read_text())
+OTHER_PADS = 0xFFFFFF & ~(1 << TXD | 1 << RXD)     # every pad the node does not use is high: it must not matter
 
 
 class Bus:
@@ -38,7 +40,7 @@ class Bus:
         self.level = ours & theirs
         self.seen.append((ours, theirs))
         self.rxd.append(self.level)
-        return (self.rxd.pop(0) << RXD) | (ours << TXD)
+        return (self.rxd.pop(0) << RXD) | (ours << TXD) | OTHER_PADS
 
 
 def frames(seed, n):
@@ -364,3 +366,239 @@ def test_both_start_at_once_and_ours_is_the_lower(ours, theirs):
     assert got == [(0x100, b"first", False), (theirs, b"theirs", False)]
     assert bus.node.heard == [(ours, b"ours", False)]
     assert n.tx.lost == 0 and n.tx.acked == [True] and bus.node.acked == [True, True]
+
+
+# ---- when a waiting transmitter may start --------------------------------------
+#
+# A frame may begin when the bus has been recessive for eleven bit times: the
+# bit after the ACK slot, seven that end the frame, three of intermission.
+# The one dominant bit in the middle of that quiet is the ACK. A transmitter
+# that looked at the bus once a bit time could step over it: an ACK seen
+# through a slow transceiver is a clock shorter than a bit time here, and one
+# sent by another node is as long as that node's clock makes it. It then
+# counted the quiet before the ACK as well, and started inside the end of the
+# frame it had just lost to. Found on December 9 by trying a transceiver's
+# delay together with a lost arbitration, which no test had done. The
+# transmitter now looks twice a bit time.
+
+class Script:
+    """A bus level for each clock, as another node would drive it."""
+
+    def __init__(self, levels):
+        self.levels, self.t = levels, 0
+
+    def clock(self, level):
+        self.t += 1
+        return self.levels[self.t - 1] if self.t <= len(self.levels) else 1
+
+
+def first_start(bus, after):
+    return next((i for i, (ours, _) in enumerate(bus.seen) if i > after and ours == 0), None)
+
+
+@pytest.mark.parametrize("width", [BIT - 1, BIT, BIT * 5 // 8 + 2])
+def test_one_dominant_bit_is_never_stepped_over(width):
+    """A frame is waiting. The bus is quiet for a long time but for one
+    dominant bit, a clock short of a bit time, a whole one, or as short as
+    the program is written to catch. At whatever moment that bit comes, the
+    frame does not start before the bus has been quiet for ten and a half
+    bit times after it, and starts within eleven and a half. (Ten would do
+    for CAN, which takes a start in the last bit of the intermission for a
+    start; ten and a half is what the program is written for, 22 looks, and
+    one look fewer is a fault this test is to notice.)"""
+    for phase in range(2 * BIT):
+        quiet = 9 * BIT + phase                   # less than eleven bit times: no start before the pulse
+        bus, tx = transmitter(Script([1] * quiet + [0] * width))
+        tx.send(0x123, b"\x01")
+        tx.poll()
+        assert first_start(bus, 0) is None
+        bus.sim.run(quiet + width - len(bus.seen) + 14 * BIT)
+        end = quiet + width
+        start = first_start(bus, 0)
+        assert start is not None, "phase %d: it never started" % phase
+        assert 10.5 * BIT <= start - end <= 11.5 * BIT, "phase %d: started %.2f bit times after the dominant bit" % (
+            phase, (start - end) / BIT)
+
+
+@pytest.mark.parametrize("delay", [0, 3, 5, 6, 8])
+def test_a_frame_that_lost_the_bus_does_not_start_again_inside_the_winner_s(delay):
+    """Both start together and ours loses at the first bit that differs.
+    The driver starts the transmitter afresh while the winner's frame is
+    still on the bus, and at the end of that frame our own receiver sends
+    the ACK, which the waiting transmitter sees through the transceiver's
+    delay. Every frame arrives, at every phase of the two clocks."""
+    for pre in range(0, BIT, 2):
+        bus = Bus(can.Node(BIT), delay)
+        n = CanNode(bus.sim.host, PROGS, TXD, RXD, clk_hz=24e6, bitrate=24e6 / BIT)
+        bus.sim.run(BIT * 10 + pre)
+        bus.node.send(0x100, b"first")
+        bus.sim.run(BIT * 20)
+        bus.node.send(0x3FF, b"theirs")
+        n.send(0x400, b"ours")
+        got = run(bus, n, BIT * 500)
+        assert bus.node.errors == [], "phase %d" % pre
+        assert got == [(0x100, b"first", False), (0x3FF, b"theirs", False)]
+        assert bus.node.heard == [(0x400, b"ours", False)]
+        assert bus.node.acked == [True, True] and n.tx.acked == [True]
+
+
+def test_a_slow_host_never_leaves_a_frame_without_bits():
+    """A frame is up to four words in the FIFO. A host that takes fifty bit
+    times over each (a microcontroller running a script, with other things
+    to do) is far slower than the bus, and a transmitter that began with
+    the first word would run out of bits in the middle of the frame. It
+    waits for the flag the driver raises when all the words are in. (A
+    fault planted in the program showed that no test asked this: without
+    that wait every test still passed, the driver of the tests being as
+    fast as it likes.)"""
+    bus = Bus(can.Node(BIT))
+    tx = CanTx(bus.sim.host, 0, 2, PROGS, TXD, RXD, clk_hz=24e6, bitrate=24e6 / BIT)
+    put = bus.sim.host.put
+
+    def slow_put(sm, word):
+        bus.sim.run(BIT * 50)
+        put(sm, word)
+
+    bus.sim.host.put = slow_put
+    sent = [(0x123, bytes(range(8))), (0x7FF, b""), (0x001, b"\xff" * 8)]
+    for ident, data in sent:
+        tx.send(ident, data)
+    for _ in range(40):
+        bus.sim.run(BIT * 20)
+        tx.poll()
+    assert bus.node.errors == []
+    assert bus.node.heard == [(i, d, False) for i, d in sent]
+    assert tx.acked == [True] * 3
+
+
+def test_every_bit_we_send_is_one_bit_time_to_the_clock():
+    """The start bit and every bit after it: `TXD` changes only on a grid
+    of 24 clocks from the start bit's first clock. (Another node would
+    forgive a start bit a tick too long by getting in step again at the
+    next edge, which is why no test of frames arriving noticed one.)"""
+    bus, tx = transmitter(can.Node(BIT))
+    tx.send(0x555, bytes([0x55, 0xAA, 0x0F, 0x00, 0xFF]))
+    send_all(bus, tx, BIT * 200)
+    assert bus.node.heard == [(0x555, bytes([0x55, 0xAA, 0x0F, 0x00, 0xFF]), False)] and tx.acked == [True]
+    ours = [o for o, _ in bus.seen]
+    start = ours.index(0)
+    edges = [i for i in range(start, len(ours)) if ours[i] != ours[i - 1]]
+    assert len(edges) > 40
+    assert all((e - start) % BIT == 0 for e in edges), [(e - start) % BIT for e in edges if (e - start) % BIT]
+
+
+def test_another_node_s_start_at_any_moment_near_ours():
+    """Our frame is ready and the bus is quiet; another node starts its
+    frame at each clock of the two bit times around the moment ours would
+    start. Either the two start together and the arbiter sorts them out,
+    or ours waits. Never does ours start late into the other's start bit,
+    which a transmitter that did not look at the bus last thing would do."""
+    for theirs_at in range(BIT * 10, BIT * 12 + 1):
+        bus = Bus(can.Node(BIT))
+        n = CanNode(bus.sim.host, PROGS, TXD, RXD, clk_hz=24e6, bitrate=24e6 / BIT)
+        bus.sim.run(BIT * 12)
+        n.send(0x400, b"ours")
+        n.poll()                                       # ours starts 86 ticks from here if nothing happens
+        bus.sim.run(theirs_at)
+        bus.node.send(0x3FF, b"theirs")
+        got = run(bus, n, BIT * 400)
+        assert bus.node.errors == [], theirs_at
+        assert got == [(0x3FF, b"theirs", False)] and bus.node.heard == [(0x400, b"ours", False)], theirs_at
+        assert n.tx.acked == [True] and bus.node.acked == [True], theirs_at
+
+
+def test_on_a_quiet_bus_the_start_bit_comes_88_ticks_after_the_flag():
+    """Counted from the program by the path tool: the wait for the flag,
+    the count, the counter, 21 looks four ticks apart and the last look
+    make 88 ticks at the least. On the model, with a tick of 3 clocks and
+    the pad changing a clock after its instruction, the start bit begins
+    265 to 267 clocks after the driver has raised the flag, at whatever
+    phase of the machine's ticks the driver does so. A tick more anywhere
+    on the way is a fault no other node would see, and this notices."""
+    tx_prog = PROGS["can_tx"]
+    assert span(tx_prog, 0, tx_prog.labels["go"]).least == 88
+    seen = set()
+    for phase in range(12):
+        bus, tx = transmitter(can.Node(BIT))
+        bus.sim.run(BIT * 12 + phase)
+        tx.send(0x123, b"\x01")
+        tx.poll()
+        flag = len(bus.seen)
+        bus.sim.run(BIT * 13)
+        seen.add(first_start(bus, 0) - flag)
+    assert seen == {88 * 3 + 1, 88 * 3 + 2, 88 * 3 + 3}
+
+
+class AckOnlyFor(Script):
+    """Hears nothing and sends nothing, but pulls the bus low for a part of
+    the ACK slot of a frame whose length it has been told: from `lo` to
+    `hi` of the way through the slot, counted from our start bit."""
+
+    def __init__(self, bits_before_slot, lo, hi):
+        super().__init__([])
+        self.n, self.lo, self.hi, self.t0, self.was = bits_before_slot, lo, hi, None, 1
+
+    def clock(self, level):
+        self.t += 1
+        if self.t0 is None and self.was == 1 and level == 0:
+            self.t0 = self.t                                  # our start bit's first clock on the bus
+        self.was = level
+        if self.t0 is None:
+            return 1
+        at = (self.t - self.t0) / BIT - self.n
+        return 0 if self.lo <= at < self.hi else 1
+
+
+@pytest.mark.parametrize("lo,hi,acked", [(10 / 24, 15 / 24, True), (0.0, 9 / 24, False), (16 / 24, 1.0, False), (0.0, 1.0, True)])
+def test_where_in_the_ack_slot_the_transmitter_looks(lo, hi, acked):
+    """The program reads the pins at its tick 6 of the slot's 8, three
+    quarters of the way. On the wire that is sooner: an input passes two
+    flip-flops and a pad changes a clock after its instruction, so at 24
+    clocks a bit the bus is read as it was about 13 clocks into the slot,
+    a little past the middle. No test held the program to either: a tick
+    sooner or later still found an ACK that fills the slot. Here the bus is
+    low for a part of the slot only, and a tick either way misses it."""
+    ident, data = 0x2A5, b"\x5a\xc3"
+    bits = len(can.frame(ident, data)) - 9                    # from the start bit to the end of the CRC delimiter
+    bus, tx = transmitter(AckOnlyFor(bits, lo, hi))
+    tx.send(ident, data)
+    send_all(bus, tx, BIT * 200)
+    assert tx.acked == [acked]
+
+
+def test_the_transceiver_s_delay_has_the_limit_the_notes_give():
+    """docs/can-notes.md works out from the programs that `RXD` may be late
+    by less than three ticks of the transmitter, 9 clocks here: the arbiter
+    reads the pins 12 clocks into our bit, and our own last bit is on `RXD`
+    for the delay and 3 clocks more. Eight clocks work (the test above); at
+    nine the arbiter takes our own dominant bit for another node's and
+    gives the bus up in every frame. If this test fails because nine work,
+    the moment the arbiter reads has moved and the notes are wrong."""
+    bus = Bus(can.Node(BIT), 9)
+    n = CanNode(bus.sim.host, PROGS, TXD, RXD, clk_hz=24e6, bitrate=24e6 / BIT)
+    bus.sim.run(BIT * 12)
+    n.send(0x2AA, b"\x55")                              # recessive after dominant, over and over
+    run(bus, n, BIT * 300)
+    assert n.tx.lost > 0 and n.tx.acked == []
+
+
+def test_the_ack_begins_one_or_two_ticks_into_the_slot_at_every_phase():
+    """The receiver reads each bit at its tick 6 of 8 and switches the ACK
+    on two ticks later, on the bit boundary as it sees it; its ticks follow
+    the bus's edges through two flip-flops, so on the wire the ACK begins 3
+    or 6 clocks into the slot, whatever the phase of the other node's bits
+    against the chip's clock. The older test above allows a quarter of a
+    bit either way, and a receiver that read every bit a tick too soon
+    passed it."""
+    begins = set()
+    for phase in range(RX_BIT):
+        bus, rx = receiver()
+        bus.sim.run(phase)
+        bus.node.send(0x123, b"\x01\x02")
+        hear(bus, rx, RX_BIT * 160)
+        low = [i for i, (ours, _) in enumerate(bus.seen) if ours == 0]
+        start = next(i for i, (_, theirs) in enumerate(bus.seen) if theirs == 0)
+        slot = start + (len(can.frame(0x123, b"\x01\x02")) - 9) * RX_BIT
+        assert low and low == list(range(low[0], low[-1] + 1)) and len(low) == RX_BIT, phase
+        begins.add(low[0] - slot)
+    assert begins == {3, 6}

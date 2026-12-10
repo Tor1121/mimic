@@ -16,7 +16,7 @@ def test_readme_example(tmp_path, monkeypatch):
     exec(compile(code, "README.md", "exec"), scope)
     sim = scope["sim"]
     assert isinstance(sim, Sim)
-    div = 50e6 / (8 * 115200)
+    div = 40e6 / (8 * 115200)
     wave = sim.wave(12)
     first_low = wave.index(0, wave.index(1))             # idle high, then the start bit
     bits = [wave[first_low + round((i + 0.5) * 8 * div)] for i in range(10)]

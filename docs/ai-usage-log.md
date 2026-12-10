@@ -186,6 +186,17 @@ lookup tables. The AI:
   Ethernet receiver's trial builds). Both designs are the AI's. Its tests
   found three faults in its own first versions (two races between the
   SPI target's watchdog and the bus, and an address bit taken twice);
+- wrote "capture and clone" for I2C (Dec 9): a listener, and a stand-in
+  that answers in a device's place, as two programs with a driver, a
+  demonstration and its picture. The owner asked for more work on the
+  chip as it is and the AI chose this from the list of ideas made after
+  reading other entries (the idea only; no code of theirs). The design is
+  the AI's, and its first one was wrong: it queued the answer before the
+  read began, and the AI's own trial at twice the speed got a stale byte.
+  The second holds the clock until the host has answered. A test the AI
+  wrote for "a slow host is only slow" then failed for writes, and the
+  claim was cut down to what is true (reads only), with the limit written
+  into the driver and a test of the limit itself;
 - wrote a logic analyser as a program (Dec 7). Two other entries have a
   logic analyser in hardware; the owner asked whether this chip would get
   one. The AI proposed doing it with a one-instruction program and the
@@ -423,6 +434,44 @@ lookup tables. The AI:
   on a fault that model and Verilog shared and that no comparison of the
   two could have shown. All of this is the AI's; none of it is in `main`,
   and the owner has not reviewed it;
+- drafted, at the owner's word, the report of the one place where the
+  emulator and the real chip had been found to differ (an IN that waits
+  for room in the RX FIFO), with a script of twenty lines that shows it
+  on the emulator's newest version. The measurement on the Pico is the
+  owner's, of December 7; he filed the report under his own name on
+  December 9 (wokwi/rp2040js issue 165);
+- began, at the owner's decision of December 9, a study of a memory
+  macro beside the machines, on branches that are not in `main`. For the
+  trial build it took a power-grid step and settings from another
+  entry's public repository, and its first version also copied that
+  entry's settings that switch layout checks off. The tool that reviews
+  what the AI does refused the push; the trial was redone with every
+  check as in `main`. When one check then stopped the build (the flow's
+  power-grid analysis, on nine places where a supply stripe crosses a
+  gap that the macro's outline calls occupied and its layout shows
+  empty), the AI put the facts and the two choices to the owner, and he
+  decided;
+- turned the list of its mistakes into a table with what caught each
+  (`docs/ai-usage.md`, Dec 9), as a review sent to the owner had asked.
+  Three rows are from that study's branch and say so;
+- wrote a tool that counts, from a program alone, the ticks between two
+  of its instructions over every way through it (`sw/mimic/paths.py`,
+  Dec 9), and with it an account of the latest moment a USB answer can
+  begin (`docs/usb-notes.md`). A review sent to the owner had asked for
+  proved timing, which two other entries have; this is less than that
+  and the page says so. The idea of bounding the answer from the program
+  is theirs; the tool and the argument are the AI's, and the model was
+  held against the tool on random programs before the tool was believed;
+- built a page that runs the reference model in a browser (`web/`, Dec 9;
+  the owner had said yes to the idea the evening before, after the AI
+  had seen such pages in two other entries). The model, the assembler,
+  the host library and the five demonstrations are the repository's
+  files, unchanged, run by Pyodide; the page adds one Python file and a
+  picture of the pins. The AI tried it in a headless browser (every
+  example, a phone-sized screen, dark colours, the Stop button) and the
+  same Python under Node; `sw/tests/test_web.py` runs it under ordinary
+  Python on every push. The idea of such a page is those entries'; no
+  code of theirs was read for it;
 - read another entry to the same competition again, at the owner's
   request (Dec 8), for what could be learned from it. Taken from it, as
   an idea and not as code: bench records kept in the repository where a
@@ -435,6 +484,63 @@ lookup tables. The AI:
   first. What that entry has and this one does not, beyond that: real
   parts at the other end of its wires (a memory chip, a temperature
   sensor), and captures of the wires themselves;
+- wrote down a limit the chip inherits from a program it runs unchanged
+  (Dec 9): Raspberry Pi's I2C controller holds a START for 10 of the 32
+  ticks of a clock period, 3.125 us at 100 kHz where standard-mode I2C
+  asks for 4.0. The AI measured it on the model, made the measurement a
+  test, and put it in `STATUS.md` with the bus speed below which the
+  standard's figure is met. The same day: a test that one machine can be
+  given another program while the other three run through the thousands
+  of clocks the loading takes, and the status page's sentence on the
+  latches in the timing analysis made exact (the slowest path of the
+  current build has no latch on it);
+- read the pages a newcomer opens first (the front page, the tour, the
+  status page, the page for beginners) as a reader who has seen none of
+  them, at the owner's request (Dec 9). Found and put right: a blank line
+  that cut a table of the tour in two, so that its last row showed as
+  text full of bars (the documents' test now fails on a table row with
+  no heading, and was seen to fail on the old page); "22 more" programs
+  by other people where 22 is the whole number; the Manchester receiver
+  missing from both lists of what the chip adds to a PIO; and a status
+  page that did not say the held-out round is next or that the chip's
+  sources are frozen for it. And two things left from the first days,
+  when the clock was expected to be 50 MHz: the front page's example, the
+  worked example of the register page, the tutorial's demonstration and
+  the DMX driver's default all assumed a clock the chip is not built for
+  (now 40 MHz, with the same results), and the tutorial said a look at a
+  FIFO and a byte over SPI take "about 9 us", which was true of an
+  earlier SPI port: they take 672 clocks, 17 us at 40 MHz;
+- found a fault of its own in the CAN transmitter and corrected it (Dec
+  9; `docs/can-notes.md`). The program, written by the AI on December 6,
+  waited for a quiet bus by looking once per bit time, and could step
+  over the one dominant bit that stands in the quiet at the end of every
+  frame; a waiting frame then started too early and was lost. Its 54
+  tests had never combined a slow transceiver with a lost arbitration.
+  The fault showed when the AI ran that combination to check the path
+  tool's numbers for CAN: 16 of 72 runs failed. Two instructions of the
+  program changed, nothing in the chip. Two tests were written and seen
+  to fail on the old program first. The same work wrote down a limit the
+  node has and a real controller does not: a transceiver may not be
+  slower than three eighths of a bit time;
+- put the CAN programs' own tests to the test (Dec 9, after the fault
+  above): wrote `verif/mutation/programs.py`, which plants one small
+  fault at a time in a program and runs the protocol's tests. Of 236
+  faults in `can.pio`, the 61 tests noticed 188. The AI read the other
+  48: 19 were things the programs promise and no test asked for, and 11
+  tests were written for them, each tried on its fault; 29 change nothing
+  another node or the host sees, with the reason for each in
+  `docs/can-notes.md`. One of the holes corrected a sentence the AI had
+  written in that page: the transmitter does not read the ACK slot three
+  quarters of the way through on the wire, but a little past its middle
+  at 1 Mbit/s. The tests are the AI's and so is the reading of the 29;
+  what does not rest on it is that each new test fails on its fault.
+  The same day the tool went over DMX512 and Ethernet receiving. The DMX
+  receiver, written by the AI on December 8 (its test file had twelve tests
+  for sender and receiver together), let 31 of 94 faults pass; two of the nine holes were faults a lamp would show (a
+  frame that is not levels taken for levels, slots taken before a
+  break). The Ethernet receiver's tests caught all 58; the sender's let
+  37 of 121 pass, four of them holes (one pad of the pair left driven
+  after a frame or a link pulse, which no test looked at);
 - wrote, for the owner's next session on the board, a script in which
   the chip talks to hardware nobody here made: the UART and the I2C
   controller of the Pico's own RP2040 (`sw/board/peer_demo.py`, Dec 8).

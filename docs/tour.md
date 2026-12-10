@@ -49,9 +49,8 @@ microcontroller next to the real chip will run (`sw/board/`).
 | Evidence | Where |
 | --- | --- |
 | All 34 programs of the official `pico-examples`, as the official assembler emits them, each with a test of what it does on the pins | `sw/tests/test_official_examples*.py` |
-| Programs by other people: the Debug Probe's SWD program, Pico-PIO-USB, 22 more | `sw/tests/test_third_party.py`, [verification.md](verification.md) |
+| 22 programs by other people, among them the Debug Probe's SWD program and Pico-PIO-USB's full-speed USB transceiver | `sw/tests/test_third_party.py`, [verification.md](verification.md) |
 | The model compared instruction by instruction with an emulator of the real RP2040, on 100,000 random programs (11.8 million instructions): no unexplained difference | `make oracle`; [verification.md](verification.md), layer 3 |
-
 | Six questions the datasheet leaves open, asked of a real RP2040 on a Pico. Five answers agreed with the model. The sixth did not, and the emulator had the same mistake; the chip was changed to do what the silicon does | `verif/silicon/`, `sw/tests/test_silicon.py`; [verification.md](verification.md), "A real RP2040" |
 
 [protocols.md](protocols.md) lists every one of them, and the other
@@ -117,6 +116,7 @@ build.
 | FIFO links | Data moves from one machine to the next without a host: bridges, and long frames |
 | CRC unit | A checksum must be checked before the answer is due; SPI is too slow for that |
 | Edge-following clock divider, line coder | The other end's clock is not ours (USB, CAN); NRZI, bit stuffing of both kinds, Manchester |
+| Manchester receiver | A bit of 10 Mbit Ethernet lasts four clocks, too short for a program to find its edge; a small fixed circuit finds the bits and a program takes them |
 | Loopback, pad inverts, readable state | The chip can be tested with nothing connected |
 
 ## 5. What has not been shown

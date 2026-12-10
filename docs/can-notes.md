@@ -101,12 +101,18 @@ It listens to every frame on the bus.
   four words, and then raises an IRQ flag: "it is all there". The machine
   does not start before that, so a slow host can never leave it without
   bits in the middle of a frame.
-- It looks at the bus once per bit time and starts only after eleven
-  recessive looks in a row. Its start bit begins one tick after the last
-  look.
+- It looks at the bus twice per bit time and starts only after 22
+  recessive looks in a row, eleven bit times. Its start bit begins one
+  tick after the last look. (Until December 9 it looked once per bit
+  time; "A transmitter that could start too early", below, is why that
+  was not enough.)
 - The coder adds the stuff bits.
-- Three quarters into the ACK slot it reads the pins and pushes them: bit 0
-  tells the host whether anybody acknowledged.
+- At its tick 6 of the ACK slot's 8 it reads the pins and pushes them:
+  bit 0 tells the host whether anybody acknowledged. On the wire that is
+  not three quarters of the slot but a little past its middle at 1 Mbit/s
+  from 24 MHz: an input passes two flip-flops, so the bus is read as it
+  was about 4 clocks earlier, 13 clocks into the slot's 24. Another
+  node's ACK has to be on `RXD` by then.
 
 ### The arbiter (10 instructions, a tick every clock)
 
@@ -167,7 +173,7 @@ Each of these was found by a test before it was written down here.
 ## What the tests show
 
 On the reference model, against a second node written from the CAN
-specification (`sw/mimic/peers_can.py`), 54 tests; and one whole-chip test
+specification (`sw/mimic/peers_can.py`), 72 tests; and one whole-chip test
 on the Verilog and on the gate-level circuit, with frames both ways, a bad
 frame, and both nodes starting in the same bit with either outcome.
 
@@ -181,12 +187,178 @@ frame, and both nodes starting in the same bit with either outcome.
 | Both nodes start in the same bit | the lower identifier goes first, the other follows; nothing lost |
 | The other node's clock off | receiving: fine at ±1% at 250 kbit/s, ±0.6% at 500 kbit/s, ±0.3% at 1 Mbit/s (limits found: about 1.2%, 0.9%, 0.5%). Sending: fine at ±1% |
 | A slow transceiver | our ACK is seen with `RXD` a quarter of a bit late by a node that looks at 75% of each bit, and three eighths late by one that looks at 87.5% |
+| A slow transceiver while both nodes start at once (added December 9) | at 1 Mbit/s from 24 MHz, with `RXD` 0 to 8 clocks late (up to a third of a bit), at every phase of the two clocks: the lower identifier goes first, the other follows, nothing lost. At 9 clocks and more it fails, as worked out below |
+| One dominant bit in a quiet bus, at every phase (added December 9) | a waiting frame never starts sooner than ten and a half bit times after it |
+| The eleven tests that faults planted in the programs led to (December 9) | pass; the table in "faults planted in the three programs" has what each asks |
 
 The clock tolerance comes from the way the ticks follow the bus: between
 two edges, which are five bit times apart at most, the two clocks may drift
 by half a tick, a sixteenth of a bit. That is about what an ordinary CAN
 controller allows when set generously, and far more than two crystals
 differ.
+
+## December 9: a transmitter that could start too early
+
+> **In short.** The transmitter waited for eleven quiet bit times by
+> looking at the bus once per bit time. One dominant bit could fall
+> between two looks, and the one dominant bit that always stands in the
+> quiet at the end of a frame is the ACK. When that happened, a waiting
+> frame started up to three bit times too early, inside the end of the
+> frame before it, and the other node threw it away. It took a slow
+> transceiver *and* a lost arbitration together to show it, and no test
+> had tried the two together. The transmitter now looks twice per bit
+> time. No change to the chip; the program is as long as before.
+
+**How it was found.** The tool of [usb-notes.md](usb-notes.md)
+(`sw/mimic/paths.py`) was being used to write down the node's timing
+(next section). To check its numbers against the model, the test "both
+nodes start at once" was run with a transceiver that shows the bus on
+`RXD` late, which had only ever been tried for the ACK. With `RXD` 5
+clocks late (208 ns at 1 Mbit/s, an ordinary transceiver), 16 of 72 runs
+lost a frame.
+
+**What happened in those runs.** A frame ends with eleven recessive bit
+times, and CAN lets a new frame begin after them:
+
+```
+ ... CRC | delimiter | ACK | delimiter | end of frame (7 bits) | intermission (3 bits) | next frame
+            1           0       1          1 1 1 1 1 1 1            1 1 1
+```
+
+The ACK is the receivers' one dominant bit. Our transmitter looked once
+every 24 clocks. Our own receiver's ACK, seen through a transceiver 5
+clocks slow, was dominant on `RXD` for 23 clocks. In one of the runs the
+looks fell at clocks 4801 and 4825, and the ACK was on `RXD` from just
+after the first to just before the second. The transmitter never saw it.
+It counted the delimiter and the last CRC bit before the ACK as part of
+the quiet, reached eleven three bit times early, and put its start bit
+into the last bit of the other frame's end. The other node, a model
+written from the CAN specification, did not take that for a start, lost
+its place in our frame, and reported a stuffing error. A real node would
+have answered with an error or overload frame.
+
+**Why no test had caught it.** With no transceiver delay our ACK is 24
+clocks wide, exactly the distance between two looks, and cannot be
+missed. The delay made the bit one clock shorter, and a lost arbitration
+put a waiting frame at exactly the right place. (The ACK of *another*
+node can be stepped over the same way when that node's clock is a little
+faster than ours, which makes its bit shorter than the distance between
+two looks. How often was not measured.)
+
+**The change.** Two instructions of `can_tx` have other numbers:
+
+| | Before | Now |
+| --- | --- | --- |
+| Looks at the bus | every 8 ticks (one bit time) | every 4 ticks |
+| Quiet looks before a start | 11 | 22 |
+| A dominant bit it cannot miss | longer than a bit time | longer than 5 ticks, five eighths of a bit |
+| Start, after the end of the last dominant bit | 10.1 to 11.3 bit times, or far too early | 10.6 to 11.3 bit times |
+
+**Checked.** Two tests were written and seen to fail on the old program
+before the new one was put in (`sw/tests/test_can.py`): one dominant bit
+of 17, 23 and 24 clocks at each of 48 phases against a waiting frame, and
+the lost arbitration at four transceiver delays and twelve phases. The 54
+tests from before pass unchanged, and so does the whole-chip test
+`can_node` on the Verilog.
+
+## The node's timing, worked out from the programs
+
+The same tool gives the ticks between two instructions over every way
+through a program. For the three moments where the node has a deadline
+there is exactly one way each, so nothing in a frame changes them:
+
+| From | To | Ticks | Ways |
+| --- | --- | --- | --- |
+| The receiver's look at the bit after the CRC (three quarters into it) | `TXD` on: the ACK | 2 | 1 |
+| The ACK on | the ACK off | 8, one bit time | 1 |
+| The transmitter puts a bit out | it asks the arbiter to compare | 3 | 1 |
+| The arbiter sees the request, a clock after it was made (its ticks are single clocks) | it reads `TXD` and `RXD` | 2 clocks | 1 |
+| The same | it raises the flag "we lost the bus" | 5 clocks | 1 |
+| The same | `TXD` off | 6 clocks | 1 |
+| The transmitter has asked | it looks at the flag | 3 | 1 |
+
+What follows from them, for a bit time of $8d$ clocks ($d$ is the
+transmitter's clock divider; 3 at 1 Mbit/s from 24 MHz):
+
+- **The ACK begins on the bit boundary as the receiver sees it**: the look
+  is at tick 6 of 8 and the ACK two ticks later. The receiver's ticks
+  follow the edges of the bus, so the ACK is late by what the transceiver
+  adds and by less than one tick; the tests above have it 3 to 11 clocks
+  into the slot at 24 clocks a bit.
+- **The arbiter reads the pins $3d + 3$ clocks into our bit**, a little
+  before the middle. A real controller compares at its sample point, at
+  75% or later. Ours compares earlier, so it tolerates less delay.
+- **The transceiver's delay must stay below $3d$ clocks**, three eighths
+  of a bit time (375 ns at 1 Mbit/s). `TXD` changes a clock after its
+  instruction and `RXD` passes through two flip-flops, so our own last
+  bit is still on `RXD` for the delay plus 3 clocks into the next. If
+  that reaches the moment the arbiter reads, a recessive bit after a
+  dominant one looks like another node's dominant bit and we give the bus
+  up for nothing, in every frame. The sweep agrees to the clock: at
+  $d = 3$, 8 clocks of delay work at every phase and 9 never do. This is
+  a limit that a real controller does not have. Whether a given
+  transceiver and cable stay under it has to be read from their data
+  sheets; none has been tried.
+- **The flag reaches the transmitter within the same bit when $d$ is 3 or
+  more**: it looks $3d$ clocks after asking, and the flag is up 6 clocks
+  after. With fewer clocks to a tick it would see the flag a bit later.
+  On the model, frames still arrive with both nodes starting at once down
+  to 8 clocks a bit (one run each at 8, 12, 16 and 20; not a sweep).
+
+This is an argument from the programs and four facts about the chip
+around them, checked against the model by the sweeps named above. It is
+not a proof.
+
+## December 9, later: faults planted in the three programs
+
+> **In short.** The fault of the section above had passed 54 tests, so
+> the tests themselves were put to the question the Verilog's checks were
+> put to earlier: a tool changes one small thing in a program and runs
+> the tests. Of 236 such faults the tests noticed 188. Of the 48 they did
+> not, 19 were holes, now closed by 11 tests, and 29 were read one by one
+> and change nothing another node or the host can see.
+
+**The tool.** `verif/mutation/programs.py`. For each instruction of a
+program it makes every one of these changes that still assembles: a tick
+more or less of delay; the side-set value flipped or left out; a number
+one more or one less, and a level inverted; a conditional jump always
+taken, any jump never; X for Y; `pins` for `pindirs`; the instruction
+replaced by one that does nothing in the same time. Each result goes
+through `sw/tests/test_can.py` in a copy of the repository.
+
+**What the 19 holes were.** Each line is something the programs promise
+and no test had asked for:
+
+| What a fault could change unnoticed | Faults | The test that now notices |
+| --- | --- | --- |
+| The transmitter starts without waiting for the driver's "all the words are in" flag | 1 | a host fifty bit times slow over each word |
+| A tick more on the way from that flag to the start bit; one look fewer before a start | 4 | the start bit comes 88 ticks after the flag, the number counted from the program by the path tool |
+| The transmitter does not look at the bus last thing before it starts | 2 | another node starting at each clock of the two bit times around our start |
+| The start bit a tick too long | 2 | every edge of our frame on a grid of 24 clocks |
+| Where in the ACK slot the transmitter reads the bus | 4 | an ACK that fills only a part of the slot |
+| Where in each bit the receiver reads, and how long its ACK is | 3 | the ACK begins 3 or 6 clocks into the slot at each of 24 phases, and lasts 24 |
+| When the arbiter reads the pins; a pin beside `RXD` read as well | 3 | the transceiver's delay has the limit worked out above (8 clocks work, 9 do not); every pad the node does not use is high in all the tests |
+
+The third line is the kind of fault the section above is about, from the
+other side: a transmitter that starts into another node's start bit. The
+fifth corrected this page: it said the transmitter reads the ACK slot
+three quarters of the way through, which is true of the program's ticks
+and not of the wire (see "The transmitter").
+
+**The 29 that are left**, and why each makes no difference:
+
+| Faults | What they are | Why nothing sees them |
+| --- | --- | --- |
+| 3 | `in y, 3` for `in x, 3`; `jmp y--` for `jmp x--` between the receiver's two bit loops; `out null, 31` for `out null, 32` | The same result by another way: Y's low three bits are ones there as X's are; one bit moves from one loop to the other, and the loops are alike; at least one bit of the last word has always gone |
+| 11 | A tick more while a machine waits for the bus or has finished a frame: the receiver's hunt for a quiet bus (2), its way out of a bad frame (2), its steps after the ACK (6), the arbiter's first instruction | They move when a machine is back at its waiting place, by a tick, bit times before anything can come |
+| 5 | A tick more after the transmitter saw a dominant bit while waiting (2); a clock more after the arbiter has switched `TXD` off (3) | The same |
+| 4 | A clock more on the arbiter's way from reading the pins to the flag and to `TXD` off | The transmitter looks for the flag 9 clocks after asking and the flag is up after 6, or 7 with the fault. This margin is two clocks at 1 Mbit/s from 24 MHz and grows with the clocks in a bit |
+| 6 | A tick more or less at the end of the transmitter's frame, after it has read the ACK slot | They move the moment the flag "the frame is ours" falls, which the receiver looks at once, 8 ticks before it falls |
+
+"Makes no difference" is a judgement from reading the programs, as it was
+for the Verilog, where one such judgement in 61 turned out wrong. Three
+of these lines rest on a margin, and a margin can be eaten by a second
+change; single changes are all the tool tries.
 
 ## Does the chip still route with the new setting?
 
@@ -235,4 +407,7 @@ node among them, on the netlist that came out of place and route.
   between our last look at the bus and our own start bit, we start an
   eighth of a bit after it. The arbiter still sorts the two out; the only
   evidence for that is a sweep of start times on the model.
+- **A transceiver slower than three eighths of a bit time**, and so a long bus
+  at 1 Mbit/s: the arbiter compares before the middle of the bit ("The
+  node's timing", above).
 - It has not met a real transceiver or a real CAN node.
