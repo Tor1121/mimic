@@ -1,0 +1,17 @@
+Thu Dec 10 15:36:25 UTC 2026
+[['Tag: 84985D0A2B'], ['Tag: 87C8A2C047'], ['Tag: BFB37D17F1']]
+.['Tag: 46A1547A3C']
+..................
+============================= slowest 6 durations ==============================
+144.08s call     verif/heldout/runs/em4100/test_em4100.py::test_three_cards_at_the_fastest_rate_of_the_data_sheet
+106.63s call     verif/heldout/runs/em4100/test_em4100.py::test_one_card_at_the_usual_rate
+8.05s call     verif/heldout/runs/em4100/test_em4100.py::test_card_timed_by_the_field[10-64]
+6.37s call     verif/heldout/runs/em4100/test_em4100.py::test_card_timed_by_the_field[8.25-64]
+5.53s call     verif/heldout/runs/em4100/test_em4100.py::test_the_program_at_one_clock_a_tick
+5.39s call     verif/heldout/runs/em4100/test_em4100.py::test_reader_refuses_what_is_not_a_card
+19 passed in 306.37s (0:05:06)
+
+real	5m7.260s
+user	2m54.805s
+sys	0m1.255s
+Thu Dec 10 15:41:32 UTC 2026

@@ -13,16 +13,49 @@ pool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pool)
 
 
+REGISTERED, _, RESULTS = PAGE.partition("\n## Results\n")
+CLOSED = "The round is closed." in RESULTS
+DRAWN = ("ir_irmp", "aud", "em4100", "am230x", "mcs48", "tdm_audio", "lpc", "xy2-100")
+
+
 def test_the_chip_is_the_frozen_one():
+    """While the round is open, the chip's sources are the ones the page
+    names. Once the results are on the page the round is closed and the
+    chip may change again; the results then have to say which chip they are
+    about, in the words of the registration: the same two digests."""
     def digest(files):
         h = hashlib.sha256()
         for p in sorted(files):
             h.update(p.name.encode() + b"\0" + p.read_bytes() + b"\0")
         return h.hexdigest()
+    if CLOSED:
+        for d in re.findall(r"\b[0-9a-f]{64}\b", REGISTERED.partition("## The chip, frozen")[2].partition("\n## ")[0]):
+            assert d in RESULTS, "the results do not name the frozen chip's digest " + d
+        return
     assert digest(p for p in (ROOT / "src").glob("*") if p.is_file()) in PAGE, \
         "src/ has changed while the held-out round is open"
     assert digest(ROOT / "sw" / "mimic" / n for n in ("asm.py", "isa.py", "model.py")) in PAGE, \
         "the model, the instruction set or the assembler has changed while the held-out round is open"
+
+
+def test_the_results_are_the_draw_and_every_run_is_kept():
+    """Once the round is closed: the eight on the page are what the rule
+    draws from the randomness the page gives, each has a row with one of
+    the four verdicts, and each run's report and the organiser's messages
+    to it are in the repository as they were written."""
+    if not CLOSED:
+        return
+    randomness = re.search(r"\b[0-9a-f]{64}\b", RESULTS.partition("randomness")[2]).group(0)
+    assert tuple(pool.draw(randomness)) == DRAWN
+    specs = {r[0] for r in pool.rows(pool.HERE / "specs.tsv")}
+    assert specs == set(DRAWN)
+    for name in DRAWN:
+        rows = [line for line in RESULTS.splitlines() if line.startswith("| `%s` |" % name)]
+        assert len(rows) == 1, name
+        assert sum(v in rows[0] for v in ("**Speaks it**", "**Speaks part of it**", "**Does not fit**", "**Not done**")) == 1, name
+        run = pool.HERE / "runs" / name
+        assert (run / "REPORT.md").stat().st_size > 200, name
+        assert (run / "ORGANISER.md").exists(), name
 
 
 def test_the_pool_on_the_page_is_what_the_rule_makes():

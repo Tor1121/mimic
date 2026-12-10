@@ -1,0 +1,123 @@
+; The single-wire bus of the Aosong AM2302 / DHT22 humidity and temperature
+; sensor, both ends, written from the DHT22 data sheet (Aosong; the copy at
+; cdn.sparkfun.com/assets/f/7/d/9/c/DHT22.pdf). The driver is driver.py.
+;
+; One wire with a pull-up; it rests high. A pad pulls it low or lets go (a
+; 0 in the pad's latch; the programs write the pad's *direction*).
+;
+;   start      the MCU holds the wire low for at least 1 ms, lets go and
+;              waits 20 to 40 us
+;   response   the sensor holds it low for 80 us, lets go for 80 us
+;   40 bits    each: low for 50 us, then high for 26 to 28 us (a 0) or for
+;              70 us (a 1). Most significant bit first: 16 bits of
+;              humidity, 16 of temperature, 8 of check-sum (the low eight
+;              bits of the sum of the four bytes before it)
+;   end        the data sheet does not draw it. The length of the last
+;              bit's high is its value, so something must end it: the
+;              sensor pulls low once more, for 50 us as before a bit, and
+;              lets go
+;
+; Tick: 1 us in both programs, so every delay below is the data sheet's
+; number.
+
+
+; ---- the chip as the sensor (the answering side) ----------------------------
+;
+; A reading is two words in the TX FIFO: the 32 bits of humidity and
+; temperature, then the check-sum in the top byte of the second. The
+; program answers a start only when both are there (STATUS: fewer than two
+; words in TX); otherwise it stays silent, as a sensor with no measurement
+; would. The host is not needed during the answer.
+;
+; Finding the start: a `wait 1 pin 0` that lasts 512 us sends the machine
+; to `start` through the stall watchdog (2^9 ticks). Nothing but a start
+; holds the wire low that long (the lows of an answer are 50 and 80 us).
+; The rest between readings is a loop on `jmp pin`, which the watchdog
+; does not count.
+;
+; A bit's value decides how long its high lasts. `out pc, 1` jumps to
+; address 0 for a 0 and to address 1 for a 1, so no register is spent on
+; the decision: X counts the 40 bits and Y keeps the number 39.
+;
+; IN base, JMP pin, SET base (one pin): the wire. OSR shifts left, autopull
+; at 32. STATUS: TX level below 2. Y = 39, loaded by the driver. Watchdog:
+; vector `start`, 2^9 ticks. The machine starts at `rest`.
+
+.program am230x_sensor
+is_zero:                        ; address 0: the bit is a 0 ...
+    jmp counted                 ; ... high for 27 us in all
+is_one:                         ; address 1: the bit is a 1 ...
+    nop                 [31]
+    nop                 [11]    ; ... 43 us more: high for 70 us in all
+counted:
+    jmp x-- bit                 ; 40 bits
+    set pindirs, 1      [24]    ; the end: low for 50 us once more, so that the last high has a length
+    nop                 [24]
+public rest:
+    set pindirs, 0              ; let go
+.wrap_target
+idle:
+    jmp pin idle                ; the wire at rest
+    wait 1 pin 0                ; a low: over soon (not a start), or the watchdog takes the machine to `start`
+.wrap
+public start:
+    wait 1 pin 0                ; the MCU lets go (a start longer than 1 ms: the watchdog comes here again)
+    mov x, status               ; is there a whole reading?
+    jmp !x ready
+    jmp idle                    ; no: no answer
+ready:
+    out null, 32                ; what is left of the last word goes; the first word of this reading comes in
+    mov x, y            [25]    ; 39. The response begins 30 us after the wire rose
+    set pindirs, 1      [31]    ; response: low for 80 us
+    nop                 [31]
+    nop                 [15]
+    set pindirs, 0      [31]    ; high for 80 us
+    nop                 [31]
+    nop                 [15]
+bit:
+    set pindirs, 1      [24]    ; a bit begins: low for 50 us
+    nop                 [24]
+    set pindirs, 0      [23]    ; high: 24 us here, 3 more for the `out`, the jump at 0 or 2 and the counting
+    out pc, 1                   ; to `is_zero` or to `is_one`
+
+
+; ---- the chip as the MCU (the asking side) ----------------------------------
+;
+; A word in the TX FIFO asks for a reading; its value is the number of bits
+; to take, less one (39). The program makes the start, waits out the
+; response and takes each bit 48 us after its rising edge: a 0 has been
+; low again for 21 us by then, a 1 stays high for 22 us more. The first
+; 32 bits leave by autopush and the check-sum byte by the `push` at the
+; end, so a reading is two words in the RX FIFO.
+;
+; A sensor that does not answer, or stops in the middle, leaves the
+; machine in a `wait`; after 256 us (no level of an answer lasts longer
+; than 80) the watchdog takes it to `timeout`, where it forgets the bits it
+; has and is ready for the next request. FDEBUG's watchdog flag tells the
+; host.
+;
+; IN base, SET base (one pin): the wire. ISR shifts left, autopush at 32.
+; Watchdog: vector `timeout`, 2^8 ticks. The machine starts at `timeout`.
+
+.program am230x_host
+public timeout:
+    mov isr, null               ; (also the entry) no half reading is kept
+.wrap_target
+    pull                        ; rest until the host asks
+    mov x, osr                  ; 39
+    set y, 31
+    set pindirs, 1              ; start: low ...
+low:
+    jmp y-- low         [31]    ; ... for 32 * 32 us and one more: 1.025 ms ("at least 1 ms")
+    set pindirs, 0              ; let go
+    wait 1 pin 0                ; the wire has risen
+    wait 0 pin 0                ; 20 to 40 us later: the response, low for 80 us ...
+    wait 1 pin 0                ; ... high for 80 us
+bit:
+    wait 0 pin 0                ; a bit begins: low for 50 us
+    wait 1 pin 0        [31]    ; its high
+    nop                 [15]
+    in pins, 1                  ; 48 us into the high: still high is a 1
+    jmp x-- bit
+    push                        ; the check-sum byte
+.wrap

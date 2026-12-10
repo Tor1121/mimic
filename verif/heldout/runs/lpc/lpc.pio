@@ -1,0 +1,180 @@
+; LPC (Intel Low Pin Count interface, rev. 1.1) host: target cycles.
+;
+; One machine drives LCLK, LFRAME# and LAD[3:0] and runs one "target" cycle
+; (section 4.2 / 5 of the specification) per request of the chip's host:
+; I/O read, I/O write, memory read, memory write. Which of the four it is,
+; the program does not need to know: they differ only in how many nibbles
+; the host side of the bus drives before it turns the bus around.
+;
+;   field         driven by    clocks   here
+;   START 0000    host         1        LFRAME# low, LAD = 0000 (the latch)
+;   CYCTYPE+DIR   host         1    \
+;   ADDR          host         4/8   |  X+1 nibbles from the stream,
+;   (DATA, write) host         2    /   most significant nibble of ADDR first,
+;                                       low nibble of DATA first
+;   TAR           host         2        1111 driven, then released
+;   SYNC          peripheral   1..      waited for while LAD[2] is 1 (0101 short
+;                                       wait, 0110 long wait, or 1111: nobody)
+;   (DATA, read)  peripheral   2        captured
+;   TAR           peripheral   2        left alone
+;
+; No answer (LAD[2] still 1 after Y+1 SYNC clocks): the cycle is aborted
+; the way the specification describes: LFRAME# low for four clocks, LAD
+; driven to 1111 for the third and fourth (the first two are for a
+; peripheral that was still driving to let go), then LFRAME# high again.
+; The host is given 0xFFFFFFFF.
+;
+; Timing. One LCLK period is two ticks: the first with LCLK low ("L"
+; below), the second with LCLK high ("H"). LAD from this side changes on
+; the L tick, half a period before the rising edge that the peripheral
+; samples it on, and LFRAME# falls on the L tick too. The peripheral
+; changes LAD just after a rising edge. The clock never stops: it also runs
+; while the machine waits for a request. With the divider at 1 LCLK is a
+; half of the chip's clock (20 MHz from 40).
+;
+; One period is longer: in the START clock LCLK stays high for two ticks,
+; and LFRAME# goes high on the second of them, one tick after the rising
+; edge that the peripheral takes START on. For a peripheral this is one
+; clock with LFRAME# low and START on LAD, with a tick of set-up and a tick
+; of hold. The reason is the judge of this round (sigrok's decoder), which
+; takes START from the first clock-high sample at which LFRAME# is high
+; again; with LFRAME# rising on the next L tick, together with LAD, it
+; reads every field one nibble late. REPORT.md has the experiment.
+;
+; Sampling, with the input synchronisers ON and the divider at 1 (they delay
+; a pad by two clocks, which is here one LCLK period): the instruction on
+; the "LCLK low" tick after a rising edge sees LAD as it was one clock
+; before that edge, and the instruction on the next "LCLK high" tick sees
+; LAD as it was at that edge. Both are the nibble that edge belongs to. So
+; `jmp pin` (low tick) can decide on a SYNC nibble and `in pins, 4` (next
+; high tick) can still capture the same nibble. With another divider these
+; two would not look at the same nibble: the program is for divider 1.
+;
+; Pins: OUT, SET and IN base = LAD[0] (four pads in a row, bidirectional);
+; JMP pin = LAD[2]; side-set base = LCLK, the next pad = LFRAME#.
+; OSR shifts left, autopull at 32. ISR shifts left, no autopush.
+; STATUS: all-ones while the TX FIFO is empty (STATUS_N = 1).
+;
+; A request is always two words (see driver.py): 8 bits X, 8 bits Y, then
+; the nibbles, left-aligned, 36 to 60 bits in all. The first word is taken
+; by autopull as soon as it arrives; the cycle starts when the second is in
+; the FIFO too (a word that is still there a clock later), so the bus never
+; waits in mid-cycle for a host that writes its words 17 us apart over SPI.
+; The answer is one word: SYNC, DATA low nibble, DATA high nibble in bits
+; 11..8, 7..4, 3..0 (after a write the two data nibbles are the pulled-up
+; bus, FF).
+;
+; side-set: bit 0 = LCLK, bit 1 = LFRAME#.   2 = clock low, 3 = clock high,
+; 0 and 1 the same with LFRAME# low.
+
+.program lpc_host
+.side_set 2
+
+wait_more:                              ;    SYNC said "wait" (or nobody is there)
+    jmp y-- sync          side 3        ; H  one more SYNC clock, counted
+                                        ; -- no answer: abort ------------------
+    set pins, 15          side 0        ; L  LFRAME# low (LAD latch 1111; the bus is not driven yet)
+    mov isr, y            side 1        ; H  first clock low: a peripheral that still drives sees it
+                                        ;    and lets go. Y is all-ones here: the mark for the host
+    set x, 1              side 0        ; L
+    nop                   side 1        ; H  second clock
+abort_clk:
+    set pindirs, 15       side 0        ; L  LAD = 1111 driven: START "stop/abort"
+    jmp x-- abort_clk     side 1        ; H  third and fourth clock
+    set pindirs, 0        side 2        ; L  let go; LFRAME# high
+    jmp tail              side 3        ; H
+
+.wrap_target
+idle:
+    mov x, status         side 2        ; L  all-ones: nothing in the TX FIFO
+    jmp x-- idle          side 3        ; H  (LCLK keeps running)
+    mov x, status         side 2        ; L  again a clock later: the first word of a request does not
+    jmp x-- idle          side 3        ; H  stay in the FIFO (autopull takes it); the second does
+    set pindirs, 15       side 0        ; L  START: LFRAME# low, LAD = 0000 (the latch)
+    out x, 8              side 1        ; H  the peripheral takes START. X: nibbles to drive, less one
+    out y, 8              side 3        ; H  LCLK stays high one tick more; LFRAME# high. Y: SYNC clocks to wait
+nibble:
+    out pins, 4           side 2        ; L  CYCTYPE+DIR, ADDR, DATA of a write
+    jmp x-- nibble        side 3        ; H
+    set pins, 15          side 2        ; L  TAR, first clock: 1111
+    out null, 32          side 3        ; H  (the rest of the request is dropped)
+    set pindirs, 0        side 2        ; L  TAR, second clock: released
+    nop                   side 3        ; H  after this edge the peripheral drives SYNC
+    nop                   side 2        ; L
+    nop                   side 3        ; H  first SYNC clock
+sync:
+    jmp pin wait_more     side 2        ; L  LAD[2] of that SYNC: 1 = not ready
+    in pins, 4            side 3        ; H  SYNC (0000 ready, 1010 error) kept for the host
+tail:
+    nop                   side 2        ; L
+    in pins, 4            side 3        ; H  DATA, low nibble (read)
+    nop                   side 2        ; L
+    in pins, 4            side 3        ; H  DATA, high nibble (read)
+    set pins, 0           side 2        ; L  (LAD latch 0000 for the next START; not driven)
+    push                  side 3        ; H  the peripheral's TAR ends during the next clocks
+.wrap
+
+
+; ---------------------------------------------------------------------------
+; The other role: an LPC peripheral that answers I/O cycles. One machine.
+;
+; The clock is somebody else's here, so nothing can be counted in ticks:
+; every clock is waited for (`wait 0` / `wait 1` on LCLK). The program
+; takes LAD two to three chip clocks after a rising edge of LCLK (the
+; input synchronisers and one tick), and changes what it drives about
+; three chip clocks after the falling edge. A peripheral of the
+; specification drives within the bus's PCI timing after the rising edge,
+; at 33 MHz; this one cannot. It is in time only for a host whose LCLK
+; period is eight chip clocks or more (5 MHz from 40 MHz) and which holds
+; its levels for half a period after the rising edge.
+;
+; It answers every I/O cycle (no address decoding, no memory cycles, no
+; wait states): the address, and the byte of a write, go to the chip's
+; host; the byte of a read is what the chip's host queued before the cycle
+; (nothing queued: 0x05, see `pull noblock`).
+;
+; Pins: IN, OUT and SET base = LAD[0]; LCLK = IN base + 4, LFRAME# = IN
+; base + 5 (inputs); JMP pin = LAD[1], which is DIR during CYCTYPE.
+; ISR shifts left, no autopush. OSR shifts right (low nibble first), no
+; autopull, pull threshold 8: `jmp !osre` is then "a nibble of the byte is
+; still to be sent".
+; To the host, one word a cycle: read {CYCTYPE, ADDR} in bits 19..0;
+; write {CYCTYPE, ADDR, DATA low nibble, DATA high nibble} in bits 27..0.
+
+.program lpc_target
+more:
+    wait 0 pin 4                ; LCLK low:
+    out pins, 4                 ;   DATA of a read, low nibble first
+    jmp sent
+.wrap_target
+    wait 0 pin 5                ; LFRAME# low: a cycle starts (START is not looked at)
+    wait 1 pin 5                ; high again: the next rising edge is CYCTYPE
+    wait 0 pin 4
+    wait 1 pin 4                ; CYCTYPE + DIR
+    in pins, 4
+    set x, 5                    ; a write: four ADDR and two DATA nibbles follow
+    jmp pin addr                ; LAD[1] = DIR, still held by the host
+    pull noblock                ; a read: the byte to answer with
+    set x, 3                    ;   and four ADDR nibbles follow
+addr:
+    wait 0 pin 4
+    wait 1 pin 4
+    in pins, 4
+    jmp x-- addr
+    push noblock                ; the chip's host learns of the cycle
+    wait 0 pin 4
+    wait 1 pin 4                ; TAR: the host drives 1111
+    wait 0 pin 4
+    wait 1 pin 4                ; TAR: the host has let go
+    wait 0 pin 4                ; LCLK low:
+    set pindirs, 15             ;   SYNC = 0000 (the latch): ready
+sent:
+    wait 1 pin 4                ; the host takes SYNC, or a nibble of DATA
+    jmp !osre more
+    wait 0 pin 4                ; LCLK low:
+    set pins, 15                ;   TAR: 1111 for a clock
+    wait 1 pin 4
+    wait 0 pin 4
+    set pindirs, 0              ;   then released
+    set pins, 0                 ; (latch 0000 for the next SYNC)
+.wrap

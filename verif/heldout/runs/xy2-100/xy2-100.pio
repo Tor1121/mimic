@@ -1,0 +1,207 @@
+; XY2-100: the serial link from a laser controller to a galvanometer scan
+; head. Four wires from the controller (CLOCK, SYNC, CHANNEL X, CHANNEL Y,
+; and CHANNEL Z where there is a third axis) and one back (STATUS).
+;
+; What these programs take the protocol to be (see REPORT.md for where
+; that comes from):
+;
+;   - CLOCK runs all the time, nominally 2 MHz.
+;   - A word is 20 clocks. Every line changes on the rising edge of CLOCK
+;     and is read on the falling edge.
+;   - SYNC is high for the first 19 bits of a word and low for the 20th.
+;   - A 16-bit position word is 0 0 1, sixteen position bits (most
+;     significant first), and a parity bit that makes the number of ones in
+;     the 20 bits even.
+;   - STATUS carries a 20-bit word from the head, on the same clocks.
+;
+; A tick is half a clock period: CLOCK = f_clk / (2 * divider).
+;
+; ---------------------------------------------------------------------------
+; The controller, one channel. The same program is loaded into one machine
+; for each of X, Y and Z; the machines are started on the same clock and
+; never wait, so they stay in step for good.
+;
+;   OUT pin (count 1) = the channel's data line
+;   side-set pins     = CLOCK (bit 0), SYNC (bit 1)
+;   OSR shifts left, no autopull.
+;
+; The host gives a whole word: the 20 bits in bits 31..12, first on the
+; wire at the top, and a second copy of the first bit in bit 0. The copy is
+; what lets the first bit reach the pin before the word has been saved:
+; `mov pins, osr` drives bit 0 of the OSR and shifts nothing, so the
+; `mov x, osr` after it still sees the whole word. `out pins, 2` then
+; throws the first bit away and drives the second (of the bits an OUT
+; takes, the pin gets the last).
+;
+; When the host has sent nothing new, `pull noblock` reloads the word kept
+; in X: the head is told the same position again, which is what a
+; controller does between two moves. CLOCK never stops.
+
+.program xy2_100_tx
+.side_set 2
+
+.wrap_target
+    mov pins, osr       side 3      ; bit 1 of 20; CLOCK rises, SYNC high
+    mov x, osr          side 2      ; CLOCK falls. Keep the word for a repeat
+    out pins, 2         side 3      ; bit 2
+    set y, 16           side 2
+bitloop:
+    out pins, 1         side 3      ; bits 3 to 19
+    jmp y-- bitloop     side 2
+    out pins, 1         side 1      ; bit 20 (parity): SYNC low
+public start:
+    pull noblock        side 0      ; the next word, or the same one again
+.wrap
+
+; ---------------------------------------------------------------------------
+; The controller again, for lines that must change together.
+;
+; With xy2_100_tx on every line the host writes X, then Y, and a word may
+; begin between the two writes: the head then gets the new X one word
+; before the new Y. These two programs close that gap. The line the host
+; writes LAST runs xy2_100_tx_lead and the others run xy2_100_tx_follow.
+; The leader looks at its own TX FIFO in bit 16 of every word; if a word is
+; waiting it raises IRQ flag 4 in bit 18, and in bit 19 every follower
+; looks at the flag (the IRQ flags read as pins 16 to 23: JMP pin 20). So
+; all lines take their new words at the same word boundary or none does.
+;
+; Settings as for xy2_100_tx, and: leader, STATUS = "TX FIFO level < 1";
+; followers, JMP pin = 20.
+;
+; The leader keeps its word in the ISR, because it needs X for the look at
+; the FIFO.
+
+.program xy2_100_tx_lead
+.side_set 2
+
+take:
+    out pins, 1         side 3      ; bit 18
+    irq set 4           side 2      ; "take your new words"
+    out pins, 1         side 3      ; bit 19 (the followers look now)
+    nop                 side 2
+    out pins, 1         side 1      ; bit 20: SYNC low
+public start:
+    pull noblock        side 0      ; the new word
+.wrap_target
+    mov pins, osr       side 3      ; bit 1
+    mov isr, osr        side 2      ; keep the word for a repeat
+    out pins, 2         side 3      ; bit 2
+    set y, 11           side 2
+    out pins, 1         side 3      ; bit 3
+    irq clear 4         side 2
+leadloop:
+    out pins, 1         side 3      ; bits 4 to 15
+    jmp y-- leadloop    side 2
+    out pins, 1         side 3      ; bit 16
+    mov x, status       side 2      ; all ones: nothing waiting. Zero: a new word
+    out pins, 1         side 3      ; bit 17
+    jmp !x take         side 2
+    out pins, 1         side 3      ; bit 18
+    nop                 side 2
+    out pins, 1         side 3      ; bit 19
+    nop                 side 2
+    out pins, 1         side 1      ; bit 20: SYNC low
+    mov osr, isr        side 0      ; the same word again
+.wrap
+
+.program xy2_100_tx_follow
+.side_set 2
+
+ftake:
+    out pins, 1         side 1      ; bit 20: SYNC low
+public start:
+    pull noblock        side 0      ; the new word (the old one, from X, if the host gave this line none)
+.wrap_target
+    mov pins, osr       side 3      ; bit 1
+    mov x, osr          side 2
+    out pins, 2         side 3      ; bit 2
+    set y, 15           side 2
+followloop:
+    out pins, 1         side 3      ; bits 3 to 18
+    jmp y-- followloop  side 2
+    out pins, 1         side 3      ; bit 19
+    jmp pin ftake       side 2      ; the leader has a new word
+    out pins, 1         side 1      ; bit 20: SYNC low
+    mov osr, x          side 0      ; the same word again
+.wrap
+
+; ---------------------------------------------------------------------------
+; The controller's STATUS input. Runs beside the transmitters, started on
+; the same clock, so it knows where a word begins without looking at SYNC.
+; It reads STATUS on the tick where CLOCK falls.
+;
+;   IN pin = STATUS.   ISR shifts left, no autopush: a word is 20 bits in
+;   the low end of the RX word, first received at bit 19.
+;
+; `push noblock`: if the host does not collect, words are dropped and the
+; machine stays in step with the clock.
+
+.program xy2_100_status
+.wrap_target
+    push noblock                    ; (CLOCK rises, bit 1) the word before
+public start:
+    in pins, 1                      ; CLOCK falls: bit 1
+    set y, 17
+sloop:
+    in pins, 1                      ; bits 2 to 19
+    jmp y-- sloop
+    in pins, 1                      ; bit 20
+.wrap
+
+; ---------------------------------------------------------------------------
+; The other role: the scan head's side of one channel. CLOCK and SYNC come
+; from the controller; this machine reads one data line. One machine for
+; each of X, Y and Z, all with the same program.
+;
+;   IN pin 0 = the data line; JMP pin = SYNC; CLOCK = the pin after SYNC
+;   (`wait jmppin + 1`).
+;   ISR shifts left, no autopush: a word is 20 bits at the low end of the
+;   RX word, first received at bit 19.
+;
+; The machine runs at the full chip clock (divider 1) and follows CLOCK's
+; edges, so the controller's clock need not be the chip's. It finds the
+; end of a word by SYNC: the bit read while SYNC is low is the last one.
+; It does not count to 20 or check parity; the host does, on what it gets.
+
+.program xy2_100_head_rx
+hunt:
+    wait 1 jmppin + 1
+    wait 0 jmppin + 1                 ; a falling edge of CLOCK
+    jmp pin hunt                    ; until SYNC is low: the last bit of a word
+    mov isr, null                   ; throw away nothing, but start the count
+.wrap_target
+hbit:
+    wait 1 jmppin + 1
+    wait 0 jmppin + 1                 ; falling edge: the lines are valid
+    in pins, 1
+    jmp pin hbit                    ; SYNC high: more to come
+    push noblock                    ; SYNC low: that was bit 20
+.wrap
+
+; ---------------------------------------------------------------------------
+; The scan head's STATUS output. The word comes from the host (the 20 bits
+; in bits 31..12 of the TX word, first on the wire at the top) and is
+; repeated until the host gives another.
+;
+;   OUT pin (count 1) = STATUS; JMP pin = SYNC; CLOCK = the pin after SYNC.
+;   OSR shifts left, no autopull. Divider 1.
+;
+; After each word SYNC must be low (bit 20); if it is not, the machine
+; looks for the end of a word again.
+
+.program xy2_100_head_status
+align:
+    wait 1 jmppin + 1
+    wait 0 jmppin + 1                 ; a falling edge of CLOCK
+    jmp pin align                   ; until SYNC is low: the last bit of a word
+.wrap_target
+    pull noblock                    ; the next word, or the same one again
+    mov x, osr
+    set y, 19
+sbit:
+    wait 1 jmppin + 1                 ; CLOCK rises:
+    out pins, 1                     ; the next bit
+    wait 0 jmppin + 1
+    jmp y-- sbit
+    jmp pin align                   ; 20 bits sent and SYNC not low: out of step
+.wrap

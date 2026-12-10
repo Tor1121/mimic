@@ -772,7 +772,8 @@ newcomer opens first read as a newcomer would.
 ## December 10: I2C by the letter of the standard
 
 **The owner** asked whether anything could be done about the I2C timing
-limit written down the day before.
+limit written down the day before, and supplied the public random number
+for the held-out round.
 
 **The AI:**
 
@@ -783,7 +784,20 @@ limit written down the day before.
   sending one twice holds the lines twice as long. Measuring every time
   in the standard's table then showed one more short by 12 ns at exactly
   100 kHz, in the program itself, so the page now says 96.2 kHz and why.
-  The driver's option, the measurement and both tests are the AI's.
+  The driver's option, the measurement and both tests are the AI's;
+- ran the held-out round as its organiser (Dec 10). The rules were fixed
+  on December 8 and the owner decided that the eight blind sessions are
+  sessions of the same AI model, each with a copy of the repository, the
+  brief and one specification. The owner fetched the public random
+  number, since the AI's computer could not reach it. The organising AI
+  named the eight specifications, set up the decoders of the registered
+  version, started the sessions, ran their tests again afterwards and
+  wrote the results; it wrote none of the programs. It got one thing
+  wrong: it named a specification for `xy2-100` that it had not opened,
+  the session could not open it either, and that row does not count.
+  The verdicts are the organiser's and in one case stricter than the
+  session's own claim. Every report is in the repository as the session
+  wrote it.
 
 ## What does not rest on the AI
 
