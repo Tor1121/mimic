@@ -309,6 +309,16 @@ lookup tables. The AI:
   interrupt-pin switch to the lockstep comparison, the gap it had noted
   the night before. The count of survivors that "make no difference" is
   now 61, still on the AI's reading alone;
+- wrote `check.py` and [check-it-yourself.md](check-it-yourself.md)
+  (Dec 9): one command that runs every check and a page with, for each
+  claim, the command and the automatic run. The owner asked where the
+  project stands among the public entries; the AI read their front pages
+  (nothing of theirs was run or copied) and found that the strongest give
+  a judge such a table, which this repository's evidence tables lacked: a
+  way to run each claim again. A test written for the page found that
+  the lint was in no automatic run, and it was added to one; and the
+  script's own first full run found that the document check failed after
+  the emulator check had installed its packages, which was corrected;
 - wrote a page of five demonstrations with waveform pictures
   (`docs/demo.md`, Dec 8; the owner picked it first from a list of seven
   things the AI offered). The pictures are drawn from the runs, and a test

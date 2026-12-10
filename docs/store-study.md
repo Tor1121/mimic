@@ -255,8 +255,9 @@ the three questions below), but it keeps less in hand:
 
 | Stripes over the macro | To spare at 25 ns, worst case | Hold margin, fast corner | Signals too slow / too loaded |
 | --- | --- | --- | --- |
-| 22 (the first passing build, explore run 48336460043) | 1.76 ns | 168 ps | 3 / 1 |
-| 12 | 1.41 ns | 25 ps | 15 / 5 |
+| 22, laid by the copied script (the first passing build, explore run 48336460043) | 1.76 ns | 168 ps | 3 / 1 |
+| 12, laid by our step | 1.41 ns | 25 ps | 15 / 5 |
+| **22, laid by our step** (`gds` runs 48442253966 on the experiment branch and 48461741495 on this branch) | **1.76 ns** | **167 ps** | 3 / 1 |
 
 One build each cannot tell cause from the scatter between builds, so the
 choice was made the careful way round: the step takes more stripes by
@@ -266,6 +267,19 @@ with the flow's repair step after global routing switched on, did no
 better with either number of stripes (explore runs 48436190077 and
 48442730995: 1.26 ns and 33 ps with 12, 1.46 ns and 138 ps with 22), so
 that step stays off, as in `main`.
+
+**The build of this branch as it stands (December 10, `gds` run
+48461741495):** every job passes: the flow, Tiny Tapeout's precheck, the
+latch check, the three questions about the supply (22 stripes on the
+macro's columns; all 115,231 of Magic's boxes inside the macro's outline;
+the 13 overlap entries on the nine stretches of stripe over the band) and
+the whole-chip tests on the routed netlist with the process's model of
+the memory. Its figures are those of the experiment branch's build to the
+last digit (1.760 ns to spare in the worst case, 6.23 typical; hold
+margin 167 ps in the fast corner), as they should be for the same
+settings: the flow gives the same layout for the same input. The one slow
+net and the one overloaded buffer of the first passing build are still
+there.
 
 ### The nine crossings
 
