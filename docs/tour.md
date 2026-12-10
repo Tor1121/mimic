@@ -125,11 +125,11 @@ build.
 - **The design on real hardware.** Most of what is above is simulation.
   What is not: the questions put to a real RP2040, which changed one rule,
   and 300 random programs run on one since, which all came out as the
-  model says. And an FPGA version runs on a DE10-Standard board (`flow/fpga/`),
-  where it passes its self-test, records its own pin and plays both ends
-  of SPI, DMX512 and DALI, and where a Windows laptop found the USB
-  device and a program on it read the board's switches and set its
-  lights. That is one computer and one hub. The Ethernet programs have
+  model says. And an FPGA version runs on a DE10-Standard board
+  (`flow/fpga/`). There it passes its self-test, records its own pin and
+  plays both ends of SPI, DMX512 and DALI. A Windows laptop found its USB
+  device, and a program on the laptop read the board's switches and set
+  its lights. That is one computer and one hub. The Ethernet programs have
   not met a real cable.
 - **USB beyond one low-speed device** with one endpoint. **CAN error
   frames** and 29-bit identifiers.
@@ -143,11 +143,12 @@ build.
 The competition asks how AI was used. The honest answer is long, so it has
 its own page: [ai-usage.md](ai-usage.md). In short: an AI wrote the
 Verilog, the model, the tests and the documents, and proposed most of the
-design. The owner ran the project: he set what was built and in what
-order, decides what goes into the chip (since December 6 nothing goes in
-without a passing build and his agreement; what the AI added on its own
-before that is marked in the record), did the work on real hardware, and
-brought in outside reviews that changed the direction more than once. What the AI decided is recorded with its reason, and checked
+design. The owner ran the project. He set what was built and in what
+order, and he decides what goes into the chip: since December 6 nothing
+goes in without a passing build and his agreement, and what the AI added
+on its own before that is marked in the record. He did the work on real
+hardware, and he brought in outside reviews that changed the direction
+more than once. What the AI decided is recorded with its reason, and checked
 by something other than the AI's word: the official assembler, an
 emulator, a real RP2040, proofs, decoders by other people, planted
 faults.

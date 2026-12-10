@@ -772,8 +772,11 @@ newcomer opens first read as a newcomer would.
 ## December 10: I2C by the letter of the standard
 
 **The owner** asked whether anything could be done about the I2C timing
-limit written down the day before, and supplied the public random number
-for the held-out round.
+limit written down the day before, and kept the AI at work through the
+night on the list agreed after the survey of other entries. He asked
+three times whether a faster clock was really out of reach; the try he
+asked for is below. He supplied the public random number for the held-out
+round.
 
 **The AI:**
 
@@ -785,6 +788,49 @@ for the held-out round.
   in the standard's table then showed one more short by 12 ns at exactly
   100 kHz, in the program itself, so the page now says 96.2 kHz and why.
   The driver's option, the measurement and both tests are the AI's;
+- proved the routed netlist equal to the Verilog (Dec 10; `verif/equiv`),
+  which the strongest other entries have and this one lacked. The method
+  (cut both sides at every memory element, compare what is left) is the
+  textbook one; the scripts are the AI's and the comparison itself is
+  ABC's. Three things went wrong on the way. Its first plan, proving one
+  point at a time, stood still at the first hard one after ten minutes,
+  and was replaced by ABC's checker, which takes seventeen seconds. Its
+  first way of telling which flip-flop is which register, by what each
+  depends on, guessed wrong for a register that synthesis had re-encoded
+  under its own names; the comparison failed, as it is meant to when a
+  match is wrong, and the registers are now found by running both sides.
+  And its tool wrote the new pins into the wrong module of the file
+  whenever another module followed the design, which the first netlist
+  with a memory macro in it showed. What the result
+  rests on that is not the AI's: Yosys to read both sides, the process's
+  library file for what each cell does, and ABC for the verdict. A
+  netlist with one gate changed is run on every build and has to fail;
+- wrote a wiring test for the owner's next session with the board
+  (Dec 10; `sw/board/wire_test.py`). The owner's plan for that session is
+  his own: leave the wires side by side, as they were when they failed,
+  and change one thing at a time, starting with a second ground wire. The
+  script makes each try a row of numbers. It is tested on the model with
+  that session's fault planted, since a test that cannot report wrong
+  values is no use on a bench;
+- got the netlist proof's job wrong twice before it ran in CI (Dec 10).
+  It had written the job without the two lines every other proof job
+  here has, a token for the download and the version of the tools, so
+  the first run was refused at the download. Run again with the newest
+  tools, its own scripts could not read that Yosys's output; they stopped
+  with an error and gave no verdict, which is right, but only after 46
+  minutes. With the version named the job passes, and the scripts now
+  refuse at once. Holding the pull request until the job had run in CI
+  is what kept this out of `main`;
+- tried for 48 MHz at the owner's insistence, and failed (Dec 10). The AI
+  had first said the change (reading each instruction a clock ahead) was
+  too large to try now; reading the slowest path showed it was a day's
+  work, and it said so. It then built three versions. Each passes the
+  comparison with the model, and each is slower than the chip without
+  it. Twice the AI named the path that would be the last obstacle, and
+  twice the build after it showed another. The plain reading is the one
+  the block has given since December 2: it is short of wires, and logic
+  added to save time costs more time in wiring than it saves. The
+  figures are in the record of runs;
 - ran the held-out round as its organiser (Dec 10). The rules were fixed
   on December 8 and the owner decided that the eight blind sessions are
   sessions of the same AI model, each with a copy of the repository, the
