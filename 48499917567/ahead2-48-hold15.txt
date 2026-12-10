@@ -60,7 +60,17 @@
  59 klayout-render                         done            +  87.4 min
  60 magic-writelef                         done            +  88.8 min
  61 odb-checkdesignantennaproperties       done            +  88.8 min
- 62 magic-drc                              RUNNING/FAILED  +  88.8 min
+ 62 magic-drc                              done            + 159.0 min
+ 63 checker-magicdrc                       done            + 159.0 min
+ 64 magic-spiceextraction                  done            + 159.7 min
+ 65 checker-illegaloverlap                 done            + 159.7 min
+ 66 netgen-lvs                             done            + 159.8 min
+ 67 checker-lvs                            done            + 159.8 min
+ 68 checker-setupviolations                RUNNING/FAILED  + 159.8 min
+ 69 checker-holdviolations                 done            + 159.8 min
+ 70 checker-maxslewviolations              done            + 159.8 min
+ 71 checker-maxcapviolations               done            + 159.8 min
+ 72 misc-reportmanufacturability           done            + 159.8 min
 
 ## Area
 synthesis: 497,813 um^2
@@ -106,9 +116,11 @@ design__instance__count                                      104264
 design__instance__count__stdcell                             42796
 design__instance__utilization                                0.587609
 design__instance__utilization__stdcell                       0.558493
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             3
 design__max_fanout_violation__count                          2
 design__max_slew_violation__count                            9
+magic__drc_error__count                                      115236
 power__total                                                 0.0172631423920393
 route__antenna_violation__count                              0
 route__drc_errors                                            0
@@ -652,28 +664,28 @@ Violator List
 [setup reg-reg] _52599_/Q -> _54603_/D : -0.087830
 
 ## Tail of the flow log
-    390000 uses                                                                 
-    395000 uses                                                                 
-    400000 uses                                                                 
-    405000 uses                                                                 
-    410000 uses                                                                 
-    415000 uses                                                                 
-    420000 uses                                                                 
-    425000 uses                                                                 
-    430000 uses                                                                 
-    435000 uses                                                                 
-    440000 uses                                                                 
-    445000 uses                                                                 
-    450000 uses                                                                 
-    455000 uses                                                                 
-    460000 uses                                                                 
-    465000 uses                                                                 
-    470000 uses                                                                 
-    475000 uses                                                                 
-    480000 uses                                                                 
-    485000 uses                                                                 
-    490000 uses                                                                 
-[INFO] Loading tt_um_tor1121_mimic                                              
-                                                                                
-DRC style is now "drc(full)"                                                    
-Loading DRC CIF style.
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[10:37:21] WARNING  [Checker.MagicDRC] 115236 Magic DRC errors       flow.py:694
+                    found.                                                      
+[10:37:21] WARNING  [Checker.IllegalOverlap] 14 Magic Illegal        flow.py:694
+                    Overlap errors found.                                       
+[10:37:21] WARNING  [Checker.MaxSlewViolations] Max Slew violations  flow.py:694
+                    found in the following corners:                             
+                    * nom_slow_1p08V_125C                                       
+[10:37:21] WARNING  [Checker.MaxCapViolations] Max Cap violations    flow.py:694
+                    found in the following corners:                             
+                    * nom_fast_1p32V_m40C                                       
+                    * nom_slow_1p08V_125C                                       
+                    * nom_typ_1p20V_25C                                         
+[10:37:21] WARNING  [Misc.ReportManufacturability]                   flow.py:694
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[10:37:21] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    One or more deferred errors were                            
+                    encountered:                                                
+                    Setup violations found in the following                     
+                    corners:                                                    
+                    * nom_slow_1p08V_125C                                       
+[10:37:21] ERROR    LibreLane will now quit.                     __main__.py:190
