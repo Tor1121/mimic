@@ -117,25 +117,41 @@ module mimic_crc #(
     wire snd  = vpin[VPIN_CRC_SEND - VPIN_CRC_LSB];
     wire setb = vpin[VPIN_CRC_SET  - VPIN_CRC_LSB];
 
-    wire [31:0] poly      = setb ? poly_b : poly_a;
-    wire [31:0] residue   = setb ? res_b  : res_a;
-    wire        init_ones = setb ? ctrl[8] : ctrl[0];
-    wire        send_inv  = setb ? ctrl[9] : ctrl[1];
+    // Everything that depends on a parameter set is worked out for both sets,
+    // from the configuration alone, and SET chooses between the results at
+    // the very end. SET is a flip-flop that a program writes, and the two
+    // status pins feed straight back into the state machines' logic, so what
+    // lies between SET and those pins is part of the longest paths of the
+    // chip: chosen last, it is two multiplexers; chosen first (one polynomial
+    // and one residue picked, then the start value and the comparison worked
+    // out from them) it was the whole of this block.
+    function [31:0] span_of(input [31:0] p);    // ones from the polynomial's lowest term upward
+        integer i;
+        begin
+            span_of[0] = p[0];
+            for (i = 1; i < 32; i = i + 1)
+                span_of[i] = span_of[i-1] | p[i];
+        end
+    endfunction
+    wire [31:0] init_a = ctrl[0] ? span_of(poly_a) : 32'd0;
+    wire [31:0] init_b = ctrl[8] ? span_of(poly_b) : 32'd0;
 
-    // ones from the polynomial's lowest term upward
-    reg [31:0] span;
-    integer i;
-    always @* begin
-        span[0] = poly[0];
-        for (i = 1; i < 32; i = i + 1)
-            span[i] = span[i-1] | poly[i];
-    end
-    wire [31:0] init = init_ones ? span : 32'd0;
+    wire [31:0] poly     = setb ? poly_b : poly_a;
+    wire [31:0] init     = setb ? init_b : init_a;
+    wire        send_inv = setb ? ctrl[9] : ctrl[1];
 
     // ----------------------------------------------------------- register
     reg [31:0] crc;
     reg        was_en;
-    wire [31:0] now = (en & was_en) ? crc : init;
+    wire        run = en & was_en;      // enabled for a whole clock: the register counts
+    wire [31:0] now = run ? crc : init;
+
+    // the two status pins: for each set, the value while the register
+    // counts and the value while it holds its start value
+    wire top_a = run ? crc[31] : init_a[31];
+    wire top_b = run ? crc[31] : init_b[31];
+    wire hit_a = run ? (crc == res_a) : (init_a == res_a);
+    wire hit_b = run ? (crc == res_b) : (init_b == res_b);
 
     // only the owner's shifts count; in send mode only the bits it takes from the unit
     wire        data_bit = step_bit[owner];
@@ -159,8 +175,8 @@ module mimic_crc #(
     end
 
     assign send     = (en & snd) ? ({{(N_SM-1){1'b0}}, 1'b1} << owner) : {N_SM{1'b0}};
-    assign send_bit = en & (now[31] ^ send_inv);
-    assign ok       = en & (now == residue);
+    assign send_bit = en & ((setb ? top_b : top_a) ^ send_inv);
+    assign ok       = en & (setb ? hit_b : hit_a);
     // the host reads the stored register: what a run left there stays
     // readable after EN falls, until the next run begins
     assign value    = crc;
