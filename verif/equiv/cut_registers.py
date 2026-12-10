@@ -99,8 +99,14 @@ def read_codes(path):
     return groups
 
 
-def main(src, dst, names_out, gold_names=None, only=None, pairs=None, codes=None):
-    lines = open(src).read().split("\n")
+def main(src, dst, names_out, gold_names=None, only=None, pairs=None, codes=None, unmatch=None, absent=None):
+    text = open(src).read().split("\n")
+    # the design is the largest module of the file; the others are the library's cells and the
+    # macro, as empty boxes, and are copied as they are
+    starts = [i for i, line in enumerate(text) if line.startswith("module ")]
+    ends = [next(j for j in range(i, len(text)) if text[j] == "end") for i in starts]
+    k = max(range(len(starts)), key=lambda n: ends[n] - starts[n])
+    before, lines, after = text[:starts[k]], text[starts[k]:ends[k] + 1], text[ends[k] + 1:]
     gold = None
     if gold_names:
         gold = {}                                   # any name of a register's signal -> the register
@@ -111,6 +117,8 @@ def main(src, dst, names_out, gold_names=None, only=None, pairs=None, codes=None
 
     only = set(open(only).read().split()) if only else None
     left_in = []
+    unmatch = set(open(unmatch).read().split()) if unmatch else set()
+    absent = open(absent).read().split() if absent else []
     forced = {}                                     # netlist flip-flop output -> (register, stored inverted)
     for line in open(pairs) if pairs else []:
         t = line.split()
@@ -307,8 +315,8 @@ def main(src, dst, names_out, gold_names=None, only=None, pairs=None, codes=None
             continue
         state, inverted = q, False
         if gold is not None:
-            direct = {gold[n] for n in names_of(q) if n in gold}
-            through = {gold[n] for y in inverted_of.get(same.find(q), []) for n in names_of(y) if n in gold}
+            direct = {gold[n] for n in names_of(q) if n in gold} - unmatch
+            through = {gold[n] for y in inverted_of.get(same.find(q), []) for n in names_of(y) if n in gold} - unmatch
             if q in forced:
                 state, inverted = forced[q]
                 count["inverted"] += inverted
@@ -324,6 +332,15 @@ def main(src, dst, names_out, gold_names=None, only=None, pairs=None, codes=None
                 problems.append("flip-flop %s with output %s: more than one register fits: %s" % (
                     c["name"], q, " ".join(sorted(direct | through))))
                 continue
+        elif q in absent:
+            # a register the netlist does not have: its value becomes an input and nothing more.
+            # The comparison then holds only if no output depends on it.
+            for k in range(c["first"], c["last"] + 1):
+                drop.add(k)
+            port("input", q + ".ff_q")
+            new.append("  connect %s %s" % (q, q + ".ff_q"))
+            count["absent"] = count.get("absent", 0) + 1
+            continue
         elif only is not None and q not in only:
             left_in.append(q)
             continue
@@ -348,12 +365,17 @@ def main(src, dst, names_out, gold_names=None, only=None, pairs=None, codes=None
             port("output", state + ".ff_rval", "1'%d" % (int(rst_val) ^ int(inverted)))
         records.append([state] + sorted(set(names_of(q)) - {state}))
 
-    last_end = max(i for i, line in enumerate(lines) if line.strip() == "end")
+    if gold is not None:
+        for name in absent:                          # the same input on this side, unused
+            port("input", name + ".ff_q")
+            count["absent"] = count.get("absent", 0) + 1
+    last_end = len(lines) - 1
     out = [line for i, line in enumerate(lines[:last_end]) if i not in drop]
-    open(dst, "w").write("\n".join(out + new + lines[last_end:]))
+    open(dst, "w").write("\n".join(before + out + new + lines[last_end:] + after))
     open(names_out, "w").write("".join(" ".join(r) + "\n" for r in sorted(records)))
-    print("%s: %d flip-flops cut, %d of them stored inverted; %d register bits in another code; %d left as flip-flops" % (
-        src, len(records), count["inverted"], count.get("coded", 0), len(left_in)))
+    print("%s: %d flip-flops cut, %d of them stored inverted; %d register bits in another code; "
+          "%d registers the netlist does not have; %d left as flip-flops" % (
+              src, len(records), count["inverted"], count.get("coded", 0), count.get("absent", 0), len(left_in)))
     for q in sorted(left_in):
         print("LEFT:", q, " ".join(n for n in names_of(q) if n != q and not re.match(r"\\\\(net|_)\\d", n))[:160])
     for p in problems[:30]:
@@ -364,4 +386,16 @@ def main(src, dst, names_out, gold_names=None, only=None, pairs=None, codes=None
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:]))
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("src")
+    ap.add_argument("dst")
+    ap.add_argument("names_out")
+    ap.add_argument("--gold-names", help="the Verilog side's NAMES.txt: this run is the netlist side")
+    ap.add_argument("--only", help="Verilog side: cut only the registers named in this file")
+    ap.add_argument("--pairs", help="netlist side: flip-flops given a register by hand or by pair_leftover.py")
+    ap.add_argument("--codes", help="re-encoded states (find_encoding.py)")
+    ap.add_argument("--unmatch", help="netlist side: registers not to be matched by name (their bits were re-encoded)")
+    ap.add_argument("--absent", help="registers of the Verilog that the netlist does not have")
+    a = ap.parse_args()
+    sys.exit(main(a.src, a.dst, a.names_out, a.gold_names, a.only, a.pairs, a.codes, a.unmatch, a.absent))

@@ -1,41 +1,48 @@
 #!/usr/bin/env bash
-# WORK IN PROGRESS (December 10): is the routed netlist the same circuit as
-# the Verilog?
+# Is the routed netlist the same circuit as the Verilog?
 #
-#   verif/equiv/run.sh <routed netlist .nl.v> <cell library .lib> [work dir]
+#   verif/equiv/run.sh <routed netlist .nl.v> <cell library .lib> [work dir] [src dir]
 #
-# How it goes about it:
-#   1. Yosys reads the Verilog (src/) and, separately, the netlist on the
-#      library's own description of every cell (the .lib file).
-#   2. Every latch (the library's cell, named in the Verilog) and every
-#      flip-flop is taken out of both, and its pins become ports with the
-#      same names on both sides (cut_registers.py, pair_leftover.py).
-#   3. What is left has no memory, and a solver proves port by port that
-#      both sides compute the same thing.
-#
-# State: on main's build of December 9 (gds run 48419444240) all 2,726
-# latches and 2,315 of the 2,317 registers are matched (11 of them stored
-# inverted, found by what they depend on). The two that are not are the
-# state of the Manchester receiver, which synthesis re-encoded from two
-# bits to three flip-flops; everything that depends on it is unproven
-# until that encoding is handled. No result of this script is a claim yet.
-set -euo pipefail
+# How it goes about it (docs to come; WORK IN PROGRESS, not yet a claim):
+#   1. Yosys reads the Verilog and, separately, the netlist on the library's
+#      own description of every cell (the .lib file).
+#   2. Every memory element is taken out of both and its pins become ports
+#      with the same names on both sides: the latches and the SRAM macro by
+#      their instance names, the flip-flops by the registers they are
+#      (cut_registers.py, pair_leftover.py, find_encoding.py).
+#   3. What is left has no memory. Both sides are written as AIGER and ABC's
+#      equivalence checker compares them, port by port by name.
+# Exit code 0 only if ABC says the two are equivalent and nothing was left
+# unmatched.
+set -uo pipefail
 NL="$(realpath "$1")"; LIB="$(realpath "$2")"; W="${3:-/tmp/equiv}"
-HERE="$(cd "$(dirname "$0")" && pwd)"; S="$HERE/../../src"
+HERE="$(cd "$(dirname "$0")" && pwd)"; S="$(realpath "${4:-$HERE/../../src}")"
+TOP=tt_um_tor1121_mimic
 mkdir -p "$W"; cd "$W"
-SRCS="$(python3 - "$HERE/../../info.yaml" "$S" <<'PY'
-import re, sys
-text = open(sys.argv[1]).read()
-names = re.findall(r'^\s*-\s*"([^"]+\.v)"', text, re.M)
-print(" ".join("%s/%s" % (sys.argv[2], n) for n in names))
+read -r SRCS MACROS DEFS <<<"$(python3 - "$S" <<'PY'
+import json, re, sys, os
+s = sys.argv[1]
+names = re.findall(r'^\s*-\s*"([^"]+\.v)"', open(os.path.join(s, "..", "info.yaml")).read(), re.M)
+macros = [n for n in names if n.startswith("RM_IHPSG13")]
+defs = json.load(open(os.path.join(s, "config.json"))).get("VERILOG_DEFINES", [])
+print(",".join(os.path.join(s, n) for n in names if n not in macros) or "-",
+      ",".join(os.path.join(s, n) for n in macros) or "-",
+      ",".join("-D" + d for d in defs) or "-")
 PY
 )"
+SRCS="${SRCS//,/ }"; DEFS="${DEFS//,/ }"; [ "$DEFS" = "-" ] && DEFS=""
+BOX="t:sg13cmos5l_dlhrq_1"; READMAC=""
+if [ "$MACROS" != "-" ]; then
+    READMAC="read_verilog -lib ${MACROS//,/ }"
+    BOX="$BOX t:RM_IHPSG13_*"
+fi
 cat > gold.ys <<YS
 read_liberty -lib $LIB
-read_verilog -DMIMIC_IHP_CELLS -I$S $SRCS
-hierarchy -check -top tt_um_tor1121_mimic
+$READMAC
+read_verilog $DEFS -I$S $SRCS
+hierarchy -check -top $TOP
 proc; flatten; opt_clean; memory_map; opt -fast; dffunmap; simplemap t:\$dff t:\$adff; splitnets; opt_clean
-expose -evert t:sg13cmos5l_dlhrq_1
+expose -evert $BOX
 opt_clean
 write_rtlil gold.il
 techmap; opt -nodffe -nosdff; opt_clean
@@ -44,29 +51,20 @@ YS
 cat > gate.ys <<YS
 read_liberty -ignore_miss_func $LIB
 blackbox sg13cmos5l_dlhrq_1
+$READMAC
 read_verilog $NL
-hierarchy -check -top tt_um_tor1121_mimic
-rename -hide tt_um_tor1121_mimic/t:* tt_um_tor1121_mimic/t:sg13cmos5l_dlhrq_1 %d
+hierarchy -check -top $TOP
+rename -hide $TOP/t:* $TOP/t:sg13cmos5l_dlhrq_1 %d $TOP/t:RM_IHPSG13_* %d
 flatten; opt_clean; splitnets; opt_clean
-expose -evert t:sg13cmos5l_dlhrq_1
+expose -evert $BOX
 opt_clean
 write_rtlil gate.il
 YS
-cat > prove.ys <<YS
-read_rtlil gold_cut.il
-rename tt_um_tor1121_mimic gold
-read_rtlil gate_cut.il
-rename tt_um_tor1121_mimic gate
-equiv_make gold gate eq
-hierarchy -top eq
-async2sync
-equiv_simple
-tee -o status.txt equiv_status
-YS
-yosys -q -l gold.log gold.ys
-yosys -q -l gate.log gate.ys
-python3 "$HERE/cut_registers.py" gold.il /dev/null names.txt > /dev/null
-python3 "$HERE/cut_registers.py" gold_opt.il /dev/null names_opt.txt > /dev/null
+yosys -q -l gold.log gold.ys || { echo "FAILED: reading the Verilog"; tail -2 gold.log; exit 2; }
+yosys -q -l gate.log gate.ys || { echo "FAILED: reading the netlist"; tail -2 gate.log; exit 2; }
+CUT="python3 $HERE/cut_registers.py"
+$CUT gold.il /dev/null names.txt > /dev/null
+$CUT gold_opt.il /dev/null names_opt.txt > /dev/null
 python3 - <<'PY'
 a = {}
 for f in ("names.txt", "names_opt.txt"):
@@ -75,16 +73,70 @@ for f in ("names.txt", "names_opt.txt"):
         a.setdefault(t[0], set()).update(t[1:])
 open("names_all.txt", "w").write("".join(" ".join([k] + sorted(v)) + "\n" for k, v in sorted(a.items())))
 PY
-: > pairs.txt
-for round in 1 2 3 4 5 6; do
-    python3 "$HERE/cut_registers.py" gate.il gate_cut.il gate_names.txt names_all.txt "" pairs.txt > cut_gate.txt || true
-    cut -d' ' -f1 gate_names.txt > matched.txt
-    python3 "$HERE/cut_registers.py" gold.il gold_cut.il /dev/null "" matched.txt > cut_gold.txt || true
-    python3 "$HERE/cut_registers.py" gold_opt.il gold_opt_cut.il /dev/null "" matched.txt > /dev/null || true
-    python3 "$HERE/pair_leftover.py" gold_opt_cut.il gate_cut.il > new_pairs.txt 2> unpaired.txt || true
+# 1. by name. A flip-flop left over that carries a bit's name of a register the Verilog has
+#    ("last_rd[2]" where the Verilog has last_rd[1:0]) means that register was re-encoded and its
+#    names mean something else in the netlist: none of its bits is matched by name.
+: > unmatch.txt; : > pairs.txt; : > codes.txt; : > absent.txt
+$CUT gate.il gate_cut.il gate_names.txt --gold-names names_all.txt > cut_gate.txt
+python3 - <<'PY'
+import re
+regs = [l.split()[0] for l in open("names_all.txt")]
+bases = {}
+for r in regs:
+    bases.setdefault(re.sub(r"\[\d+\]$", "", r), []).append(r)
+out = set()
+for line in open("cut_gate.txt"):
+    if line.startswith("LEFT:"):
+        for name in line.split()[1:]:
+            b = re.sub(r"\[\d+\]$", "", name)
+            if b != name and b in bases:
+                out.update(bases[b])
+open("unmatch.txt", "w").write("\n".join(sorted(out)) + ("\n" if out else ""))
+PY
+gate_cut() { $CUT gate.il gate_cut.il gate_names.txt --gold-names names_all.txt --unmatch unmatch.txt --pairs pairs.txt --codes codes.txt --absent absent.txt > cut_gate.txt; rc1=$?; cut -d' ' -f1 gate_names.txt > matched.txt; }
+gate_cut
+# 2. by running both sides: re-encoded states, and registers stored inverted
+$CUT gold_opt.il gold_opt_cut.il /dev/null --only matched.txt > /dev/null
+python3 "$HERE/find_encoding.py" gold_opt_cut.il gate_cut.il > codes_found.txt 2> codes_err.txt
+[ -n "${CODES:-}" ] && cp "$CODES" codes_found.txt
+grep -v '^pair ' codes_found.txt > codes.txt
+sed -n 's/^pair //p' codes_found.txt > pairs.txt
+# 3. what is still left, by what its next value depends on, in rounds
+for round in 1 2 3 4 5 6 7 8; do
+    gate_cut
+    $CUT gold_opt.il gold_opt_cut.il /dev/null --only matched.txt --codes codes.txt > /dev/null
+    python3 "$HERE/pair_leftover.py" gold_opt_cut.il gate_cut.il > new_pairs.txt 2> unpaired.txt
     [ -s new_pairs.txt ] || break
     cat new_pairs.txt >> pairs.txt
 done
-head -1 cut_gold.txt; head -1 cut_gate.txt; cat unpaired.txt
-yosys -q -l prove.log prove.ys
-grep -A2 "^Found" status.txt
+[ -n "${PAIRS_EDIT:-}" ] && sed -i "$PAIRS_EDIT" pairs.txt
+# 4. registers of the Verilog for which the netlist has no flip-flop: free inputs on both sides,
+#    so the comparison passes only if nothing depends on them
+gate_cut
+$CUT gold.il /dev/null /dev/null --only matched.txt --codes codes.txt | sed -n 's/^LEFT: \(\S*\).*/\1/p' > absent.txt
+gate_cut
+$CUT gold.il gold_cut.il /dev/null --only matched.txt --codes codes.txt --absent absent.txt > cut_gold.txt; rc2=$?
+head -1 cut_gold.txt | sed 's/^gold.il/the Verilog/'; head -1 cut_gate.txt | sed 's/^gate.il/the netlist/'
+echo "single bits paired (by running both sides, or by what they depend on): $(wc -l < pairs.txt); re-encoded states: $(grep -c '^group' codes.txt); absent from the netlist: $(wc -l < absent.txt)"
+grep -h "PROBLEM\|LEFT" cut_gold.txt cut_gate.txt | head -20
+for side in gold gate; do
+    fill=""; [ $side = gold ] && fill="setundef -${FILL:-zero}; opt -fast;"
+    printf 'read_rtlil %s_cut.il\nhierarchy -top %s\nflatten; techmap; opt -fast; %s aigmap; %s opt_clean\nwrite_aiger -symbols %s.aig\n' \
+        $side $TOP "$fill" "${fill%% opt -fast;}" $side > aig_$side.ys
+    yosys -q -l aig_$side.log aig_$side.ys || { echo "FAILED: writing the $side side"; tail -1 aig_$side.log; exit 2; }
+done
+python3 - <<'PY' || exit 3
+import re, sys
+def names(p):
+    b = open(p, "rb").read()
+    tail = b[b.rfind(b"\ni0 ") + 1:].decode("latin1").split("\n")
+    return ({l.split(" ", 1)[1] for l in tail if re.match(r"i\d+ ", l)},
+            {l.split(" ", 1)[1] for l in tail if re.match(r"o\d+ ", l)})
+gi, go = names("gold.aig"); hi, ho = names("gate.aig")
+print("ports with the same names on both sides: %d inputs, %d outputs" % (len(gi & hi), len(go & ho)))
+if gi != hi or go != ho:
+    print("PORTS DIFFER:", sorted(gi ^ hi)[:5], sorted(go ^ ho)[:5]); sys.exit(1)
+PY
+timeout 1800 yosys-abc -c "cec gold.aig gate.aig" > cec.log 2>&1
+tail -3 cec.log | cut -c1-400
+grep -q "Networks are equivalent" cec.log && [ $rc1 = 0 ] && [ $rc2 = 0 ] && ! grep -q "LEFT\|PROBLEM" cut_gold.txt cut_gate.txt

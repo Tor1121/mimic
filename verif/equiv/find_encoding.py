@@ -20,7 +20,8 @@ after any step from any listed value, and that no unlisted value can be
 reached. A table that is wrong or incomplete makes the proof fail.
 
     find_encoding.py GOLD_CUT.il GATE_CUT.il > CODES.txt
-lines:  group <register bits, highest first> | <flip-flop outputs in the netlist>
+lines:  pair <flip-flop output> <register bit> <0|1>    one bit, as it is or stored inverted
+        group <register bits, highest first> | <flip-flop outputs in the netlist>
         code <value of the register bits> <values of the flip-flops>
 """
 import random
@@ -167,6 +168,17 @@ def main(gold_path, gate_path, steps=400, seed=1):
             rc = 1
             continue
         used.update(mine)
+        # the plain case: each flip-flop is one bit of the register, as it is or inverted
+        bitwise = {}
+        for j in mine:
+            for i in idx:
+                for inv in (0, 1):
+                    if i not in bitwise.values() and all(h[j] == g[i] ^ inv for g, h in pairs):
+                        bitwise.setdefault(j, (i, inv))
+        if len(bitwise) == len(mine) == len(idx) and len({i for i, _ in bitwise.values()}) == len(idx):
+            for j, (i, inv) in sorted(bitwise.items()):
+                print("pair %s %s %d" % (gate.ffs[j][0], gold.ffs[i][0], inv))
+            continue
         print("group %s | %s" % (" ".join(gold.ffs[i][0] for i in idx), " ".join(gate.ffs[j][0] for j in mine)))
         for code, pat in sorted(table.items()):
             print("code %s %s" % ("".join(map(str, code)), "".join(map(str, next(iter(pat))))))
