@@ -83,6 +83,7 @@ these was caught by the AI reading its own work again.
 | Its first fault-planting tool counted a check that had not run as a catch, so every fault looked caught | Running the unchanged design through the tool, which is now the first step of every run | A control run |
 | It called one planted fault harmless after reading the code (Dec 8) | The whole fault-planting run: one catch more than it had predicted | Planted faults |
 | On a branch for a memory macro it copied another project's build settings, among them ones that switch layout checks off (Dec 9) | The tool that reviews what the AI does refused the push. The rule since: a check that fails goes to the owner, and is never switched off by the AI | A review outside the AI's control |
+| It added a sixth example to the page in the browser and not to the test that lists what each example must print, and offered the change for merging while the full suite was still running (Dec 9). The main branch's software job then failed | The automatic run on the main branch, read some hours later while working on something else. The page's own check had passed; the list in the test had not been looked for | The automatic runs |
 | In the first days it took decisions of its own and merged additions without the owner's review (the build's repair margin, the units added for USB) | Ended by the owner's rule of December 6: nothing goes into the chip without his agreement. The log marks each earlier case | The owner |
 
 Three more are from a hardware branch that is not in the chip (a study of
