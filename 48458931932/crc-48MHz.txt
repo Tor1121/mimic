@@ -60,7 +60,11 @@
  59 klayout-render                         done            +  87.3 min
  60 magic-writelef                         done            +  88.7 min
  61 odb-checkdesignantennaproperties       done            +  88.7 min
- 62 magic-drc                              RUNNING/FAILED  +  88.7 min
+ 62 magic-drc                              done            + 159.9 min
+ 63 checker-magicdrc                       done            + 159.9 min
+ 64 magic-spiceextraction                  done            + 160.9 min
+ 65 checker-illegaloverlap                 done            + 160.9 min
+ 66 netgen-lvs                             RUNNING/FAILED  + 160.9 min
 
 ## Area
 synthesis: 460,076 um^2
@@ -108,6 +112,7 @@ design__instance__utilization__stdcell                       0.552773
 design__max_cap_violation__count                             1
 design__max_fanout_violation__count                          3
 design__max_slew_violation__count                            21
+magic__drc_error__count                                      115235
 power__total                                                 0.0102187879383564
 route__antenna_violation__count                              0
 route__drc_errors                                            0
@@ -632,28 +637,28 @@ Violator List
 [setup reg-reg] _52963_/Q -> _53181_/D : -0.009603
 
 ## Tail of the flow log
-    375000 uses                                                                 
-    380000 uses                                                                 
-    385000 uses                                                                 
-    390000 uses                                                                 
-    395000 uses                                                                 
-    400000 uses                                                                 
-    405000 uses                                                                 
-    410000 uses                                                                 
-    415000 uses                                                                 
-    420000 uses                                                                 
-    425000 uses                                                                 
-    430000 uses                                                                 
-    435000 uses                                                                 
-    440000 uses                                                                 
-    445000 uses                                                                 
-    450000 uses                                                                 
-    455000 uses                                                                 
-    460000 uses                                                                 
-    465000 uses                                                                 
-    470000 uses                                                                 
-    475000 uses                                                                 
-[INFO] Loading tt_um_tor1121_mimic                                              
+  Class: sg13cmos5l_or3_1      instances:  79                                   
+  Class: sg13cmos5l_or4_1      instances:  37                                   
+  Class: sg13cmos5l_decap_4    instances:   1                                   
+  Class: sg13cmos5l_buf_2      instances: 805                                   
+  Class: sg13cmos5l_fill_1     instances:   1                                   
+  Class: sg13cmos5l_inv_1      instances: 1466                                  
+  Class: sg13cmos5l_o21ai_1    instances: 3681                                  
+  Class: sg13cmos5l_dlygate4sd3_1 instances: 5704                               
+  Class: sg13cmos5l_nand3_1    instances: 695                                   
+  Class: sg13cmos5l_nand3b_1   instances:  52                                   
+  Class: sg13cmos5l_nor4_2     instances:   2                                   
+  Class: sg13cmos5l_nor3_1     instances: 644                                   
+  Class: sg13cmos5l_nand2b_1   instances: 749                                   
+  Class: sg13cmos5l_mux4_1     instances: 335                                   
+  Class: sg13cmos5l_nand4_1    instances: 317                                   
+  Class: sg13cmos5l_buf_8      instances: 370                                   
+  Class: sg13cmos5l_tiehi      instances:  18                                   
+  Class: sg13cmos5l_a221oi_1   instances: 951                                   
+  Class: sg13cmos5l_nor4_1     instances: 145                                   
+  Class: sg13cmos5l_nor3_2     instances:  20                                   
+  Class: RM_IHPSG13_1P_1024x16_c2_bm_bist instances:   1                        
+Circuit contains 43846 nets, and 1 disconnected pin.                            
                                                                                 
-DRC style is now "drc(full)"                                                    
-Loading DRC CIF style.
+Circuit 1 contains 43943 devices, Circuit 2 contains 43943 devices.             
+Circuit 1 contains 43846 nets,    Circuit 2 contains 43846 nets.
