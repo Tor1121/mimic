@@ -92,7 +92,9 @@ jobs:
             export PYTHONPATH=$SD
             echo "## the interface"; openroad -exit -no_splash -python out/probe.py
             echo "## the step"
-            openroad -exit -no_splash -python design/flow/macro_stripes.py --output-def out/own.def --output-odb out/own.odb out/in.odb
+            MORE=$(python3 -c "import json; print(\" \".join(\"--more \\\"%s\\\"\" % e for e in json.load(open(\"design/src/config.json\")).get(\"MACRO_STRIPES_MORE\") or []))")
+            echo "more: $MORE"
+            eval openroad -exit -no_splash -python design/flow/macro_stripes.py $MORE --output-def out/own.def --output-odb out/own.odb out/in.odb
             echo "exit code: $?"
           ' 2>&1 | tee out/step.log
           ls -la out
