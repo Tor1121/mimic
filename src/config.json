@@ -144,15 +144,17 @@
 
   "//": "One macro, in the lower left corner of the block (FS: mirrored top to bottom).",
   "//": "Layout, abstract, circuit and timing all come from the PDK (pdk_dir::).",
-  "//": "TRIAL (branch exp/tt-stripes, not for main): the abstract is the PDK's own again, as in Tiny",
-  "//": "Tapeout's SRAM example (https://github.com/TinyTapeout/ttihp-cmos5l-sram-example).",
+  "//": "TRIAL 2 (branch exp/tt-stripes, not for main): the flow reads a copy of the macro's abstract",
+  "//": "from which the band across the gaps in its supply columns is cut (flow/trim_macro_lef.py).",
+  "//": "With the PDK's own abstract the first trial stopped in the voltage-drop report: the tool",
+  "//": "took that band for metal and called the stripes over it shorted (gds run 48611416406).",
   "MACROS": {
     "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
       "instances": {
         "u_core.u_store.u_sram": {"location": [3.36, 3.78], "orientation": "FS"}
       },
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"],
-      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef"],
+      "lef": ["dir::RM_IHPSG13_1P_1024x16_c2_bm_bist.trimmed.lef"],
       "nl": [],
       "spef": {},
       "spice": ["pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_1024x16_c2_bm_bist.cdl"],
@@ -183,24 +185,24 @@
   "//": "competition's FAQ names for this. Its two files at the top of the repository,",
   "//": "librelane_plugin_sram_pdn.py and odb_stripes.py, are copied unchanged from Tiny Tapeout's SRAM",
   "//": "example at commit 15ac9bc856 (Apache License 2.0; adapted there from Ken Pettit's design, as",
-  "//": "their headers say). The settings from here to ERROR_ON_ILLEGAL_OVERLAPS are that example's,",
-  "//": "with its reasons; src/pdn_cfg.tcl is the flow's power-grid configuration without its macro part.",
+  "//": "their headers say). src/pdn_cfg.tcl is the flow's power-grid configuration without its macro",
+  "//": "part. After their step, a step of this project (Mimic.CheckPowerGrid) runs OpenROAD's power-grid",
+  "//": "check again, on the grid as it then is, so that the flow's own check can stay switched on.",
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "meta": {
     "flow": "Classic",
-    "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
+    "substituting_steps": {
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+      "+Project.ExtendPowerStripes": "Mimic.CheckPowerGrid"
+    }
   },
 
   "//": "More stripe pairs over the macro's two arrays of memory cells (the example's choice).",
   "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
 
-  "//": "The example: pdngen checks the SRAM's power connections before ExtendPowerStripes makes them,",
-  "//": "so errors are expected at this stage.",
-  "ERROR_ON_PDN_VIOLATIONS": 0,
-
-  "//": "The example: Magic extracts the SRAM from its LEF abstract, so the power stripes crossing the",
-  "//": "macro's Metal4 obstruction show up as illegal overlaps (there is no metal there in the GDS).",
-  "ERROR_ON_ILLEGAL_OVERLAPS": 0,
+  "//": "The example switches two checks off here (ERROR_ON_PDN_VIOLATIONS, ERROR_ON_ILLEGAL_OVERLAPS).",
+  "//": "With the trimmed abstract both stay at the flow's settings and stop the build, and the",
+  "//": "voltage-drop report runs.",
 
   "//": "Magic reads the macro's standard cells from the PDK, and the comparison of layout with circuit",
   "//": "(LVS) takes the macro as one box with pins: it checks that the macro is wired as the Verilog",
