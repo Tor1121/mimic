@@ -652,7 +652,6 @@ Violator List
 [setup in-reg] ui_in[3] -> _56677_/D : -0.003459
 
 ## Tail of the flow log
-    415000 uses                                                                 
     420000 uses                                                                 
     425000 uses                                                                 
     430000 uses                                                                 
@@ -676,4 +675,5 @@ Violator List
     520000 uses                                                                 
 [INFO] Loading tt_um_tor1121_mimic                                              
                                                                                 
-DRC style is now "drc(full)"
+DRC style is now "drc(full)"                                                    
+Loading DRC CIF style.
