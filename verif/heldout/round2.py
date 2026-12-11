@@ -35,7 +35,9 @@ _spec.loader.exec_module(first)
 
 N = 8
 FIRST_ROUND = ("ir_irmp", "aud", "em4100", "am230x", "mcs48", "tdm_audio", "lpc", "xy2-100")
-WHEN = datetime.datetime(2026, 12, 12, 20, 0, 0, tzinfo=datetime.timezone.utc)
+# (First registered as December 12, 20:00 UTC; moved earlier on December 11 before either time had come:
+# docs/held-out-2.md, "The draw".)
+WHEN = datetime.datetime(2026, 12, 11, 22, 0, 0, tzinfo=datetime.timezone.utc)
 RUNS = HERE / "runs2"
 SPECS = HERE / "specs2.tsv"
 
