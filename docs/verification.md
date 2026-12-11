@@ -35,10 +35,10 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,471 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,463 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 21 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 22 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
@@ -55,6 +55,8 @@ Three words used throughout:
 pico-examples tree (24 files, 34 programs) and our own examples with both
 `pioasm` and `mimic-asm` and requires identical instruction words, wrap
 points, origin, side-set settings and public symbols.
+It also tries each of the assembler's 55 own words as a name on both
+tools ([isa.md](isa.md), "Some words cannot be names").
 
 ### 2. Reference model (`make sw`)
 
@@ -151,7 +153,8 @@ loopback: the receiver's verdict for a good packet and for five damaged ones.
 
 `test_defined_behaviour.py` has one directed test for each numbered rule under
 "Defined behaviour" in [isa.md](isa.md): the corners the datasheet leaves
-open, where a silent change would break programs that rely on them.
+open, where a silent change would break programs that rely on them. Three
+more tests there hold what an `out` does at the end of a FIFO word.
 
 **A decoder nobody here wrote.** The decoders and device models used above
 were written for this project from the specifications, so a misreading
@@ -384,7 +387,7 @@ is right; that is what layers 1, 2 and 3 are for.
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
-> **In short.** Layer 4 checks the core from the inside. These 21 tests
+> **In short.** Layer 4 checks the core from the inside. These 22 tests
 > use nothing but the chip's pins, the way a board will: programs go in
 > over SPI and the protocol comes out of the pads. The same tests then run
 > on the chip as gates, including the netlist that came out of place and
@@ -409,6 +412,7 @@ place and route.
 | `narrow_fifo_words` | FIFO words of 8 and 16 bits in both directions |
 | `jtag_through_the_pins` | The JTAG program loaded over SPI, a model of a JTAG device on `uio[3:0]`, its ID read back through the FIFOs |
 | `spi_clock_at_any_phase` | The host's SPI clock unrelated to the chip's clock (below) |
+| `spi_writes_at_a_quarter_of_the_clock` | Writes with SCK at a quarter of the chip's clock, twice the limit for reads, read back at the ordinary speed (below) |
 | `dmx512_frame` | The program and driver of [tutorial.md](tutorial.md) as they are; the frame decoded from `uo_out[5]` |
 | `dmx_to_led_strip` | One machine sends DMX512; two linked machines receive it and send each level down a WS2812 line, with the host idle |
 | `fifo_link_relay` | Three machines pass UART bytes along through a FIFO link, with the host idle |
@@ -430,6 +434,17 @@ half period (clk/6) and fails at 50 ns (clk/5): the documented limit leaves
 one clock of margin in each half period, in a simulation without pad or wire
 delay. Metastability itself cannot be simulated this way; the inputs go
 through two flip-flops (three for SCK) before anything uses them.
+
+That limit is the limit of reading: the chip moves MISO three clocks after
+SCK falls. A transaction that only writes needs no MISO.
+`spi_writes_at_a_quarter_of_the_clock` writes with half periods of 40, 43
+and 53 ns (40 ns is clk/4), each from three points in the clock period: a
+configuration register, four words into a FIFO in one transaction, and a
+five-instruction program. Everything is read back at the ordinary speed,
+the FIFO words after a machine has moved them to its RX FIFO. Run by hand,
+writes still arrive with a half period of 20 ns (one clock) and fail at
+17 ns, so the rule of two clocks to each half leaves one to spare. The
+test fails on a chip that swaps two bytes of a write, and at 17 ns.
 
 The SPI framing in these tests is `mimic.spi.SpiBus`, the class the board
 next to the real chip uses (`sw/board/tt_demo.py`); only the function that
@@ -537,6 +552,21 @@ one-byte FIFO write, a byte read back); two deeper ones (a whole 32-bit word
 written, and one read) need a search some 250 clocks deep and are a separate
 task, `deep`, run by hand: both were reached, at clocks 242 and 245, in 43
 minutes.
+
+**A second proof, for writes at twice the speed** (task `fastwrite`). The
+master here only writes and keeps two clocks between changes where the
+first master keeps three, which is SCK at a quarter of the chip's clock.
+Theorem 1 is proven for it as it stands: one write strobe for every
+complete word, with that word's address and data, and none otherwise. So
+is "no read strobe ever". Theorem 3, about MISO, is left out, because it
+is false at that speed and such a master does not look at MISO. The
+planted faults that concern a write (six of the eleven) each make this
+proof fail too; the other five concern reading or MISO and are not its
+business.
+Two cover statements (`fastcover`) show that such writes happen: a
+one-byte FIFO word at clock 70 and a two-byte word at clock 102. The
+proof also goes through with one clock between changes; the rule says two
+because a real SCK edge does not arrive on the chip's clock edge.
 
 **The stall watchdog** (`verif/formal/wdt.sby`, properties in
 `verif/formal/wdt_props.v`). The watchdog is what gets a program off a dead

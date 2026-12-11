@@ -202,6 +202,67 @@ def test_rule7_set_count_above_five_is_clamped():
     assert b.model.pad_out & 0xFF == 0xE0       # five pins cleared, not seven
 
 
+def test_an_out_past_the_end_of_a_word_gets_zeros_not_the_next_word():
+    """docs/isa.md, "An `out` never reaches into the next FIFO word": the
+    example there, in both shift directions. The OUT that asks for 16 bits
+    when 8 are left gets those 8 and 8 zeros; the next OUT starts at the
+    first bit of the second word."""
+    for right, want in ((False, (0x123456, 0x7800, 0x9A)), (True, (0x345678, 0x0012, 0xF0))):
+        b = Bench()
+        start(b, """
+            .program t
+                out x, 24
+                out y, 16
+                out isr, 8
+            done:
+                jmp done
+        """, tx=(0x12345678, 0x9ABCDEF0), out_shift=(right, True, 32))
+        b.run(20)
+        sm = b.model.sm[0]
+        assert (sm.x, sm.y, sm.isr) == want, right
+        assert b.host.tx_level(0) == 0
+
+
+def test_an_out_past_a_threshold_below_32_takes_the_word_s_own_bits():
+    """With autopull at 20 bits the OSR still holds the whole word: the third
+    OUT of 8 runs past the threshold and takes bits 16 to 23 of the same
+    word, and the refill comes after it."""
+    for right, want in ((False, (0x34, 0x56, 0x9A)), (True, (0x56, 0x34, 0xF0))):
+        b = Bench()
+        start(b, """
+            .program t
+                out x, 8
+                out y, 8
+                out isr, 8
+                out x, 8
+            done:
+                jmp done
+        """, tx=(0x12345678, 0x9ABCDEF0), out_shift=(right, True, 20))
+        b.run(24)
+        sm = b.model.sm[0]
+        assert (sm.y, sm.isr, sm.x) == want, right
+
+
+def test_an_out_past_the_end_of_a_word_without_autopull_refills_nothing():
+    """Without autopull the zeros are the same, and the second word stays in
+    the FIFO until a PULL."""
+    for right, want in ((False, (0x123456, 0x7800, 0)), (True, (0x345678, 0x0012, 0))):
+        b = Bench()
+        start(b, """
+            .program t
+                pull
+                out x, 24
+                out y, 16
+                out isr, 8
+            done:
+                jmp done
+        """, tx=(0x12345678, 0x9ABCDEF0), out_shift=(right, False, 32))
+        b.run(24)
+        sm = b.model.sm[0]
+        assert (sm.x, sm.y, sm.isr) == want, right
+        assert b.host.tx_level(0) == 1
+
+
 def test_configuration_writes_go_through_the_sequencer():
     """Configuration registers are latches behind a write sequencer: a write
     is visible two clocks after the bus write, and one arriving in the two

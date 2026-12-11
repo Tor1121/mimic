@@ -1,5 +1,5 @@
 # EXPERIMENT (branch exp/trim-lef). The flow's own power-grid check, asked
-# again after flow/macro_stripes.py has put the stripes over the macro back.
+# again after the stripe step (Project.ExtendPowerStripes) has put the stripes over the macro back.
 #
 # LibreLane runs OpenROAD's check_power_grid inside its power-grid step, on
 # the grid as pdngen leaves it: with every stripe that crosses the macro

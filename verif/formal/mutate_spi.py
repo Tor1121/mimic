@@ -7,6 +7,11 @@ them.
 
 Also runs the proof with the SCK half period relaxed to two clocks, where it
 must fail (MISO is not ready in time), and at four, the documented limit.
+
+Then the same for the second proof (task `fastwrite`): a master that only
+writes, with two clocks between changes of SCK. It must go through for the
+block as it is, and must not for any of the planted faults that concern a
+write. The faults that concern only reading are not its business.
 """
 import pathlib
 import re
@@ -47,8 +52,19 @@ FAULTS = {
 }
 
 
-def prove(spi_v, defines=""):
-    """Run the proof on a copy of the block; True if it goes through."""
+# the planted faults a proof about writes alone has to catch
+WRITE_FAULTS = [
+    "narrow write not repeated",
+    "bytes 2 and 3 of a write swapped",
+    "IMEM_DATA taken as four bytes",
+    "write strobe also after two bytes",
+    "SCK edge taken one synchroniser stage early",
+    "RX FIFO not treated as a FIFO register",
+]
+
+
+def prove(spi_v, defines="", task="prove"):
+    """Run a proof on a copy of the block; True if it goes through."""
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
         (d / "mimic_spi.v").write_text(spi_v)
@@ -58,7 +74,7 @@ def prove(spi_v, defines=""):
         sby = sby.replace("../../src/mimic_regs.vh", str(SRC / "mimic_regs.vh"))
         sby = re.sub(r"^spi_props\.vh$", str(HERE / "spi_props.vh"), sby, flags=re.M)
         (d / "spi.sby").write_text(sby)
-        r = subprocess.run(["sby", "-f", "spi.sby", "prove"], cwd=d, capture_output=True, text=True)
+        r = subprocess.run(["sby", "-f", "spi.sby", task], cwd=d, capture_output=True, text=True)
         return "DONE (PASS" in r.stdout
 
 
@@ -80,6 +96,17 @@ def main():
         print(f"{'SCK half period of %d clocks' % half:45s} {'proven' if got else 'not proven'}")
         if got != want:
             bad.append(f"half period {half}")
+    print("writes only, SCK half period of 2 clocks (task fastwrite):")
+    ok = prove(src, task="fastwrite")
+    print(f"{'  the block as it is':45s} {'proven' if ok else 'NOT PROVEN'}")
+    if not ok:
+        bad.append("fastwrite, unmodified")
+    for name in WRITE_FAULTS:
+        old, new = FAULTS[name]
+        caught = not prove(src.replace(old, new), task="fastwrite")
+        print(f"{'  ' + name:45s} {'caught' if caught else 'NOT CAUGHT'}")
+        if not caught:
+            bad.append("fastwrite, " + name)
     if bad:
         sys.exit("unexpected: " + ", ".join(bad))
 

@@ -14,6 +14,12 @@ least significant byte first, for as long as chip select is low, all to the
 same register. A word is four bytes, except IMEM_DATA (two) and the FIFO
 registers, whose width is set per machine in SMx_EXTCTRL.HOSTW.
 
+Speed: the chip samples SCK with its own clock. A transaction that reads
+needs SCK at no more than an eighth of that clock. One that only writes may
+run at a quarter: the chip takes the data, but what it puts on MISO comes
+too late to mean anything, the status byte included (docs/registers.md,
+"SPI framing"). `SpiBus` takes a second exchange function for that.
+
 Runs on MicroPython as well as CPython.
 """
 
@@ -41,10 +47,16 @@ class SpiBus:
     `idle(cycles)`, used by drivers that wait for the chip, calls `idle` if one
     was given (a simulation advances its clock there) and otherwise returns at
     once: on real hardware the SPI transactions themselves take long enough.
+
+    `xfer_write`, if given, is the same exchange at a faster SPI clock (up to
+    a quarter of the chip's). Writes go through it. What comes back on MISO
+    at that speed is not looked at, so `status` stays what the last
+    transaction at the ordinary speed returned.
     """
 
-    def __init__(self, xfer, idle=None, n_sm=4):
+    def __init__(self, xfer, idle=None, n_sm=4, xfer_write=None):
         self.xfer = xfer
+        self.xfer_write = xfer_write
         self._idle = idle
         self.n_sm = n_sm
         self.hostw = {}          # state machine -> bytes per FIFO word, as last written
@@ -54,6 +66,13 @@ class SpiBus:
         rx = self.xfer(tx)
         self.status = rx[0]
         return rx
+
+    def _send(self, tx):
+        """A transaction that only writes: at the faster clock if there is one."""
+        if self.xfer_write is None:
+            self._xfer(tx)
+        else:
+            self.xfer_write(tx)
 
     def _width(self, addr):
         return _bytes_per_word(addr, self.hostw, self.n_sm)
@@ -69,7 +88,7 @@ class SpiBus:
 
     def write(self, addr, data):
         n = self._width(addr)
-        self._xfer(bytes([0x80 | addr]) + (data & ((1 << 8 * n) - 1)).to_bytes(n, "little"))
+        self._send(bytes([0x80 | addr]) + (data & ((1 << 8 * n) - 1)).to_bytes(n, "little"))
         self._note(addr, data)
 
     def read(self, addr):
@@ -81,7 +100,7 @@ class SpiBus:
         transaction."""
         n = self._width(addr)
         mask = (1 << 8 * n) - 1
-        self._xfer(bytes([0x80 | addr]) + b"".join((w & mask).to_bytes(n, "little") for w in words))
+        self._send(bytes([0x80 | addr]) + b"".join((w & mask).to_bytes(n, "little") for w in words))
         for w in words:
             self._note(addr, w)
 
@@ -105,13 +124,20 @@ class SpiModel:
     which the chip's SPI block acts. The RTL's SPI block is checked by the
     whole-chip tests, not by this class.
 
+    `write_clk_per_bit`, if given, is the speed of `xfer_write`, the exchange
+    for transactions that only write. The chip takes those with four clocks
+    to a bit; fewer is refused here, and so is a read at that speed.
+
     `bus` is a `mimic.host.ModelBus`.
     """
 
-    def __init__(self, bus, clk_per_bit=8):
+    def __init__(self, bus, clk_per_bit=8, write_clk_per_bit=None):
+        if write_clk_per_bit is not None and write_clk_per_bit < 4:
+            raise ValueError("a write needs at least four clocks to an SPI bit")
         self.bus = bus
         self.model = bus.model
         self.byte_clocks = 8 * clk_per_bit
+        self.write_byte_clocks = None if write_clk_per_bit is None else 8 * write_clk_per_bit
 
     def _status(self):
         tx_not_full = rx_not_empty = 0
@@ -121,9 +147,21 @@ class SpiModel:
         return (tx_not_full << 4) | rx_not_empty
 
     def xfer(self, tx):
+        return self._run(bytes(tx), self.byte_clocks)
+
+    def xfer_write(self, tx):
+        """A transaction that only writes, at the faster clock. MISO carries
+        nothing a host can use at that speed: zeros are returned."""
         tx = bytes(tx)
+        if self.write_byte_clocks is None:
+            raise ValueError("this port was given no faster clock for writes")
+        if tx and not tx[0] & 0x80:
+            raise ValueError("a read needs the ordinary SPI clock")
+        return bytes(len(self._run(tx, self.write_byte_clocks)))
+
+    def _run(self, tx, byte_clocks):
         rx = bytearray([self._status()])
-        self.bus.idle(self.byte_clocks)
+        self.bus.idle(byte_clocks)
         if not tx:
             return bytes()
         write, addr = tx[0] >> 7, tx[0] & 0x7F
@@ -134,7 +172,7 @@ class SpiModel:
             n = _bytes_per_word(addr, hostw, self.model.n_sm)
             chunk = data[pos:pos + n]
             if write:
-                self.bus.idle(self.byte_clocks * len(chunk) - 3 * (len(chunk) == n))
+                self.bus.idle(byte_clocks * len(chunk) - 3 * (len(chunk) == n))
                 if len(chunk) == n:                  # an unfinished word is dropped
                     value = int.from_bytes(chunk, "little")
                     self.bus.write(addr, value)      # one clock, or three if sequenced
@@ -148,7 +186,7 @@ class SpiModel:
             else:
                 value = self.bus.read(addr)          # the side effect comes with the first bit
                 rx.extend(value.to_bytes(n, "little")[:len(chunk)])
-                self.bus.idle(self.byte_clocks * len(chunk) - 1)
+                self.bus.idle(byte_clocks * len(chunk) - 1)
             pos += n
-        self.bus.idle(2 * self.byte_clocks // 8)     # chip select high between transactions
+        self.bus.idle(2 * byte_clocks // 8)     # chip select high between transactions
         return bytes(rx)

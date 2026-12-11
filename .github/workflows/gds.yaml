@@ -165,6 +165,11 @@ jobs:
     # and a branch's build must not put its layout in the place of the chip's.
     if: github.ref == 'refs/heads/main'
     needs: gds
+    # The repository has one public page. Only main's build publishes it: a
+    # build of a branch would put that branch's layout there until main was
+    # built again (it happened on December 10). `play` needs this job, so it
+    # is skipped with it.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       pages: write # to deploy to Pages

@@ -318,4 +318,8 @@ the Raspberry Pi pico-examples (BSD-3-Clause); they were written for this
 project. The pico-examples themselves are read from a pinned checkout by the
 tests (as an assembler corpus and as programs to run) and are not
 redistributed here. `sw/mimic/drivers/i2c.py` is a port of pico-examples'
-`pio_i2c.c` and carries its notice.
+`pio_i2c.c` and carries its notice. `librelane_plugin_sram_pdn.py` and
+`odb_stripes.py`, the build step that lays the power stripes over the
+memory macro, are Tiny Tapeout's (Apache-2.0, from their CMOS5L SRAM
+example, adapted there from Ken Pettit's design), copied unchanged; their
+headers say so.

@@ -898,6 +898,29 @@ is taken into the chip.
   The verdicts are the organiser's and in one case stricter than the
   session's own claim. Every report is in the repository as the session
   wrote it;
+- wrote down the two things the round's sessions had to find out for
+  themselves (Dec 10; [isa.md](isa.md), "Two things that catch people
+  out"): which words the assembler refuses as names, and that an `out`
+  never reaches into the next FIFO word. The AI's first draft said the
+  words are refused as program names too. The test written beside the
+  page showed that `mimic-asm` takes 53 of the 55 there, where the
+  official assembler takes none, and the page now says so. The owner had
+  asked what else could be done while a build ran; the choice of this
+  was the AI's;
+- found that the SPI port already takes writes at twice its documented
+  speed (Dec 10). Three sessions of the held-out round had run into the
+  port's 5 Mbit/s, and the owner chose that as the next work. Before
+  designing anything the AI measured the present chip in simulation:
+  reading stops working just below a sixth of the chip's clock, writing
+  only below a half. The limit in the documents was the limit of reading.
+  The AI proposed three ways on, with their risks; the owner chose the
+  two it recommended: first to prove, test and document writes at a
+  quarter of the clock with no change to the chip (this entry), then
+  four data lines on a branch. A port clocked by the host's own clock
+  was set aside as too great a risk to the only way into the chip. What
+  is claimed is what was checked: a proof for every master that keeps
+  the rule, a test through the pins, and the host library's arithmetic.
+  Nothing was measured on a board;
 - found a way to switch three of the four checks back on that the store's
   build had needed off (Dec 10), and prepared the store for `main` at the
   owner's decision. The idea, a copy of the macro's outline file without
@@ -906,7 +929,19 @@ is taken into the chip.
   control build that fails without it, are the AI's. The page on the store
   had set a gate on December 9, "every check that `main` has, none
   switched off": that gate is not met in one point, and the page, the
-  status and the pull request say so in those words.
+  status and the pull request say so in those words;
+- had not read the organisers' FAQ on memory macros before building the
+  store's power its own way (Dec 10). Asked by the owner whether it was
+  all right to pass over a check, the AI answered that the open point was
+  whether Tiny Tapeout accept the memory and advised him to ask them. The
+  owner pasted the FAQ's answer and told the AI to read the page again.
+  The page settles what the AI had left open (memory macros are allowed;
+  Magic's check may fail inside one) and names Tiny Tapeout's own step for
+  the power. Two trial builds followed, both with the owner's yes: their
+  way to the letter, which stops in the voltage-drop report for a reason
+  the trimmed outline removes, and their step with the trimmed outline,
+  which builds the same chip as the AI's own step had. The branch now
+  uses theirs, and the AI's step and its tests are out of the tree.
 
 ## What does not rest on the AI
 

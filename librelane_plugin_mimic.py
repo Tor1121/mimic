@@ -2,60 +2,26 @@
 
 LibreLane loads every module on its path whose name begins with
 `librelane_plugin_`, and a step registered there can be named in
-src/config.json. The one step here runs straight after the flow's
-power-grid step (see "substituting_steps" in the configuration) and puts
-the tile's power stripes that pdngen cut at the memory macro back, on the
-macro's own supply columns. What it does and what stops it is written at
-the top of flow/macro_stripes.py.
+src/config.json. The power stripes over the memory macro are laid by Tiny
+Tapeout's step (librelane_plugin_sram_pdn.py, beside this file). The one
+step here runs straight after it and asks OpenROAD's power-grid check
+again, on the grid as it then is.
 """
 import os
 from glob import glob
-from typing import List, Optional
 
 from librelane.common import aggregate_metrics
-from librelane.config import Variable
 from librelane.steps import Step
-from librelane.steps.odb import OdbpyStep
 from librelane.steps.openroad import OpenROADStep, get_psm_error_count
-
-
-@Step.factory.register()
-class StripesOverMacros(OdbpyStep):
-    """
-    Moves each power stripe that the power-grid step cut at a macro onto the
-    nearest supply column of that macro, at the column's width and the
-    tile's full height, with its connections to the standard-cell rails.
-    """
-
-    id = "Mimic.StripesOverMacros"
-    name = "Power Stripes over the Supply Columns of Macros"
-
-    config_vars = OdbpyStep.config_vars + [
-        Variable(
-            "MACRO_STRIPES_MORE",
-            Optional[List[str]],
-            'More stripes over macros than the ones the power-grid step cut: each "<net> <x>", x being the centre '
-            "of a supply column of that net in microns. The step refuses a place that is not such a column.",
-        ),
-    ]
-
-    def get_script_path(self):
-        return os.path.join(os.path.dirname(os.path.abspath(__file__)), "flow", "macro_stripes.py")
-
-    def get_command(self):
-        more = []
-        for entry in self.config["MACRO_STRIPES_MORE"] or []:
-            more += ["--more", entry]
-        return super().get_command() + more
 
 
 @Step.factory.register()
 class CheckPowerGrid(OpenROADStep):
     """
-    EXPERIMENT (branch exp/trim-lef). OpenROAD's power-grid check on the grid
-    as it is after the stripes over the macro are back, counted as the
-    flow's own power-grid step counts it. The flow's count is taken before
-    that, when the macro is not connected at all.
+    OpenROAD's power-grid check on the grid as it is after the stripes over
+    the macro are back, counted as the flow's own power-grid step counts
+    it. The flow's count is taken before that, when the macro is not
+    connected at all.
     """
 
     id = "Mimic.CheckPowerGrid"

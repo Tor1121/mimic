@@ -144,8 +144,10 @@
 
   "//": "One macro, in the lower left corner of the block (FS: mirrored top to bottom).",
   "//": "Layout, abstract, circuit and timing all come from the PDK (pdk_dir::).",
-  "//": "EXPERIMENT (branch exp/trim-lef, not for main): the flow reads a copy of the macro's abstract",
-  "//": "from which the band across the gaps in its supply columns is cut (flow/trim_macro_lef.py).",
+  "//": "The abstract is a copy of the PDK's from which the band across the gaps in the macro's supply",
+  "//": "columns is cut (flow/trim_macro_lef.py, which refuses unless the layout has no metal there).",
+  "//": "With the PDK's own abstract the build stops in the voltage-drop report: the tool takes that",
+  "//": "band for metal and calls the stripes over it shorted (gds run 48611416406).",
   "MACROS": {
     "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
       "instances": {
@@ -177,27 +179,30 @@
     "u_core\\.u_store\\.u_sram VPWR VGND VDDARRAY! VSS!"
   ],
 
-  "//": "How the macro gets its power. A tile has one layer of power stripes, and the flow's power-grid",
-  "//": "step cuts every stripe that would cross a macro. Left alone, the flow's own configuration then",
-  "//": "stops (PDN-0232, PDN-0233: it wants a second grid layer for the macro, and a tile has none), so",
-  "//": "src/pdn_cfg.tcl is that configuration without its macro part, and a step of our own, run straight",
-  "//": "after the flow's, lays each cut stripe on the macro's nearest supply column of its net",
-  "//": "(flow/macro_stripes.py, registered in librelane_plugin_mimic.py; 20 tests in sw/tests).",
+  "//": "How the macro gets its power. A tile has one layer of power",
+  "//": "stripes, and the flow's power-grid step cuts every stripe that would cross a macro. Here the",
+  "//": "stripes are put over the macro by Tiny Tapeout's step, Project.ExtendPowerStripes, which the",
+  "//": "competition's FAQ names for this. Its two files at the top of the repository,",
+  "//": "librelane_plugin_sram_pdn.py and odb_stripes.py, are copied unchanged from Tiny Tapeout's SRAM",
+  "//": "example at commit 15ac9bc856 (Apache License 2.0; adapted there from Ken Pettit's design, as",
+  "//": "their headers say). src/pdn_cfg.tcl is the flow's power-grid configuration without its macro",
+  "//": "part. After their step, a step of this project (Mimic.CheckPowerGrid) runs OpenROAD's power-grid",
+  "//": "check again, on the grid as it then is, so that the flow's own check can stay switched on.",
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "meta": {
     "flow": "Classic",
     "substituting_steps": {
-      "+OpenROAD.GeneratePDN": "Mimic.StripesOverMacros",
-      "+Mimic.StripesOverMacros": "Mimic.CheckPowerGrid"
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+      "+Project.ExtendPowerStripes": "Mimic.CheckPowerGrid"
     }
   },
 
-  "//": "Ten more stripes over the macro, each named by its net and the centre of the column it runs on.",
-  "//": "The flow cuts twelve stripes; with only those twelve put back, the build kept less margin",
-  "//": "(1.41 ns and 25 ps of hold, against 1.76 ns and 168 ps with these ten as well), so the macro's",
-  "//": "supply is taken on 22 of its columns. The step refuses a name that is not a free column of that net.",
-  "MACRO_STRIPES_MORE": ["VPWR 31.505", "VPWR 76.465", "VPWR 155.815", "VPWR 178.295", "VPWR 200.775",
-                         "VGND 37.125", "VGND 82.085", "VGND 139.785", "VGND 183.915", "VGND 206.395"],
+  "//": "More stripe pairs over the macro's two arrays of memory cells (the example's choice).",
+  "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
+
+  "//": "The example switches two checks off here (ERROR_ON_PDN_VIOLATIONS, ERROR_ON_ILLEGAL_OVERLAPS).",
+  "//": "With the trimmed abstract both stay at the flow's settings and stop the build, and the",
+  "//": "voltage-drop report runs.",
 
   "//": "Magic reads the macro's standard cells from the PDK, and the comparison of layout with circuit",
   "//": "(LVS) takes the macro as one box with pins: it checks that the macro is wired as the Verilog",
@@ -205,10 +210,8 @@
   "MAGIC_MACRO_STD_CELL_SOURCE": "PDK",
   "MAGIC_EXT_ABSTRACT_CELLS": ["RM_IHPSG13_.*"],
 
-  "//": "EXPERIMENT (branch exp/trim-lef): with the trimmed abstract, three of the four checks that the",
-  "//": "store's branch lets a build go past are back at the flow's own settings: the power-grid analysis",
-  "//": "stops the build again, the voltage-drop report runs, and an illegal overlap stops the build.",
-  "//": "Magic's design-rule check keeps running and may still be passed: its 115,000 boxes are in the",
-  "//": "macro's own layout, which no abstract changes. The build's `supply` job asks its questions as before.",
+  "//": "Magic's design-rule check. The example does not run it (RUN_MAGIC_DRC 0). Here it runs and",
+  "//": "may be passed, which the FAQ allows when every marker is inside the macro; the build's `supply`",
+  "//": "job reads its report and fails if one marker is outside.",
   "ERROR_ON_MAGIC_DRC": false
 }

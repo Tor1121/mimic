@@ -176,7 +176,7 @@ waits for it.
 | The plan | This page |
 | The reference model | `sw/mimic/store.py`: the store as a wrapper around the unchanged model, which hands the model one bus access a clock, the host's or the engine's. 16 tests in `sw/tests/test_store.py`: a program that goes on in another page by itself, in exactly 100 clocks; other machines undisturbed, to the clock; two machines asking at once; a UART sending 40 bytes out of the store; 300 samples of 16 pads, one a clock, into it; and a chip whose store is left alone behaving as the chip, clock by clock |
 | The first thing the chip in `main` cannot do | **An Ethernet frame of full size**: 1,514 bytes and the CRC the chip adds, sent in one burst at 10 Mbit a second by one machine, with the sending program of `main` unchanged (it takes its words 16 bits at a time, which is a setting). In `main` a frame is at most 144 bytes and takes all four machines. Checked by the same decoder as the frames of `main` |
-| The Verilog | Written on the branch `hw/store-rtl` (`src/mimic_store.v`, 275 lines, and about 30 changed lines in the core and the machine), not in `main`. It follows the model step by step, and the lockstep test compares the two after every clock, the store's registers included: 20 seeds of 5,000 clocks of random accesses, and a test with pages asked for by programs (with SET and with side-set) and by the host, both streams, and the host reading and writing the store all at once, which ends by reading the whole memory back through both. All 21 whole-chip tests pass with the store inside the chip and left alone. Two faults were found by setting the Verilog beside the model: a machine asked for a page in the very clock its last swap ended was not held, and the model cleared the store on a reset, which a memory does not do |
+| The Verilog | Written on the branch `hw/store-rtl` (`src/mimic_store.v`, 275 lines, and about 30 changed lines in the core and the machine), not in `main`. It follows the model step by step, and the lockstep test compares the two after every clock, the store's registers included: 20 seeds of 5,000 clocks of random accesses, and a test with pages asked for by programs (with SET and with side-set) and by the host, both streams, and the host reading and writing the store all at once, which ends by reading the whole memory back through both. All 22 whole-chip tests pass with the store inside the chip and left alone. Two faults were found by setting the Verilog beside the model: a machine asked for a page in the very clock its last swap ended was not held, and the model cleared the store on a reset, which a memory does not do |
 | Through the pins | `test/test_store_chip.py`: the whole chip with its SPI port, driven by the library's own bus class. Words written and read back, a UART sending twelve bytes out of the store, a program going on in another page exactly 100 clocks after it asked. **It failed at its first line**: the SPI port looks at the read data one clock before it says "read", and the store answered only once a read was announced; in a clock in which the engine had the bus the host would even have been shown the engine's register. The store's registers now answer by the address alone, as the core's do. Neither the comparison with the model nor the proofs could have found this: both begin behind the SPI port |
 | Proofs | `verif/formal/store.sby`, by induction, with the host, the machines and the rest of the core left free to do anything: a machine is held exactly while a swap of it is asked for or under way; the engine writes program words only to a held machine, only into that machine's memory, only its 32, and then jumps; an access of the host to the core goes first; the engine never writes a full queue or reads an empty one; the memory does one thing a clock; a stream runs only while it has something left to move. **The first of these did not hold when it was written down**: a machine asked for a second time during its swap was let go when the swap ended, if the engine turned to another machine next. Model and Verilog had the fault alike, so comparing them could not show it; the proof did. Fixed in both, with a test |
 | The first thing `main` cannot do, through the pins | `full_size_ethernet_frame_from_the_store` in the same file (December 9): a frame of 1,514 bytes, the longest there is, goes into the store over SPI and out of **one** state machine on the pair of pins, Manchester from the line coder and the CRC-32 from the unit. The test reads the pins on every clock: no gap in the burst, an edge in the middle of every bit, the preamble, every byte, the right CRC, the pulse that ends a frame. `main` sends at most 144 bytes and needs all four machines. It passes on the Verilog with the process's own model of the macro, whose content is unknown at the start, and on the placed and routed chip of the 1,024-word trial build, cell by cell (gate-level run 48398449425: all 23 tests, this one among them) |
@@ -193,7 +193,7 @@ waits for it.
 | Area | Macro 79,674 um^2. The engine is not written; a guess is 10,000 to 20,000 um^2 of cells. The chip has 554,898 um^2 of cells in 1,225,000 um^2 today |
 | Does the chip route with the macro in it? | **Yes.** The trial build (branch `exp/sram-spike`: the macro and a test pattern generator beside the unchanged chip; explore run 48235423394) placed and routed with no routing error left after 15 rounds, as `main` does, no antenna violation and no slew or load violation. Wire used: 54% of what the layers offer, against 50% without the macro |
 | Does it keep its timing? | **Yes, with less to spare.** After routing, worst case: 1.67 ns of the 25 ns left over (`main`: 2.81 ns); hold margin in the fast corner 142 ps (`main`: 163 ps); no violation in any corner |
-| Does it pass every check? | **Tiny Tapeout's precheck passes, and so do the 21 whole-chip tests and the store's own on the routed netlist, for the 512-word store and for the 1,024-word one (the last tables of "Two checks the macro fails").** Of the flow's own checks two fail, both inside or over the macro. The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
+| Does it pass every check? | **Tiny Tapeout's precheck passes, and so do the 22 whole-chip tests and the store's own on the routed netlist, for the 512-word store and for the 1,024-word one (the last tables of "Two checks the macro fails").** Of the flow's own checks two fail, both inside or over the macro. The second trial ran every check after the power-grid one: routing rules, antennas and layout against circuit pass; Magic's design-rule check and the overlap check fail. See "Two checks the macro fails" below. Tiny Tapeout's precheck, which has the process's own design-rule check, has not run yet: it runs only on a build that passed |
 | Speed | The macro's own timing is easy (7.3 ns out, under 1 ns in). The risk is wire: the macro blocks three routing layers over its area |
 | New registers | Five, at 0x1B to 0x1F, the five addresses that are free |
 | FPGA board | The macro becomes an ordinary block RAM there; the rest is the same Verilog |
@@ -208,6 +208,13 @@ cross the macro run on the macro's own columns.
 
 ### Our own step in the build
 
+*Since December 11 the stripes are laid by Tiny Tapeout's step, not by the
+step this section describes: see "Tiny Tapeout's step in place of ours"
+further down. The section is left as it was written, because the numbers
+and the comparisons in it are how the branch got there. The two files it
+names, `macro_stripes.py` in the flow's directory and its tests, are no
+longer in the repository; their last version is in commit 6b5bfe4c3c.*
+
 The flow does not do that by itself. Its power-grid step reads the macro's
 *abstract* (the simplified outline the tools place and route with), sees
 the layer occupied, and **cuts every stripe that would cross the macro**,
@@ -221,7 +228,7 @@ Two files of ours deal with it:
 
 - `src/pdn_cfg.tcl` is the flow's own power-grid configuration without
   the ten lines at its end that ask for the second layer.
-- `flow/macro_stripes.py` is a step that runs straight after the flow's.
+- `macro_stripes.py` (then under `flow/`) is a step that runs straight after the flow's.
   **It moves each cut stripe onto the nearest free supply column of its
   own net**, gives it the column's width (2.81 um) and the full height of
   the block's other stripes, and moves every connection the cut piece had
@@ -236,7 +243,7 @@ our first trial builds ran that entry's script, copied unchanged and
 credited on the trial branch. The step here was then written from the
 idea and from the layout database's interface, with none of that code,
 and is tested apart from the flow (20 tests in
-`sw/tests/test_macro_stripes.py`, on stripes and columns given as plain
+`test_macro_stripes.py`, among the software tests then, on stripes and columns given as plain
 numbers). The stripe spacing, the macro's place on the grid and its power
 connections follow the same entry and Tiny Tapeout's own example project
 for these memories.
@@ -491,7 +498,7 @@ and never stopped. With the model's memory preset to zeros, to ones or
 to a pattern, the test passes unchanged. The recorder now looks at its
 own pad, the store's test passes on the Verilog with the model as it is,
 and the run on the routed netlist was made again (`gl_retest` run
-48325348445): **all 21 whole-chip tests and the store's own pass on the routed circuit of the
+48325348445): **all 21 of the whole-chip tests of that day and the store's own pass on the routed circuit of the
 512-word build**, the store's among them, with the process's own model of
 the macro and its unknown content at the start.
 
@@ -500,7 +507,7 @@ margin asked of the tools; `gds` run 48336460043 on
 `exp/store-build-1024a`, December 9).** Before the build, the first
 wiring's own checks were run again on its commit: lint, the comparison
 with the model on every clock, the proofs, the test through the pins with
-the process's model, and on the build machines all 21 whole-chip tests and the store's own.
+the process's model, and on the build machines all 21 of the whole-chip tests of that day and the store's own.
 
 | Job | Result |
 | --- | --- |
@@ -602,6 +609,83 @@ check that does not depend on any abstract.
 on December 10. So of the four settings named in the two sections above,
 one is still off in the chip's build: `ERROR_ON_MAGIC_DRC`. The other
 three are at the flow's defaults and pass.
+
+## Tiny Tapeout's step in place of ours (December 10 and 11)
+
+**Why look again.** The competition's page answers the question in its
+FAQ: a memory macro that fails the power-pin check or is left without
+power is to be fixed with the `ExtendPowerStripes` step of Tiny Tapeout's
+CMOS5L SRAM example, and afterwards the comparison of layout with circuit
+must match and the voltage-drop report must say that all shapes of the two
+supply nets are connected. The same FAQ says that errors of Magic's
+design-rule check inside the macro are no problem, because precheck and
+the shuttle's sign-off use the process's own check. So the one setting
+this branch switches off is one the organisers allow, and the step they
+name is not the one this branch had.
+
+**The first trial: their way to the letter** (`gds` run 48611416406).
+Their step, the process's own abstract, and the power-grid check and the
+overlap check switched off as in their example. (Their example also does
+not run Magic's check at all; here it ran and was allowed to fail.)
+
+- Their step ran cleanly on our macro, which is nearly three times as tall
+  as the example's: it replaced the six supply and six ground stripes that cross
+  the macro by eleven of each on the macro's own columns.
+- The router finished without an error, and the timing was this branch's
+  to the hundredth of a nanosecond.
+- Then the build stopped in the voltage-drop report. OpenROAD took the
+  band that the abstract draws across the gaps in the supply columns for
+  metal and reported the stripes over it as shorted to the macro
+  (`PSM-0043`, at the height of the gaps), and so the connectivity check
+  failed (`PSM-0069`).
+
+That band is the one "A trimmed outline" cuts away, and the layout has no
+metal there. The example's own, smaller macro has the same band in its
+abstract. Whether the example still builds with today's tools could not
+be looked up from here.
+
+**The second trial: their step, our trimmed outline, every check on**
+(`gds` run 48660543458). Their step; then this project's power-grid check
+on the grid as it then is; the trimmed abstract; the power-grid check, the
+overlap check and the voltage-drop report at the flow's own settings;
+Magic's check running and allowed to fail, with the `supply` job reading
+its report.
+
+| | Our own step (`gds` run 48479356595) | Their step (the second trial) |
+| --- | --- | --- |
+| Stripes over the macro | 22 | 22 (11 and 11) |
+| Power-grid violations after the step | 0 | 0 |
+| Voltage-drop report | all shapes connected | all shapes connected |
+| Layout against circuit | no difference | no difference |
+| To spare at 25 ns, worst case | 1.760 ns | 1.763 ns |
+| Hold margin, fast corner | 167 ps | 168 ps |
+| Cells | 622,473 um^2 | 622,473 um^2 |
+| Wire | 2,947,840 um | 2,947,865 um |
+| Magic's boxes, all inside the macro | 115,231 | 115,231 |
+| Precheck, latches, `supply` | pass | pass |
+| The routed netlist against the Verilog | equivalent (`gds` run 48604908322, the same sources) | equivalent |
+
+The two steps build the same chip. So the choice between them is not
+about the layout.
+
+**What the branch has now.** Their step, copied unchanged with its source
+and licence in its headers, in place of ours. Our step and its 20 tests
+are gone from the tree. What stays ours: the trimmed abstract and the
+script that makes it and refuses when the layout disagrees; the power-grid
+check after the step; and the `supply` job, which looks at the routed
+layout and the macro's real shapes and does not care which step drew the
+stripes.
+
+**Why theirs.** It is the step the organisers name, and Tiny Tapeout
+maintain it: their example says the scheme has not been in silicon yet,
+and a fault found there will be fixed there. What our own step had and
+theirs has not is its refusals (it stopped if a supply pin of the macro
+would be left without a stripe) and its tests; the checks that run after
+it catch the same faults later in the build.
+
+**What it does not change.** `ERROR_ON_MAGIC_DRC` is still off, for the
+reason in "A trimmed outline", and the gate's first row is still not met
+in that one point.
 
 ## What is still open
 

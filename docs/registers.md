@@ -423,3 +423,34 @@ least sixteen clocks apart. `CTRL`, `IRQ`, `IRQ_FORCE`, `FDEBUG`, `IMEM_PTR`,
 chip select is low. Four bytes per word, except `IMEM_DATA` (two) and the FIFO
 registers (`HOSTW`). MISO returns `{TX not full [3:0], RX not empty [3:0]}`
 during the command byte.
+
+**How fast.** The chip samples SCK, chip select and MOSI with its own
+clock, so the limits are in chip clocks. At 40 MHz a clock is 25 ns.
+
+| Transaction | SCK at most | Each half of SCK | At 40 MHz |
+| --- | --- | --- | --- |
+| Any (reads, or writes whose status byte is wanted) | an eighth of the chip clock | at least four clocks | 5 MHz |
+| One that only writes | a quarter of the chip clock | at least two clocks | 10 MHz |
+
+In both, SCK is low while chip select moves, chip select keeps the same
+distance from an SCK edge as SCK's halves, and MOSI changes only while SCK
+is low.
+
+Why writes may go faster: the limit of an eighth comes from MISO. The chip
+moves MISO three clocks after it sees SCK fall, and the host needs the bit
+before SCK rises again. A write needs nothing from MISO. To take a bit
+from MOSI the chip only has to see SCK low once and high once.
+
+The price: at the faster speed MISO means nothing, the status byte
+included. A host that wants the status byte sends one byte at the slower
+speed (`SpiBus.poll()`); `mimic.spi.SpiBus` does the bookkeeping when it
+is given a second, faster exchange function for writes.
+
+What this rests on: a proof on the Verilog for every master that keeps
+the rule (task `fastwrite` of `verif/formal/spi.sby`), and a whole-chip
+test through the pins (`spi_writes_at_a_quarter_of_the_clock`). In plain
+simulation writes still work with one clock to each half, so the rule
+leaves a clock of margin. It has not been measured on a board: there the
+wires and the SPI clock's missing spike filter
+([STATUS.md](../STATUS.md), "Known gaps and risks") matter as much as the
+arithmetic.

@@ -13,7 +13,8 @@
 #              not contain any shapes or vias.
 #   [PDN-0233] Failed to generate full power grid.
 # No setting of the flow leaves that grid out, hence this copy. The macro
-# is connected instead by the step that runs next, flow/macro_stripes.py,
+# is connected instead by the step that runs next, Tiny Tapeout's
+# Project.ExtendPowerStripes (librelane_plugin_sram_pdn.py at the top of the repository),
 # which moves the tile stripes that pdngen cuts at the macro onto the
 # macro's own supply columns.
 #
