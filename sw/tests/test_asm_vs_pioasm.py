@@ -52,30 +52,36 @@ def test_matches_pioasm(path):
         assert op.public == ref_public
 
 
-def _refused(source):
+def _refusal(source):
+    """What the assembler says when it refuses `source`; None if it takes it."""
     try:
         assemble(source)
-    except AsmError:
-        return True
-    return False
+    except AsmError as e:
+        return str(e)
+    return None
 
 
 def test_the_assembler_s_own_words_are_refused_as_names():
     """docs/isa.md, "Some words cannot be names": none of the assembler's own
-    words is taken as a label or as a `.define` name, in small letters or
-    capitals. An ordinary name in the same places is taken.
-
-    As a program name only `one` and `zero` are refused, where pioasm refuses
-    them all (the next test). The page says so; if the assembler is brought
-    into line, this test and the page change together."""
+    words is taken as a label, as a `.define` name or as a program name, in
+    small letters or capitals, and the message says why. An ordinary name in
+    the same places is taken. pioasm refuses the same words in the same
+    places (the next test)."""
     for word in sorted(KEYWORDS):
         for name in (word, word.upper(), word.capitalize()):
-            assert _refused(f".program t\n{name}:\n    jmp {name}\n"), name
-            assert _refused(f".program t\n.define {name} 3\n    set x, {name}\n"), name
-            assert _refused(f".program {name}\n    nop\n") == (word in ("one", "zero")), name
-    assert not _refused(".program t\nagain:\n    jmp again\n")
-    assert not _refused(".program t\n.define again 3\n    set x, again\n")
-    assert not _refused(".program again\n    nop\n")
+            for what, source in (("label", f".program t\n{name}:\n    jmp {name}\n"),
+                                 ("symbol name", f".program t\n.define {name} 3\n    set x, {name}\n"),
+                                 ("program name", f".program {name}\n    nop\n")):
+                said = _refusal(source)
+                assert said is not None, (what, name)
+                if word == "public" and what == "symbol name":       # `.define public 3`: "public" is read as the
+                    continue                                         # marker, and the message is about the 3
+                want = f"'{name}' cannot be used as a {what}: it is one of the assembler's own words"
+                assert want.lower() in said.lower(), said        # (the message may name the word in small letters)
+    assert _refusal(".program t\nagain:\n    jmp again\n") is None
+    assert _refusal(".program t\n.define again 3\n    set x, again\n") is None
+    assert _refusal(".program again\n    nop\n") is None
+    assert _refusal(".program 5\n    nop\n").endswith("expected a program name")   # a number is no name either
 
 
 @pytest.mark.skipif(not PIOASM, reason="PIOASM not set")
