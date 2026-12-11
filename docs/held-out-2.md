@@ -150,4 +150,42 @@ need. In addition:
 
 ## Results
 
-Not yet drawn.
+### The draw (December 11, 22:00 UTC)
+
+drand's quicknet chain, round 34,741,012, gave this randomness:
+
+```
+f93e91430180217877a5f6a95e03839c608c38e39d63483af0030842ca6a48b2
+```
+
+Anybody can read it at
+`https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/34741012`
+(this project's workspace cannot reach that address; the project's owner
+read it there and passed it on). `python3 verif/heldout/round2.py draw`
+with it prints the eight, in the order of the rule:
+
+| | Decoder | What it is |
+| --- | --- | --- |
+| 1 | `sda2506` | A serial memory chip of 1,024 bits made by Siemens, on three wires |
+| 2 | `t55xx` | What a reader sends to a T55xx radio tag (the gaps in its field), as a level on one wire |
+| 3 | `maple_bus` | The bus between a Sega Dreamcast and its controllers: two wires that take turns as clock and data, 2 Mbit/s |
+| 4 | `ieee488` | GPIB, the bus of laboratory instruments: eight data lines and a three-wire handshake |
+| 5 | `flexray` | A bus in cars, 10 Mbit/s |
+| 6 | `dcf77` | The German time signal: one bit a second, a minute to a frame |
+| 7 | `z80` | The bus of the Z80 processor: sixteen address lines, eight data lines and strobes |
+| 8 | `avr_pdi` | The two-wire interface through which Atmel's XMEGA microcontrollers are programmed |
+
+One public specification for each is named in
+`verif/heldout/specs2.tsv`, in the commit that put this section here and
+before any session started. The organising session chose them, as in the
+first round, and asked the sessions' own tool of each address whether the
+text can be read and whether it covers the wire. Three first choices were
+dropped that way and replaced: a copy of the Siemens data sheet that
+showed three pages of ten; an application note on the Atmel interface
+that names neither the order of the bits nor the idle time; and a web
+article on GPIB without the codes of its commands. Three are long
+documents of which the tool shows 100,000 characters at a time; the
+sessions are told at which character the named chapter begins, and that
+is logged with each run.
+
+The sessions have not started. Results follow below this line.

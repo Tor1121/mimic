@@ -1,2 +1,10 @@
 # One public specification for each protocol of the second round: filled in after the draw and before any session starts.
 # name	address	date or revision
+sda2506	https://zagroselec.ir/STFiles/GetAppDocument/1/True/88ab140b-f0a7-4d46-b6f4-c356d3793749.pdf	Siemens Semiconductor Group, "Nonvolatile Memory 1-Kbit E2PROM SDA 2506-5", Preliminary Data, pages 15 to 24 of the data book, 06.94 (a distributor's copy)
+t55xx	https://www.mouser.com/datasheet/2/268/atmel-9187-rfid-ata5577c_datasheet-1368923.pdf	Atmel, "ATA5577C Read/Write LF RFID IDIC 100 to 150 kHz" data sheet, 9187H-RFID-07/14 (a distributor's copy)
+maple_bus	https://dreamcast.wiki/Maple_bus	"Maple bus", an article of the Dreamcast wiki, as last edited on 16 June 2026
+ieee488	https://xdevs.com/doc/Keithley/501/501_904_01C.pdf	Keithley, "Series 500 GPIB IEEE Controller" manual, document 501-904-01 Rev. C, January 1990, chapter 7, "IEEE 488 Primer" (an archive's copy)
+flexray	https://www.plus.ac.at/wp-content/uploads/2021/02/FlexRayCommunicationSystem.pdf	FlexRay Consortium, "FlexRay Communications System Protocol Specification", Version 2.1 Revision A, 22 December 2005, chapters 3 (coding and decoding) and 4 (frame format) (a university's copy)
+dcf77	https://www.eecis.udel.edu/~mills/ntp/dcf77.html	Physikalisch-Technische Bundesanstalt, Braunschweig, the description of the DCF77 transmissions of February 1984, in the English copy kept with the NTP documentation
+z80	https://archive.air.cit.tum.de/pub/Main/TeachingWs2009Echtzeitsysteme/um0080.pdf	ZiLOG, "Z80 Family CPU User Manual", UM008005-0205, February 2005, the sections on the pins and on timing (a university's copy)
+avr_pdi	https://people.ece.cornell.edu/land/courses/ece4760/FinalProjects/s2012/mh648_dpm97/mh648_dpm97/data_sheets/xmega_au_complete.pdf	Atmel, "8-bit Atmel XMEGA AU Microcontroller: XMEGA AU Manual", 8331A-AVR-07/11, chapter 32, "Program and Debug Interface" (a university's copy)
