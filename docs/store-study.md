@@ -4,7 +4,9 @@
 record of what was built from it: the store's model, its Verilog, its
 proofs and tests, and complete builds of the chip with the macro in it.
 The project owner decided on December 10 that the store goes into the
-chip, in the form of the section "A trimmed outline", knowing the one
+chip, in the form of the section "A trimmed outline" and, since the same
+evening, with Tiny Tapeout's own step laying the power stripes over the
+macro ("Tiny Tapeout's step in place of ours"), knowing the one
 point in which the gate at the end of this page is not met (one of the
 flow's checks stays switched off for the macro; that section and "The
 gate" say which and why). Most of the page is written as the work went,
@@ -686,6 +688,26 @@ it catch the same faults later in the build.
 **What it does not change.** `ERROR_ON_MAGIC_DRC` is still off, for the
 reason in "A trimmed outline", and the gate's first row is still not met
 in that one point.
+
+**Decided.** Shown the table above and what is given up, the owner chose
+their step on December 10.
+
+**The build of record** is `gds` run 48686703391 of December 11, with
+`main` of that day merged in: every job passes, the figures are the second
+trial's, and all 24 tests through the pins pass on the routed netlist.
+
+**What Tiny Tapeout say** (their Discord, read on December 10). Another
+entrant had reported the same stop in the voltage-drop report a day
+earlier, with the unchanged example. Tiny Tapeout answered that the
+example is being updated; the author of the stripe step wrote that the fix
+will probably have to be a trimmed copy of the macro's abstract, which is
+what this branch has. One of Tiny Tapeout's team added a caution worth
+keeping: the macro was meant to be fed from the metal layer above, which a
+tile may not use, so stripes on this layer over the macro are a use its
+makers did not plan, and the band in the abstract is theirs to fill in a
+later version. The `supply` job would catch that: it compares the stripes
+with the macro's real shapes at the version the build used. When the
+example is updated, this branch should take its way of trimming.
 
 ## What is still open
 

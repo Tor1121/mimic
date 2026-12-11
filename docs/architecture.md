@@ -609,7 +609,7 @@ configuration code written for a Pico carries over almost line for line.
 The design as it is today, with Ethernet both ways and a 40 MHz clock.
 The chip as it is now, with the store (a memory block of 1,024 words
 beside the machines; [store-study.md](store-study.md) is its whole
-story), `gds` run 48575292771 of December 10:
+story), `gds` run 48686703391 of December 11:
 
 | | With the store |
 | --- | --- |

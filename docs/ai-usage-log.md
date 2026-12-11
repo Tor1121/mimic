@@ -940,8 +940,10 @@ is taken into the chip.
   the power. Two trial builds followed, both with the owner's yes: their
   way to the letter, which stops in the voltage-drop report for a reason
   the trimmed outline removes, and their step with the trimmed outline,
-  which builds the same chip as the AI's own step had. The branch now
-  uses theirs, and the AI's step and its tests are out of the tree.
+  which builds the same chip as the AI's own step had. The AI recommended
+  their step; the owner asked whether it really thought so, heard what
+  would be given up, and decided for it. The branch now uses theirs, and
+  the AI's step and its tests are out of the tree.
 
 ## What does not rest on the AI
 
