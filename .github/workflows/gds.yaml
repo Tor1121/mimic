@@ -161,9 +161,6 @@ jobs:
           grep -q "Verification failed\|are NOT EQUIVALENT" "$RUNNER_TEMP/equiv_wrong/cec.log"
 
   viewer:
-    # Only from main: this job and the next publish the project's website,
-    # and a branch's build must not put its layout in the place of the chip's.
-    if: github.ref == 'refs/heads/main'
     needs: gds
     # The repository has one public page. Only main's build publishes it: a
     # build of a branch would put that branch's layout there until main was
