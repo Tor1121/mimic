@@ -1027,7 +1027,8 @@ is taken into the chip.
   asserted that the memory had not changed. Twelve faults planted in
   the new lines are all caught. No layout is built yet: that waits for
   the four data lines to be in `main`, and the result of it (cells,
-  timing) decides with the owner whether this goes in.
+  timing) decides with the owner whether this goes in. (The layout was
+  built the same day, once the four lines were in: every job green.)
 
 ## What does not rest on the AI
 
