@@ -35,6 +35,10 @@ design are in [docs/architecture.md](docs/architecture.md).
    a specification that could not be opened. None was shown not to fit.
    What the sessions missed in the chip is listed there, and is the next
    list of work. [docs/held-out.md](docs/held-out.md), "Results".
+   **A second round is registered** on the chip as it is now, with eight
+   new protocols from the 32 the first round left, to be drawn by the
+   public random number of December 12, 20:00 UTC:
+   [docs/held-out-2.md](docs/held-out-2.md). Not yet drawn.
    The first item on it, a faster way in for data than SPI at 5 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
    only writes may run at a quarter of the chip's clock, 10 Mbit/s, which

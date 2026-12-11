@@ -437,6 +437,46 @@ that session's own model of the processor and by sigrok's decoder: an
 8048 with 14 clocks to spare; an 8049, which is faster, with none to
 spare, and not while the host is using the bus.
 
+**From a script.** The bench of the tutorial (`mimic.sim.Sim`) is the
+whole chip, the store included, and its `host` has a call for each of
+the things above:
+
+```python
+from mimic.sim import Sim
+from mimic.asm import assemble_one
+from mimic.host import SMConfig
+
+sim = Sim()
+table = [3 * i & 0xFF for i in range(2048)]                     # 2,048 bytes of anything
+sim.host.store_write(0, [table[2 * i] | table[2 * i + 1] << 8 for i in range(1024)])
+
+show = assemble_one("""
+.program show
+    set y, 20
+again:
+    mov isr, y
+    push            ; ask for the byte at address Y
+    pull            ; the answer (this waits for it)
+    mov pins, osr
+    jmp y-- again
+done:
+    jmp done
+""")
+config = SMConfig.for_program(show)
+config.set_out_pins(8, 8)
+sim.host.load_program(show, 0)
+sim.host.sm_init(0, config)
+sim.host.sm_set_pindirs(0, 0xFF00, 0xFF00)
+sim.bus.write(0x1F, 1 << 31 | 1 << 30 | 1 << 27)                # STREAM_RX: look up, by the byte, for machine 0
+sim.host.set_enabled(1)
+sim.run(200)
+print(sim.out[-1] >> 8 == table[0])                             # the last byte shown is the one at address 0
+```
+
+`store_write` and `store_read` are the host's own access, `store_page`
+and `page_load` the pages, `stream_tx` and `stream_rx` the streams
+(`sw/mimic/store.py`, at its end).
+
 The memory does one thing in a clock. When several are waiting, the order
 is: the host's write, the fetch for the host's next read, a page word, a
 word arriving from an RX FIFO, the word for a look-up, a word for a TX
