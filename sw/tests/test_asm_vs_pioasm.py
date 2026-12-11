@@ -14,7 +14,7 @@ import subprocess
 
 import pytest
 
-from mimic.asm import assemble
+from mimic.asm import KEYWORDS, AsmError, assemble
 
 PIOASM = os.environ.get("PIOASM")
 EXAMPLES = os.environ.get("PIO_EXAMPLES")
@@ -50,3 +50,48 @@ def test_matches_pioasm(path):
         ref_public.update(rp["publicSymbols"])
         ref_public.update(rp["publicLabels"])
         assert op.public == ref_public
+
+
+def _refused(source):
+    try:
+        assemble(source)
+    except AsmError:
+        return True
+    return False
+
+
+def test_the_assembler_s_own_words_are_refused_as_names():
+    """docs/isa.md, "Some words cannot be names": none of the assembler's own
+    words is taken as a label or as a `.define` name, in small letters or
+    capitals. An ordinary name in the same places is taken.
+
+    As a program name only `one` and `zero` are refused, where pioasm refuses
+    them all (the next test). The page says so; if the assembler is brought
+    into line, this test and the page change together."""
+    for word in sorted(KEYWORDS):
+        for name in (word, word.upper(), word.capitalize()):
+            assert _refused(f".program t\n{name}:\n    jmp {name}\n"), name
+            assert _refused(f".program t\n.define {name} 3\n    set x, {name}\n"), name
+            assert _refused(f".program {name}\n    nop\n") == (word in ("one", "zero")), name
+    assert not _refused(".program t\nagain:\n    jmp again\n")
+    assert not _refused(".program t\n.define again 3\n    set x, again\n")
+    assert not _refused(".program again\n    nop\n")
+
+
+@pytest.mark.skipif(not PIOASM, reason="PIOASM not set")
+def test_pioasm_refuses_the_same_words_everywhere(tmp_path):
+    """The rule is the official assembler's: it refuses each of these words
+    as a label, as a `.define` name and as a program name, in small letters
+    and in capitals, and takes an ordinary name in each place."""
+    def refused(text):
+        src = tmp_path / "t.pio"
+        src.write_text(text)
+        return subprocess.run([PIOASM, "-o", "json", str(src)], capture_output=True, text=True).returncode != 0
+    for word in sorted(KEYWORDS):
+        for name in (word, word.upper()):
+            assert refused(f".program t\n{name}:\n    jmp {name}\n"), name
+            assert refused(f".program t\n.define {name} 3\n    set x, {name}\n"), name
+            assert refused(f".program {name}\n    nop\n"), name
+    assert not refused(".program t\nagain:\n    jmp again\n")
+    assert not refused(".program t\n.define again 3\n    set x, again\n")
+    assert not refused(".program again\n    nop\n")

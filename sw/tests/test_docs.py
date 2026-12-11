@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from mimic.asm import assemble
+from mimic.asm import KEYWORDS, assemble
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DOCS = sorted(p for p in [ROOT / "README.md", ROOT / "STATUS.md", *(ROOT / "docs").glob("*.md"),
@@ -158,6 +158,16 @@ def test_the_index_of_documents_has_every_page():
     pages = {p.name for p in (ROOT / "docs").glob("*.md")} - {"README.md"}
     listed = set(re.findall(r"\]\((\w[\w-]*\.md)\)", index))
     assert listed == pages, listed ^ pages
+
+
+def test_the_words_that_cannot_be_names_are_the_assembler_s():
+    """docs/isa.md lists the words the assembler refuses as names, and says
+    how many there are: the list is the assembler's own, word for word."""
+    text = (ROOT / "docs" / "isa.md").read_text()
+    section = text.split("### Some words cannot be names")[1].split("###")[0]
+    count, listed = re.search(r"The (\d+) words:\n\n(.*?)\n\n", section, re.S).groups()
+    words = re.findall(r"`(\w+)`", listed)
+    assert sorted(words) == sorted(KEYWORDS) and len(words) == len(set(words)) == int(count)
 
 
 def test_tests_counted_in_a_document_are_that_many():

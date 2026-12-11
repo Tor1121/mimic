@@ -6,9 +6,9 @@
 > 16-bit word and takes exactly one tick, which is why timing a protocol
 > is counting instructions. The set is the Raspberry Pi Pico's (PIO),
 > unchanged, so a program assembled for a Pico is the same sixteen-bit
-> words here. This page gives the encoding, what a tick does, where Mimic
-> differs from the Pico, and what Mimic does in the corners the Pico's
-> datasheet leaves open.
+> words here. This page gives the encoding, what a tick does, two things
+> that catch people out, where Mimic differs from the Pico, and what Mimic
+> does in the corners the Pico's datasheet leaves open.
 
 Assemble with the unmodified `pioasm` or with `mimic-asm`
 (`sw/mimic/asm.py`), which is checked word for word against `pioasm`. To
@@ -67,6 +67,73 @@ is opcode 000, delay 6, condition `x--` (010) and address 2:
    `WRAP_TOP`, else by one).
 4. With autopull enabled, an empty OSR is refilled from the TX FIFO at the end
    of any tick, including delay and stalled ticks.
+
+## Two things that catch people out
+
+Both were found in the [held-out round](held-out.md), by sessions that
+had only these pages to go by. Neither was written down here before.
+
+### Some words cannot be names
+
+A label or a `.define` name must not be one of the assembler's own words.
+Capitals make no difference: `Next` is `next`.
+
+Example: a label `next:` is refused with `unexpected 'next'`. Call it
+`again:` and the program assembles.
+
+This is not Mimic's rule. The official `pioasm` (pico-sdk 2.3.1) refuses
+every one of these words as a label, as a `.define` name and as a program
+name, and `mimic-asm` follows it for labels and `.define` names.
+
+The two tools differ in one place. As a program name, `mimic-asm` refuses
+only `one` and `zero` and takes the other 53, so `.program tx` assembles
+here and not with `pioasm`. Do not use it: no program in this repository
+is named that way. `sw/tests/test_asm_vs_pioasm.py` tries every word in
+all three places on both tools.
+
+The 55 words:
+
+`auto`, `block`, `clear`, `exec`, `gpio`, `ifempty`, `iffull`, `in`, `irq`,
+`isr`, `jmp`, `jmppin`, `left`, `manual`, `mov`, `next`, `noblock`, `nop`,
+`nowait`, `null`, `one`, `opt`, `optional`, `osr`, `osre`, `out`, `pc`, `pin`,
+`pindirs`, `pins`, `prev`, `public`, `pull`, `push`, `putget`, `rel`, `right`,
+`rp2040`, `rp2350`, `rx`, `rxfifo`, `set`, `side`, `side_set`, `sideset`,
+`status`, `tx`, `txfifo`, `txget`, `txput`, `txrx`, `wait`, `x`, `y`, `zero`
+
+### An `out` never reaches into the next FIFO word
+
+The OSR holds one word from the TX FIFO at a time, and an `out` takes its
+bits from that one word only. If it asks for more bits than the word has
+left, it gets the bits that are left and zeros for the rest. The next word
+is not touched: the OSR then counts as empty, autopull refills it, and the
+following `out` starts at the first bit of the new word.
+
+Example: shift left, autopull at 32 bits, the FIFO holding 0x12345678 and
+then 0x9ABCDEF0.
+
+| Instruction | Result | Why |
+| --- | --- | --- |
+| `out x, 24` | X = 0x123456 | the first 24 bits; 8 are left |
+| `out y, 16` | Y = 0x7800 | the 8 bits left, then 8 zeros. Not 0x789A |
+| `out isr, 8` | ISR = 0x9A | the first 8 bits of the second word |
+
+Shifting right, the same program gives 0x345678, 0x0012 and 0xF0.
+
+So a field must lie inside one word. A driver that sends fields of mixed
+lengths should start a new word wherever the next field would not fit.
+
+Two details:
+
+- **A threshold below 32.** The OSR still holds all 32 bits of the word.
+  An `out` that runs past the threshold takes the word's own bits beyond
+  it, not zeros, and the refill comes after that `out`.
+- **Without autopull** the zeros are the same, and nothing is refilled
+  until a `pull`.
+
+This is what the Pico's datasheet describes (the OSR shifts zeros in, and
+its counter stops at the threshold). It has not been measured on a Pico
+for this project. `sw/tests/test_defined_behaviour.py` has the example
+above as a test on the reference model.
 
 ## Differences from the RP2040
 
