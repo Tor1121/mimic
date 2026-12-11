@@ -302,6 +302,19 @@ jobs:
                       print("   %8s ns  %s  (after %s %s)" % (last[0] if last else "", m.group(1), last[1] if last else "", last[2] if last else ""))
           PY
 
+      - name: The paths with least hold slack after routing, fast corner
+        run: |
+          set +e
+          run=$(dirname "$(find build -maxdepth 6 -type d -name "*-openroad-floorplan" | head -1)")
+          sta=$(find "$run" -maxdepth 1 -type d -name "*stapostpnr*" | head -1)
+          f="$sta"/nom_fast_1p32V_m40C/min.rpt
+          echo "## $f: $(grep -c "^Startpoint" "$f") paths"
+          grep -n "^Startpoint\|^Endpoint\|slack (" "$f" | head -45 | cut -c1-200
+          echo "## the first path in full"
+          awk '/^Startpoint/{n++} n==1' "$f" | cut -c1-200 | head -160
+          echo "## the second path in full"
+          awk '/^Startpoint/{n++} n==2' "$f" | cut -c1-200 | head -120
+
       - name: Publish the power grid before and after the stripe step
         env:
           GITHUB_TOKEN: ${{ github.token }}
