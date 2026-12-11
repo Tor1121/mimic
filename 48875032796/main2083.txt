@@ -129,7 +129,7 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 [INFO DRT-0199]   Number of violations = 2.                                     
 Viol/Layer      Metal2                                                          
 Short                2                                                          
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:01, memory = 2214.43  
+[INFO DRT-0267] cpu time = 00:00:04, elapsed time = 00:00:03, memory = 2214.43  
 (MB), peak = 2432.93 (MB)                                                       
 Total wire length = 3031401 um.                                                 
 Total wire length on LAYER Metal1 = 0 um.                                       
@@ -150,4 +150,4 @@ Up-via summary (total 368221):
         368221                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 39th stubborn tiles iteration.
+[INFO DRT-0195] Start 43rd stubborn tiles iteration.
