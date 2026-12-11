@@ -77,7 +77,7 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x1C | `STORE_DATA` | [15:0] write: the word goes to that address; read: the word at that address. Either way the address then goes up by one, wrapping at 1,024 |
 | 0x1D | `PAGE_LOAD` | Write: [4:0] page, [9:8] machine: swap that machine to that page. Read: [3:0] one bit a machine, 1 while it waits for a swap or is in one |
 | 0x1E | `STREAM_TX` | The stream out of the store: [9:0] the next address, [25:16] the end (the first address that is not sent), [29:28] the machine whose TX FIFO it feeds, [31] running |
-| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields |
+| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields. [30] `LOOK`: the machine's words are looked up instead; [27] `BYTES`: by the byte ([Looking up](#the-store), below) |
 
 ## Per state machine
 
@@ -391,9 +391,56 @@ the end address and bit 31 then reads 0. Writing it with bit 31 clear stops
 it. A stream whose start and end are the same address does not start.
 Reading the register while it runs shows how far it has come.
 
+**Looking up.** With bit 30 of `STREAM_RX` (`LOOK`) set as well as bit 31,
+the words the machine pushes are not kept one after another. Each is an
+address: the store reads the word it has there and writes it to the same
+machine's TX FIFO. A program reads the store wherever it likes with two
+instructions it already has:
+
+```
+    in pins, 10     ; an address, from wherever the program has one
+    push            ; ask
+    pull            ; the answer: this waits until it has come
+```
+
+- The answer is in the TX FIFO four clocks after the `push`: the store
+  takes the question in the first, reads the memory in the second, writes
+  the answer in the third, and a `pull` that has been waiting takes it in
+  the fourth. A program need not count: `pull` waits. If the host uses the
+  bus in one of those clocks, the answer is a clock later, because the
+  host goes first.
+- Only the low ten bits of the question count (its low 16 bits are what
+  the store sees, the top 16 with `HOSTRX_TOP`), so what an earlier `in`
+  left higher up in the word does no harm. The answer is the 16 bits
+  twice, as a stream out gives them.
+- With bit 27 (`BYTES`) the address counts bytes: eleven bits, of which
+  the lowest picks the low or the high half of the word, and the answer
+  is that byte alone. The store is then 2,048 bytes.
+- One question at a time; the next is taken when the answer before it has
+  gone to the memory's port. Looking up has no end address and runs until
+  the host writes the register with bit 31 clear. It never writes the
+  memory.
+- A machine that asks has both its FIFOs in use for that. What it has for
+  the host, or wants from it, goes through another machine's FIFO
+  ([FIFO links](#smx_extctrl)).
+
+This too is something the host could have done, word for word: read the
+RX FIFO, look in the store, write the TX FIFO. The chip does it in four
+clocks, where the host over SPI needs two transactions, some hundreds of
+clocks.
+`sw/tests/test_store_lookup.py` has that comparison, and the case this
+was built for: a session of the [held-out round](held-out.md) was asked to
+make the chip the program memory of an Intel 8048, which must answer any
+address within 0.4 millionths of a second, and showed that it could not.
+With `LOOK` and `BYTES` and a program of 12 instructions it can, judged by
+that session's own model of the processor and by sigrok's decoder: an
+8048 with 14 clocks to spare; an 8049, which is faster, with none to
+spare, and not while the host is using the bus.
+
 The memory does one thing in a clock. When several are waiting, the order
 is: the host's write, the fetch for the host's next read, a page word, a
-word arriving from an RX FIFO, a word for a TX FIFO.
+word arriving from an RX FIFO, the word for a look-up, a word for a TX
+FIFO.
 
 ### Program memories
 

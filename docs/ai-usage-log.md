@@ -1006,7 +1006,29 @@ is taken into the chip.
   twelve bits now. Without the test the owner would have met this at the
   bench, with wires as the first suspect. What the simulation cannot
   show is said where the program is described: MicroPython's assembler,
-  the wires, the edges.
+  the wires, the edges;
+- studied, on the model only, whether the store can answer the round's
+  finding "no memory a program can look into" (Dec 11; branch
+  `exp/store-lookup`, nothing in the chip). The owner had asked what
+  else could be worked on; the AI chose this and said so before
+  starting. The idea is the store's own rule taken one step further:
+  the store reads a machine's RX FIFO, as it does for a stream, treats
+  the word as an address, and writes what it finds to the machine's TX
+  FIFO. The AI wrote the model's part, the tests and the program for
+  the round's `mcs48` case, and reported what does not hold as well:
+  an 8049 at the manual's hardest limits has no clock to spare, and
+  loses some fetches when the host uses the bus meanwhile. Whether it
+  is built is the owner's decision;
+- wrote the look-up's Verilog after the owner said yes to it (Dec 11;
+  branch `hw/store-lookup`). The Verilog follows the model line by
+  line, as the rest of the store does; a new lockstep test compares
+  the two on every clock, and it was the AI's test that was wrong
+  first, not the Verilog: it let an ordinary stream run and then
+  asserted that the memory had not changed. Twelve faults planted in
+  the new lines are all caught. No layout is built yet: that waits for
+  the four data lines to be in `main`, and the result of it (cells,
+  timing) decides with the owner whether this goes in. (The layout was
+  built the same day, once the four lines were in: every job green.)
 
 ## What does not rest on the AI
 

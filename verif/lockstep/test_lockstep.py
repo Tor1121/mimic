@@ -59,7 +59,8 @@ def rtl_snapshot(dut, model):
                   "hold": u(dut.v_st_hold),
                   "pg": (pg >> 31, (pg >> 29) & 3, (pg >> 24) & 31, (pg >> 18) & 63, (pg >> 17) & 1, pg & 0xFFFF,
                          (pg >> 16) & 1),
-                  "tx": stream(tx), "rx": stream(rx)}
+                  "tx": stream(tx), "rx": stream(rx),
+                  "look": (u(dut.v_st_look) >> 2, (u(dut.v_st_look) >> 1) & 1, u(dut.v_st_look) & 1, u(dut.v_st_ans))}
     m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
     d["mrx"] = (m & 1, (m >> 1) & 3, (m >> 3) & 7, (m >> 6) & 1, (m >> 7) & 7, (m >> 10) & 1,
                 (m >> 11) & 1, (m >> 12) & 1, (m >> 13) & 1)
@@ -409,7 +410,7 @@ async def store_under_load(dut):
     """The store (a study: docs/store-study.md) with everything it does going
     on at once. Machine 0 runs programs that ask for their next page with
     SET, machine 3 with side-set; machine 1 is fed by a stream out of the
-    store and machine 2 feeds one into it; the host reads and writes the
+    store and machine 2 feeds one into it, or has its words looked up; the host reads and writes the
     store, asks for pages, restarts streams and stops machines in between.
     Model and Verilog are compared after every clock, and at the end the
     whole memory is read back through both."""
@@ -474,9 +475,10 @@ async def store_under_load(dut):
         c = SMConfig.for_program(eat)
         c.set_out_pins(12, 4).set_out_shift(bool(r.getrandbits(1)), True, 16).set_wrap(0, 0)
         await setup(1, eat, c)
-        feed = assemble_one(".program feed\n in pins, 16 [%d]\n" % r.randrange(3))
+        # (the `pull` takes away the answers when the store is told to look its words up)
+        feed = assemble_one(".program feed\n in pins, 16 [%d]\n pull noblock\n" % r.randrange(3))
         c = SMConfig.for_program(feed)
-        c.set_in_pins(0).set_in_shift(bool(r.getrandbits(1)), True, 16).set_wrap(0, 0)
+        c.set_in_pins(0).set_in_shift(bool(r.getrandbits(1)), True, 16).set_wrap(0, 1)
         if r.getrandbits(1):
             c.set_host_width(16, rx_top=True)
         await setup(2, feed, c)
@@ -500,7 +502,8 @@ async def store_under_load(dut):
                 await step(("r", R.sm_reg(r.randrange(4), R.SM_ADDR)))
             elif k < 0.905:
                 await step(("w", r.choice([STREAM_TX, STREAM_RX]),
-                            r.randrange(1024) | (r.randrange(1024) << 16) | (r.choice([1, 2]) << 28) | (r.getrandbits(1) << 31)))
+                            r.randrange(1024) | (r.randrange(1024) << 16) | (r.choice([1, 2]) << 28) | (r.getrandbits(1) << 31)
+                            | (r.getrandbits(1) << R.STREAM_LOOK_LSB) | (r.getrandbits(1) << R.STREAM_BYTES_LSB)))
             elif k < 0.915:
                 await step(("w", R.CTRL, r.getrandbits(4) | 0b1001))
             elif k < 0.93:
@@ -528,7 +531,7 @@ async def store_under_load(dut):
         assert total, "an empty memory would prove little"
     dut._log.info("store under load, %d seeds:\n" % seeds + "\n".join("  %-38s %6d" % kv for kv in sorted(seen.items())))
     need = ["page asked by a program", "page asked by the host", "swap done", "engine: tx", "engine: rx", "engine: page_word",
-            "engine and host in one clock", "macro: host write", "macro: read ahead"]
+            "engine and host in one clock", "macro: host write", "macro: read ahead", "engine: look_tx", "macro: look"]
     assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}
 
 
@@ -582,3 +585,89 @@ async def store_stream_in_to_its_last_word(dut):
     dut._log.info("streams into the store to their last word: %d words taken by the engine" % took)
     assert took >= 2 * sum(range(1, 10)) - 40
 
+
+
+@cocotb.test()
+async def store_looks_words_up(dut):
+    """A machine that asks the store for the word at whatever is on its
+    pins, again and again, as fast as the answers come: `in pins`, `push`,
+    `pull`, `mov pins`. Words and bytes; the host at the bus and at the
+    store's port meanwhile, taking questions out of the queue, putting
+    words of its own in among the answers, and switching the looking up
+    off and on; a stream out of the store to the same machine beside it.
+    Model and Verilog are compared after every clock. The memory is filled
+    beforehand and read back at the end: a look-up must not have changed
+    it."""
+    import random
+    from mimic.asm import assemble_one
+    from mimic.host import SMConfig
+    from mimic.store import STORE_DATA, STORE_PTR, STREAM_RX, STREAM_TX
+    ls = await start(dut)
+    seeds = max(2, SEEDS // 4)
+    asked = answered = 0
+    for seed in range(SEED0, SEED0 + seeds):
+        r = random.Random(7000 + seed)
+        await ls.reset()
+
+        async def w(addr, data):
+            await ls.step(r.getrandbits(16), ("w", addr, data))
+            for _ in range(2 if R.is_sequenced(addr) else 1 if addr in (STORE_PTR, STORE_DATA) else 0):
+                await ls.step(r.getrandbits(16))
+
+        words = [r.getrandbits(16) for _ in range(1024)]
+        await w(STORE_PTR, 0)
+        for word in words:
+            await w(STORE_DATA, word)
+        ask = assemble_one(".program ask\n in pins, 16\n push block\n pull block\n mov pins, osr [%d]\n" % r.randrange(3))
+        c = SMConfig.for_program(ask)
+        c.set_in_pins(0).set_out_pins(8, 8).set_in_shift(bool(r.getrandbits(1)), False, 32).set_wrap(0, 3)
+        c.set_clkdiv_int_frac(r.choice([1, 1, 1, 2]))
+        if r.getrandbits(1):
+            c.set_host_width(16, rx_top=True)
+        await w(R.IMEM_PTR, 1 << (R.IMEM_PTR_MASK_LSB + 2))
+        for word in ask.instructions:
+            await w(R.IMEM_DATA, word)
+        for off, val in ((R.SM_CLKDIV, c.clkdiv), (R.SM_EXECCTRL, c.execctrl), (R.SM_SHIFTCTRL, c.shiftctrl),
+                         (R.SM_PINCTRL, c.pinctrl), (R.SM_EXTCTRL, c.extctrl)):
+            await w(R.sm_reg(2, off), val)
+        await w(R.sm_reg(2, R.SM_INSTR), 0)
+        look = (1 << 31) | (1 << R.STREAM_LOOK_LSB) | (2 << 28)
+        await w(STREAM_RX, look | (r.getrandbits(1) << R.STREAM_BYTES_LSB))
+        await w(R.CTRL, 0b0100)
+        for _ in range(CYCLES):
+            k, bus = r.random(), None
+            if k < 0.05:
+                bus = ("r", r.choice([STREAM_RX, STORE_DATA, STORE_PTR, R.FSTAT, R.FLEVEL]))
+            elif k < 0.07:
+                bus = ("r", R.sm_reg(2, R.SM_RXF))                          # the host takes a question away
+            elif k < 0.09:
+                bus = ("w", R.sm_reg(2, R.SM_TXF), r.getrandbits(32))       # ... or puts in a word of its own
+            elif k < 0.10:
+                # (always with LOOK: an ordinary stream in would write the memory, rightly)
+                bus = ("w", STREAM_RX, (look if r.random() < 0.8 else
+                                        r.getrandbits(32) & ~(3 << 28) | (2 << 28) | (1 << R.STREAM_LOOK_LSB)
+                                        | (r.choice([0, 1, 1, 1]) << 31))
+                       | (r.getrandbits(1) << R.STREAM_BYTES_LSB))
+            elif k < 0.105:
+                first = r.randrange(1024)                                   # a short one: it goes before the answers
+                bus = ("w", STREAM_TX, first | ((first + r.randrange(1, 6)) % 1024 << 16) | (2 << 28) | (1 << 31))
+            elif k < 0.11:
+                bus = ("w", STORE_PTR, r.randrange(1024))
+            elif k < 0.30 and r.random() < 0.5:
+                bus = ("r", r.randrange(0x60))                              # a burst of the host on the bus
+            await ls.step(r.getrandbits(16), bus)
+            asked += "macro: look" in ls.model.did
+            answered += "engine: look_tx" in ls.model.did
+        await w(R.CTRL, 0)
+        await w(STREAM_TX, 0)
+        await w(STREAM_RX, 0)
+        for _ in range(20):
+            await ls.step(0)
+        await w(STORE_PTR, 0)
+        back = []
+        for _ in range(1024):
+            back.append(await ls.step(0, ("r", STORE_DATA)))
+            await ls.step(0, None)
+        assert back == words, "the memory changed while words were looked up"
+    dut._log.info("look-ups, %d seeds: %d questions looked up, %d answers written" % (seeds, asked, answered))
+    assert answered > seeds * CYCLES // 12

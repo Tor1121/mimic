@@ -67,6 +67,11 @@ module tb_core;
                             dut.u_store.tx_have, dut.u_store.tx_word};
     wire [39:0]  v_st_rx = {dut.u_store.rx_addr, dut.u_store.rx_end, dut.u_store.rx_sm, dut.u_store.rx_run,
                             dut.u_store.rx_have, dut.u_store.rx_word};
+    // looking up: the mode, and the answer under way as the TX queue will get it
+    wire [2:0]   v_st_look = {dut.u_store.rx_look, dut.u_store.rx_bytes, dut.u_store.ans_have};
+    wire [31:0]  v_st_ans  = !dut.u_store.ans_have ? 32'd0 :
+                             dut.u_store.rx_bytes ? {24'd0, dut.u_store.ans_odd ? dut.u_store.ans[15:8] : dut.u_store.ans[7:0]}
+                                                  : {dut.u_store.ans, dut.u_store.ans};
     wire [N*5-1:0]   v_pc, v_delay;
     wire [N*32-1:0]  v_x, v_y, v_isr, v_osr;
     wire [N*6-1:0]   v_isr_cnt, v_osr_cnt;
