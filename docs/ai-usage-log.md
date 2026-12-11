@@ -957,7 +957,41 @@ is taken into the chip.
   run of the software tests on GitHub's machines failed on it. The AI
   had run only the tests it thought concerned. The program is renamed,
   the search was done again over every occurrence, and the sentence is
-  gone from the page.
+  gone from the page;
+- built the four data lines for FIFO data (Dec 10; on a branch, not in
+  the chip of `main`). The owner agreed to the pins the host borrows:
+  three inputs for writing, three outputs for reading. The AI chose the
+  rest: that only FIFO registers use the four lines, so that a host can
+  always reach the register that switches the mode; one bit for each
+  direction, so that a design which only writes lends no output pins;
+  the high half of a byte first. It wrote the Verilog, extended the proof
+  before trusting it, and planted ten more faults. Its first statement of
+  the theorem was wrong (it demanded read data on the pins during a
+  write) and the solver refused it within seconds; the Verilog was right.
+  The owner asked twice what the lines are for and what speaks against
+  them (few protocols need them; they change the only door into the
+  chip; they cost pins; they need a host that can drive them), and
+  decided on December 11 that they go in, with a test on hardware to
+  follow;
+- let a branch's build replace the project's public page (Dec 10). The
+  build workflow published the layout viewer, and the page that runs the
+  model, from whichever branch was built. The complete build of the
+  branch with the four data lines therefore put that branch's layout on
+  the page, as the build of another branch had done that morning, each
+  time until `main` was next built. The AI noticed it in the list of the
+  build's jobs, published `main`'s page again by running those two jobs
+  of `main`'s last build once more, and made the workflow publish from
+  `main` only;
+- dealt with a failed build while the owner was away (Dec 11). The first
+  complete build of the store and the four lines together failed hold on
+  one path by 1.6 ps. The AI read the path from the timing report (two
+  flip-flops of a machine on different branches of the clock tree; no
+  part of the store or of the four lines), raised the flow's two hold
+  margins, which is the stricter direction, started the build again and
+  three variants beside it, wrote the failure at the top of the pull
+  request and told the owner what it had done and why. It loosened and
+  switched off nothing. The rebuilt chip passes every job; whether it
+  goes into `main` is the owner's decision as before.
 
 ## What does not rest on the AI
 

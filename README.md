@@ -85,6 +85,16 @@ by itself:
 [docs/architecture.md](docs/architecture.md), section 7, has the reason and
 the cost of each.
 
+The link to the host is the other half of that sentence, and it is faster
+than it looks. A transaction that only writes may run at a quarter of the
+chip's clock, 10 Mbit/s. And the data of a FIFO can travel on four lines,
+20 Mbit/s read or written and 40 written at the faster clock, if the host
+is lent three input pins and three output pins while it does so. That is
+what lets an 8-channel audio stream at 48 kHz, which one of the blind
+sessions of the [held-out round](docs/held-out.md) could feed at a third of
+its rate, run unbroken at the full rate
+([docs/registers.md](docs/registers.md), "SPI framing").
+
 ## Checked by things we did not write
 
 A design checked only by its own author's tests proves little. These are
@@ -122,7 +132,7 @@ The left column is the competition's own wording
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool can plant in the Verilog was tried, 1,343 of them. Every one that changes anything the chip does is now caught | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 48686703391 (December 11): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 48766766174 (December 11): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |

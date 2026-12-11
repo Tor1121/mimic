@@ -58,7 +58,7 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x09 | `DBG_CFGINFO` | [31:24] VERSION [22:16] instruction words per machine [11:8] SM_COUNT [5:0] FIFO_DEPTH |
 | 0x0A | `INTR` | raw: [15:12] WDT [11:8] SM IRQ flags 3..0 [7:4] TXNFULL [3:0] RXNEMPTY |
 | 0x0B | `INTE` | enable mask for the host interrupt pin |
-| 0x0C | `SYSCFG` | [1] IRQ_PIN_EN  [0] LOOPBACK |
+| 0x0C | `SYSCFG` | [3] HOSTNIB_R  [2] HOSTNIB_W: FIFO data on four lines, for reads and for writes ([SPI framing](#spi-framing))  [1] IRQ_PIN_EN  [0] LOOPBACK |
 | 0x0D | `PINS` | [31:0] pin vector as the state machines see it |
 | 0x0E | `ID` | constant 0x4D494D43 ("MIMC") |
 | 0x0F | `IMEM_PTR` | [11:8] which machines' memories the next writes go to, one bit each (all set after reset); [4:0] word address |
@@ -446,9 +446,56 @@ included. A host that wants the status byte sends one byte at the slower
 speed (`SpiBus.poll()`); `mimic.spi.SpiBus` does the bookkeeping when it
 is given a second, faster exchange function for writes.
 
+**Four data lines.** A FIFO is where a host moves bulk data, and one line
+carries one bit to an SPI clock. With `SYSCFG.HOSTNIB_W` set, the data of a
+write to a FIFO register (`SMx_TXF`, `SMx_RXF`) travels four bits to a
+clock; with `SYSCFG.HOSTNIB_R` set, so does the data of a read. Each byte is
+two clocks, its high half first. The bytes and their order are as on one
+line.
+
+| | Bit 3 | Bit 2 | Bit 1 | Bit 0 |
+| --- | --- | --- | --- | --- |
+| Write (`HOSTNIB_W`): the host drives | `ui[5]` (pin 13 in) | `ui[4]` (pin 12 in) | `ui[3]` (pin 11 in) | `ui[2]` (MOSI) |
+| Read (`HOSTNIB_R`): the chip drives | `uo[3]` (MISO) | `uo[2]` (pin 10 out) | `uo[1]` (pin 9 out) | `uo[0]` (pin 8 out) |
+
+Example: the byte 0xA5 is written as 0xA on `ui[5:2]` at one rising edge
+of SCK and 0x5 at the next.
+
+What stays on one line: the command byte, the status byte that answers
+it, and every register that is no FIFO, the program memory included. So a
+host can always write `SYSCFG`, whatever it believes the mode to be.
+
+What it costs: pins. While a read on four lines is in its data, `uo[2:0]`
+carry the data and not pins 8 to 10 (or the interrupt), until two clocks
+after chip select rises (the chip sees chip select through two
+flip-flops). At every other clock they are the machines': during writes,
+during every other transaction, between transactions. During a write on four lines the
+machines read the host's data on pins 11 to 13. A design that needs those
+pins for a protocol leaves the bit clear, and nothing changes for it.
+
+How fast: the limits above, per SPI clock. At 40 MHz that is 20 Mbit/s
+read or written at an eighth of the clock, and 40 Mbit/s written at a
+quarter. It is not the bidirectional "quad SPI" of flash memories: the
+four lines in and the four lines out are separate pins. A Pico drives it
+from PIO; an SPI controller's quad mode does not without glue.
+
+`mimic.spi.SpiBus` follows what is written to `SYSCFG` and picks the
+exchange; `Sim(spi=True)` models it.
+
+What it is for, in one example: the held-out round's audio session could
+keep its stream fed at a third of the rate of the specification's own
+example, because 8 channels of 32 bits at 48 kHz are 12.3 Mbit/s. A
+32-bit word is then due every 104 clocks; on one line it takes 256 to
+send, on four lines 64. `sw/tests/test_heldout_followup.py` runs that
+session's program at the full rate with the host behind the port: on four
+lines the clock on the wire never pauses and sigrok's decoder reads every
+sample; on one line it pauses.
+
 What this rests on: a proof on the Verilog for every master that keeps
 the rule (task `fastwrite` of `verif/formal/spi.sby`), and a whole-chip
-test through the pins (`spi_writes_at_a_quarter_of_the_clock`). In plain
+test through the pins (`spi_writes_at_a_quarter_of_the_clock`); for the
+four lines, the same two proofs, which know the mode, and
+`fifo_data_on_four_lines`. In plain
 simulation writes still work with one clock to each half, so the rule
 leaves a clock of margin. It has not been measured on a board: there the
 wires and the SPI clock's missing spike filter

@@ -40,7 +40,7 @@ class Sim:
         if spi:
             self.spi = SpiModel(self.model_bus, clk_per_bit, write_clk_per_bit)
             self.bus = SpiBus(self.spi.xfer, self.model_bus.idle, self.model.n_sm,
-                              self.spi.xfer_write if write_clk_per_bit else None)
+                              self.spi.xfer_write if write_clk_per_bit else None, self.spi.xfer_nibble)
         else:
             self.bus = self.model_bus
         self.host = Host(self.bus, self.model.n_sm)

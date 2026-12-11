@@ -20,7 +20,7 @@ DBG_PADOE = 0x08          # [7:0] pad output enables
 DBG_CFGINFO = 0x09        # [31:24] VERSION [22:16] IMEM_WORDS per machine [11:8] SM_COUNT [5:0] FIFO_DEPTH
 INTR = 0x0A               # raw: [15:12] WDT [11:8] SM IRQ flags 3..0 [7:4] TXNFULL [3:0] RXNEMPTY
 INTE = 0x0B               # enable mask for the host interrupt pin
-SYSCFG = 0x0C             # [1] IRQ_PIN_EN  [0] LOOPBACK
+SYSCFG = 0x0C             # [3] HOSTNIB_R  [2] HOSTNIB_W  [1] IRQ_PIN_EN  [0] LOOPBACK
 PINS = 0x0D               # [31:0] pin vector as the state machines see it
 ID = 0x0E                 # constant 0x4D494D43 ("MIMC")
 IMEM_PTR = 0x0F           # [11:8] which machines' memories a write goes to  [4:0] word address
@@ -145,7 +145,9 @@ EXTCTRL_WMASK = 0x1FFFFF00
 
 SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10
-SYSCFG_WMASK = 0x00000003
+SYSCFG_HOSTNIB_W_LSB = 2           # the host writes FIFO data four bits to an SPI clock, on ui_in[5:2]
+SYSCFG_HOSTNIB_R_LSB = 3           # the host reads FIFO data four bits to an SPI clock, on uo_out[3:0]
+SYSCFG_WMASK = 0x0000000F
 
 INTE_WMASK = 0x0000FFFF
 
