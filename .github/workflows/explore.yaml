@@ -302,6 +302,14 @@ jobs:
                       print("   %8s ns  %s  (after %s %s)" % (last[0] if last else "", m.group(1), last[1] if last else "", last[2] if last else ""))
           PY
 
+      - name: The slowest path in full, slow corner
+        run: |
+          set +e
+          run=$(dirname "$(find build -maxdepth 6 -type d -name "*-openroad-floorplan" | head -1)")
+          sta=$(find "$run" -maxdepth 1 -type d -name "*stapostpnr*" | head -1)
+          f="$sta"/nom_slow_1p08V_125C/max.rpt
+          awk '/^Startpoint/{n++} n==1' "$f" | grep -v "^ *[0-9.]* *[0-9.]* *[0-9.]* *$" | grep -E " [v^] |\(net\)|slack|data arrival|required|clock " | cut -c1-150 | head -260
+
       - name: The paths with least hold slack after routing, fast corner
         run: |
           set +e
