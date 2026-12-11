@@ -876,7 +876,16 @@ round.
   the high half of a byte first. It wrote the Verilog, extended the proof
   before trusting it, and planted ten more faults. Its first statement of
   the theorem was wrong (it demanded read data on the pins during a
-  write) and the solver refused it within seconds; the Verilog was right.
+  write) and the solver refused it within seconds; the Verilog was right;
+- let a branch's build replace the project's public page (Dec 10). The
+  build workflow published the layout viewer, and the page that runs the
+  model, from whichever branch was built. The complete build of the
+  branch with the four data lines therefore put that branch's layout on
+  the page, as the build of another branch had done that morning, each
+  time until `main` was next built. The AI noticed it in the list of the
+  build's jobs, published `main`'s page again by running those two jobs
+  of `main`'s last build once more, and made the workflow publish from
+  `main` only.
 
 ## What does not rest on the AI
 
