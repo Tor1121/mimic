@@ -612,17 +612,18 @@ configuration code written for a Pico carries over almost line for line.
 The design as it is today, with Ethernet both ways and a 40 MHz clock.
 The chip as it is now, with the store (a memory block of 1,024 words
 beside the machines; [store-study.md](store-study.md) is its whole
-story), `gds` run 48686703391 of December 11:
+story) and the four data lines of the host port, `gds` run 48766766174
+of December 11:
 
-| | With the store |
+| | With the store and the four lines |
 | --- | --- |
-| Cells after place and route | 622,500 um^2, 52% of the block; the memory block 79,700 um^2, 7% |
-| Slack at 25 ns: slow / typical / fast corner | 1.76 / 6.2 / 6.7 ns |
-| Slowest path: worst case, typical | 23.2 ns (43 MHz), 18.8 ns |
-| Hold slack, fast corner | 167 ps |
-| Wire | 2.95 m |
+| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% |
+| Slack at 25 ns: slow / typical / fast corner | 1.49 / 6.8 / 7.1 ns |
+| Slowest path: worst case, typical | 23.5 ns (42.5 MHz), 18.2 ns |
+| Hold slack, fast corner | 99 ps |
+| Wire | 3.03 m |
 | LVS, antenna, the router's rules, precheck | all pass |
-| Magic's design-rule check | switched off for the memory block: 115,231 reports, all inside it ([STATUS.md](../STATUS.md)) |
+| Magic's design-rule check | switched off for the memory block: 115,229 reports, all inside it ([STATUS.md](../STATUS.md)) |
 
 The rest of this section is the chip before the store, which is where
 the experiments were made. Two complete builds of that Verilog are shown,

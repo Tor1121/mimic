@@ -695,6 +695,12 @@ their step on December 10.
 **The build of record** is `gds` run 48686703391 of December 11, with
 `main` of that day merged in: every job passes, the figures are the second
 trial's, and all 24 tests through the pins pass on the routed netlist.
+The chip has since been built with the four data lines of the host port
+as well (`gds` run 48766766174, the same day; [STATUS.md](../STATUS.md)
+has its figures). Nothing about the store changed in it. The margins by
+which the flow repairs hold were raised once more, from 0.25 and 0.2 to
+0.30 and 0.25 ns, after a first build of the two together failed hold on
+one path between two flip-flops of a machine by 1.6 ps.
 
 **What Tiny Tapeout say** (their Discord, read on December 10). Another
 entrant had reported the same stop in the voltage-drop report a day
