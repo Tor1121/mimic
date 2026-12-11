@@ -118,19 +118,32 @@ module mimic_crc #(
     wire setb = vpin[VPIN_CRC_SET  - VPIN_CRC_LSB];
 
     wire [31:0] poly      = setb ? poly_b : poly_a;
-    wire [31:0] residue   = setb ? res_b  : res_a;
-    wire        init_ones = setb ? ctrl[8] : ctrl[0];
     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
 
-    // ones from the polynomial's lowest term upward
-    reg [31:0] span;
-    integer i;
-    always @* begin
-        span[0] = poly[0];
-        for (i = 1; i < 32; i = i + 1)
-            span[i] = span[i-1] | poly[i];
-    end
-    wire [31:0] init = init_ones ? span : 32'd0;
+    // The start value: ones from the polynomial's lowest term upward, or
+    // zero. It is worked out for each of the two sets from its own settings,
+    // which stand still while a program runs, and SET chooses between the
+    // two results. (Choosing the polynomial first and working the start
+    // value out of the choice gives the same value, and was how this was
+    // written until December 2026; but then SET, which a program moves, had
+    // the whole of that work behind it, and every path from it was the
+    // slowest in the chip.) The ones are spread in five doubling steps
+    // instead of one bit at a time.
+    function [31:0] span_of(input [31:0] p);
+        reg [31:0] s;
+        begin
+            s = p;
+            s = s | (s << 1);
+            s = s | (s << 2);
+            s = s | (s << 4);
+            s = s | (s << 8);
+            s = s | (s << 16);
+            span_of = s;
+        end
+    endfunction
+    wire [31:0] init_a = ctrl[0] ? span_of(poly_a) : 32'd0;
+    wire [31:0] init_b = ctrl[8] ? span_of(poly_b) : 32'd0;
+    wire [31:0] init   = setb ? init_b : init_a;
 
     // ----------------------------------------------------------- register
     reg [31:0] crc;
@@ -160,7 +173,8 @@ module mimic_crc #(
 
     assign send     = (en & snd) ? ({{(N_SM-1){1'b0}}, 1'b1} << owner) : {N_SM{1'b0}};
     assign send_bit = en & (now[31] ^ send_inv);
-    assign ok       = en & (now == residue);
+    // (the comparison with each set's residue is made for both, and SET chooses)
+    assign ok       = en & (setb ? (now == res_b) : (now == res_a));
     // the host reads the stored register: what a run left there stays
     // readable after EN falls, until the next run begins
     assign value    = crc;
