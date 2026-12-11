@@ -981,7 +981,17 @@ is taken into the chip.
   time until `main` was next built. The AI noticed it in the list of the
   build's jobs, published `main`'s page again by running those two jobs
   of `main`'s last build once more, and made the workflow publish from
-  `main` only.
+  `main` only;
+- dealt with a failed build while the owner was away (Dec 11). The first
+  complete build of the store and the four lines together failed hold on
+  one path by 1.6 ps. The AI read the path from the timing report (two
+  flip-flops of a machine on different branches of the clock tree; no
+  part of the store or of the four lines), raised the flow's two hold
+  margins, which is the stricter direction, started the build again and
+  three variants beside it, wrote the failure at the top of the pull
+  request and told the owner what it had done and why. It loosened and
+  switched off nothing. The rebuilt chip passes every job; whether it
+  goes into `main` is the owner's decision as before.
 
 ## What does not rest on the AI
 
