@@ -82,7 +82,7 @@ tells how each came about and what it cost in area).
 | Layer | What it compares | Result |
 | --- | --- | --- |
 | Lockstep | Every register of the Verilog against the model, on every clock, under random programs and random host traffic; once with flip-flops and once with the real latch cell of the library | no mismatch; coverage items are required, not hoped for |
-| Whole chip | Twenty-four scenarios through the pins and over SPI | pass on the Verilog; all but the newest (December 11) also on a gate-level netlist and on the netlist that came out of place and route |
+| Whole chip | Twenty-four scenarios through the pins and over SPI | pass on the Verilog, on a gate-level netlist, and on the netlist that came out of place and route (the newest, of December 11, on the first and the last of the three) |
 | Formal | The FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser, proven for all inputs | proven; `verif/formal/` |
 | Planted faults | A tool changes one small thing in the Verilog at a time (an `&` for an `\|`, a constant, a condition) and runs the checks above on each result | every such fault the tool can make was tried, 1,343 in all: 1,270 of the 1,338 that build were caught by the first run; the tests and proofs it led to were added and the run repeated: 1,278 caught; the other 60 were read and change nothing |
 | Decoders by other people | sigrok's protocol decoders read the waveforms of 21 protocol families | every one read back as sent |
@@ -98,7 +98,7 @@ precheck, and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | run 48686703391 (December 11), every job passed; one of the flow's own checks is switched off for the memory block ([STATUS.md](../STATUS.md)) |
+| Complete build | run 48766766174 (December 11), every job passed; one of the flow's own checks is switched off for the memory block ([STATUS.md](../STATUS.md)) |
 | Clock | built for 40 MHz in the slow corner (125 C, 1.08 V), where 25 MHz is required. The slowest path of this build takes 23.2 ns there (43 MHz), 18.8 ns in typical conditions (53 MHz) |
 | Area | cells fill 52% of the 8x4-tile block, the memory block 7% |
 
