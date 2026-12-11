@@ -24,6 +24,17 @@ The registers (the five addresses the chip has free):
                       sent), [29:28] machine, [31] running
     STREAM_RX   0x1F  the same, into the store
 
+A STUDY, not in the chip (branch exp/store-lookup; `MimicStore(lookup=True)`,
+and without that argument this model is the chip's): bit 30 of STREAM_RX,
+LOOK. With it the words the machine pushes are not kept one after another:
+each is an address, and the store answers with the word it has there, into
+the same machine's TX FIFO. A program then reads the store wherever it
+likes: `push`, then `pull`, which waits the three clocks the answer takes.
+Bit 27, BYTES: the address counts bytes (eleven bits; the low bit picks
+the half of the word) and the answer is that byte. For the host it is
+still what it could have done itself: read RXF, look in the store, write
+TXF.
+
 A program asks for a page itself by writing pins 27 to 31 with SET or
 side-set, mapped with pin 27 as the base, if bit 29 of its machine's
 EXTCTRL (PAGES) is set.
@@ -48,27 +59,39 @@ def _mask(n):
     return (1 << n) - 1
 
 
+STREAM_LOOK_LSB, STREAM_BYTES_LSB = 30, 27
+
+
 class _Stream:
-    def __init__(self):
+    def __init__(self, can_look=False):
         self.addr = self.end = self.sm = 0
         self.run = False
         self.word = 0
         self.have = False
+        self.can_look = can_look        # (the incoming stream only)
+        self.look = self.bytes = False
+        self.ans = 0                    # the answer to a look-up, on its way to the TX FIFO
+        self.ans_have = False
 
     def value(self):
-        return self.addr | (self.end << 16) | (self.sm << 28) | (int(self.run) << 31)
+        return self.addr | (self.end << 16) | (self.sm << 28) | (int(self.run) << 31) \
+            | (int(self.look) << STREAM_LOOK_LSB) | (int(self.bytes) << STREAM_BYTES_LSB)
 
     def load(self, data):
         self.addr, self.end = data & (WORDS - 1), (data >> 16) & (WORDS - 1)
         self.sm = (data >> 28) & 3
-        self.run = bool(data >> 31 & 1) and self.addr != self.end      # nothing to move: it does not start
-        self.have = False
+        self.look = self.can_look and bool(data >> STREAM_LOOK_LSB & 1)
+        self.bytes = self.look and bool(data >> STREAM_BYTES_LSB & 1)
+        # nothing to move: it does not start. Looking up has no end: it runs until the host stops it
+        self.run = bool(data >> 31 & 1) and (self.look or self.addr != self.end)
+        self.have = self.ans_have = False
 
 
 class MimicStore:
     """The model (`self.core`, an unchanged `Mimic`) and the store."""
 
-    def __init__(self, **model_args):
+    def __init__(self, lookup=False, **model_args):
+        self.lookup = lookup            # the study of exp/store-lookup: off unless asked for, as in the chip
         self.core = Mimic(**model_args)
         self.reset()
 
@@ -94,7 +117,7 @@ class MimicStore:
         self.pg_have = False
         self.pg_data = 0
         self.pg_jump = 0                # 1: the jump has been written and runs in the next clock
-        self.tx, self.rx = _Stream(), _Stream()
+        self.tx, self.rx = _Stream(), _Stream(can_look=self.lookup)
         self.swaps = 0                  # swaps completed (for tests and the page)
         self.did = []                   # what the store did in the last clock (for coverage)
 
@@ -141,8 +164,11 @@ class MimicStore:
         fetch = None
         if port_free and self.pg_busy and not self.pg_have and self.pg_word < PAGE_WORDS:
             fetch, port_free = ("page", self.pg_page * PAGE_WORDS + self.pg_word), False
-        if port_free and self.rx.have:
+        if port_free and self.rx.have and not self.rx.look:
             fetch, port_free = ("rx_store", self.rx.addr), False
+        if port_free and self.rx.have and self.rx.look and not self.rx.ans_have:
+            where = self.rx.word & (2 * WORDS - 1) if self.rx.bytes else (self.rx.word & (WORDS - 1)) << 1
+            fetch, port_free = ("look", where), False       # (a byte address: the low bit picks the half)
         if port_free and self.tx.run and not self.tx.have and self.tx.addr != self.tx.end:
             fetch, port_free = ("tx", self.tx.addr), False
 
@@ -159,6 +185,9 @@ class MimicStore:
             elif self.tx.have and not core.fifo[self.tx.sm].tx_full:
                 engine = "tx"
                 core_bus = ("w", R.sm_reg(self.tx.sm, R.SM_TXF), self.tx.word | (self.tx.word << 16))
+            elif self.rx.ans_have and not core.fifo[self.rx.sm].tx_full:
+                engine = "look_tx"
+                core_bus = ("w", R.sm_reg(self.rx.sm, R.SM_TXF), self.rx.ans)
             elif self._rx_can_take(fetch) and not core.fifo[self.rx.sm].rx_empty:
                 engine = "rx"
                 core_bus = ("r", R.sm_reg(self.rx.sm, R.SM_RXF))
@@ -264,6 +293,8 @@ class MimicStore:
             self.pg_jump = 1
         elif engine == "tx":
             self.tx.have = False
+        elif engine == "look_tx":
+            self.rx.ans_have = False
         if self.pg_busy and self.pg_jump == 1 and engine != "page_jump":
             if not self.pend[self.pg_sm]:                           # (asked for again meanwhile: it stays held)
                 self.hold &= ~(1 << self.pg_sm)                     # the forced jump ran in this clock
@@ -282,6 +313,13 @@ class MimicStore:
             what, addr = fetch
             if what == "page":
                 self.pg_data, self.pg_have = self.mem[addr], True
+            elif what == "look":
+                word = self.mem[addr >> 1]
+                if self.rx.bytes:
+                    self.rx.ans = (word >> 8 if addr & 1 else word) & 0xFF
+                else:
+                    self.rx.ans = word | (word << 16)       # as a stream out gives it
+                self.rx.ans_have, self.rx.have = True, False
             elif what == "tx":
                 self.tx.word, self.tx.have = self.mem[addr], True
                 self.tx.addr = (self.tx.addr + 1) % WORDS
@@ -324,6 +362,8 @@ class MimicStore:
         rx = self.rx
         if not rx.run:
             return False
+        if rx.look:
+            return not rx.have          # one question at a time
         left = (rx.end - rx.addr) % WORDS
         if not rx.have:
             return left >= 1

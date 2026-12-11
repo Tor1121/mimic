@@ -957,7 +957,19 @@ is taken into the chip.
   run of the software tests on GitHub's machines failed on it. The AI
   had run only the tests it thought concerned. The program is renamed,
   the search was done again over every occurrence, and the sentence is
-  gone from the page.
+  gone from the page;
+- studied, on the model only, whether the store can answer the round's
+  finding "no memory a program can look into" (Dec 11; branch
+  `exp/store-lookup`, nothing in the chip). The owner had asked what
+  else could be worked on; the AI chose this and said so before
+  starting. The idea is the store's own rule taken one step further:
+  the store reads a machine's RX FIFO, as it does for a stream, treats
+  the word as an address, and writes what it finds to the machine's TX
+  FIFO. The AI wrote the model's part, the tests and the program for
+  the round's `mcs48` case, and reported what does not hold as well:
+  an 8049 at the manual's hardest limits has no clock to spare, and
+  loses some fetches when the host uses the bus meanwhile. Whether it
+  is built is the owner's decision.
 
 ## What does not rest on the AI
 
