@@ -958,6 +958,45 @@ is taken into the chip.
   had run only the tests it thought concerned. The program is renamed,
   the search was done again over every occurrence, and the sentence is
   gone from the page;
+- built the four data lines for FIFO data (Dec 10; on a branch, not in
+  the chip of `main`). The owner agreed to the pins the host borrows:
+  three inputs for writing, three outputs for reading. The AI chose the
+  rest: that only FIFO registers use the four lines, so that a host can
+  always reach the register that switches the mode; one bit for each
+  direction, so that a design which only writes lends no output pins;
+  the high half of a byte first. It wrote the Verilog, extended the proof
+  before trusting it, and planted ten more faults. Its first statement of
+  the theorem was wrong (it demanded read data on the pins during a
+  write) and the solver refused it within seconds; the Verilog was right.
+  The owner asked twice what the lines are for and what speaks against
+  them (few protocols need them; they change the only door into the
+  chip; they cost pins; they need a host that can drive them), and
+  decided on December 11 that they go in, with a test on hardware to
+  follow;
+- let a branch's build replace the project's public page (Dec 10). The
+  build workflow published the layout viewer, and the page that runs the
+  model, from whichever branch was built. The complete build of the
+  branch with the four data lines therefore put that branch's layout on
+  the page, as the build of another branch had done that morning, each
+  time until `main` was next built. The AI noticed it in the list of the
+  build's jobs, published `main`'s page again by running those two jobs
+  of `main`'s last build once more, and made the workflow publish from
+  `main` only;
+- wrote the host for the four lines, a PIO program for a Raspberry Pi
+  Pico, and got it wrong the first time (Dec 11). The owner had said the
+  lines would be tried on hardware within days and asked what else could
+  be done meanwhile. The Pico's PIO and this chip speak the same
+  instructions, so the AI let the chip's reference model play the Pico
+  and wired it, in simulation, to the chip's Verilog. The first program
+  put ten bits before the data. Four bits at a time, the sixth piece then
+  lay across two of the words the host sends, and a PIO machine does not
+  carry one `out` from a word into the next. The AI knew that rule (the
+  model has it, from the RP2040's own behaviour) and had not applied it
+  to its own program. The test showed words two bits late; the header is
+  twelve bits now. Without the test the owner would have met this at the
+  bench, with wires as the first suspect. What the simulation cannot
+  show is said where the program is described: MicroPython's assembler,
+  the wires, the edges;
 - studied, on the model only, whether the store can answer the round's
   finding "no memory a program can look into" (Dec 11; branch
   `exp/store-lookup`, nothing in the chip). The owner had asked what

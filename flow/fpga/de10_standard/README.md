@@ -340,6 +340,60 @@ The lines that begin with `sha256` name the files on the Pico, so the
 printout says which code made it. Keep the whole printout: copied into
 [witness/](witness/README.md), it is the record of the run.
 
+### FIFO data on four lines
+
+*Not yet run on the board. The Pico's program was run against the chip's
+Verilog in simulation, pin to pin (`driven_by_a_pico_s_pio` in
+`test/test.py`; `sw/tests/test_pio_port.py`).*
+
+The chip can take the data of its FIFOs four bits to an SPI clock
+([docs/registers.md](../../../docs/registers.md), "SPI framing"). The
+Pico's SPI controller has one line each way, so for this the Pico drives
+the port from one of its own PIO machines (`sw/board/pio_port.py`). The
+FPGA must be built from a source that has the four lines, so compile and
+load again (step 1) if your build is older.
+
+The four SPI wires and the ground stay where they are. Six more:
+
+| Pico | Header | What it carries |
+| --- | --- | --- |
+| GP20 (pin 26) | `GPIO[20]`, pin 23 | bit 1 of a half byte written (the chip's GPIO11 in) |
+| GP21 (pin 27) | `GPIO[21]`, pin 24 | bit 2 written (GPIO12 in) |
+| GP22 (pin 29) | `GPIO[22]`, pin 25 | bit 3 written (GPIO13 in) |
+| GP13 (pin 17) | `GPIO[26]`, pin 31 | bit 0 of a half byte read (GPIO8 out) |
+| GP14 (pin 19) | `GPIO[27]`, pin 32 | bit 1 read (GPIO9 out) |
+| GP15 (pin 20) | `GPIO[4]`, pin 5 | bit 2 read (GPIO10 out) |
+
+MOSI is bit 0 of a half byte written and MISO is bit 3 of one read. `SW9`
+must be down. Copy the file (`mpremote cp board/pio_port.py :`) and run:
+
+```python
+>>> import pio_port
+>>> host = pio_port.connect()
+>>> pio_port.check(host)
+```
+
+What you should see:
+
+```
+1 line: 0 of 200 words wrong
+4 lines: 0 of 200 words wrong
+True
+```
+
+Each count is of 200 random words written into a FIFO, moved to the other
+FIFO by a four-instruction program in the chip, and read back.
+
+| If it says | Look at |
+| --- | --- |
+| "MicroPython assembled the port's program differently" | Nothing on the board. The Pico's assembler and the one the program was tested with disagree; the program must not be used until that is understood |
+| words wrong on one line as well | the four SPI wires and the ground, as in step 2 (`wire_test.py` counts them more finely) |
+| one line right, four lines wrong | the six new wires. One of the three for reading left out reads as 0 at the Pico, so the word that came back has the same bit missing from every half byte. One of the three for writing left out leaves an input of the FPGA open, and the same bit of every half byte is then whatever that input picks up |
+
+`host` is an ordinary host from here on: every script of this page runs on
+it as on `pico_fpga.connect()`'s, on one line until `SYSCFG` is told
+otherwise (`host.bus.write(pio_port.R.SYSCFG, pio_port.FOUR_LINES)`).
+
 ## Step 3: a USB device on a real computer
 
 Now the two USB wires. Use the screw-terminal plug; its terminals are

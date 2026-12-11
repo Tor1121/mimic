@@ -17,7 +17,17 @@
 // memory pointer) happens when the host clocks the first bit of that word, so
 // nothing is lost if the host stops early.
 //
-// SCK, CSn and MOSI are sampled by clk: SCK must be no faster than clk/8.
+// SCK, CSn and MOSI are sampled by clk: SCK must be no faster than clk/8
+// (clk/4 for a transaction that only writes: what limits the speed is MISO).
+//
+// Four data lines (SYSCFG.HOSTNIB_W, HOSTNIB_R). The data of a transaction
+// with a FIFO register can travel four bits to an SCK cycle, the high half of
+// each byte first. The command byte and the status byte stay on one line, and
+// so does every other register, so a host can always reach SYSCFG.
+//   write (HOSTNIB_W): bit k of the half byte on dq_in[k-1], bit 0 on MOSI
+//                      (ui_in[5:2] at the top level)
+//   read  (HOSTNIB_R): bit 3 on MISO, bits 2..0 on dq_out while dq_out_en
+//                      (uo_out[3:0] at the top level)
 
 `default_nettype none
 
@@ -31,6 +41,9 @@ module mimic_spi #(
     input  wire        csn,
     input  wire        mosi,
     output wire        miso,
+    input  wire [2:0]  dq_in,       // write data bits 3..1 of a half byte
+    output wire [2:0]  dq_out,      // read data bits 2..0 of a half byte
+    output wire        dq_out_en,   // dq_out is read data now
 
     output wire [6:0]  bus_addr,
     output reg         bus_we,
@@ -39,13 +52,15 @@ module mimic_spi #(
     input  wire [31:0] bus_rdata,
 
     input  wire [7:0]        fifo_status,
-    input  wire [3*N_SM-1:0] hostw
+    input  wire [3*N_SM-1:0] hostw,
+    input  wire [1:0]        hostnib     // four data lines: {reads, writes}
 );
     `include "mimic_regs.vh"
 
     // ------------------------------------------------------- synchronisers
     reg [2:0] sck_s;
     reg [1:0] csn_s, mosi_s;
+    reg [5:0] dq_s;                 // {second stage [2:0], first stage [2:0]}
     wire sck_rise = (sck_s[2:1] == 2'b01);
     wire sck_fall = (sck_s[2:1] == 2'b10);
     wire selected = ~csn_s[1];
@@ -79,13 +94,17 @@ module mimic_spi #(
     wire [1:0] rd_first = (is_fifo && rx_top) ? ~last_byte : 2'd0;
     wire [1:0] rd_byte  = rd_first + bytecnt;
 
-    wire [7:0] rx_byte  = {shift_in, mosi_q};
-    wire       byte_end = sck_rise && (bitcnt == 3'd7);
+    // Four data lines: only in the data of a FIFO register's transaction.
+    wire       nib      = !is_cmd && is_fifo && (rw ? hostnib[0] : hostnib[1]);
+    wire [7:0] rx_byte  = nib ? {shift_in[3:0], dq_s[5:3], mosi_q} : {shift_in, mosi_q};
+    wire       byte_end = sck_rise && (nib ? bitcnt[2] : (bitcnt == 3'd7));
+    assign dq_out    = tx_shift[6:4];
+    assign dq_out_en = selected && nib && !rw;
     wire       word_end = byte_end && !is_cmd && (bytecnt == last_byte);
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            sck_s <= 3'b000;  csn_s <= 2'b11;  mosi_s <= 2'b00;
+            sck_s <= 3'b000;  csn_s <= 2'b11;  mosi_s <= 2'b00;  dq_s <= 6'd0;
             bitcnt <= 3'd0;  shift_in <= 7'd0;  is_cmd <= 1'b1;  rw <= 1'b0;
             addr <= 7'd0;  bytecnt <= 2'd0;  rword <= 32'd0;  load_read <= 1'b0;
             tx_shift <= 8'd0;  bus_we <= 1'b0;  bus_re <= 1'b0;  bus_wdata <= 32'd0;
@@ -93,6 +112,7 @@ module mimic_spi #(
             sck_s  <= {sck_s[1:0], sck};
             csn_s  <= {csn_s[0], csn};
             mosi_s <= {mosi_s[0], mosi};
+            dq_s   <= {dq_s[2:0], dq_in};
 
             bus_we <= 1'b0;
             bus_re <= 1'b0;
@@ -110,7 +130,7 @@ module mimic_spi #(
             end else begin
                 if (sck_rise) begin
                     shift_in <= rx_byte[6:0];
-                    bitcnt <= bitcnt + 3'd1;
+                    bitcnt <= nib ? {~bitcnt[2], 2'b00} : bitcnt + 3'd1;
                     // the first bit of a read word is being taken by the host:
                     // now the read has happened
                     if (!is_cmd && !rw && bitcnt == 3'd0 && bytecnt == 2'd0)
@@ -148,7 +168,7 @@ module mimic_spi #(
                     if (bitcnt == 3'd0)        // a byte boundary: load the next byte
                         tx_shift <= (is_cmd || rw) ? 8'd0 : rword[8*rd_byte +: 8];
                     else
-                        tx_shift <= {tx_shift[6:0], 1'b0};
+                        tx_shift <= nib ? {tx_shift[3:0], 4'b0000} : {tx_shift[6:0], 1'b0};
                 end
             end
         end

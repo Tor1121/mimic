@@ -25,7 +25,12 @@ from mimic.drivers.dmx import DmxTx
 from mimic.drivers.jtag import JtagMaster
 from mimic.host import Host, SMConfig
 from mimic.peers import Tap, decode_dmx
+from mimic.sim import Sim
 from mimic.spi import SpiBus
+
+import sys                                                                  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "sw" / "board"))
+import pio_port                                                             # noqa: E402
 
 EXAMPLES = pathlib.Path(__file__).resolve().parents[1] / "sw" / "examples"
 CLK_NS = 20                      # 50 MHz
@@ -76,6 +81,45 @@ class SpiMaster:
         return bytes(rx)
 
 
+    async def xfer_nibble(self, tx):
+        """The same exchange with the data on four lines (SYSCFG.HOSTNIB_W,
+        HOSTNIB_R): the command byte as always, then every byte as two half
+        bytes, the high one first. Written on ui_in[5:2], read from
+        uo_out[3:0]. Afterwards ui_in[5:3] are what they were."""
+        rx = bytearray()
+        before = self.ui
+        write = bool(tx[0] & 0x80)
+        self._set(CSN, 0)
+        await Timer(self.half, unit="ns")
+        got = 0
+        for bit in range(7, -1, -1):
+            self._set(MOSI, (tx[0] >> bit) & 1)
+            await Timer(self.half, unit="ns")
+            self._set(SCK, 1)
+            got = (got << 1) | ((int(self.dut.uo_out.value) >> MISO) & 1)
+            await Timer(self.half, unit="ns")
+            self._set(SCK, 0)
+        rx.append(got)
+        for byte in tx[1:]:
+            got = 0
+            for half_byte in (byte >> 4, byte & 15):
+                if write:
+                    self.ui = (self.ui & ~(15 << MOSI)) | (half_byte << MOSI)
+                    self.dut.ui_in.value = self.ui
+                await Timer(self.half, unit="ns")
+                self._set(SCK, 1)
+                got = (got << 4) | (int(self.dut.uo_out.value) & 15)
+                await Timer(self.half, unit="ns")
+                self._set(SCK, 0)
+            rx.append(0 if write else got)
+        await Timer(self.half, unit="ns")
+        self._set(CSN, 1)
+        self.ui = (self.ui & ~(7 << (MOSI + 1))) | (before & (7 << (MOSI + 1)))
+        self.dut.ui_in.value = self.ui
+        await Timer(2 * self.half, unit="ns")
+        return bytes(rx)
+
+
 async def cycles(dut, n):
     await ClockCycles(dut.clk, n)
 
@@ -92,7 +136,7 @@ async def start(dut):
     # The bus class is the library's, the one the board uses on the real chip;
     # its methods block, so the host library runs in a bridged thread.
     wait = resume(cycles)
-    bus = SpiBus(resume(spi.xfer), lambda n: wait(dut, n))
+    bus = SpiBus(resume(spi.xfer), lambda n: wait(dut, n), xfer_nibble=resume(spi.xfer_nibble))
     return spi, bus, Host(bus)
 
 
@@ -441,6 +485,131 @@ async def spi_clock_at_any_phase(dut):
 
 
 @cocotb.test()
+async def driven_by_a_pico_s_pio(dut):
+    """The host is a Raspberry Pi Pico whose PIO runs the program of
+    sw/board/pio_port.py, and the chip's reference model plays that PIO: the
+    two speak the same instructions. Its pads are wired to the chip's pins
+    here as the Pico's would be on a board: one pad is SCK, four are the
+    lines the host writes on, four inputs are the lines it reads. The host
+    library talks through `pio_port.PioPort`, as it will on the Pico.
+
+    Through that port and nothing else: registers on one line; a program
+    loaded; four words into a FIFO and back out on four lines; the same on
+    one line again; a transaction of the status byte alone. Then the four
+    words once more with a host that takes 37 of the machine's clocks over
+    every word it puts and every byte it gets, as MicroPython does: the
+    Pico's machine then waits on its FIFOs in the middle of a transaction,
+    with SCK held where it was.
+
+    The machine's clock is 23 ns, so SCK's half period is 92 ns, 4.6 of the
+    chip's clocks and no multiple of them. The model's two flip-flops on its
+    inputs are bypassed for the four lines it reads: on a Pico they take two
+    clocks of 8 ns, not two of the machine's divided clocks."""
+    spi, bus, host = await start(dut)
+    PICO_NS = 23
+    SCK_PAD, OUT_PAD, IN_PAD = 8, 9, 0
+    pico = Sim()
+    prog = assemble_one(pio_port.SOURCE)
+    assert tuple(prog.instructions) == pio_port.WORDS
+    cfg = SMConfig.for_program(prog)
+    cfg.set_sideset_pins(SCK_PAD)
+    cfg.set_out_pins(OUT_PAD, 4)
+    cfg.set_in_pins(IN_PAD)
+    cfg.set_out_shift(False, True, 32)
+    cfg.set_in_shift(False, True, 8)
+    pico.bus.write(R.INPUT_SYNC_BYPASS, 15 << IN_PAD)
+    pico.host.load_program(prog, 0)
+    pico.host.sm_init(0, cfg)
+    pico.host.set_enabled(1 << 0)
+
+    async def tick():
+        await Timer(PICO_NS, unit="ns")
+        return int(dut.uo_out.value) & 15                               # the four lines the Pico reads
+
+    async def drive(pads):
+        spi.ui = (spi.ui & ~0x3E) | ((pads >> SCK_PAD & 1) << SCK) | ((pads >> OUT_PAD & 15) << MOSI)
+        dut.ui_in.value = spi.ui
+
+    async def chip_select(level):
+        spi._set(CSN, level)
+
+    def clock(op=None):                                                 # one clock of the Pico's machine
+        seen = resume(tick)()
+        got = pico.model.step(seen << IN_PAD, op)
+        resume(drive)(pico.model.pads_out)
+        return got
+
+    lag = [0]                                                           # clocks the host takes before each access
+
+    def put(word):
+        for _ in range(lag[0]):
+            clock()
+        while clock(("r", R.FLEVEL)) & 15 >= 4:
+            pass
+        clock(("w", R.sm_reg(0, R.SM_TXF), word))
+
+    def get():
+        for _ in range(lag[0]):
+            clock()
+        while not clock(("r", R.FLEVEL)) >> 4 & 15:
+            pass
+        return clock(("r", R.sm_reg(0, R.SM_RXF))) & 0xFF
+
+    def select(level):
+        clock()
+        clock()
+        resume(chip_select)(level)
+        clock()
+        clock()
+
+    port = pio_port.PioPort(put, get, select)
+    wait = resume(cycles)
+    pbus = SpiBus(port.xfer, lambda n: wait(dut, n), xfer_nibble=port.xfer_nibble)
+    phost = Host(pbus)
+    echo = assemble_one("""
+        .program echo
+        again:
+            pull block
+            mov isr, osr
+            push block
+            jmp again
+    """)
+    words = [0x12345678, 0x9ABCDEF0, 0x0F1E2D3C, 0x80000001]
+
+    def through_the_pico():
+        said = []
+        said.append(pbus.read(R.ID) == R.ID_VALUE)                      # a register, on one line
+        pbus.write(R.sm_reg(2, R.SM_CLKDIV), 0x00050000)
+        said.append(pbus.read(R.sm_reg(2, R.SM_CLKDIV)) == 0x00050000)
+        phost.load_program(echo, 1)                                     # the program memory
+        said.append(phost.read_program(1, len(echo.instructions)) == echo.instructions)
+        phost.sm_init(1, SMConfig())
+        pbus.write(R.SYSCFG, pio_port.FOUR_LINES)
+        said.append(pbus.read(R.SYSCFG) == pio_port.FOUR_LINES)
+        pbus.write_stream(R.sm_reg(1, R.SM_TXF), words)                 # four words, four bits to a clock
+        said.append(phost.tx_level(1) == 4)
+        phost.set_enabled(1 << 1)
+        pbus.idle(40)
+        said.append(pbus.read_stream(R.sm_reg(1, R.SM_RXF), 3) == words[:3])
+        said.append(pbus.status == 0xF2)                                # RX 1 not empty, seen with the command byte
+        said.append(phost.get(1) == words[3])
+        said.append(pbus.poll() == 0xF0)                                # the status byte alone
+        pbus.write(R.SYSCFG, 0)
+        phost.put(1, 0xCAFE0042)                                        # and on one line again
+        pbus.idle(40)
+        said.append(phost.get(1) == 0xCAFE0042)
+        lag[0] = 37                                                     # a slow host: the Pico's machine waits
+        pbus.write(R.SYSCFG, pio_port.FOUR_LINES)
+        pbus.write_stream(R.sm_reg(1, R.SM_TXF), words[::-1])
+        pbus.idle(40)
+        said.append(pbus.read_stream(R.sm_reg(1, R.SM_RXF), 4) == words[::-1])
+        said.append(pbus.read(R.ID) == R.ID_VALUE)
+        return said
+    said = await bridge(through_the_pico)()
+    assert all(said), f"through the Pico's PIO, in order: {said}"
+
+
+@cocotb.test()
 async def spi_writes_at_a_quarter_of_the_clock(dut):
     """A transaction that only writes may run with SCK at a quarter of the
     chip's clock, twice the limit for reading (docs/registers.md, "SPI
@@ -494,6 +663,97 @@ async def spi_writes_at_a_quarter_of_the_clock(dut):
             if not await bridge(check)():
                 bad.append((half, phase))
     assert not bad, f"failed at (SCK half period in ns, phase in ns): {bad}"
+
+
+@cocotb.test()
+async def fifo_data_on_four_lines(dut):
+    """SYSCFG.HOSTNIB_W and HOSTNIB_R: the data of a FIFO register's
+    transaction travels four bits to an SPI clock, written on ui_in[5:2] and
+    read from uo_out[3:0]. Each direction alone and both together, words of
+    32, 16 and 8 bits, with writes at the ordinary speed and at a quarter of
+    the clock. Every other register stays on one line while the mode is on,
+    and pins 8 to 10 are the machines' at every clock outside such a read:
+    during writes on four lines, during every other transaction, between
+    transactions."""
+    spi, bus, host = await start(dut)
+    echo = assemble_one("""
+        .program echo
+        again:
+            pull block
+            mov isr, osr
+            push block
+            jmp again
+    """)
+    high = assemble_one(".program high\n set pins, 5\nstay:\n jmp stay\n")
+    W, RD = 1 << R.SYSCFG_HOSTNIB_W_LSB, 1 << R.SYSCFG_HOSTNIB_R_LSB
+    bad = []
+
+    def prepare():
+        host.load_program(high, 0)                                       # pins 8 and 10 high, 9 low
+        host.sm_init(0, SMConfig().set_set_pins(8, 3))
+        host.set_enabled(1 << 0)
+    await bridge(prepare)()
+    assert int(dut.uo_out.value) & 7 == 5
+
+    reading = [False]                                                    # a read on four lines is under way
+    seen = set()                                                         # uo_out[2:0] at every other clock
+
+    async def watch():
+        while True:
+            await RisingEdge(dut.clk)
+            if not reading[0]:
+                seen.add(int(dut.uo_out.value) & 7)
+    watcher = cocotb.start_soon(watch())
+
+    for mode in (W, RD, W | RD):
+        for bits in (32, 16, 8):
+            for half in (80, 40) if mode & W else (80,):                 # ns: clk/8, and clk/4 for the writes
+                mask = (1 << bits) - 1
+                seed = 0x9E3779B1 * (mode + bits + half)
+                words = [w & mask for w in (seed, seed >> 5, ~seed, 0x80000001 ^ (seed >> 9))]
+                div = seed & 0x00FFFF00 | 0x00010000
+
+                def setup():
+                    host.set_enabled(1 << 1, False)
+                    bus.write(R.SYSCFG, 0)
+                    host.load_program(echo, 1)
+                    host.sm_init(1, SMConfig().set_host_width(bits))
+                    bus.write(R.SYSCFG, mode)
+                await bridge(setup)()
+
+                def fast():
+                    bus.write_stream(R.sm_reg(1, R.SM_TXF), words)
+                spi.half = half
+                await bridge(fast)()
+                spi.half = 4 * CLK_NS
+
+                def check():
+                    ok = bus.read(R.SYSCFG) == mode                      # other registers: one line, as always
+                    ok &= bus.read(R.ID) == R.ID_VALUE
+                    bus.write(R.sm_reg(2, R.SM_CLKDIV), div)
+                    ok &= bus.read(R.sm_reg(2, R.SM_CLKDIV)) == div
+                    ok &= host.tx_level(1) == 4
+                    host.set_enabled(1 << 1)
+                    bus.idle(40)
+                    reading[0] = bool(mode & RD)
+                    ok &= bus.read_stream(R.sm_reg(1, R.SM_RXF), 3) == words[:3]
+                    ok &= bus.status == 0xF2                             # taken with the command byte: RX 1 not empty
+                    ok &= host.get(1) == words[3]                        # a single word, the same way
+                    reading[0] = False
+                    ok &= host.rx_level(1) == 0
+                    return ok
+                if not await bridge(check)():
+                    bad.append((mode, bits, half))
+    watcher.cancel()
+    assert not bad, f"failed at (SYSCFG, bits to a word, SCK half period in ns): {bad}"
+    assert seen == {5}, f"pins 8 to 10 were not the machines' outside a read on four lines: {seen}"
+
+    def leave():
+        bus.write(R.SYSCFG, 0)
+        host.put(1, 0xA5)                                                # on one line again (words of 8 bits still)
+        bus.idle(40)
+        return host.get(1)
+    assert await bridge(leave)() == 0xA5
 
 
 @cocotb.test()

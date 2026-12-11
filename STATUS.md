@@ -17,7 +17,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Size | Cells fill 52% of the 8x4-tile block and the memory block another 7%; 2.95 m of wire |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. The emulator has that rule wrong still; it was reported to its authors on December 9 |
-| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 22 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist; six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
+| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 24 whole-chip tests through the pins pass on the Verilog, and all but the newest of them (a Raspberry Pi Pico's PIO as the host, December 11) on a gate-level netlist and on the routed netlist as well; six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI. As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
@@ -39,7 +39,18 @@ design are in [docs/architecture.md](docs/architecture.md).
    has a first answer that changes nothing in the chip: a transaction that
    only writes may run at a quarter of the chip's clock, 10 Mbit/s, which
    is proven and tested but not yet measured on a board
-   ([docs/registers.md](docs/registers.md), "SPI framing").
+   ([docs/registers.md](docs/registers.md), "SPI framing"). The second
+   answer is in the chip of this branch: FIFO data on four lines, 20
+   Mbit/s at the ordinary SPI clock. With it the audio stream that the
+   round's session could feed at a third of its rate runs unbroken at the
+   full rate, 8 channels of 32 bits at 48,000 frames a second, with that
+   session's program unchanged and sigrok's decoder reading every sample
+   (`sw/tests/test_heldout_followup.py`, on the reference model). A host
+   for the four lines exists: a PIO program for a Raspberry Pi Pico
+   (`sw/board/pio_port.py`), run pin to pin against the chip's Verilog
+   with the reference model playing the Pico. It has not yet been run on a
+   board ([flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md),
+   "FIFO data on four lines").
 2. **The FPGA board, the rest.** The build is loaded, and the self-test,
    the logic-analyser demonstration and the script in which the chip
    plays both ends of SPI, DMX512 and DALI pass on it. So does the USB

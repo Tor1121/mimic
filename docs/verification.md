@@ -35,10 +35,10 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,478 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,520 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 22 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 23 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
@@ -387,7 +387,7 @@ is right; that is what layers 1, 2 and 3 are for.
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
-> **In short.** Layer 4 checks the core from the inside. These 22 tests
+> **In short.** Layer 4 checks the core from the inside. These 24 tests
 > use nothing but the chip's pins, the way a board will: programs go in
 > over SPI and the protocol comes out of the pads. The same tests then run
 > on the chip as gates, including the netlist that came out of place and
@@ -413,6 +413,8 @@ place and route.
 | `jtag_through_the_pins` | The JTAG program loaded over SPI, a model of a JTAG device on `uio[3:0]`, its ID read back through the FIFOs |
 | `spi_clock_at_any_phase` | The host's SPI clock unrelated to the chip's clock (below) |
 | `spi_writes_at_a_quarter_of_the_clock` | Writes with SCK at a quarter of the chip's clock, twice the limit for reads, read back at the ordinary speed (below) |
+| `fifo_data_on_four_lines` | FIFO words of 32, 16 and 8 bits written and read four bits to an SPI clock, each direction alone and both, at both speeds for writes; every other register on one line meanwhile; pins 8 to 10 the machines' at every clock outside such a read |
+| `driven_by_a_pico_s_pio` | The host is a Raspberry Pi Pico's PIO machine running the port's program of `sw/board/pio_port.py`, played by the reference model and wired pin to pin to the chip: registers and a program on one line, FIFO words on four lines and on one, with a host that is quick and one that makes the Pico's machine wait (below) |
 | `dmx512_frame` | The program and driver of [tutorial.md](tutorial.md) as they are; the frame decoded from `uo_out[5]` |
 | `dmx_to_led_strip` | One machine sends DMX512; two linked machines receive it and send each level down a WS2812 line, with the host idle |
 | `fifo_link_relay` | Three machines pass UART bytes along through a FIFO link, with the host idle |
@@ -471,6 +473,27 @@ touch the board's SDK and `machine`; those cannot be run without the board.
 `SpiModel`, which puts the reference model behind an SPI port for these
 tests, works a transaction at a time; it is not a cycle-accurate model of
 `mimic_spi.v`, which is checked by the whole-chip tests only.
+
+**The host's side of the four lines, before there is a board to try it
+on.** A host needs four lines out and four lines in to use the four data
+lines, which a Raspberry Pi Pico's SPI controller does not have. Its PIO
+has them. PIO is the instruction set this chip runs as well, so the chip's
+reference model can play the Pico: `driven_by_a_pico_s_pio` loads the
+Pico's program (23 instructions, `sw/board/pio_port.py`) into a model,
+connects the model's pads to the chip's pins as the wires on a board
+would, and lets the host library talk through it. The Pico's clock is 23
+ns there and the chip's 20, so the two drift past each other. The first
+version of the program failed this test, and would have failed on the
+board in the same way: it put a ten-bit header before the data, so the sixth
+half byte of a write lay across two of the 32-bit words the host sends. A
+PIO machine does not carry one `out` over from one word to the next; it
+sends what is left and fills up with zeros, and all that followed arrived
+two bits late. The header is twelve bits now. `sw/tests/test_pio_port.py` holds that for every length
+with a stand-in for the chip, compares the program with pioasm's output,
+runs the host's part under MicroPython, and runs `connect()` with
+stand-ins for the two MicroPython modules it needs. What is still open is
+the Pico itself: MicroPython's own assembler (which `connect()` checks
+against the simulated words when it starts), the wires and the edges.
 
 ### 6. Formal (`make formal`)
 
@@ -539,7 +562,7 @@ well defined; a FIFO level that moves under a read is the model's and the
 lockstep test's business).
 
 `verif/formal/mutate_spi.py` asks whether the proof can fail. It plants
-eleven faults in the block, one at a time (read strobe a bit late, narrow
+twenty-one faults in the block, one at a time (read strobe a bit late, narrow
 write not repeated, bytes swapped, wrong word width for the program memory,
 a stray write strobe, status byte not frozen, the SCK edge taken a
 synchroniser stage early, and so on): the proof fails for every one. It
@@ -547,8 +570,9 @@ also runs the proof with the master allowed two clocks between edges, where
 it fails (MISO is not ready in time), and with four, where it passes. That
 agrees with the simulation above (works at clk/6, fails at clk/5) and says
 why the documented limit of clk/8 has a clock to spare in each half period.
-Three cover statements show that the rules permit traffic (a read strobe, a
-one-byte FIFO write, a byte read back); two deeper ones (a whole 32-bit word
+Five cover statements show that the rules permit traffic (a read strobe, a
+one-byte FIFO write and a byte read back on one line; a byte written and a
+byte read on four lines); two deeper ones (a whole 32-bit word
 written, and one read) need a search some 250 clocks deep and are a separate
 task, `deep`, run by hand: both were reached, at clocks 242 and 245, in 43
 minutes.
@@ -560,13 +584,31 @@ Theorem 1 is proven for it as it stands: one write strobe for every
 complete word, with that word's address and data, and none otherwise. So
 is "no read strobe ever". Theorem 3, about MISO, is left out, because it
 is false at that speed and such a master does not look at MISO. The
-planted faults that concern a write (six of the eleven) each make this
-proof fail too; the other five concern reading or MISO and are not its
-business.
-Two cover statements (`fastcover`) show that such writes happen: a
-one-byte FIFO word at clock 70 and a two-byte word at clock 102. The
+planted faults that concern a write (twelve of the twenty-one) each make
+this proof fail too; the other nine concern reading or MISO and are not
+its business.
+Three cover statements (`fastcover`) show that such writes happen: a
+two-byte word on four lines at clock 54, a one-byte FIFO word on one line
+at clock 70 and a two-byte word on one line at clock 102. The
 proof also goes through with one clock between changes; the rule says two
 because a real SCK edge does not arrive on the chip's clock edge.
+
+**Four data lines** (`SYSCFG.HOSTNIB_W`, `HOSTNIB_R`) are part of both
+proofs. The pin-side description knows the rule (in the data of a FIFO
+register's transaction, if the bit for that direction is set, a byte is
+two half bytes on four pins) and the three theorems are proven with it:
+theorem 3 then says that at every rising edge of a read the four output
+pins carry the right half byte. One theorem is added: the signal that
+hands three output pins to the port is high only inside the data of a
+read on four lines, and is low once chip select has been high for three
+clocks. The master may set either bit, between transactions. Ten of the
+twenty-one planted faults are in this logic (the two halves of a byte
+swapped, four lines for a register that is no FIFO or in the command
+byte, the bit for reads used for writes and the other way round, the
+three pins taken during a write or kept a clock too long, and so on).
+The two deep covers, which ask for a whole 32-bit word on one line, were
+repeated with this logic in the block: reached at clocks 242 and 245, as
+before, in 61 minutes.
 
 **The stall watchdog** (`verif/formal/wdt.sby`, properties in
 `verif/formal/wdt_props.v`). The watchdog is what gets a program off a dead
