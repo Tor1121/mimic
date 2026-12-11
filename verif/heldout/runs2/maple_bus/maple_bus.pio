@@ -1,0 +1,144 @@
+; Maple bus (SEGA Dreamcast peripheral bus): a sender of whole packets.
+;
+; From https://dreamcast.wiki/Maple_bus:
+;
+;   - Two lines, SDCKA and SDCKB, pulled high when nobody sends.
+;   - Start: A goes low; B is pulsed low four times; A goes high.
+;   - A bit has three phases and one line changes in each: (1) the line
+;     that is the clock for this bit goes high, (2) the other line takes
+;     the bit's value, (3) the clock goes low, and that edge is where the
+;     bit is read. A is the clock of the first bit, B of the second, and
+;     so on in turn.
+;   - End: A goes high; B goes high, then low; A is pulsed low twice; B
+;     goes high.
+;   - Edges on different lines are at least one phase apart (about 125 ns
+;     at the least), edges on one line at least two phases (about 225 ns).
+;   - The bytes: frame word (count of payload words, sender, recipient,
+;     command), the payload words, one byte of checksum (XOR of all the
+;     others). Bytes go in that order, each most significant bit first.
+;
+; One phase is two ticks. A divider of 3 on a 40 MHz clock is 150 ns a
+; phase, 2.5 is 125 ns, 5 is 250 ns (what a peripheral sends).
+;
+;   side-set pins (2, optional)  bit 0 = SDCKA, bit 1 = SDCKB
+;   SET pins (2)                 the same two, for `set pindirs`
+;   IN pin 0 = SDCKA             (the program looks at IN pin 1, SDCKB, once)
+;   OSR shifts left, autopull at 16 bits: a FIFO word carries two bytes
+;   in its top half, which is what a word of the store gives.
+;
+; What the machine is given, 16 bits a word: the number of bit pairs less
+; one (a packet is always a whole number of pairs: 32 bits a word and 8
+; of checksum); the number of pulses in the start pattern less one (3);
+; then the bytes two by two; the checksum is the top byte of the last word
+; and its low byte is thrown away.
+;
+; A first word of 0 means "no bits": the start pattern alone, with as many
+; pulses as the second word says. That is the article's reset sequence
+; (fourteen pulses). A packet is never one pair of bits, so 0 is free.
+;
+; The checksum is the host's work: the program moves bits and keeps time.
+;
+; Between packets the machine lets go of both lines, so that the other
+; side can answer on them.
+
+.program maple_tx
+.side_set 2 opt
+
+public idle:
+.wrap_target
+    set pindirs, 0                      ; let go: the pull-ups hold both lines high
+    out y, 16                           ; wait here for a packet: pairs of bits, less one
+    wait 1 pin 1                        ; not while B is low: somebody's end pattern is not over
+    set pindirs, 3      side 0b11 [1]   ; take the lines, both high
+    out x, 16           side 0b10 [1]   ; start: A low. Pulses, less one
+spulse:
+    nop                 side 0b00 [3]   ; B low, two phases (two edges of one line)
+    jmp x-- spulse      side 0b10 [3]   ; B high. Four times for a packet
+    jmp !y idle         side 0b11       ; A high: the start is over. No bits: that was all
+    out x, 1                            ; A is the first clock, and it is high already
+    jmp afirst
+abit:                                   ; ---- a bit with A as clock. Lines: A = the bit before, B low
+    out x, 1            side 0b01       ; phase 1: A high
+afirst:
+    jmp !x azero
+    nop                 side 0b11 [1]   ; phase 2: B = 1
+    jmp bbit            side 0b10 [1]   ; phase 3: A low
+azero:
+    nop                 side 0b01 [1]   ; phase 2: B = 0
+    nop                 side 0b00 [1]   ; phase 3: A low
+bbit:                                   ; ---- a bit with B as clock. Lines: A low, B = the bit before
+    out x, 1            side 0b10       ; phase 1: B high
+    jmp !x bzero
+    nop                 side 0b11 [1]   ; phase 2: A = 1
+    jmp pair            side 0b01       ; phase 3: B low
+bzero:
+    nop                 side 0b10 [1]   ; phase 2: A = 0
+    nop                 side 0b00       ; phase 3: B low
+pair:
+    jmp y-- abit                        ; (the second tick of phase 3)
+    nop                 side 0b01 [1]   ; ---- end: A high
+    nop                 side 0b11 [3]   ; B high, two phases (B falls again next)
+    set x, 1            side 0b01 [3]   ; B low
+epulse:
+    nop                 side 0b00 [3]   ; A low, two phases
+    jmp x-- epulse      side 0b01 [3]   ; A high. Twice
+    out null, 8         side 0b11 [3]   ; B high: the end. (The unused half of the last word goes)
+.wrap
+
+; ---------------------------------------------------------------------------
+; A receiver of packets, for either side of the bus. It runs at the chip's
+; clock (divider 1) and follows the edges, so it takes the Dreamcast's 160 ns
+; phases, a peripheral's 250 ns, and the pauses a peripheral makes in the
+; middle of a packet.
+;
+;   IN pin 0 = SDCKA, IN pin 1 = SDCKB.   JMP pin = SDCKB.
+;   ISR shifts left, autopush at 16 bits: two bytes a word, the first in
+;   the high byte, as maple_tx takes them.
+;   OSR shifts right (it is only a place to look at the lines).
+;   Watchdog: vector `resync`, after a time longer than any pause inside a
+;   packet (2^13 clocks is 205 us).
+;
+; A bit read where A falls is B, and the other way round. Where A falls,
+; B is looked at with `jmp pin`, and a one or a zero is shifted in from Y
+; (all ones) or from nothing; where B falls, A is the first IN pin.
+;
+; The end pattern is told from a bit like this. After a fall of A the next
+; thing in a packet is B high (phase 1 of the next bit) while A stays low.
+; In the end pattern A falls with B low and then comes back up with B
+; still low: that never happens between two bits. The "bit" read at that
+; fall of A is not one; with seven more it fills up the word in which the
+; checksum is the high byte, so a packet of n payload words is always
+; 2n + 3 words in the RX FIFO and the next packet begins a new word.
+;
+; What it does not do: count the pulses of the start pattern (four for a
+; packet; the article's eight for the light gun and fourteen for a reset
+; are taken for a start, no bits follow, and the watchdog puts the machine
+; back), or check the checksum, which is the host's work as in maple_tx.
+
+.program maple_rx
+public start:
+    mov y, !null                        ; Y: all ones, the source of a 1 bit
+public resync:                          ; (the watchdog comes here: the bus has been quiet)
+    mov isr, null                       ; a part of a word is thrown away
+.wrap_target
+    wait 1 pin 1                        ; B high: the bus is at rest (or the end pattern is over)
+    wait 0 pin 0                        ; start: A low
+    wait 1 pin 0                        ; A high again: the start is over
+abit:
+    wait 0 pin 0                        ; A falls: B is the bit
+    jmp pin aone
+    in null, 1                          ; a 0
+look:
+    jmp pin bbit                        ; B high: phase 1 of the next bit
+    mov osr, pins
+    out x, 1                            ; A
+    jmp !x look
+    in y, 7                             ; A high and B still low: that was the end. Fill the word
+.wrap
+aone:
+    in y, 1                             ; a 1
+bbit:
+    wait 0 pin 1                        ; B falls: A is the bit
+    in pins, 1
+    wait 1 pin 0                        ; phase 1 of the next bit (or the end pattern's first step)
+    jmp abit

@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /tmp/r2__dcf77/mimic
+plugins: anyio-4.15.1, platformdirs-4.13.5
+collecting ... collected 19 items / 2 deselected / 17 selected
+
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_three_minutes_from_the_host 
+sent: {'minute': 59, 'hour': 8, 'day': 22, 'weekday': 1, 'month': 4, 'year': 10, 'zone': (0, 1), 'zone_change': True, 'leap_second': False, 'backup_antenna': True, 'reserved': 9147}
+the decoder's first minute: ['Bit 0: 0', 'Start of minute (always 0)', 'Bit 1: 1', 'Bit 2: 1', 'Bit 3: 0', 'Bit 4: 1', 'Bit 5: 1', 'Bit 6: 1', 'Bit 7: 0', 'Bit 8: 1', 'Bit 9: 1', 'Bit 10: 1', 'Bit 11: 0', 'Bit 12: 0', 'Bit 13: 0', 'Bit 14: 1', 'Special bits: 10001110111011', 'Bit 15: 1', 'Call bit: set', 'Bit 16: 1', 'Summer time announcement: active', 'Bit 17: 0', 'CEST: not in effect', 'Bit 18: 1', 'CET: in effect', 'Bit 19: 0', 'Leap second announcement: not active', 'Bit 20: 1', 'Start of encoded time (always 1)', 'Bit 21: 1', 'Bit 22: 0', 'Bit 23: 0', 'Bit 24: 1', 'Bit 25: 1', 'Bit 26: 0', 'Bit 27: 1', 'Minutes: 59', 'Bit 28: 0', 'Minute parity: OK', 'Bit 29: 0', 'Bit 30: 0', 'Bit 31: 0', 'Bit 32: 1', 'Bit 33: 0', 'Bit 34: 0', 'Hours: 8', 'Bit 35: 1', 'Hour parity: OK', 'Bit 36: 0', 'Bit 37: 1', 'Bit 38: 0', 'Bit 39: 0', 'Bit 40: 0', 'Bit 41: 1', 'Day: 22', 'Bit 42: 1', 'Bit 43: 0', 'Bit 44: 0', 'Day of week: 1 (Monday)', 'Bit 45: 0', 'Bit 46: 0', 'Bit 47: 1', 'Bit 48: 0', 'Bit 49: 0', 'Month: 4 (April)', 'Bit 50: 0', 'Bit 51: 0', 'Bit 52: 0', 'Bit 53: 0', 'Bit 54: 1', 'Bit 55: 0', 'Bit 56: 0', 'Bit 57: 0', 'Year: 10', 'Bit 58: 1', 'Date parity: OK']
+then: ['Start of minute (always 0)', 'Special bits: 11101001010000', 'Call bit: set', 'Summer time announcement: active', 'CEST: not in effect', 'CET: in effect', 'Leap second announcement: active', 'Start of encoded time (always 1)', 'Minutes: 46', 'Minute parity: OK', 'Hours: 22', 'Hour parity: OK', 'Day: 3', 'Day of week: 6', 'Month: 4', 'Year: 64', 'Date parity: OK']
+then: ['Start of minute (always 0)', 'Special bits: 10000101001010', 'Call bit: set', 'Summer time announcement: active', 'CEST: in effect', 'CET: not in effect', 'Leap second announcement: active', 'Start of encoded time (always 1)', 'Minutes: 41', 'Minute parity: OK', 'Hours: 7', 'Hour parity: OK', 'Day: 15', 'Day of week: 6', 'Month: 2', 'Year: 17', 'Date parity: OK']
+PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_three_minutes_from_the_store_with_the_host_silent PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_the_wave_is_the_descriptions PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_reads_the_chips_own_transmitter PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_reads_a_signal_made_from_the_description[0.1-0.2] PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_reads_a_signal_made_from_the_description[0.08-0.22] PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_reads_a_signal_made_from_the_description[0.12-0.18] PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_drops_a_minute_with_a_mark_missing PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_parity_is_seen[28-Minute parity: INVALID!] PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_parity_is_seen[35-Hour parity: INVALID!] PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_parity_is_seen[58-Date parity: INVALID!] PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_transmitter_is_not_accepted[a mark that never ends] 
+a mark that never ends -> 0 minutes found; ['Invalid bit timing']
+PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_transmitter_is_not_accepted[a second of 0.5 s] 
+a second of 0.5 s -> 0 minutes found; []
+PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_transmitter_is_not_accepted[every mark a long one] 
+every mark a long one -> 3 minutes found; ['CEST: in effect', 'CET: in effect', 'Call bit: set', 'Date parity: INVALID!', 'Day of week: 7 (Sunday)', 'Day: 45', 'Hour parity: INVALID!', 'Hours: 45', 'Leap second announcement: active', 'Minute parity: OK', 'Minutes: 85', 'Month: 25 (invalid)', 'Special bits: 11111111111111', 'Start of encoded time (always 1)', 'Start of minute != 0', 'Summer time announcement: active', 'Year: 165']
+PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_transmitter_is_not_accepted[the first half of a mark cut short] 
+the first half of a mark cut short -> 3 minutes found; ['CEST: not in effect', 'CET: not in effect', 'Call bit: not set', 'Date parity: OK', 'Day of week: 0 (Sunday)', 'Day: 0', 'Hour parity: OK', 'Hours: 0', 'Leap second announcement: not active', 'Minute parity: OK', 'Minutes: 0', 'Month: 0 ()', 'Special bits: 00000000000000', 'Start of encoded time != 1', 'Start of minute (always 0)', 'Summer time announcement: not active', 'Year: 0']
+PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_receiver_is_not_accepted PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_driver_is_not_accepted PASSED
+
+================= 17 passed, 2 deselected in 445.99s (0:07:25) =================

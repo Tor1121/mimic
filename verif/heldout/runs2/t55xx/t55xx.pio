@@ -1,0 +1,184 @@
+; t55xx.pio: what a reader sends to an ATA5577C ("T55xx") tag: its field,
+; with the gaps that carry a command.
+;
+; Written from the Atmel data sheet 9187H-RFID-07/14, section "Write Data
+; Protocol" and tables 5-9 to 5-13. Every time there is a number of field
+; clocks (Tc, 8 us at 125 kHz):
+;
+;   start gap   Sgap  8..50 Tc, typical 15
+;   write gap   Wgap  8..20 Tc, typical 10
+;   between two gaps: 24 Tc (16..32) for a 0, 56 Tc (48..64) for a 1
+;   (fast downlink: 12 (8..16) and 28 (24..32))
+;   no gap for more than 64 Tc (fast: 32): the tag leaves the downlink mode
+;
+; Two machines:
+;
+;   t55xx (or t55xx_fast)   the envelope on one pad: 1 = the field is on,
+;                           0 = a gap. A tick is one Tc.
+;   t55xx_carrier           the field itself on another pad: a square wave
+;                           of the coil's frequency while the envelope is
+;                           1, low while it is 0. A tick is half a Tc. It
+;                           reads the envelope's pad back.
+;
+; A reader whose coil driver has its own oscillator and an input that
+; switches it takes the first pad; one that wants the coil's clock takes
+; the second.
+;
+; One envelope program for the four downlink protocols of the data sheet.
+; A command is a row of *intervals*: stretches of field between two gaps.
+; The host gives each as a number s of two bits, and the program keeps the
+; field on for BASE + s * STEP ticks and then makes a write gap:
+;
+;                               normal (BASE 24, STEP 16)   fast (12, 8)
+;   fixed bit length            0: s=0 (24)   1: s=2 (56)   12, 28
+;   long leading reference      the same, after a reference interval
+;                               of REF * 8 ticks (160: REF = 20; fast 144: 18)
+;   leading zero reference      reference s=0 (dref = 24), 0: s=0, 1: s=1 (dref + 16)
+;   1 of 4                      reference s=0, 00: s=0, 01: s=1, 10: s=2, 11: s=3
+;
+; The first word of a command, low bits first: 8 bits "intervals - 1",
+; 8 bits REF (0: no long reference), then the intervals, two bits each,
+; sixteen to a word after the first (autopull at 32, shifting right).
+;
+; After the last gap the field stays on for 1,029 ticks (8.2 ms at
+; 125 kHz) before the next command may start: longer than the 64 Tc after
+; which the tag takes the command as complete, and longer than the 6 ms
+; (maximum) of programming. The machine is started at `rest`, so the field
+; is also on for 514 ticks (4.1 ms) before the first command (the tag
+; loads its configuration in 3 ms).
+;
+; The gaps are the four numbers at the top of the program: a write gap is
+; WGAP_A + WGAP_B + 2 ticks (10), a start gap SGAP_A + SGAP_B + WGAP_B + 3
+; (15).
+;
+; 16 instructions for the envelope and 2 for the carrier.
+
+.program t55xx
+.side_set 1
+.define SGAP_A 8
+.define SGAP_B 1
+.define WGAP_A 5
+.define WGAP_B 3
+.define STEP 16                    ; ticks more for each count of s
+.define PAD  7                     ; BASE - 1 - STEP
+
+.wrap_target
+public idle:
+    pull               side 1              ; the next command (nothing happens if autopull has it already)
+    out y, 8           side 1              ; intervals - 1
+    out x, 8           side 0 [SGAP_A]     ; the start gap: this instruction, the next, and a third
+    jmp !x symbol      side 0 [SGAP_B]     ; REF = 0: no long reference
+    jmp x-- reference  side 0 [WGAP_B]     ; the end of the start gap; then REF * 8 ticks of field ...
+reference:
+    jmp x-- reference  side 1 [7]
+    nop                side 0 [WGAP_A]     ; ... and the gap that ends it
+symbol:
+    out x, 2           side 0 [WGAP_B]     ; the end of the gap
+stretch:
+    jmp x-- stretch    side 1 [STEP - 1]   ; the field on: (s + 1) * STEP ticks ...
+    nop                side 1 [PAD]        ; ... and PAD + 1
+    jmp y-- symbol     side 0 [WGAP_A]     ; the write gap
+    nop                side 0 [WGAP_B]     ; the end of the last gap
+    set y, 1           side 1              ; the field on, 1 + 2 * 514 ticks
+public rest:
+    set x, 31          side 1
+guard:
+    jmp x-- guard      side 1 [15]
+    jmp y-- rest       side 1
+.wrap
+
+; The same for the fast downlink mode (the tag's configuration chooses it):
+; 12 Tc for a 0 and 28 Tc for a 1. Only STEP and PAD differ.
+.program t55xx_fast
+.side_set 1
+.define SGAP_A 8
+.define SGAP_B 1
+.define WGAP_A 5
+.define WGAP_B 3
+.define STEP 8                    ; ticks more for each count of s
+.define PAD  3                     ; BASE - 1 - STEP
+
+.wrap_target
+public idle:
+    pull               side 1              ; the next command (nothing happens if autopull has it already)
+    out y, 8           side 1              ; intervals - 1
+    out x, 8           side 0 [SGAP_A]     ; the start gap: this instruction, the next, and a third
+    jmp !x symbol      side 0 [SGAP_B]     ; REF = 0: no long reference
+    jmp x-- reference  side 0 [WGAP_B]     ; the end of the start gap; then REF * 8 ticks of field ...
+reference:
+    jmp x-- reference  side 1 [7]
+    nop                side 0 [WGAP_A]     ; ... and the gap that ends it
+symbol:
+    out x, 2           side 0 [WGAP_B]     ; the end of the gap
+stretch:
+    jmp x-- stretch    side 1 [STEP - 1]   ; the field on: (s + 1) * STEP ticks ...
+    nop                side 1 [PAD]        ; ... and PAD + 1
+    jmp y-- symbol     side 0 [WGAP_A]     ; the write gap
+    nop                side 0 [WGAP_B]     ; the end of the last gap
+    set y, 1           side 1              ; the field on, 1 + 2 * 514 ticks
+public rest:
+    set x, 31          side 1
+guard:
+    jmp x-- guard      side 1 [15]
+    jmp y-- rest       side 1
+.wrap
+
+; The field: one period of the coil for every tick of the envelope in
+; which it is 1. IN pin: the envelope's pad. A tick is half a Tc.
+.program t55xx_carrier
+.side_set 1
+.wrap_target
+    wait 1 pin 0       side 0              ; the low half; here for as long as a gap lasts
+    nop                side 1              ; the high half
+.wrap
+
+; ---- the other side: a tag hearing the reader ---------------------------------
+;
+; Two more machines. The first is the gap detector: it looks at the field
+; and gives its envelope on a pad, 1 while field clocks come, 0 from one
+; field clock's time after the last of them. A tick is an eighth of a Tc;
+; the watchdog (2^3 ticks without a rising edge) brings it to `gap`.
+; The field must rest low in a gap, as t55xx_carrier leaves it.
+.program t55xx_gapdet
+.side_set 1
+public gap:
+    wait 1 pin 0       side 0              ; no field: here until it is back
+.wrap_target
+    wait 0 pin 0       side 1
+    wait 1 pin 0       side 1
+.wrap
+
+; The second reads the commands of the fixed-bit-length protocol from the
+; envelope (IN pin and JMP pin). A tick is one Tc. After a gap it looks
+; every two ticks whether the next gap has begun: within 36 ticks, the
+; interval was a 0 (16..32 Tc in the table); later, a 1 (48..64); if no
+; gap has come 32 ticks after that (the watchdog, 2^5 ticks, brings the
+; machine to `over`), the command is complete.
+;
+; To the host (autopush at 32, shifting left): the bits, 32 to a word, the
+; first bit received in the top bit of a full word; then the bits that do
+; not fill a word, the last in bit 0 (a word of zeros if there are none);
+; then the number of bits.
+.program t55xx_rx
+public over:
+    mov x, !y                              ; how many bits have come
+    jmp !x begin                           ; none: the reader was silent, or its start gap is a long one
+    push                                   ; the bits that do not fill a word
+    in x, 32                               ; and the number of bits
+.wrap_target
+public begin:
+    mov y, !null                           ; y counts the bits, downwards from all ones
+    wait 0 pin 0                           ; the start gap
+bit:
+    wait 1 pin 0                           ; the end of a gap
+    set x, 17
+short:
+    jmp pin on                             ; still field?
+    in null, 1                             ; a gap already: a 0
+    jmp y-- bit
+on:
+    jmp x-- short
+    wait 0 pin 0                           ; the gap that ends a 1
+    in x, 1                                ; (x is all ones here)
+    jmp y-- bit
+.wrap

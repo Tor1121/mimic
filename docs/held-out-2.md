@@ -188,4 +188,157 @@ documents of which the tool shows 100,000 characters at a time; the
 sessions are told at which character the named chapter begins, and that
 is logged with each run.
 
-The sessions have not started. Results follow below this line.
+### How it came out
+
+The round was run on December 11, 2026, between 22:05 and 22:55 UTC. **Of
+the eight, seven speak the protocol and one speaks part of it. None was
+shown not to fit, and no row is void.** The first round gave four, three
+and one void row. Read the section "How far to trust this" before reading
+anything into the difference.
+
+The chip is the frozen one: every session worked on a copy of commit
+`3a98e1a`, which differs from the registered commit only in this page and
+the list of specifications. In it `src/` has the digest
+`eece4ca7b51de3a92adc58e354749a7398cf526d0179ed239f31764cb1e1ca46` and
+the model, the store's model, the instruction set and the assembler
+`bd57257d1c9b489562caf41bc690f6ab0a27733b1e198cc963dfa3d514670a68`, the
+two named above. `sw/tests/test_heldout_2.py`, which computes both, was
+run in every copy after its session had ended, and passed in all eight.
+No session changed a frozen file.
+
+### The eight
+
+The verdict in each row is the organising session's, by the four
+definitions. Every session claimed the verdict its row has. "Instructions"
+are counted by the assembler from the session's file. Rates are for a
+40 MHz chip clock.
+
+| Protocol | Verdict | What was shown | Program behind it | Fastest rate shown | Time |
+| --- | --- | --- | --- | --- | --- |
+| `sda2506` | **Speaks it** | The chip as the controller of the memory: read, erase, write, and the write that follows an erase. The decoder reports every command as sent; twelve wrong programs are refused, three of them only by the bench's model of the memory. One thing to know: the bytes a read brings back come from the memory, not from the chip, and with one sample a chip clock the decoder prints each of them one bit out of place, because it takes the data line in the very sample in which the clock falls. Recorded as an instrument of 800 kHz would record the same wires, the same decoder prints them right; the test has both | `sda2506`, 22 instructions, one machine | 133,333 bits a second, which is the data sheet's limit and not the chip's | 40 min |
+| `t55xx` | **Speaks it** | What a reader sends to the tag: all seven kinds of command of the fixed-length downlink, the gated field on one pad. The decoder reports the bits and their fields; six wrong programs are refused. The decoder is run with its own two options for the gap lengths set to the data sheet's least values; with no options it reads the same program at longer gaps that the data sheet also allows | `t55xx` 16 instructions and `t55xx_carrier` 2; two machines | A 125 kHz field through the SPI port; as fast as the chip goes, a 20 MHz "field" and 300 to 590 kbit/s | 50 min |
+| `maple_bus` | **Speaks it** | Packets in both directions and the reset pattern; the longest packet (1,025 bytes) goes out of the store with the host silent. The decoder reports every byte with its start and end pattern; four wrong programs and two wrong start patterns are refused. Not made: the special sequence for a light gun, whose description is in a figure the session could not read | `maple_tx` 29 instructions, `maple_rx` 18; one machine each | 2.67 Mbit/s keeping the article's least times; the console's own rate is 2 Mbit/s | 30 min |
+| `ieee488` | **Speaks it** | The chip as controller and talker: commands, data with and without the end mark, parallel polls. The decoder reports every byte, every end mark and every poll; three wrong programs are refused by it and a fourth only by the bench's device. The decoder does not look at the two answering lines of the handshake at all: that the handshake is kept is shown against a device written by the same session | `gpib_source` 9 instructions and `gpib_acceptor` 6; two machines | 2.86 million bytes a second to a listener that answers in one clock | 22 min |
+| `flexray` | **Speaks it** | One node sending frames on one channel: static and dynamic frames of 0 to 254 bytes, with the frame CRC made by the chip's CRC unit. The decoder reports every field with both CRCs right; eight wrong programs are refused. What "it" covers here is the coding of frames (the specification's chapters 3 and 4). The schedule of a FlexRay network, in which nodes keep a common clock and send in slots, was not attempted | `flexray_tx`, 31 instructions, one machine | 10 Mbit/s, the protocol's highest | 31 min |
+| `dcf77` | **Speaks it** | The time code of a minute as a level on one pad. The decoder reports all 59 marks, every field and the three parities; four wrong transmitters are refused. A minute at 40 MHz is 2,400 million clocks, hours of the model, so the three minutes were run with the model's clock at 1,280 Hz and the divider scaled to match (same program, same tick); at 40 MHz the first mark was run and is exact to the clock | `dcf77`, 6 instructions, one machine | The protocol's own: one bit a second | 42 min |
+| `z80` | **Speaks part of it** | The chip as the processor's side of the bus, for five kinds of cycle (fetch, memory read and write, input, output) with the eight data lines, the five strobes and three of the sixteen address lines. The decoder reports each cycle's kind and byte, and reads whole short programs back as their instructions; six wrong programs are refused, a seventh only by the bytes. What is missing: thirteen address lines. A Z80 drives 29 lines and the chip has 16 pads that drive, so the whole bus does not fit, and the row could as well read "does not fit" for it | `z80_cpu` 28 instructions, `z80_sample` 2, `z80_release` 2; three machines | A processor clock of 20 MHz; about 38,000 cycles a second with the host choosing each | 21 min |
+| `avr_pdi` | **Speaks it** | The chip as the programmer: all eight instructions of the interface, with answers from a bench model of the microcontroller; the parity bit is made by the chip's CRC unit set to one bit. The decoder reports what was sent and what came back; four wrong programs are refused. The BREAK character is sent but not judged: the decoder stops with an error of its own at any BREAK, also on a waveform drawn by hand | `avr_pdi`, 30 instructions, one machine | A clock of 20 MHz on the wire (1.54 million characters a second) | 39 min |
+
+Four runs were cut off in the middle, 31 minutes in, when the process that
+runs the sessions on the organising session's computer stopped and
+started again (`sda2506`, `t55xx`, `dcf77`, `avr_pdi`). Each went on from
+its own record after one message, the same for all four and about the
+tools only; it is in each run's `ORGANISER.md`. No other message went to
+any run. The times above include the stop.
+
+Each session's report, programs, driver and test are in
+`verif/heldout/runs2/<name>/`, with `ORGANISER.md`. The organising
+session ran each test file itself afterwards, in the session's own copy,
+changing nothing: `sda2506` 34 passed, `t55xx` 36, `maple_bus` 37,
+`ieee488` 24, `flexray` 42, `dcf77` 19, `z80` 35, `avr_pdi` 37.
+
+### The second role
+
+Every session tried the other side of its protocol as well. As registered,
+this changes no verdict.
+
+| Protocol | The other side | How far it got |
+| --- | --- | --- |
+| sda2506 | The chip as the memory | Reads are answered by the chip alone, from the store, by looking up. Erase and write are handed to the host, because a program cannot write the store at an address |
+| t55xx | The chip as the tag, hearing commands | Works on the model, two machines. Answering as a tag was not tried |
+| maple_bus | The chip as a controller answering the console | Works: a second modelled chip hears the first one's request off the wires and answers |
+| ieee488 | The chip as listener, and as an instrument | Works: it takes its own address off the bus, answers a serial and a parallel poll, and raises a service request |
+| flexray | Receiving | Works within limits: one sample a bit where the specification asks for a vote of five, and it follows a sender whose bit is 2.5% short to 5.5% long |
+| dcf77 | Receiving | Works on the model: finds the missing mark with the watchdog and drops a minute with a lost mark |
+| z80 | The chip as a memory on the bus | A read-only memory of 32 bytes from the store, by looking up, for a processor clock of 4 MHz; at 5 MHz the byte comes too late. Not a memory that is written |
+| avr_pdi | The chip as the microcontroller's side | One instruction of eight, answered from the store by looking up, up to a 3.33 MHz clock |
+
+### What was used of what is new
+
+- **The store's streams** (a queue fed from, or emptied into, the store
+  with the host silent): five sessions (`maple_bus`, `ieee488`, `flexray`,
+  `dcf77`, `avr_pdi`). The GPIB session measured the difference: 1,088
+  clocks a byte with the host feeding, 14 from the store.
+- **Looking up:** three sessions, each for the second role, where the chip
+  is a memory (`sda2506`, `z80`, `avr_pdi`).
+- **Pages** (a program that goes on in another page): none.
+- **FIFO data on four lines:** none. The sessions that needed data faster
+  than the host port took it from the store.
+- `t55xx` used none of them and missed nothing.
+
+### What the chip would have needed
+
+Every item is a session's finding, in the order of how often it came up.
+
+| What was missing | Where it showed |
+| --- | --- |
+| **A program cannot write the store at an address.** The chip can be a memory that is read, not one that is written | `sda2506` (erase and write go to the host), `z80` (no RAM), `avr_pdi` (the storing instructions) |
+| **A machine can wait for, or jump on, one pin only.** Watching two lines at once costs a loop that polls | `ieee488` (a talker interrupted by either of two lines), `sda2506` (clock and chip-enable together: five instructions), `avr_pdi` (no way to check an answer's parity in the program) |
+| **Several clocks from a pad to an answer** (also found in the first round) | `z80` as a memory (275 ns after the strobe: 4 MHz, not 5), `avr_pdi` as the device (3.33 MHz, not 4) |
+| **The store's words are 16 bits** | `z80` (a cycle is 17 bits, so cycles cannot be streamed), `avr_pdi` (an answer of 15 characters at most to an instruction) |
+| **The CRC unit starts from zeros or ones only**, and there is one of it | `flexray` (its start values are neither; the program shifts 24 bits in first, which works. Two channels, or sending while receiving, would need a second unit) |
+| **Too few pads that drive** | `z80`: 29 lines against 16 |
+| **An output pad is low from reset** (also found in the first round) | `z80`: every strobe is active until the host's first write |
+| **Two actions on pins in one tick** | `z80` spent two small machines on it |
+| **A machine cannot add** | `dcf77`: the chip cannot keep the time by itself; the host, or 102 minutes laid down in the store, supplies it |
+| **A machine that looks up has both its queues taken** | `sda2506`: telling the host anything costs a second machine |
+| **The documents:** the stream's "running" bit reads 0 while its last word is still on its way, and a stream started in that moment loses that word; a host that asks in every clock holds up the stream it waits for | `maple_bus` |
+
+Of the first round's list, the faster way in and the memory to look into
+did not come up again as missing; the word a machine cannot keep aside
+and the watchdog's powers of two did not come up at all in these eight.
+
+### The two rounds side by side
+
+| | First round (December 10) | Second round (December 11) |
+| --- | --- | --- |
+| Speaks it | 4 | 7 |
+| Speaks part of it | 3 | 1 |
+| Does not fit | 0 | 0 |
+| Not done, or void | 1 (void) | 0 |
+| Time a session took | 18 to 42 minutes | 21 to 50 minutes |
+
+Sixteen protocols in two draws do not make a trend. The eight of the
+second round are other protocols than the eight of the first, and nothing
+here says they were equally hard. What can be said is narrower: the two
+things the first round found missing and the chip then got (a way to feed
+a machine faster than the host port, and a memory to look into) were
+used by seven of the eight sessions, unprompted.
+
+### How far to trust this
+
+- **The writer is the same AI model that built the chip**, without its
+  history. This is still the weakest point.
+- **These sessions could read the first round's eight runs**, as the
+  registration says. They started with more than the first round's
+  sessions had: how such a run is laid out, how the decoder is driven, and
+  what tripped the earlier sessions.
+- **The specifications were read through a tool that answers questions
+  about a page** and does not show the page. No drawing came through.
+  Every session names what it had to settle without one; the `z80`
+  session took several edges of the bus from what it remembered of the
+  drawings and lists them, and the `avr_pdi` session says that two
+  details of the instruction codes are confirmed by the decoder and not
+  by the manual.
+- **The decoders check less than the specifications ask.** Every session
+  found a wrong program or a wrong waveform that its decoder accepts
+  (a FlexRay frame with no low bit in its end sequence; DCF77 marks half
+  as long as they should be; a tag's field at half its frequency; a GPIB
+  source that does not wait for its answer). Each wrote stricter checks
+  of its own from its reading of the specification and kept the case as
+  a test. Those checks are useful and not independent.
+- **Where the other end is a device, the device is a model the same
+  session wrote** (the memory, the microcontroller, the GPIB instrument).
+- **`flexray` and `z80` are verdicts about less than the name says**: the
+  coding of frames, not a network's schedule; the cycles of a bus with
+  three address lines, not the bus.
+- **The organising session chose the eight specifications**, after the
+  draw and before any session started, and replaced three first choices
+  that the tool could not read whole.
+- **Nothing ran on the Verilog.** Every result is on the reference model,
+  which the Verilog is compared with on every clock elsewhere
+  ([verification.md](verification.md)).
+- **One session's process listing showed the command lines of others'**
+  (`sda2506`, `dcf77` say so themselves). Both say they opened nothing.
+
+The round is closed.

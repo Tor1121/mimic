@@ -1,0 +1,160 @@
+; Atmel PDI (XMEGA AU manual 8331A, chapter 32), the programmer's side: the
+; chip in the place of the tool that programs an XMEGA through PDI_CLK (the
+; reset pin) and PDI_DATA.
+;
+; From the manual, section 32.3 (the PDI physical layer):
+;   - PDI_CLK is driven by the programmer and never stops while the PDI is
+;     in use (below about 10 kHz the PDI switches itself off). Data changes
+;     where PDI_CLK falls and is taken where it rises, in both directions.
+;   - Enabling: PDI_DATA high, PDI_CLK still high (the pin is the reset pin)
+;     for longer than a reset pulse; then PDI_DATA stays high for 16 cycles
+;     of PDI_CLK, the first within 100 us.
+;   - A character is a start bit (low), eight data bits (bit 0 first), a
+;     parity bit (even) and two stop bits (high). With nothing to send the
+;     line is high (IDLE). BREAK is twelve bits low, or more.
+;   - After the last character of an instruction that is answered, the PDI
+;     sends IDLE bits for a guard time (128 by default, 2 at the least) and
+;     then its characters. The programmer has let go of PDI_DATA by then;
+;     a bus keeper holds the level nobody drives.
+;
+; One machine. Every instruction is half a cycle of PDI_CLK and carries the
+; level of PDI_CLK as its side-set, high ("H") and low ("L") in turn on
+; every path, so PDI_CLK is the tick rate divided by two and never stops,
+; whatever the host does or does not do. PDI_DATA is changed only by "L"
+; instructions (where PDI_CLK falls) and read only by "L" instructions:
+; what an "L" instruction reads is the level the pad had before the fall,
+; which is the bit the PDI put there at the fall before.
+;
+; The parity bit is not in the FIFO and the host never computes it: the
+; chip's CRC unit, set to the one-bit CRC with polynomial x + 1, is the
+; parity of the bits that `out pins, 1` has sent, and with CRC_SEND raised
+; the next `out pins, 1` sends it (and leaves the unit at zero again).
+;
+; Pins. Side-set, one pin: PDI_CLK. OUT pins, IN pins and the JMP pin:
+; PDI_DATA, one bidirectional pad. SET pins: the CRC unit's control pins
+; (SET base 24, count 3: 1 = on, 3 = on and sending). EXTCTRL.CRC set.
+; OSR shifts right, no autopull; ISR shifts right, no autopush. STATUS is
+; all-ones while the TX FIFO is empty (STATUS_N = 1).
+;
+; TX FIFO, one 16-bit word (written twice into the 32, as the chip's store
+; and a two-byte host write both do) for each character:
+;     bits  3..0   6        (data bits less two)
+;     bits 11..4   the byte
+;     bits 15..12  how many characters of answer to take after this one
+; and the word 0x0008 is a BREAK: ten "data" bits of zero between a start
+; bit and a parity bit, which are zero as well, make twelve low bits, and
+; the two stop bits after them are the high bits that must part two BREAKs.
+;
+; RX FIFO: a word for each character of answer, the nine bits taken (bit 0
+; of the byte first, the parity bit last) at its top: byte = bits 30..23,
+; parity = bit 31. The stop bits are not looked at.
+
+.program avr_pdi
+.side_set 1
+
+public start:                       ; PDI_CLK and PDI_DATA are high, set by the host
+    set x, 15           side 1      ; H
+en:
+    nop                 side 0      ; L
+    jmp x-- en          side 1      ; H  16 cycles of PDI_CLK with PDI_DATA high
+    jmp on              side 0      ; L
+
+answer:                               ; an answer is due; Y is its length less one
+    set pins, 0         side 1      ; H  stop bit 2 is held through this edge. (CRC unit off: it is not to count what `in` takes)
+    mov pindirs, null   side 0      ; L  let go of PDI_DATA
+hunt:
+    nop                 side 1      ; H
+look:
+    jmp pin hunt        side 0      ; L  still high: guard time, or between two characters
+    set x, 8            side 1      ; H  that was the start bit
+rbit:
+    in pins, 1          side 0      ; L  eight data bits and the parity bit
+    jmp x-- rbit        side 1      ; H
+    push noblock        side 0      ; L  (stop bit 1 is on the line)
+    jmp y-- look        side 1      ; H  another character: `look` reads stop bit 1, high, and goes on
+    mov pindirs, !null  side 0      ; L  stop bit 2 has ended: PDI_DATA is ours again, high
+on:
+    set pins, 1         side 1      ; H  CRC unit on, at zero
+    jmp idle            side 0      ; L
+
+.wrap_target
+idle:                               ; PDI_DATA high
+    mov y, status       side 1      ; H
+    jmp y-- idle        side 0      ; L  nothing to send
+    pull block          side 1      ; H  (never waits: the FIFO was not empty)
+    mov pins, null      side 0      ; L  start bit
+    out x, 4            side 1      ; H
+bit:
+    out pins, 1         side 0      ; L  a data bit, through the CRC unit
+    jmp x-- bit         side 1      ; H
+    out pins, 1         side 0      ; L  the last data bit
+    set pins, 3         side 1      ; H  CRC_SEND
+    out pins, 1         side 0      ; L  the parity bit, from the unit; the OSR is left alone
+    set pins, 1         side 1      ; H
+    mov pins, !null     side 0      ; L  stop bit 1
+    out y, 4            side 1      ; H  characters of answer
+    jmp y-- answer      side 0      ; L  stop bit 2
+.wrap                               ; H  none: IDLE, or the next character after one IDLE bit
+
+; ---------------------------------------------------------------------------
+; The second role: the chip in the place of the PDI, answering a programmer.
+; A part of it only: the instruction LDS with an address of two bytes and
+; one byte of data (opcode 0x04), which is "read the byte at this address",
+; answered from a memory image of 1,024 bytes kept in the chip's store with
+; no host in between. Every three characters are taken as such an
+; instruction; nothing else of the instruction set is understood, there is
+; no BREAK, and parity is not checked on the way in (see REPORT.md).
+;
+; PDI_CLK is the programmer's. The program takes PDI_DATA after PDI_CLK has
+; risen and changes it after PDI_CLK has fallen. The address goes to the
+; store as a question (`push`), and the answer (`pull`) is the character to
+; send, ready-made by the host when it filled the store: bits 7..0 the
+; byte, bit 8 its parity, bits 10 and 9 the two stop bits. The start bit
+; is the pad's latch, low, switched onto the pad at the right fall.
+; The guard time is two IDLE bits (GUARDTIME = 110), or more if the
+; store's answer comes late.
+;
+; Pins. IN pins: PDI_DATA and, next to it, PDI_CLK. OUT, SET and JMP pin:
+; PDI_DATA, a bidirectional pad. ISR and OSR shift right, no autopush, no
+; autopull; HOSTRX_TOP, so that the store sees the top 16 bits of the
+; question (the address: low byte, high byte). STREAM_RX with LOOK for
+; this machine. The watchdog brings the program back to `top` when
+; PDI_CLK has stopped for 2^12 clocks (the manual: below about 10 kHz the
+; PDI is switched off).
+
+.program pdi_device
+.wrap_target
+public top:
+    set pins, 0                     ; the latch low: the start bit to come (the pad is not driven)
+    set y, 2                        ; three characters: 0x04, address low, address high
+char:
+    wait 0 pin 1
+    wait 1 pin 1                    ; PDI_CLK rises
+    jmp pin char                    ; high: IDLE, or a stop bit
+    set x, 7                        ; low: a start bit
+gbit:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1                      ; eight data bits
+    jmp x-- gbit
+    wait 0 pin 1
+    wait 1 pin 1                    ; the parity bit goes by
+    jmp y-- char
+    push                            ; ask the store ...
+    pull                            ; ... and wait for the character to send
+    set x, 4
+guard:
+    wait 1 pin 1
+    wait 0 pin 1                    ; PDI_CLK falls: stop bit 1, stop bit 2, IDLE, IDLE ...
+    jmp x-- guard
+    set pindirs, 1                  ; ... and at the fifth fall the start bit
+    set x, 10
+sbit:
+    wait 1 pin 1
+    wait 0 pin 1
+    out pins, 1                     ; eight data bits, parity, two stop bits
+    jmp x-- sbit
+    wait 1 pin 1
+    wait 0 pin 1                    ; stop bit 2 has ended
+    set pindirs, 0                  ; let go
+.wrap
