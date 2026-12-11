@@ -9,7 +9,9 @@
 
 `Sim(spi=True)` puts the SPI port between host and model, so the script uses
 the very bus class that drives the chip (`mimic.spi.SpiBus`) and time passes
-as it would over SPI.
+as it would over SPI. `Sim(spi=True, write_clk_per_bit=4)` sends the
+transactions that only write at a quarter of the chip's clock, twice the
+speed of the rest.
 """
 
 from .host import Host, ModelBus
@@ -25,7 +27,7 @@ class Sim:
     the pads half a clock before that, called first; only the Manchester
     receiver looks at it."""
 
-    def __init__(self, pads=None, spi=False, clk_per_bit=8, mid=None, **model_args):
+    def __init__(self, pads=None, spi=False, clk_per_bit=8, mid=None, write_clk_per_bit=None, **model_args):
         self.model = Mimic(**model_args)
         self.pads_in = 0
         self._pads = pads or (lambda: self.pads_in)
@@ -36,8 +38,9 @@ class Sim:
         self._seen = 0
         self.model_bus = ModelBus(self.model, self._sample, self._trace, mid)
         if spi:
-            self.spi = SpiModel(self.model_bus, clk_per_bit)
-            self.bus = SpiBus(self.spi.xfer, self.model_bus.idle, self.model.n_sm)
+            self.spi = SpiModel(self.model_bus, clk_per_bit, write_clk_per_bit)
+            self.bus = SpiBus(self.spi.xfer, self.model_bus.idle, self.model.n_sm,
+                              self.spi.xfer_write if write_clk_per_bit else None)
         else:
             self.bus = self.model_bus
         self.host = Host(self.bus, self.model.n_sm)

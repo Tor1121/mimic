@@ -182,6 +182,8 @@ clocks, about 17 us, against the 44 us of a slot. So the host keeps a
 250 kbit/s frame fed with room to spare; `test_over_spi_at_the_real_clock`
 checks that, and also that a host which goes quiet in the middle of a
 frame only stretches the idle time between two slots.
+(`Sim(spi=True, write_clk_per_bit=4)` sends the writes at a quarter of the
+chip's clock, which the chip also takes; the reads stay at an eighth.)
 
 The same driver, unchanged, then runs against the Verilog. `dmx512_frame` in
 `test/test.py` loads the program over SPI into machine 3, sends two frames and

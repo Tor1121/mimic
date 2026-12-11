@@ -14,6 +14,12 @@
 // chip select rises (also in the middle of a byte or a word), the bytes sent,
 // the register contents returned, the FIFO word widths.
 //
+// A SECOND, FASTER MASTER (F_WRITES_ONLY, task `fastwrite` with F_MIN_HALF 2):
+// one that only writes. For it the theorems about write strobes are proven
+// with two clocks between changes, SCK at clk/4. The theorem about MISO is
+// left out there: the block moves MISO three clocks after SCK falls, which
+// is too late for such a master, and it has no need of MISO.
+//
 // THE SHADOW follows the raw pins, not the block's synchronised copies, and
 // says what a transaction means: command byte, address, words of one, two or
 // four bytes, least significant byte first.
@@ -76,6 +82,10 @@
         if (f_csn_changed)
             assume (f_since_sck >= `F_MIN_HALF && f_since_csn >= `F_MIN_HALF && !sck && !f_sck_h[0]);
         if (mosi != f_mosi_h[0]) assume (!sck && !f_sck_h[0]);
+`ifdef F_WRITES_ONLY
+        // the fast master only writes: every command byte has its top bit set
+        if (fs_byte_end && fs_cmd) assume (fs_rx[7]);
+`endif
         if (f_past) assume (hostw == f_hostw_p);            // widths do not change under a transaction
         // A register's content changes only through a host access, or
         // because another register is addressed: what is read is what was
@@ -199,8 +209,14 @@
 
             assert (!(bus_we && bus_re));
 
+`ifdef F_WRITES_ONLY
+            assert (!bus_re);                                       // a write never reads
+            if (!fs_cmd) assert (fs_rw);                            // (what makes that inductive)
+            assert (!f_r_due && f_rev == 3'b000);
+`else
             // what the master samples
             if (f_rise) assert (miso == fs_out[3'd7 - fs_bit]);
+`endif
         end
     end
 
@@ -281,6 +297,7 @@
             if (!fs_cmd && !fs_rw && !(fs_bit == 3'd0 && fs_byte == 2'd0))
                 assert (rword == fs_rword);
 
+`ifndef F_WRITES_ONLY
             // the output shift register
             if (csn_s[1]) begin
                 if (f_csn_h[2]) assert (tx_shift == fs_status);     // from the second idle clock on
@@ -290,6 +307,7 @@
                 assert (tx_shift == (f_cur << (bitcnt - 3'd1)));
             else
                 assert (!is_cmd);                   // SCK high after a whole byte: not the command's start
+`endif
         end
     end
 
@@ -302,6 +320,9 @@
         cover (f_live && bus_we && fs_last == 2'd3 && bus_wdata == 32'h12345678);
         cover (f_live && f_rise && !fs_cmd && !fs_rw && fs_bit == 3'd7 && fs_byte == 2'd3
                && fs_rword == 32'hCAFE0042);
+`elsif F_WRITES_ONLY
+        cover (f_live && bus_we && fs_last == 2'd0);                // a one-byte FIFO word written
+        cover (f_live && bus_we && fs_last == 2'd1 && bus_wdata[15:0] == 16'hA55A);   // two bytes
 `else
         cover (f_live && bus_re);                                   // a read begins
         cover (f_live && bus_we && fs_last == 2'd0);                // a one-byte FIFO word written

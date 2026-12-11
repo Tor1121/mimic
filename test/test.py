@@ -438,6 +438,62 @@ async def spi_clock_at_any_phase(dut):
 
 
 @cocotb.test()
+async def spi_writes_at_a_quarter_of_the_clock(dut):
+    """A transaction that only writes may run with SCK at a quarter of the
+    chip's clock, twice the limit for reading (docs/registers.md, "SPI
+    framing"). Written at that speed and at two slower ones that are no
+    multiple of the clock, from three points in the clock period: a
+    configuration register, four words into a FIFO in one transaction, and a
+    program. All of it is read back at the ordinary speed: the register, the
+    four words after a machine has moved them to its RX FIFO, the program
+    word by word."""
+    spi, bus, host = await start(dut)
+    echo = assemble_one("""
+        .program echo
+        again:
+            pull block
+            mov isr, osr
+            push block
+            jmp again
+    """)
+    bad = []
+
+    def prepare():
+        host.set_enabled(1 << 1, False)
+        host.load_program(echo, 1)
+        host.sm_clear_fifos(1)
+        host.sm_exec(1, 0x0000)                                          # jmp 0
+    for half in (40, 43, 53):                                            # ns; the clock is 20 ns
+        for phase in (1, 7, 13):
+            await bridge(prepare)()
+            await Timer(phase, unit="ns")
+            seed = 0x9E3779B1 * (half + phase)
+            value = seed & 0xFFFFFF00                                    # CLKDIV keeps bits 31..8
+            words = [(seed ^ 0x5A5A5A5A) & 0xFFFFFFFF, value, ~seed & 0xFFFFFFFF, 0x80000001]
+            program = [(seed >> k) & 0xFFFF for k in (0, 3, 7, 11, 16)]
+
+            def fast():
+                bus.write(R.sm_reg(2, R.SM_CLKDIV), value)
+                bus.write_stream(R.sm_reg(1, R.SM_TXF), words)
+                host.load_program(program, 3)
+            spi.half = half
+            await bridge(fast)()
+            spi.half = 4 * CLK_NS
+
+            def check():
+                ok = bus.read(R.sm_reg(2, R.SM_CLKDIV)) == value
+                ok &= host.tx_level(1) == 4
+                host.set_enabled(1 << 1)
+                bus.idle(40)
+                ok &= bus.read_stream(R.sm_reg(1, R.SM_RXF), 4) == words
+                ok &= host.read_program(3, len(program)) == program
+                return ok
+            if not await bridge(check)():
+                bad.append((half, phase))
+    assert not bad, f"failed at (SCK half period in ns, phase in ns): {bad}"
+
+
+@cocotb.test()
 async def dmx512_frame(dut):
     """The program written in docs/tutorial.md, with its driver as it is: a
     DMX512 frame (break, mark, start code, slots of 8N2 at four machine cycles
