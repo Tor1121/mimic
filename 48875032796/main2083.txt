@@ -42,7 +42,9 @@
  41 openroad-globalrouting                 done            +  21.6 min
  42 openroad-checkantennas                 done            +  21.9 min
  43 odb-diodesonports                      done            +  21.9 min
- 44 openroad-repairantennas                RUNNING/FAILED  +  21.9 min
+ 44 openroad-repairantennas                done            +  22.8 min
+ 45 openroad-stamidpnr-3                   done            +  23.1 min
+ 46 openroad-detailedrouting               RUNNING/FAILED  +  23.1 min
 
 ## Area
 synthesis: 462,331 um^2
@@ -59,6 +61,7 @@ synthesis: 462,331 um^2
  37 openroad-cts                             37934 cells      612,739 um^2
  39 openroad-resizertimingpostcts            44096 cells      713,362 um^2
  41 openroad-globalrouting                   44096 cells      713,362 um^2
+ 44 openroad-repairantennas                  44153 cells      713,672 um^2
 
 ## Global routing
 Metal2          195286        159317           81.58%             1 /  1 / 40
@@ -68,20 +71,23 @@ Total           629939        438111           69.55%            11 /  1 / 7296
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4487335 um
 
+## Detailed routing
+violations per iteration: (none yet)
+
 ## Metrics
-antenna__violating__nets                                     67
-clock__skew__worst_setup                                     0.367275
-design__instance__area                                       713362
-design__instance__area__stdcell                              633688
-design__instance__count                                      44096
-design__instance__count__stdcell                             44095
-design__instance__utilization                                0.590447
-design__instance__utilization__stdcell                       0.561532
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     0.858058
+design__instance__area                                       713672
+design__instance__area__stdcell                              633999
+design__instance__count                                      44153
+design__instance__count__stdcell                             44152
+design__instance__utilization                                0.590704
+design__instance__utilization__stdcell                       0.561807
 design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          0
+design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            0
-power__total                                                 0.00973494
-route__antenna_violation__count                              67
+power__total                                                 0.0098716
+route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -96.65472606966938
 timing__hold__tns__corner:nom_slow_1p08V_125C                -14.359459805428969
@@ -90,10 +96,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.467779273001518
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6848935501480538
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.53978
+timing__hold__ws                                             0.52678
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.467779273001518
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6848935501480538
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.53978
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.52678
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2319
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          28
@@ -106,42 +112,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -45.10428069813934
 timing__setup__wns__corner:nom_slow_1p08V_125C               -112.26783021003533
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            5.05366
+timing__setup__ws                                            5.30493
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -45.10428069813934
 timing__setup__ws__corner:nom_slow_1p08V_125C                -112.26783021003533
-timing__setup__ws__corner:nom_typ_1p20V_25C                  5.05366
-timing__setup_r2r__ws                                        9.66719
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.30493
+timing__setup_r2r__ws                                        9.64001
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -45.104282
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -112.26783
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.66719
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.64001
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2533
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         3101
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-+ repair_antennas sg13cmos5l_antennanp -iterations 3 -ratio_margin 10           
--allow_congestion                                                               
-[21:27:11] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clk_regs                               
-[21:27:11] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clk                                    
-[21:27:11] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_0_clk_regs                      
-[21:27:11] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_0_0_clk_regs                  
-[21:27:11] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_1_0_clk_regs                  
-[21:27:11] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_2_0_clk_regs                  
-[21:27:11] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_3_0_clk_regs                  
-[INFO GRT-0012] Found 67 antenna violations.                                    
-[INFO GRT-0302] Inserted 17 jumpers for 15 nets.                                
-[INFO GRT-0012] Found 52 antenna violations.                                    
-[INFO DPL-0501] Legalized with 0 moves: displacement total 13.4 u, max 5.8 u;   
-HPWL 2377863.0 -> 2377863.0 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.31s                                                  
-[INFO GRT-0015] Inserted 56 diodes.
+[INFO DRT-0035]   Complete Metal2 (guide).                                      
+[INFO DRT-0035]   Complete Via2 (guide).                                        
+[INFO DRT-0035]   Complete Metal3 (guide).                                      
+[INFO DRT-0035]   Complete Via3 (guide).                                        
+[INFO DRT-0035]   Complete Metal4 (guide).                                      
+[INFO DRT-0035]   Complete TopVia1 (guide).                                     
+[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
+[INFO DRT-0036] GatPoly guide region query size = 0.                            
+[INFO DRT-0036] Cont guide region query size = 0.                               
+[INFO DRT-0036] Metal1 guide region query size = 123023.                        
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 132106.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 87706.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 11964.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 505.66   
+(MB), peak = 505.27 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 144070 vertical wires in 5 frboxes and 210729         
+horizontal wires in 2 frboxes.
