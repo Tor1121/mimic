@@ -92,7 +92,7 @@ def test_bits_shifted_in_go_through_the_unit_too():
         return line[t[0] % len(line)] << 2
     b = Bench(pads=pads)
     b.host.crc_config(0, 16, 0x1021)
-    start(b, ".program rx\n set pins, 1\n.wrap_target\n in pins, 1\n.wrap", sm=1, in_pins=(2,),
+    start(b, ".program receive\n set pins, 1\n.wrap_target\n in pins, 1\n.wrap", sm=1, in_pins=(2,),
           set_pins=(R.VPIN_CRC_LSB, 3), in_shift=(False, True, 32), fifo_join=("rx",), crc=())
     b.run(32 * 6 + 1)                 # one clock for the SET, then six words of 32 bits
     b.host.set_enabled(0)

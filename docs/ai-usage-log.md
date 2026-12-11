@@ -870,10 +870,17 @@ round.
 - brought the assembler into line with the official one on program names
   (Dec 10). The entry above on the instruction-set page had found that
   `mimic-asm` took 53 of its 55 own words as a program's name where
-  `pioasm` takes none. No program here or in the tested programs of
-  other people is named that way, so the AI made the assembler refuse
-  them, and made all three refusals say why: a session of the held-out
-  round had been told only "unexpected 'zero'".
+  `pioasm` takes none. The AI made the assembler refuse them, and made
+  all three refusals say why: a session of the held-out round had been
+  told only "unexpected 'zero'". It also got a fact wrong twice. The
+  page said, and the AI's first text of this change repeated, that no
+  program in the repository is named with one of the words. Its search
+  had looked only at lines that begin with `.program`. One test wrote
+  its program in one line of Python and named it `rx`, and the complete
+  run of the software tests on GitHub's machines failed on it. The AI
+  had run only the tests it thought concerned. The program is renamed,
+  the search was done again over every occurrence, and the sentence is
+  gone from the page.
 
 ## What does not rest on the AI
 
