@@ -24,9 +24,7 @@ The registers (the five addresses the chip has free):
                       sent), [29:28] machine, [31] running
     STREAM_RX   0x1F  the same, into the store
 
-A STUDY, not in the chip (branch exp/store-lookup; `MimicStore(lookup=True)`,
-and without that argument this model is the chip's): bit 30 of STREAM_RX,
-LOOK. With it the words the machine pushes are not kept one after another:
+Looking up: bit 30 of STREAM_RX, LOOK. With it the words the machine pushes are not kept one after another:
 each is an address, and the store answers with the word it has there, into
 the same machine's TX FIFO. A program then reads the store wherever it
 likes: `push`, then `pull`, which waits the three clocks the answer takes.
@@ -59,7 +57,7 @@ def _mask(n):
     return (1 << n) - 1
 
 
-STREAM_LOOK_LSB, STREAM_BYTES_LSB = 30, 27
+STREAM_LOOK_LSB, STREAM_BYTES_LSB = R.STREAM_LOOK_LSB, R.STREAM_BYTES_LSB
 
 
 class _Stream:
@@ -90,8 +88,8 @@ class _Stream:
 class MimicStore:
     """The model (`self.core`, an unchanged `Mimic`) and the store."""
 
-    def __init__(self, lookup=False, **model_args):
-        self.lookup = lookup            # the study of exp/store-lookup: off unless asked for, as in the chip
+    def __init__(self, lookup=True, **model_args):
+        self.lookup = lookup            # False: the chip as it was before the look-up (for the control in the tests)
         self.core = Mimic(**model_args)
         self.reset()
 
@@ -224,7 +222,9 @@ class MimicStore:
                       "pg": (int(self.pg_busy), self.pg_sm, self.pg_page, self.pg_word, int(self.pg_have),
                              self.pg_data, self.pg_jump),
                       "tx": (self.tx.addr, self.tx.end, self.tx.sm, int(self.tx.run), int(self.tx.have), self.tx.word),
-                      "rx": (self.rx.addr, self.rx.end, self.rx.sm, int(self.rx.run), int(self.rx.have), self.rx.word)}
+                      "rx": (self.rx.addr, self.rx.end, self.rx.sm, int(self.rx.run), int(self.rx.have), self.rx.word),
+                      "look": (int(self.rx.look), int(self.rx.bytes), int(self.rx.ans_have),
+                               self.rx.ans if self.rx.ans_have else 0)}
         return d
 
     def step(self, pads_in=0, bus=None, mid=None):

@@ -1008,7 +1008,16 @@ is taken into the chip.
   the round's `mcs48` case, and reported what does not hold as well:
   an 8049 at the manual's hardest limits has no clock to spare, and
   loses some fetches when the host uses the bus meanwhile. Whether it
-  is built is the owner's decision.
+  is built is the owner's decision;
+- wrote the look-up's Verilog after the owner said yes to it (Dec 11;
+  branch `hw/store-lookup`). The Verilog follows the model line by
+  line, as the rest of the store does; a new lockstep test compares
+  the two on every clock, and it was the AI's test that was wrong
+  first, not the Verilog: it let an ordinary stream run and then
+  asserted that the memory had not changed. Twelve faults planted in
+  the new lines are all caught. No layout is built yet: that waits for
+  the four data lines to be in `main`, and the result of it (cells,
+  timing) decides with the owner whether this goes in.
 
 ## What does not rest on the AI
 

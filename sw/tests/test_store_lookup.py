@@ -1,20 +1,19 @@
-"""A STUDY, not in the chip: a program reads the store where it likes.
+"""A program reads the store where it likes (STREAM_RX, LOOK and BYTES).
 
 Two findings of the held-out round (docs/held-out.md, "What the chip would
 have needed") are about memory: a machine cannot keep a word aside, and
-there is no memory a program can look into. The store that is now in the
-chip does not answer the second one: a program can run from it (pages) and
-be fed from it in order (streams), but it cannot say "the word at this
-address".
+there is no memory a program can look into. The store's pages and streams
+do not answer the second one: a program can run from the store and be fed
+from it in order, but it cannot say "the word at this address".
 
-What is tried here, on the reference model only (`MimicStore(lookup=True)`;
-without that argument the model is the chip's and the Verilog has none of
-this): bit 30 of STREAM_RX, LOOK. While it is set, each word the machine
+Looking up does. While bit 30 of STREAM_RX is set, each word the machine
 pushes is an address, and the store answers with what it has there, into
 the same machine's TX FIFO. A program asks with `push` and takes the answer
 with `pull`, which waits for it. No instruction is added.
+(docs/registers.md, "The store"; the Verilog is compared with this model on
+every clock by `store_looks_words_up` in verif/lockstep.)
 
-The last test is the case the round's `mcs48` session showed not to fit:
+The last tests are the case the round's `mcs48` session showed not to fit:
 the chip as the program memory of an Intel 8048 or 8049, a memory that
 must answer any address within 0.4 microseconds. The session's own model
 of the processor's bus and sigrok's decoder judge it, unchanged."""
@@ -179,7 +178,9 @@ def test_the_register_and_stopping():
     assert shown(d) == [7] and d.model.sm[0].pc == PULL         # the second question stays unanswered
 
 
-def test_the_chips_model_does_not_know_the_bit():
+def test_the_chip_as_it_was_does_not_know_the_bit():
+    """`MimicStore(lookup=False)` is the model of the store before looking
+    up was added; the last test uses it as its control."""
     d = Desk(lookup=False)
     d.bus.write(STREAM_RX, RUN | LOOK | BYTES | 5 | 9 << 16)
     assert d.bus.read(STREAM_RX) == RUN | 5 | 9 << 16           # an ordinary stream into words 5 to 8
@@ -299,8 +300,66 @@ def test_the_program_memory_of_an_mcs48(part, seed):
     assert cpu.kept <= cpu.t["dr"]                  # and off it within tDR
 
 
+def _memory(part, seed, host_every=None):
+    """One run of the processor against the chip as its memory. Returns the
+    fetches whose byte was late or wrong, the number of fetches, and the
+    fewest clocks by which a byte was on BUS before it had to be."""
+    T = _round()
+    plan, fetched, _, port2, rng = T.draw_stream(T.SEED + seed)
+    rom = [rng.getrandbits(8) for _ in range(2048)]
+    cpu = T.Processor(part, plan, port2, rng)
+    driven = []
+
+    def pads():
+        driven.append(d.model.pads_oe & 0xFF == 0xFF)
+        return cpu.pads()
+    d = Desk(pads)
+    cpu.sim = d
+    d.host.store_write(0, [rom[2 * i] | rom[2 * i + 1] << 8 for i in range(1024)])
+    T.Mcs48Stream(d.host, 0, MCS48_ROM, wdt_log2=T.BUS_CYCLE[part]["wdt"])
+    d.bus.write(STREAM_RX, RUN | LOOK | BYTES)
+    d.run(20)
+    start, at = len(cpu.wires), len(driven)
+    cpu.go = True
+    while not cpu.done:
+        if host_every:
+            d.bus.read(R.FLEVEL)
+            d.run(host_every - 1)
+        else:
+            d.run(1)
+    data = [rom[a & 0x7FF] for a in fetched]
+    late = sum(1 for seen, x in zip(cpu.seen, data) if seen != {x})
+    t, wires, spare = cpu.t, cpu.wires[start:], []
+    fall = t["ll"] + t["la"]
+    cycles = [c for c, a in enumerate(plan) if a is not None]
+    for c, x in zip(cycles, data):
+        k = fall + t["cc"] - 1
+        while k > 0 and (wires[c * t["cy"] + k] >> 2 & 0xFF) == x and driven[at + c * t["cy"] + k]:
+            k -= 1
+        spare.append(fall + t["rd"] - (k + 1))
+    return late, len(data), min(spare)
+
+
+@pytest.mark.skipif(shutil.which("sigrok-cli") is None, reason="sigrok-cli is not installed")
+def test_how_much_time_is_to_spare():
+    """What docs/registers.md says of the two parts. An 8048's byte is on
+    BUS 14 clocks before the processor wants it, whatever the host does.
+    An 8049 at the manual's hardest limits has no clock to spare: with the
+    host silent every byte is in time; with the host on the bus one clock
+    in 16, as often as SPI can be, some answers come a clock later (the
+    host goes first) and those fetches are late."""
+    quiet = [_memory("8048", s) for s in range(3)]
+    assert [q[0] for q in quiet] == [0, 0, 0] and min(q[2] for q in quiet) == 14
+    busy = [_memory("8048", s, host_every=16) for s in range(3)]
+    assert [b[0] for b in busy] == [0, 0, 0] and min(b[2] for b in busy) >= 13
+    quiet = [_memory("8049", s) for s in range(3)]
+    assert [q[0] for q in quiet] == [0, 0, 0] and min(q[2] for q in quiet) == 0
+    busy = [_memory("8049", s, host_every=16) for s in range(3)]
+    assert 0 < sum(b[0] for b in busy) < sum(b[1] for b in busy) // 4
+
+
 def test_without_the_look_up_the_same_program_answers_nothing():
-    """The control: the chip's model as it is. The program waits at `pull`
+    """The control: the chip's model as it was. The program waits at `pull`
     for a byte that never comes, and the watchdog takes it back to the
     start; BUS is driven with whatever the latches held."""
     if shutil.which("sigrok-cli") is None:

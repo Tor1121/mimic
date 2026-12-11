@@ -40,6 +40,8 @@ STORE_DATA = 0x1C         #   write: the word goes there; read: the word there; 
 PAGE_LOAD = 0x1D          #   write: [4:0] page [9:8] machine: swap that machine to that page; read: [3:0] machines waiting for a swap or in one
 STREAM_TX = 0x1E          #   [9:0] next address [25:16] end (first address not sent) [29:28] machine [31] running
 STREAM_RX = 0x1F          #   the same, from a machine's RX queue into the store
+STREAM_LOOK_LSB = 30      #   STREAM_RX only: looking up. Each word the machine pushes is an address; the store's word there goes to that machine's TX queue
+STREAM_BYTES_LSB = 27     #   with LOOK: the address counts bytes (eleven bits), and the answer is the byte
 
 ID_VALUE = 0x4D494D43
 

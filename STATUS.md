@@ -51,6 +51,16 @@ design are in [docs/architecture.md](docs/architecture.md).
    with the reference model playing the Pico. It has not yet been run on a
    board ([flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md),
    "FIFO data on four lines").
+   Another item on that list, "no memory a program can look into", has an
+   answer on this branch (not in `main`, not yet built into a layout): a
+   program pushes an address and pulls the store's word there, four clocks
+   later ([docs/registers.md](docs/registers.md), "The store", looking
+   up). The session that showed the chip cannot be an 8048's program
+   memory is answered by it: with a program of 12 instructions the chip is
+   that memory, 2,048 bytes of it, on the reference model, by that
+   session's own test. The Verilog agrees with the model clock for clock
+   and passes through the pins; its cost in cells and in timing is not
+   known until it is built.
 2. **The FPGA board, the rest.** The build is loaded, and the self-test,
    the logic-analyser demonstration and the script in which the chip
    plays both ends of SPI, DMX512 and DALI pass on it. So does the USB

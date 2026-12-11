@@ -12,6 +12,8 @@
 //                  `jmp 0` through SM_INSTR
 //   a stream out   writes of a machine's TXF while it has room
 //   a stream in    reads of a machine's RXF while it holds a word
+//   a look-up      a read of a machine's RXF, whose word is an address, and
+//                  a write of the store's word there to that machine's TXF
 //
 // The reference is sw/mimic/store.py, and this file follows it step by
 // step: one block works out the next state in the order the model does.
@@ -61,14 +63,14 @@ module mimic_store #(
     output reg  [N_SM-1:0]    hold          // machines held for a swap
 );
     `include "mimic_regs.vh"
-    localparam [1:0] F_NONE = 2'd0, F_AHEAD = 2'd1, F_PAGE = 2'd2, F_TX = 2'd3;
-    localparam [2:0] E_NONE = 3'd0, E_WORD = 3'd1, E_JUMP = 3'd2, E_TX = 3'd3, E_RX = 3'd4;
+    localparam [2:0] F_NONE = 3'd0, F_AHEAD = 3'd1, F_PAGE = 3'd2, F_TX = 3'd3, F_LOOK = 3'd4;
+    localparam [2:0] E_NONE = 3'd0, E_WORD = 3'd1, E_JUMP = 3'd2, E_TX = 3'd3, E_RX = 3'd4, E_LOOK = 3'd5;
 
     // ---------------------------------------------------------------- state
     reg [9:0]        ptr;
     reg              refill;
-    reg [15:0]       ahead_q, pg_data_q, tx_word_q, rx_word;
-    reg [1:0]        last_rd;                 // whose word the memory is giving out in this clock
+    reg [15:0]       ahead_q, pg_data_q, tx_word_q, rx_word, ans_q;
+    reg [2:0]        last_rd;                 // whose word the memory is giving out in this clock
     reg [N_SM*5-1:0] page_pins, pend_page;
     reg [N_SM-1:0]   pend;
     reg              pg_busy, pg_have, pg_jump;
@@ -78,12 +80,19 @@ module mimic_store #(
     reg [9:0]        tx_addr, tx_end, rx_addr, rx_end;
     reg [1:0]        tx_sm, rx_sm;
     reg              tx_run, tx_have, rx_run, rx_have;
+    // Looking up (STREAM_RX bit 30): the words machine rx_sm pushes are not
+    // kept one after another. Each is an address, and what the store has
+    // there goes to the same machine's TX queue. With bit 27 the address
+    // counts bytes: its low bit picks the half of the word.
+    reg              rx_look, rx_bytes;
+    reg              ans_have, ans_odd;       // an answer on its way; the half it is
 
     // the memory gives a word out in the clock after it was asked for
     wire [15:0] m_dout;
     wire [15:0] ahead   = (last_rd == F_AHEAD) ? m_dout : ahead_q;
     wire [15:0] pg_data = (last_rd == F_PAGE)  ? m_dout : pg_data_q;
     wire [15:0] tx_word = (last_rd == F_TX)    ? m_dout : tx_word_q;
+    wire [15:0] ans     = (last_rd == F_LOOK)  ? m_dout : ans_q;
 
     // ------------------------------------------------ this clock's decisions
     wire mine  = (h_addr >= A_STORE_PTR) && (h_addr <= A_STREAM_RX);
@@ -94,11 +103,13 @@ module mimic_store #(
     // the memory's port: the host's write, its read-ahead, then the engine
     wire f_ahead = !h_mem_wr && refill;
     wire f_page  = !h_mem_wr && !f_ahead && pg_busy && !pg_have && (pg_word < 6'd32);
-    wire f_rx    = !h_mem_wr && !f_ahead && !f_page && rx_have;
-    wire f_tx    = !h_mem_wr && !f_ahead && !f_page && !f_rx && tx_run && !tx_have && (tx_addr != tx_end);
+    wire f_rx    = !h_mem_wr && !f_ahead && !f_page && rx_have && !rx_look;
+    wire f_look  = !h_mem_wr && !f_ahead && !f_page && rx_have && rx_look && !ans_have;
+    wire f_tx    = !h_mem_wr && !f_ahead && !f_page && !f_rx && !f_look && tx_run && !tx_have && (tx_addr != tx_end);
 
     wire [9:0] rx_left = rx_end - rx_addr;
-    wire rx_can = rx_run && (rx_have ? (f_rx && rx_left >= 10'd2) : (rx_left >= 10'd1));
+    wire rx_can = rx_run && (rx_look ? !rx_have                       // one question at a time
+                                     : rx_have ? (f_rx && rx_left >= 10'd2) : (rx_left >= 10'd1));
 
     // the bus: the host's access, or one of the engine's
     reg [2:0] eng;
@@ -108,12 +119,14 @@ module mimic_store #(
             if (pg_busy && pg_have && seq_idle)                                  eng = E_WORD;
             else if (pg_busy && pg_word == 6'd32 && !pg_jump && seq_idle)        eng = E_JUMP;
             else if (tx_have && !tx_full[tx_sm])                                 eng = E_TX;
+            else if (ans_have && !tx_full[rx_sm])                                eng = E_LOOK;
             else if (rx_can && !rx_empty[rx_sm])                                 eng = E_RX;
         end
     end
     wire [6:0] a_pg_instr = {3'd2 + {1'b0, pg_sm}, A_SM_INSTR};       // 0x20 + 0x10 * machine + offset
     wire [6:0] a_tx_txf   = {3'd2 + {1'b0, tx_sm}, A_SM_TXF};       // 0x20 + 0x10 * machine + offset
     wire [6:0] a_rx_rxf   = {3'd2 + {1'b0, rx_sm}, A_SM_RXF};       // 0x20 + 0x10 * machine + offset
+    wire [6:0] a_rx_txf   = {3'd2 + {1'b0, rx_sm}, A_SM_TXF};       // the answer of a look-up goes to the asking machine
     always @* begin
         c_addr = h_addr;  c_we = h_we & ~own;  c_re = h_re & ~own;  c_wdata = h_wdata;
         case (eng)
@@ -121,6 +134,8 @@ module mimic_store #(
             E_JUMP: begin c_addr = a_pg_instr;   c_we = 1'b1;  c_wdata = 32'd0; end
             E_TX:   begin c_addr = a_tx_txf;     c_we = 1'b1;  c_wdata = {tx_word, tx_word}; end
             E_RX:   begin c_addr = a_rx_rxf;     c_re = 1'b1; end
+            E_LOOK: begin c_addr = a_rx_txf;     c_we = 1'b1;
+                          c_wdata = rx_bytes ? {24'd0, ans_odd ? ans[15:8] : ans[7:0]} : {ans, ans}; end
             default: ;
         endcase
     end
@@ -138,15 +153,17 @@ module mimic_store #(
                 A_STORE_DATA: h_rdata = {16'd0, ahead};
                 A_PAGE_LOAD:  h_rdata = {{(32-N_SM){1'b0}}, pend | hold};
                 A_STREAM_TX:  h_rdata = {tx_run, 1'b0, tx_sm, 2'd0, tx_end, 6'd0, tx_addr};
-                default:      h_rdata = {rx_run, 1'b0, rx_sm, 2'd0, rx_end, 6'd0, rx_addr};
+                default:      h_rdata = {rx_run, rx_look, rx_sm, rx_bytes, 1'b0, rx_end, 6'd0, rx_addr};
             endcase
         end
     end
 
     // --------------------------------------------------------------- memory
     wire        m_wen  = h_mem_wr | f_rx;
-    wire        m_ren  = f_ahead | f_page | f_tx;
-    wire [9:0]  m_addr = h_mem_wr ? ptr : f_ahead ? ptr : f_page ? {pg_page, pg_word[4:0]} : f_rx ? rx_addr : tx_addr;
+    wire        m_ren  = f_ahead | f_page | f_tx | f_look;
+    wire [9:0]  look_addr = rx_bytes ? rx_word[10:1] : rx_word[9:0];
+    wire [9:0]  m_addr = h_mem_wr ? ptr : f_ahead ? ptr : f_page ? {pg_page, pg_word[4:0]} : f_rx ? rx_addr :
+                         f_look ? look_addr : tx_addr;
     wire [15:0] m_din  = h_mem_wr ? h_wdata[15:0] : rx_word;
 `ifdef MIMIC_SRAM_MACRO
     RM_IHPSG13_1P_1024x16_c2_bm_bist u_sram (
@@ -178,6 +195,7 @@ module mimic_store #(
     reg [9:0]        n_tx_addr, n_rx_addr, n_tx_end, n_rx_end, n_ptr;
     reg [1:0]        n_tx_sm, n_rx_sm;
     reg              n_tx_run, n_tx_have, n_rx_run, n_rx_have, n_refill;
+    reg              n_rx_look, n_rx_bytes, n_ans_have, n_ans_odd;
     reg [15:0]       n_rx_word;
     wire [6:0] seq_rel = seq_addr - A_SM_BASE;
     always @* begin
@@ -186,6 +204,7 @@ module mimic_store #(
         n_pg_word = pg_word;  n_tx_addr = tx_addr;  n_rx_addr = rx_addr;  n_tx_end = tx_end;  n_rx_end = rx_end;
         n_tx_sm = tx_sm;  n_rx_sm = rx_sm;  n_tx_run = tx_run;  n_tx_have = tx_have;  n_rx_run = rx_run;
         n_rx_have = rx_have;  n_rx_word = rx_word;  n_ptr = ptr;  n_refill = refill & ~f_ahead;  n_picked = 1'b0;
+        n_rx_look = rx_look;  n_rx_bytes = rx_bytes;  n_ans_have = ans_have;  n_ans_odd = ans_odd;
         w5 = 5'd0;
 
         // what the machines wrote to the page pins, then the host's request
@@ -204,6 +223,7 @@ module mimic_store #(
         if (eng == E_WORD) begin n_pg_have = 1'b0;  n_pg_word = pg_word + 6'd1; end
         if (eng == E_JUMP) n_pg_jump = 1'b1;
         if (eng == E_TX)   n_tx_have = 1'b0;
+        if (eng == E_LOOK) n_ans_have = 1'b0;
         if (pg_busy && pg_jump) begin                 // the forced jump runs in this clock
             n_hold[pg_sm] = n_pend[pg_sm];            // (asked for again meanwhile: it stays held)
             n_pg_busy = 1'b0;  n_pg_jump = 1'b0;
@@ -226,6 +246,9 @@ module mimic_store #(
             n_rx_have = 1'b0;  n_rx_addr = rx_addr + 10'd1;
             if (rx_addr + 10'd1 == rx_end) n_rx_run = 1'b0;
         end
+        if (f_look) begin                             // the answer is the memory's in the next clock
+            n_ans_have = 1'b1;  n_ans_odd = rx_word[0];  n_rx_have = 1'b0;
+        end
         if (eng == E_RX) begin
             n_rx_word = rx_top[rx_sm] ? rx_head[32*rx_sm + 16 +: 16] : rx_head[32*rx_sm +: 16];
             n_rx_have = 1'b1;
@@ -245,8 +268,10 @@ module mimic_store #(
         end
         if (own && h_we && h_addr == A_STREAM_RX) begin
             n_rx_addr = h_wdata[9:0];  n_rx_end = h_wdata[25:16];  n_rx_sm = h_wdata[29:28];
-            n_rx_run = h_wdata[31] && (h_wdata[9:0] != h_wdata[25:16]);
-            n_rx_have = 1'b0;
+            n_rx_look = h_wdata[STREAM_LOOK_LSB];  n_rx_bytes = h_wdata[STREAM_LOOK_LSB] && h_wdata[STREAM_BYTES_LSB];
+            // looking up has no end: it runs until the host stops it
+            n_rx_run = h_wdata[31] && (h_wdata[STREAM_LOOK_LSB] || h_wdata[9:0] != h_wdata[25:16]);
+            n_rx_have = 1'b0;  n_ans_have = 1'b0;
         end
     end
 
@@ -258,10 +283,13 @@ module mimic_store #(
             pg_busy <= 1'b0;  pg_have <= 1'b0;  pg_jump <= 1'b0;  pg_sm <= 2'd0;  pg_page <= 5'd0;  pg_word <= 6'd0;
             tx_addr <= 10'd0;  tx_end <= 10'd0;  rx_addr <= 10'd0;  rx_end <= 10'd0;  tx_sm <= 2'd0;  rx_sm <= 2'd0;
             tx_run <= 1'b0;  tx_have <= 1'b0;  rx_run <= 1'b0;  rx_have <= 1'b0;
+            ans_q <= 16'd0;  rx_look <= 1'b0;  rx_bytes <= 1'b0;  ans_have <= 1'b0;  ans_odd <= 1'b0;
         end else begin
             ptr <= n_ptr;  refill <= n_refill;
             ahead_q <= ahead;  pg_data_q <= pg_data;  tx_word_q <= tx_word;  rx_word <= n_rx_word;
-            last_rd <= f_ahead ? F_AHEAD : f_page ? F_PAGE : f_tx ? F_TX : F_NONE;
+            ans_q <= ans;
+            last_rd <= f_ahead ? F_AHEAD : f_page ? F_PAGE : f_tx ? F_TX : f_look ? F_LOOK : F_NONE;
+            rx_look <= n_rx_look;  rx_bytes <= n_rx_bytes;  ans_have <= n_ans_have;  ans_odd <= n_ans_odd;
             page_pins <= n_page_pins;  pend_page <= n_pend_page;  pend <= n_pend;  hold <= n_hold;
             pages_en <= n_pages_en;
             pg_busy <= n_pg_busy;  pg_have <= n_pg_have;  pg_jump <= n_pg_jump;  pg_sm <= n_pg_sm;
@@ -302,15 +330,25 @@ module mimic_store #(
             // 4. The engine never writes a full queue and never reads an empty one.
             if (eng == E_TX) assert (!tx_full[tx_sm]);
             if (eng == E_RX) assert (!rx_empty[rx_sm]);
+            if (eng == E_LOOK) assert (!tx_full[rx_sm] && c_we && !c_re && c_addr[3:0] == A_SM_TXF &&
+                                       c_addr[6:4] == 3'd2 + {1'b0, rx_sm});     // the asking machine's TX queue
             // 5. The memory does one thing a clock.
             assert (!(m_wen && m_ren));
-            assert ({1'b0, h_mem_wr} + f_ahead + f_page + f_rx + f_tx <= 3'd1);
+            assert ({1'b0, h_mem_wr} + f_ahead + f_page + f_rx + f_tx + f_look <= 3'd1);
             // 6. A stream runs only while it has something left to move, and one
             //    into the store writes at its own address, inside what it was given.
             assert (!tx_run || tx_addr != tx_end);
-            assert (!rx_run || rx_addr != rx_end);
+            assert (!rx_run || rx_look || rx_addr != rx_end);
             assert (!rx_have || rx_run);
             if (f_rx) assert (m_addr == rx_addr && rx_run && rx_addr != rx_end);
+            // 6a. A look-up reads the memory and never writes it; its one answer
+            //     is under way only while it is switched on; and the answer goes
+            //     out before the next question is looked up.
+            if (rx_look) assert (!f_rx && !(m_wen && !h_mem_wr));
+            if (f_look) assert (m_ren && !m_wen && m_addr == look_addr && rx_run);
+            assert (!ans_have || (rx_run && rx_look));
+            assert (!rx_bytes || rx_look);
+            assert (!(f_look && ans_have));
             // 7. An access to the store's own registers never reaches the core.
             if (own) assert (!(c_we && c_addr == h_addr && eng == E_NONE) && !(c_re && eng == E_NONE));
             // 8. The host is shown a register of the store whenever it names one.
@@ -321,6 +359,7 @@ module mimic_store #(
         cover (f_past && rst_n && pg_busy && pg_jump);
         cover (f_past && rst_n && h_bus && pg_busy && pg_have && seq_idle);
         cover (f_past && rst_n && eng == E_RX && f_rx);
+        cover (f_past && rst_n && eng == E_LOOK && rx_bytes && ans_odd);
     end
 `endif
 endmodule

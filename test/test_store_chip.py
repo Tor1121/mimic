@@ -10,6 +10,7 @@ import cocotb
 from cocotb.triggers import RisingEdge
 
 import test as chip
+from mimic import regs as R
 from mimic.asm import assemble_one
 from mimic.host import SMConfig
 from mimic.store import EXTCTRL_PAGES_LSB, StoreHost
@@ -141,3 +142,83 @@ async def full_size_ethernet_frame_from_the_store(dut):
     assert out[-4:] == zlib.crc32(frame).to_bytes(4, "little")
     assert line[first + 2 * nbits:first + 2 * nbits + 6] == [(1, 0, 1)] * 6    # the pulse that ends a frame
     assert got["left"] == (0, False) and got["enabled"] == 0b0100              # one machine did it
+
+
+ROM = assemble_one("""
+; The chip as a small memory chip: an address on pads 0..7, a strobe on
+; input pad 15, the low four bits of the byte at that address on pads 12..15.
+.program rom
+.wrap_target
+    wait 1 gpio 15
+    in pins, 8
+    push noblock            ; the address: the store looks it up
+    pull block              ; and this waits for the byte
+    out pins, 4
+    wait 0 gpio 15
+.wrap
+""")
+STROBE = 7                  # ui_in[7] is input pad 15
+
+
+@cocotb.test()
+async def a_program_looks_into_the_store(dut):
+    """The store answers a machine's questions (STREAM_RX, LOOK and BYTES):
+    the chip is a 256-byte memory for whoever is at its pins. Every address
+    is asked once with the host silent, and the answer is on the pads
+    within 12 clocks of the strobe; then every address again while the
+    host reads registers over SPI the whole time."""
+    spi, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    rnd = random.Random(11)
+    table = [rnd.getrandbits(8) for _ in range(256)]
+
+    def setup():
+        host.store_write(0, [table[2 * i] | table[2 * i + 1] << 8 for i in range(128)])
+        host.load_program(ROM, 2)
+        c = SMConfig.for_program(ROM)
+        c.set_in_pins(0).set_out_pins(12, 4)
+        c.set_in_shift(False, False, 32).set_out_shift(True, False, 32)
+        host.sm_init(2, c)
+        host.sm_set_pindirs(2, 0xF << 12, 0xF << 12)
+        bus.write(R.STREAM_RX, 1 << 31 | 1 << R.STREAM_LOOK_LSB | 1 << R.STREAM_BYTES_LSB | 2 << 28)
+        host.set_enabled(1 << 2)
+    await chip.bridge(setup)()
+
+    async def ask(addr, most):
+        """The clocks from the strobe to the right answer on the pads."""
+        dut.uio_in.value = addr
+        spi._set(STROBE, 1)
+        took = None
+        for k in range(1, most + 1):
+            await RisingEdge(dut.clk)
+            if took is None and (int(dut.uo_out.value) >> 4) == table[addr] & 15:
+                took = k
+        spi._set(STROBE, 0)
+        for _ in range(4):
+            await RisingEdge(dut.clk)
+        return took, int(dut.uo_out.value) >> 4
+
+    order = list(range(256))
+    rnd.shuffle(order)
+    took = []
+    for addr in order:
+        k, final = await ask(addr, 12)
+        assert final == table[addr] & 15, f"address {addr}: {final:x}, the store has {table[addr]:02x}"
+        took.append(k)
+    # an answer that happens to equal the one before is "there" at once; the others show the real time
+    assert max(took) <= 12 and sorted(took)[len(took) // 2] >= 8, sorted(set(took))
+    dut._log.info("clocks from the strobe to the answer on the pads: %s" % sorted(set(took)))
+
+    busy = {"stop": False, "reads": 0}
+
+    def reading():
+        while not busy["stop"]:
+            assert bus.read(R.ID) == R.ID_VALUE
+            busy["reads"] += 1
+    reader = cocotb.start_soon(chip.bridge(reading)())
+    for addr in order:
+        _, final = await ask(addr ^ 0x55, 16)
+        assert final == table[addr ^ 0x55] & 15
+    busy["stop"] = True
+    await reader
+    assert busy["reads"] >= 10
