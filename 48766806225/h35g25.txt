@@ -1,0 +1,38 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        RUNNING/FAILED  +   0.5 min
+
+## Area
+
+## Metrics
+
+## Tail of the flow log
+   Area for cell type $_ANDNOT_ is unknown!                                     
+   Area for cell type $_AND_ is unknown!                                        
+   Area for cell type $_MUX_ is unknown!                                        
+   Area for cell type $_NAND_ is unknown!                                       
+   Area for cell type $_NOR_ is unknown!                                        
+   Area for cell type $_NOT_ is unknown!                                        
+   Area for cell type $_ORNOT_ is unknown!                                      
+   Area for cell type $_OR_ is unknown!                                         
+   Area for cell type $_XNOR_ is unknown!                                       
+   Area for cell type $_XOR_ is unknown!                                        
+   Area for cell type \RM_IHPSG13_1P_1024x16_c2_bm_bist is unknown!             
+                                                                                
+   Chip area for module '\tt_um_tor1121_mimic': 197599.046400                   
+     of which used for sequential elements: 123353.798400 (62.43%)              
+                                                                                
+[INFO] Using generated ABC strategy script                                      
+'/home/runner/work/mimic/mimic/runs/wokwi/06-yosys-synthesis/AREA_0.abc'…       
+                                                                                
+159. Executing ABC pass (technology mapping using ABC).                         
+                                                                                
+159.1. Summary of detected clock domains:                                       
+  39197 cells in clk={ }, en={ }, arst={ }, srst={ }                            
+                                                                                
+159.2. Extracting gate netlist of module `\tt_um_tor1121_mimic' to              
+`/tmp/yosys-abc-RQYr7v/input.blif'..
