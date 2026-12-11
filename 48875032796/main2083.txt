@@ -130,12 +130,12 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 Viol/Layer      Metal2                                                          
 Short                2                                                          
 [INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:01, memory = 2214.43  
-(MB), peak = 2431.76 (MB)                                                       
-Total wire length = 3031404 um.                                                 
+(MB), peak = 2432.93 (MB)                                                       
+Total wire length = 3031401 um.                                                 
 Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 895601 um.                                  
+Total wire length on LAYER Metal2 = 895600 um.                                  
 Total wire length on LAYER Metal3 = 1557272 um.                                 
-Total wire length on LAYER Metal4 = 578529 um.                                  
+Total wire length on LAYER Metal4 = 578528 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
 Total number of vias = 368221.                                                  
 Up-via summary (total 368221):                                                  
@@ -150,4 +150,4 @@ Up-via summary (total 368221):
         368221                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 35th stubborn tiles iteration.
+[INFO DRT-0195] Start 39th stubborn tiles iteration.
