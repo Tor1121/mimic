@@ -126,10 +126,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2661
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Up-via summary (total 361494):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
   Metal1    148383                                                              
   Metal2    183747                                                              
   Metal3     29364                                                              
@@ -150,4 +146,8 @@ Up-via summary (total 361494):
     Completing 50% with 22477 violations.                                       
     elapsed time = 00:06:55, memory = 2119.91 (MB).                             
     Completing 60% with 22350 violations.                                       
-    elapsed time = 00:08:04, memory = 2180.25 (MB).
+    elapsed time = 00:08:04, memory = 2180.25 (MB).                             
+    Completing 70% with 22350 violations.                                       
+    elapsed time = 00:09:34, memory = 2128.61 (MB).                             
+    Completing 80% with 21921 violations.                                       
+    elapsed time = 00:10:50, memory = 2109.57 (MB).
