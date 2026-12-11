@@ -1,0 +1,107 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.9 min
+  7 checker-yosysunmappedcells             done            +   1.9 min
+  8 checker-yosyssynthchecks               done            +   1.9 min
+  9 checker-netlistassignstatements        done            +   1.9 min
+ 10 openroad-checksdcfiles                 done            +   1.9 min
+ 11 openroad-checkmacroinstances           done            +   1.9 min
+ 12 openroad-staprepnr                     done            +   2.2 min
+ 13 openroad-floorplan                     done            +   2.2 min
+ 14 openroad-dumprcvalues                  done            +   2.2 min
+ 15 odb-checkmacroantennaproperties        done            +   2.2 min
+ 16 odb-setpowerconnections                done            +   2.2 min
+ 17 odb-manualmacroplacement               done            +   2.2 min
+ 18 openroad-cutrows                       done            +   2.3 min
+ 19 openroad-tapendcapinsertion            done            +   2.3 min
+ 20 odb-addpdnobstructions                 done            +   2.3 min
+ 21 openroad-generatepdn                   done            +   2.3 min
+ 22 project-extendpowerstripes             done            +   2.3 min
+ 23 mimic-checkpowergrid                   RUNNING/FAILED  +   2.3 min
+
+## Area
+synthesis: 463,531 um^2
+ 13 openroad-floorplan                       31433 cells      543,275 um^2  util 0.450
+ 18 openroad-cutrows                         31433 cells      543,275 um^2
+ 19 openroad-tapendcapinsertion              31433 cells      543,275 um^2
+ 21 openroad-generatepdn                     31433 cells      543,275 um^2
+
+## Metrics
+clock__skew__worst_setup                                     1.7261037532311654
+design__instance__area                                       543275
+design__instance__area__stdcell                              463601
+design__instance__count                                      31433
+design__instance__count__stdcell                             31432
+design__instance__utilization                                0.449666
+design__instance__utilization__stdcell                       0.410812
+design__max_cap_violation__count                             54
+design__max_fanout_violation__count                          1027
+design__max_slew_violation__count                            9497
+power__total                                                 0.0067423367872834206
+timing__hold__tns                                            -107.12595203014833
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -107.12595203014833
+timing__hold__tns__corner:nom_slow_1p08V_125C                -14.174556152251105
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -12.582985676235198
+timing__hold__wns                                            -0.6470433261216945
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4531195547028549
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6470433261216945
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.5164369633667469
+timing__hold__ws                                             -0.6470433261216945
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4531195547028549
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6470433261216945
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.5164369633667469
+timing__hold_vio__count                                      2386
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2304
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          29
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            53
+timing__setup__tns                                           -247443.10184775534
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -77317.83480658082
+timing__setup__tns__corner:nom_slow_1p08V_125C               -247443.10184775534
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -150636.42484550414
+timing__setup__wns                                           -110.1828277581077
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -43.01927824621173
+timing__setup__wns__corner:nom_slow_1p08V_125C               -110.1828277581077
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -71.96463717521951
+timing__setup__ws                                            -110.1828277581077
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -43.01927824621173
+timing__setup__ws__corner:nom_slow_1p08V_125C                -110.1828277581077
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -71.96463717521951
+timing__setup_r2r__ws                                        -110.182831
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -43.019279
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -110.182831
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -71.964638
+timing__setup_vio__count                                     7599
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2533
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2533
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2533
+
+## Tail of the flow log
+'/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 5.0                                             
+[INFO] Setting input delay to: 5.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
+[INFO PSM-0040] All shapes on net VPWR are connected.                           
+[INFO PSM-0040] All shapes on net VGND are connected.                           
+─────────────────────────── Remove PDN obstructions ────────────────────────────
+[21:07:11] VERBOSE  Running 'Odb.RemovePDNObstructions' at          step.py:1127
+                    'runs/wokwi/24-odb-removepdnobstructions'…                  
+[21:07:11] INFO     'PDN_OBSTRUCTIONS' is not defined. Skipping       odb.py:593
+                    'Odb.RemovePDNObstructions'…                                
+─────────────────────────────── Add Obstructions ───────────────────────────────
+[21:07:11] VERBOSE  Running 'Odb.AddRoutingObstructions' at         step.py:1127
+                    'runs/wokwi/25-odb-addroutingobstructions'…                 
+[21:07:11] VERBOSE  Logging subprocess to                           step.py:1321
+                    'runs/wokwi/25-odb-addroutingobstructions/odb-a             
+                    ddroutingobstructions.log'…
