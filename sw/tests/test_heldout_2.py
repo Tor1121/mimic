@@ -62,6 +62,9 @@ def test_the_round_on_the_page_is_the_rule_s():
     assert "round {:,}".format(number) in REGISTERED
     assert "**%s UTC**" % round2.WHEN.strftime("%Y-%m-%d %H:%M:%S") in REGISTERED
     assert round2.WHEN > round2.first.WHEN
+    # the time first registered is on the page too, as the one that was given up
+    assert "December 12, 20:00:00 UTC (round 34,767,412)" in REGISTERED
+    assert round2.drand_round() == 34741012
     assert number == round2.first.drand_round() + int((round2.WHEN - round2.first.WHEN).total_seconds()) // 3
 
 

@@ -77,8 +77,8 @@ to drop a protocol. The rule is `verif/heldout/round2.py`.
 
 ## The draw
 
-- The number: drand's quicknet chain, round 34,767,412, which is the first
-  round at or after **2026-12-12 20:00:00 UTC**.
+- The number: drand's quicknet chain, round 34,741,012, which is the first
+  round at or after **2026-12-11 22:00:00 UTC**.
 - The eight: rank the 32 names by the SHA-256 of that round's randomness
   (64 hex characters), a colon and the name; take the first eight.
 
@@ -86,6 +86,14 @@ to drop a protocol. The rule is `verif/heldout/round2.py`.
 registration counts only if this page is on the `main` branch before that
 time, which GitHub's record of the merge shows. If it is not, the round is
 void and a new time is named in a new commit.
+
+The time was changed once. This page went onto `main` on December 11 at
+20:41 UTC naming December 12, 20:00:00 UTC (round 34,767,412). That day
+was there only to leave time for the merge, and the merge came within
+minutes, so the same evening the time was moved to the one above, in a
+commit that has to be on `main` before it as well. Moving the time gives
+nobody a choice of protocols: the number of either round did not exist
+when the change was made, and nothing else on this page changed with it.
 
 Not yet drawn.
 
