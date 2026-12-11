@@ -35,7 +35,7 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,486 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,505 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 23 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
@@ -387,7 +387,7 @@ is right; that is what layers 1, 2 and 3 are for.
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
-> **In short.** Layer 4 checks the core from the inside. These 23 tests
+> **In short.** Layer 4 checks the core from the inside. These 24 tests
 > use nothing but the chip's pins, the way a board will: programs go in
 > over SPI and the protocol comes out of the pads. The same tests then run
 > on the chip as gates, including the netlist that came out of place and
@@ -414,6 +414,7 @@ place and route.
 | `spi_clock_at_any_phase` | The host's SPI clock unrelated to the chip's clock (below) |
 | `spi_writes_at_a_quarter_of_the_clock` | Writes with SCK at a quarter of the chip's clock, twice the limit for reads, read back at the ordinary speed (below) |
 | `fifo_data_on_four_lines` | FIFO words of 32, 16 and 8 bits written and read four bits to an SPI clock, each direction alone and both, at both speeds for writes; every other register on one line meanwhile; pins 8 to 10 the machines' at every clock outside such a read |
+| `driven_by_a_pico_s_pio` | The host is a Raspberry Pi Pico's PIO machine running the port's program of `sw/board/pio_port.py`, played by the reference model and wired pin to pin to the chip: registers and a program on one line, FIFO words on four lines and on one, with a host that is quick and one that makes the Pico's machine wait (below) |
 | `dmx512_frame` | The program and driver of [tutorial.md](tutorial.md) as they are; the frame decoded from `uo_out[5]` |
 | `dmx_to_led_strip` | One machine sends DMX512; two linked machines receive it and send each level down a WS2812 line, with the host idle |
 | `fifo_link_relay` | Three machines pass UART bytes along through a FIFO link, with the host idle |
@@ -472,6 +473,27 @@ touch the board's SDK and `machine`; those cannot be run without the board.
 `SpiModel`, which puts the reference model behind an SPI port for these
 tests, works a transaction at a time; it is not a cycle-accurate model of
 `mimic_spi.v`, which is checked by the whole-chip tests only.
+
+**The host's side of the four lines, before there is a board to try it
+on.** A host needs four lines out and four lines in to use the four data
+lines, which a Raspberry Pi Pico's SPI controller does not have. Its PIO
+has them. PIO is the instruction set this chip runs as well, so the chip's
+reference model can play the Pico: `driven_by_a_pico_s_pio` loads the
+Pico's program (23 instructions, `sw/board/pio_port.py`) into a model,
+connects the model's pads to the chip's pins as the wires on a board
+would, and lets the host library talk through it. The Pico's clock is 23
+ns there and the chip's 20, so the two drift past each other. The first
+version of the program failed this test, and would have failed on the
+board in the same way: it put a ten-bit header before the data, so the sixth
+half byte of a write lay across two of the 32-bit words the host sends. A
+PIO machine does not carry one `out` over from one word to the next; it
+sends what is left and fills up with zeros, and all that followed arrived
+two bits late. The header is twelve bits now. `sw/tests/test_pio_port.py` holds that for every length
+with a stand-in for the chip, compares the program with pioasm's output,
+runs the host's part under MicroPython, and runs `connect()` with
+stand-ins for the two MicroPython modules it needs. What is still open is
+the Pico itself: MicroPython's own assembler (which `connect()` checks
+against the simulated words when it starts), the wires and the edges.
 
 ### 6. Formal (`make formal`)
 

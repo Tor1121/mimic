@@ -967,7 +967,22 @@ is taken into the chip.
   time until `main` was next built. The AI noticed it in the list of the
   build's jobs, published `main`'s page again by running those two jobs
   of `main`'s last build once more, and made the workflow publish from
-  `main` only.
+  `main` only;
+- wrote the host for the four lines, a PIO program for a Raspberry Pi
+  Pico, and got it wrong the first time (Dec 11). The owner had said the
+  lines would be tried on hardware within days and asked what else could
+  be done meanwhile. The Pico's PIO and this chip speak the same
+  instructions, so the AI let the chip's reference model play the Pico
+  and wired it, in simulation, to the chip's Verilog. The first program
+  put ten bits before the data. Four bits at a time, the sixth piece then
+  lay across two of the words the host sends, and a PIO machine does not
+  carry one `out` from a word into the next. The AI knew that rule (the
+  model has it, from the RP2040's own behaviour) and had not applied it
+  to its own program. The test showed words two bits late; the header is
+  twelve bits now. Without the test the owner would have met this at the
+  bench, with wires as the first suspect. What the simulation cannot
+  show is said where the program is described: MicroPython's assembler,
+  the wires, the edges.
 
 ## What does not rest on the AI
 
