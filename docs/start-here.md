@@ -356,14 +356,14 @@ manufacturing variation, so timing is checked at several **corners**: a slow
 one (hot, low voltage), a typical one and a fast one (cold, high voltage).
 Setup is hardest in the slow corner, hold in the fast one.
 
-Where Mimic stands (the build of December 8):
+Where Mimic stands (the build of December 10, the first with the memory block):
 
 | | |
 | --- | --- |
-| Cells | 46% of the available area |
-| Slowest path, slow corner | 22.2 ns. The chip is built for a 40 MHz clock (25 ns), so 2.8 ns are to spare; 25 MHz is required |
-| Hold slack, fast corner | 163 ps |
-| DRC, LVS, precheck | all pass |
+| Cells | 52% of the available area, and the memory block 7% |
+| Slowest path, slow corner | 23.2 ns. The chip is built for a 40 MHz clock (25 ns), so 1.8 ns are to spare; 25 MHz is required |
+| Hold slack, fast corner | 167 ps |
+| DRC, LVS, precheck | pass, with one of the flow's two design-rule checks switched off for the memory block ([STATUS.md](../STATUS.md)) |
 
 The surprise of this project was that *area was never the problem; wires
 were*. The manufacturing process gives us only one layer of metal for

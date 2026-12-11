@@ -137,7 +137,7 @@ above as a test on the reference model.
 | | RP2040 PIO | Mimic |
 | --- | --- | --- |
 | Instruction memory | 32 words shared by four machines | 32 words for each machine; a load can go to several machines at once |
-| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24..26 are the CRC unit's (they read 0 until a machine attached to it enables it), 27 is "the pair is driven" if `CODER_CTRL.PAIR_EN` is set, 28..31 read 0 |
+| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24..26 are the CRC unit's (they read 0 until a machine attached to it enables it), 27 is "the pair is driven" if `CODER_CTRL.PAIR_EN` is set, 28..31 read 0. Written with `set pins` or side-set from base 27, pins 27..31 name a page of the store for a machine with `EXTCTRL.PAGES` (`docs/registers.md`, "The store") |
 | `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported |
 | Stall watchdog | none | `EXTCTRL.WDT_*` |
 | Staying in step with a transmitter that has its own clock | resynchronise in the program (`wait` on an edge, then count), per bit or per byte | `EXTCTRL.EDGESYNC`: the clock divider restarts on every edge of the first IN pin; a two-instruction receive loop then holds hundreds of bits at a few percent of clock difference |

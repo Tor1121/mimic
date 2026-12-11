@@ -35,7 +35,7 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,417 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,463 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 22 tests: RTL, a gate-level netlist, and the netlist that came out of place and route; through the SPI bus class that the board uses |
@@ -802,6 +802,50 @@ Honest limits: the mutants are single small changes; a fault that needs
 two changes at once is not tried. "Makes no difference" for the 60 is a
 judgement from reading the code, not a proof, and that judgement has been
 wrong once (above).
+
+#### The store's Verilog (December 9, on its branch)
+
+The store (`src/mimic_store.v`, [store-study.md](store-study.md)) is new
+Verilog, so the same question was put to it: the tool can make 299
+mutants of it, and all were run (`mutation` run 48410128481), with the
+store's two proofs added to the checks a mutant has to pass.
+
+| | Mutants |
+| --- | --- |
+| Caught by lockstep | 273 |
+| Caught by the store's proofs | 4 |
+| Caught because a test never ended | 3 |
+| Survived that run | 19 |
+
+The 19 were read in the source, and this time not only read:
+
+- **One was a hole in the tests.** The stream into the store may take a
+  word from a machine in the very clock in which the word before it goes
+  into the memory, if two addresses are left. With "two" changed to
+  "three" the last word but one is taken a clock late and nothing is
+  lost, so only a comparison on every clock can see it, and the random
+  lockstep run seldom ends a stream at full rate. A directed lockstep
+  test now runs every length from 1 to 9 at a word a clock
+  (`store_stream_in_to_its_last_word`) and catches it.
+- **Eleven are in the lines that wire up the memory macro,** which the
+  lockstep run does not build: it uses a plain array in the macro's
+  place. The tool now has a check for them: the store's tests through the
+  pins with the process's own model of the macro. Four are caught: the
+  memory's enable (`|` for `&`), one bit of its write mask, its self-test
+  switched on, and its delay setting, which the model itself refuses
+  ("A_DLY must be tied to 1'b1"). The other seven change the level of a
+  self-test input, and the model takes no self-test input into account
+  while self-test is off.
+- **Seven make no difference:** a number that only has to differ from
+  four others; a comparison that a proven property already makes true
+  (a stream that runs has an address left); bits above the sixteen that
+  a program word has; two widths of zero padding; a default that is
+  always overwritten; and the array reading when it was not asked to,
+  which says that nothing relies on the memory holding its output.
+
+**So 285 of 299 make a check fail, and the other 14 change nothing the
+chip does** (seven of them by the word of the macro's model, not of the
+macro).
 
 **The same question, asked of the programs.** The chip speaks a protocol
 through a program, and a program's only check is its own tests. On
