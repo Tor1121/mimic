@@ -495,7 +495,9 @@ What this rests on: a proof on the Verilog for every master that keeps
 the rule (task `fastwrite` of `verif/formal/spi.sby`), and a whole-chip
 test through the pins (`spi_writes_at_a_quarter_of_the_clock`); for the
 four lines, the same two proofs, which know the mode, and
-`fifo_data_on_four_lines`. In plain
+`fifo_data_on_four_lines`. A host for them exists as well: a PIO program
+for a Raspberry Pi Pico (`sw/board/pio_port.py`), which the reference
+model runs pin to pin against the Verilog (`driven_by_a_pico_s_pio`). In plain
 simulation writes still work with one clock to each half, so the rule
 leaves a clock of margin. It has not been measured on a board: there the
 wires and the SPI clock's missing spike filter

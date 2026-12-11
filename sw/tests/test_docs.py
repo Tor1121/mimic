@@ -103,7 +103,8 @@ def test_whole_chip_tests_named_in_the_demo_page_are_there():
 def test_the_number_of_whole_chip_tests(doc):
     n = len(chip_tests())
     words = {12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen",
-             19: "nineteen", 20: "twenty", 21: "twenty-one", 22: "twenty-two", 23: "twenty-three"}
+             19: "nineteen", 20: "twenty", 21: "twenty-one", 22: "twenty-two", 23: "twenty-three",
+             24: "twenty-four"}
     for found in re.findall(r"(\d+) whole-chip tests", doc.read_text()):
         assert int(found) == n, "%s says %s whole-chip tests; there are %d" % (doc.name, found, n)
     for k, word in words.items():
