@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  14.6 min
  44 openroad-repairantennas                done            +  15.2 min
  45 openroad-stamidpnr-3                   done            +  15.4 min
- 46 openroad-detailedrouting               RUNNING/FAILED  +  15.4 min
+ 46 openroad-detailedrouting               RUNNING/FAILED  +  76.2 min
 
 ## Area
 synthesis: 463,531 um^2
@@ -126,28 +126,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2661
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal1    148411                                                              
-  Metal2    180075                                                              
-  Metal3     28082                                                              
+Total wire length = 3037424 um.                                                 
+Total wire length on LAYER Metal1 = 0 um.                                       
+Total wire length on LAYER Metal2 = 909914 um.                                  
+Total wire length on LAYER Metal3 = 1529455 um.                                 
+Total wire length on LAYER Metal4 = 598054 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 368234.                                                  
+Up-via summary (total 368234):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    148423                                                              
+  Metal2    179473                                                              
+  Metal3     40338                                                              
   Metal4         0                                                              
 ------------------                                                              
-        356568                                                                  
+        368234                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 3rd optimization iteration.                               
-    Completing 10% with 21533 violations.                                       
-    elapsed time = 00:00:43, memory = 2167.51 (MB).                             
-    Completing 20% with 21533 violations.                                       
-    elapsed time = 00:01:33, memory = 2149.00 (MB).                             
-    Completing 30% with 16649 violations.                                       
-    elapsed time = 00:02:10, memory = 2155.74 (MB).                             
-    Completing 40% with 16649 violations.                                       
-    elapsed time = 00:02:50, memory = 2126.74 (MB).                             
-    Completing 50% with 16649 violations.                                       
-    elapsed time = 00:03:31, memory = 2140.71 (MB).                             
-    Completing 60% with 11620 violations.                                       
-    elapsed time = 00:04:02, memory = 2142.55 (MB).                             
-    Completing 70% with 11620 violations.                                       
-    elapsed time = 00:04:45, memory = 2173.10 (MB).                             
-    Completing 80% with 6465 violations.                                        
-    elapsed time = 00:05:19, memory = 2167.45 (MB).
+[INFO DRT-0267] cpu time = 03:45:05, elapsed time = 00:58:11, memory = 2118.48  
+(MB), peak = 2323.65 (MB)                                                       
+                                                                                
+[INFO DRT-0180] Post processing.                                                
+[INFO DRT-0501] Runtime: 3646.80s                                               
++ check_antennas
