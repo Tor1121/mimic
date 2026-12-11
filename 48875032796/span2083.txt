@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  14.6 min
  44 openroad-repairantennas                done            +  15.2 min
  45 openroad-stamidpnr-3                   done            +  15.4 min
- 46 openroad-detailedrouting               RUNNING/FAILED  +  76.2 min
+ 46 openroad-detailedrouting               RUNNING/FAILED  +  76.5 min
 
 ## Area
 synthesis: 463,531 um^2
@@ -126,28 +126,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2661
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length = 3037424 um.                                                 
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 909914 um.                                  
-Total wire length on LAYER Metal3 = 1529455 um.                                 
-Total wire length on LAYER Metal4 = 598054 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 368234.                                                  
-Up-via summary (total 368234):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    148423                                                              
-  Metal2    179473                                                              
-  Metal3     40338                                                              
-  Metal4         0                                                              
-------------------                                                              
-        368234                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0267] cpu time = 03:45:05, elapsed time = 00:58:11, memory = 2118.48  
-(MB), peak = 2323.65 (MB)                                                       
-                                                                                
-[INFO DRT-0180] Post processing.                                                
-[INFO DRT-0501] Runtime: 3646.80s                                               
-+ check_antennas
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 142088 vertical wires in 5 frboxes and 210597         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 47938 vertical wires in 5 frboxes and 34157 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:33, elapsed time = 00:00:13, memory = 2424.38  
+(MB), peak = 2438.16 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2424.38  
+(MB), peak = 2438.16 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:08, memory = 2439.27 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:20, memory = 2495.36 (MB).                             
+    Completing 30% with 353 violations.                                         
+    elapsed time = 00:00:28, memory = 2470.54 (MB).                             
+    Completing 40% with 353 violations.                                         
+    elapsed time = 00:00:40, memory = 2477.92 (MB).                             
+    Completing 50% with 353 violations.                                         
+    elapsed time = 00:00:49, memory = 2508.57 (MB).                             
+    Completing 60% with 517 violations.                                         
+    elapsed time = 00:00:59, memory = 2547.13 (MB).
