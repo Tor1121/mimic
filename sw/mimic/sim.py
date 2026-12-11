@@ -7,6 +7,10 @@
     sim.wave(4)                     # pin 4, one sample per clock
     sim.write_vcd("out.vcd", names={4: "tx"})   # open in GTKWave or Surfer
 
+The model is the whole chip, the store included (`mimic.store`): `sim.host`
+has `store_write`, `store_page`, `page_load`, `stream_tx` and the rest.
+`Sim(store=False)` is the chip's four machines and units without it.
+
 `Sim(spi=True)` puts the SPI port between host and model, so the script uses
 the very bus class that drives the chip (`mimic.spi.SpiBus`) and time passes
 as it would over SPI. `Sim(spi=True, write_clk_per_bit=4)` sends the
@@ -17,6 +21,7 @@ speed of the rest.
 from .host import Host, ModelBus
 from .model import Mimic
 from .spi import SpiBus, SpiModel
+from .store import MimicStore, StoreBus, StoreHost
 
 
 class Sim:
@@ -27,8 +32,9 @@ class Sim:
     the pads half a clock before that, called first; only the Manchester
     receiver looks at it."""
 
-    def __init__(self, pads=None, spi=False, clk_per_bit=8, mid=None, write_clk_per_bit=None, **model_args):
-        self.model = Mimic(**model_args)
+    def __init__(self, pads=None, spi=False, clk_per_bit=8, mid=None, write_clk_per_bit=None, store=True,
+                 **model_args):
+        self.model = MimicStore(**model_args) if store else Mimic(**model_args)
         self.pads_in = 0
         self._pads = pads or (lambda: self.pads_in)
         self.out = []            # pad output level, per clock
@@ -36,14 +42,14 @@ class Sim:
         self.inp = []            # pad input as given, per clock
         self.pc = []             # program counters, per clock
         self._seen = 0
-        self.model_bus = ModelBus(self.model, self._sample, self._trace, mid)
+        self.model_bus = (StoreBus if store else ModelBus)(self.model, self._sample, self._trace, mid)
         if spi:
             self.spi = SpiModel(self.model_bus, clk_per_bit, write_clk_per_bit)
             self.bus = SpiBus(self.spi.xfer, self.model_bus.idle, self.model.n_sm,
                               self.spi.xfer_write if write_clk_per_bit else None, self.spi.xfer_nibble)
         else:
             self.bus = self.model_bus
-        self.host = Host(self.bus, self.model.n_sm)
+        self.host = (StoreHost if store else Host)(self.bus, self.model.n_sm)
 
     def _sample(self):
         self._seen = self._pads() & 0xFFFF

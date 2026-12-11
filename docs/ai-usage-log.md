@@ -1028,7 +1028,18 @@ is taken into the chip.
   the new lines are all caught. No layout is built yet: that waits for
   the four data lines to be in `main`, and the result of it (cells,
   timing) decides with the owner whether this goes in. (The layout was
-  built the same day, once the four lines were in: every job green.)
+  built the same day, once the four lines were in: every job green);
+- registered a second held-out round at the owner's wish (Dec 11: "maybe
+  we should do that random protocol test again with the new build").
+  The AI wrote the registration, the rule and the brief, and proposed
+  running it on the chip with the look-up in it. Preparing it, the AI
+  found that the bench every document teaches (`Sim`) was still the chip
+  without the store, so that a blind session could hardly have used the
+  store at all; it made the bench the whole chip and put a tested
+  script for the store into the registers page before the freeze. It
+  also corrected its own first draft of the registration, which had
+  counted the store among the answers to the first round's findings;
+  the store was decided before that round.
 
 ## What does not rest on the AI
 
