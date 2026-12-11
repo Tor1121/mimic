@@ -669,6 +669,53 @@ newcomer opens first read as a newcomer would.
   gap that the macro's outline calls occupied and its layout shows
   empty), the AI put the facts and the two choices to the owner, and he
   decided;
+- was asked by the owner (Dec 9) to try for a memory macro, which the
+  entries it had read have and this one does not, and put two ways to
+  him: leave the machines as they are and add a macro that holds extra
+  program pages and long streams of data, or run the programs from
+  macros. He chose the first, and the second only if time is left. The
+  plan is `docs/store-study.md`; nothing of it is built. A trial build
+  with a macro beside the unchanged chip (branch `exp/sram-spike`, never
+  to be merged) takes its power-grid step and settings from another
+  entry's public repository, named in that branch's notice file. The AI's
+  first version of the trial also copied that entry's settings that
+  switch layout checks off. The tool that reviews what the AI does
+  refused the push; the trial was redone with every check as in `main`,
+  and the rule since is that a check that fails is reported, never
+  switched off;
+- read the trial build (Dec 9): the chip routes and keeps its timing with
+  the macro in it, and the flow stops in its power-grid analysis on nine
+  reports of a short where a supply stripe crosses a gap of the macro.
+  The AI looked the gap up in the macro's layout file, found no metal of
+  that layer in it, and put the question to the owner with what three
+  other projects do (switch the check off). He decided to go on past the
+  nine reports with an exact check in their place; the two settings that
+  takes are on the trial branch only, with the account beside them. The
+  same night it wrote the store into the reference model
+  (`sw/mimic/store.py`, `sw/tests/test_store.py`) as a wrapper that
+  leaves the model's own file untouched, since that file is frozen while
+  the held-out round is open;
+- wrote the store's Verilog the same night (Dec 9, branch `hw/store-rtl`;
+  the owner had said "keep working on the next items") as a line-by-line
+  counterpart of the model, and set the two side by side in the lockstep
+  test. That found two faults, one in each. It then wrote down what the
+  engine must never do and asked the prover; the first property failed,
+  on a fault that model and Verilog shared and that no comparison of the
+  two could have shown. All of this is the AI's; none of it is in `main`,
+  and the owner has not reviewed it;
+- replaced the copied power-grid script by a step of the project's own
+  (Dec 9; the owner had said "let's write our own"). The trial builds had
+  run another entry's script, unchanged and credited. The AI wrote
+  `flow/macro_stripes.py` from the idea (a stripe the flow cuts at the
+  macro goes onto the macro's nearest supply column) and from the layout
+  database's interface, tested its planning part on plain numbers, and
+  then ran both on the same database and compared the results shape by
+  shape. It also ran the flow's own configuration unchanged, to show that
+  it stops. A build with only the twelve moved stripes kept less timing
+  margin than the first passing build, which had ten more; the AI told
+  the owner and asks for the ten by name. The four flow settings that
+  let a build go on past a check, each decided by the owner, are in
+  `src/config.json` with what was reported and what is checked instead;
 - found a fault of its own in the CAN transmitter and corrected it (Dec
   9; `docs/can-notes.md`). The program, written by the AI on December 6,
   waited for a quiet bus by looking once per bit time, and could step
@@ -777,6 +824,13 @@ night on the list agreed after the survey of other entries. He asked
 three times whether a faster clock was really out of reach; the try he
 asked for is below. He supplied the public random number for the held-out
 round.
+He decided that the memory macro goes into the chip. He had asked what
+spoke against it, and was told: about 1 ns of timing margin, one of the
+build's checks that stays switched off for the macro, a changed copy of
+the foundry's outline file, and a held-out round that is about the chip
+before it. And he chose to repeat his board session with a second ground
+wire before a filter against spikes on the SPI clock, built on a branch,
+is taken into the chip.
 
 **The AI:**
 
@@ -867,6 +921,29 @@ round.
   is claimed is what was checked: a proof for every master that keeps
   the rule, a test through the pins, and the host library's arithmetic.
   Nothing was measured on a board;
+- found a way to switch three of the four checks back on that the store's
+  build had needed off (Dec 10), and prepared the store for `main` at the
+  owner's decision. The idea, a copy of the macro's outline file without
+  the bands that the layout does not have, is another entry's; the script
+  that makes the copy and refuses if the layout has metal there, and the
+  control build that fails without it, are the AI's. The page on the store
+  had set a gate on December 9, "every check that `main` has, none
+  switched off": that gate is not met in one point, and the page, the
+  status and the pull request say so in those words;
+- had not read the organisers' FAQ on memory macros before building the
+  store's power its own way (Dec 10). Asked by the owner whether it was
+  all right to pass over a check, the AI answered that the open point was
+  whether Tiny Tapeout accept the memory and advised him to ask them. The
+  owner pasted the FAQ's answer and told the AI to read the page again.
+  The page settles what the AI had left open (memory macros are allowed;
+  Magic's check may fail inside one) and names Tiny Tapeout's own step for
+  the power. Two trial builds followed, both with the owner's yes: their
+  way to the letter, which stops in the voltage-drop report for a reason
+  the trimmed outline removes, and their step with the trimmed outline,
+  which builds the same chip as the AI's own step had. The AI recommended
+  their step; the owner asked whether it really thought so, heard what
+  would be given up, and decided for it. The branch now uses theirs, and
+  the AI's step and its tests are out of the tree;
 - built the four data lines for FIFO data (Dec 10; on a branch, not in
   the chip of `main`). The owner agreed to the pins the host borrows:
   three inputs for writing, three outputs for reading. The AI chose the
@@ -876,7 +953,12 @@ round.
   the high half of a byte first. It wrote the Verilog, extended the proof
   before trusting it, and planted ten more faults. Its first statement of
   the theorem was wrong (it demanded read data on the pins during a
-  write) and the solver refused it within seconds; the Verilog was right;
+  write) and the solver refused it within seconds; the Verilog was right.
+  The owner asked twice what the lines are for and what speaks against
+  them (few protocols need them; they change the only door into the
+  chip; they cost pins; they need a host that can drive them), and
+  decided on December 11 that they go in, with a test on hardware to
+  follow;
 - let a branch's build replace the project's public page (Dec 10). The
   build workflow published the layout viewer, and the page that runs the
   model, from whichever branch was built. The complete build of the

@@ -73,6 +73,11 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x18 | `CRC_CTRL` | [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read only: [18:16] the control pins 26..24 |
 | 0x19 | `CRC_REG` | [31:0] the CRC register as stored: the result of the last run stays readable after the unit is switched off (read only) |
 | 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS |
+| 0x1B | `STORE_PTR` | [The store](#the-store): [9:0] the word address the host's next access goes to |
+| 0x1C | `STORE_DATA` | [15:0] write: the word goes to that address; read: the word at that address. Either way the address then goes up by one, wrapping at 1,024 |
+| 0x1D | `PAGE_LOAD` | Write: [4:0] page, [9:8] machine: swap that machine to that page. Read: [3:0] one bit a machine, 1 while it waits for a swap or is in one |
+| 0x1E | `STREAM_TX` | The stream out of the store: [9:0] the next address, [25:16] the end (the first address that is not sent), [29:28] the machine whose TX FIFO it feeds, [31] running |
+| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields |
 
 ## Per state machine
 
@@ -111,6 +116,7 @@ Everything Mimic adds to a state machine is switched on here. All bits are
 | 21:17 | `WDT_VEC` | Program counter loaded when the watchdog fires |
 | 23:22 | `STATIRQ_SEL` | Which IRQ flag `STATIRQ` looks at: flag 4 + this value |
 | 28:24 | `WDT_LOG2` | The watchdog fires after 2^N ticks of waiting (N up to 23) |
+| 29 | `PAGES` | The machine may ask for a page of [the store](#the-store) itself, by writing pins 27 to 31. Write only: it reads back 0 |
 
 **`HOSTW`: narrow words.** A byte-oriented protocol wastes three of every
 four bytes on SPI if each FIFO word is 32 bits. With `HOSTW` the host
@@ -315,6 +321,79 @@ well, pin 27 is the Manchester receiver's "a frame is arriving", above.)
 The receiving and the sending side of a machine have separate state, and
 machines do not share any: several can listen to one line, each on its own
 clock ticks, while another sends on it.
+
+### The store
+
+The store is a memory of 1,024 words of 16 bits beside the four machines
+(one SRAM macro from the process's library). It holds two kinds of thing: **pages**, which are
+programs waiting to be loaded, and **streams**, which are data on its way
+to a machine or from one. Nothing divides it up: page *p* is the 32 words
+from address 32 x *p*, and a stream is wherever its two addresses say.
+
+Everything the store does to a machine is something the host could have
+done over SPI, done by the chip instead: it writes `IMEM_DATA`, writes a
+`TXF`, reads an `RXF`, in a clock in which the host does none of those. If
+both want the bus in the same clock, the host goes first and the store
+waits.
+
+**The host's access.** Write an address to `STORE_PTR`, then write or read
+`STORE_DATA` word after word; the address counts up by itself.
+`StoreHost.store_write()` and `store_read()` do this. A reset of the chip
+does not clear the store, and after power-up its contents are unknown:
+read only what has been written. (The chip fetches the word at the pointer
+one clock after each access, so that a read finds it waiting. Two accesses
+must therefore be two clocks apart, which SPI cannot undercut: its words
+are at least sixteen clocks apart.)
+
+**Pages.** A swap of machine *m* to page *p*:
+
+1. The machine is held, exactly as if its enable bit were 0.
+2. The 32 words of the page are written to its program memory.
+3. The machine is made to run `jmp 0`.
+4. The hold is released.
+
+From the instruction that names a page to the first instruction of that
+page is 100 clocks, 2.5 us at 40 MHz (`sw/tests/test_store.py` pins the
+number). X, Y, both shift registers, the FIFOs and every setting
+of the machine stay as they are, so one page can hand values to the next.
+A swap is asked for in one of two ways:
+
+- **By the host:** one write of `PAGE_LOAD`.
+- **By the program,** if `EXTCTRL.PAGES` is set for its machine: a write
+  to pins 27 to 31 names the page. These pins are reached as the CRC unit's
+  are: with `set pins` when the SET base is 27, or with side-set when the
+  side-set base is 27. `set pins, 7` then means "continue in page 7". With
+  fewer than five pins mapped, the upper bits of the page number are the
+  ones the machine wrote last. Every such write asks for a swap, also to
+  the page the machine is in: that starts the page again from its top.
+
+If several machines ask at once they are served one after another, the
+lowest number first, and each is held from the clock it asks. If the host
+and a program ask for the same machine in one clock, the host's page is
+the one loaded.
+
+**Streams.** There are two, one in each direction, each with a start
+address, an end address and a machine.
+
+- *Out of the store* (`STREAM_TX`): while the stream runs and the
+  machine's TX FIFO has room, the next word is written to it, as a host
+  write of that value: the 16 bits twice, to fill the 32-bit word, as a
+  two-byte host write does. One word in two clocks at most. The program
+  sees nothing new: an empty FIFO when the data has run out.
+- *Into the store* (`STREAM_RX`): while the machine's RX FIFO holds a word
+  and the stream has room, the word is read from the FIFO and its low 16
+  bits go into the store (its top 16 with `HOSTRX_TOP`). One word a clock
+  while nothing else wants the memory, so a machine that captures on every
+  clock loses nothing.
+
+Write the register with bit 31 set to start a stream; it stops by itself at
+the end address and bit 31 then reads 0. Writing it with bit 31 clear stops
+it. A stream whose start and end are the same address does not start.
+Reading the register while it runs shows how far it has come.
+
+The memory does one thing in a clock. When several are waiting, the order
+is: the host's write, the fetch for the host's next read, a page word, a
+word arriving from an RX FIFO, a word for a TX FIFO.
 
 ### Program memories
 

@@ -30,8 +30,8 @@ module tb_core;
 
     mimic_core #(.N_SM(N), .LATCH(`LS_LATCH)) dut (
         .clk(clk), .rst_n(rst_n),
-        .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
-        .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
+        .h_addr(bus_addr), .h_we(bus_we), .h_re(bus_re),
+        .h_wdata(bus_wdata), .h_rdata(bus_rdata),
         .pads_in(pads_in), .pads_out(pads_out), .pads_oe(pads_oe),
         .host_irq(host_irq), .irq_pin_en(irq_pin_en),
         .fifo_status(fifo_status), .hostw(hostw), .hostnib(hostnib)
@@ -52,6 +52,21 @@ module tb_core;
     wire [13:0]  v_mrx       = {dut.u_mrx.bit_o, dut.u_mrx.valid, dut.u_mrx.n1, dut.u_mrx.last,
                                 dut.u_mrx.alt, dut.u_mrx.seen, dut.u_mrx.q, dut.u_mrx.st, dut.u_mrx.prev};
 
+    // the store (a study: docs/store-study.md)
+    wire [9:0]   v_st_ptr      = dut.u_store.ptr;
+    wire         v_st_refill   = dut.u_store.refill;
+    wire [15:0]  v_st_ahead    = dut.u_store.ahead;
+    wire [N-1:0] v_st_pages_en = dut.u_store.pages_en;
+    wire [N-1:0] v_st_pend     = dut.u_store.pend;
+    wire [N-1:0] v_st_hold     = dut.u_store.hold;
+    wire [N*5-1:0] v_st_page_pins = dut.u_store.page_pins;
+    wire [N*5-1:0] v_st_pend_page = dut.u_store.pend_page;
+    wire [31:0]  v_st_pg = {dut.u_store.pg_busy, dut.u_store.pg_sm, dut.u_store.pg_page, dut.u_store.pg_word,
+                            dut.u_store.pg_have, dut.u_store.pg_jump, dut.u_store.pg_data};
+    wire [39:0]  v_st_tx = {dut.u_store.tx_addr, dut.u_store.tx_end, dut.u_store.tx_sm, dut.u_store.tx_run,
+                            dut.u_store.tx_have, dut.u_store.tx_word};
+    wire [39:0]  v_st_rx = {dut.u_store.rx_addr, dut.u_store.rx_end, dut.u_store.rx_sm, dut.u_store.rx_run,
+                            dut.u_store.rx_have, dut.u_store.rx_word};
     wire [N*5-1:0]   v_pc, v_delay;
     wire [N*32-1:0]  v_x, v_y, v_isr, v_osr;
     wire [N*6-1:0]   v_isr_cnt, v_osr_cnt;

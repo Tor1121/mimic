@@ -19,13 +19,16 @@ from cocotb.triggers import FallingEdge, RisingEdge, Timer
 
 from mimic import regs as R
 from mimic.isa import OP_NAMES
-from mimic.model import Mimic
+from mimic.store import MimicStore
 from stimulus import Stimulus
 
 N = 4
 SEEDS = int(os.environ.get("SEEDS", "20"))
 CYCLES = int(os.environ.get("CYCLES", "4000"))
 SEED0 = int(os.environ.get("SEED0", "1"))
+
+
+STORE_CONTENTS = [0] * 1024     # the store's memory on the model's side, for as long as the simulation runs
 
 
 def u(sig):
@@ -46,6 +49,17 @@ def rtl_snapshot(dut, model):
          "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
          "crc_owner": u(dut.v_crc_ctl) >> 4,
          "irq_pin_en": u(dut.irq_pin_en)}     # (an output of the core: which signal the top level puts on uo_out[2])
+    pg, tx, rx = u(dut.v_st_pg), u(dut.v_st_tx), u(dut.v_st_rx)
+
+    def stream(v):                          # (addr, end, machine, run, have, word)
+        return (v >> 30, (v >> 20) & 1023, (v >> 18) & 3, (v >> 17) & 1, (v >> 16) & 1, v & 0xFFFF)
+    d["store"] = {"ptr": u(dut.v_st_ptr), "refill": u(dut.v_st_refill), "ahead": u(dut.v_st_ahead),
+                  "pages_en": u(dut.v_st_pages_en), "page_pins": tuple(slices(u(dut.v_st_page_pins), 5)),
+                  "pend": u(dut.v_st_pend), "pend_page": tuple(slices(u(dut.v_st_pend_page), 5)),
+                  "hold": u(dut.v_st_hold),
+                  "pg": (pg >> 31, (pg >> 29) & 3, (pg >> 24) & 31, (pg >> 18) & 63, (pg >> 17) & 1, pg & 0xFFFF,
+                         (pg >> 16) & 1),
+                  "tx": stream(tx), "rx": stream(rx)}
     m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
     d["mrx"] = (m & 1, (m >> 1) & 3, (m >> 3) & 7, (m >> 6) & 1, (m >> 7) & 7, (m >> 10) & 1,
                 (m >> 11) & 1, (m >> 12) & 1, (m >> 13) & 1)
@@ -83,7 +97,8 @@ class Lockstep:
 
     def __init__(self, dut):
         self.dut = dut
-        self.model = Mimic()
+        self.model = MimicStore()         # the model with the store around it (mimic_core has it inside)
+        self.model.mem = STORE_CONTENTS   # one simulation, one memory: a new test finds what the last one left
         self.cycles = 0
         self.history = []       # recent (cycle, pads, bus) for failure reports
         self.coverage = collections.Counter()
@@ -134,7 +149,7 @@ class Lockstep:
         got = u(dut.bus_rdata)
         addr = bus[1] if bus is not None else peek
         if addr is not None:
-            want = model._bus_read(addr, {}, model.pin_vector(pads))
+            want = model.expect_read(addr, model.pin_vector(pads), bus)
             assert got == want, self.report(f"bus_rdata[0x{addr:02x}]: rtl={got:#x} model={want:#x}",
                                             pads, bus)
         irq_rtl, irq_model = u(dut.host_irq), int(model.host_irq())
@@ -158,6 +173,8 @@ class Lockstep:
     def cover(self, bus):
         """Functional coverage: count what the model did this cycle."""
         c = self.coverage
+        for what in self.model.did:
+            c["store " + what] += 1
         if self.model.linked:
             c["fifo_link"] += len(self.model.linked)
         c["edge_sync"] += len(self.model.edge_synced)
@@ -385,3 +402,183 @@ async def linked_pipelines(dut):
     dut._log.info(f"linked pipelines clean: {seeds} seeds, {moved} words moved by links, "
                   f"{conflicts} clocks in which the host took precedence")
     assert moved > seeds * CYCLES // 40 and conflicts > seeds * CYCLES // 1000
+
+
+@cocotb.test()
+async def store_under_load(dut):
+    """The store (a study: docs/store-study.md) with everything it does going
+    on at once. Machine 0 runs programs that ask for their next page with
+    SET, machine 3 with side-set; machine 1 is fed by a stream out of the
+    store and machine 2 feeds one into it; the host reads and writes the
+    store, asks for pages, restarts streams and stops machines in between.
+    Model and Verilog are compared after every clock, and at the end the
+    whole memory is read back through both."""
+    import random
+    from mimic.asm import assemble_one
+    from mimic.host import SMConfig
+    from mimic.store import (EXTCTRL_PAGES_LSB, PAGE_LOAD, STORE_DATA, STORE_PTR, STREAM_RX, STREAM_TX)
+    ls = await start(dut)
+    seeds = max(2, SEEDS // 2)
+    seen = collections.Counter()
+    for seed in range(SEED0, SEED0 + seeds):
+        r = random.Random(2000 + seed)
+        await ls.reset()
+        pads = [r.getrandbits(16)]
+
+        async def step(bus=None):
+            if r.random() < 0.3:
+                pads[0] = r.getrandbits(16)
+            got = await ls.step(pads[0], bus, peek=r.choice([None, STORE_PTR, PAGE_LOAD, STREAM_TX, R.FSTAT]))
+            for what in ls.model.did:
+                seen[what] += 1
+            return got
+
+        async def w(addr, data):
+            await step(("w", addr, data))
+            for _ in range(2 if R.is_sequenced(addr) else 1 if addr in (STORE_PTR, STORE_DATA) else 0):
+                await step()
+
+        async def setup(sm, prog, cfg):
+            await w(R.IMEM_PTR, (1 << (R.IMEM_PTR_MASK_LSB + sm)))
+            for word in prog.instructions:
+                await w(R.IMEM_DATA, word)
+            for off, val in ((R.SM_CLKDIV, cfg.clkdiv), (R.SM_EXECCTRL, cfg.execctrl), (R.SM_SHIFTCTRL, cfg.shiftctrl),
+                             (R.SM_PINCTRL, cfg.pinctrl), (R.SM_EXTCTRL, cfg.extctrl)):
+                await w(R.sm_reg(sm, off), val)
+            await w(R.sm_reg(sm, R.SM_INSTR), 0)
+
+        # the pages: 0..15 for machine 0 (they name the next with SET), 16..31 for machine 3 (with side-set)
+        def page_set(nxt, spin):
+            return assemble_one(".program p\n set x, %d\nspin:\n jmp x-- spin\n mov pins, x\n set pins, %d [%d]\n"
+                                % (spin, nxt, r.randrange(4)))
+
+        def page_side(nxt, spin):
+            return assemble_one(".program q\n.side_set 4 opt\n set y, %d\nspin:\n jmp y-- spin\n nop side %d\n"
+                                % (spin, nxt))
+        await w(STORE_PTR, 0)
+        for page in range(32):
+            prog = page_set(r.randrange(16), r.randrange(1, 20)) if page < 16 else page_side(r.randrange(16), r.randrange(1, 20))
+            for word in prog.instructions + [0] * (32 - len(prog.instructions)):
+                await w(STORE_DATA, word)
+        first = page_set(r.randrange(16), 3)
+        c = SMConfig.for_program(first)
+        c.set_out_pins(8, 4).set_set_pins(27, 5).set_wrap(0, 31).set_clkdiv_int_frac(r.choice([1, 1, 2, 3]))
+        c._field("extctrl", EXTCTRL_PAGES_LSB, 1, 1)
+        await setup(0, first, c)
+        side = page_side(r.randrange(16), 3)
+        c = SMConfig.for_program(side)
+        c.set_sideset_pins(27).set_wrap(0, 31).set_clkdiv_int_frac(r.choice([1, 2]))
+        c._field("extctrl", EXTCTRL_PAGES_LSB, 1, 1)
+        await setup(3, side, c)
+        eat = assemble_one(".program eat\n out pins, 16 [%d]\n" % r.randrange(3))
+        c = SMConfig.for_program(eat)
+        c.set_out_pins(12, 4).set_out_shift(bool(r.getrandbits(1)), True, 16).set_wrap(0, 0)
+        await setup(1, eat, c)
+        feed = assemble_one(".program feed\n in pins, 16 [%d]\n" % r.randrange(3))
+        c = SMConfig.for_program(feed)
+        c.set_in_pins(0).set_in_shift(bool(r.getrandbits(1)), True, 16).set_wrap(0, 0)
+        if r.getrandbits(1):
+            c.set_host_width(16, rx_top=True)
+        await setup(2, feed, c)
+        await w(STREAM_TX, r.randrange(1024) | (r.randrange(1024) << 16) | (1 << 28) | (1 << 31))
+        await w(STREAM_RX, 512 | (1023 << 16) | (2 << 28) | (1 << 31))        # into the half that holds no page in use
+        await w(R.CTRL, 0b1111)
+
+        for _ in range(CYCLES):
+            k = r.random()
+            if k < 0.80:
+                await step()
+            elif k < 0.84:
+                await step(("r", r.choice([STORE_PTR, STORE_DATA, PAGE_LOAD, STREAM_TX, STREAM_RX])))
+            elif k < 0.87:
+                await step(("w", STORE_DATA, r.getrandbits(16)))
+            elif k < 0.88:
+                await step(("w", STORE_PTR, r.randrange(1024)))
+            elif k < 0.883:
+                await step(("w", PAGE_LOAD, r.randrange(32) | (r.choice([0, 0, 3, 3, 1, 2]) << 8)))
+            elif k < 0.895:
+                await step(("r", R.sm_reg(r.randrange(4), R.SM_ADDR)))
+            elif k < 0.905:
+                await step(("w", r.choice([STREAM_TX, STREAM_RX]),
+                            r.randrange(1024) | (r.randrange(1024) << 16) | (r.choice([1, 2]) << 28) | (r.getrandbits(1) << 31)))
+            elif k < 0.915:
+                await step(("w", R.CTRL, r.getrandbits(4) | 0b1001))
+            elif k < 0.93:
+                await step(("r", R.sm_reg(r.randrange(4), R.SM_RXF)))
+            elif k < 0.945:
+                await step(("w", R.sm_reg(r.randrange(4), R.SM_TXF), r.getrandbits(32)))
+            elif k < 0.955:
+                await step(("w", R.IMEM_DATA, r.getrandbits(16)))             # the host loads a program meanwhile
+            elif k < 0.96:
+                await step(("w", R.IMEM_PTR, r.getrandbits(12)))
+            else:
+                await step(("r", r.randrange(0x60)))
+
+        # the whole memory, through the host's port, on both sides (every read is compared)
+        await w(R.CTRL, 0)
+        await w(STREAM_TX, 0)
+        await w(STREAM_RX, 0)
+        for _ in range(120):
+            await step()
+        await w(STORE_PTR, 0)
+        total = 0
+        for _ in range(1024):
+            total += await ls.step(0, ("r", STORE_DATA))
+            await ls.step(0, None)
+        assert total, "an empty memory would prove little"
+    dut._log.info("store under load, %d seeds:\n" % seeds + "\n".join("  %-38s %6d" % kv for kv in sorted(seen.items())))
+    need = ["page asked by a program", "page asked by the host", "swap done", "engine: tx", "engine: rx", "engine: page_word",
+            "engine and host in one clock", "macro: host write", "macro: read ahead"]
+    assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}
+
+
+@cocotb.test()
+async def store_stream_in_to_its_last_word(dut):
+    """The stream into the store at its full rate, a word a clock, down to
+    the last word. In the clock in which one word goes into the memory the
+    next may be taken from the queue only if there is room for it after the
+    one in hand: with two addresses left, yes; with one, no. The random run
+    above seldom ends a stream at full rate, and a fault planted in that
+    comparison (two for three) went unnoticed there. Here every length from
+    1 to 9 is run with the queue full at the start, alone and with the host
+    at the store's port in the clocks that matter."""
+    import random
+    from mimic.asm import assemble_one
+    from mimic.host import SMConfig
+    from mimic.store import STORE_DATA, STORE_PTR, STREAM_RX
+    ls = await start(dut)
+    r = random.Random(4242)
+    took = 0
+    for host_in_the_way in (False, True):
+        for length in range(1, 10):
+            await ls.reset()
+
+            async def w(addr, data):
+                await ls.step(0x5A5A, ("w", addr, data))
+                for _ in range(2 if R.is_sequenced(addr) else 1 if addr in (STORE_PTR, STORE_DATA) else 0):
+                    await ls.step(0x5A5A)
+
+            feed = assemble_one(".program feed\n in pins, 16\n")            # a word into the queue on every clock
+            c = SMConfig.for_program(feed)
+            c.set_in_pins(0).set_in_shift(False, True, 16).set_wrap(0, 0)
+            await w(R.IMEM_PTR, 1 << (R.IMEM_PTR_MASK_LSB + 2))
+            await w(R.IMEM_DATA, feed.instructions[0])
+            for off, val in ((R.SM_CLKDIV, c.clkdiv), (R.SM_EXECCTRL, c.execctrl), (R.SM_SHIFTCTRL, c.shiftctrl),
+                             (R.SM_PINCTRL, c.pinctrl), (R.SM_EXTCTRL, c.extctrl)):
+                await w(R.sm_reg(2, off), val)
+            await w(R.sm_reg(2, R.SM_INSTR), 0)
+            await w(R.CTRL, 0b0100)
+            for _ in range(8):                                               # the queue fills and the machine waits
+                await ls.step(0x5A5A)
+            await w(STREAM_RX, 100 | ((100 + length) << 16) | (2 << 28) | (1 << 31))
+            for k in range(length + 12):
+                bus = None
+                if host_in_the_way and r.random() < 0.4:
+                    bus = r.choice([("r", STORE_DATA), ("w", STORE_DATA, r.getrandbits(16)), ("r", STREAM_RX),
+                                    ("r", R.sm_reg(2, R.SM_RXF))])
+                await ls.step(r.getrandbits(16), bus)
+                took += "engine: rx" in ls.model.did
+            assert not ls.model.rx.run, "the stream did not end"
+    dut._log.info("streams into the store to their last word: %d words taken by the engine" % took)
+    assert took >= 2 * sum(range(1, 10)) - 40
+

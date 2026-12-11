@@ -136,10 +136,13 @@ async def start(dut):
 
 
 async def record(dut, bit, out):
-    """Sample one uo_out bit on every clock."""
+    """Sample one uo_out bit on every clock. Only that bit: another pad may
+    hold an unknown value in simulation without it being this one's affair
+    (the SPI data-out pad does while the address bits of an access pass by
+    the address of a store word that was never written)."""
     while True:
         await RisingEdge(dut.clk)
-        out.append((int(dut.uo_out.value) >> bit) & 1)
+        out.append(int(dut.uo_out.value[bit]))
 
 
 def decode_uart(wave, cycles_per_bit):

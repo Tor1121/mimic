@@ -50,6 +50,14 @@ jobs:
             curl -fsSL -o cells/$f $PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/$f
           done
           echo "PDK_CELLS=$PWD/cells" >> "$GITHUB_ENV"
+      - name: The memory macro's model, from the same PDK version (for faults planted in the store)
+        run: |
+          PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+          mkdir -p sram
+          for f in RM_IHPSG13_1P_core_behavioral_bm_bist.v RM_IHPSG13_1P_1024x16_c2_bm_bist.v; do
+            curl -fsSL -o sram/$f $PDK/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/$f
+          done
+          echo "PDK_SRAM=$PWD/sram" >> "$GITHUB_ENV"
       - name: The design as it is must pass (shard 0 only)
         if: matrix.shard == 0
         run: python verif/mutation/mutate.py one none --chip

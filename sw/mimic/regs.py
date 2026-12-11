@@ -35,6 +35,11 @@ CRC_RES_B = 0x17
 CRC_CTRL = 0x18           # [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read also [18:16] virtual pins 26..24
 CRC_REG = 0x19          # [31:0] the CRC register (read only)
 CODER_CTRL = 0x1A         # line coder: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS
+STORE_PTR = 0x1B          # the store: [9:0] word address of the host's next access
+STORE_DATA = 0x1C         #   write: the word goes there; read: the word there; the address then goes up by one
+PAGE_LOAD = 0x1D          #   write: [4:0] page [9:8] machine: swap that machine to that page; read: [3:0] machines waiting for a swap or in one
+STREAM_TX = 0x1E          #   [9:0] next address [25:16] end (first address not sent) [29:28] machine [31] running
+STREAM_RX = 0x1F          #   the same, from a machine's RX queue into the store
 
 ID_VALUE = 0x4D494D43
 
@@ -134,6 +139,7 @@ EXTCTRL_WDT_EN_LSB = 16            # stall watchdog enable
 EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
 EXTCTRL_STATIRQ_SEL_LSB = 22       # [23:22] ... which one: flag 4 + this
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
+EXTCTRL_PAGES_LSB = 29             # the machine may ask for a page of the store by writing pins 27..31 (the bit is kept by the store's engine, not in this register's latches)
 EXTCTRL_RESET = 0x00000000
 EXTCTRL_WMASK = 0x1FFFFF00
 
