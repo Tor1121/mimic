@@ -466,6 +466,8 @@ def assemble(source):
         public = False
         save = p.i
         if p.is_kw("public") or p.is_op("*"):
+            if p.is_kw("public") and p.is_op(":", k=1):              # `public:` is a label named public
+                raise AsmError("'public' cannot be used as a label: it is one of the assembler's own words", lineno)
             p.i += 1
             public = True
         t = p.peek()
@@ -475,6 +477,9 @@ def assemble(source):
             b.define(t.text, b.addr(), public, lineno, is_label=True)
             if p.at_end():
                 continue
+        elif t is not None and t.kind in ("kw", "num") and t.text[:1].isalpha() and p.is_op(":", k=1):
+            # `next:`, `zero:`: say why, instead of "unexpected 'next'"
+            raise AsmError(f"'{t.text}' cannot be used as a label: it is one of the assembler's own words", lineno)
         else:
             p.i = save
 
@@ -483,7 +488,11 @@ def assemble(source):
             d = t.text
             if d == ".program":
                 name_tok = p.next()
-                if name_tok.kind not in ("id", "kw"):
+                if name_tok.kind in ("kw", "num") and name_tok.text[:1].isalpha():
+                    # as pioasm: none of the assembler's own words names a program
+                    raise AsmError(f"'{name_tok.text}' cannot be used as a program name: "
+                                   "it is one of the assembler's own words", lineno)
+                if name_tok.kind != "id":
                     raise AsmError("expected a program name", lineno)
                 name = name_tok.text
                 if name in programs:
@@ -500,7 +509,8 @@ def assemble(source):
                     pub = True
                 name_tok = p.next()
                 if name_tok.kind != "id":
-                    raise AsmError(f"'{name_tok.text}' cannot be used as a symbol name", lineno)
+                    why = ": it is one of the assembler's own words" if name_tok.text[:1].isalpha() else ""
+                    raise AsmError(f"'{name_tok.text}' cannot be used as a symbol name{why}", lineno)
                 expr = p.expression()
                 if cur is None:
                     if name_tok.text in global_syms:

@@ -75,21 +75,18 @@ had only these pages to go by. Neither was written down here before.
 
 ### Some words cannot be names
 
-A label or a `.define` name must not be one of the assembler's own words.
+A label, a `.define` name or a program name must not be one of the
+assembler's own words.
 Capitals make no difference: `Next` is `next`.
 
-Example: a label `next:` is refused with `unexpected 'next'`. Call it
-`again:` and the program assembles.
+Example: a label `next:` is refused with `'next' cannot be used as a
+label: it is one of the assembler's own words`. Call it `again:` and the
+program assembles.
 
 This is not Mimic's rule. The official `pioasm` (pico-sdk 2.3.1) refuses
 every one of these words as a label, as a `.define` name and as a program
-name, and `mimic-asm` follows it for labels and `.define` names.
-
-The two tools differ in one place. As a program name, `mimic-asm` refuses
-only `one` and `zero` and takes the other 53, so `.program tx` assembles
-here and not with `pioasm`. Do not use it: no program in this repository
-is named that way. `sw/tests/test_asm_vs_pioasm.py` tries every word in
-all three places on both tools.
+name, and `mimic-asm` does the same. `sw/tests/test_asm_vs_pioasm.py`
+tries every word in all three places on both tools.
 
 The 55 words:
 

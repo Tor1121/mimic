@@ -866,7 +866,14 @@ round.
   was set aside as too great a risk to the only way into the chip. What
   is claimed is what was checked: a proof for every master that keeps
   the rule, a test through the pins, and the host library's arithmetic.
-  Nothing was measured on a board.
+  Nothing was measured on a board;
+- brought the assembler into line with the official one on program names
+  (Dec 10). The entry above on the instruction-set page had found that
+  `mimic-asm` took 53 of its 55 own words as a program's name where
+  `pioasm` takes none. No program here or in the tested programs of
+  other people is named that way, so the AI made the assembler refuse
+  them, and made all three refusals say why: a session of the held-out
+  round had been told only "unexpected 'zero'".
 
 ## What does not rest on the AI
 
