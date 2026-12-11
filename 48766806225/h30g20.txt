@@ -126,10 +126,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2512
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 492.36   
-(MB), peak = 491.89 (MB)                                                        
-[INFO DRT-0245] skipped writing guide updates to database.                      
 [INFO DRT-0181] Start track assignment.                                         
 [INFO DRT-0184] Done with 137087 vertical wires in 5 frboxes and 204197         
 horizontal wires in 2 frboxes.                                                  
@@ -150,4 +146,8 @@ wires in 2 frboxes.
     Completing 30% with 8652 violations.                                        
     elapsed time = 00:04:46, memory = 1766.53 (MB).                             
     Completing 40% with 8652 violations.                                        
-    elapsed time = 00:06:29, memory = 1751.65 (MB).
+    elapsed time = 00:06:29, memory = 1751.65 (MB).                             
+    Completing 50% with 8652 violations.                                        
+    elapsed time = 00:08:01, memory = 1765.39 (MB).                             
+    Completing 60% with 17678 violations.                                       
+    elapsed time = 00:09:37, memory = 1915.25 (MB).
