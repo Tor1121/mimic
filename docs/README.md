@@ -51,6 +51,7 @@ pages above say what is true now.
 | --- | --- |
 | [usb-notes.md](usb-notes.md) | The low-speed USB device, why it cannot be a keyboard, and its first evening with a real computer |
 | [can-notes.md](can-notes.md) | The CAN node on three machines, and the trial builds for its one hardware setting |
+| [store-study.md](store-study.md) | A plan, not in the chip: a memory macro that holds extra program pages and long streams of data, what it would cost, and the test it has to pass before it goes in |
 | [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, how the chip reached 40 MHz, and why it stops short of 48 |
 
 The FPGA version of the chip and the steps for its board are in

@@ -72,8 +72,8 @@ module tt_um_tor1121_mimic (
 
     mimic_core #(.N_SM(N_SM), .LATCH(LATCH)) u_core (
         .clk(clk), .rst_n(rst_ni),
-        .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
-        .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
+        .h_addr(bus_addr), .h_we(bus_we), .h_re(bus_re),
+        .h_wdata(bus_wdata), .h_rdata(bus_rdata),
         .pads_in({ui_in, uio_in}), .pads_out(pads_out), .pads_oe(pads_oe),
         .host_irq(host_irq), .irq_pin_en(irq_pin_en),
         .fifo_status(fifo_status), .hostw(hostw)

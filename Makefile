@@ -9,7 +9,7 @@ regs:            ## regenerate src/mimic_regs.vh from sw/mimic/regs.py
 
 lint:            ## Verilator lint of the whole chip
 	cd src && verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDPARAM -Wno-UNUSEDSIGNAL \
-	    --top-module tt_um_tor1121_mimic tt_um_tor1121_mimic.v mimic_spi.v mimic_core.v mimic_sm.v mimic_fifo.v mimic_cfg.v mimic_seq.v mimic_crc.v mimic_mrx.v
+	    --top-module tt_um_tor1121_mimic tt_um_tor1121_mimic.v mimic_spi.v mimic_core.v mimic_sm.v mimic_fifo.v mimic_cfg.v mimic_seq.v mimic_crc.v mimic_mrx.v mimic_store.v
 
 sw:              ## assembler (vs pioasm) and reference-model tests
 	cd sw && python3 -m pytest -q tests
@@ -23,6 +23,7 @@ formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer
 	cd verif/formal && sby -f seq.sby
 	cd verif/formal && sby -f wdt.sby
 	cd verif/formal && sby -f reset.sby
+	cd verif/formal && sby -f store.sby
 	cd verif/formal && sby -f spi.sby prove cover fastwrite fastcover
 	cd verif/formal && python3 mutate_spi.py
 

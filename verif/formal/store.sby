@@ -1,0 +1,28 @@
+# mimic_store (a study: docs/store-study.md): a machine is held exactly while
+# a swap of it is asked for or under way; the engine writes program words only
+# to a held machine and only its 32; the host's access to the core goes first;
+# the engine never overruns a queue; the memory does one thing a clock.
+# Proof by k-induction, with the host, the machines and the core left free.
+#   sby -f store.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 140
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -DFORMAL -I. mimic_store.v
+prep -top mimic_store
+memory_map
+async2sync
+
+[files]
+../../src/mimic_store.v
+../../src/mimic_regs.vh
