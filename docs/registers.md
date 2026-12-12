@@ -58,7 +58,7 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x09 | `DBG_CFGINFO` | [31:24] VERSION [22:16] instruction words per machine [11:8] SM_COUNT [5:0] FIFO_DEPTH |
 | 0x0A | `INTR` | raw: [15:12] WDT [11:8] SM IRQ flags 3..0 [7:4] TXNFULL [3:0] RXNEMPTY |
 | 0x0B | `INTE` | enable mask for the host interrupt pin |
-| 0x0C | `SYSCFG` | [3] HOSTNIB_R  [2] HOSTNIB_W: FIFO data on four lines, for reads and for writes ([SPI framing](#spi-framing))  [1] IRQ_PIN_EN  [0] LOOPBACK |
+| 0x0C | `SYSCFG` | [4] HOSTFILT_OFF: switch off the host port's spike filter ([SPI framing](#spi-framing))  [3] HOSTNIB_R  [2] HOSTNIB_W: FIFO data on four lines, for reads and for writes ([SPI framing](#spi-framing))  [1] IRQ_PIN_EN  [0] LOOPBACK |
 | 0x0D | `PINS` | [31:0] pin vector as the state machines see it |
 | 0x0E | `ID` | constant 0x4D494D43 ("MIMC") |
 | 0x0F | `IMEM_PTR` | [11:8] which machines' memories the next writes go to, one bit each (all set after reset); [4:0] word address |
@@ -517,16 +517,51 @@ clock, so the limits are in chip clocks. At 40 MHz a clock is 25 ns.
 | Transaction | SCK at most | Each half of SCK | At 40 MHz |
 | --- | --- | --- | --- |
 | Any (reads, or writes whose status byte is wanted) | an eighth of the chip clock | at least four clocks | 5 MHz |
-| One that only writes | a quarter of the chip clock | at least two clocks | 10 MHz |
+| One that only writes | a sixth of the chip clock | at least three clocks | 6.7 MHz |
+| One that only writes, with the spike filter switched off (`SYSCFG.HOSTFILT_OFF`) | a quarter of the chip clock | at least two clocks | 10 MHz |
 
-In both, SCK is low while chip select moves, chip select keeps the same
+In all three, SCK is low while chip select moves, chip select keeps the same
 distance from an SCK edge as SCK's halves, and MOSI changes only while SCK
 is low.
 
 Why writes may go faster: the limit of an eighth comes from MISO. The chip
 moves MISO three clocks after it sees SCK fall, and the host needs the bit
 before SCK rises again. A write needs nothing from MISO. To take a bit
-from MOSI the chip only has to see SCK low once and high once.
+from MOSI the chip only has to see SCK low and then high.
+
+**The spike filter.** On a board the wires of the port run side by side,
+and a change of level on one puts a short spike on its neighbours. A spike
+on SCK that the chip takes for a clock edge shifts every later bit of the
+transaction. One on chip select begins the transaction again. On the FPGA
+board that made 20 of 50 program reads wrong, until the two wires were
+moved apart ([the board page](../flow/fpga/de10_standard/README.md), "On
+the board").
+
+So the chip does not believe one sample of SCK or of chip select. The
+level it works with changes only when two samples in a row agree on the
+new level. A spike shorter than one chip clock is in one sample at the
+most, so it changes nothing. The data lines are read one clock after SCK
+is first seen high, when a spike set off by that edge is over.
+
+What the filter costs:
+
+- Reads: nothing. The limit stays an eighth. The chip puts the next bit
+  on MISO as soon as it sees SCK low once, without waiting for the second
+  sample, and takes it back if the second sample says that was a spike. A
+  host looks at MISO only when SCK rises, so it never sees those clocks.
+- Writes: one clock in each half of SCK. Two samples of a level need a
+  level that lasts longer than two clocks, so the rule is three, a sixth
+  of the clock. Without the filter one sample is enough and the rule is
+  two clocks, a quarter.
+
+A host on short, clean wires that wants the quarter sets
+`SYSCFG.HOSTFILT_OFF` (bit 4): one write, and the port is the port
+without a filter. The filter is on from reset, because a host on poor
+wires could not rely on the write that would switch it on.
+
+What the filter does not cure: a disturbance that lasts a clock or longer,
+or two spikes on one wire in two samples running. It also expects a spike
+to stay away from the wire's own change of level by a clock.
 
 The price: at the faster speed MISO means nothing, the status byte
 included. A host that wants the status byte sends one byte at the slower
@@ -553,16 +588,17 @@ it, and every register that is no FIFO, the program memory included. So a
 host can always write `SYSCFG`, whatever it believes the mode to be.
 
 What it costs: pins. While a read on four lines is in its data, `uo[2:0]`
-carry the data and not pins 8 to 10 (or the interrupt), until two clocks
+carry the data and not pins 8 to 10 (or the interrupt), until three clocks
 after chip select rises (the chip sees chip select through two
-flip-flops). At every other clock they are the machines': during writes,
+flip-flops, and the spike filter asks for a second sample; two clocks
+with the filter off). At every other clock they are the machines': during writes,
 during every other transaction, between transactions. During a write on four lines the
 machines read the host's data on pins 11 to 13. A design that needs those
 pins for a protocol leaves the bit clear, and nothing changes for it.
 
 How fast: the limits above, per SPI clock. At 40 MHz that is 20 Mbit/s
-read or written at an eighth of the clock, and 40 Mbit/s written at a
-quarter. It is not the bidirectional "quad SPI" of flash memories: the
+read or written at an eighth of the clock, 26.7 Mbit/s written at a
+sixth, and 40 Mbit/s written at a quarter with the spike filter off. It is not the bidirectional "quad SPI" of flash memories: the
 four lines in and the four lines out are separate pins. A Pico drives it
 from PIO; an SPI controller's quad mode does not without glue.
 
@@ -578,17 +614,27 @@ session's program at the full rate with the host behind the port: on four
 lines the clock on the wire never pauses and sigrok's decoder reads every
 sample; on one line it pauses.
 
-What this rests on: a proof on the Verilog for every master that keeps
-the rule (task `fastwrite` of `verif/formal/spi.sby`), and a whole-chip
-test through the pins (`spi_writes_at_a_quarter_of_the_clock`); for the
-four lines, the same two proofs, which know the mode, and
-`fifo_data_on_four_lines`. A host for them exists as well: a PIO program
-for a Raspberry Pi Pico (`sw/board/pio_port.py`), which the reference
-model runs pin to pin against the Verilog (`driven_by_a_pico_s_pio`). In plain
-simulation writes still work with one clock to each half, so the rule
-leaves a clock of margin. On the FPGA board the Pico's program moved 200
-random words over the four lines with none wrong (December 11). How fast
-either rule can be driven has not been measured on a board: there the
-wires and the SPI clock's missing spike filter
-([STATUS.md](../STATUS.md), "Known gaps and risks") matter as much as the
-arithmetic.
+What this rests on. For each rule in the table, a proof on the Verilog
+for every master that keeps it (tasks `prove`, `fastwrite` and
+`fastwrite_off` of `verif/formal/spi.sby`), and a whole-chip test through
+the pins (`spi_clock_at_any_phase`, `spi_writes_at_a_sixth_of_the_clock`,
+`spi_writes_at_a_quarter_of_the_clock`). For the filter, the same proofs,
+in which every wire of the port may show a wrong level for one sample,
+and `spikes_on_the_host_port`, which fails with the filter switched off.
+For the four lines, the same proofs, which know the mode, and
+`fifo_data_on_four_lines`. A host for the four lines exists as well: a
+PIO program for a Raspberry Pi Pico (`sw/board/pio_port.py`), which the
+reference model runs pin to pin against the Verilog
+(`driven_by_a_pico_s_pio`).
+
+Each rule leaves a clock to spare. In plain simulation reads still work
+with three clocks to each half of SCK, writes with two and a half (with
+the filter) and with one (without it):
+[verification.md](verification.md), layer 5.
+
+On a board: the Pico's program moved 200 random words over the four
+lines with none wrong on the FPGA board (December 11, on the chip before
+it had the filter). An earlier build with a filter of the same kind read
+50 programs with none wrong on wires that gave one wrong in three
+without it. The filter of this chip has not been on the board, and how
+fast either write rule can be driven has not been measured on one.

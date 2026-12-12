@@ -49,8 +49,40 @@ class SpiMaster:
     def __init__(self, dut, clk_per_half=4):
         self.dut = dut
         self.half = clk_per_half * CLK_NS
+        self.skew = 0            # ns taken from SCK's high time and given to its low time
+        self.spikes = False      # the wires disturb each other (see _wait)
+        self.n_spikes = 0
         self.ui = 1 << CSN       # shadow of ui_in; CSn idles high
         dut.ui_in.value = self.ui
+
+    async def _flip(self, mask, ns):
+        self.ui ^= mask
+        self.dut.ui_in.value = self.ui
+        await Timer(ns, unit="ns")
+        self.ui ^= mask
+        self.dut.ui_in.value = self.ui
+
+    async def _wait(self, ns, moved, data=1 << MOSI):
+        """Wait `ns` after the wire `moved` (SCK or CSN) has changed. With
+        `spikes`, the wires disturb each other meanwhile, the way wires that
+        run side by side on a board do: 2 ns after the change every other
+        wire of the port (the other of SCK and CSn, and the data wires
+        `data`) shows the wrong level for 12 ns, and 42 ns after it the wire
+        that changed does. 12 ns is less than one period of the chip's
+        clock, so a spike is in one sample at the most. For the second one
+        `ns` must be 80 or more: it then misses the sample after the wire's
+        own change and the last one before its next."""
+        if not self.spikes:
+            await Timer(ns, unit="ns")
+            return
+        assert ns >= 4 * CLK_NS
+        other = (1 << SCK) if moved == CSN else (1 << CSN)
+        await Timer(2, unit="ns")
+        await self._flip(other | data, 12)
+        await Timer(28, unit="ns")
+        await self._flip(1 << moved, 12)
+        await Timer(ns - 54, unit="ns")
+        self.n_spikes += 2
 
     def _set(self, bit, level):
         self.ui = (self.ui & ~(1 << bit)) | (level << bit)
@@ -63,21 +95,22 @@ class SpiMaster:
 
     async def xfer(self, tx):
         rx = bytearray()
+        low, high = self.half + self.skew, self.half - self.skew
         self._set(CSN, 0)
-        await Timer(self.half, unit="ns")
+        await self._wait(self.half, CSN)
         for byte in tx:
             got = 0
             for bit in range(7, -1, -1):
                 self._set(MOSI, (byte >> bit) & 1)
-                await Timer(self.half, unit="ns")
+                await self._wait(low, SCK)
                 self._set(SCK, 1)
                 got = (got << 1) | ((int(self.dut.uo_out.value) >> MISO) & 1)
-                await Timer(self.half, unit="ns")
+                await self._wait(high, SCK)
                 self._set(SCK, 0)
             rx.append(got)
-        await Timer(self.half, unit="ns")
+        await self._wait(self.half, SCK)
         self._set(CSN, 1)
-        await Timer(2 * self.half, unit="ns")
+        await self._wait(2 * self.half, CSN)
         return bytes(rx)
 
 
@@ -89,34 +122,36 @@ class SpiMaster:
         rx = bytearray()
         before = self.ui
         write = bool(tx[0] & 0x80)
+        low, high = self.half + self.skew, self.half - self.skew
+        four = 15 << MOSI
         self._set(CSN, 0)
-        await Timer(self.half, unit="ns")
+        await self._wait(self.half, CSN)
         got = 0
         for bit in range(7, -1, -1):
             self._set(MOSI, (tx[0] >> bit) & 1)
-            await Timer(self.half, unit="ns")
+            await self._wait(low, SCK)
             self._set(SCK, 1)
             got = (got << 1) | ((int(self.dut.uo_out.value) >> MISO) & 1)
-            await Timer(self.half, unit="ns")
+            await self._wait(high, SCK)
             self._set(SCK, 0)
         rx.append(got)
         for byte in tx[1:]:
             got = 0
             for half_byte in (byte >> 4, byte & 15):
                 if write:
-                    self.ui = (self.ui & ~(15 << MOSI)) | (half_byte << MOSI)
+                    self.ui = (self.ui & ~four) | (half_byte << MOSI)
                     self.dut.ui_in.value = self.ui
-                await Timer(self.half, unit="ns")
+                await self._wait(low, SCK, four if write else 1 << MOSI)
                 self._set(SCK, 1)
                 got = (got << 4) | (int(self.dut.uo_out.value) & 15)
-                await Timer(self.half, unit="ns")
+                await self._wait(high, SCK, four if write else 1 << MOSI)
                 self._set(SCK, 0)
             rx.append(0 if write else got)
-        await Timer(self.half, unit="ns")
+        await self._wait(self.half, SCK)
         self._set(CSN, 1)
         self.ui = (self.ui & ~(7 << (MOSI + 1))) | (before & (7 << (MOSI + 1)))
         self.dut.ui_in.value = self.ui
-        await Timer(2 * self.half, unit="ns")
+        await self._wait(2 * self.half, CSN)
         return bytes(rx)
 
 
@@ -609,16 +644,13 @@ async def driven_by_a_pico_s_pio(dut):
     assert all(said), f"through the Pico's PIO, in order: {said}"
 
 
-@cocotb.test()
-async def spi_writes_at_a_quarter_of_the_clock(dut):
-    """A transaction that only writes may run with SCK at a quarter of the
-    chip's clock, twice the limit for reading (docs/registers.md, "SPI
-    framing"). Written at that speed and at two slower ones that are no
-    multiple of the clock, from three points in the clock period: a
-    configuration register, four words into a FIFO in one transaction, and a
-    program. All of it is read back at the ordinary speed: the register, the
-    four words after a machine has moved them to its RX FIFO, the program
-    word by word."""
+async def writes_at_speed(dut, syscfg, timings):
+    """Written with SCK as `timings` say, (half period, high time shortened
+    by) in ns, each from three points in the clock period: a configuration
+    register, four words into a FIFO in one transaction, and a program. All
+    of it is read back at the ordinary speed: the register, the four words
+    after a machine has moved them to its RX FIFO, the program word by
+    word."""
     spi, bus, host = await start(dut)
     echo = assemble_one("""
         .program echo
@@ -629,17 +661,20 @@ async def spi_writes_at_a_quarter_of_the_clock(dut):
             jmp again
     """)
     bad = []
+    if os.environ.get("SPI_WRITE_NS"):                                   # by hand: "half:skew,half:skew"
+        timings = [tuple(int(v) for v in t.split(":")) for t in os.environ["SPI_WRITE_NS"].split(",")]
 
     def prepare():
+        bus.write(R.SYSCFG, syscfg)
         host.set_enabled(1 << 1, False)
         host.load_program(echo, 1)
         host.sm_clear_fifos(1)
         host.sm_exec(1, 0x0000)                                          # jmp 0
-    for half in (40, 43, 53):                                            # ns; the clock is 20 ns
+    for half, skew in timings:
         for phase in (1, 7, 13):
             await bridge(prepare)()
             await Timer(phase, unit="ns")
-            seed = 0x9E3779B1 * (half + phase)
+            seed = 0x9E3779B1 * (half + phase + 3 * skew)
             value = seed & 0xFFFFFF00                                    # CLKDIV keeps bits 31..8
             words = [(seed ^ 0x5A5A5A5A) & 0xFFFFFFFF, value, ~seed & 0xFFFFFFFF, 0x80000001]
             program = [(seed >> k) & 0xFFFF for k in (0, 3, 7, 11, 16)]
@@ -648,9 +683,9 @@ async def spi_writes_at_a_quarter_of_the_clock(dut):
                 bus.write(R.sm_reg(2, R.SM_CLKDIV), value)
                 bus.write_stream(R.sm_reg(1, R.SM_TXF), words)
                 host.load_program(program, 3)
-            spi.half = half
+            spi.half, spi.skew = half, skew
             await bridge(fast)()
-            spi.half = 4 * CLK_NS
+            spi.half, spi.skew = 4 * CLK_NS, 0
 
             def check():
                 ok = bus.read(R.sm_reg(2, R.SM_CLKDIV)) == value
@@ -661,8 +696,113 @@ async def spi_writes_at_a_quarter_of_the_clock(dut):
                 ok &= host.read_program(3, len(program)) == program
                 return ok
             if not await bridge(check)():
-                bad.append((half, phase))
-    assert not bad, f"failed at (SCK half period in ns, phase in ns): {bad}"
+                bad.append((half, skew, phase))
+    assert not bad, f"failed at (SCK half period, high time shortened by, phase; all in ns): {bad}"
+
+
+@cocotb.test()
+async def spi_writes_at_a_sixth_of_the_clock(dut):
+    """A transaction that only writes may run with SCK at a sixth of the
+    chip's clock, where one that reads needs an eighth (docs/registers.md,
+    "SPI framing"). The spike filter is on, as it is from reset, and it
+    wants two samples of each level of SCK. So here each level lasts three
+    clocks or a little more, and then SCK is made uneven: 45 ns high and
+    75 low, and the other way round, with the clock 20 ns."""
+    await writes_at_speed(dut, 0, [(60, 0), (63, 0), (71, 0), (60, 15), (60, -15)])
+
+
+@cocotb.test()
+async def spi_writes_at_a_quarter_of_the_clock(dut):
+    """With the spike filter switched off (SYSCFG.HOSTFILT_OFF) one sample
+    of each level of SCK is enough for a write, and a transaction that only
+    writes may run at a quarter of the chip's clock. Each level lasts two
+    clocks or a little more, and then SCK is made uneven: 25 ns high and
+    55 low, and the other way round, with the clock 20 ns."""
+    await writes_at_speed(dut, 1 << R.SYSCFG_HOSTFILT_OFF_LSB, [(40, 0), (43, 0), (53, 0), (40, 15), (40, -15)])
+
+
+@cocotb.test()
+async def spikes_on_the_host_port(dut):
+    """On a board the wires of the host port run side by side, and a change
+    on one puts a short spike on its neighbours. (On the bench of December
+    11 that made 20 of 50 program reads wrong until the clock and chip
+    select wires were moved apart.) Here every change of SCK puts a spike of
+    12 ns on chip select and on the data wires, every change of chip select
+    puts one on SCK and the data wires, and SCK and chip select each get a
+    second one in the middle of their own level. With the filter on, as it
+    is from reset, every transaction is right: registers, a FIFO written and
+    read on one line and on four, a program. With the filter switched off
+    and the very same spikes, they are not."""
+    spi, bus, host = await start(dut)
+    echo = assemble_one("""
+        .program echo
+        again:
+            pull block
+            mov isr, osr
+            push block
+            jmp again
+    """)
+    W, RD = 1 << R.SYSCFG_HOSTNIB_W_LSB, 1 << R.SYSCFG_HOSTNIB_R_LSB
+    OFF = 1 << R.SYSCFG_HOSTFILT_OFF_LSB
+
+    def prepare(syscfg):
+        bus.write(R.SYSCFG, 0)
+        host.set_enabled(1 << 1, False)
+        host.load_program(echo, 1)
+        host.sm_clear_fifos(1)
+        host.sm_exec(1, 0x0000)                                          # jmp 0
+        host.set_enabled(1 << 1)
+        bus.write(R.SYSCFG, syscfg)
+
+    def work(seed):
+        value = seed & 0xFFFFFF00                                        # CLKDIV keeps bits 31..8
+        words = [(seed ^ 0x5A5A5A5A) & 0xFFFFFFFF, value, ~seed & 0xFFFFFFFF, 0x80000001]
+        program = [(seed >> k) & 0xFFFF for k in (0, 3, 7, 11, 16)]
+        right = 0
+        right += bus.read(R.ID) == R.ID_VALUE
+        bus.write(R.sm_reg(2, R.SM_CLKDIV), value)
+        right += bus.read(R.sm_reg(2, R.SM_CLKDIV)) == value
+        bus.write_stream(R.sm_reg(1, R.SM_TXF), words)
+        bus.idle(40)
+        right += bus.read_stream(R.sm_reg(1, R.SM_RXF), 4) == words
+        host.load_program(program, 3)
+        right += host.read_program(3, len(program)) == program
+        return right
+
+    bad, runs = [], 0
+    for syscfg in (0, W | RD):
+        for half, phase in ((80, 1), (80, 7), (80, 13), (80, 19), (83, 3), (83, 11), (97, 5), (97, 17), (211, 9)):
+            await bridge(prepare)(syscfg)
+            await Timer(phase, unit="ns")
+            spi.half, spi.spikes = half, True
+            right = await bridge(work)(0x9E3779B1 * (half + phase + syscfg))
+            spi.half, spi.spikes = 4 * CLK_NS, False
+            runs += 1
+            if right != 4:
+                bad.append((syscfg, half, phase, right))
+    assert not bad, f"failed at (SYSCFG, SCK half period in ns, phase in ns, parts right of 4): {bad}"
+    assert spi.n_spikes > 20000, f"only {spi.n_spikes} spikes in {runs} runs"
+    dut._log.info(f"{spi.n_spikes} spikes in {runs} runs, every transaction right")
+
+    # the same without the filter: the spikes do what they did on the bench
+    # (with SCK no multiple of the clock, so that the spikes meet a sample)
+    wrong = 0
+    for half, phase in ((83, 1), (83, 7), (97, 13), (97, 19)):
+        await bridge(prepare)(OFF)
+        await Timer(phase, unit="ns")
+        spi.half, spi.spikes = half, True
+        wrong += await bridge(work)(0x9E3779B1 * phase) != 4
+        spi.half, spi.spikes = 4 * CLK_NS, False
+        await Timer(400, unit="ns")
+    assert wrong == 4, f"without the filter, {4 - wrong} of 4 runs were right all the same"
+
+    # those writes went wherever the spikes sent them: start the chip again
+    dut.rst_n.value = 0
+    await ClockCycles(dut.clk, 5)
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
+    await bridge(prepare)(0)
+    assert await bridge(work)(0x12345678) == 4
 
 
 @cocotb.test()
@@ -670,8 +810,9 @@ async def fifo_data_on_four_lines(dut):
     """SYSCFG.HOSTNIB_W and HOSTNIB_R: the data of a FIFO register's
     transaction travels four bits to an SPI clock, written on ui_in[5:2] and
     read from uo_out[3:0]. Each direction alone and both together, words of
-    32, 16 and 8 bits, with writes at the ordinary speed and at a quarter of
-    the clock. Every other register stays on one line while the mode is on,
+    32, 16 and 8 bits, with writes at the ordinary speed, at a sixth of the
+    clock, and at a quarter with the spike filter switched off. Every other
+    register stays on one line while the mode is on,
     and pins 8 to 10 are the machines' at every clock outside such a read:
     during writes on four lines, during every other transaction, between
     transactions."""
@@ -707,7 +848,9 @@ async def fifo_data_on_four_lines(dut):
 
     for mode in (W, RD, W | RD):
         for bits in (32, 16, 8):
-            for half in (80, 40) if mode & W else (80,):                 # ns: clk/8, and clk/4 for the writes
+            for half in (80, 60, 40) if mode & W else (80,):             # ns: clk/8, and clk/6 and clk/4 for the writes
+                # clk/4 is for a port without the spike filter
+                syscfg = mode | (1 << R.SYSCFG_HOSTFILT_OFF_LSB if half == 40 else 0)
                 mask = (1 << bits) - 1
                 seed = 0x9E3779B1 * (mode + bits + half)
                 words = [w & mask for w in (seed, seed >> 5, ~seed, 0x80000001 ^ (seed >> 9))]
@@ -718,7 +861,7 @@ async def fifo_data_on_four_lines(dut):
                     bus.write(R.SYSCFG, 0)
                     host.load_program(echo, 1)
                     host.sm_init(1, SMConfig().set_host_width(bits))
-                    bus.write(R.SYSCFG, mode)
+                    bus.write(R.SYSCFG, syscfg)
                 await bridge(setup)()
 
                 def fast():
@@ -728,7 +871,7 @@ async def fifo_data_on_four_lines(dut):
                 spi.half = 4 * CLK_NS
 
                 def check():
-                    ok = bus.read(R.SYSCFG) == mode                      # other registers: one line, as always
+                    ok = bus.read(R.SYSCFG) == syscfg                    # other registers: one line, as always
                     ok &= bus.read(R.ID) == R.ID_VALUE
                     bus.write(R.sm_reg(2, R.SM_CLKDIV), div)
                     ok &= bus.read(R.sm_reg(2, R.SM_CLKDIV)) == div

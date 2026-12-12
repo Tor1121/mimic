@@ -27,6 +27,7 @@ ECHO = assemble_one("""
         jmp again
 """)
 W, RD = 1 << R.SYSCFG_HOSTNIB_W_LSB, 1 << R.SYSCFG_HOSTNIB_R_LSB
+OFF = 1 << R.SYSCFG_HOSTFILT_OFF_LSB
 WORDS = [0x12345678, 0x9ABCDEF0, 0x0F1E2D3C, 0x80000001]
 
 
@@ -60,19 +61,25 @@ def test_the_words_arrive_whichever_way_they_travel(mode, bits):
 
 
 def test_four_lines_and_the_faster_clock_together():
-    """Writes on four lines at a quarter of the chip's clock: a byte in eight
-    clocks. Reads stay at an eighth."""
-    ok, t_write, t_read = echoed(Sim(spi=True, write_clk_per_bit=4), W | RD)
+    """Writes on four lines at a quarter of the chip's clock, which needs
+    the spike filter switched off: a byte in eight clocks. With the filter
+    on they run at a sixth: a byte in twelve. Reads stay at an eighth."""
+    ok, t_write, t_read = echoed(Sim(spi=True, write_clk_per_bit=4), W | RD | OFF)
     assert ok
     assert t_write == 32 + 16 * 8 + 8
+    assert t_read == 64 + 16 * 16 + 16
+    ok, t_write, t_read = echoed(Sim(spi=True, write_clk_per_bit=4), W | RD)
+    assert ok
+    assert t_write == 48 + 16 * 12 + 12
     assert t_read == 64 + 16 * 16 + 16
 
 
 def test_an_audio_stream_of_the_held_out_round_can_be_kept_fed():
     """What the held-out round's tdm_audio session ran into: 8 channels of
     32 bits at 48 kHz are 12.288 Mbit/s, a 32-bit word every 104 clocks of
-    a 40 MHz chip. On one line a word takes 256 clocks, and 128 at the
-    faster clock for writes. On four lines it takes 64."""
+    a 40 MHz chip. On one line a word takes 256 clocks, 192 at the faster
+    clock for writes and 128 at the fastest (a quarter of the clock, with
+    the spike filter off). On four lines it takes 64, 48 and 32."""
     need = 40e6 / (8 * 48000)                                    # clocks to a word on the wire: 104.2
 
     def clocks_per_word(sim, mode):
@@ -83,9 +90,11 @@ def test_an_audio_stream_of_the_held_out_round_can_be_kept_fed():
         sim.bus.write_stream(R.sm_reg(1, R.SM_TXF), [0x55AA55AA] * 100)
         return (len(sim.out) - t0) / 100
     assert clocks_per_word(Sim(spi=True), 0) > 256 > need
-    assert clocks_per_word(Sim(spi=True, write_clk_per_bit=4), 0) > 128 > need
+    assert clocks_per_word(Sim(spi=True, write_clk_per_bit=6), 0) > 192 > need
+    assert clocks_per_word(Sim(spi=True, write_clk_per_bit=4), OFF) > 128 > need
     assert clocks_per_word(Sim(spi=True), W) < 65 < need
-    assert clocks_per_word(Sim(spi=True, write_clk_per_bit=4), W) < 33
+    assert clocks_per_word(Sim(spi=True, write_clk_per_bit=6), W) < 49
+    assert clocks_per_word(Sim(spi=True, write_clk_per_bit=4), W | OFF) < 33
 
 
 def test_every_other_register_stays_on_one_line():

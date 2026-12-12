@@ -38,7 +38,7 @@ Three words used throughout:
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 24 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 26 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
@@ -387,7 +387,7 @@ is right; that is what layers 1, 2 and 3 are for.
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
-> **In short.** Layer 4 checks the core from the inside. These 24 tests
+> **In short.** Layer 4 checks the core from the inside. These 26 tests
 > use nothing but the chip's pins, the way a board will: programs go in
 > over SPI and the protocol comes out of the pads. The same tests then run
 > on the chip as gates, including the netlist that came out of place and
@@ -412,8 +412,10 @@ place and route.
 | `narrow_fifo_words` | FIFO words of 8 and 16 bits in both directions |
 | `jtag_through_the_pins` | The JTAG program loaded over SPI, a model of a JTAG device on `uio[3:0]`, its ID read back through the FIFOs |
 | `spi_clock_at_any_phase` | The host's SPI clock unrelated to the chip's clock (below) |
-| `spi_writes_at_a_quarter_of_the_clock` | Writes with SCK at a quarter of the chip's clock, twice the limit for reads, read back at the ordinary speed (below) |
-| `fifo_data_on_four_lines` | FIFO words of 32, 16 and 8 bits written and read four bits to an SPI clock, each direction alone and both, at both speeds for writes; every other register on one line meanwhile; pins 8 to 10 the machines' at every clock outside such a read |
+| `spi_writes_at_a_sixth_of_the_clock` | Writes with SCK at a sixth of the chip's clock, where reads need an eighth, with an even and an uneven SCK, read back at the ordinary speed (below) |
+| `spi_writes_at_a_quarter_of_the_clock` | The same at a quarter of the clock, with the port's spike filter switched off (below) |
+| `spikes_on_the_host_port` | Every change of SCK or chip select puts a spike of 12 ns on the port's other wires, and each of the two gets one more in the middle of its own level: 78,840 spikes, every transaction right, on one line and on four. With the filter switched off the same spikes make every run wrong (below) |
+| `fifo_data_on_four_lines` | FIFO words of 32, 16 and 8 bits written and read four bits to an SPI clock, each direction alone and both, at all three speeds for writes (a quarter of the clock with the spike filter off); every other register on one line meanwhile; pins 8 to 10 the machines' at every clock outside such a read |
 | `driven_by_a_pico_s_pio` | The host is a Raspberry Pi Pico's PIO machine running the port's program of `sw/board/pio_port.py`, played by the reference model and wired pin to pin to the chip: registers and a program on one line, FIFO words on four lines and on one, with a host that is quick and one that makes the Pico's machine wait (below) |
 | `dmx512_frame` | The program and driver of [tutorial.md](tutorial.md) as they are; the frame decoded from `uo_out[5]` |
 | `dmx_to_led_strip` | One machine sends DMX512; two linked machines receive it and send each level down a WS2812 line, with the host idle |
@@ -438,15 +440,52 @@ delay. Metastability itself cannot be simulated this way; the inputs go
 through two flip-flops (three for SCK) before anything uses them.
 
 That limit is the limit of reading: the chip moves MISO three clocks after
-SCK falls. A transaction that only writes needs no MISO.
-`spi_writes_at_a_quarter_of_the_clock` writes with half periods of 40, 43
-and 53 ns (40 ns is clk/4), each from three points in the clock period: a
+SCK falls. A transaction that only writes needs no MISO. How fast it may
+go depends on the port's spike filter, which wants two samples of each
+level of SCK where a port without it wants one
+([registers.md](registers.md), "SPI framing"). Two tests, one body: a
 configuration register, four words into a FIFO in one transaction, and a
-five-instruction program. Everything is read back at the ordinary speed,
-the FIFO words after a machine has moved them to its RX FIFO. Run by hand,
-writes still arrive with a half period of 20 ns (one clock) and fail at
-17 ns, so the rule of two clocks to each half leaves one to spare. The
-test fails on a chip that swaps two bytes of a write, and at 17 ns.
+five-instruction program are written, each from three points in the clock
+period, and everything is read back at the ordinary speed, the FIFO words
+after a machine has moved them to its RX FIFO.
+
+| Test | Filter | SCK half periods | And an uneven SCK |
+| --- | --- | --- | --- |
+| `spi_writes_at_a_sixth_of_the_clock` | on, as from reset | 60, 63 and 71 ns (60 ns is clk/6) | 45 ns high and 75 low, and the other way round |
+| `spi_writes_at_a_quarter_of_the_clock` | off | 40, 43 and 53 ns (40 ns is clk/4) | 25 ns high and 55 low, and the other way round |
+
+Run by hand (`SPI_WRITE_NS`), with the clock 20 ns:
+
+| Filter | Still right | Wrong |
+| --- | --- | --- |
+| On | a half period of 50 ns, even or with levels of 42 and 58 ns; 40 ns with both levels exactly 40 | 40 ns with levels of 25 and 55 ns; 30 ns; 20 ns |
+| Off | 20 ns (one clock); 30 ns; 40 ns with levels of 25 and 55 ns | 17 ns |
+
+So each rule leaves a clock to spare: the filter needs a level longer than
+two clocks and the rule says three; without it a level needs one clock and
+the rule says two. The row "40 ns exactly" is why the rule with the filter
+is not a quarter: it works only while SCK is perfectly even, which a real
+clock is not. Reads were measured again with the filter on
+(`SPI_HALF_NS`): right at 70 and 60 ns at every phase, wrong at 50 ns at
+four phases of seven, as before the filter. Both tests fail on a chip
+that swaps two bytes of a write.
+
+`spikes_on_the_host_port` is the test of the filter itself. Its SPI master
+disturbs its own wires the way neighbouring wires on a board do: 2 ns
+after SCK changes, chip select and the data wires show the wrong level
+for 12 ns; 2 ns after chip select changes, SCK and the data wires do;
+and 42 ns after its own change each of SCK and chip select shows the
+wrong level for 12 ns once more. 12 ns is less than the clock's 20, so a
+spike is in one sample at the most. Eighteen runs (SCK half periods of
+80, 83, 97 and 211 ns from different points in the clock period, on one
+line and on four) each read the ID, write and read back a register,
+write four words through a FIFO and read them back, and write and read
+back a program: 78,840 spikes, nothing wrong. Then the control: the
+filter is switched off and four runs repeat the work with the same
+spikes. All four must go wrong, and do. (With SCK a multiple of the clock
+the spikes can fall between the samples every time; the control uses 83
+and 97 ns, where they cannot.) The chip is then reset and must work
+again.
 
 The SPI framing in these tests is `mimic.spi.SpiBus`, the class the board
 next to the real chip uses (`sw/board/tt_demo.py`); only the function that
@@ -561,37 +600,79 @@ changes only through a host access (which is what makes "the right bit"
 well defined; a FIFO level that moves under a read is the model's and the
 lockstep test's business).
 
+**Spikes.** The port has a spike filter on SCK and on chip select
+([registers.md](registers.md), "SPI framing"), and the proof is run with
+it on. So the master's wires may misbehave: SCK, chip select, MOSI and
+the three other data lines may each show the wrong level for one sample,
+whenever the solver likes, under these rules. Never in two samples
+running on one wire. On SCK and chip select: not in the sample of the
+wire's own change, the one before or the one after. On the data lines:
+not in the sample after SCK is first seen high, which is when the block
+reads them. The three theorems are proven as they stand, with the strobes
+one clock later (within four clocks of the SCK edge). The pin-side
+description never sees the spikes: it follows the wires as the master
+drove them. So the proof says that under those rules a spike changes
+nothing at all.
+
 `verif/formal/mutate_spi.py` asks whether the proof can fail. It plants
-twenty-one faults in the block, one at a time (read strobe a bit late, narrow
+twenty-eight faults in the block, one at a time (read strobe a bit late, narrow
 write not repeated, bytes swapped, wrong word width for the program memory,
-a stray write strobe, status byte not frozen, the SCK edge taken a
-synchroniser stage early, and so on): the proof fails for every one. It
+a stray write strobe, status byte not frozen, SCK taken a synchroniser
+stage early, and so on): the proof fails for every one. Seven of them are
+in the filter: none on SCK, none on chip select, one that lets a spike
+through while SCK is low, one that lets it through while the chip is
+selected, read lines that wait for the filter, read lines that run ahead
+whenever SCK is low, MOSI read a clock early. It
 also runs the proof with the master allowed two clocks between edges, where
 it fails (MISO is not ready in time), and with four, where it passes. That
 agrees with the simulation above (works at clk/6, fails at clk/5) and says
 why the documented limit of clk/8 has a clock to spare in each half period.
-Five cover statements show that the rules permit traffic (a read strobe, a
+Seven cover statements show that the rules permit traffic (a read strobe, a
 one-byte FIFO write and a byte read back on one line; a byte written and a
-byte read on four lines); two deeper ones (a whole 32-bit word
+byte read on four lines; a byte written with three spikes on each of SCK,
+chip select and MOSI on the way, at clock 103; a byte read on four lines
+with spikes on SCK, chip select and the data lines, at clock 62); two
+deeper ones (a whole 32-bit word
 written, and one read) need a search some 250 clocks deep and are a separate
 task, `deep`, run by hand: both were reached, at clocks 242 and 245, in 43
-minutes.
+minutes (on the port before it had the filter; not repeated since).
 
-**A second proof, for writes at twice the speed** (task `fastwrite`). The
-master here only writes and keeps two clocks between changes where the
-first master keeps three, which is SCK at a quarter of the chip's clock.
-Theorem 1 is proven for it as it stands: one write strobe for every
-complete word, with that word's address and data, and none otherwise. So
-is "no read strobe ever". Theorem 3, about MISO, is left out, because it
-is false at that speed and such a master does not look at MISO. The
-planted faults that concern a write (twelve of the twenty-one) each make
-this proof fail too; the other nine concern reading or MISO and are not
-its business.
-Three cover statements (`fastcover`) show that such writes happen: a
-two-byte word on four lines at clock 54, a one-byte FIFO word on one line
-at clock 70 and a two-byte word on one line at clock 102. The
-proof also goes through with one clock between changes; the rule says two
-because a real SCK edge does not arrive on the chip's clock edge.
+**A second proof, for faster writes** (task `fastwrite`). The master here
+only writes and keeps two clocks between changes where the first master
+keeps three. Theorem 1 is proven for it as it stands: one write strobe
+for every complete word, with that word's address and data, and none
+otherwise. So is "no read strobe ever". Theorem 3, about MISO, is left
+out, because it is false at that speed and such a master does not look
+at MISO. The planted faults that concern a write (fourteen of the
+twenty-eight) each make this proof fail too; the others concern reading,
+MISO or spikes that such a master's rules leave no room for, and are not
+its business. Three cover statements (`fastcover`) show that such writes
+happen: a two-byte word on four lines at clock 55, a one-byte FIFO word
+on one line at clock 71 and a two-byte word on one line at clock 103.
+With one clock between changes this proof fails: the filter needs its two
+samples. The rule for a real master is three clocks to a level, a sixth
+of the clock, because a real SCK edge does not arrive on the chip's clock
+edge: a level of three clocks is in two samples whatever happens, a level
+of two is sometimes in one.
+
+**The port with the filter switched off** (`SYSCFG.HOSTFILT_OFF`; tasks
+`prove_off`, `fastwrite_off`, `fastcover_off`). The same properties file,
+with no spikes and with the block asked to follow the master two clocks
+behind and not three: the port as it was before it had a filter. All
+three theorems are proven again. The faster master is proven with ONE
+clock between changes, and the covers are reached at clocks 29, 35 and
+35, so the proof is not empty: without the filter one sample of each
+level is enough for a write, and the rule of two clocks, a quarter of the
+clock, has one to spare. Two more planted faults are for these proofs,
+"the switch does nothing" on SCK and on chip select: both caught. So are
+the twenty-three of the twenty-eight that can show without a spike.
+
+What the proofs do not cover: the clock at which the switch itself
+changes. They hold the switch still. The argument for that clock is
+short (the level the block works with moves only towards what the
+samples say, with the filter or without, and an edge is counted from
+that level, so none can be counted twice), and the whole-chip tests
+change the switch dozens of times between transactions.
 
 **Four data lines** (`SYSCFG.HOSTNIB_W`, `HOSTNIB_R`) are part of both
 proofs. The pin-side description knows the rule (in the data of a FIFO
@@ -600,9 +681,9 @@ two half bytes on four pins) and the three theorems are proven with it:
 theorem 3 then says that at every rising edge of a read the four output
 pins carry the right half byte. One theorem is added: the signal that
 hands three output pins to the port is high only inside the data of a
-read on four lines, and is low once chip select has been high for three
-clocks. The master may set either bit, between transactions. Ten of the
-twenty-one planted faults are in this logic (the two halves of a byte
+read on four lines, and is low once chip select has been high for four
+clocks (three with the filter off). The master may set either bit, between transactions. Ten of the
+twenty-eight planted faults are in this logic (the two halves of a byte
 swapped, four lines for a register that is no FIFO or in the command
 byte, the bit for reads used for writes and the other way round, the
 three pins taken during a write or kept a clock too long, and so on).

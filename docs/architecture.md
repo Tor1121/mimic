@@ -535,8 +535,9 @@ land on a hardware SPI port of the board's own microcontroller, and
 
 The link is SPI mode 0. The chip samples the SPI signals with its own
 clock, so the SPI clock may run at up to one eighth of the chip clock.
-A transaction that only writes may run at a quarter, because the limit
-comes from the answer on MISO and a write needs none
+A transaction that only writes may run at a sixth, because the limit
+comes from the answer on MISO and a write needs none; at a quarter once
+the port's spike filter (below) is switched off
 ([registers.md](registers.md), "SPI framing"). FIFO data can also travel
 on four lines, four bits to an SPI clock, if the host is lent three input
 pins for writing and three output pins for reading (`SYSCFG.HOSTNIB_W`,
@@ -570,6 +571,44 @@ takes the bottom of the RX word or, per machine, the top.
 chip does that only when the host actually clocks out the first bit of the
 word, not when the transaction starts. A read that is cut short, or one
 that asks for more words than there are, never loses data.
+
+**Spikes on the wires.** The host's wires are the one part of the chip's
+surroundings that nobody on this project chooses: a breadboard, a ribbon
+cable, a demo board. Where two wires run side by side, a change of level
+on one puts a short spike on the other. The port's two control wires
+cannot afford that. A spike on the SPI clock counts as a clock edge, and
+every later bit of the transaction lands one place off. A spike on chip
+select ends the transaction and begins another. On the FPGA board both
+happened: with the clock and chip-select wires next to each other, 20 of
+50 program reads came back wrong.
+
+The cure is the oldest one there is: do not believe one look. The level of
+the clock (and of chip select) that the port works with changes only when
+two samples in a row agree on the new level. A spike shorter than one
+clock of the chip can be in one sample only, so it never gets through.
+Example: the clock is low and the samples read 0, 0, 1, 0, 0. Without the
+filter the port sees a rising edge and a falling edge. With it, it sees
+nothing.
+
+Waiting for a second sample costs one clock, and the read path had none
+to give: at an eighth of the chip's clock the host takes the bit four
+clocks after the clock falls, and the chip already needed three. So the
+answer does not wait. The port puts the next bit on MISO as soon as it
+sees the clock low once, and takes it back if the next sample says that
+was a spike. A host reads MISO only when the clock rises, so the bit it
+reads is always the settled one. Reads therefore keep their speed.
+Writes pay: two samples of each level need three clocks to a level where
+one sample needed two, a sixth of the clock where it was a quarter. A host
+with clean wires gets the quarter back with one bit
+(`SYSCFG.HOSTFILT_OFF`); the filter is on from reset, because a host with
+poor wires could not rely on the write that would turn it on.
+
+What it took: 7 flip-flops, one more bit of `SYSCFG` and the logic
+between them. What says it
+works: the proof of the port (every master that keeps the rules, with
+spikes allowed on every wire, [verification.md](verification.md)) and a
+whole-chip test with a spike after every change of level
+(`spikes_on_the_host_port`), which fails with the filter switched off.
 
 **Compatibility.** The register map is in [registers.md](registers.md).
 Registers that exist on the RP2040 keep the RP2040's bit layout, and
