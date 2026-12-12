@@ -539,7 +539,10 @@ are laid by our own step ("The power grid over the macro"); the
 full-size Ethernet frame is sent from the store on the routed netlist
 ("Where it stands"); the slow net and the overloaded buffer are still
 there (two trials with the flow's repair step did not remove them); and
-on an FPGA the store has been synthesised, not yet run on the board.
+on an FPGA the store has been synthesised and, on December 11, run on
+the board: its memory, its streams, looking up and pages, all correct
+([the board page](../flow/fpga/de10_standard/README.md), "On the board").
+The memory there is the FPGA's own, not this macro.
 
 So the handful of Magic errors that differ from build to build are inside
 the macro's outline too. And the question this section could not answer

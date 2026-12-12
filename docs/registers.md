@@ -586,7 +586,9 @@ four lines, the same two proofs, which know the mode, and
 for a Raspberry Pi Pico (`sw/board/pio_port.py`), which the reference
 model runs pin to pin against the Verilog (`driven_by_a_pico_s_pio`). In plain
 simulation writes still work with one clock to each half, so the rule
-leaves a clock of margin. It has not been measured on a board: there the
+leaves a clock of margin. On the FPGA board the Pico's program moved 200
+random words over the four lines with none wrong (December 11). How fast
+either rule can be driven has not been measured on a board: there the
 wires and the SPI clock's missing spike filter
 ([STATUS.md](../STATUS.md), "Known gaps and risks") matter as much as the
 arithmetic.

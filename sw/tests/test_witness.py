@@ -153,3 +153,138 @@ def test_the_two_sides_of_the_run_agree():
     # counting: every value in turn, twice round and two more
     assert set_here[9:75] == [format(n % 32, "05b") for n in range(66)]
     assert set_here[75] == "10101" and computer[-1] == "switches 00000  lights 10101"
+
+
+# ---- December 11: the SPI link, the scripts without wires, the Pico's UART and I2C, the store, four lines ----
+
+DEC11 = ("2026-12-11-spi-link.txt", "2026-12-11-loopback.txt", "2026-12-11-pico-peers.txt",
+         "2026-12-11-store.txt", "2026-12-11-four-lines.txt")
+DEC11_COMMIT = "fef9b6e0"            # the commit whose files were on the Pico
+
+
+def on_the_pico(name):
+    """Where a file named in a sha256 line is in the repository."""
+    return "sw/" + (name if name.startswith("mimic/") else "board/" + name)
+
+
+def sha_lines(name):
+    return re.findall(r"^sha256 ([0-9a-f]{16}) (\S+)$", (WITNESS / name).read_text(), re.M)
+
+
+def test_december_11_the_records_name_one_set_of_files():
+    """Seven files are named in the printouts, some in three of them: a
+    file has the same digest wherever it is named, and every one is a file
+    this repository has."""
+    seen = {}
+    for name in DEC11:
+        for digest, path in sha_lines(name):
+            assert seen.setdefault(path, digest) == digest, path
+            assert (SW.parent / on_the_pico(path)).is_file(), path
+    assert len(seen) == 9
+
+
+def test_december_11_the_files_on_the_pico_were_this_repositorys():
+    """Each digest printed on the board is the SHA-256 of that file at the
+    commit the records name, with the line endings a Windows checkout gives
+    it. Needs the repository's history: a checkout without that commit
+    (the shallow one of the automatic runs) skips this."""
+    import hashlib
+    import subprocess
+
+    import pytest
+    root = SW.parent
+    if subprocess.run(["git", "cat-file", "-e", DEC11_COMMIT + "^{commit}"], cwd=root, capture_output=True).returncode:
+        pytest.skip("commit %s is not in this checkout" % DEC11_COMMIT)
+    checked = 0
+    for name in DEC11:
+        for digest, path in sha_lines(name):
+            blob = subprocess.run(["git", "show", "%s:%s" % (DEC11_COMMIT, on_the_pico(path))], cwd=root,
+                                  capture_output=True, check=True).stdout
+            assert b"\r" not in blob
+            assert hashlib.sha256(blob.replace(b"\n", b"\r\n")).hexdigest()[:16] == digest, path
+            checked += 1
+    assert checked == 20
+
+
+def wire_rows(lines):
+    """label -> the four counts of wrong values of each of its three rows."""
+    out = {}
+    for line in lines:
+        m = re.fullmatch(r"\| (.+?) \| \d+ (?:kHz|MHz) \| (\d+) of 100 \| (\d+) of 100 \| (\d+) of 100 \| (\d+) of 600 \|", line)
+        if m:
+            out.setdefault(m.group(1), []).append(tuple(int(x) for x in m.groups()[1:]))
+    return out
+
+
+def test_december_11_moving_two_wires_is_what_cleared_the_link():
+    """The record the pages cite for "wrong reads with the wires together,
+    none with the clock and the select wire apart": wrong values at each of
+    the three speeds before, none after, and the identity register, which
+    needs no write, right throughout."""
+    lines = printout("2026-12-11-spi-link.txt")
+    assert "20 of 50 wrong" in lines
+    rows = wire_rows(lines)
+    assert list(rows) == ["no filter, again", "clock and select apart, two grounds"]
+    before, after = rows.values()
+    assert len(before) == len(after) == 3
+    assert all(r[0] == 0 and r[3] > 20 for r in before)
+    assert [r[3] for r in before] == [34, 31, 24]
+    assert all(r == (0, 0, 0, 0) for r in after)
+    # a value read back as the one written just before it: a write that was lost
+    assert "    many: wrote 0xa5a5a500, read 0x12345600" in lines
+
+
+def test_december_11_what_passed_and_the_one_thing_that_did_not():
+    def said(name):
+        lines = [x for x in printout(name) if x and not x.startswith(">>>")]
+        return lines, [x for x in lines if x in ("True", "False")]
+    lines, ends = said("2026-12-11-pico-peers.txt")
+    assert ends == ["True", "True"]
+    assert sum(x.startswith("UART ") and x.endswith(": correct") for x in lines) == 4
+    assert sum(x.startswith("I2C 100 kHz") and x.endswith(": correct") for x in lines) == 6
+    assert sum(x.startswith("I2C 400 kHz") and x.endswith(": correct") for x in lines) == 5
+    assert not [x for x in lines if ": " in x and not x.endswith(": correct") and not x.startswith("peer_demo")]
+    lines, ends = said("2026-12-11-store.txt")
+    assert ends == ["True"]
+    assert [x.split(":")[0] for x in lines if x.endswith(": correct")] == ["memory", "streams", "look-up", "pages"]
+    lines, ends = said("2026-12-11-four-lines.txt")
+    assert lines == ["1 line: 0 of 200 words wrong", "4 lines: 0 of 200 words wrong", "True"]
+    lines, ends = said("2026-12-11-loopback.txt")
+    assert ends == ["True", "True", "False", "False"]
+    assert "the recording reads b'Hi Mimic': what was sent" in lines
+    assert sum(x.startswith("DMX512") and x.endswith(": correct") for x in lines) == 2
+    assert sum(x.startswith("DALI") and x.endswith(": correct") for x in lines) == 2
+    assert sum(x.startswith("SPI, transfer 0") for x in lines) == 2
+
+
+def test_december_11_the_spi_fault_of_the_board_is_on_the_model():
+    """talk_demo's SPI part came out wrong on the board, twice, with two
+    different bytes. On the reference model the host's writes are moved a
+    clock at a time through 24 clocks, after which things repeat: the
+    part is wrong at 7 of the 24, among them the board's two lines exactly,
+    and right where the ordinary test has the writes. The fault is in the
+    example program spi_target and in when the controller starts a byte,
+    not in the board."""
+    import talk_demo
+    from mimic import regs as R
+    from mimic.sim import Sim
+
+    def spi_part(late):
+        sim = Sim(spi=True)
+        sim.host.clear()
+        sim.bus.write(R.SYSCFG, 1)
+        put = sim.host.put_blocking
+
+        def put_later(sm, word):
+            sim.run(4800 + late)
+            return put(sm, word)
+        sim.host.put_blocking = put_later
+        lines = []
+        return talk_demo.spi(sim.host, lines.append, 10000), lines[-1]
+    board = [x for x in printout("2026-12-11-loopback.txt") if x.startswith("SPI, transfer")]
+    said = [spi_part(late) for late in range(24)]
+    assert said[0] == (True, "SPI: a controller and a target exchanged three bytes each way, three times: correct")
+    assert [late for late, (ok, _) in enumerate(said) if not ok] == [5, 6, 7, 8, 9, 10, 11]
+    assert [spi_part(24 + late) for late in (0, 6, 10)] == [said[0], said[6], said[10]]      # and round again
+    assert said[6] == (False, board[0])
+    assert said[10] == (False, board[1])

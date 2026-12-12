@@ -1,0 +1,49 @@
+# What: the chip against the Pico's own UART and I2C controller (sw/board/peer_demo.py), one part at a time.
+# When, who: the evening of December 11, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 24 MHz build of main at commit 84cedbf; a Raspberry Pi Pico with MicroPython
+#   on jumper wires: GP17, GP18, GP19, GP16 to header pins 1 to 4, and two ground wires (header pins 12 and 30).
+# Code: the files on the Pico are those of commit fef9b6e as a Windows checkout holds them (lines ending in
+#   CR LF); where a printout has sha256 lines, sw/tests/test_witness.py checks them against the repository.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+#
+# The UART part. Two more wires: Pico GP5 to header pin 13, Pico GP4 to header pin 14.
+>>> peer_demo.run(host, parts=("uart",))
+peer_demo: the chip at 24000000 Hz against the Pico's own UART and I2C
+sha256 36497dfff5c038a4 peer_demo.py
+sha256 ac70f14752b4125d programs.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 2f736327429a0641 mimic/host.py
+sha256 0d13a887562e7a4a mimic/spi.py
+sha256 0128610a68bf322b mimic/drivers/i2c_target.py
+UART 9600: the chip sent 12 bytes, the Pico's UART received them: correct
+UART 9600: the Pico's UART sent 16 bytes, the chip received them: correct
+UART 115200: the chip sent 12 bytes, the Pico's UART received them: correct
+UART 115200: the Pico's UART sent 16 bytes, the chip received them: correct
+True
+#
+# The I2C part. Two more wires, Pico GP6 to header pin 17 and Pico GP7 to header pin 18, and a 2.2 kOhm
+# resistor from each of those two header pins to 3.3 V (header pin 29).
+>>> import pico_fpga, peer_demo
+>>> host = pico_fpga.connect()
+>>> peer_demo.run(host, parts=("i2c",))
+peer_demo: the chip at 24000000 Hz against the Pico's own UART and I2C
+sha256 36497dfff5c038a4 peer_demo.py
+sha256 ac70f14752b4125d programs.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 2f736327429a0641 mimic/host.py
+sha256 0d13a887562e7a4a mimic/spi.py
+sha256 0128610a68bf322b mimic/drivers/i2c_target.py
+I2C 100 kHz: the Pico finds one device, at 0x42: correct
+I2C 100 kHz: the Pico wrote 4 bytes, the chip has them: correct
+I2C 100 kHz: the Pico read 4 bytes that the chip had ready: correct
+I2C 100 kHz: the Pico read register 0x10 as from a sensor: correct
+I2C 100 kHz: with nothing ready the Pico reads ff: correct
+I2C 100 kHz: nobody answers at 0x43: correct
+I2C 400 kHz: the Pico wrote 4 bytes, the chip has them: correct
+I2C 400 kHz: the Pico read 4 bytes that the chip had ready: correct
+I2C 400 kHz: the Pico read register 0x10 as from a sensor: correct
+I2C 400 kHz: with nothing ready the Pico reads ff: correct
+I2C 400 kHz: nobody answers at 0x43: correct
+True

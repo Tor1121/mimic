@@ -1060,6 +1060,23 @@ is taken into the chip.
   pages. Its first version read a machine's program memory back while
   the machine was running, which the host library does not allow; the
   test on the model caught it before the owner had the file.
+- took the owner through a second session on the board, message by
+  message (Dec 11, evening). He did everything at the bench: the wiring,
+  the builds, the commands, and he pasted each printout back. The AI
+  said what to wire and run next and read the results. It was wrong
+  once on the way: when the self-test failed it first suspected the
+  store, and withdrew that when his repeated reads showed the memory's
+  content right and only the reading unreliable. It asked for the run
+  that makes the filter comparison worth something, the chip of `main`
+  again on untouched wires after the filter build. When the SPI part of
+  one script failed on a link that had just counted no error, it ran the
+  script on the model with the host's writes moved a clock at a time and
+  found the board's two wrong lines there: a fault in an example program
+  the AI had written, which its own test had tried at one timing only.
+  The records of the session and the tests that read them are the AI's;
+  it copied the printouts from the conversation. It also told the owner,
+  wrongly, that UART was the first time the chip had met hardware not
+  ours; USB had on December 8, and the page says so.
 
 ## What does not rest on the AI
 

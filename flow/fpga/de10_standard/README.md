@@ -183,10 +183,12 @@ first thing to check: all four wires, and the common ground.
 
 If the identity is right and the test then says that a program memory
 "does not read back", the wires are disturbing one another: the first
-board session had exactly this ("On the board", near the end). Keep the
-clock wire (GP18) away from the two data wires, use a second ground wire
-(another GND pin of the Pico to header pin 30), and keep all of them
-short.
+board session had exactly this, and so had the second ("On the board").
+Keep the clock wire (GP18) and the chip-select wire (GP17) each a few
+centimetres away from the two data wires and from each other, use a
+second ground wire (another GND pin of the Pico to header pin 30), and
+keep all of them short. On December 11 the second ground alone roughly
+halved the wrong reads, and moving those two wires ended them.
 
 To know and not guess, count. `wire_test.py` writes values to a register
 that does nothing, reads them back, and counts the wrong ones: the two
@@ -277,10 +279,21 @@ is also timed by the chip: the Pico counts the rounds of the receiver's
 stall watchdog, so the script uses no clock of the Pico's at all. A line
 that does not end in "correct" says what was sent and what came back.
 
+**The SPI line can come out wrong, and that is a known fault of the
+example program, not of your board.** On December 11 it read one bit
+wrong on the board, twice. The target's program looks at chip select
+whenever the clock has been quiet for a while; if the controller starts a
+byte at the wrong moment of that look, the target is late with the second
+bit of the byte and the controller reads the first bit again. On the
+reference model that happens at 7 of every 24 possible moments, with the
+bytes the board gave ("On the board", December 11). DMX512 and DALI are
+not affected. The program and its claimed speed are to be corrected.
+
 ### The chip talks to the Pico's own UART and I2C
 
-*Not yet run on the board. It runs on the model, with the script as slow
-as a Pico makes it (`sw/tests/test_peer_demo.py`).*
+*Run on the board on December 11, 2026: every line correct ("On the
+board"). It also runs on the model, with the script as slow as a Pico
+makes it (`sw/tests/test_peer_demo.py`).*
 
 In everything above the chip was at both ends of the wire. Here the other
 end is hardware nobody on this project made: the UART and the I2C
@@ -342,9 +355,10 @@ printout says which code made it. Keep the whole printout: copied into
 
 ### FIFO data on four lines
 
-*Not yet run on the board. The Pico's program was run against the chip's
-Verilog in simulation, pin to pin (`driven_by_a_pico_s_pio` in
-`test/test.py`; `sw/tests/test_pio_port.py`).*
+*Run on the board on December 11, 2026: no word wrong ("On the board").
+The Pico's program is also run against the chip's Verilog in simulation,
+pin to pin (`driven_by_a_pico_s_pio` in `test/test.py`;
+`sw/tests/test_pio_port.py`).*
 
 The chip can take the data of its FIFOs four bits to an SPI clock
 ([docs/registers.md](../../../docs/registers.md), "SPI framing"). The
@@ -396,8 +410,9 @@ otherwise (`host.bus.write(pio_port.R.SYSCFG, pio_port.FOUR_LINES)`).
 
 ### The store
 
-*Not yet run on the board. It runs on the model behind its SPI port, with
-the script as slow as a Pico makes it (`sw/tests/test_store_demo.py`).*
+*Run on the board on December 11, 2026: all four parts correct ("On the
+board"). It also runs on the model behind its SPI port, with the script
+as slow as a Pico makes it (`sw/tests/test_store_demo.py`).*
 
 The store is the chip's memory of 1,024 words
 ([docs/registers.md](../../../docs/registers.md), "The store"). The FPGA
@@ -842,6 +857,72 @@ Three things the session found that no simulation had:
   the Pico's 200 µs a register access, the model fails where the bench
   did. The change of address is now made by the chip's program, and that
   slowed driver is a test.
+
+### December 11, 2026
+
+The same board and Pico, the 24 MHz build of `main` (the chip with the
+store and the four data lines), by the project's owner. The printouts are
+in [witness/](witness/README.md), except where the table says otherwise.
+
+First the SPI link, which was bad again. Each row is the same count: 50
+reads of a program memory, then `wire_test.py` at 100 kHz, 1 MHz and 3 MHz.
+
+| Wiring and build | Program reads wrong | Random values wrong, of 600, at the three speeds |
+| --- | --- | --- |
+| Six jumper wires lying together, one ground | 30 of 50 | 116, 76, 90 (and the identity register 2 of 100 at each speed) |
+| The same with a second ground wire | 13 of 50 | 22, 15, 15 |
+| The same wires, the build with the spike filter (branch `exp/spi-filter`, the chip as it was before the store) | 0 of 50 | 0, 0, 0 |
+| The same wires, the build of `main` again | 20 of 50 | 34, 31, 24 |
+| The clock wire and the chip-select wire moved away from the data wires | not counted | 0, 0, 0 |
+
+The first three rows are numbers the owner reported during the session;
+their printouts were not kept. The last two are in
+`witness/2026-12-11-spi-link.txt`. Earlier the same evening, with the
+wires held together in a hand, three runs had counted nothing wrong; lying
+on the table the same wires gave the first row. Nobody measured why.
+
+Then, on the clean link:
+
+| What | Result |
+| --- | --- |
+| `selftest.run(host)`, `la_demo.run(host)` | Correct, `True` |
+| `talk_demo.run(host)`, twice | DMX512 and DALI correct. SPI wrong both times, one bit in the first three bytes each time: `\x0f\x80>` and `\x0f\xc0~` read where the target gave `\x0f\x80~` |
+| `peer_demo`, the UART part: the Pico's own UART on two more wires | The chip sent 12 bytes and received 16, at 9,600 and at 115,200 baud: correct, `True` |
+| `peer_demo`, the I2C part: the Pico's own I2C controller, two wires and two 2.2 kΩ pull-ups | Found at 0x42 and nowhere else; written, read, read as a sensor's register, read with nothing ready; at 100 kHz and at 400 kHz: correct, `True` |
+| `store_demo.run(host)` | Memory, streams, look-up and pages each "correct", `True` |
+| `pio_port.check(host)`, six more wires | "1 line: 0 of 200 words wrong", "4 lines: 0 of 200 words wrong", `True` |
+
+What the session showed:
+
+- **Two more protocols have met hardware that is not ours**: the UART and
+  the I2C controller inside the Pico's own chip. Before this evening only
+  USB had (the laptop of December 8); everything else on the board had
+  the chip at both ends.
+- **The spike on the SPI wires is not only the clock's.** The wrong reads
+  were the status byte shifted by a bit or two, and writes were lost
+  whole: the chip was beginning a transaction again in the middle of one.
+  That needs a spike on the clock or on chip select, and moving both
+  wires is what cured it. How fast the SPI clock ran made no difference:
+  100 kHz was as bad as 3 MHz.
+- **The filter does what it was proposed for.** On wires that made the
+  chip of `main` fail about one program read in three, the build that asks for two looks
+  alike failed none, and `main` failed again when it came back. That is
+  one board and one evening, and the filter build is the chip of
+  December 10, before the store; it is evidence for making the change, which has not been made
+  ([STATUS.md](../../../STATUS.md)).
+- **An example program was wrong, and its test could not see it.** The
+  SPI target of `talk_demo` is late with a bit when the controller starts
+  a byte at certain moments. The test on the model started every byte at
+  one moment, a good one; the pass of December 8 was luck. With the
+  host's writes moved by 6 and by 10 clocks the model gives the board's
+  two wrong lines exactly, and it is wrong at 7 of the 24 moments a byte
+  can start at (`sw/tests/test_witness.py`). The chip does what
+  the model says in both cases: the fault is the program's.
+- **The store ran outside simulation for the first time.** On an FPGA the
+  memory itself is the FPGA's, not the IHP block of the chip, so this is
+  the engine around the memory and the host's way to it: streams with the
+  host silent, a program looking words up, a program asking for its next
+  page.
 
 ## Tried in simulation
 

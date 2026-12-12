@@ -20,7 +20,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 24 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the newest of them, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of SPI, DMX512 and DALI. As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8 and 11). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
 
 ## What is next
 
@@ -60,9 +60,10 @@ design are in [docs/architecture.md](docs/architecture.md).
    (`sw/tests/test_heldout_followup.py`, on the reference model). A host
    for the four lines exists: a PIO program for a Raspberry Pi Pico
    (`sw/board/pio_port.py`), run pin to pin against the chip's Verilog
-   with the reference model playing the Pico. It has not yet been run on a
-   board ([flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md),
-   "FIFO data on four lines").
+   with the reference model playing the Pico. On the FPGA board it moved
+   200 random words on one line and 200 on four with none wrong
+   (December 11; [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md),
+   "On the board"). How fast it can go there has not been measured.
    Another item on that list, "no memory a program can look into", is
    answered as well: a program pushes an address and pulls the store's
    word there, four clocks later ([docs/registers.md](docs/registers.md),
@@ -79,7 +80,11 @@ design are in [docs/architecture.md](docs/architecture.md).
    plays both ends of SPI, DMX512 and DALI pass on it. So does the USB
    device: a Windows laptop found it, and a program on the laptop read
    the board's switches and set its LEDs through it (the first try showed
-   a fault in the driver, since fixed). Next: Ethernet packets on a real
+   a fault in the driver, since fixed). On December 11 the chip talked
+   UART and I2C with the Pico's own UART and I2C controller, the store
+   ran its four parts, and FIFO data went over four lines, all correct;
+   the same session found the SPI example of that script wrong at some
+   timings (below, "Known gaps and risks"). Next: Ethernet packets on a real
    cable, and answering a `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
 3. **A try at 48 MHz: made, and dropped** (December 10). Full-speed USB
@@ -107,7 +112,10 @@ Hardware:
 - **The store is the youngest part of the chip** (December 9 and 10). It
   is compared with its model on every clock, proven in six properties,
   and 285 of the 299 faults a tool can plant in it are caught (the other
-  14 change nothing the chip does). It has not run on the FPGA board.
+  14 change nothing the chip does). On the FPGA board its memory, its
+  streams, looking up and pages ran correct on December 11; the memory
+  there is the FPGA's own, so the IHP block itself has only been
+  simulated and checked in the layout.
   **The held-out round of December 10 was run on the chip as it was
   before the store**: its frozen sources are the ones named on
   [that page](docs/held-out.md).
@@ -139,7 +147,21 @@ Hardware:
   writes until the wires were moved apart
   ([the board page](flow/fpga/de10_standard/README.md), "On the board").
   Asking for two looks alike would cure it and cost one clock of delay. It
-  is a change to the hardware: proposed, not made.
+  is a change to the hardware: proposed, not made. On December 11 the
+  fault came back on the board, and this time a build with that filter
+  was tried on the same wires: about one program read in three wrong
+  without it, none with it, wrong again without it. Chip select needs
+  the filter as much as the clock does: moving both wires is what cured
+  the link.
+- **The example SPI target is late at some timings.** When a controller
+  starts a byte while the target's watchdog is looking at chip select,
+  the target puts out the second bit of that byte too late for a
+  controller at a sixteenth of the chip's clock, which reads the first
+  bit again. Found on the board on December 11 and reproduced on the
+  model, where it happens at 7 of the 24 moments a byte can start at; the
+  test had tried one moment. The program's comment claims a twelfth of
+  the chip's clock. Program, claim and test are to be corrected; the chip
+  is not involved.
 
 What the chip does not do:
 
