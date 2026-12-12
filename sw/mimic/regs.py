@@ -157,8 +157,10 @@ def is_sequenced(addr, n_sm=4):
     """True for registers kept in latches behind the write sequencer: the
     per-machine configuration, the pad and interrupt configuration, and the
     instruction memories. A write to one of them takes effect two clocks after
-    the bus write instead of one, and one arriving within two clocks of
-    another is ignored. (Over SPI, writes are at least sixteen clocks apart.)"""
+    the bus write instead of one. The sequencer is busy for two clocks after
+    it has taken a write: a host write arriving then waits and is made again
+    by the store (sw/mimic/store.py), a clock or two later. (Two host writes
+    never meet: over SPI they are at least sixteen clocks apart.)"""
     if addr >= SM_BASE:
         i, off = divmod(addr - SM_BASE, SM_STRIDE)
         return i < n_sm and off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)

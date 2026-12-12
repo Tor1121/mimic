@@ -564,8 +564,10 @@ class Mimic:
         # instruction-memory write sequencer: the word and its address are
         # held still for a clock before and after the clock in which the
         # memory takes them, so the memory can be built from latches. A write
-        # arriving in the two clocks after another is ignored (the SPI
-        # interface cannot produce one).
+        # arriving in the two clocks after another is refused here. (Two
+        # writes of the host's never meet: the SPI interface cannot produce
+        # them. One that meets a page word of the store's engine is made
+        # again by the store, sw/mimic/store.py.)
         if "imem_write" in host:
             for i in range(self.n_sm):
                 if self.iw_mask >> i & 1:

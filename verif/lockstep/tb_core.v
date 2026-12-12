@@ -59,6 +59,7 @@ module tb_core;
     wire [N-1:0] v_st_pages_en = dut.u_store.pages_en;
     wire [N-1:0] v_st_pend     = dut.u_store.pend;
     wire [N-1:0] v_st_hold     = dut.u_store.hold;
+    wire [2:0]   v_st_wait     = {dut.u_store.wait_q, dut.u_store.ew};
     wire [N*5-1:0] v_st_page_pins = dut.u_store.page_pins;
     wire [N*5-1:0] v_st_pend_page = dut.u_store.pend_page;
     wire [31:0]  v_st_pg = {dut.u_store.pg_busy, dut.u_store.pg_sm, dut.u_store.pg_page, dut.u_store.pg_word,

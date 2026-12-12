@@ -116,6 +116,15 @@ Hardware:
   streams, looking up and pages ran correct on December 11; the memory
   there is the FPGA's own, so the IHP block itself has only been
   simulated and checked in the layout.
+  **None of that had found a fault that was in the chip from the day the
+  store went in:** while a machine swapped pages, a host write to a
+  configuration register or a program memory could be dropped without a
+  sign (15 of 30 through the pins, with one machine swapping without
+  pause). A review by a second AI tool found it on December 12. In the
+  chip of this branch such a write waits a clock or two and is made:
+  [docs/verification.md](docs/verification.md), layer 5, has the fault,
+  why every check had missed it, and what checks the cure. No complete
+  build of the cure yet.
   **The held-out round of December 10 was run on the chip as it was
   before the store**: its frozen sources are the ones named on
   [that page](docs/held-out.md).

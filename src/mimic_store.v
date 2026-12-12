@@ -15,6 +15,20 @@
 //   a look-up      a read of a machine's RXF, whose word is an address, and
 //                  a write of the store's word there to that machine's TXF
 //
+// A WRITE OF THE HOST'S THAT THE SEQUENCER REFUSES IS MADE AGAIN. The
+// engine's page words go through the core's write sequencer, as the host's
+// writes to the configuration registers and the program memories do, and
+// the sequencer refuses a write in the two clocks after it has taken one.
+// A write of the host's that arrives in those clocks waits here (`wait_q`):
+// the engine gets no access, and in the first clock the sequencer is free
+// the write is put on the bus again, with what is on the host's address and
+// data lines. The SPI port holds them for many clocks after a write; the
+// wait is two clocks at the most. A new access by the host takes the
+// waiting write's place. Only a page word makes a write wait (`ew`): a
+// write of the host's that follows another of its own within two clocks,
+// which the SPI port cannot produce, is refused as before, so that a chip
+// whose store is left alone is the chip without one, clock for clock.
+//
 // The reference is sw/mimic/store.py, and this file follows it step by
 // step: one block works out the next state in the order the model does.
 // The lockstep test compares the two after every clock.
@@ -48,6 +62,7 @@ module mimic_store #(
     output wire [N_SM-1:0]    eng_mask,
     // what the engine has to know about the core
     input  wire               seq_idle,     // the write sequencer would take a write
+    input  wire               seq_target,   // the access on the bus is to something behind the sequencer
     input  wire               seq_setup,    // a sequenced write is in its set-up clock ...
     input  wire [6:0]         seq_addr,     // ... to this register ...
     input  wire [31:0]        seq_data,     // ... with this value
@@ -95,9 +110,13 @@ module mimic_store #(
     wire [15:0] ans     = (last_rd == F_LOOK)  ? m_dout : ans_q;
 
     // ------------------------------------------------ this clock's decisions
+    reg  wait_q;                              // a write of the host's waits for the sequencer
+    reg [1:0] ew;                             // the sequencer is busy with a page word: {its second clock, its first}
     wire mine  = (h_addr >= A_STORE_PTR) && (h_addr <= A_STREAM_RX);
     wire own   = (h_we | h_re) && mine;
-    wire h_bus = (h_we | h_re) && !own;
+    wire waiting = wait_q && !(h_we | h_re);  // (a new access by the host takes its place)
+    wire again = waiting && seq_idle;         // the waiting write is made again in this clock
+    wire h_bus = ((h_we | h_re) && !own) || waiting;
     wire h_mem_wr = own && h_we && (h_addr == A_STORE_DATA);
 
     // the memory's port: the host's write, its read-ahead, then the engine
@@ -128,7 +147,7 @@ module mimic_store #(
     wire [6:0] a_rx_rxf   = {3'd2 + {1'b0, rx_sm}, A_SM_RXF};       // 0x20 + 0x10 * machine + offset
     wire [6:0] a_rx_txf   = {3'd2 + {1'b0, rx_sm}, A_SM_TXF};       // the answer of a look-up goes to the asking machine
     always @* begin
-        c_addr = h_addr;  c_we = h_we & ~own;  c_re = h_re & ~own;  c_wdata = h_wdata;
+        c_addr = h_addr;  c_we = (h_we & ~own) | again;  c_re = h_re & ~own;  c_wdata = h_wdata;
         case (eng)
             E_WORD: begin c_addr = A_IMEM_DATA;  c_we = 1'b1;  c_wdata = {16'd0, pg_data}; end
             E_JUMP: begin c_addr = a_pg_instr;   c_we = 1'b1;  c_wdata = 32'd0; end
@@ -277,6 +296,7 @@ module mimic_store #(
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            wait_q <= 1'b0;  ew <= 2'b00;
             ptr <= 10'd0;  refill <= 1'b0;  ahead_q <= 16'd0;  pg_data_q <= 16'd0;  tx_word_q <= 16'd0;
             rx_word <= 16'd0;  last_rd <= F_NONE;  page_pins <= {N_SM*5{1'b0}};  pend_page <= {N_SM*5{1'b0}};
             pend <= {N_SM{1'b0}};  hold <= {N_SM{1'b0}};  pages_en <= {N_SM{1'b0}};
@@ -285,6 +305,8 @@ module mimic_store #(
             tx_run <= 1'b0;  tx_have <= 1'b0;  rx_run <= 1'b0;  rx_have <= 1'b0;
             ans_q <= 16'd0;  rx_look <= 1'b0;  rx_bytes <= 1'b0;  ans_have <= 1'b0;  ans_odd <= 1'b0;
         end else begin
+            wait_q <= (h_we && !own && seq_target && |ew) || (waiting && !seq_idle);
+            ew     <= {ew[0], eng == E_WORD};
             ptr <= n_ptr;  refill <= n_refill;
             ahead_q <= ahead;  pg_data_q <= pg_data;  tx_word_q <= tx_word;  rx_word <= n_rx_word;
             ans_q <= ans;
@@ -311,6 +333,9 @@ module mimic_store #(
     always @(posedge clk) begin
         f_past <= 1'b1;
         if (f_past) assume (rst_n);
+        // (what the sequencer does, proven for it in seq.sby: it is busy for
+        // the two clocks after it has taken a word, here a page word)
+        if (|ew) assume (!seq_idle);
         if (f_past && rst_n) begin
             // 1. A machine is held exactly while a swap of it is asked for or under way.
             assert (hold == (pend | f_serving));
@@ -326,7 +351,16 @@ module mimic_store #(
             assert (!pg_jump || (pg_busy && pg_word == 6'd32 && !pg_have));
             // 3. The host goes first: with an access of the host to the core,
             //    the core sees that access and nothing else.
-            if (h_bus) assert (c_addr == h_addr && c_we == h_we && c_re == h_re && c_wdata == h_wdata && !eng_imem);
+            if (h_bus) assert (c_addr == h_addr && c_we == (h_we | again) && c_re == h_re && c_wdata == h_wdata && !eng_imem);
+            // 3a. A write of the host's that the sequencer refuses waits, and
+            //     is made again in the first clock the sequencer is free. While
+            //     it waits the engine has no access, so nothing but the
+            //     sequencer's own two clocks can keep it waiting.
+            if ($past(rst_n) && $past(h_we && !own && seq_target && |ew)) assert (wait_q);
+            if (wait_q && !(h_we | h_re)) assert (eng == E_NONE && !c_re && c_addr == h_addr && c_wdata == h_wdata
+                                                  && c_we == seq_idle);
+            if (wait_q) assert ($past(!seq_idle));                    // it waits only for a busy sequencer
+            if ($past(rst_n) && $past(wait_q && !(h_we | h_re) && seq_idle)) assert (!wait_q);
             // 4. The engine never writes a full queue and never reads an empty one.
             if (eng == E_TX) assert (!tx_full[tx_sm]);
             if (eng == E_RX) assert (!rx_empty[rx_sm]);
@@ -358,6 +392,7 @@ module mimic_store #(
         // Reachable: a swap from start to end, and host and engine wanting the bus in one clock.
         cover (f_past && rst_n && pg_busy && pg_jump);
         cover (f_past && rst_n && h_bus && pg_busy && pg_have && seq_idle);
+        cover (f_past && rst_n && again && pg_busy);                  // a waiting write made again in the middle of a swap
         cover (f_past && rst_n && eng == E_RX && f_rx);
         cover (f_past && rst_n && eng == E_LOOK && rx_bytes && ans_odd);
     end

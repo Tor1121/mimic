@@ -72,6 +72,9 @@ FAULTS = {
         ("bitcnt <= nib ? {~bitcnt[2], 2'b00} : bitcnt + 3'd1;", "bitcnt <= (nib && !bitcnt[2]) ? 3'd4 : bitcnt + 3'd1;"),
     "the low three bits of a half byte read from the wrong end":
         ("assign dq_out    = tx_shift[6:4];", "assign dq_out    = tx_shift[2:0];"),
+    "the written word does not stay after its strobe":
+        ("            bus_we <= 1'b0;\n            bus_re <= 1'b0;\n",
+         "            bus_we <= 1'b0;\n            bus_re <= 1'b0;\n            if (bus_we) bus_wdata <= 32'd0;\n"),
 }
 
 
@@ -89,6 +92,7 @@ WRITE_FAULTS = [
     "writes on four lines follow the bit for reads",
     "the three pins taken during a write too",
     "four lines: second half of a byte counted as a bit",
+    "the written word does not stay after its strobe",
 ]
 
 

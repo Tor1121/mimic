@@ -33,6 +33,21 @@ the half of the word) and the answer is that byte. For the host it is
 still what it could have done itself: read RXF, look in the store, write
 TXF.
 
+A write of the host's that the sequencer refuses is made again. The
+engine's page words go through the same write sequencer as the host's
+writes to the configuration registers and the program memories, and the
+sequencer refuses a write in the two clocks after it has taken one. So a
+write of the host's can arrive while the sequencer is busy with a page
+word. It then waits, the engine gets no access, and in the first clock
+the sequencer is free the store makes the write again, with what is on
+the host's address and data lines (the SPI port holds them). That is two
+clocks later at the most. A new access by the host in a waiting clock
+takes the waiting write's place. Only a page word makes a write wait: a
+write of the host's that follows another of its own within two clocks,
+which the SPI port cannot produce, is refused as it always was, so a
+chip whose store is left alone is still the chip without one, clock for
+clock.
+
 A program asks for a page itself by writing pins 27 to 31 with SET or
 side-set, mapped with pin 27 as the base, if bit 29 of its machine's
 EXTCTRL (PAGES) is set.
@@ -88,8 +103,9 @@ class _Stream:
 class MimicStore:
     """The model (`self.core`, an unchanged `Mimic`) and the store."""
 
-    def __init__(self, lookup=True, **model_args):
+    def __init__(self, lookup=True, waits=True, **model_args):
         self.lookup = lookup            # False: the chip as it was before the look-up (for the control in the tests)
+        self.waits = waits              # False: the chip as it was when a refused host write was lost
         self.core = Mimic(**model_args)
         self.reset()
 
@@ -116,6 +132,8 @@ class MimicStore:
         self.pg_data = 0
         self.pg_jump = 0                # 1: the jump has been written and runs in the next clock
         self.tx, self.rx = _Stream(), _Stream(can_look=self.lookup)
+        self.wait = None                # (address, data) of a host write the sequencer refused, waiting to be made again
+        self.ew = 0                     # clocks for which the sequencer is still busy with a page word of the engine's
         self.swaps = 0                  # swaps completed (for tests and the page)
         self.did = []                   # what the store did in the last clock (for coverage)
 
@@ -155,6 +173,19 @@ class MimicStore:
                     nxt["stream"] = (s, data)
         host_bus = None if own else bus
 
+        # 1a. a write of the host's that the sequencer refused: made again
+        # in the first clock the sequencer is free, unless the host has a
+        # new access; the engine gets no access while it waits
+        waiting = self.wait is not None and bus is None
+        if waiting and core.sw_stage == 0:
+            host_bus = ("w",) + self.wait
+            nxt["made again"] = True
+        if (self.waits and bus is not None and not own and bus[0] == "w" and R.is_sequenced(bus[1], n)
+                and self.ew):
+            nxt["wait"] = (bus[1], bus[2] & 0xFFFFFFFF)
+        elif waiting and core.sw_stage != 0:
+            nxt["wait"] = self.wait
+
         # 2. the macro's port: the host's read-ahead, then the engine's fetches
         if port_free and self.refill:
             nxt["ahead"], port_free = self.mem[self.ptr], False
@@ -173,7 +204,7 @@ class MimicStore:
         # 3. the bus: the host's access, or one of the engine's
         engine = None
         core_bus = host_bus
-        if host_bus is None:
+        if host_bus is None and not waiting:
             if self.pg_busy and self.pg_have and core.sw_stage == 0:
                 engine = "page_word"
                 core_bus = ("w", R.IMEM_DATA, self.pg_data)
@@ -221,6 +252,7 @@ class MimicStore:
                       "pend_page": tuple(self.pend_page), "hold": self.hold,
                       "pg": (int(self.pg_busy), self.pg_sm, self.pg_page, self.pg_word, int(self.pg_have),
                              self.pg_data, self.pg_jump),
+                      "wait": (int(self.wait is not None), self.ew),
                       "tx": (self.tx.addr, self.tx.end, self.tx.sm, int(self.tx.run), int(self.tx.have), self.tx.word),
                       "rx": (self.rx.addr, self.rx.end, self.rx.sm, int(self.rx.run), int(self.rx.have), self.rx.word),
                       "look": (int(self.rx.look), int(self.rx.bytes), int(self.rx.ans_have),
@@ -282,6 +314,12 @@ class MimicStore:
             self.did.append("macro: read ahead")
         if engine and bus is not None:
             self.did.append("engine and host in one clock")
+        if "wait" in nxt:
+            self.did.append("host write waits" if self.wait is None or bus is not None else "host write still waits")
+        if "made again" in nxt:
+            self.did.append("host write made again")
+        self.wait = nxt.get("wait")
+        self.ew = 2 if engine == "page_word" else max(0, self.ew - 1)
         for i, page in asks:
             self.pend[i], self.pend_page[i] = True, page
             self.hold |= 1 << i
@@ -410,6 +448,13 @@ class StoreBus(ModelBus):
     they are sixteen apart and nothing needs doing; here a clock is added."""
 
     def write(self, addr, data):
+        if R.is_sequenced(addr):
+            self._step(("w", addr, data & 0xFFFFFFFF))
+            while getattr(self.model, "wait", None) is not None:
+                self._step(None)        # the sequencer was busy with a page word: the write waits, a clock or two
+            self._step(None)
+            self._step(None)
+            return
         super().write(addr, data)
         if addr in (STORE_PTR, STORE_DATA):
             self.idle(1)

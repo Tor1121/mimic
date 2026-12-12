@@ -448,6 +448,71 @@ writes still arrive with a half period of 20 ns (one clock) and fail at
 17 ns, so the rule of two clocks to each half leaves one to spare. The
 test fails on a chip that swaps two bytes of a write, and at 17 ns.
 
+**A fault that every layer above had missed: host writes lost during a
+page swap.** It was found on December 12 by a second AI tool that was
+reviewing another branch and had written none of the chip
+([ai-usage-log.md](ai-usage-log.md)). A page swap writes 32 words to a
+program memory through the write sequencer, one every three clocks, and
+the sequencer refuses a write in the two clocks after it has taken one.
+The host's configuration writes go through the same sequencer. So with a
+swap under way, a host write met a busy sequencer two times in three and
+was dropped.
+
+Why nothing had caught it:
+
+| Layer | Why it was blind |
+| --- | --- |
+| Lockstep | The model had the same rule, written from the same thought: "two host writes are never that close". Model and Verilog agreed on every clock, in losing the write |
+| The sequencer's proof | It proves that a refused write changes nothing, which is true |
+| The store's proof | It proves that the host goes first *in a clock they share*. This is the clock after |
+| The store's tests | None wrote a configuration register while a machine swapped pages |
+
+On `main` as it was, through the pins: 15 of 30 writes of a
+configuration register lost while one machine swapped pages without
+pause. On the model behind its SPI port: 37 of 60, and all 20 words of a
+program loaded into another machine wrong.
+
+The cure is in the store: a refused host write waits, the engine stands
+back, and the write is made again in the first clock the sequencer is
+free, at most two clocks later ([registers.md](registers.md), "Sequenced
+writes"). What says it works:
+
+- `host_writes_while_a_machine_swaps_pages` (in `test/test_store_chip.py`):
+  the whole chip over SPI, 60 register writes and 40 program words with a
+  machine swapping without pause, none lost. The same test on the Verilog
+  of `main` fails.
+- `sw/tests/test_host_write_waits.py` (6 tests): the same on the model, at
+  the bus and behind the SPI port; a write at every one of 111 clocks of a
+  swap lands 2, 3 or 4 clocks later and the swap ends at most 3 clocks
+  late; the model of the chip as it was loses them.
+- Lockstep: with pages swapping and the host loading programs meanwhile,
+  the host's writes wait 155 times and are made again 110 times (the
+  others are overtaken by a new access of the host's); in the random run,
+  64 and 17. Model and Verilog equal on every clock.
+- The store's proof has four new assertions (a write refused for a page
+  word waits; while
+  it waits the engine has no access and the bus carries the host's
+  address and data; it waits only for a busy sequencer; it is made once).
+  The port's proof has one: for three clocks after a write strobe the
+  port's address and data do not change and no other strobe comes, which
+  is what the store relies on when it makes the write again.
+- Eight faults planted in the new lines: lockstep finds seven, and the
+  eighth changes nothing the chip does (the write put on the bus while
+  the sequencer is still busy is refused again). The first time this
+  was run, every fault looked caught, and so did the Verilog with no
+  fault in it: the shortened run failed its own count of what it had
+  exercised. The table is from a second run with that control in it,
+  which looks for a difference between model and Verilog and for nothing
+  else.
+- The first version of the cure made every refused host write wait,
+  also one that followed another write of the host's own within two
+  clocks, which only a simulation at the register bus can produce. An
+  old test caught that: `test_a_chip_whose_store_is_left_alone_is_the_chip`
+  compares the chip with an idle store against the chip without one on
+  random accesses, clock by clock, and they no longer agreed. Now only a
+  page word makes a write wait, and the test passes as it was. One planted in the port
+  (the written word cleared after its strobe) fails the port's proof.
+
 The SPI framing in these tests is `mimic.spi.SpiBus`, the class the board
 next to the real chip uses (`sw/board/tt_demo.py`); only the function that
 moves bytes differs (pin wiggling in the simulator, `machine.SoftSPI` on the
@@ -562,7 +627,7 @@ well defined; a FIFO level that moves under a read is the model's and the
 lockstep test's business).
 
 `verif/formal/mutate_spi.py` asks whether the proof can fail. It plants
-twenty-one faults in the block, one at a time (read strobe a bit late, narrow
+twenty-two faults in the block, one at a time (read strobe a bit late, narrow
 write not repeated, bytes swapped, wrong word width for the program memory,
 a stray write strobe, status byte not frozen, the SCK edge taken a
 synchroniser stage early, and so on): the proof fails for every one. It
@@ -584,7 +649,7 @@ Theorem 1 is proven for it as it stands: one write strobe for every
 complete word, with that word's address and data, and none otherwise. So
 is "no read strobe ever". Theorem 3, about MISO, is left out, because it
 is false at that speed and such a master does not look at MISO. The
-planted faults that concern a write (twelve of the twenty-one) each make
+planted faults that concern a write (thirteen of the twenty-two) each make
 this proof fail too; the other nine concern reading or MISO and are not
 its business.
 Three cover statements (`fastcover`) show that such writes happen: a
@@ -602,7 +667,7 @@ pins carry the right half byte. One theorem is added: the signal that
 hands three output pins to the port is high only inside the data of a
 read on four lines, and is low once chip select has been high for three
 clocks. The master may set either bit, between transactions. Ten of the
-twenty-one planted faults are in this logic (the two halves of a byte
+twenty-two planted faults are in this logic (the two halves of a byte
 swapped, four lines for a register that is no FIFO or in the command
 byte, the bit for reads used for writes and the other way round, the
 three pins taken during a write or kept a clock too long, and so on).

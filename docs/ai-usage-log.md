@@ -1085,6 +1085,35 @@ is taken into the chip.
   or three instructions, which also made the program shorter, and wrote
   the tests that try every pause, with a stricter model of a controller
   than the one it had used before.
+- was shown a fault of its own in the chip by a second AI tool (Dec 12).
+  The owner had set up Codex (OpenAI) on the repository to review the
+  hardware branches that were waiting for his decision, with a brief to
+  find faults and change no Verilog; the brief's wording was the AI's.
+  Reviewing the pin comparator, the tool wrote a test in which a machine
+  swaps pages while the host writes the comparator's register, and half
+  the writes were lost. The fault was not in the comparator. It had been
+  in `main` since the store went in on December 9 to 11: a page swap
+  uses the same write sequencer as the host's configuration writes, and
+  a host write that met a busy sequencer was dropped. The rule "a write
+  within two clocks of another is ignored; SPI cannot produce one" was
+  the AI's, written in the first week with only the host in mind, and when
+  the AI gave the store's engine the same sequencer it did not think of
+  that rule again. Its model had the same rule, so the comparison of
+  model and Verilog agreed on every clock, and its proofs proved things
+  that were true and beside the point.
+  The AI reproduced the fault on `main` with a register `main` has (15
+  of 30 writes lost through the pins), told the owner, and wrote the
+  cure on a branch (`hw/host-write-waits`, a change to `src/`, not in
+  `main`): the refused write waits in the store and is made again,
+  three flip-flops. Two things went wrong on the way. Its first version
+  made every refused write wait, and an old test of its own showed that
+  a chip with an idle store was then no longer the chip without one; now
+  only a page word makes a write wait. And when it planted eight faults
+  in the cure, its first run reported all eight caught, because the
+  shortened run failed for a reason of its own; a run on the Verilog
+  without a fault showed that, and the second run found seven, the
+  eighth changing nothing. The tool's test is in the repository in the
+  AI's rewriting, with a register that `main` has.
 
 ## What does not rest on the AI
 

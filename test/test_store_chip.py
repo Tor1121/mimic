@@ -222,3 +222,59 @@ async def a_program_looks_into_the_store(dut):
     busy["stop"] = True
     await reader
     assert busy["reads"] >= 10
+
+
+RELOAD = assemble_one(".program reload\n set pins, 0\n")          # asks for page 0 again, for ever
+OTHER = assemble_one(".program other\n" + "".join(" set pins, %d\n" % (k % 32) for k in range(20)))
+
+
+@cocotb.test()
+async def host_writes_while_a_machine_swaps_pages(dut):
+    """A page swap writes its 32 words through the same write sequencer as
+    the host's writes to the configuration registers and the program
+    memories, and the sequencer refuses a write in the two clocks after it
+    has taken one. Machine 0 swaps to a page again and again, so the
+    sequencer is busy in two clocks of every three, and the host writes a
+    configuration register 30 times and loads a program of 20 words into
+    another machine, over SPI, at SCK periods that are no multiple of the
+    clock so that its writes arrive at every point of the sequencer's
+    three clocks. Every write must be there when it is read back. (Before
+    a refused write waited and was made again, a third of them were lost.)
+    The swaps go on meanwhile."""
+    spi, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    reg = R.sm_reg(2, R.SM_CLKDIV)
+
+    def setup():
+        host.set_enabled(15, False)
+        host.store_page(0, RELOAD)
+        host.load_program(RELOAD, 0)
+        c = SMConfig.for_program(RELOAD)
+        c.set_set_pins(27, 5)
+        c._field("extctrl", EXTCTRL_PAGES_LSB, 1, 1)
+        host.sm_init(0, c)
+        host.set_enabled(1)
+        return bus.read(R.PAGE_LOAD)
+    await chip.bridge(setup)()
+
+    busy = set()
+
+    def work():
+        lost = []
+        for i in range(1, 31):
+            value = (i << 16) | (i << 8)
+            bus.write(reg, value)
+            if bus.read(reg) != value:
+                lost.append(i)
+            busy.add(bus.read(R.PAGE_LOAD) & 1)                  # machine 0 waiting for a swap or in one
+        host.load_program(OTHER, 3)
+        back = host.read_program(3, len(OTHER.instructions))
+        return lost, [k for k, (a, b) in enumerate(zip(back, OTHER.instructions)) if a != b]
+
+    for half in (80, 83):
+        spi.half = half
+        lost, wrong = await chip.bridge(work)()
+        assert not lost, f"SCK half period {half} ns: writes {lost} of 30 were lost"
+        assert not wrong, f"SCK half period {half} ns: words {wrong} of the program for machine 3 are wrong"
+    spi.half = 4 * chip.CLK_NS
+    assert 1 in busy, "machine 0 was never seen swapping: the test did not test"

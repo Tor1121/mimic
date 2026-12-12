@@ -499,9 +499,29 @@ The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
 `SMx_PINCTRL`, `SMx_EXTCTRL`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
 `PAD_*_INV`, the `CRC_POLY`, `CRC_RES` and `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
 sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
-after the bus write instead of one, and one that arrives within two clocks of
-another is ignored. Over SPI neither can be observed: consecutive words are at
-least sixteen clocks apart. `CTRL`, `IRQ`, `IRQ_FORCE`, `FDEBUG`, `IMEM_PTR`,
+after the bus write instead of one. The sequencer takes one write at a time
+and is busy for two clocks after it has taken one.
+
+Two host writes never meet there: over SPI consecutive words are at least
+sixteen clocks apart. But the store's page swaps use the same sequencer
+(32 words, one every three clocks), and a host write can arrive while it
+is busy with a page word. Such a write is not lost. It waits, the store's
+engine stands back, and the write is made in the first clock the
+sequencer is free: one or two clocks later than usual. Nothing is asked
+of the host for this over SPI. (At the register bus itself, as in a
+simulation without the SPI port, the host must leave its address and
+data where they are while its write waits, and a new access in those
+clocks takes the waiting write's place. There a host can also write
+twice within two clocks, which SPI cannot: the second of two such writes
+of its own is refused, as it always was.)
+
+Until December 12 such a write was dropped, with nothing to tell the
+host: with one machine swapping pages without pause, half of the
+host's configuration writes were lost and a program loaded into another
+machine came out wrong. A review found it
+([verification.md](verification.md), layer 5, `host_writes_while_a_machine_swaps_pages`).
+
+`CTRL`, `IRQ`, `IRQ_FORCE`, `FDEBUG`, `IMEM_PTR`,
 `SMx_INSTR` and the FIFOs are ordinary registers and act on the next clock.
 
 ### SPI framing

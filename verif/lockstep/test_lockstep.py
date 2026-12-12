@@ -57,6 +57,7 @@ def rtl_snapshot(dut, model):
                   "pages_en": u(dut.v_st_pages_en), "page_pins": tuple(slices(u(dut.v_st_page_pins), 5)),
                   "pend": u(dut.v_st_pend), "pend_page": tuple(slices(u(dut.v_st_pend_page), 5)),
                   "hold": u(dut.v_st_hold),
+                  "wait": (u(dut.v_st_wait) >> 2, {0: 0, 1: 2, 2: 1, 3: 2}[u(dut.v_st_wait) & 3]),
                   "pg": (pg >> 31, (pg >> 29) & 3, (pg >> 24) & 31, (pg >> 18) & 63, (pg >> 17) & 1, pg & 0xFFFF,
                          (pg >> 16) & 1),
                   "tx": stream(tx), "rx": stream(rx),
@@ -144,6 +145,8 @@ class Lockstep:
         if bus is not None:
             dut.bus_addr.value = bus[1]
             dut.bus_wdata.value = bus[2] if bus[0] == "w" else 0
+        elif model.wait is not None:
+            peek = None                   # a write waits: the host holds its address and data lines, as the SPI port does
         elif peek is not None:
             dut.bus_addr.value = peek
         await Timer(1, unit="ns")
@@ -531,7 +534,8 @@ async def store_under_load(dut):
         assert total, "an empty memory would prove little"
     dut._log.info("store under load, %d seeds:\n" % seeds + "\n".join("  %-38s %6d" % kv for kv in sorted(seen.items())))
     need = ["page asked by a program", "page asked by the host", "swap done", "engine: tx", "engine: rx", "engine: page_word",
-            "engine and host in one clock", "macro: host write", "macro: read ahead", "engine: look_tx", "macro: look"]
+            "engine and host in one clock", "macro: host write", "macro: read ahead", "engine: look_tx", "macro: look",
+            "host write waits", "host write still waits", "host write made again"]
     assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}
 
 

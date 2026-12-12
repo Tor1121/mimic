@@ -375,7 +375,7 @@ module mimic_core #(
         .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata), .h_rdata(h_rdata),
         .c_addr(bus_addr), .c_we(bus_we), .c_re(bus_re), .c_wdata(bus_wdata), .c_rdata(bus_rdata),
         .eng_imem(st_imem), .eng_ptr(st_ptr), .eng_mask(st_mask),
-        .seq_idle(~sw_setup & ~sw_go), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
+        .seq_idle(~sw_setup & ~sw_go), .seq_target(sw_target), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
         .tx_full(tx_full), .rx_empty(rx_empty), .rx_top(f_rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
         .page_val(f_page_val), .page_mask(f_page_mask), .pages_en(st_pages_en), .hold(st_hold));
     wire sw_glob_setup = sw_setup & ~sw_sel_sm;

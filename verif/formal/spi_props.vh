@@ -256,6 +256,25 @@
         end
     end
 
+    // A written word stays where it is. The store may put a write that the
+    // write sequencer refused on the bus again, up to two clocks after the
+    // strobe, taking the address and the data from this block's outputs
+    // (src/mimic_store.v, `wait_q`). So for three clocks after a write
+    // strobe neither changes and no other strobe comes.
+    reg [1:0]  f_we_age = 2'd3;             // clocks since the last write strobe, up to 3
+    reg [6:0]  f_we_addr;
+    reg [31:0] f_we_data;
+    always @(posedge clk) begin
+        if (bus_we) begin
+            f_we_age <= 2'd0;  f_we_addr <= bus_addr;  f_we_data <= bus_wdata;
+        end else if (f_we_age != 2'd3)
+            f_we_age <= f_we_age + 2'd1;
+    end
+    always @(*) begin
+        if (f_live && f_we_age != 2'd3)
+            assert (!bus_we && !bus_re && bus_addr == f_we_addr && bus_wdata == f_we_data);
+    end
+
     // ------------------------------------------------------------------
     // 4. The glue: the block is the shadow, two clocks later
     // ------------------------------------------------------------------
