@@ -48,7 +48,8 @@ def rtl_snapshot(dut, model):
          "crc": u(dut.v_crc_now), "crc_reg": u(dut.v_crc_reg),
          "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
          "crc_owner": u(dut.v_crc_ctl) >> 4,
-         "irq_pin_en": u(dut.irq_pin_en)}     # (an output of the core: which signal the top level puts on uo_out[2])
+         "irq_pin_en": u(dut.irq_pin_en),     # (an output of the core: which signal the top level puts on uo_out[2])
+         "pin_match": u(dut.v_pin_match), "match_q": u(dut.v_match_q)}
     pg, tx, rx = u(dut.v_st_pg), u(dut.v_st_tx), u(dut.v_st_rx)
 
     def stream(v):                          # (addr, end, machine, run, have, word)
@@ -185,6 +186,12 @@ class Lockstep:
             if what:
                 c["coder " + what] += 1
         m = self.model
+        if m.match_q:                       # pin 26, "the pads match", as the machines see it next clock
+            c["pin match"] += 1
+            if any(sm.jmp_pin == R.VPIN_MATCH or sm.in_base == R.VPIN_MATCH for sm in m.sm):
+                c["pin match where a machine looks"] += 1
+        if m.pin_match >> R.PIN_MATCH_MASK_LSB and not m.match_q:
+            c["pin match not met"] += 1
         for what in m.mrx_did:
             c["mrx " + what] += 1
         for e in m.last:
@@ -321,7 +328,8 @@ async def random_lockstep(dut):
                  "coder rx bit", "coder rx stuff", "coder rx end", "coder tx bit", "coder tx stuff",
                  "coder jmp held", "coder tx flip", "coder rx stuff of a level", "coder tx stuff of a level",
                  "coder rx manchester", "coder rx wait", "mrx start", "mrx bit", "mrx end", "mrx bit lost",
-                 "mrx early", "mrx late", "mrx end by watchdog"]
+                 "mrx early", "mrx late", "mrx end by watchdog",
+                 "pin match", "pin match where a machine looks", "pin match not met"]
                 + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]
                 + [f"out.dst{i}" for i in range(8)] + [f"mov.dst{i}" for i in range(8)])
     holes = [k for k in expected if cov[k] == 0]

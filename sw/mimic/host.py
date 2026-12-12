@@ -208,7 +208,7 @@ class Host:
         every = (1 << self.n_sm) - 1
         self.set_enabled(every, False)
         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
-                    R.CODER_CTRL, R.CRC_CTRL):
+                    R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
             self.bus.write(reg, 0)
         for sm in range(self.n_sm):
             self.sm_init(sm, SMConfig())
@@ -286,6 +286,18 @@ class Host:
 
     def rx_empty(self, sm):
         return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
+
+    def pin_match(self, levels=None):
+        """Pin 26 reads 1 when every pad named in `levels` (pad -> 0 or 1) had
+        its level a clock ago: a program can then `wait` or `jmp pin` on a
+        combination of pads. None or nothing named: pin 26 reads 0."""
+        mask = value = 0
+        for pad, level in (levels or {}).items():
+            if not 0 <= pad < R.N_PADS:
+                raise ValueError("pad %r: the chip has pads 0 to %d" % (pad, R.N_PADS - 1))
+            mask |= 1 << pad
+            value |= (1 if level else 0) << pad
+        self.bus.write(R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
 
     def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False):
         """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a

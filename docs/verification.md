@@ -38,7 +38,7 @@ Three words used throughout:
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 24 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 25 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
@@ -387,7 +387,7 @@ is right; that is what layers 1, 2 and 3 are for.
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
-> **In short.** Layer 4 checks the core from the inside. These 24 tests
+> **In short.** Layer 4 checks the core from the inside. These 25 tests
 > use nothing but the chip's pins, the way a board will: programs go in
 > over SPI and the protocol comes out of the pads. The same tests then run
 > on the chip as gates, including the netlist that came out of place and
@@ -411,6 +411,7 @@ place and route.
 | `reads_have_no_side_effect_until_clocked` | A read the host abandons after the command byte pops nothing |
 | `narrow_fifo_words` | FIFO words of 8 and 16 bits in both directions |
 | `jtag_through_the_pins` | The JTAG program loaded over SPI, a model of a JTAG device on `uio[3:0]`, its ID read back through the FIFOs |
+| `a_program_answers_to_an_address` | `PIN_MATCH` and pin 26: a machine drives a pad high while five other pads read its address with the strobe low, for that address only and only while strobed; the answer five clocks after the pads match |
 | `spi_clock_at_any_phase` | The host's SPI clock unrelated to the chip's clock (below) |
 | `spi_writes_at_a_quarter_of_the_clock` | Writes with SCK at a quarter of the chip's clock, twice the limit for reads, read back at the ordinary speed (below) |
 | `fifo_data_on_four_lines` | FIFO words of 32, 16 and 8 bits written and read four bits to an SPI clock, each direction alone and both, at both speeds for writes; every other register on one line meanwhile; pins 8 to 10 the machines' at every clock outside such a read |

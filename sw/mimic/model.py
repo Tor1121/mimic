@@ -231,6 +231,8 @@ class Mimic:
         self.out_inv = 0            # pad overrides: invert level, enable, input
         self.oe_inv = 0
         self.in_inv = 0
+        self.pin_match = 0          # PIN_MATCH: [15:0] levels, [31:16] which pads count
+        self.match_q = 0            # pin 26: they all had their levels, a clock ago
         self.pad_out = 0            # 16 output latches
         self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
         self.crc_owner = 0          # the machine that switched the CRC unit on
@@ -287,7 +289,8 @@ class Mimic:
         raw = self._pad_inputs(pads_in)
         phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
         v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
-             | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT))
+             | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT)
+             | (self.match_q << R.VPIN_MATCH))
         # pin 27: the pair is driven (not both of its lines low); with
         # Manchester, a frame is arriving
         if self.cod_pair is not None:
@@ -366,6 +369,10 @@ class Mimic:
         mrx_pair = (self.cod_ctrl >> R.CODER_PAIR_LSB) & 15      # the receiver's pad, whether it is on or not
         mrx_on = self.cod_pair is not None and self.cod_manch
         pins = self.pin_vector(pads_in)
+        # pin 26 of the next clock: the pads as the machines see them in this one
+        # (through the synchronisers and PAD_IN_INV), against PIN_MATCH as it is now
+        match_mask = self.pin_match >> R.PIN_MATCH_MASK_LSB
+        match_next = int(match_mask != 0 and (pins ^ self.pin_match) & match_mask == 0)
         oe_start = self.pads_oe             # which pads the chip is driving, as this clock begins
         cod_idle, cod_levels = self.cod_idle, self.cod_levels
         irq_now = self.irq
@@ -556,9 +563,10 @@ class Mimic:
             self.inte = host["inte"]
         if "syscfg" in host:
             self.syscfg = host["syscfg"]
-        for name in ("out_inv", "oe_inv", "in_inv"):
+        for name in ("out_inv", "oe_inv", "in_inv", "pin_match"):
             if name in host:
                 setattr(self, name, host[name])
+        self.match_q = match_next
         if "sync_bypass" in host:
             self.sync_bypass = host["sync_bypass"]
         # instruction-memory write sequencer: the word and its address are
@@ -1126,6 +1134,8 @@ class Mimic:
             return self.cod_ctrl
         if addr == R.PAD_IN_INV:
             return self.in_inv
+        if addr == R.PIN_MATCH:
+            return self.pin_match
         if addr == R.PINS:
             return pins
         if addr == R.ID:
@@ -1188,6 +1198,8 @@ class Mimic:
             host["cod_ctrl"] = data & R.CODER_CTRL_WMASK
         elif addr == R.PAD_IN_INV:
             host["in_inv"] = data & 0xFFFF
+        elif addr == R.PIN_MATCH:
+            host["pin_match"] = data & MASK32
         elif addr == R.IMEM_PTR:
             host["imem_ptr"] = (data % self.imem_size,
                                 (data >> R.IMEM_PTR_MASK_LSB) & ((1 << self.n_sm) - 1))
@@ -1212,7 +1224,8 @@ class Mimic:
              "crc": self.crc, "crc_reg": self.crc_reg, "crc_was_en": int(self.crc_was_en),
              "vpin_out": self.vpin_out, "crc_owner": self.crc_owner,
              "mrx": self.mrx + (self.mrx_n1, self.mrx_valid, self.mrx_bit),
-             "irq_pin_en": (self.syscfg >> R.SYSCFG_IRQ_PIN_EN_LSB) & 1}
+             "irq_pin_en": (self.syscfg >> R.SYSCFG_IRQ_PIN_EN_LSB) & 1,
+             "pin_match": self.pin_match, "match_q": self.match_q}
         for sm in self.sm:
             i = sm.index
             f = self.fifo[i]

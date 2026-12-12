@@ -42,6 +42,8 @@ STREAM_TX = 0x1E          #   [9:0] next address [25:16] end (first address not 
 STREAM_RX = 0x1F          #   the same, from a machine's RX queue into the store
 STREAM_LOOK_LSB = 30      #   STREAM_RX only: looking up. Each word the machine pushes is an address; the store's word there goes to that machine's TX queue
 STREAM_BYTES_LSB = 27     #   with LOOK: the address counts bytes (eleven bits), and the answer is the byte
+PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads 1 when every pad that counts had its level a clock ago; with no pad counting it reads 0
+PIN_MATCH_MASK_LSB = 16
 
 ID_VALUE = 0x4D494D43
 
@@ -161,9 +163,10 @@ def is_sequenced(addr, n_sm=4):
     another is ignored. (Over SPI, writes are at least sixteen clocks apart.)"""
     if addr >= SM_BASE:
         i, off = divmod(addr - SM_BASE, SM_STRIDE)
-        return i < n_sm and off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
+        if i < n_sm:
+            return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
-                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_CTRL, CODER_CTRL)
+                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_CTRL, CODER_CTRL, PIN_MATCH)
 
 
 # Number of bytes the host interface transfers per access (default 4).
@@ -192,6 +195,7 @@ CODER_PAIR_LSB = 6                 # [9:6] the pad of the pair's first line; the
 CODER_MANCH_LSB = 10               # Manchester: a sent bit is two ticks, the pair inverted for the second (1: low, then high)
 CODER_LEVELS_LSB = 11              # stuffing counts equal levels of either kind, and the stuff bit is the opposite level (CAN)
 VPIN_LINE = 27
+VPIN_MATCH = 26        # in: the pads named in PIN_MATCH all had their levels, a clock ago
 
 
 def verilog_header():
