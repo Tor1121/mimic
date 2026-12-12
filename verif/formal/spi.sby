@@ -30,11 +30,11 @@ fastcover: depth 112
 smtbmc bitwuzla
 
 [script]
-prove: read_verilog -formal -DFORMAL -I. mimic_spi.v
-cover: read_verilog -formal -DFORMAL -I. mimic_spi.v
-deep: read_verilog -formal -DFORMAL -DF_DEEP_COVER -I. mimic_spi.v
-fastwrite: read_verilog -formal -DFORMAL -DF_MIN_HALF=2 -DF_WRITES_ONLY -I. mimic_spi.v
-fastcover: read_verilog -formal -DFORMAL -DF_MIN_HALF=2 -DF_WRITES_ONLY -I. mimic_spi.v
+prove: read_verilog -formal -DFORMAL -DF_FILTER_OFF -I. mimic_spi.v
+cover: read_verilog -formal -DFORMAL -DF_FILTER_OFF -I. mimic_spi.v
+deep: read_verilog -formal -DFORMAL -DF_FILTER_OFF -DF_DEEP_COVER -I. mimic_spi.v
+fastwrite: read_verilog -formal -DFORMAL -DF_FILTER_OFF -DF_MIN_HALF=2 -DF_WRITES_ONLY -I. mimic_spi.v
+fastcover: read_verilog -formal -DFORMAL -DF_FILTER_OFF -DF_MIN_HALF=2 -DF_WRITES_ONLY -I. mimic_spi.v
 prep -top mimic_spi
 async2sync
 

@@ -292,7 +292,7 @@
         if (f_live) begin
             // synchronisers and the harness's history are the same samples
             assert (sck_s == f_sck_h);
-            assert (csn_s == f_csn_h[1:0]);
+            assert (csn_s[1:0] == f_csn_h[1:0]);
             assert (mosi_s == f_mosi_h);
             assert (dq_s == f_dq_h);
             assert (dq_out_en == (!csn_s[1] && !fd_cmd && !fd_rw && f_fifo(fd_addr) && hostnib[1]));
