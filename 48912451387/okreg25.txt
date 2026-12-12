@@ -131,11 +131,11 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
 (MB), peak = 2707.64 (MB)                                                       
-Total wire length = 3080829 um.                                                 
+Total wire length = 3080830 um.                                                 
 Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 905568 um.                                  
-Total wire length on LAYER Metal3 = 1567573 um.                                 
-Total wire length on LAYER Metal4 = 607688 um.                                  
+Total wire length on LAYER Metal2 = 905584 um.                                  
+Total wire length on LAYER Metal3 = 1567569 um.                                 
+Total wire length on LAYER Metal4 = 607676 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
 Total number of vias = 374530.                                                  
 Up-via summary (total 374530):                                                  
@@ -150,8 +150,8 @@ Up-via summary (total 374530):
         374530                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 48th stubborn tiles iteration.                            
-    Completing 10% with 16 violations.                                          
-    elapsed time = 00:00:00, memory = 2548.20 (MB).                             
-    Completing 20% with 16 violations.                                          
-    elapsed time = 00:00:01, memory = 2548.20 (MB).
+[INFO DRT-0195] Start 60th stubborn tiles iteration.                            
+    Completing 10% with 12 violations.                                          
+    elapsed time = 00:00:02, memory = 2548.20 (MB).                             
+    Completing 20% with 12 violations.                                          
+    elapsed time = 00:00:05, memory = 2548.20 (MB).
