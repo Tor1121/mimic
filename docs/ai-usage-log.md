@@ -1095,6 +1095,15 @@ is taken into the chip.
   run failed on a fault in the AI's own model, not in the Verilog. Of
   three faults it planted afterwards its tests missed one, and it added
   the test that catches it.
+- had the pin comparator reviewed by a second AI tool, at the owner's
+  decision (Dec 12; the owner set the tool up and gave it the branch, the
+  brief's wording was the AI's). It found no fault in the comparator. Its
+  four tests of the comparator, written from the page with a driver of
+  its own, pass and are in the repository as it wrote them
+  (`verif/lockstep/pin_contract.py`). Its fifth test, the comparator's
+  register written while a machine swaps pages, lost half its writes:
+  a fault of the AI's in the store, in `main` since the store went in,
+  and cured on a branch of its own (`hw/host-write-waits`).
 
 ## What does not rest on the AI
 

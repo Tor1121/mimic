@@ -70,6 +70,10 @@ jobs:
         run: |
           make lockstep SEEDS=20 CYCLES=5000
           python -m cocotb_tools.check_results verif/lockstep/results.xml
+      - name: The pin comparator against the page, clock by clock (a review's tests)
+        run: |
+          make -C verif/lockstep MODULE=pin_contract COCOTB_TEST_MODULES=pin_contract
+          python -m cocotb_tools.check_results verif/lockstep/results.xml
       - name: The same with host-written state in the IHP latch cell, as on the chip
         run: |
           # cell models at the PDK version the Tiny Tapeout flow builds with
