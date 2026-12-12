@@ -251,8 +251,51 @@ inverters at the pads.
   session saved it unchanged. One session waited some minutes for a
   permission at its start.
 - **Everything ran on the reference model**, as registered: nothing on the
-  Verilog, nothing on hardware.
+  Verilog, nothing on hardware. (Two days later the tests were run with
+  the Verilog beside the model: "Afterwards", below.)
 - Sessions took 18 to 42 of their 90 minutes.
 
 The round is closed. The chip may change again after this; these results
 are about the chip named above.
+
+### Afterwards: the same tests with the Verilog beside the model
+
+December 12, 2026. This is not part of the round and changes nothing
+above.
+
+The round ran on the reference model. The chip is the Verilog. So every
+test of the eight runs was run again, unchanged, with a simulation of the
+chip's Verilog beside each model ([verif/replay](../verif/replay/README.md)).
+On every clock the Verilog is given what the test gives the model: the
+levels on the pads and the host's access. It must drive the same pads to
+the same levels and give the host the same answers; the first clock on
+which it does not fails the test.
+
+| Run | Tests | Chips simulated | Clocks | Tests in which the Verilog differed |
+| --- | --- | --- | --- | --- |
+| am230x | 13 | 15 | 5,129,652 | 0 |
+| aud | 36 | 47 | 183,129 | 0 |
+| em4100 | 19 | 43 | 8,069,481 | 0 |
+| ir_irmp | 34 | 45 | 3,283,964 | 0 |
+| lpc | 23 | 26 | 69,074 | 0 |
+| mcs48 | 25 | 25 | 153,962 | 0 |
+| tdm_audio | 85 | 90 | 664,140 | 0 |
+| xy2-100 | 39 | 51 | 451,752 | 0 |
+| all eight | 274 | 342 | 18,005,154 | 0 |
+
+The tests passed as they had in the round (`ir_irmp` again skips its five
+long runs). Since the Verilog's pads were the model's on every clock,
+what sigrok's decoders and the sessions' own checks read off the model's
+pins they would have read off the Verilog's.
+
+Three things this is not:
+
+- **It is today's Verilog and today's model** (`main` at commit `167c1f5`,
+  which has the store and the four data lines), not the chip that was
+  frozen for the round. The programs, drivers and tests are the round's.
+- **It is the Verilog, not the layout.** The layout is tied to the Verilog
+  by a proof made for every build ([verification.md](verification.md),
+  layer 9), not by these tests.
+- **It was run by hand** (`make heldout` in `verif/replay`, about twenty
+  minutes for both rounds), not by the automatic runs, which do not have
+  the round's decoders.

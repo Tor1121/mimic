@@ -1,0 +1,538 @@
+verif/heldout/runs/am230x/test_am230x.py::test_both_roles_on_one_wire	1	772244	identical
+verif/heldout/runs/am230x/test_am230x.py::test_both_roles_through_the_spi_port	1	287680	identical
+verif/heldout/runs/am230x/test_am230x.py::test_sensor_role_with_starts_of_the_test	1	872131	identical
+verif/heldout/runs/am230x/test_am230x.py::test_the_wave_is_the_data_sheets	1	260125	identical
+verif/heldout/runs/am230x/test_am230x.py::test_mcu_role_against_a_modelled_sensor	3	792297	identical
+verif/heldout/runs/am230x/test_am230x.py::test_mcu_role_without_a_sensor	1	324104	identical
+verif/heldout/runs/am230x/test_am230x.py::test_a_wrong_checksum_is_seen_by_both	1	260224	identical
+verif/heldout/runs/am230x/test_am230x.py::test_a_wrong_sensor_program_is_not_accepted[a 1 as short as a 0]	1	260125	identical
+verif/heldout/runs/am230x/test_am230x.py::test_a_wrong_sensor_program_is_not_accepted[no last low]	1	260125	identical
+verif/heldout/runs/am230x/test_am230x.py::test_a_wrong_sensor_program_is_not_accepted[no response before the bits]	1	260125	identical
+verif/heldout/runs/am230x/test_am230x.py::test_a_wrong_sensor_program_is_not_accepted[the bit's low never let go]	1	260125	identical
+verif/heldout/runs/am230x/test_am230x.py::test_a_wrong_sensor_program_is_not_accepted[the decision reads two bits]	1	260125	identical
+verif/heldout/runs/am230x/test_am230x.py::test_a_wrong_mcu_program_is_not_accepted	1	260222	identical
+verif/heldout/runs/aud/test_aud.py::test_three_contents_the_chip_compares[1]	1	1745	identical
+verif/heldout/runs/aud/test_aud.py::test_three_contents_the_chip_compares[2]	1	1693	identical
+verif/heldout/runs/aud/test_aud.py::test_three_contents_the_chip_compares[3]	1	1720	identical
+verif/heldout/runs/aud/test_aud.py::test_three_contents_the_host_compares[1]	1	1726	identical
+verif/heldout/runs/aud/test_aud.py::test_three_contents_the_host_compares[2]	1	1573	identical
+verif/heldout/runs/aud/test_aud.py::test_three_contents_the_host_compares[3]	1	1729	identical
+verif/heldout/runs/aud/test_aud.py::test_a_slower_clock[10000000.0]	1	1709	identical
+verif/heldout/runs/aud/test_aud.py::test_a_slower_clock[1000000.0]	1	12437	identical
+verif/heldout/runs/aud/test_aud.py::test_through_the_spi_port	1	37624	identical
+verif/heldout/runs/aud/test_aud.py::test_what_the_first_branches_look_like	1	885	identical
+verif/heldout/runs/aud/test_aud.py::test_a_wrong_program_is_not_accepted[AUDCK does not toggle during the address]	1	1745	identical
+verif/heldout/runs/aud/test_aud.py::test_a_wrong_program_is_not_accepted[AUDSYNC is high again by the time AUDCK rises]	1	1745	identical
+verif/heldout/runs/aud/test_aud.py::test_a_wrong_program_is_not_accepted[AUDSYNC stays high during the address]	1	1745	identical
+verif/heldout/runs/aud/test_aud.py::test_a_wrong_program_is_not_accepted[one unit too few in a 32-bit address]	1	1745	identical
+verif/heldout/runs/aud/test_aud.py::test_a_wrong_program_is_not_accepted[the comparison for 4 bits looks at A31-A8]	1	1740	identical
+verif/heldout/runs/aud/test_aud.py::test_a_wrong_program_is_not_accepted[the header for 16 bits says 8]	1	1745	identical
+verif/heldout/runs/aud/test_aud.py::test_what_the_judge_cannot_see	1	1745	identical
+verif/heldout/runs/aud/test_aud.py::test_units_in_the_wrong_order_are_not_accepted	1	1578	identical
+verif/heldout/runs/aud/test_aud.py::test_one_chip_sends_another_listens[1]	2	10102	identical
+verif/heldout/runs/aud/test_aud.py::test_one_chip_sends_another_listens[2]	2	9330	identical
+verif/heldout/runs/aud/test_aud.py::test_one_chip_sends_another_listens[3]	2	9824	identical
+verif/heldout/runs/aud/test_aud.py::test_listening_to_the_manual[1]	1	3216	identical
+verif/heldout/runs/aud/test_aud.py::test_listening_to_the_manual[2]	1	3424	identical
+verif/heldout/runs/aud/test_aud.py::test_listening_to_the_manual[3]	1	3448	identical
+verif/heldout/runs/aud/test_aud.py::test_listening_to_outputs_cut_short_and_back_to_back[1]	1	8128	identical
+verif/heldout/runs/aud/test_aud.py::test_listening_to_outputs_cut_short_and_back_to_back[2]	1	8384	identical
+verif/heldout/runs/aud/test_aud.py::test_listening_to_outputs_cut_short_and_back_to_back[3]	1	8704	identical
+verif/heldout/runs/aud/test_aud.py::test_listening_figure_20_3	1	696	identical
+verif/heldout/runs/aud/test_aud.py::test_ram_monitor_both_sides[1]	2	11514	identical
+verif/heldout/runs/aud/test_aud.py::test_ram_monitor_both_sides[2]	2	11526	identical
+verif/heldout/runs/aud/test_aud.py::test_ram_monitor_both_sides[3]	2	11450	identical
+verif/heldout/runs/aud/test_aud.py::test_ram_monitor_figure_20_5	2	1198	identical
+verif/heldout/runs/aud/test_aud.py::test_ram_monitor_not_ready_for_as_long_as_the_memory_takes	2	2018	identical
+verif/heldout/runs/aud/test_aud.py::test_ram_monitor_wrong_programs_do_not_pass[set y, 7                ; the address: eight units-set y, 6                ; the address: eight units]	2	1170	identical
+verif/heldout/runs/aud/test_aud.py::test_ram_monitor_wrong_programs_do_not_pass[out pins, 4         side 0 [3] ; a unit, AUDCK low-out pins, 3         side 0 [3] ; a unit, AUDCK low]	2	1198	identical
+verif/heldout/runs/aud/test_aud.py::test_ram_monitor_wrong_programs_do_not_pass[set pins, 0             ; Not ready ...-set pins, 1             ; Not ready ...]	2	1170	identical
+verif/heldout/runs/em4100/test_em4100.py::test_three_cards_at_the_fastest_rate_of_the_data_sheet	1	3440966	identical
+verif/heldout/runs/em4100/test_em4100.py::test_one_card_at_the_usual_rate	1	2752611	identical
+verif/heldout/runs/em4100/test_em4100.py::test_quick_run_is_a_fair_stand_in	8	141672	identical
+verif/heldout/runs/em4100/test_em4100.py::test_a_wrong_program_is_not_accepted[first_half_for_ever]	2	35415	identical
+verif/heldout/runs/em4100/test_em4100.py::test_a_wrong_program_is_not_accepted[nought_like_one]	2	35418	identical
+verif/heldout/runs/em4100/test_em4100.py::test_a_wrong_program_is_not_accepted[nought_without_its_change]	2	35418	identical
+verif/heldout/runs/em4100/test_em4100.py::test_what_the_judge_does_not_see	2	39924	identical
+verif/heldout/runs/em4100/test_em4100.py::test_wrong_settings_and_wrong_cards_are_not_accepted	6	123871	identical
+verif/heldout/runs/em4100/test_em4100.py::test_the_program_at_one_clock_a_tick	3	212871	identical
+verif/heldout/runs/em4100/test_em4100.py::test_biphase_by_the_rule_of_the_data_sheet	1	37002	identical
+verif/heldout/runs/em4100/test_em4100.py::test_reader_reads_the_cards_the_judge_accepts	1	111954	identical
+verif/heldout/runs/em4100/test_em4100.py::test_reader_follows_a_card_whose_clock_is_three_percent_off[3.875]	1	26093	identical
+verif/heldout/runs/em4100/test_em4100.py::test_reader_follows_a_card_whose_clock_is_three_percent_off[4.125]	1	26093	identical
+verif/heldout/runs/em4100/test_em4100.py::test_reader_refuses_what_is_not_a_card	7	222770	identical
+verif/heldout/runs/em4100/test_em4100.py::test_psk_by_the_rule_of_the_data_sheet	1	73875	identical
+verif/heldout/runs/em4100/test_em4100.py::test_card_timed_by_the_field[10-64]	1	262292	identical
+verif/heldout/runs/em4100/test_em4100.py::test_card_timed_by_the_field[8.25-64]	1	216416	identical
+verif/heldout/runs/em4100/test_em4100.py::test_card_timed_by_the_field[10-32]	1	131220	identical
+verif/heldout/runs/em4100/test_em4100.py::test_through_the_spi_port	1	143600	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[NEC]	1	72429	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[NEC42]	1	80940	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[SAMSUNG32]	1	69925	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[MATSUSHITA]	1	69987	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[SAMSUNG48]	1	85545	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[TECHNICS]	1	68241	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[JVC]	1	55404	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[VINCENT]	1	64093	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[SIRCS]	1	87537	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[RC5]	1	75619	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[RC5X]	1	75619	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[SPEAKER]	1	75724	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_three_contents[RC6]	1	73732	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_one_machine_all_families	1	192953	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_nec_key_held	1	60332	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_sircs_twenty_bits	1	109857	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_rc6_top_address_bit	1	73732	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_nec_times	1	28076	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_sircs_and_rc5_times	2	43494	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_rc6_and_speaker_times	3	74484	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_wrong_program_is_not_accepted[pdist: ones too short]	2	135618	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_wrong_program_is_not_accepted[pdist: no stop bit]	2	144858	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_wrong_program_is_not_accepted[pdist: start pause cut]	2	138033	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_wrong_program_is_not_accepted[pwidth: ones too short]	2	171654	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_wrong_program_is_not_accepted[biphase: no second half]	2	151238	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_wrong_program_is_not_accepted[biphase: short first half]	2	149372	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_wrong_program_is_not_accepted[pdwidth: bits complemented]	2	151448	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_wrong_program_is_not_accepted[rc6: leader short]	2	146926	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_led_with_carrier	1	115899	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_receiver[1.0]	1	77739	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_receiver[0.82]	1	94851	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_receiver[1.2]	1	64756	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_receiver_hears_the_sender	1	130652	identical
+verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_rc6_toggle_bit_is_not_judged_by_irmp	1	73197	identical
+verif/heldout/runs/lpc/test_lpc.py::test_reads_are_what_sigrok_reports[0]	1	680	identical
+verif/heldout/runs/lpc/test_lpc.py::test_reads_are_what_sigrok_reports[1]	1	648	identical
+verif/heldout/runs/lpc/test_lpc.py::test_reads_are_what_sigrok_reports[2]	1	656	identical
+verif/heldout/runs/lpc/test_lpc.py::test_clock_and_frame_shape	1	238	identical
+verif/heldout/runs/lpc/test_lpc.py::test_over_spi_the_bus_does_not_wait_for_the_host	1	23456	identical
+verif/heldout/runs/lpc/test_lpc.py::test_writes_reach_the_peripheral_and_sigrok_reports_type_and_address[0]	1	728	identical
+verif/heldout/runs/lpc/test_lpc.py::test_writes_reach_the_peripheral_and_sigrok_reports_type_and_address[1]	1	696	identical
+verif/heldout/runs/lpc/test_lpc.py::test_writes_reach_the_peripheral_and_sigrok_reports_type_and_address[2]	1	704	identical
+verif/heldout/runs/lpc/test_lpc.py::test_wait_states_error_and_abort_against_the_bench_peripheral	4	2702	identical
+verif/heldout/runs/lpc/test_lpc.py::test_a_wrong_program_is_not_accepted[LFRAME# falls with the rising edge, not before it]	1	992	identical
+verif/heldout/runs/lpc/test_lpc.py::test_a_wrong_program_is_not_accepted[START 0001 (reserved) instead of 0000]	1	966	identical
+verif/heldout/runs/lpc/test_lpc.py::test_a_wrong_program_is_not_accepted[bus not released for the peripheral]	1	992	identical
+verif/heldout/runs/lpc/test_lpc.py::test_a_wrong_program_is_not_accepted[no 1111 in the host's turn-around]	1	680	identical
+verif/heldout/runs/lpc/test_lpc.py::test_the_judge_wants_lframe_high_a_tick_after_the_edge	1	680	identical
+verif/heldout/runs/lpc/test_lpc.py::test_target_role_reads_are_what_sigrok_reports[0]	1	2145	identical
+verif/heldout/runs/lpc/test_lpc.py::test_target_role_reads_are_what_sigrok_reports[1]	1	2145	identical
+verif/heldout/runs/lpc/test_lpc.py::test_target_role_reads_are_what_sigrok_reports[2]	1	2145	identical
+verif/heldout/runs/lpc/test_lpc.py::test_target_role_writes_and_reads_at_several_clock_rates[8]	1	2777	identical
+verif/heldout/runs/lpc/test_lpc.py::test_target_role_writes_and_reads_at_several_clock_rates[12]	1	4069	identical
+verif/heldout/runs/lpc/test_lpc.py::test_target_role_writes_and_reads_at_several_clock_rates[16]	1	5361	identical
+verif/heldout/runs/lpc/test_lpc.py::test_target_role_writes_and_reads_at_several_clock_rates[40]	1	13113	identical
+verif/heldout/runs/lpc/test_lpc.py::test_target_role_is_too_slow_for_a_fast_clock	1	356	identical
+verif/heldout/runs/lpc/test_lpc.py::test_a_wrong_target_program_is_not_accepted	1	2145	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_decoder_reads_what_was_fetched[1296257864-8048]	1	6245	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_decoder_reads_what_was_fetched[1296257864-8049]	1	4007	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_decoder_reads_what_was_fetched[1296257865-8048]	1	7365	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_decoder_reads_what_was_fetched[1296257865-8049]	1	4623	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_decoder_reads_what_was_fetched[1296257866-8048]	1	6357	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_decoder_reads_what_was_fetched[1296257866-8049]	1	4063	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_times_are_the_manuals[8048]	1	3581	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_times_are_the_manuals[8049]	1	2407	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_past_the_manual	1	2133	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_program_is_not_accepted[/PSEN too short for the memory]	1	3487	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_program_is_not_accepted[BUS never released]	1	4007	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_program_is_not_accepted[address after ALE]	1	4010	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_program_is_not_accepted[counter counts down]	1	4007	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_program_is_not_accepted[no /PSEN]	1	4007	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_program_is_not_accepted[port 2 restored before the fetch]	1	4010	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_slow_host_over_spi	1	63328	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_stream_answers_a_processor[1296257864-8048]	1	4456	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_stream_answers_a_processor[1296257864-8049]	1	2521	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_stream_answers_a_processor[1296257865-8048]	1	3356	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_stream_answers_a_processor[1296257865-8049]	1	1916	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_stream_answers_a_processor[1296257866-8048]	1	4156	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_stream_answers_a_processor[1296257866-8049]	1	2356	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_stream_program_is_not_accepted[answers at ALE, not at /PSEN]	1	2522	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_stream_program_is_not_accepted[lets go before the processor has taken the byte]	1	2521	identical
+verif/heldout/runs/mcs48/test_mcs48.py::test_a_wrong_stream_program_is_not_accepted[the byte is never put on the latches]	1	2521	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_cirrus_format_at_20_mhz[0]	1	2169	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_cirrus_format_at_20_mhz[1]	1	2169	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_cirrus_format_at_20_mhz[2]	1	2169	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_corner_samples	1	1145	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-4ch-32bit-24-fs1-div1]	1	1145	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-6ch-32bit-24-fs32-div1]	1	1677	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-8ch-32bit-24-fs128-div1]	1	2189	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-8ch-32bit-32-fs1-div2]	1	4220	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-8ch-16bit-16-fs1-div1]	1	1145	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-8ch-16bit-16-fs16-div3]	1	3220	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-2ch-32bit-24-fs2-div1]	1	727	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-4ch-24bit-20-fs48-div1]	1	909	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[0-1ch-32bit-24-fs30-div1]	1	719	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-4ch-32bit-24-fs1-div1]	1	1145	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-6ch-32bit-24-fs32-div1]	1	1677	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-8ch-32bit-24-fs128-div1]	1	2189	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-8ch-32bit-32-fs1-div2]	1	4220	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-8ch-16bit-16-fs1-div1]	1	1145	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-8ch-16bit-16-fs16-div3]	1	3220	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-2ch-32bit-24-fs2-div1]	1	727	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-4ch-24bit-20-fs48-div1]	1	909	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[1-1ch-32bit-24-fs30-div1]	1	719	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-4ch-32bit-24-fs1-div1]	1	1145	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-6ch-32bit-24-fs32-div1]	1	1677	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-8ch-32bit-24-fs128-div1]	1	2189	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-8ch-32bit-32-fs1-div2]	1	4220	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-8ch-16bit-16-fs1-div1]	1	1145	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-8ch-16bit-16-fs16-div3]	1	3220	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-2ch-32bit-24-fs2-div1]	1	727	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-4ch-24bit-20-fs48-div1]	1	909	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_other_frames[2-1ch-32bit-24-fs30-div1]	1	719	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_12_288_mhz_nearly	1	3458	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_a_wrong_program_is_not_accepted[no frame pulse]	2	4338	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_a_wrong_program_is_not_accepted[the bit with FSYNC is not shifted]	2	4342	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_a_wrong_program_is_not_accepted[FSYNC stays high]	2	4338	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_a_wrong_program_is_not_accepted[the data wire is never written]	2	4338	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_a_wrong_program_is_not_accepted[a frame one bit long]	2	4344	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_a_wrong_setting_is_not_accepted	1	2248	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_the_generic_format_is_not_what_the_decoder_reads	1	2168	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_a_slow_host_stretches_the_clock_and_loses_nothing	1	2398	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_over_spi_unbroken_at_4_096_mhz	1	43968	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_over_spi_unbroken_at_48_khz_two_channels	1	38424	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_over_spi_a_frame_in_one_piece_at_20_mhz	1	20972	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[6-0-delayed]	1	4326	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[6-0-aligned]	1	4326	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[6.5104-0-delayed]	1	4659	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[6.5104-0-aligned]	1	4659	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[7.3-0-delayed]	1	5172	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[7.3-0-aligned]	1	5172	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[13.02-2-delayed]	1	8871	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[13.02-2-aligned]	1	8871	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[13.02--2-delayed]	1	8871	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[13.02--2-aligned]	1	8871	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[40-5-delayed]	1	26349	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[40-5-aligned]	1	26349	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[40--5-delayed]	1	26349	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger[40--5-aligned]	1	26349	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger_other_frames[(8, 32, 1)-delayed]	1	8841	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger_other_frames[(8, 32, 1)-aligned]	1	8841	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger_other_frames[(8, 32, 128)-delayed]	1	8841	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger_other_frames[(8, 32, 128)-aligned]	1	8841	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger_other_frames[(8, 16, 16)-delayed]	1	4674	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger_other_frames[(8, 16, 16)-aligned]	1	4674	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger_other_frames[(2, 24, 1)-delayed]	1	2070	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_a_stranger_other_frames[(2, 24, 1)-aligned]	1	2070	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_over_spi_at_2_048_mhz	1	51736	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_the_chips_own_sender[2.5-delayed]	1	5890	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_the_chips_own_sender[2.5-aligned]	1	5885	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_the_chips_own_sender[3-delayed]	1	6372	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_receiver_hears_the_chips_own_sender[3-aligned]	1	6366	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[10-0-0]	1	6882	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[10-0-1]	1	6882	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[10-0-2]	1	6882	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02-0-0]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02-0-1]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02-0-2]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02-2-0]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02-2-1]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02-2-2]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02--2-0]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02--2-1]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[13.02--2-2]	1	8828	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[40--6-0]	1	26302	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[40--6-1]	1	26302	identical
+verif/heldout/runs/tdm_audio/test_tdm_audio.py::test_sender_on_a_strangers_clocks[40--6-2]	1	26302	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller[0]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller[1]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller[2]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_every_position_is_one_word_when_the_host_keeps_up	1	5876	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller_rates[20000000.0]	1	1186	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller_rates[10000000.0]	1	2144	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller_rates[5000000.0]	1	4064	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller_rates[4000000.0]	1	5024	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller_rates[2000000.0]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_controller_rates[1000000.0]	1	19424	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_status_rates[2000000.0-1-True]	1	6610	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_status_rates[2000000.0-6-True]	1	6610	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_status_rates[5000000.0-1-True]	1	2770	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_status_rates[10000000.0-0-False]	1	1490	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_through_the_spi_port[False]	1	23824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_through_the_spi_port[True]	1	29984	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_through_the_spi_port[wrong]	1	29984	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_together[20000000.0]	1	2386	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_together[10000000.0]	1	4537	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_together[2000000.0]	1	22209	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_head[2000000.0-True-0]	2	19192	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_head[2000000.0-True-1]	2	19192	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_head[2000000.0-True-2]	2	19192	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_head[4000000.0-False-0]	2	9992	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_head[4000000.0-False-1]	2	9992	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_head[4000000.0-False-2]	2	9992	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_head_limits	4	10778	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_wrong_controller_is_not_accepted[SYNC low in the first bit, not the last]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_wrong_controller_is_not_accepted[SYNC never low]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_wrong_controller_is_not_accepted[SYNC upside down]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_wrong_controller_is_not_accepted[a word of 19 bits]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_wrong_controller_is_not_accepted[the first bit forgotten]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_wrong_controller_is_not_accepted[the second bit not taken from the word]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_what_the_judge_does_not_see[CLOCK upside down]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_what_the_judge_does_not_see[SYNC falls half a bit late]	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_the_unchanged_program_is_accepted_by_the_same_check	1	9824	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_wrong_head_is_not_accepted[the head reads every second bit]	2	19198	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_wrong_head_is_not_accepted[the head's STATUS a bit late]	2	19198	identical
+verif/heldout/runs/xy2-100/test_xy2-100.py::test_the_unchanged_head_is_accepted_by_the_same_check	2	19192	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_three_contents[1-2]	1	12948	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_three_contents[2-8]	1	9577	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_three_contents[3-128]	1	16060	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_through_the_host_port[1]	1	65368	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_through_the_host_port[2]	1	71656	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_through_the_host_port[3]	1	65704	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_through_the_store_with_the_host_on_spi	1	48222	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_slow	1	33163	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_fastest_towards_the_pdi[1]	1	6777	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_fastest_towards_the_pdi[2]	1	4173	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_fastest_towards_the_pdi[3]	1	5461	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_fastest_both_ways[1]	1	7130	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_fastest_both_ways[2]	1	5080	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_fastest_both_ways[3]	1	8268	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_how_late_an_answer_may_be[1-1-True]	1	699	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_how_late_an_answer_may_be[1-5-True]	1	711	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_how_late_an_answer_may_be[1-6-False]	1	6183	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_how_late_an_answer_may_be[2-1-True]	1	1177	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_how_late_an_answer_may_be[2-10-True]	1	1201	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_how_late_an_answer_may_be[2-11-False]	1	6145	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_parity_of_an_answer_is_reported	1	957	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_break_is_sent_but_the_judge_cannot_read_one	1	709	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_the_program_as_written_passes_the_same_bench	1	6609	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_wrong_parity	1	6609	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_wrong_stop_bits	1	967	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_wrong_number_of_bits	1	6609	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_wrong_bit_order	1	6613	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_wrong_edge	1	5667	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_reads_from_the_store[1]	1	9863	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_reads_from_the_store[2]	1	9863	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_reads_from_the_store[3]	1	9863	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_slow	1	44063	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_too_fast	1	8863	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_starts_again_when_the_clock_stops	1	13663	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_out_of_step_without_the_stop	1	14263	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_wrong_image	1	9863	identical
+verif/heldout/runs2/avr_pdi/test_avr_pdi.py::test_second_role_wrong_guard	1	4663	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_three_minutes_from_the_host	1	331612	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_three_minutes_from_the_store_with_the_host_silent	1	251010	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_the_wave_is_the_descriptions	3	956430	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_at_40_mhz_with_the_real_divider[0-4000000]	1	4125045	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_at_40_mhz_with_the_real_divider[1-8000000]	1	8125045	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_reads_the_chips_own_transmitter	1	331911	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_reads_a_signal_made_from_the_description[0.1-0.2]	1	254857	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_reads_a_signal_made_from_the_description[0.08-0.22]	1	254857	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_reads_a_signal_made_from_the_description[0.12-0.18]	1	254857	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_the_receiver_drops_a_minute_with_a_mark_missing	1	254861	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_parity_is_seen[28-Minute parity: INVALID!]	1	101291	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_parity_is_seen[35-Hour parity: INVALID!]	1	101291	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_parity_is_seen[58-Date parity: INVALID!]	1	101291	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_transmitter_is_not_accepted[a mark that never ends]	1	331612	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_transmitter_is_not_accepted[a second of 0.5 s]	1	293206	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_transmitter_is_not_accepted[every mark a long one]	1	331612	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_transmitter_is_not_accepted[the first half of a mark cut short]	1	331612	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_receiver_is_not_accepted	1	331907	identical
+verif/heldout/runs2/dcf77/test_dcf77.py::test_a_wrong_driver_is_not_accepted	1	332891	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_three_contents[0]	1	5225	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_three_contents[1]	1	5325	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_three_contents[2]	1	4925	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_channels_rates_and_the_dynamic_segment[3-B-10000000-3-0-11]	1	3301	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_channels_rates_and_the_dynamic_segment[4-A-5000000-15-0-12]	1	4301	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_channels_rates_and_the_dynamic_segment[5-B-2500000-9-0-266]	1	20669	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_channels_rates_and_the_dynamic_segment[6-A-10000000-11-1-11]	1	2909	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_channels_rates_and_the_dynamic_segment[7-B-10000000-6-7-40]	1	3989	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_channels_rates_and_the_dynamic_segment[8-A-5000000-4-255-11]	1	12285	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_null_frame_and_the_longest_frame	1	15001	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_over_spi_at_the_real_clock	1	53033	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_symbols	2	8406	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_the_judge_tells_the_channels_apart	1	2977	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_header_crc_is_seen	1	2177	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_program_is_not_accepted[a bit of five ticks]	1	2975	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_program_is_not_accepted[bytes least significant bit first]	1	2853	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_program_is_not_accepted[no BSS before a byte]	1	2972	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_program_is_not_accepted[no FSS]	1	2972	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_program_is_not_accepted[seven bits to a byte]	1	2975	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_program_is_not_accepted[the BSS the wrong way up]	1	2975	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_program_is_not_accepted[the CRC bytes without their BSS]	1	2975	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_a_wrong_program_is_not_accepted[the frame CRC starts from zero, not from the channel's vector]	1	2975	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_what_the_judge_does_not_see	1	2975	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_three_contents_from_a_stranger[0]	2	9814	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_three_contents_from_a_stranger[1]	2	8974	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_three_contents_from_a_stranger[2]	2	9646	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_channels_rates_and_the_dynamic_segment[B-10000000-0]	1	2879	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_channels_rates_and_the_dynamic_segment[A-5000000-0]	1	4755	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_channels_rates_and_the_dynamic_segment[B-2500000-0]	1	8507	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_channels_rates_and_the_dynamic_segment[A-10000000-1]	1	2903	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_channels_rates_and_the_dynamic_segment[B-10000000-9]	1	2999	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_channels_rates_and_the_dynamic_segment[A-10000000-60]	1	3611	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_from_the_chip_s_own_transmitter_and_the_longest_frame	2	32839	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_a_sender_with_another_clock[3.92]	4	20092	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_a_sender_with_another_clock[3.994]	4	20388	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_a_sender_with_another_clock[4.006]	4	20432	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_a_sender_with_another_clock[4.15]	4	21008	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_a_damaged_frame_is_marked	1	3167	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_the_other_channel_s_frame_is_marked	1	1411	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_a_symbol_is_no_frame_and_a_cut_frame_ends	1	3467	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_without_the_seed_no_frame_is_good	1	1663	identical
+verif/heldout/runs2/flexray/test_flexray.py::test_rx_a_strobe_at_the_edge_of_the_bit_does_not_hold	8	24482	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_what_the_chip_sends_is_what_sigrok_reports[0]	1	3263	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_what_the_chip_sends_is_what_sigrok_reports[1]	1	3638	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_what_the_chip_sends_is_what_sigrok_reports[2]	1	3392	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_a_program_made_wrong_is_not_accepted[does not wait for NDAC]	1	2105	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_a_program_made_wrong_is_not_accepted[no management lines]	1	3380	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_a_program_made_wrong_is_not_accepted[seven data lines]	1	3263	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_a_program_made_wrong_is_not_accepted[valid too early]	1	20456	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_what_the_chip_hears_is_what_was_said_and_what_sigrok_reports[0]	1	1039	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_what_the_chip_hears_is_what_was_said_and_what_sigrok_reports[1]	1	1108	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_what_the_chip_hears_is_what_was_said_and_what_sigrok_reports[2]	1	903	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_a_full_fifo_holds_the_talker_and_nothing_is_lost	1	5606	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_the_host_can_do_an_instruments_addressing	1	623	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_an_instrument_with_an_address_keeps_off_the_others_data[0]	1	1764	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_an_instrument_with_an_address_keeps_off_the_others_data[1]	1	2143	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_an_instrument_with_an_address_keeps_off_the_others_data[2]	1	2365	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_an_instrument_answers_a_parallel_poll_by_itself	1	867	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_service_request	1	190	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_into_the_store_at_the_bus_pace	2	135563	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_interface_clear_remote_and_a_serial_poll	1	875	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_rate_with_the_fastest_listener	1	3778	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_the_times_of_the_source_are_ticks[1]	1	367	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_the_times_of_the_source_are_ticks[16]	1	1144	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_rate_chip_to_chip	1	267	identical
+verif/heldout/runs2/ieee488/test_ieee488.py::test_over_spi_the_store_keeps_the_bus_at_its_own_pace	2	153269	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_sends[0]	1	9944	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_sends[1]	1	8192	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_sends[2]	1	8192	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_what_the_decoder_printed	1	2599	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_packets_one_after_another	1	10764	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_longest_packet	2	319688	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_a_short_packet_without_the_store	1	2107	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_through_the_spi_port	1	50294	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_rates_the_article_allows[250]	1	13280	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_rates_the_article_allows[160]	1	8700	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_rates_the_article_allows[150]	1	8192	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_rates_the_article_allows[125]	1	6920	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_faster_than_the_article[100]	1	5648	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_faster_than_the_article[75]	1	4376	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_faster_than_the_article[50]	1	3104	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_reset_sequence	1	28342	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_peripheral_hears_and_answers[0]	2	25125	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_peripheral_hears_and_answers[1]	2	9605	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_peripheral_hears_and_answers[2]	2	9605	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_peripheral_answers_through_the_spi_port	4	44371	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_receiver_waits_through_a_peripherals_pauses	2	39044	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_receiver_and_a_sender_on_another_clock[1.31-True]	4	29261	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_receiver_and_a_sender_on_another_clock[1.07-True]	4	25127	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_receiver_and_a_sender_on_another_clock[0.93-True]	4	22718	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_receiver_and_a_sender_on_another_clock[0.83-True]	4	20996	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_receiver_and_a_sender_on_another_clock[0.71-True]	4	18929	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_receiver_and_a_sender_on_another_clock[0.47-False]	4	14789	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_wrong_program_is_not_accepted[SDCKA and SDCKB exchanged]	1	9801	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_wrong_program_is_not_accepted[a 0 clocked by A goes out as a 1]	1	9801	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_wrong_program_is_not_accepted[the end pattern with one pulse on A]	1	9801	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_wrong_program_is_not_accepted[the lines do not take turns: B's bit is clocked by A again]	1	9800	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_wrong_start_is_not_accepted[3]	1	9801	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_wrong_start_is_not_accepted[5]	1	9801	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_wrong_checksum_is_seen	1	9944	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_what_the_judge_does_not_see[A falls a phase late after a 1]	1	9801	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_what_the_judge_does_not_see[B's pulse in the end pattern one phase long]	1	9801	identical
+verif/heldout/runs2/maple_bus/test_maple_bus.py::test_what_the_judge_does_not_see[the end pattern without B's pulse]	1	9801	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_contents_at_40_mhz[0]	1	2762292	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_contents_at_40_mhz[1]	1	2762292	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_contents_at_40_mhz[2]	1	2762292	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_longer_contents_at_4_mhz[0]	1	668714	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_longer_contents_at_4_mhz[1]	1	668714	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_longer_contents_at_4_mhz[2]	1	668714	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_the_fastest_clock_of_the_data_sheet	1	722165	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_a_slower_instrument_reads_the_bytes_right	1	322190	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_through_the_spi_port	1	95080	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_the_right_program_is_accepted_on_this_bench	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[CE falls only as the first pulse of a read rises]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[CE low while the control word goes in]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[D not let go in a read]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[D read as PHI falls]	1	36362	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[always erase, never write]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[nine pulses in a read]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[no clock in the control word]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[no start pulse]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[one control bit too few]	1	4319	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[one control bit too many]	1	24354	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[seven pulses in a read]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_programs[the bit changes as PHI falls]	1	36359	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_memory_role_reads_at_40_mhz[0]	2	97658	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_memory_role_reads_at_40_mhz[1]	2	97658	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_memory_role_reads_at_40_mhz[2]	2	97658	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_memory_role_contents[0]	2	495228	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_memory_role_contents[1]	2	495228	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_memory_role_contents[2]	2	495228	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_memory_role_reprogram_at_40_mhz	2	2450792	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_memory_programs[erase and write taken for each other]	2	45309	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_memory_programs[the address one place off]	2	45309	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_memory_programs[the bits stay where they are]	2	45309	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_wrong_memory_programs[the byte not inverted for the open drain]	2	45309	identical
+verif/heldout/runs2/sda2506/test_sda2506.py::test_a_memory_that_answers_too_early_is_what_the_decoder_reads_right	2	49450	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_three_contents[write]	1	38496	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_three_contents[protected_write]	1	56932	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_three_contents[read]	1	19032	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_three_contents[protected_read]	1	38624	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_three_contents[wake_up]	1	36096	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_three_contents[regular_read]	1	16888	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_three_contents[reset]	1	16376	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_all_kinds_one_after_another	1	71735	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_decoder_as_it_comes	2	147388	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_fast_downlink	2	127368	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_coil_frequencies[100000-500000]	1	40224	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_coil_frequencies[150000-500000]	1	26890	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_coil_frequencies[134200-625000.0]	1	37467	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_chip_clock_40mhz	1	1128688	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_fastest	1	102400	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_times_of_the_tables[fixed-False]	1	69684	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_times_of_the_tables[fixed-True]	1	54804	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_times_of_the_tables[long_reference-False]	1	74444	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_times_of_the_tables[long_reference-True]	1	59116	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_times_of_the_tables[zero_reference-False]	1	65696	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_times_of_the_tables[zero_reference-True]	1	53072	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_times_of_the_tables[one_of_four-False]	1	55240	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_times_of_the_tables[one_of_four-True]	1	45880	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_wrong_program_is_not_accepted[ones too short]	2	82646	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_wrong_program_is_not_accepted[write gaps too short]	2	84102	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_wrong_program_is_not_accepted[no last gap]	2	86422	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_wrong_program_is_not_accepted[an interval too few]	2	85513	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_wrong_program_is_not_accepted[field without gaps]	2	86422	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_wrong_program_is_not_accepted[start gap too short]	2	86294	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_the_judge_does_not_count_field_clocks	1	38496	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_tag_hears_a_reader[times0]	1	286674	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_tag_hears_a_reader[times1]	1	79066	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_tag_hears_a_reader[times2]	1	123978	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_tag_hears_a_reader[times3]	1	108826	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_tag_hears_a_reader[times4]	1	94218	identical
+verif/heldout/runs2/t55xx/test_t55xx.py::test_tag_hears_the_chips_own_reader	1	407221	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631811-1]	1	820	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631811-2]	1	1311	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631811-5]	1	2777	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631812-1]	1	814	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631812-2]	1	1293	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631812-5]	1	2727	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631813-1]	1	823	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631813-2]	1	1321	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_reads_what_was_sent[1513631813-5]	1	2807	identical
+verif/heldout/runs2/z80/test_z80.py::test_addresses_with_the_missing_lines_tied_low	1	1311	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_figures_edge_by_edge[1]	1	296	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_figures_edge_by_edge[2]	1	365	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_figures_edge_by_edge[5]	1	572	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_byte_is_taken_at_the_edge_that_ends_the_read[1]	2	740	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_byte_is_taken_at_the_edge_that_ends_the_read[2]	2	994	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_byte_is_taken_at_the_edge_that_ends_the_read[5]	2	1764	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_disassembles_the_program_that_ran[1513631811-2]	1	565	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_disassembles_the_program_that_ran[1513631811-5]	1	977	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_disassembles_the_program_that_ran[1513631812-2]	1	523	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_disassembles_the_program_that_ran[1513631812-5]	1	892	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_disassembles_the_program_that_ran[1513631813-2]	1	521	identical
+verif/heldout/runs2/z80/test_z80.py::test_decoder_disassembles_the_program_that_ran[1513631813-5]	1	887	identical
+verif/heldout/runs2/z80/test_z80.py::test_a_wrong_program_is_not_accepted[/IORQ for /MREQ in a fetch]	1	1311	identical
+verif/heldout/runs2/z80/test_z80.py::test_a_wrong_program_is_not_accepted[/WR for /RD in an input]	1	1311	identical
+verif/heldout/runs2/z80/test_z80.py::test_a_wrong_program_is_not_accepted[a fetch without strobes]	1	1311	identical
+verif/heldout/runs2/z80/test_z80.py::test_a_wrong_program_is_not_accepted[a write that does not drive the data bus]	1	1311	identical
+verif/heldout/runs2/z80/test_z80.py::test_a_wrong_program_is_not_accepted[an output without /IORQ]	1	1311	identical
+verif/heldout/runs2/z80/test_z80.py::test_a_wrong_program_is_not_accepted[no /RD in a memory read]	1	1311	identical
+verif/heldout/runs2/z80/test_z80.py::test_what_the_decoder_cannot_see	1	1331	identical
+verif/heldout/runs2/z80/test_z80.py::test_slow_host_over_spi	1	85044	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_chip_answers_as_a_rom[1513631811]	2	5675	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_chip_answers_as_a_rom[1513631812]	2	5575	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_chip_answers_as_a_rom[1513631813]	2	5705	identical
+verif/heldout/runs2/z80/test_z80.py::test_the_rom_s_limit	2	2777	identical
+verif/heldout/runs2/z80/test_z80.py::test_a_wrong_rom_is_not_accepted	2	5675	identical

@@ -1085,6 +1085,16 @@ is taken into the chip.
   or three instructions, which also made the program shorter, and wrote
   the tests that try every pause, with a stricter model of a controller
   than the one it had used before.
+- answered an outside review's fair point, that the held-out results
+  rested on the model alone (Dec 12; the owner had asked another AI
+  assistant to review the repository and passed its list on). The AI
+  first meant to replay recorded runs in the lockstep bench, measured
+  that one run was sixteen million clocks and that bench does about 700
+  a second, and wrote a compiled simulation with a plugin for pytest
+  in its place, which costs nothing beside the model. It ran all 16 runs
+  and the whole software suite through it. The suite showed three
+  differences; the AI read each before calling them expected (tests
+  that break the model on purpose).
 
 ## What does not rest on the AI
 

@@ -117,6 +117,45 @@ jobs:
       - name: The chip sends, a UDP socket of this machine receives
         run: sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --udp
 
+  replay:
+    # verif/replay: every test of the reference model again, with a compiled
+    # simulation of the chip's Verilog beside every model. On each clock the
+    # Verilog gets what the test gives the model and must drive the same
+    # pads and give the host the same answers.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the OSS CAD Suite (it has Verilator)
+        uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: pioasm and the official examples, pinned
+        run: |
+          git clone --depth 1 --branch 2.3.1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-sdk "$HOME/pico-sdk"
+          git -C "$HOME/pico-sdk" sparse-checkout set tools/pioasm
+          git clone --depth 1 --branch sdk-2.3.1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-examples "$HOME/pico-examples"
+          git -C "$HOME/pico-examples" sparse-checkout set pio
+          cmake -S "$HOME/pico-sdk/tools/pioasm" -B "$HOME/pioasm" -DPIOASM_VERSION_STRING=ref
+          cmake --build "$HOME/pioasm" -j4
+          echo "PIOASM=$HOME/pioasm/pioasm" >> "$GITHUB_ENV"
+          echo "PIO_EXAMPLES=$HOME/pico-examples/pio" >> "$GITHUB_ENV"
+      - run: pip install pytest==8.4.2
+      - name: The replay notices a fault planted in a copy of the Verilog
+        run: make -C verif/replay check
+      - name: Every test of the model, with the Verilog beside the model
+        run: |
+          set -o pipefail          # a failing test must fail this step, tee or no tee
+          cd sw
+          out=$(PYTHONPATH=../verif/replay:. python -m pytest -q -p recorder tests | tee /dev/stderr)
+          # it must have replayed, and a great deal: at least forty million clocks
+          clocks=$(echo "$out" | sed -n 's/^replayed on the Verilog: .* chips, \([0-9]*\) clocks.*/\1/p')
+          echo "clocks replayed: $clocks"
+          test "$clocks" -ge 40000000
+
   formal:
     runs-on: ubuntu-24.04
     steps:
