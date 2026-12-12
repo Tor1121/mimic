@@ -118,19 +118,32 @@ module mimic_crc #(
     wire setb = vpin[VPIN_CRC_SET  - VPIN_CRC_LSB];
 
     wire [31:0] poly      = setb ? poly_b : poly_a;
-    wire [31:0] residue   = setb ? res_b  : res_a;
-    wire        init_ones = setb ? ctrl[8] : ctrl[0];
     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
 
-    // ones from the polynomial's lowest term upward
-    reg [31:0] span;
-    integer i;
-    always @* begin
-        span[0] = poly[0];
-        for (i = 1; i < 32; i = i + 1)
-            span[i] = span[i-1] | poly[i];
-    end
-    wire [31:0] init = init_ones ? span : 32'd0;
+    // The start value: ones from the polynomial's lowest term upward, or
+    // zero. It is worked out for each of the two sets from its own settings,
+    // which stand still while a program runs, and SET chooses between the
+    // two results. (Choosing the polynomial first and working the start
+    // value out of the choice gives the same value, and was how this was
+    // written until December 2026; but then SET, which a program moves, had
+    // the whole of that work behind it, and every path from it was the
+    // slowest in the chip.) The ones are spread in five doubling steps
+    // instead of one bit at a time.
+    function [31:0] span_of(input [31:0] p);
+        reg [31:0] s;
+        begin
+            s = p;
+            s = s | (s << 1);
+            s = s | (s << 2);
+            s = s | (s << 4);
+            s = s | (s << 8);
+            s = s | (s << 16);
+            span_of = s;
+        end
+    endfunction
+    wire [31:0] init_a = ctrl[0] ? span_of(poly_a) : 32'd0;
+    wire [31:0] init_b = ctrl[8] ? span_of(poly_b) : 32'd0;
+    wire [31:0] init   = setb ? init_b : init_a;
 
     // ----------------------------------------------------------- register
     reg [31:0] crc;
@@ -160,11 +173,60 @@ module mimic_crc #(
 
     assign send     = (en & snd) ? ({{(N_SM-1){1'b0}}, 1'b1} << owner) : {N_SM{1'b0}};
     assign send_bit = en & (now[31] ^ send_inv);
-    assign ok       = en & (now == residue);
+
+    // OK: the register equals the residue of the set in use. The comparison is
+    // 32 bits wide, and a machine reads its result as a pin in the same clock,
+    // with a whole instruction behind it. So it is not made in that clock. It
+    // is made one clock early, on the value the register is about to take, for
+    // both sets, and kept in two flip-flops; SET then only chooses. In the
+    // first clock of a run the register still reads its start value, and the
+    // answer is that of the start value, which is worked out from the settings
+    // alone. A residue that the host is writing in this very clock is taken
+    // from the write sequencer's word, as the register will have it in the
+    // next. (Until December 2026: `ok = en & (now == residue)`, with SET
+    // choosing the residue first. The proof below is that this is the same.)
+    wire [31:0] crc_d   = shift ? next : now;          // what the register takes while the unit is on
+    wire [31:0] res_a_d = (sw_setup && sw_addr == A_CRC_RES_A) ? sw_data : res_a;
+    wire [31:0] res_b_d = (sw_setup && sw_addr == A_CRC_RES_B) ? sw_data : res_b;
+    reg         hit_a, hit_b;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            hit_a <= 1'b0;
+            hit_b <= 1'b0;
+        end else begin
+            hit_a <= (crc_d == res_a_d);
+            hit_b <= (crc_d == res_b_d);
+        end
+    end
+    wire first_a = (init_a == res_a);
+    wire first_b = (init_b == res_b);
+    assign ok = en & (was_en ? (setb ? hit_b : hit_a) : (setb ? first_b : first_a));
     // the host reads the stored register: what a run left there stays
     // readable after EN falls, until the next run begins
     assign value    = crc;
     assign ctrl_rd  = {13'd0, vpin, 6'd0, ctrl};
+
+`ifdef FORMAL
+    // With the settings in flip-flops (LATCH = 0), by induction: OK is what the
+    // comparison made in the same clock would give, on every clock and for any
+    // writes of the host and of the machines (verif/formal/crc.sby).
+    wire f_ok_ref = en & (now == (setb ? res_b : res_a));
+    reg  f_past_valid = 1'b0;
+    initial assume (!rst_n);
+    always @(posedge clk) begin
+        f_past_valid <= 1'b1;
+        if (f_past_valid) assume (rst_n);
+        if (f_past_valid && rst_n) begin
+            assert (ok == f_ok_ref);
+            if (was_en) begin                           // what makes the induction go through
+                assert (hit_a == (crc == res_a));
+                assert (hit_b == (crc == res_b));
+            end
+        end
+        cover (f_past_valid && rst_n && ok && was_en && setb);
+        cover (f_past_valid && rst_n && ok && !was_en);
+    end
+`endif
 endmodule
 
 `default_nettype wire

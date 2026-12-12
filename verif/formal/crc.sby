@@ -1,0 +1,27 @@
+# mimic_crc: the OK pin, which is kept in flip-flops a clock ahead, is on every
+# clock what comparing the register with the residue in that clock would give.
+# Proof by k-induction, with the settings in flip-flops (LATCH = 0).
+#   sby -f crc.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 40
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -DFORMAL -I. mimic_cfg.v mimic_crc.v
+chparam -set LATCH 0 mimic_crc
+prep -top mimic_crc
+async2sync
+
+[files]
+../../src/mimic_crc.v
+../../src/mimic_cfg.v
+../../src/mimic_regs.vh
