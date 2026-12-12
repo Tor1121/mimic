@@ -1,0 +1,22 @@
+; A device on a parallel bus that answers when its address is strobed.
+;
+; A PIO program can look at one pin at a time. "Lines 7 to 4 read 1011 and
+; the strobe is low" is five pins at once, and five waits in a row would
+; also be satisfied by lines that were right one after another and never
+; together. The chip compares pads for the program: the host names the
+; pads that count and a level for each in PIN_MATCH, and input pin 26
+; reads 1 while they all have their levels (a clock late).
+;
+; IN pins: base 26, so that "pin 0" below is that comparison. SET pin: the
+; answer line. The host:  host.pin_match({7: 1, 6: 0, 5: 1, 4: 1, 3: 0})
+;
+; The answer is on its pad five clocks after the pads matched, and gone
+; five clocks after they no longer do.
+
+.program address_match
+.wrap_target
+    wait 1 pin 0        ; our address is on the bus and the strobe is low
+    set pins, 1         ; answer
+    wait 0 pin 0        ; for as long as that is so
+    set pins, 0
+.wrap

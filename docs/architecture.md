@@ -462,7 +462,8 @@ A program sees 32 pin numbers:
 | 0 to 7 | `uio_in[7:0]` | `uio_out[7:0]`, direction per pin |
 | 8 to 15 | `ui_in[7:0]` | `uo_out[7:0]` (always driven) |
 | 16 to 23 | IRQ flags 0 to 7 | ignored |
-| 24 to 26 | CRC unit: `CRC_OK`, `CRC_BIT`, 0 | CRC unit: `CRC_EN`, `CRC_SEND`, `CRC_SET`, for a machine attached to it; otherwise ignored |
+| 24, 25 | CRC unit: `CRC_OK`, `CRC_BIT` | CRC unit: `CRC_EN`, `CRC_SEND`, for a machine attached to it; otherwise ignored |
+| 26 | "the pads match": every pad named in `PIN_MATCH` had its level, a clock ago (0 while none is named) | CRC unit: `CRC_SET`, likewise |
 | 27 | "the pair is driven": not both pads of the pair named in `CODER_CTRL` are low. With the Manchester receiver on: "a frame is arriving" | ignored |
 | 28 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
 
@@ -483,6 +484,17 @@ inside the chip. Two examples:
 - Pins 16 to 23 read the eight IRQ flags. PIO's own way of testing a flag
   also clears it. Reading it as a pin tests it and leaves it alone, which
   PIO cannot do.
+- Pin 26 reads "the pads match". `wait` and `jmp pin` look at one pin, so a
+  PIO program cannot wait for "address lines 1011 and the strobe low": it
+  can only wait for one line after another, and is then fooled by lines
+  that were right in turn but never together. The register `PIN_MATCH`
+  names the pads that count and a level for each; one comparator, shared
+  by the four machines, compares them on every clock and pin 26 carries
+  the result a clock later. Both held-out rounds met protocols that
+  needed this (a parallel bus with a handshake, a clocked memory with a
+  chip select). It is one flip-flop late on purpose: taken straight, the
+  comparison would lie in the chip's slowest path, from a pad through a
+  machine to a pad.
 
 ### Pad inverts
 

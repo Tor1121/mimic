@@ -78,6 +78,7 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x1D | `PAGE_LOAD` | Write: [4:0] page, [9:8] machine: swap that machine to that page. Read: [3:0] one bit a machine, 1 while it waits for a swap or is in one |
 | 0x1E | `STREAM_TX` | The stream out of the store: [9:0] the next address, [25:16] the end (the first address that is not sent), [29:28] the machine whose TX FIFO it feeds, [31] running |
 | 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields. [30] `LOOK`: the machine's words are looked up instead; [27] `BYTES`: by the byte ([Looking up](#the-store), below) |
+| 0x60 | `PIN_MATCH` | [31:16] which pads count, [15:0] the level each must have. Input pin 26 then reads 1 when every pad that counts had its level a clock ago ([A combination of pads](#a-combination-of-pads), below) |
 
 ## Per state machine
 
@@ -161,6 +162,40 @@ what gets a program off a bus that has gone dead, and it is also a timer:
 "the line has been quiet for three bytes" (Modbus), "the wire has been low
 for 256 microseconds" (a 1-Wire reset). The bound is proven
 ([verification.md](verification.md), layer 6).
+
+### A combination of pads
+
+`wait` and `jmp pin` look at one pin. `PIN_MATCH` lets them look at a
+combination: write which pads count into bits 31 to 16 (one bit a pad)
+and the level each must have into bits 15 to 0, and **input pin 26**
+reads 1 whenever all of them have their levels.
+
+```python
+host.pin_match({7: 1, 6: 0, 5: 1, 4: 1, 3: 0})    # pads 7..4 = 1011 and pad 3 low
+```
+
+```
+    wait 1 pin 0        ; with IN_BASE 26: our address is on the bus and the strobe is low
+    set pins, 1         ; answer
+```
+
+- **What is compared** is the pads as the machines see them: after the
+  synchroniser (or past it, for a pad in `INPUT_SYNC_BYPASS`) and after
+  `PAD_IN_INV`. In loopback those are the levels the chip itself drives,
+  so a machine can also wait for what other machines are doing together.
+- **When.** Pin 26 is the comparison of the clock before. From a pad that
+  is three clocks (two of the synchroniser, one of the comparison); with
+  the bypass, one. A program that answers with `wait` and then `set
+  pins` has its answer on the pad five clocks after the pads matched.
+- **With no pad counting** (the value after reset) pin 26 reads 0, as it
+  did before this register existed.
+- There is one comparator, for all four machines. As an *output*, pin 26
+  is still the CRC unit's `CRC_SET`; the two do not meet.
+
+The two lines of program above are `sw/examples/address_match.pio`,
+which is tested on the model, on the Verilog and through the chip's pins
+(`sw/tests/test_pin_match.py`; `a_program_answers_to_an_address` in
+`test/test.py`).
 
 ### CRC unit
 
@@ -497,7 +532,7 @@ at the program counter. `Host.read_program()` does this.
 
 The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
 `SMx_PINCTRL`, `SMx_EXTCTRL`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
-`PAD_*_INV`, the `CRC_POLY`, `CRC_RES` and `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
+`PAD_*_INV`, `PIN_MATCH`, the `CRC_POLY`, `CRC_RES` and `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
 sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
 after the bus write instead of one, and one that arrives within two clocks of
 another is ignored. Over SPI neither can be observed: consecutive words are at

@@ -1085,6 +1085,16 @@ is taken into the chip.
   or three instructions, which also made the program shorter, and wrote
   the tests that try every pause, with a stricter model of a controller
   than the one it had used before.
+- built the pin comparator (Dec 12). Where the idea came from: three
+  sessions of the second held-out round had said a program can wait on
+  one pin only, and an outside review the owner passed on proposed a
+  masked comparison shown as a virtual pin. The AI chose to put a
+  flip-flop after it, tried the layout before writing anything else
+  (the owner had asked whether such additions could still fit), and
+  only then wrote the model, the tests and the pages. Its first lockstep
+  run failed on a fault in the AI's own model, not in the Verilog. Of
+  three faults it planted afterwards its tests missed one, and it added
+  the test that catches it.
 
 ## What does not rest on the AI
 

@@ -298,7 +298,7 @@ before. The claim at each layer is written as a question.
 | Model vs. the real PIO | Does the model behave like PIO? | It is run side by side with `rp2040js`, an existing emulator of the real RP2040, on random programs and the official ones. Where the datasheet is silent, the question was put to a real Pico; one answer changed the chip |
 | Other people's decoders | Did we read the protocols right? | The waveforms go to sigrok's decoders, which nobody here wrote, and for Ethernet to the Linux kernel |
 | **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *every register is compared after every clock*. Over 200,000 clocks per run |
-| Whole chip | Does it work through its actual pins? | Twenty-four tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
+| Whole chip | Does it work through its actual pins? | Twenty-five tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
 | **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same tests on the gate-level version of the design, including the exact one that would be manufactured |
 | **Formal proof** | Are the trickiest parts right for *every* input, not just the ones we tried? | A tool proves it mathematically for five parts of the chip, including the SPI interface |
 | **Planted faults** | Would the tests notice a broken chip? | A tool breaks the Verilog 1,343 ways, one at a time, and each broken version goes through the layers above |
