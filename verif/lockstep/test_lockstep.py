@@ -60,7 +60,8 @@ def rtl_snapshot(dut, model):
                   "pg": (pg >> 31, (pg >> 29) & 3, (pg >> 24) & 31, (pg >> 18) & 63, (pg >> 17) & 1, pg & 0xFFFF,
                          (pg >> 16) & 1),
                   "tx": stream(tx), "rx": stream(rx),
-                  "look": (u(dut.v_st_look) >> 2, (u(dut.v_st_look) >> 1) & 1, u(dut.v_st_look) & 1, u(dut.v_st_ans))}
+                  "look": (u(dut.v_st_look) >> 2, (u(dut.v_st_look) >> 1) & 1, u(dut.v_st_look) & 1, u(dut.v_st_ans)),
+                  "writes": (u(dut.v_st_writes) >> 1, u(dut.v_st_writes) & 1)}
     m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
     d["mrx"] = (m & 1, (m >> 1) & 3, (m >> 3) & 7, (m >> 6) & 1, (m >> 7) & 7, (m >> 10) & 1,
                 (m >> 11) & 1, (m >> 12) & 1, (m >> 13) & 1)
@@ -648,6 +649,7 @@ async def store_looks_words_up(dut):
                                         r.getrandbits(32) & ~(3 << 28) | (2 << 28) | (1 << R.STREAM_LOOK_LSB)
                                         | (r.choice([0, 1, 1, 1]) << 31))
                        | (r.getrandbits(1) << R.STREAM_BYTES_LSB))
+                bus = bus[:2] + (bus[2] & ~(1 << R.STREAM_WRITES_LSB),)     # (never with WRITES: that is the next test)
             elif k < 0.105:
                 first = r.randrange(1024)                                   # a short one: it goes before the answers
                 bus = ("w", STREAM_TX, first | ((first + r.randrange(1, 6)) % 1024 << 16) | (2 << 28) | (1 << 31))
@@ -671,3 +673,90 @@ async def store_looks_words_up(dut):
         assert back == words, "the memory changed while words were looked up"
     dut._log.info("look-ups, %d seeds: %d questions looked up, %d answers written" % (seeds, asked, answered))
     assert answered > seeds * CYCLES // 12
+
+
+@cocotb.test()
+async def store_written_at_addresses(dut):
+    """A machine that pushes whatever is on its pins, 27 bits to a word, as
+    fast as the store takes them, with STREAM_RX told to look up and to
+    write: bit 26 of each word, a pin like the others, says whether it is
+    a write of bits 15..0 at the address in bits 25..16 or a question.
+    The host is at the bus and at the store's port meanwhile, writes words
+    of its own, takes words out of the queue, and switches the writing and
+    the looking up off and on; a stream out of the store runs to the same
+    machine beside it. Model and Verilog are compared after every clock,
+    and at the end the whole memory is read back through both."""
+    import random
+    from mimic.asm import assemble_one
+    from mimic.host import SMConfig
+    from mimic.store import STORE_DATA, STORE_PTR, STREAM_RX, STREAM_TX
+    ls = await start(dut)
+    seeds = max(2, SEEDS // 4)
+    seen = collections.Counter()
+    for seed in range(SEED0, SEED0 + seeds):
+        r = random.Random(9000 + seed)
+        await ls.reset()
+
+        async def w(addr, data):
+            await ls.step(r.getrandbits(16), ("w", addr, data))
+            for _ in range(2 if R.is_sequenced(addr) else 1 if addr in (STORE_PTR, STORE_DATA) else 0):
+                await ls.step(r.getrandbits(16))
+
+        await w(STORE_PTR, 0)
+        for _ in range(1024):
+            await w(STORE_DATA, r.getrandbits(16))
+        ram = assemble_one(".program ram\n in pins, 16\n in pins, 11\n push block\n pull noblock [%d]\n mov pins, osr\n"
+                           % r.randrange(3))
+        c = SMConfig.for_program(ram)
+        c.set_in_pins(0).set_out_pins(8, 8).set_in_shift(bool(r.getrandbits(1)), False, 32).set_wrap(0, 4)
+        c.set_clkdiv_int_frac(r.choice([1, 1, 1, 2]))
+        if r.getrandbits(1):
+            c.set_host_width(16, rx_top=True)
+        await w(R.IMEM_PTR, 1 << (R.IMEM_PTR_MASK_LSB + 2))
+        for word in ram.instructions:
+            await w(R.IMEM_DATA, word)
+        for off, val in ((R.SM_CLKDIV, c.clkdiv), (R.SM_EXECCTRL, c.execctrl), (R.SM_SHIFTCTRL, c.shiftctrl),
+                         (R.SM_PINCTRL, c.pinctrl), (R.SM_EXTCTRL, c.extctrl)):
+            await w(R.sm_reg(2, off), val)
+        await w(R.sm_reg(2, R.SM_INSTR), 0)
+        both = (1 << 31) | (1 << R.STREAM_LOOK_LSB) | (1 << R.STREAM_WRITES_LSB) | (2 << 28)
+        await w(STREAM_RX, both)
+        await w(R.CTRL, 0b0100)
+        for _ in range(CYCLES):
+            k, bus = r.random(), None
+            if k < 0.05:
+                bus = ("r", r.choice([STREAM_RX, STORE_DATA, STORE_PTR, R.FSTAT, R.FLEVEL]))
+            elif k < 0.07:
+                bus = ("r", R.sm_reg(2, R.SM_RXF))                          # the host takes a word away
+            elif k < 0.09:
+                bus = ("w", R.sm_reg(2, R.SM_TXF), r.getrandbits(32))       # ... or puts in a word of its own
+            elif k < 0.10:
+                bus = ("w", STREAM_RX, both if r.random() < 0.7 else
+                       r.getrandbits(32) & ~(3 << 28) | (2 << 28) | (r.choice([0, 1, 1, 1]) << 31))
+            elif k < 0.105:
+                first = r.randrange(1024)
+                bus = ("w", STREAM_TX, first | ((first + r.randrange(1, 6)) % 1024 << 16) | (2 << 28) | (1 << 31))
+            elif k < 0.11:
+                bus = ("w", STORE_PTR, r.randrange(1024))
+            elif k < 0.16:
+                bus = ("w", STORE_DATA, r.getrandbits(16))                  # the host writes the memory too
+            elif k < 0.30 and r.random() < 0.5:
+                bus = ("r", r.randrange(0x60))                              # a burst of the host on the bus
+            await ls.step(r.getrandbits(16), bus)
+            for what in ls.model.did:
+                seen[what] += 1
+            if bus is not None and bus[1] == STORE_DATA and bus[0] == "w" and ls.model.rx.wr:
+                seen["the host's write with a program's write waiting"] += 1
+        await w(R.CTRL, 0)
+        await w(STREAM_TX, 0)
+        await w(STREAM_RX, 0)
+        for _ in range(20):
+            await ls.step(0)
+        await w(STORE_PTR, 0)
+        for _ in range(1024):
+            await ls.step(0, ("r", STORE_DATA))
+            await ls.step(0, None)
+    dut._log.info("writes at addresses, %d seeds:\n" % seeds + "\n".join("  %-48s %6d" % kv for kv in sorted(seen.items())))
+    need = ["macro: write at an address", "macro: look", "engine: look_tx", "macro: host write", "macro: rx_store",
+            "the host's write with a program's write waiting"]
+    assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}

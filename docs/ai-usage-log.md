@@ -1085,6 +1085,25 @@ is taken into the chip.
   or three instructions, which also made the program shorter, and wrote
   the tests that try every pause, with a stricter model of a controller
   than the one it had used before.
+- made the store writable at an address a program names (Dec 12; branch
+  `hw/store-write`, a change to `src/`, not in `main`, no complete build
+  yet). Where the idea came from: the second held-out round, whose
+  sessions found three times that the chip can be a memory that is read
+  but not one that is written. The owner had agreed to trial builds of
+  hardware changes on experiment branches; this is the third. The AI
+  chose the form (bit 26 of `STREAM_RX` beside the look-up, and bit 26
+  of a pushed word to tell a write from a question, so that one machine
+  can do both), wrote it in the Verilog and the model, the tests, the
+  example memory at the pins and the pages. Two things on the way:
+  - Its first tests used a program that pushes whatever is in its TX
+    queue. An answer to a question lands in that queue, was pushed on as
+    the next word, and after three rounds one such word had bit 26 set
+    and wrote the memory. The fault was in the test, and the tests that
+    ask a question now use a program that pushes once.
+  - It planted seven faults in the model to see whether its tests would
+    notice. One went unnoticed: the write taking its data from the top
+    half of the word when `HOSTRX_TOP` is set. There was no test of
+    that rule; there is one now.
 
 ## What does not rest on the AI
 
