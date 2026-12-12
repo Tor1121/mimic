@@ -126,28 +126,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2970
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 20 antenna violations.                                    
-[INFO DPL-0501] Legalized with 0 moves: displacement total 9.5 u, max 9.5 u;    
-HPWL 2408591.6 -> 2408591.6 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.22s                                                  
-[INFO GRT-0015] Inserted 20 diodes.                                             
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/46-openroad-detailedrouting/drt-run-1/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0076]   Complete 1000 pins.                                           
-[INFO DRT-0078]   Complete 1031 pins.                                           
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 170 unique inst patterns.
+[INFO DRT-0267] cpu time = 00:00:31, elapsed time = 00:00:13, memory = 3064.43  
+(MB), peak = 3071.52 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 3064.43  
+(MB), peak = 3071.52 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:09, memory = 3064.46 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:20, memory = 3103.74 (MB).                             
+    Completing 30% with 348 violations.                                         
+    elapsed time = 00:00:29, memory = 3162.93 (MB).                             
+    Completing 40% with 348 violations.                                         
+    elapsed time = 00:00:41, memory = 3193.75 (MB).                             
+    Completing 50% with 348 violations.                                         
+    elapsed time = 00:00:51, memory = 3160.38 (MB).                             
+    Completing 60% with 711 violations.                                         
+    elapsed time = 00:01:02, memory = 3186.33 (MB).                             
+    Completing 70% with 711 violations.                                         
+    elapsed time = 00:01:14, memory = 3190.07 (MB).                             
+    Completing 80% with 945 violations.                                         
+    elapsed time = 00:01:25, memory = 3191.17 (MB).                             
+    Completing 90% with 945 violations.                                         
+    elapsed time = 00:01:38, memory = 3161.70 (MB).
