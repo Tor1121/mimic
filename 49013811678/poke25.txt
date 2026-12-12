@@ -19,86 +19,112 @@
  18 openroad-cutrows                       done            +   2.2 min
  19 openroad-tapendcapinsertion            done            +   2.2 min
  20 odb-addpdnobstructions                 done            +   2.2 min
- 21 openroad-generatepdn                   RUNNING/FAILED  +   2.2 min
+ 21 openroad-generatepdn                   done            +   2.3 min
+ 22 project-extendpowerstripes             done            +   2.3 min
+ 23 mimic-checkpowergrid                   done            +   2.3 min
+ 24 odb-removepdnobstructions              done            +   2.3 min
+ 25 odb-addroutingobstructions             done            +   2.3 min
+ 26 openroad-globalplacementskipio         done            +   2.3 min
+ 27 openroad-ioplacement                   done            +   2.3 min
+ 28 odb-customioplacement                  done            +   2.3 min
+ 29 odb-applydeftemplate                   done            +   2.3 min
+ 30 openroad-globalplacement               done            +   3.9 min
+ 31 odb-writeverilogheader                 done            +   3.9 min
+ 32 checker-powergridviolations            done            +   3.9 min
+ 33 openroad-stamidpnr                     done            +   4.3 min
+ 34 openroad-repairdesignpostgpl           done            +   4.6 min
+ 35 odb-manualglobalplacement              done            +   4.6 min
+ 36 openroad-detailedplacement             done            +   4.6 min
+ 37 openroad-cts                           done            +   4.9 min
+ 38 openroad-stamidpnr-1                   done            +   5.2 min
+ 39 openroad-resizertimingpostcts          RUNNING/FAILED  +   5.2 min
 
 ## Area
 synthesis: 461,635 um^2
  13 openroad-floorplan                       31496 cells      541,384 um^2  util 0.448
  18 openroad-cutrows                         31496 cells      541,384 um^2
  19 openroad-tapendcapinsertion              31496 cells      541,384 um^2
+ 21 openroad-generatepdn                     31496 cells      541,384 um^2
+ 30 openroad-globalplacement                 36258 cells      575,967 um^2
+     [INFO GPL-0023] Placement target density:       0.4700
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.6342
+     [INFO GPL-1012] Total routability artificial inflation: 156034.47 (+29.96%)
+ 34 openroad-repairdesignpostgpl             38315 cells      601,762 um^2
+ 36 openroad-detailedplacement               38315 cells      601,762 um^2
+ 37 openroad-cts                             38733 cells      612,982 um^2
 
 ## Metrics
-clock__skew__worst_setup                                     1.7273130081837873
-design__instance__area                                       541384
-design__instance__area__stdcell                              461710
-design__instance__count                                      31496
-design__instance__count__stdcell                             31495
-design__instance__utilization                                0.448102
-design__instance__utilization__stdcell                       0.409137
-design__max_cap_violation__count                             59
-design__max_fanout_violation__count                          1022
-design__max_slew_violation__count                            10179
-power__total                                                 0.010679530911147594
-timing__hold__tns                                            -109.24420077762244
+clock__skew__worst_setup                                     0.364257
+design__instance__area                                       612982
+design__instance__area__stdcell                              533308
+design__instance__count                                      38733
+design__instance__count__stdcell                             38732
+design__instance__utilization                                0.507363
+design__instance__utilization__stdcell                       0.472582
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.0127391
+timing__hold__tns                                            -13.0151
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -109.24420077762244
 timing__hold__tns__corner:nom_slow_1p08V_125C                -14.154799510924539
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -12.556635198134293
-timing__hold__wns                                            -0.6504933997794431
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -13.0151
+timing__hold__wns                                            -0.520484
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4571214924861769
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6504933997794431
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.5209836043369309
-timing__hold__ws                                             -0.6504933997794431
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.520484
+timing__hold__ws                                             -0.520484
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4571214924861769
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6504933997794431
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.5209836043369309
-timing__hold_vio__count                                      2386
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.520484
+timing__hold_vio__count                                      55
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2305
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          28
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            53
-timing__setup__tns                                           -247856.25983660403
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            55
+timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -77447.53603067946
 timing__setup__tns__corner:nom_slow_1p08V_125C               -247856.25983660403
-timing__setup__tns__corner:nom_typ_1p20V_25C                 -150859.60757567364
-timing__setup__wns                                           -110.24248492788935
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -43.04636413606494
 timing__setup__wns__corner:nom_slow_1p08V_125C               -110.24248492788935
-timing__setup__wns__corner:nom_typ_1p20V_25C                 -72.00575628450088
-timing__setup__ws                                            -110.24248492788935
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            6.64415
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -43.04636413606494
 timing__setup__ws__corner:nom_slow_1p08V_125C                -110.24248492788935
-timing__setup__ws__corner:nom_typ_1p20V_25C                  -72.00575628450088
-timing__setup_r2r__ws                                        -110.242485
+timing__setup__ws__corner:nom_typ_1p20V_25C                  6.64415
+timing__setup_r2r__ws                                        11.6325
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -43.046364
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -110.242485
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -72.005753
-timing__setup_vio__count                                     7661
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              11.6325
+timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2535
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2591
-timing__setup_vio__count__corner:nom_typ_1p20V_25C           2535
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    423.505um), layer: Metal2.                                  
-[19:08:52] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:323
-                    (367.790um, 430.775um) - (369.630um,                        
-                    431.065um), layer: Metal2.                                  
-[19:08:52] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:323
-                    (367.790um, 438.335um) - (369.630um,                        
-                    438.625um), layer: Metal2.                                  
-[19:08:52] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:323
-                    (367.790um, 445.895um) - (369.630um,                        
-                    446.185um), layer: Metal2.                                  
-[19:08:52] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:323
-                    (367.790um, 453.455um) - (369.630um,                        
-                    453.745um), layer: Metal2.                                  
-[19:08:52] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:323
-                    (367.790um, 461.015um) - (369.630um,                        
-                    461.305um), layer: Metal2.                                  
-[19:08:52] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:323
-                    (367.790um, 468.575um) - (369.630um,                        
-                    468.865um), layer: Metal2.                                  
-[19:08:52] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:323
-                    (367.790um, 476.135um) - (369.630um,                        
-                    476.425um), layer: Metal2.                                  
-[19:08:52] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:323
-                    (367.790um, 483.695um) - (369.630um,                        
-                    483.985um), layer: Metal2.
+_54240_/D                                                                       
+     2120 |       0 |    5940 |            0 |   +15.8% |   0.012 |   0.000 |   
+_52283_/D                                                                       
+     2130 |       0 |    5964 |            0 |   +15.9% |   0.014 |   0.000 |   
+_53819_/D                                                                       
+     2140 |       0 |    5986 |            0 |   +15.9% |   0.014 |   0.000 |   
+_54290_/D                                                                       
+     2150 |       0 |    6011 |            0 |   +16.0% |   0.015 |   0.000 |   
+_53845_/D                                                                       
+     2160 |       0 |    6034 |            0 |   +16.1% |   0.016 |   0.000 |   
+_53867_/D                                                                       
+     2170 |       0 |    6059 |            0 |   +16.1% |   0.017 |   0.000 |   
+_52132_/D                                                                       
+     2180 |       0 |    6081 |            0 |   +16.2% |   0.018 |   0.000 |   
+_54371_/D                                                                       
+     2190 |       0 |    6106 |            0 |   +16.3% |   0.019 |   0.000 |   
+_53103_/D                                                                       
+     2200 |       0 |    6128 |            0 |   +16.3% |   0.020 |   0.000 |   
+_52054_/D                                                                       
+     2210 |       0 |    6160 |            0 |   +16.4% |   0.021 |   0.000 |   
+_52722_/D                                                                       
+     2220 |       0 |    6184 |            0 |   +16.5% |   0.022 |   0.000 |   
+_52612_/D                                                                       
+     2230 |       0 |    6206 |            0 |   +16.5% |   0.023 |   0.000 |   
+_53106_/D
