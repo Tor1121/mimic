@@ -1077,6 +1077,14 @@ is taken into the chip.
   it copied the printouts from the conversation. It also told the owner,
   wrongly, that UART was the first time the chip had met hardware not
   ours; USB had on December 8, and the page says so.
+- corrected the example program the board session had caught (Dec 12).
+  The AI measured the old program at every length of pause and found it
+  needed a twentieth of the chip's clock where its own comment said a
+  twelfth; the comment and the old test were the AI's. It rewrote the
+  part that the watchdog enters so that it goes back to its wait in two
+  or three instructions, which also made the program shorter, and wrote
+  the tests that try every pause, with a stricter model of a controller
+  than the one it had used before.
 
 ## What does not rest on the AI
 

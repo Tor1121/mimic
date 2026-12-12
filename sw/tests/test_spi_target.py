@@ -139,6 +139,69 @@ def test_a_transfer_cut_short_does_not_shift_the_next(cut):
     assert t.received() == b"\x44\x45"
 
 
+class AtTheEdge(Controller):
+    """A controller that takes MISO as it is at the instant its clock rises
+    (the one above looks a chip clock later, which forgives a bit that
+    arrives exactly with the edge)."""
+
+    def bits(self, value, n=8, pause_low=0, pause_high=0):
+        got = 0
+        for k in range(n - 1, -1, -1):
+            self._set(MOSI, (value >> k) & 1)
+            self.b.run(self.half + pause_low)
+            level = self.miso()
+            self._set(SCK, 1)
+            self.miso_driven.append(level is not None)
+            got = (got << 1) | (level or 0)
+            self.b.run(self.half + pause_high)
+            self._set(SCK, 0)
+        return got
+
+
+def halting(half, pause, where, prog=PROG):
+    """Three bytes each way with a controller that stops for `pause` chip
+    clocks in every byte: with the clock low before the byte's first bit
+    ("low"), or with the clock high in the middle of the byte ("high").
+    True if every byte arrived, both ways."""
+    b = Bench(pads=lambda: c.pads)
+    c = AtTheEdge(b, half)
+    t = SpiTarget(b.host, 0, prog, MOSI, MISO)
+    b.run(20)
+    t.queue(b"\xa5\x3c\x0f")
+    c.select()
+    got = []
+    for byte in b"\x96\x11\x22":
+        if where == "low":
+            b.run(pause)
+            got.append(c.bits(byte))
+        else:
+            got.append(c.bits(byte >> 4, n=4) << 4 | c.bits(byte >> 3 & 1, n=1, pause_high=pause) << 3
+                       | c.bits(byte & 7, n=3))
+    c.select(False)
+    return bytes(got) == b"\xa5\x3c\x0f" and t.received() == b"\x96\x11\x22"
+
+
+@pytest.mark.parametrize("where", ["low", "high"])
+@pytest.mark.parametrize("half", [6, 7, 8, 10])
+def test_a_pause_of_any_length_anywhere(half, where):
+    """The watchdog looks at chip select whenever the clock has stood still
+    for a while, and a controller that paused goes on whenever it likes:
+    in the clock the watchdog fires, a clock before, three clocks after.
+    Every length of pause from none to 71 clocks (the watchdog comes round
+    about every 20) is tried, at a twelfth of the chip's clock and slower.
+    The program's first version failed this at a twelfth, a fourteenth and
+    a sixteenth; on the FPGA board that showed as one wrong bit."""
+    wrong = [pause for pause in range(72) if not halting(half, pause, where)]
+    assert not wrong
+
+
+def test_a_twelfth_of_the_clock_is_the_limit():
+    """At a tenth, some pauses lose a bit: the speed the program states is
+    the fastest that is always right, not a cautious figure."""
+    assert not all(halting(5, pause, "low") for pause in range(72))
+    assert not all(halting(5, pause, "high") for pause in range(72))
+
+
 @pytest.mark.parametrize("half", [6, 7, 8, 9, 10, 11, 13, 16, 17, 20, 21, 40, 41, 100])
 def test_clock_rates(half):
     """Down to twelve chip clocks per SPI clock (faster, the first bit of a
@@ -185,6 +248,55 @@ def test_the_chip_talks_to_itself():
         b.host.sm_set_pins(1, 1 << CS, 1 << CS)
         b.run(40)
         assert bytes(got) == back and t.received() == out, k
+
+
+def own_controller(div, late, prog=PROG):
+    """The chip talks to itself as above, with the controller a tick of
+    `div` clocks and the host `late` clocks later with every byte it gives
+    the controller. True if two transfers of three bytes were right."""
+    from mimic import regs as R
+    from mimic.host import SMConfig
+    from util import example
+    b = Bench()
+    b.bus.write(R.SYSCFG, 1)
+    t = SpiTarget(b.host, 0, prog, MOSI, MISO)
+    ctl = example("spi_mode0")
+    b.host.load_program(ctl, 1)
+    c = SMConfig.for_program(ctl)
+    c.set_out_shift(False, True, 8).set_in_shift(False, True, 8)
+    c.set_out_pins(MOSI, 1).set_in_pins(MISO).set_sideset_pins(SCK).set_set_pins(CS, 1)
+    c.set_clkdiv_int_frac(div)
+    b.host.sm_init(1, c)
+    mine = (1 << MOSI) | (1 << SCK) | (1 << CS)
+    b.host.sm_set_pins(1, 1 << CS, 1 << CS)
+    b.host.sm_set_pindirs(1, mine, mine)
+    b.host.set_enabled(0b11)
+    b.run(40)
+    for k in range(2):
+        out, back = bytes([0x30 + k, 0xC5 ^ k, k]), bytes([0x0F | k << 4, 0x80 + k, 0x7E - k])
+        t.queue(back)
+        b.host.sm_set_pins(1, 0, 1 << CS)
+        b.run(40)
+        got = bytearray()
+        for byte in out:
+            b.run(100 + late)
+            b.host.put_blocking(1, byte << 24)
+            got.append(b.host.get_blocking(1) & 0xFF)
+        b.host.sm_set_pins(1, 1 << CS, 1 << CS)
+        b.run(40)
+        if bytes(got) != back or t.received() != out:
+            return False
+    return True
+
+
+def test_the_chip_talks_to_itself_whenever_the_host_gives_a_byte():
+    """The test above gives the controller its bytes at one moment each.
+    A host gives them when it gets round to it, so every moment within 48
+    clocks is tried, at sixteen clocks per SPI clock (what the board's
+    script uses). With the chip as controller a twelfth is too fast: its
+    own inputs are two clocks behind."""
+    assert not [late for late in range(48) if not own_controller(4, late)]
+    assert not any(own_controller(3, late) for late in range(4))
 
 
 def test_chip_select_falls_as_the_watchdog_fires():

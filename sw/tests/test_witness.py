@@ -204,6 +204,11 @@ def test_december_11_the_files_on_the_pico_were_this_repositorys():
             assert hashlib.sha256(blob.replace(b"\n", b"\r\n")).hexdigest()[:16] == digest, path
             checked += 1
     assert checked == 20
+    # and the target's program that the last test of this file keeps is the one of that commit
+    then = subprocess.run(["git", "show", DEC11_COMMIT + ":sw/board/programs.py"], cwd=root,
+                          capture_output=True, check=True).stdout.decode()
+    words = ", ".join("0x%04x" % w for w in SPI_TARGET_OF_DEC11["instructions"])
+    assert "spi_target = Program('spi_target', [%s], origin=-1, wrap_target=7, wrap=16," % words in then
 
 
 def wire_rows(lines):
@@ -257,34 +262,62 @@ def test_december_11_what_passed_and_the_one_thing_that_did_not():
     assert sum(x.startswith("SPI, transfer 0") for x in lines) == 2
 
 
-def test_december_11_the_spi_fault_of_the_board_is_on_the_model():
-    """talk_demo's SPI part came out wrong on the board, twice, with two
-    different bytes. On the reference model the host's writes are moved a
-    clock at a time through 24 clocks, after which things repeat: the
-    part is wrong at 7 of the 24, among them the board's two lines exactly,
-    and right where the ordinary test has the writes. The fault is in the
-    example program spi_target and in when the controller starts a byte,
-    not in the board."""
+# sw/examples/spi_target.pio as it was on the Pico that evening (commit fef9b6e), assembled.
+SPI_TARGET_OF_DEC11 = dict(
+    instructions=[0xe080, 0xa0c3, 0xe040, 0x2022, 0xe081, 0xa02b, 0x000d, 0xa017, 0xe041, 0x20a1, 0x4001,
+                  0x6061, 0x004f, 0x8080, 0xe027, 0xe042, 0x2021, 0x00c0, 0x0060, 0x0094, 0x0067, 0x000f],
+    wrap_target=7, wrap=16, public={"check": 17})
+
+
+def spi_part_of_talk_demo(late, target=None):
+    """The SPI part of talk_demo on the model behind its SPI port, the
+    host's writes `late` clocks later than in the ordinary test. `target`:
+    another program for the target than today's."""
+    import programs
     import talk_demo
     from mimic import regs as R
     from mimic.sim import Sim
+    sim = Sim(spi=True)
+    sim.host.clear()
+    sim.bus.write(R.SYSCFG, 1)
+    put = sim.host.put_blocking
 
-    def spi_part(late):
-        sim = Sim(spi=True)
-        sim.host.clear()
-        sim.bus.write(R.SYSCFG, 1)
-        put = sim.host.put_blocking
-
-        def put_later(sm, word):
-            sim.run(4800 + late)
-            return put(sm, word)
-        sim.host.put_blocking = put_later
-        lines = []
+    def put_later(sm, word):
+        sim.run(4800 + late)
+        return put(sm, word)
+    sim.host.put_blocking = put_later
+    lines = []
+    todays = programs.spi_target
+    if target:
+        programs.spi_target = target
+    try:
         return talk_demo.spi(sim.host, lines.append, 10000), lines[-1]
+    finally:
+        programs.spi_target = todays
+
+
+def test_december_11_the_spi_fault_of_the_board_is_on_the_model():
+    """talk_demo's SPI part came out wrong on the board, twice, with two
+    different bytes. On the reference model, with the target's program as
+    it was that evening, the host's writes are moved a clock at a time
+    through 24 clocks, after which things repeat: the part is wrong at 7 of
+    the 24, among them the board's two lines exactly, and right where the
+    ordinary test had the writes. The fault was in the example program
+    spi_target and in when the controller starts a byte, not in the board.
+    (The program has been corrected since: the last line.)"""
+    import programs
+    from mimic.program import Program
+    then = Program("spi_target", SPI_TARGET_OF_DEC11["instructions"], origin=-1,
+                   wrap_target=SPI_TARGET_OF_DEC11["wrap_target"], wrap=SPI_TARGET_OF_DEC11["wrap"],
+                   sideset_size=0, sideset_opt=False, sideset_pindirs=False,
+                   public=SPI_TARGET_OF_DEC11["public"], pio_version=0)
+    right = (True, "SPI: a controller and a target exchanged three bytes each way, three times: correct")
     board = [x for x in printout("2026-12-11-loopback.txt") if x.startswith("SPI, transfer")]
-    said = [spi_part(late) for late in range(24)]
-    assert said[0] == (True, "SPI: a controller and a target exchanged three bytes each way, three times: correct")
+    said = [spi_part_of_talk_demo(late, then) for late in range(24)]
+    assert said[0] == right
     assert [late for late, (ok, _) in enumerate(said) if not ok] == [5, 6, 7, 8, 9, 10, 11]
-    assert [spi_part(24 + late) for late in (0, 6, 10)] == [said[0], said[6], said[10]]      # and round again
+    assert [spi_part_of_talk_demo(24 + late, then) for late in (0, 6, 10)] == [said[0], said[6], said[10]]
     assert said[6] == (False, board[0])
     assert said[10] == (False, board[1])
+    assert programs.spi_target.instructions != then.instructions
+    assert [spi_part_of_talk_demo(late) for late in range(5, 12)] == [right] * 7
