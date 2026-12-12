@@ -279,15 +279,16 @@ is also timed by the chip: the Pico counts the rounds of the receiver's
 stall watchdog, so the script uses no clock of the Pico's at all. A line
 that does not end in "correct" says what was sent and what came back.
 
-**The SPI line can come out wrong, and that is a known fault of the
-example program, not of your board.** On December 11 it read one bit
-wrong on the board, twice. The target's program looks at chip select
-whenever the clock has been quiet for a while; if the controller starts a
-byte at the wrong moment of that look, the target is late with the second
-bit of the byte and the controller reads the first bit again. On the
-reference model that happens at 7 of every 24 possible moments, with the
-bytes the board gave ("On the board", December 11). DMX512 and DALI are
-not affected. The program and its claimed speed are to be corrected.
+**If the SPI line comes out wrong, copy `board/programs.py` to the Pico
+again.** Until December 12 the target's program had a fault, and on
+December 11 it read one bit wrong on the board, twice. That program
+looked at chip select whenever the clock had been quiet for a while; if
+the controller started a byte at the wrong moment of that look, the
+target was late with the second bit of the byte and the controller read
+the first bit again. On the reference model that happened at 7 of every
+24 possible moments, with the bytes the board gave ("On the board",
+December 11). The corrected program is right at every moment on the
+model; it has not been on the board yet.
 
 ### The chip talks to the Pico's own UART and I2C
 
@@ -916,8 +917,11 @@ What the session showed:
   one moment, a good one; the pass of December 8 was luck. With the
   host's writes moved by 6 and by 10 clocks the model gives the board's
   two wrong lines exactly, and it is wrong at 7 of the 24 moments a byte
-  can start at (`sw/tests/test_witness.py`). The chip does what
-  the model says in both cases: the fault is the program's.
+  can start at (`sw/tests/test_witness.py`, which keeps that program).
+  The chip does what the model says in both cases: the fault was the
+  program's. It was corrected the next day, and the tests of the target
+  now try every length of pause and every moment
+  (`sw/tests/test_spi_target.py`).
 - **The store ran outside simulation for the first time.** On an FPGA the
   memory itself is the FPGA's, not the IHP block of the chip, so this is
   the engine around the memory and the host's way to it: streams with the

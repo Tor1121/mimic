@@ -10,31 +10,48 @@
 ; next transfer must start at a byte boundary all the same. A program
 ; waiting for the clock cannot also watch CS. The stall watchdog can: a wait
 ; for the clock that lasts too long ends at `check`, which looks at CS and,
-; if a transfer is still going on, goes back to the wait it came from. Y
-; says which of the three waits that was.
+; if a transfer is still going on, goes straight back to the wait it came
+; from. Y says which of the two waits that was.
+;
+; Going back must be quick, because the clock may move while `check` runs:
+; a controller that paused between two bytes starts the next one whenever
+; it likes. From the watchdog to the wait again is two instructions for the
+; wait for the falling edge and three for the other. (An earlier version
+; took six, and a controller starting a byte in those six clocks got the
+; byte's second bit late: found on the FPGA board, December 11, 2026.)
+;
+; While CS is high the program does not wait at all; it goes round one
+; `jmp pin`. The watchdog only ends waits, so it leaves that loop alone,
+; and `check` never has to ask whether a transfer has begun.
 ;
 ; IN pins: MOSI, SCK, CS on three pads in a row. OUT and SET pin: MISO.
 ; JMP pin: CS. ISR shifts left with autopush at 8; OSR shifts left, no
 ; autopull. Watchdog: vector `check`, after 16 ticks or so. (It may fire in
-; the middle of a slow transfer as often as it likes; it changes nothing
-; then. Chip select has to stay high for that time between two transfers.)
-; The host queues each byte to send in the top eight bits of a word; with
-; nothing queued the answer is 0xFF. The SPI clock may be as fast as a
-; twelfth of the chip's clock.
+; the middle of a slow or halting transfer as often as it likes; it changes
+; nothing then. Chip select has to stay high for that time between two
+; transfers.) The host queues each byte to send in the top eight bits of a
+; word; with nothing queued the answer is 0xFF.
+;
+; Speed: the SPI clock may be as fast as a twelfth of the chip's clock,
+; with pauses of any length anywhere, for a controller that takes MISO at
+; the rising edge (`sw/tests/test_spi_target.py` tries every length of
+; pause). When the controller is this chip too, its own inputs are two
+; clocks behind, and a sixteenth is the limit.
 
 .program spi_target
 drop:                       ; CS is high: nobody is talking to us
     set pindirs, 0          ; MISO let go, for another target on the same wires
     mov isr, null           ; a byte cut short is forgotten
-    set y, 0                ; "waiting for chip select"
-    wait 0 pin 2            ; CS falls
+idle:
+    jmp pin idle            ; round and round while CS is high (not a wait: see above)
     set pindirs, 1
     mov x, !null            ; (so that an empty queue gives ones for the first byte too)
     jmp byte
 .wrap_target
 top:
-    mov pins, ::osr         ; MISO: the bit that is due. This does not shift, so doing it twice does no harm
+    mov pins, ::osr         ; MISO: the bit that is due (the top bit of OSR; this does not shift)
     set y, 1                ; "waiting for the clock to rise"
+rise:
     wait 1 pin 1            ; SCK rises: the controller takes our bit
     in pins, 1              ;   and we take its
     out null, 1             ; our bit is done
@@ -43,13 +60,11 @@ byte:                       ; a byte is complete (or a transfer begins)
     pull noblock            ; the next byte to send; none queued: X, which is all ones here
     set x, 7
 low:
-    set y, 2                ; "waiting for the clock to fall"
+    set y, 0                ; "waiting for the clock to fall"
+fall:
     wait 0 pin 1            ; SCK falls
 .wrap
 public check:               ; the watchdog's vector: a wait has lasted long
     jmp pin drop            ; CS high: the transfer is over
-    jmp !y drop             ; we were waiting for CS, and it fell this very moment: start as from new
-    jmp y-- which           ; (always jumps; Y is 1 or 2, and is set again where we land)
-which:
-    jmp !y top              ; back to the wait we were in. Whatever the clock did
-    jmp low                 ;   meanwhile, that wait sees it: it looks at the level
+    jmp !y fall             ; else back to the very wait we were in, Y untouched. Whatever
+    jmp rise                ;   the clock did meanwhile, that wait sees it: it looks at the level
