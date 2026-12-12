@@ -126,10 +126,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2535
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 505.48   
 (MB), peak = 504.96 (MB)                                                        
 [INFO DRT-0245] skipped writing guide updates to database.                      
 [INFO DRT-0181] Start track assignment.                                         
@@ -150,4 +146,8 @@ wires in 2 frboxes.
     Completing 20% with 0 violations.                                           
     elapsed time = 00:03:04, memory = 1524.20 (MB).                             
     Completing 30% with 9042 violations.                                        
-    elapsed time = 00:04:57, memory = 1753.10 (MB).
+    elapsed time = 00:04:57, memory = 1753.10 (MB).                             
+    Completing 40% with 9042 violations.                                        
+    elapsed time = 00:07:03, memory = 1789.25 (MB).                             
+    Completing 50% with 9042 violations.                                        
+    elapsed time = 00:09:13, memory = 1822.79 (MB).
