@@ -912,6 +912,11 @@ tests/test_rc5.py::test_what_is_not_a_command_is_given_up	2	135489	identical
 tests/test_rc5.py::test_a_dark_room_says_nothing	1	202023	identical
 tests/test_rc5.py::test_the_chip_s_own_sender_is_heard	2	107045	identical
 tests/test_readme.py::test_readme_example	1	6041	identical
+tests/test_replay.py::test_the_tables_on_the_pages_are_the_record[held-out.md-runs]	0	0	identical
+tests/test_replay.py::test_the_tables_on_the_pages_are_the_record[held-out-2.md-runs2]	0	0	identical
+tests/test_replay.py::test_the_record_is_of_every_test_and_none_differed	0	0	identical
+tests/test_replay.py::test_the_verification_page_gives_the_two_records	0	0	identical
+tests/test_replay.py::test_a_test_is_replayed_and_a_wrong_answer_is_noticed	0	0	identical
 tests/test_reprogram.py::test_three_machines_do_not_notice_the_fourth_being_given_another_program	1	39832	identical
 tests/test_reprogram.py::test_without_the_change_the_fourth_goes_on_as_it_was	1	31944	identical
 tests/test_sigrok.py::test_uart	1	3	identical
@@ -1021,7 +1026,7 @@ tests/test_store.py::test_an_ethernet_frame_of_full_size_goes_out_of_the_store_f
 tests/test_store.py::test_a_capture_of_every_clock_goes_into_the_store	1	953	identical
 tests/test_store.py::test_the_host_goes_first_and_the_engine_waits	1	253	identical
 tests/test_store.py::test_a_chip_whose_store_is_left_alone_is_the_chip[0]	2	6074	identical
-tests/test_store.py::test_a_chip_whose_store_is_left_alone_is_the_chip[1]	1	3037	identical
+tests/test_store.py::test_a_chip_whose_store_is_left_alone_is_the_chip[1]	2	6074	identical
 tests/test_store.py::test_a_chip_whose_store_is_left_alone_is_the_chip[2]	2	6074	identical
 tests/test_store.py::test_a_chip_whose_store_is_left_alone_is_the_chip[3]	2	6074	identical
 tests/test_store_demo.py::test_the_programs_in_the_script_are_what_the_assembler_makes	0	0	identical
@@ -1036,8 +1041,8 @@ tests/test_store_demo.py::test_at_a_pico_s_pace[pages-4800]	1	1443282	identical
 tests/test_store_demo.py::test_at_a_pico_s_pace[look-up-480]	1	2006194	identical
 tests/test_store_demo.py::test_the_parts_in_any_order_and_twice	1	2277956	identical
 tests/test_store_demo.py::test_it_leaves_the_chip_as_other_scripts_expect_it	1	1062840	identical
-tests/test_store_demo.py::test_a_broken_memory_is_named[a stuck bit]	1	1508548	DIFFERENT: clock 1297957: read of 0x1c: the Verilog answers 0x00004ab3, the model answered 0x00004bb3
-tests/test_store_demo.py::test_a_broken_memory_is_named[two words on one address]	1	784898	DIFFERENT: clock 393218: read of 0x1c: the Verilog answers 0x00000095, the model answered 0x00005c9a
+tests/test_store_demo.py::test_a_broken_memory_is_named[a stuck bit]	0	0	identical
+tests/test_store_demo.py::test_a_broken_memory_is_named[two words on one address]	0	0	identical
 tests/test_store_demo.py::test_a_stream_that_stops_is_named	1	217978	identical
 tests/test_store_demo.py::test_a_look_up_that_answers_the_neighbour_is_named	1	431105	identical
 tests/test_store_demo.py::test_a_page_that_is_not_there_is_named	1	204226	identical
@@ -1048,7 +1053,7 @@ tests/test_store_lookup.py::test_the_answer_takes_four_clocks	1	2240	identical
 tests/test_store_lookup.py::test_bytes	1	2320	identical
 tests/test_store_lookup.py::test_only_the_address_bits_count	2	180	identical
 tests/test_store_lookup.py::test_the_register_and_stopping	1	179	identical
-tests/test_store_lookup.py::test_the_chip_as_it_was_does_not_know_the_bit	1	2	DIFFERENT: clock 1: read of 0x1f: the Verilog answers 0xc8090005, the model answered 0x80090005
+tests/test_store_lookup.py::test_the_chip_as_it_was_does_not_know_the_bit	0	0	identical
 tests/test_store_lookup.py::test_it_is_what_the_host_could_have_done	2	4577	identical
 tests/test_store_lookup.py::test_a_stream_out_runs_beside_it	1	2658	identical
 tests/test_store_lookup.py::test_the_program_memory_of_an_mcs48[0-8048]	1	6500	identical
@@ -1058,7 +1063,7 @@ tests/test_store_lookup.py::test_the_program_memory_of_an_mcs48[1-8049]	1	3960	i
 tests/test_store_lookup.py::test_the_program_memory_of_an_mcs48[2-8048]	1	6200	identical
 tests/test_store_lookup.py::test_the_program_memory_of_an_mcs48[2-8049]	1	4400	identical
 tests/test_store_lookup.py::test_how_much_time_is_to_spare	12	61465	identical
-tests/test_store_lookup.py::test_without_the_look_up_the_same_program_answers_nothing	1	6449	identical
+tests/test_store_lookup.py::test_without_the_look_up_the_same_program_answers_nothing	0	0	identical
 tests/test_third_party.py::test_debug_probe_swd_reads_and_writes_a_target	0	0	identical
 tests/test_third_party.py::test_pico_pio_usb_full_speed_packet_sent_and_received	0	0	identical
 tests/test_trim_macro_lef.py::test_the_band_is_cut_at_the_column_and_its_clearance	0	0	identical

@@ -148,6 +148,7 @@ jobs:
         run: make -C verif/replay check
       - name: Every test of the model, with the Verilog beside the model
         run: |
+          set -o pipefail          # a failing test must fail this step, tee or no tee
           cd sw
           out=$(PYTHONPATH=../verif/replay:. python -m pytest -q -p recorder tests | tee /dev/stderr)
           # it must have replayed, and a great deal: at least forty million clocks

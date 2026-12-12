@@ -32,8 +32,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 SIM = os.environ.get("REPLAY_SIM", str(HERE / "obj_dir" / "Vreplay_top"))
 LOG = os.environ.get("REPLAY_LOG")           # a file to append one line per test to
 
-live = {}            # id(model) -> [process, clocks, model args]
-cores = set()        # the cores of MimicStore objects: recorded through their store
+live = {}            # id(model) -> [process or None, clocks, model]; the model is held, so its id stays its own
 done = []            # (clocks, verdict) of the simulations of the test now running
 totals = {"tests": 0, "models": 0, "clocks": 0, "other": 0}
 
@@ -60,6 +59,14 @@ def _send(obj, core, pads_in, bus, mid, answer):
             proc = subprocess.Popen([SIM], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
             entry = live[id(obj)] = [proc, 0, obj]
     if entry[0] is None:
+        return
+    if obj is core and bus is not None and _store.STORE_PTR <= bus[1] <= _store.STREAM_RX:
+        # a chip modelled without its store, asked for one of the store's registers: from
+        # here on it is not the chip (the Verilog has the store), so it is left out
+        entry[0].kill()
+        entry[0].wait()
+        entry[0] = None
+        totals["other"] += 1
         return
     flags, addr, data = 0, 0, 0
     if mid is not None:
@@ -89,7 +96,7 @@ _core_step = _model.Mimic.step
 
 def store_init(self, *args, **kwargs):
     _store_init(self, *args, **kwargs)
-    cores.add(id(self.core))
+    self.core._replayed_through_its_store = True
 
 
 def store_step(self, pads_in=0, bus=None, mid=None):
@@ -100,7 +107,7 @@ def store_step(self, pads_in=0, bus=None, mid=None):
 
 def core_step(self, pads_in=0, bus=None, mid=None):
     answer = _core_step(self, pads_in, bus, mid)
-    if id(self) not in cores:                # a chip modelled without its store
+    if not getattr(self, "_replayed_through_its_store", False):       # a chip modelled without its store
         _send(self, self, pads_in, bus, mid, answer)
     return answer
 

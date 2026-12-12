@@ -60,13 +60,15 @@ on both. On the true Verilog they pass; on the copy they must fail.
 ## What it has been run on
 
 - **The software suite** (`sw/tests`), on every push: job `replay` of the
-  `verify` workflow. On December 12, 2026 that was 1,184 tests that make
-  a model, 2,547 chips and 62.7 million clocks. Three tests differed, and
-  were meant to: two break the model's memory on purpose and one models
-  the chip as it was before it could look words up. The Verilog has
-  neither fault and answered otherwise (for the stuck bit, at clock
-  1,297,957 of the test). Models like these are now recognised and left
-  out; the last line of the output says how many.
+  `verify` workflow. On December 12, 2026 that was 1,180 tests that make
+  a model of the chip, 2,544 chips and 60.4 million clocks, without a
+  difference. Five models are left out because a test makes them
+  something other than the chip on purpose: two with a broken memory,
+  two of the chip as it was before it could look words up, one without
+  the store that is asked for one of its registers. Before they were left out
+  the Verilog, which has none of those faults, answered otherwise in each
+  (for a stuck bit in the memory, at clock 1,297,957 of the test). The
+  last line of the output says how many were left out.
 - **The 16 runs of the two held-out rounds**, by hand: 538 tests, 688
   chips, 58.0 million clocks, no difference
   ([docs/held-out.md](../../docs/held-out.md) and

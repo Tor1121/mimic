@@ -79,8 +79,8 @@ def test_the_verification_page_gives_the_two_records():
             chips += int(c)
             clocks += int(k)
             differed += verdict != "identical"
-    assert (tests, chips, clocks, differed) == (1184, 2547, 62664835, 3)
-    assert "| The software suite (`sw/tests`), every test that makes a model | 1,184 | 2,547 | 62,664,835 | 3, each" in page
+    assert (tests, chips, clocks, differed) == (1180, 2544, 60367975, 0)
+    assert "| The software suite (`sw/tests`), every test that makes a model of the chip | 1,180 | 2,544 | 60,367,975 | 0 |" in page
 
 
 @pytest.mark.skipif(not SIM.exists(), reason="the replay simulation is not built (make -C verif/replay)")
@@ -90,6 +90,8 @@ def test_a_test_is_replayed_and_a_wrong_answer_is_noticed(tmp_path):
     what the model drove (the plugin's records with one pad turned over):
     it must fail."""
     env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPLAY), str(ROOT / "sw")]))
+    env.pop("REPLAY_LOG", None)                 # (this test may itself be running under the plugin, with a record kept)
+    env.pop("REPLAY_SIM", None)
     cmd = [sys.executable, "-m", "pytest", "-q", "-p", "recorder", "-p", "no:cacheprovider",
            str(ROOT / "sw" / "tests" / "test_spi_target.py"), "-k", "bytes_both_ways or one_after_the_other"]
     r = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=ROOT / "sw")
