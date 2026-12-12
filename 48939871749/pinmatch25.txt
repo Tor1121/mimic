@@ -126,28 +126,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2731
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0012] Found 1 antenna violations.                                     
-[INFO DPL-0501] Legalized with 0 moves: displacement total 0.0 u, max 0.0 u;    
-HPWL 2387740.7 -> 2387740.7 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.25s                                                  
-[INFO GRT-0015] Inserted 1 diodes.                                              
-+ detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/46-openroad-detailedrouting/drt-run-2/t
-t_um_tor1121_mimic.drc                                                          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0076]   Complete 1000 pins.                                           
-[INFO DRT-0078]   Complete 1025 pins.                                           
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 168 unique inst patterns.                            
-[INFO DRT-0082]   Complete 10000 groups.
+Short                1     33      1                                            
+[INFO DRT-0267] cpu time = 00:00:13, elapsed time = 00:00:03, memory = 2670.91  
+(MB), peak = 2790.60 (MB)                                                       
+Total wire length = 3031169 um.                                                 
+Total wire length on LAYER Metal1 = 0 um.                                       
+Total wire length on LAYER Metal2 = 904469 um.                                  
+Total wire length on LAYER Metal3 = 1537984 um.                                 
+Total wire length on LAYER Metal4 = 588715 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 363127.                                                  
+Up-via summary (total 363127):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    146337                                                              
+  Metal2    177581                                                              
+  Metal3     39209                                                              
+  Metal4         0                                                              
+------------------                                                              
+        363127                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 3rd guides tiles iteration.                               
+    Completing 10% with 43 violations.                                          
+    elapsed time = 00:00:00, memory = 2878.04 (MB).
