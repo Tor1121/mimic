@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  12.2 min
  44 openroad-repairantennas                done            +  12.8 min
  45 openroad-stamidpnr-3                   done            +  13.0 min
- 46 openroad-detailedrouting               RUNNING/FAILED  +  82.5 min
+ 46 openroad-detailedrouting               RUNNING/FAILED  +  90.2 min
 
 ## Area
 synthesis: 464,885 um^2
@@ -126,28 +126,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2565
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal1    147805                                                              
-  Metal2    181077                                                              
-  Metal3     43225                                                              
-  Metal4         0                                                              
-------------------                                                              
-        372107                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 1st optimization iteration.                               
-    Completing 10% with 1807 violations.                                        
-    elapsed time = 00:00:07, memory = 2616.78 (MB).                             
-    Completing 20% with 1807 violations.                                        
-    elapsed time = 00:00:17, memory = 2586.54 (MB).                             
-    Completing 30% with 1420 violations.                                        
-    elapsed time = 00:00:26, memory = 2651.61 (MB).                             
-    Completing 40% with 1420 violations.                                        
-    elapsed time = 00:00:37, memory = 2706.36 (MB).                             
-    Completing 50% with 1420 violations.                                        
-    elapsed time = 00:00:48, memory = 2644.46 (MB).                             
-    Completing 60% with 1096 violations.                                        
-    elapsed time = 00:00:58, memory = 2624.93 (MB).                             
-    Completing 70% with 1096 violations.                                        
-    elapsed time = 00:01:09, memory = 2687.50 (MB).                             
-    Completing 80% with 760 violations.                                         
-    elapsed time = 00:01:20, memory = 2684.73 (MB).
+[INFO DRT-0035]   Complete Metal1 (guide).                                      
+[INFO DRT-0035]   Complete Via1 (guide).                                        
+[INFO DRT-0035]   Complete Metal2 (guide).                                      
+[INFO DRT-0035]   Complete Via2 (guide).                                        
+[INFO DRT-0035]   Complete Metal3 (guide).                                      
+[INFO DRT-0035]   Complete Via3 (guide).                                        
+[INFO DRT-0035]   Complete Metal4 (guide).                                      
+[INFO DRT-0035]   Complete TopVia1 (guide).                                     
+[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
+[INFO DRT-0036] GatPoly guide region query size = 0.                            
+[INFO DRT-0036] Cont guide region query size = 0.                               
+[INFO DRT-0036] Metal1 guide region query size = 125205.                        
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 130957.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 85374.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 11358.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 2568.32  
+(MB), peak = 2775.77 (MB)                                                       
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.
