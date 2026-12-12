@@ -1,0 +1,114 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.8 min
+  7 checker-yosysunmappedcells             done            +   1.8 min
+  8 checker-yosyssynthchecks               done            +   1.8 min
+  9 checker-netlistassignstatements        done            +   1.8 min
+ 10 openroad-checksdcfiles                 done            +   1.8 min
+ 11 openroad-checkmacroinstances           done            +   1.8 min
+ 12 openroad-staprepnr                     done            +   2.0 min
+ 13 openroad-floorplan                     done            +   2.1 min
+ 14 openroad-dumprcvalues                  done            +   2.1 min
+ 15 odb-checkmacroantennaproperties        done            +   2.1 min
+ 16 odb-setpowerconnections                done            +   2.1 min
+ 17 odb-manualmacroplacement               done            +   2.1 min
+ 18 openroad-cutrows                       done            +   2.1 min
+ 19 openroad-tapendcapinsertion            done            +   2.1 min
+ 20 odb-addpdnobstructions                 done            +   2.1 min
+ 21 openroad-generatepdn                   done            +   2.2 min
+ 22 project-extendpowerstripes             done            +   2.2 min
+ 23 mimic-checkpowergrid                   done            +   2.2 min
+ 24 odb-removepdnobstructions              done            +   2.2 min
+ 25 odb-addroutingobstructions             done            +   2.2 min
+ 26 openroad-globalplacementskipio         done            +   2.2 min
+ 27 openroad-ioplacement                   done            +   2.2 min
+ 28 odb-customioplacement                  done            +   2.2 min
+ 29 odb-applydeftemplate                   done            +   2.2 min
+ 30 openroad-globalplacement               RUNNING/FAILED  +   2.2 min
+
+## Area
+synthesis: 464,885 um^2
+ 13 openroad-floorplan                       31536 cells      544,634 um^2  util 0.451
+ 18 openroad-cutrows                         31536 cells      544,634 um^2
+ 19 openroad-tapendcapinsertion              31536 cells      544,634 um^2
+ 21 openroad-generatepdn                     31536 cells      544,634 um^2
+
+## Metrics
+clock__skew__worst_setup                                     1.727313896362232
+design__instance__area                                       544634
+design__instance__area__stdcell                              464960
+design__instance__count                                      31536
+design__instance__count__stdcell                             31535
+design__instance__utilization                                0.450791
+design__instance__utilization__stdcell                       0.412016
+design__max_cap_violation__count                             58
+design__max_fanout_violation__count                          1014
+design__max_slew_violation__count                            9694
+power__total                                                 0.008091630414128304
+timing__hold__tns                                            -103.20302415878676
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -103.20302415878676
+timing__hold__tns__corner:nom_slow_1p08V_125C                -13.908170120367053
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -12.354605688183419
+timing__hold__wns                                            -0.6468745722171787
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.45305815936785676
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6468745722171787
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.5157719952673412
+timing__hold__ws                                             -0.6468745722171787
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.45305815936785676
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6468745722171787
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.5157719952673412
+timing__hold_vio__count                                      2383
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2303
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          28
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            52
+timing__setup__tns                                           -258706.13903389944
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -88016.40318505232
+timing__setup__tns__corner:nom_slow_1p08V_125C               -258706.13903389944
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -161428.46017813086
+timing__setup__wns                                           -112.32748737981697
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -45.13136658799256
+timing__setup__wns__corner:nom_slow_1p08V_125C               -112.32748737981697
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -74.0907587364285
+timing__setup__ws                                            -112.32748737981697
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -45.13136658799256
+timing__setup__ws__corner:nom_slow_1p08V_125C                -112.32748737981697
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -74.0907587364285
+timing__setup_r2r__ws                                        -112.327484
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -45.131367
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -112.327484
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -74.090759
+timing__setup_vio__count                                     8040
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2535
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2970
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2535
+
+## Tail of the flow log
+1784151971                                                                      
+Iteration |   Area    | Resized | Buffers | Nets repaired | Remaining           
+---------------------------------------------------------------------           
+        0 |     +0.0% |       0 |       0 |             0 |     31570           
+    final |     +7.5% |       0 |    5643 |          1027 |         0           
+---------------------------------------------------------------------           
+[INFO RSZ-0034] Found 64 slew violations.                                       
+[INFO RSZ-0035] Found 1014 fanout violations.                                   
+[INFO RSZ-0038] Inserted 5643 buffers in 1027 nets.                             
+   Iter   |    Area   | Removed | Inserted |   Pins                             
+          |           | Buffers | Buffers  | Remaining                          
+-------------------------------------------------------                         
+        0 |     +0.0% |       0 |        0 |     31484                          
+     3100 |     -0.0% |      38 |       33 |     28384                          
+     6200 |     -0.0% |     338 |      298 |     25284                          
+     9300 |     -0.1% |     674 |      585 |     22184                          
+    12400 |     -0.2% |     989 |      846 |     19084                          
+    15500 |     -0.3% |    1463 |     1227 |     15984                          
+    18600 |     -0.4% |    1784 |     1463 |     12884                          
+    21700 |     -0.4% |    1955 |     1606 |      9784                          
+    24800 |     -0.5% |    2042 |     1678 |      6684                          
+    27900 |     -0.7% |    3365 |     2774 |      3584                          
+    31000 |     -1.0% |    4596 |     3818 |       484                          
+    final |     -1.1% |    5644 |     4745 |         0                          
+-------------------------------------------------------
