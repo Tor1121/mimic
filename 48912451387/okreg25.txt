@@ -39,7 +39,11 @@
  38 openroad-stamidpnr-1                   done            +   5.0 min
  39 openroad-resizertimingpostcts          done            +   6.9 min
  40 openroad-stamidpnr-2                   done            +   7.2 min
- 41 openroad-globalrouting                 RUNNING/FAILED  +   7.2 min
+ 41 openroad-globalrouting                 done            +  14.3 min
+ 42 openroad-checkantennas                 done            +  14.4 min
+ 43 odb-diodesonports                      done            +  14.4 min
+ 44 openroad-repairantennas                done            +  15.0 min
+ 45 openroad-stamidpnr-3                   RUNNING/FAILED  +  15.2 min
 
 ## Area
 synthesis: 464,885 um^2
@@ -55,21 +59,31 @@ synthesis: 464,885 um^2
  36 openroad-detailedplacement               38171 cells      602,849 um^2
  37 openroad-cts                             38606 cells      614,464 um^2
  39 openroad-resizertimingpostcts            45123 cells      720,884 um^2
+ 41 openroad-globalrouting                   45123 cells      720,884 um^2
+ 44 openroad-repairantennas                  45193 cells      721,266 um^2
 
 ## Global routing
+Metal2          195286        158506           81.17%             2 /  2 / 69
+Metal3          243591        213729           87.74%             6 /  0 / 5343
+Metal4          191062         68395           35.80%             2 /  1 / 139
+Total           629939        440630           69.95%            10 /  3 / 5551
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4488746 um
 
 ## Metrics
+antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.357335
-design__instance__area                                       720885
-design__instance__area__stdcell                              641211
-design__instance__count                                      45123
-design__instance__count__stdcell                             45122
-design__instance__utilization                                0.596673
-design__instance__utilization__stdcell                       0.568198
+design__instance__area                                       721266
+design__instance__area__stdcell                              641592
+design__instance__count                                      45193
+design__instance__count__stdcell                             45192
+design__instance__utilization                                0.596989
+design__instance__utilization__stdcell                       0.568536
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.00818767
+route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -103.20302415878676
 timing__hold__tns__corner:nom_slow_1p08V_125C                -13.908170120367053
@@ -108,28 +122,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2535
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[INFO GRT-0102] Start extra iteration 16/50                                     
-[INFO GRT-0102] Start extra iteration 17/50                                     
-[INFO GRT-0102] Start extra iteration 18/50                                     
-[INFO GRT-0102] Start extra iteration 19/50                                     
-[INFO GRT-0102] Start extra iteration 20/50                                     
-[01:35:32] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clk_regs                               
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50
++ read_liberty -corner nom_typ_1p20V_25C                                        
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_
+typ_1p20V_25C.lib                                                               
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-repairantennas/1-openroad-
+diodeinsertion/tt_um_tor1121_mimic.odb'…                                        
++ read_db                                                                       
+/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-repairantennas/1-openroad-d
+iodeinsertion/tt_um_tor1121_mimic.odb                                           
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 5.0                                             
+[INFO] Setting input delay to: 5.0                                              
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ estimate_parasitics -global_routing
