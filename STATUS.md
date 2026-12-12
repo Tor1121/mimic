@@ -84,7 +84,7 @@ design are in [docs/architecture.md](docs/architecture.md).
    UART and I2C with the Pico's own UART and I2C controller, the store
    ran its four parts, and FIFO data went over four lines, all correct;
    the same session found the SPI example of that script wrong at some
-   timings (below, "Known gaps and risks"). Next: Ethernet packets on a real
+   timings, since corrected (below, "Known gaps and risks"). Next: Ethernet packets on a real
    cable, and answering a `ping`. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
 3. **A try at 48 MHz: made, and dropped** (December 10). Full-speed USB
@@ -153,15 +153,19 @@ Hardware:
   without it, none with it, wrong again without it. Chip select needs
   the filter as much as the clock does: moving both wires is what cured
   the link.
-- **The example SPI target is late at some timings.** When a controller
-  starts a byte while the target's watchdog is looking at chip select,
-  the target puts out the second bit of that byte too late for a
-  controller at a sixteenth of the chip's clock, which reads the first
-  bit again. Found on the board on December 11 and reproduced on the
-  model, where it happens at 7 of the 24 moments a byte can start at; the
-  test had tried one moment. The program's comment claims a twelfth of
-  the chip's clock. Program, claim and test are to be corrected; the chip
-  is not involved.
+- **The example SPI target was late at some timings; corrected, not yet
+  run on the board again.** When a controller started a byte while the
+  target's watchdog was looking at chip select, the target put out the
+  second bit of that byte too late, and a controller at a sixteenth of
+  the chip's clock read the first bit again. Found on the board on
+  December 11 and reproduced on the model, where it happened at 7 of the
+  24 moments a byte can start at; the test had tried one moment. The
+  program stated a twelfth of the chip's clock and in truth needed a
+  twentieth. The program of December 12 goes back to its wait in two or
+  three instructions where the old one took six, is 19 instructions
+  where the old one was 22, and keeps a twelfth at every length of pause
+  (a sixteenth with the chip as the controller); the tests now try every
+  one. The chip is not involved.
 
 What the chip does not do:
 

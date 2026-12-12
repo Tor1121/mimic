@@ -52,7 +52,10 @@ came, and the AI copied it here.
   should; the SPI part of `talk_demo` wrong twice.
 - **The SPI fault of December 11 is reproduced.** The reference model
   gives the two wrong lines of the board, byte for byte, when the host's
-  writes fall 6 and 10 clocks later than the ordinary test has them.
+  writes fall 6 and 10 clocks later than the ordinary test has them. The
+  program at fault has been corrected since; the test keeps the one that
+  was on the Pico that evening, and also runs today's at the same
+  moments, where it is right.
 
 ## What these records are not
 
