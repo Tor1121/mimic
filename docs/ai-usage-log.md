@@ -1040,6 +1040,20 @@ is taken into the chip.
   also corrected its own first draft of the registration, which had
   counted the store among the answers to the first round's findings;
   the store was decided before that round;
+- ran the second round the same evening (Dec 11). The owner read the
+  random number at its address and passed it on, as in the first round.
+  The AI drew the eight, chose one public specification for each and
+  dropped three first choices that its tool could not read whole (in
+  the first round an unreadable one had cost a row), pushed the list
+  before anything started, started eight new sessions and gave each its
+  copy, the brief and its one specification. Seven speak the protocol
+  and one speaks part of it. The AI's own part went wrong once: the
+  process that runs the sessions on its computer restarted in the
+  middle, cutting four of them off; each went on from its own record
+  after one message about the tools, which is kept with the run. The AI
+  then ran every run's tests itself, unchanged, and wrote the results
+  page; the verdicts on it are its reading of the four definitions.
+  What the page cannot give is a writer who is not this AI model.
 - wrote a script that tries the store on the board (Dec 11), when the
   owner said he could do a hardware session and the AI saw that nothing
   on the board page exercised the store, the streams, looking up or

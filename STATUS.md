@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-09.
+Last updated: 2026-12-11.
 
 Where the project stands today, what is next, and what is known to be
 missing. The dated record of every check is in
@@ -35,10 +35,18 @@ design are in [docs/architecture.md](docs/architecture.md).
    a specification that could not be opened. None was shown not to fit.
    What the sessions missed in the chip is listed there, and is the next
    list of work. [docs/held-out.md](docs/held-out.md), "Results".
-   **A second round is registered** on the chip as it is now, with eight
-   new protocols from the 32 the first round left, to be drawn by the
-   public random number of December 11, 22:00 UTC:
-   [docs/held-out-2.md](docs/held-out-2.md). Not yet drawn.
+   **A second round was run on December 11** on the chip as it is now,
+   with eight other protocols drawn from the 32 the first round left
+   (a Siemens memory chip, radio tags, the Dreamcast's controller bus,
+   GPIB, FlexRay, the German time signal, the Z80's bus, Atmel's
+   programming interface). Seven speak the protocol and one speaks part
+   of it (the Z80's bus has more lines than the chip has pads). Seven of
+   the eight sessions used the store, unprompted. The sessions could read
+   the first round's runs, so the two results are not to be compared as
+   if nothing else had changed. What they missed this time: a program
+   cannot write the store at an address (three sessions), and a machine
+   can wait for one pin only (three):
+   [docs/held-out-2.md](docs/held-out-2.md), "Results".
    The first item on it, a faster way in for data than SPI at 5 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
    only writes may run at a quarter of the chip's clock, 10 Mbit/s, which

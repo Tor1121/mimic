@@ -1,0 +1,161 @@
+; Siemens SDA 2506-5 (1-Kbit E2PROM, 128 x 8), written from the data sheet
+; (Semiconductor Group, pages 15 to 24, 06.94).
+;
+; Three wires: D (data, both ways, the memory's output is open drain),
+; PHI (shift clock, rests low, pulses high) and CE (high: reset, and the
+; control word goes in; low: read-out or reprogramming).
+;
+; What the data sheet asks of the one who drives the memory:
+;   - control word with CE high, one bit a PHI pulse, least significant
+;     bit first: A0..A6, CB (8 bits: read with CB = 0, erase with CB = 1)
+;     or D0..D7, A0..A6, CB = 1 (16 bits: write);
+;   - D steady for tHD = 2.5 us before and after PHI's falling edge;
+;   - PHI high for tH = 2.5 to 60 us, low for tL = 5 us at least;
+;   - tCE = 5 us between an edge of CE and an edge of PHI, and
+;     delta-t = 2.5 us between an edge of CE and a change of D;
+;   - read: CE low, then eight pulses; after the trailing edge of the
+;     k-th the memory drives bit D(k-1), within tDD = 2.5 us;
+;   - erase / write: D high (erase) or low (write) while CE falls and
+;     until the trailing edge of one "start pulse" on PHI; CE stays low
+;     for the programming time (10 to 20 ms) and its rising edge ends it.
+;
+; One tick is 2.5 us or more (the divider). Every time above is then a
+; count of ticks in the comments below.
+
+; ---- the controller (the side that asks) ---------------------------------
+; One command word from the TX FIFO, shifted out to the right:
+;   bits 4..0      n: how many control bits go out first (0, 8 or 16)
+;   the next n     the control bits, the first on the wire lowest
+;   the next 1     the level of D while CE falls (1 erase, 0 write)
+;   the next 9     0: read eight bits and push them;
+;                  w > 0: reprogram, CE low for 16 * (w + 1) + 3 ticks
+; n = 0 is the write that follows an erase "without entry of the data and
+; word address": CE simply falls again.
+; After a read the RX FIFO gets one word: the byte in bits 31..24.
+;
+; Pins: OUT, SET and IN base = D; side-set base = PHI, and CE is the pin
+; after it. Side-set values: 2 = CE high, PHI low; 3 = CE high, PHI high;
+; 0 = CE low, PHI low; 1 = CE low, PHI high.
+
+.program sda2506
+.side_set 2
+
+public start:
+.wrap_target
+    pull block        side 2      ; at rest: CE high, PHI low; wait for a command
+    set pindirs, 1    side 2      ; drive D (it still holds its last level)
+    out y, 5          side 2      ; n
+    jmp y-- ctl       side 2      ; n = 0: nothing to enter
+    jmp enable        side 2
+ctl:
+    out pins, 1       side 2      ; the bit, one tick before PHI rises (2 before it falls)
+    nop               side 3      ; PHI high for one tick
+    jmp y-- ctl       side 2      ; PHI falls; the bit stays one tick more
+enable:
+    out pins, 1       side 2      ; D as it must be while CE falls
+    out x, 9          side 2      ; the programming time, or 0 for a read
+    jmp !x read       side 2
+    nop               side 0 [1]  ; CE falls, 3 ticks after D changed, 4 after PHI fell
+    nop               side 1      ; the start pulse, 2 ticks after CE fell
+program:
+    nop               side 0 [7]  ; its trailing edge starts the programming; D stays
+    jmp x-- program   side 0 [7]
+.wrap                             ; CE rises in the pull: that ends the programming
+
+read:
+    set pindirs, 0    side 2 [1]  ; let go of D, 2 ticks before CE falls
+    set x, 7          side 0 [1]  ; CE falls, 6 ticks after PHI fell; 2 ticks to the first pulse
+bit:
+    in pins, 1        side 1      ; PHI rises. (The level taken here is the bit of the pulse
+                                  ; before, 2 ticks after its trailing edge; the first is nothing.)
+    jmp x-- bit       side 0 [1]  ; PHI falls and stays low for 2 ticks
+    in pins, 1        side 0      ; D7, 2 ticks after the eighth trailing edge
+    push noblock      side 0      ; nine bits taken: the byte is bits 31..24
+    jmp start         side 0      ; CE rises 5 ticks after the last edge of PHI
+
+
+; ---- the memory (the side that answers): two machines ---------------------------
+; The chip in the memory's place. The 128 bytes are the first 64 words of
+; the store; a read looks the byte up there (STREAM_RX with LOOK and
+; BYTES). A program cannot write the store where it likes, so an erase or
+; a write is handed to the host, which has the 10 ms of the programming
+; time to change the byte over SPI.
+;
+; Both machines keep the memory's shift register in their ISR (shifting
+; right: the bit entered last is bit 31, so CB is bit 31, A6..A0 are bits
+; 30..24 and D7..D0 bits 23..16), and each acts on its own kind of
+; command. One tick is one clock.
+;
+; Pins, the same for both: IN, OUT and SET base = D; PHI is the pin after
+; D and CE the one after that; JMP pin = CE. D's latch is 0 and the
+; programs only switch its direction: an open-drain output.
+
+; Machine with the look-up: answers reads.
+.program sda2506_mem_read
+public start:
+idle:                             ; CE high, PHI low: PHI will rise, or CE fall
+    jmp pin watch                 ; CE still high?
+    mov osr, isr                  ; no: chip enable
+    out null, 24
+    out y, 7                      ; the address
+    out x, 1                      ; CB
+    jmp !x read
+other:
+    wait 1 pin 2                  ; reprogramming is the other machine's: until CE is high again
+    jmp idle
+watch:
+    mov osr, pins                 ; D, PHI, CE, ...
+    out null, 1
+    out x, 1                      ; PHI
+    jmp !x idle
+    wait 0 pin 1                  ; a pulse: its trailing edge ...
+    in pins, 1                    ; ... enters D
+    jmp idle
+read:
+    mov isr, y
+    push                          ; ask the store for the byte at that address
+    pull                          ; its answer (four clocks)
+    mov isr, !osr                 ; open drain: drive for a 0, let go for a 1
+low:                              ; CE low, PHI low: PHI will rise, or CE
+    jmp pin stop
+    mov osr, pins
+    out null, 1
+    out x, 1                      ; PHI
+    jmp !x low
+    wait 0 pin 1                  ; the trailing edge of a pulse ...
+    mov pindirs, isr              ; ... puts the next bit on D: D0 after the first
+    in isr, 1                     ; (the byte turns by one place)
+    jmp low
+stop:
+    mov pindirs, null             ; CE high: let go of D
+    jmp idle
+
+; Machine without it: tells the host of every erase and write.
+; One word in the RX FIFO at the trailing edge of the start pulse:
+; bit 31 the level of D (1 erase, 0 write), bit 30 CB, bits 29..23 the
+; address, bits 22..15 the data.
+.program sda2506_mem_prog
+public start:
+idle:
+    jmp pin watch
+    mov osr, isr                  ; chip enable
+    out null, 31
+    out x, 1                      ; CB
+    jmp !x other                  ; a read is the other machine's
+    mov y, isr                    ; keep the register: a write may follow with nothing entered
+    wait 1 pin 1                  ; the start pulse
+    in pins, 1                    ; D, as it has stood since CE fell
+    wait 0 pin 1                  ; the trailing edge: programming starts
+    push noblock
+    mov isr, y
+other:
+    wait 1 pin 2                  ; until CE is high again
+    jmp idle
+watch:
+    mov osr, pins
+    out null, 1
+    out x, 1                      ; PHI
+    jmp !x idle
+    wait 0 pin 1
+    in pins, 1
+    jmp idle

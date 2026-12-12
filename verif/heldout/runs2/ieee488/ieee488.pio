@@ -1,0 +1,145 @@
+; IEEE 488 (GPIB) on Mimic: the two handshakes of the bus, one machine each.
+;
+; Written from Keithley's "IEEE 488 Primer" (501-904-01 Rev. C, chapter 7).
+; Every line of the bus is active low: a low voltage is "asserted", logic 1.
+;
+; Pads (driver.py sets the bases):
+;    0..7   DIO1..DIO8   bidirectional. The pad latches stay 0 and the program
+;                        writes the *directions*: a 1 bit drives its line low,
+;                        a 0 bit lets it go (open collector, as the bus is).
+;    8      EOI          \
+;    9      ATN           | the pads are driven inverted (PAD_OUT_INV), so a 1
+;   10      IFC           | written by a program is a line asserted (low), and
+;   11      REN          /  after reset every line is let go (high)
+;   12      DAV          side-set of the source
+;   13      NRFD         \ side-set of the acceptor
+;   14      NDAC         /
+;   15      SRQ          the host reads or drives it; no program needs it
+;
+; ------------------------------------------------------------------------------
+; The source handshake: what a Talker, or the Controller sending commands, does
+; (primer 7.5.1: "the Talker outputs data on the bus and waits until NRFD is
+; unasserted" and NDAC is asserted; then it asserts DAV).
+;
+; Two words from the host are one byte on the bus, each taken from its low
+; end and each of 16 bits at the most, so that the host port moves them as
+; two bytes (HOSTW) and the store can stream them:
+;    first   bits  7..0   zeros (written to the DIO latches, which stay 0)
+;            bits 11..8   EOI, ATN, IFC, REN as they are to be from here on
+;            bit  12      1: set the lines and stop there, no handshake (to
+;                         let the data lines go, to change ATN, to pulse
+;                         IFC, to hold EOI and ATN for a parallel poll)
+;    second  bits  7..0   the byte, true (a 1 bit is a line pulled low)
+.program gpib_source
+.side_set 1 opt
+
+.wrap_target
+again:
+    pull block      side 0   ; DAV let go; idle here until the host has a byte
+    out pins, 12             ; EOI, ATN, IFC, REN
+    out x, 1
+    pull block
+    out pindirs, 8           ; the byte on DIO1..DIO8
+    jmp x-- again            ; lines only: done
+    wait 0 gpio 14           ; NDAC asserted: somebody listens, and the byte before is over
+    wait 1 gpio 13           ; NRFD let go: every Listener is ready
+    wait 1 gpio 14  side 1   ; DAV asserted: valid. Hold until NDAC is let go: accepted by all
+.wrap
+
+; ------------------------------------------------------------------------------
+; The acceptor handshake: what a Listener does (primer 7.5.2, 7.5.3).
+; NRFD is let go while the machine is ready for a byte; NDAC is held until the
+; byte is in the RX FIFO. A full FIFO therefore holds the Talker: the bus's
+; own handshake is the flow control, and a slow host loses nothing.
+;
+; One word to the host for every byte: bits 7..0 the byte, bit 8 EOI, bit 9
+; ATN, all true (PAD_IN_INV turns the low-active lines round).
+.program gpib_acceptor
+.side_set 2 opt              ; bit 0: NRFD, bit 1: NDAC
+
+taken:
+    wait 1 gpio 12  side 1   ; byte taken: NDAC let go, NRFD still held, until DAV is let go
+public start:
+    nop             side 3   ; NDAC asserted again first ...
+    wait 0 gpio 12  side 2   ; ... then NRFD let go: ready. Wait for DAV
+    in pins, 10     side 3   ; not ready for another; the byte, EOI and ATN
+    push block               ; into the FIFO (this waits while it is full)
+    jmp taken
+
+; ------------------------------------------------------------------------------
+; The acceptor of an instrument: a device with an address, which is on the bus
+; for every command (ATN) and for data only while it is addressed to listen.
+; It finds its own listen address and Unlisten among the commands by itself,
+; because the host is too far away to do it between two bytes: an instrument
+; that is not addressed must not hold up the others' data.
+;
+;    y        my listen address as a command, 0x20 + address (the host puts it
+;             there before the machine runs)
+;    jmp pin  ATN, read inverted: 1 while asserted
+; To the host: every command, and the data while addressed; the word of
+; gpib_acceptor.
+.program gpib_device
+.side_set 2 opt              ; bit 0: NRFD, bit 1: NDAC
+
+public start:
+off:                         ; not addressed, no ATN: off the bus
+    wait 1 pin 9    side 0   ; until the Controller asserts ATN
+cmd:                         ; not addressed, ATN: ready for a command
+    jmp pin look    side 2
+    jmp off                  ; ATN let go, and the data that follow are not for me
+look:
+    mov osr, pins            ; is DAV asserted? (a wait would not see ATN go)
+    out null, 12
+    out x, 1
+    jmp x-- cmd
+    in pins, 10     side 3   ; a command
+    mov osr, isr
+    push block               ; the host is told (this waits while the FIFO is full)
+    out x, 7
+    jmp x!=y other
+    wait 1 gpio 12  side 1   ; my listen address. Accepted; from now on a Listener
+ready:                       ; addressed: gpib_acceptor, which also looks for Unlisten
+    nop             side 3
+    wait 0 gpio 12  side 2
+    in pins, 10     side 3
+    jmp pin command
+    push block               ; data
+back:
+    wait 1 gpio 12  side 1
+    jmp ready
+command:
+    mov osr, !isr            ; Unlisten is x0111111: six ones, then a zero
+    push block
+    out x, 6
+    jmp x-- back
+    out x, 1
+    jmp x-- other            ; it is: accept it, and a Listener no more
+    jmp back
+other:
+    wait 1 gpio 12  side 1   ; accepted
+    jmp cmd         side 3
+
+; ------------------------------------------------------------------------------
+; An instrument's answer to a parallel poll (primer 7.4.4, 7.8.2): while the
+; Controller holds EOI and ATN together, pull the one data line that was
+; assigned to this device. The host starts this machine while the device
+; wants service and stops it when it does not; the SET pin is the line.
+; It writes the line's direction only when a poll begins and when it ends,
+; so the source's bytes on the same pads are left alone.
+.program gpib_ppoll
+    set y, 3
+idle:
+    mov osr, pins
+    out null, 8
+    out x, 2                 ; EOI and ATN, read inverted: 3 when both are asserted
+    jmp x!=y idle
+    set pindirs, 1           ; polled: pull my line
+held:
+    mov osr, pins
+    out null, 8
+    out x, 2
+    jmp x!=y over
+    jmp held
+over:
+    set pindirs, 0           ; the poll is over: let it go
+    jmp idle

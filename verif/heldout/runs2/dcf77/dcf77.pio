@@ -1,0 +1,88 @@
+; DCF77, the time signal of the PTB (Mainflingen, 77.5 kHz), as a level on
+; one wire: what a receiver's demodulator gives, and what a transmitter's
+; modulator takes.
+;
+; Written from the PTB's description of February 1984:
+;   - "the carrier amplitude is reduced to 25%" at the beginning of each
+;     second "for the duration of either 0.1 or 0.2 seconds"; "the start of
+;     the carrier reduction marks the precise beginning of the second";
+;   - 0.1 s is a binary 0 and 0.2 s a binary 1;
+;   - no mark in the 59th second: that is how the minute is found.
+;
+; The wire is HIGH while the carrier is reduced (a mark) and LOW otherwise.
+; The description is about a carrier and names no logic level; this one is
+; a choice (see REPORT.md).
+;
+; One tick is 1.5625 ms: CLKDIV = 62500 at a 40 MHz chip clock, an integer,
+; so nothing jitters. An instruction with [31] lasts 32 ticks = 50 ms, and
+; a second is 640 ticks = 20 such instructions. Every time in the two
+; programs is a count of those.
+
+; ---------------------------------------------------------------------------
+; The transmitter. Two bits from the host (or from the store) for a second:
+;   first bit   the level of the first 0.1 s  (1 = a mark begins the second)
+;   second bit  the level of the second 0.1 s (1 = the mark is a long one)
+; so 1,0 is a binary 0, 1,1 is a binary 1 and 0,0 is the 59th second, which
+; has no mark. What the 59 marks of a minute say (BCD, the three parity
+; bits) is the driver's business: the program makes the seconds.
+;
+; Autopull refills the shift register during the delay after the last `out`
+; of a word, so the seconds follow each other without a gap as long as the
+; queue has a word. If the queue is empty the program waits in the first
+; `out` with the carrier at full amplitude, and time stands still.
+
+.program dcf77
+.wrap_target
+    out pins, 1     [31]    ;   0 ms  the second begins: mark (or not)
+    nop             [31]    ;  50 ms
+    out pins, 1     [31]    ; 100 ms  a binary 1 goes on, a binary 0 ends
+    set x, 14       [31]    ; 150 ms
+    set pins, 0     [31]    ; 200 ms  every mark has ended; 800 ms remain
+rest:
+    jmp x-- rest    [31]    ; 250 ms ... 950 ms: fifteen times 50 ms
+.wrap
+
+; ---------------------------------------------------------------------------
+; The receiver (the second role). The pin is the demodulated signal, high
+; during a mark.
+;
+;   - A mark is measured by looking once, 0.15 s after it began: still
+;     high is a binary 1 (0.2 s), low again is a binary 0 (0.1 s).
+;   - The bits collect in the input shift register, shifting right.
+;     After 31 of them autopush hands the word to the host: marks 0 to 30
+;     in bits 1 to 31, bit 0 clear.
+;   - Y counts the marks, downwards from 0.
+;   - The missing mark of the 59th second: the stall watchdog is set to
+;     1,024 ticks = 1.6 s. Between two marks of one minute the program
+;     waits 0.9 s at the most; across the 59th second it would wait 1.8 s.
+;     So the watchdog fires only there, and sends the program to `minute`.
+;     That hands over the 28 marks that are left (in bits 4 to 31 of their
+;     word) and then the minute's word: the low eight bits of Y on top of
+;     24 ones. Its bit 0 is set, which no word of marks has, and after 59
+;     marks it is 0xC5FFFFFF (0 - 59 = 0xC5), so the host can tell a whole
+;     minute from one that lost a mark or gained one.
+;
+; The host therefore reads, for a whole minute: a word with marks 0 to 30,
+; a word with marks 31 to 58, 0xC5FFFFFF. The pushes at `minute` do not
+; wait: with the host away the words are lost, but the next minute's first
+; mark, 0.2 s later, is not.
+
+.program dcf77_rx
+.wrap_target
+again:
+    wait 1 pin 0            ; a mark begins (the watchdog counts here)
+    jmp y-- counted         ; one more mark
+counted:
+    nop             [31]
+    nop             [31]
+    nop             [29]    ; 0.15 s after it began ...
+    in pins, 1              ; ... still reduced: 1. Back at full: 0
+    wait 0 pin 0            ; the end of a long mark
+.wrap
+public minute:
+    push noblock            ; marks 31 to 58
+    mov isr, !null
+    in y, 8
+    push noblock            ; the minute's word
+    mov y, null
+    jmp again
