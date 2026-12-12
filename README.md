@@ -28,7 +28,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 | Memory | 1,024 words beside the machines: a program goes on in another 32-instruction page by itself, and one machine sends a full-size Ethernet frame |
 | Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 52% of the 8x4-tile block, the memory 7% |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
-| Protocols nobody here chose | eight drawn by a public random number, programs written blind: four speak it, three in part, one row void ([the round](docs/held-out.md)) |
+| Protocols nobody here chose | sixteen drawn by a public random number in two rounds, programs written blind. First round: four speak it, three in part, one row void ([the round](docs/held-out.md)). Second, on the chip with its memory: seven speak it, one in part ([the second](docs/held-out-2.md)) |
 | Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)

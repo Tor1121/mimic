@@ -1,0 +1,159 @@
+; The bus of a Zilog Z80 CPU, from the side of the processor.
+;
+; Written from the Z80 Family CPU User Manual (ZiLOG UM008005-0205), "Pin
+; Functions" and "Timing": instruction op code fetch (its Figure 5), memory
+; read or write (Figure 6), input or output (Figure 7).
+;
+; What the chip plays is the processor's bus pins: it puts out an address,
+; makes the strobes of one machine cycle, drives or takes the data bus, and
+; goes on to the next cycle. Which cycles, at which addresses and with which
+; data, the host says (driver.py); what a fetched byte means is the host's
+; business too.
+;
+; Pads:
+;    0..7    D0..D7      bidirectional
+;    8..10   A0..A2      there is no pad for A3..A15 (REPORT.md)
+;    11      /M1
+;    12      /MREQ       side-set bit 0
+;    13      /IORQ       side-set bit 1
+;    14      /RD         side-set bit 2
+;    15      /WR         side-set bit 3
+; Pads 11..15 are driven inverted (PAD_OUT_INV): a 1 here is "active", the
+; pad low, and `side 0` is a bus at rest.
+;
+; Time. One tick is half a T state (half a period of the processor's clock;
+; the chip does not put that clock out: a Z80 takes it in). The first tick
+; of every cycle is the rising edge of T1. The divider sets the speed:
+; ticks of 5 clocks are a 4 MHz Z80 on a 40 MHz chip.
+;
+; Three machines, ticking together:
+;   z80_cpu      address, /M1 and the strobes; drives the data bus in a write
+;   z80_sample   takes the data bus at the edge that ends a read
+;   z80_release  lets the data bus go at the end of a write cycle
+; The second and third exist because one instruction does one thing a tick,
+; and twice two things fall on one edge: the fetch's data are taken on the
+; edge that puts the refresh address out, and the write's data bus is let go
+; on the edge that puts the next address out. `z80_cpu` raises a flag two
+; ticks before; the other machine sees it one tick later and acts in the
+; tick after that.
+;
+; A word from the host is one cycle. Shifted out to the right:
+;   bits  4..0    where in this program the cycle is (fetch, mem_rd, ...)
+;   bits 12..5    D0..D7: the byte, in a write
+;   bits 15..13   A0..A2
+;   bit  16       /M1 active (a fetch)
+;   bits 28..17   in a fetch, the same twelve again for T3 and T4: the
+;                 refresh address, /M1 off
+; `pull noblock` takes the next word while the cycle runs; with nothing
+; queued it takes X, which the driver set to `idle`, and the bus rests there
+; with no strobe active until a word comes. With words queued, T1 of the
+; next cycle follows the last T state of this one directly.
+
+.program z80_cpu
+.side_set 4
+
+; Instruction op code fetch (M1 cycle): T1 T2 T3 T4.
+public fetch:
+    out pins, 12        side 0      ; T1 rises: the program counter on the address bus, /M1 low
+    nop                 side 5      ; T1 falls: /MREQ and /RD low, "one half clock cycle later"
+    irq set 0           side 5 [1]  ; T2 (tell the sampler: the edge is two ticks away)
+    out pins, 12        side 0      ; T3 rises: the data are taken by this edge, and it turns /RD and
+                                    ; /MREQ off; /M1 off; the refresh address on the lower lines
+    pull noblock        side 1 [1]  ; T3 falls: /MREQ low again, for the refresh; no /RD
+    out pc, 5           side 0      ; T4 falls: /MREQ off
+
+; Memory read: T1 T2 T3. /MREQ and /RD "the same as in the fetch cycle".
+public mem_rd:
+    out pins, 12        side 0      ; T1 rises: the address
+    pull noblock        side 5 [1]  ; T1 falls: /MREQ and /RD low
+    irq set 0           side 5 [1]  ; T2 falls (sampler: two ticks)
+    out pc, 5           side 0      ; T3 falls: the data are taken; /MREQ and /RD off
+
+; Memory write: T1 T2 T3.
+public mem_wr:
+    out pins, 12        side 0      ; T1 rises: the address (and the byte on the pads' latches)
+    mov pindirs, !null  side 1 [1]  ; T1 falls: /MREQ low, "when the address bus is stable"; the
+                                    ; data bus driven
+    pull noblock        side 9      ; T2 falls: /WR low, "when data on the data bus is stable"
+    irq set 1           side 9      ; T3 rises (releaser: two ticks)
+    out pc, 5           side 0      ; T3 falls: /WR and /MREQ off, "one-half T state before the
+                                    ; address and data bus contents are changed"
+
+; Input: T1 T2 TW* T3, TW* the wait state the processor puts in by itself.
+public io_rd:
+    out pins, 12        side 0 [1]  ; T1: the port's address on the lower lines
+    pull noblock        side 6 [1]  ; T2: /IORQ and /RD low
+    nop                 side 6      ; TW* rises
+    irq set 0           side 6 [1]  ; TW* falls (sampler: two ticks), T3 rises
+    out pc, 5           side 0      ; T3 falls: the data are taken; /IORQ and /RD off
+
+; Output: T1 T2 TW* T3.
+public io_wr:
+    out pins, 12        side 0      ; T1 rises: the port's address
+    mov pindirs, !null  side 0      ; T1 falls: the data bus driven
+    pull noblock        side 10 [1] ; T2: /IORQ and /WR low
+    nop                 side 10 [1] ; TW*
+    irq set 1           side 10     ; T3 rises (releaser: two ticks)
+    out pc, 5           side 0      ; T3 falls: /IORQ and /WR off, the data held half a T state more
+
+; Nothing queued: the bus at rest, the last address still out.
+public idle:
+    pull block          side 0
+    out pc, 5           side 0
+
+
+; Takes D0..D7 two ticks after flag 0 was raised and hands the byte to the
+; host (autopush at eight bits). IN base 0.
+.program z80_sample
+.wrap_target
+    wait 1 irq 0
+    in pins, 8
+.wrap
+
+
+; Lets the data bus go two ticks after flag 1 was raised: at the rising edge
+; of the T1 that follows a write. OUT base 0, count 8.
+.program z80_release
+.wrap_target
+    wait 1 irq 1
+    mov pindirs, null
+.wrap
+
+
+; ---------------------------------------------------------------------------
+; The other side of the same bus: the chip answers a Z80 as a memory that is
+; only read (a ROM of 32 bytes, kept in the store).
+;
+; Pads of the chip in this role:
+;    0..7             D0..D7, bidirectional
+;    input pads 8..12 A0..A4
+;    input pad 13     /MREQ (or a select decoded from it and the upper address
+;                     lines); also the JMP pin
+;    input pad 14     /RD
+;    input pad 15     /WR (not used by this program)
+; Pads 13..15 are read inverted (PAD_IN_INV): 1 is "active".
+; IN base 8; OUT base 0, count 8; ISR shifts left, OSR right; one clock a
+; tick. The store looks up, by the byte, for this machine (STREAM_RX with
+; LOOK and BYTES): the address pushed comes back as the byte there.
+;
+; From /RD low on the wire to the byte on the wire: eleven clocks, measured
+; (the synchroniser, four instructions, the store's four clocks, the pads).
+; A Z80 at 4 MHz takes the op code a T state and a half (15 clocks of 25 ns)
+; after /RD; at 5 MHz (12 clocks) this memory is too slow for a fetch.
+
+.program z80_rom
+.wrap_target
+top:
+    mov pindirs, null       ; the data bus is not ours
+    wait 1 gpio 14          ; /RD
+    jmp pin read            ; with /MREQ: a read of the memory
+    wait 0 gpio 14          ; without: an input from a port. Not ours; wait until it is over
+    jmp top
+read:
+    in pins, 5              ; A0..A4
+    push                    ; ask the store
+    mov pindirs, !null      ; drive the bus meanwhile (the byte of the read before, for three clocks)
+    pull                    ; the byte: this waits for it
+    out pins, 8
+    wait 0 gpio 14          ; /RD off: the processor has taken the byte
+.wrap

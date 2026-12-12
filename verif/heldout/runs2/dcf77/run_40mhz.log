@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /tmp/r2__dcf77/mimic
+plugins: anyio-4.15.1, platformdirs-4.13.5
+collecting ... collected 19 items / 17 deselected / 2 selected
+
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_at_40_mhz_with_the_real_divider[0-4000000] PASSED
+../verif/heldout/runs2/dcf77/test_dcf77.py::test_at_40_mhz_with_the_real_divider[1-8000000] PASSED
+
+================= 2 passed, 17 deselected in 566.90s (0:09:26) =================

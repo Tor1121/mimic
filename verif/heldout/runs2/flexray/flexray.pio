@@ -1,0 +1,149 @@
+; FlexRay (Protocol Specification 2.1 Rev. A, chapters 3 and 4): one node's
+; transmit path, TxD and TxEN, at four ticks a bit.
+;
+; What the program adds to the bytes it is given (3.2.1.1, Figures 3-2, 3-3):
+;   TSS  the transmission start sequence: gdTSSTransmitter bits LOW
+;   FSS  the frame start sequence: one bit HIGH
+;   BSS  the byte start sequence in front of every byte: HIGH, LOW
+;   the frame CRC of 24 bits (4.5.3), from the chip's CRC unit, as three
+;        more bytes, each with its BSS
+;   FES  the frame end sequence: LOW, HIGH
+;   DTS  for a frame of the dynamic segment, the dynamic trailing sequence:
+;        LOW for the number of bits the host names, then one bit HIGH
+;   and then idle for the number of bits the host names, 11 or more
+;   (cChannelIdleDelimiter), before the next thing in the queue starts.
+; Bytes go most significant bit first (Figure 3-2). TxEN is LOW from the first bit
+; of the TSS to the end of the FES (or of the DTS), as 3.2.1.1 says.
+;
+; It also sends the symbols of 3.2.1.2, which are a LOW level with TxEN LOW
+; for a number of bits and nothing else: the collision avoidance symbol and
+; the media access test symbol (a TSS and cdCAS = 30 bits), and the wakeup
+; symbol (gdWakeupSymbolTxLow bits, then idle for gdWakeupSymbolTxIdle).
+;
+; Pins: OUT base and side-set base are TxD; the second side-set pin is TxEN.
+; SET base 24, count 2: the CRC unit's CRC_EN and CRC_SEND (EXTCTRL.CRC set).
+; OSR shifts left, autopull at 8: a word of the TX FIFO is one byte, at the
+; top. A tick is a quarter of a bit: divider = f_clk / (4 x bit rate), which
+; is 1 for 10 Mbit/s from 40 MHz.
+;
+; A frame in the FIFO (driver.py puts it in the store, and the store's
+; stream feeds the FIFO at the chip's pace):
+;   1. bytes of header and payload, minus 1          (16 bits)
+;   2. three bytes that go to the CRC unit only: they bring its register
+;      from zero to the channel's initialisation vector (0xFEDCBA on
+;      channel A, 0xABCDEF on B), which the unit cannot start from itself
+;   3. gdTSSTransmitter minus 2                      (a byte, as all below)
+;   4. the header and the payload
+;   5. the LOW bits of the DTS, or 0 for a frame of the static segment
+;   6. the idle bits after it, minus 11
+; A symbol: 0; three bytes of 0; its LOW bits minus 2; its idle bits minus 11.
+;
+; side: bit 0 TxD, bit 1 TxEN. 3 = idle, 1 = HIGH driven, 0 = LOW driven.
+
+.program flexray_tx
+.side_set 2 opt
+
+.wrap_target
+    out y, 16       side 3      ; idle until something comes. Y = bytes - 1
+    set pins, 1                 ; CRC unit on, its register zero
+    set x, 11
+seed:
+    out null, 1                 ; 24 bits for the unit alone: one-bit OUTs
+    out null, 1                 ;   step it, and these reach no pin
+    jmp x-- seed
+    out x, 8        side 0      ; TxD and TxEN LOW. X = LOW bits - 2
+low:
+    jmp x-- low     side 0 [3]  ; the TSS (or the symbol)
+    jmp !y gap      side 0 [2]  ; its last three ticks. Y = 0: a symbol, done
+    nop             side 1 [3]  ; FSS: HIGH
+byte:
+    nop             side 1 [3]  ; BSS, first bit: HIGH
+    set x, 6        side 0 [3]  ; BSS, second bit: LOW
+bit:
+    out pins, 1            [2]  ; seven bits of four ticks (and through the unit)
+    jmp x-- bit
+    out pins, 1            [2]  ; the eighth, with the byte count
+    jmp y-- byte
+    set pins, 3     side 1 [2]  ; BSS HIGH of the first CRC byte; CRC_SEND:
+    set y, 2                    ;   the OUTs below take the unit's bits
+crcbyte:
+    set x, 6        side 0 [3]  ; BSS LOW
+crcbit:
+    out pins, 1            [2]
+    jmp x-- crcbit
+    out pins, 1            [2]
+    jmp y-- crcnext
+    set pins, 0     side 0 [3]  ; FES: LOW (unit off)
+    out x, 8        side 1 [2]  ; FES: HIGH. X = LOW bits of the DTS
+    jmp x-- dts                 ;   (0: a static frame, no DTS)
+gap:
+    out x, 8        side 3      ; TxEN HIGH. X = idle bits - 11: with the
+idle:
+    jmp x-- idle    side 3 [3]  ;   40 ticks of the lines above the loop,
+.wrap                           ;   the next TSS is that many bits away
+crcnext:
+    jmp crcbyte     side 1 [3]  ; BSS HIGH of the second and third CRC byte
+dts:
+    jmp x-- dts     side 0 [3]  ; DTS: LOW ...
+    jmp gap         side 1 [3]  ; ... and one bit HIGH, then TxEN HIGH
+
+
+; The other role: receiving frames from RxD, four ticks a bit.
+;
+; What it does of 3.2 (decoding): it finds the TSS and the FSS, takes the
+; falling edge in every BSS as the place bits are counted from (3.2.3: in
+; a frame, the bit clock is aligned at that edge only), strobes each of the
+; eight bits near its middle, takes the bit after a byte for a BSS if it is
+; HIGH and for the FES if it is LOW, and has the CRC unit check the frame
+; CRC. What it does not do: majority voting over five of eight samples
+; (3.2.2; the chip has four clocks to a bit at 10 Mbit/s and a machine
+; takes one sample of each), the count of eleven HIGH bits before it
+; listens again, and the header CRC (the host checks that, driver.py).
+;
+; Pins: IN base and JMP pin are RxD (a pad from 9 to 15). SET base 24,
+; count 1: CRC_EN (EXTCTRL.CRC set). ISR shifts left, autopush at 8; OSR
+; shifts left, no autopull. Watchdog: vector `lost`, 2^4 ticks (four
+; bits). A tick is a quarter of a bit: divider = f_clk / (4 x bit rate).
+;
+; To the RX FIFO (and from there, by a stream, into the store): each byte
+; of header, payload and frame CRC as a word; then, when the frame is
+; over, 0xFFFFFFFF and a word of the pins as they were then, RxD at bit 0,
+; so CRC_OK (pin 24) at bit 24 - RxD: 1 if the frame CRC was right.
+; From the TX FIFO, once: the 24 bits that take the CRC register from
+; zero to the channel's vector, at the top of the word (driver.crc_seed).
+
+.program flexray_rx
+
+    pull                        ; once: the seed
+    mov y, osr
+    jmp reseed
+.wrap_target
+idle:
+    jmp pin idle                ; HIGH: the channel is idle
+tss:
+    set x, 0                    ; LOW: a TSS. X = 0: no byte of a frame yet
+    jmp pin bss                 ; ... until it is HIGH: the FSS
+    jmp tss
+bss:
+    wait 0 pin 0        [4]     ; the falling edge in the BSS; on to the
+    set x, 7                    ;   middle of the first bit
+bit:
+    in pins, 1          [2]     ; a bit, also to the CRC unit; the eighth
+    jmp x-- bit                 ;   pushes the byte
+    jmp pin bss                 ; the bit after a byte: HIGH, a BSS: go on
+ended:
+    mov isr, ~null              ; LOW, the FES: the frame is over
+    push                        ; the mark,
+    in pins, 32                 ;   and the pins with CRC_OK (pushes itself)
+reseed:
+    set pins, 0                 ; unit off: its register is zero again
+    mov osr, y
+    set pins, 1                 ; unit on
+    set x, 23
+seed:
+    out null, 1                 ; 24 bits for the unit alone, during the
+    jmp x-- seed                ;   idle time after the frame
+.wrap
+public lost:                    ; from the watchdog: HIGH for four bits
+    jmp !x idle                 ; before a first byte: it was no frame
+    jmp ended                   ; inside a frame: it ends here, CRC not right
