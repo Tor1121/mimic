@@ -37,7 +37,7 @@ Three words used throughout:
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
-| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8) |
+| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 62.7 million clocks of the software suite and 58.0 million of the held-out rounds, pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 24 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
@@ -384,6 +384,45 @@ implied by another term in the same expression.
 
 Honest limit: this proves RTL = model. It says nothing about whether the model
 is right; that is what layers 1, 2 and 3 are for.
+
+#### The model's own tests, with the Verilog beside the model (`verif/replay`)
+
+> **In short.** Lockstep uses random programs. The protocols are tested
+> on the model, by tests that never touch the Verilog. Here every such
+> test runs the Verilog as well, unchanged: each model gets a compiled
+> simulation of the Verilog beside it, which is given the same pads and
+> the same host accesses on every clock and must drive the same pads and
+> give the same answers.
+
+A plugin for pytest does it ([verif/replay](../verif/replay/README.md)), so
+no test had to be rewritten. What it compares is what a chip shows to the
+world: the level on every pad it drives, which pads it drives, and the
+answer to every read by the host. It does not look at the registers
+inside; lockstep does.
+
+| What was replayed | Tests | Chips simulated | Clocks | Tests in which the Verilog differed |
+| --- | --- | --- | --- | --- |
+| The software suite (`sw/tests`), every test that makes a model | 1,184 | 2,547 | 62,664,835 | 3, each a test whose model is not the chip on purpose |
+| The 16 runs of the two held-out rounds, every test | 538 | 688 | 58,009,781 | 0 |
+
+The three were two tests that break the model's memory on purpose (a
+stuck bit, two addresses on one word) and one that models the chip as it
+was before it could look words up. The Verilog, which has neither fault,
+answered otherwise, at clock 1,297,957 in one case: the comparison is
+alive. Such models are now recognised and left out. The first row was
+made on a machine without the official examples; the automatic run has
+them and replays their tests as well (job `replay` of the `verify`
+workflow, which fails under forty million clocks). The second row is in
+[held-out.md](held-out.md) and [held-out-2.md](held-out-2.md),
+"Afterwards", and was made by hand, because the automatic runs do not have
+those rounds' decoders.
+
+**Is the checker alive?** `make -C verif/replay check` makes the watchdog
+count by two in a copy of the Verilog; 24 of the SPI target's 25 tests
+then differ.
+
+Honest limits: outputs only, and the Verilog, not the layout (layer 9
+ties those two together).
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
