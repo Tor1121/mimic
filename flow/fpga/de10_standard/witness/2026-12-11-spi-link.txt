@@ -1,0 +1,46 @@
+# What: the Pico's count of wrong reads over SPI (sw/board/wire_test.py), before and after the wires were moved.
+# When, who: the evening of December 11, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 24 MHz build of main at commit 84cedbf; a Raspberry Pi Pico with MicroPython
+#   on jumper wires: GP17, GP18, GP19, GP16 to header pins 1 to 4, and two ground wires (header pins 12 and 30).
+# Code: the files on the Pico are those of commit fef9b6e as a Windows checkout holds them (lines ending in
+#   CR LF); where a printout has sha256 lines, sw/tests/test_witness.py checks them against the repository.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+#
+# First with the six wires lying together. (The build with the spike filter, of the branch exp/spi-filter, had
+# been on the board just before, on these same wires: this is the chip of main again, and nothing was touched.)
+>>> import pico_fpga, wire_test, programs
+>>> host = pico_fpga.connect()
+>>> want = list(programs.uart_rx.instructions)
+>>> host.load_program(programs.uart_rx, 1)
+0
+>>> print(sum(host.read_program(1, 9) != want for _ in range(50)), "of 50 wrong")
+20 of 50 wrong
+>>> wire_test.run(pico_fpga.connect, "no filter, again")
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| no filter, again | 100 kHz | 0 of 100 | 7 of 100 | 2 of 100 | 34 of 600 |
+    few: wrote 0xffffff00, read 0x00010000
+    few: wrote 0xffffff00, read 0x00000000
+    few: wrote 0xffffff00, read 0x00000000
+    few: wrote 0x00010000, read 0xa5a5a500
+| no filter, again | 1 MHz | 0 of 100 | 6 of 100 | 9 of 100 | 31 of 600 |
+    many: wrote 0xa5a5a500, read 0x12345600
+    many: wrote 0x12345600, read 0x00000000
+    many: wrote 0xa5a5a500, read 0x12345600
+    many: wrote 0x12345600, read 0xffffff00
+| no filter, again | 3 MHz | 0 of 100 | 5 of 100 | 4 of 100 | 24 of 600 |
+    many: wrote 0xa5a5a500, read 0x12345600
+    many: wrote 0xa5a5a500, read 0x12345600
+    few: wrote 0xffffff00, read 0x00000000
+    many: wrote 0xa5a5a500, read 0x12345600
+False
+#
+# Then with the clock wire (GP18) and the chip-select wire (GP17) each laid a few centimetres from the two
+# data wires and from each other. Nothing else was changed.
+>>> wire_test.run(pico_fpga.connect, "clock and select apart, two grounds")
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| clock and select apart, two grounds | 100 kHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| clock and select apart, two grounds | 1 MHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| clock and select apart, two grounds | 3 MHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+True

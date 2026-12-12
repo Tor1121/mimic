@@ -1,0 +1,15 @@
+# What: FIFO data on four lines, the Pico driving the port from one of its own PIO machines (sw/board/pio_port.py).
+# When, who: the evening of December 11, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 24 MHz build of main at commit 84cedbf; a Raspberry Pi Pico with MicroPython
+#   on jumper wires: GP17, GP18, GP19, GP16 to header pins 1 to 4, and two ground wires (header pins 12 and 30).
+# Code: the files on the Pico are those of commit fef9b6e as a Windows checkout holds them (lines ending in
+#   CR LF); where a printout has sha256 lines, sw/tests/test_witness.py checks them against the repository.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+#
+# Six more wires: Pico GP20, GP21, GP22 to header pins 23, 24, 25; header pins 31, 32 and 5 to Pico GP13, GP14, GP15.
+>>> import pio_port
+>>> host = pio_port.connect()
+>>> pio_port.check(host)
+1 line: 0 of 200 words wrong
+4 lines: 0 of 200 words wrong
+True

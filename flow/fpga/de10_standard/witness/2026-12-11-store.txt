@@ -1,0 +1,21 @@
+# What: the store on the board (sw/board/store_demo.py): its memory, its streams, looking up, pages.
+#   On an FPGA the memory itself is a block of the FPGA's, not the IHP block of the chip.
+# When, who: the evening of December 11, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 24 MHz build of main at commit 84cedbf; a Raspberry Pi Pico with MicroPython
+#   on jumper wires: GP17, GP18, GP19, GP16 to header pins 1 to 4, and two ground wires (header pins 12 and 30).
+# Code: the files on the Pico are those of commit fef9b6e as a Windows checkout holds them (lines ending in
+#   CR LF); where a printout has sha256 lines, sw/tests/test_witness.py checks them against the repository.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+>>> store_demo.run(host)
+store_demo: the chip's memory, its streams, looking up and pages
+sha256 48d9d3ef22bbfade store_demo.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 2f736327429a0641 mimic/host.py
+sha256 0d13a887562e7a4a mimic/spi.py
+sha256 e2183a4ed556a2bc mimic/regs.py
+memory: 1,024 words written and read back, then again with every bit turned round: correct
+streams: 60 words went out of the store, through a machine and back into it, the host silent: correct
+look-up: a program asked for 48 addresses, by the word and by the byte, and got what the store holds: correct
+pages: the host put a machine into one page, its program asked for another, and that one found X as the first left it: correct
+True

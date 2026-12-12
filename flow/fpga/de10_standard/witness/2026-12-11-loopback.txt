@@ -1,0 +1,38 @@
+# What: the three scripts that need no wire beyond SPI (selftest, la_demo, talk_demo), run one after another
+#   on the wiring that had just counted no wrong read. talk_demo's SPI part is wrong, twice and differently:
+#   that is a fault of the example program spi_target, which the reference model shows as well.
+# When, who: the evening of December 11, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 24 MHz build of main at commit 84cedbf; a Raspberry Pi Pico with MicroPython
+#   on jumper wires: GP17, GP18, GP19, GP16 to header pins 1 to 4, and two ground wires (header pins 12 and 30).
+# Code: the files on the Pico are those of commit fef9b6e as a Windows checkout holds them (lines ending in
+#   CR LF); where a printout has sha256 lines, sw/tests/test_witness.py checks them against the repository.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+>>> import selftest, la_demo, talk_demo
+>>> host = pico_fpga.connect()
+>>> selftest.run(host)
+Mimic version 1: 4 state machines, 32-word program memories
+UART loopback through two state machines: 8 bytes, all correct
+True
+>>> la_demo.run(host)
+896 samples of pad 4, one every 8 clocks, from the first falling edge
+start 0 1 2 3 4 5 6 7 stop
+________--____--__--   0x48 'H'
+__--____--__----__--   0x69 'i'
+____________--____--   0x20 ' '
+__--__----____--__--   0x4d 'M'
+__--____--__----__--   0x69 'i'
+__--__----__----__--   0x6d 'm'
+__--____--__----__--   0x69 'i'
+__----______----__--   0x63 'c'
+the recording reads b'Hi Mimic': what was sent
+True
+>>> talk_demo.run(host)
+SPI, transfer 0: the controller sent b'0\xc5\x00' and read b'\x0f\x80>'; the target had b'\x0f\x80~' to give and took b'0\xc5\x00'
+DMX512: a desk sent the levels [10, 128, 255, 0] and a receiver took them: correct
+DALI: a controller set a lamp to 77, 200 and off, and the lamp answered [77, 200, 0] when asked; nobody answered for a lamp that is not there: correct
+False
+>>> talk_demo.run(host)
+SPI, transfer 0: the controller sent b'0\xc5\x00' and read b'\x0f\xc0~'; the target had b'\x0f\x80~' to give and took b'0\xc5\x00'
+DMX512: a desk sent the levels [10, 128, 255, 0] and a receiver took them: correct
+DALI: a controller set a lamp to 77, 200 and off, and the lamp answered [77, 200, 0] when asked; nobody answered for a lamp that is not there: correct
+False
