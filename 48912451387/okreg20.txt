@@ -39,7 +39,10 @@
  38 openroad-stamidpnr-1                   done            +   5.0 min
  39 openroad-resizertimingpostcts          done            +   7.0 min
  40 openroad-stamidpnr-2                   done            +   7.2 min
- 41 openroad-globalrouting                 RUNNING/FAILED  +   7.2 min
+ 41 openroad-globalrouting                 done            +  14.5 min
+ 42 openroad-checkantennas                 done            +  14.7 min
+ 43 odb-diodesonports                      done            +  14.7 min
+ 44 openroad-repairantennas                RUNNING/FAILED  +  14.7 min
 
 ## Area
 synthesis: 464,885 um^2
@@ -55,10 +58,18 @@ synthesis: 464,885 um^2
  36 openroad-detailedplacement               38214 cells      603,328 um^2
  37 openroad-cts                             38633 cells      614,566 um^2
  39 openroad-resizertimingpostcts            45173 cells      721,362 um^2
+ 41 openroad-globalrouting                   45173 cells      721,362 um^2
 
 ## Global routing
+Metal2          195286        160706           82.29%             1 /  0 / 28
+Metal3          243591        213574           87.68%             5 /  0 / 4391
+Metal4          191062         71717           37.54%             1 /  1 / 106
+Total           629939        445997           70.80%             7 /  1 / 4525
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4549917 um
 
 ## Metrics
+antenna__violating__nets                                     61
 clock__skew__worst_setup                                     0.364656
 design__instance__area                                       721362
 design__instance__area__stdcell                              641688
@@ -70,6 +81,7 @@ design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.0101692
+route__antenna_violation__count                              61
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -103.20302415878676
 timing__hold__tns__corner:nom_slow_1p08V_125C                -13.908170120367053
@@ -108,28 +120,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         3336
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[01:35:03] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ repair_antennas sg13cmos5l_antennanp -iterations 3 -ratio_margin 10           
+-allow_congestion                                                               
+[01:39:46] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
                     congestion) for net: clk_regs                               
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[01:35:40] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
+[01:39:46] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clk                                    
+[01:39:46] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_0_clk_regs                      
+[01:39:46] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_0_0_clk_regs                  
+[01:39:46] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_1_0_clk_regs                  
+[01:39:46] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_2_0_clk_regs                  
+[01:39:46] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
                     congestion) for net: clknet_2_3_0_clk_regs                  
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50
+[01:39:46] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: delaynet_0_clk                         
+[INFO GRT-0012] Found 61 antenna violations.                                    
+[INFO GRT-0302] Inserted 11 jumpers for 11 nets.                                
+[INFO GRT-0012] Found 50 antenna violations.
