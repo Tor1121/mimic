@@ -10,38 +10,118 @@
   9 checker-netlistassignstatements        done            +   2.4 min
  10 openroad-checksdcfiles                 done            +   2.4 min
  11 openroad-checkmacroinstances           done            +   2.4 min
- 12 openroad-staprepnr                     RUNNING/FAILED  +   2.4 min
+ 12 openroad-staprepnr                     done            +   2.8 min
+ 13 openroad-floorplan                     done            +   2.9 min
+ 14 openroad-dumprcvalues                  done            +   2.9 min
+ 15 odb-checkmacroantennaproperties        done            +   2.9 min
+ 16 odb-setpowerconnections                done            +   2.9 min
+ 17 odb-manualmacroplacement               done            +   2.9 min
+ 18 openroad-cutrows                       done            +   3.0 min
+ 19 openroad-tapendcapinsertion            done            +   3.0 min
+ 20 odb-addpdnobstructions                 done            +   3.0 min
+ 21 openroad-generatepdn                   done            +   3.0 min
+ 22 project-extendpowerstripes             done            +   3.0 min
+ 23 mimic-checkpowergrid                   done            +   3.0 min
+ 24 odb-removepdnobstructions              done            +   3.0 min
+ 25 odb-addroutingobstructions             done            +   3.1 min
+ 26 openroad-globalplacementskipio         done            +   3.1 min
+ 27 openroad-ioplacement                   done            +   3.1 min
+ 28 odb-customioplacement                  done            +   3.1 min
+ 29 odb-applydeftemplate                   done            +   3.1 min
+ 30 openroad-globalplacement               done            +   5.2 min
+ 31 odb-writeverilogheader                 done            +   5.3 min
+ 32 checker-powergridviolations            done            +   5.3 min
+ 33 openroad-stamidpnr                     done            +   6.0 min
+ 34 openroad-repairdesignpostgpl           done            +   6.3 min
+ 35 odb-manualglobalplacement              done            +   6.3 min
+ 36 openroad-detailedplacement             done            +   6.4 min
+ 37 openroad-cts                           RUNNING/FAILED  +   6.4 min
 
 ## Area
 synthesis: 465,399 um^2
+ 13 openroad-floorplan                       30987 cells      545,149 um^2  util 0.451
+ 18 openroad-cutrows                         30987 cells      545,149 um^2
+ 19 openroad-tapendcapinsertion              30987 cells      545,149 um^2
+ 21 openroad-generatepdn                     30987 cells      545,149 um^2
+ 30 openroad-globalplacement                 35645 cells      578,973 um^2
+     [INFO GPL-0023] Placement target density:       0.4700
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.6315
+     [INFO GPL-1012] Total routability artificial inflation: 155494.05 (+29.95%)
+ 34 openroad-repairdesignpostgpl             37687 cells      604,340 um^2
+ 36 openroad-detailedplacement               37687 cells      604,340 um^2
 
 ## Metrics
-design__instance__area                                       465399.0054
-design__instance__count                                      30987
+clock__skew__worst_setup                                     3.76226
+design__instance__area                                       604340
+design__instance__area__stdcell                              524666
+design__instance__count                                      37687
+design__instance__count__stdcell                             37686
+design__instance__utilization                                0.50021
+design__instance__utilization__stdcell                       0.464924
+design__max_cap_violation__count                             1
+design__max_fanout_violation__count                          1
+design__max_slew_violation__count                            2549
+power__total                                                 0.0252402
+timing__hold__tns                                            -6118.84
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -93.95675259312024
+timing__hold__tns__corner:nom_slow_1p08V_125C                -14.494681420938962
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -6118.84
+timing__hold__wns                                            -13.2141
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.45745042382210055
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6513445522853442
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -13.2141
+timing__hold__ws                                             -13.2141
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.45745042382210055
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6513445522853442
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -13.2141
+timing__hold_vio__count                                      2922
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          2297
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          28
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            2922
+timing__setup__tns                                           0
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -78472.40562132579
+timing__setup__tns__corner:nom_slow_1p08V_125C               -250256.39459459038
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -43.37756943085192
+timing__setup__wns__corner:nom_slow_1p08V_125C               -110.98030542014227
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            5.85865
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -43.37756943085192
+timing__setup__ws__corner:nom_slow_1p08V_125C                -110.98030542014227
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.85865
+timing__setup_r2r__ws                                        5.85865
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -43.377571
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -110.980309
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              5.85865
+timing__setup_vio__count                                     0
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2541
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2573
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 5.0                                             
-[INFO] Setting input delay to: 5.0                                              
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-─────────────────────── Static Timing Analysis (Pre-PnR) ───────────────────────
-[06:12:03] VERBOSE  Running 'OpenROAD.STAPrePNR' at                 step.py:1127
-                    'runs/wokwi/12-openroad-staprepnr'…                         
-[06:12:03] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:804
-                    timing corner…                                              
-[06:12:03] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:804
-                    timing corner…                                              
-[06:12:03] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:804
-                    timing corner…                                              
-[06:12:03] VERBOSE  Logging subprocess to                           step.py:1321
-                    'runs/wokwi/12-openroad-staprepnr/nom_fast_1p32             
-                    V_m40C/sta.log'…                                            
-[06:12:03] VERBOSE  Logging subprocess to                           step.py:1321
-                    'runs/wokwi/12-openroad-staprepnr/nom_slow_1p08             
-                    V_125C/sta.log'…                                            
-[06:12:03] VERBOSE  Logging subprocess to                           step.py:1321
-                    'runs/wokwi/12-openroad-staprepnr/nom_typ_1p20V             
-                    _25C/sta.log'…
+[INFO CTS-0018]     Created 2 clock buffers.                                    
+[INFO CTS-0012]     Minimum number of buffers in the clock path: 2.             
+[INFO CTS-0013]     Maximum number of buffers in the clock path: 2.             
+[INFO CTS-0015]     Created 2 clock nets.                                       
+[INFO CTS-0016]     Fanout distribution for the current clock = 1:1..           
+[INFO CTS-0017]     Max level of the clock tree: 1.                             
+[INFO CTS-0018]     Created 405 clock buffers.                                  
+[INFO CTS-0012]     Minimum number of buffers in the clock path: 5.             
+[INFO CTS-0013]     Maximum number of buffers in the clock path: 5.             
+[INFO CTS-0015]     Created 405 clock nets.                                     
+[INFO CTS-0016]     Fanout distribution for the current clock = 3:1, 5:65, 6:3, 
+7:3, 8:312..                                                                    
+[INFO CTS-0017]     Max level of the clock tree: 6.                             
+[INFO CTS-0124] Clock net "clk"                                                 
+[INFO CTS-0125]  Sinks 1                                                        
+[INFO CTS-0098] Clock net "clk_regs"                                            
+[INFO CTS-0099]  Sinks 2551                                                     
+[INFO CTS-0100]  Leaf buffers 320                                               
+[INFO CTS-0101]  Average sink wire length 988.73 um                             
+[INFO CTS-0102]  Path depth 5 - 5                                               
+[INFO CTS-0207]  Dummy loads inserted 8                                         
+[INFO CTS-0033] Balancing latency for clock clk                                 
+[INFO CTS-0036]  inserted 6 delay buffers                                       
+[INFO CTS-0037] Total number of delay buffers: 6                                
+[INFO CTS-0500] Runtime: 9.29s
