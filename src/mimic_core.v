@@ -128,7 +128,18 @@ module mimic_core #(
     wire        cod_manch = cod_ctrl[CODER_MANCH_LSB];
     wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB]
                           & (cod_manch ? mrx_frame : (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]));
-    wire [31:0] pins   = {4'd0, line_on, 1'b0, crc_send_bit, crc_ok, irq, phys};
+    // ... and pin 26 "the pads match": every pad that PIN_MATCH says counts
+    // had the level named there, one clock ago. With no pad counting it
+    // reads 0, as it always did. One flip-flop, so that the comparison is
+    // not in the path from a pad through a machine to a pad.
+    wire [31:0] pin_match;
+    reg         match_q;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) match_q <= 1'b0;
+        else        match_q <= (pin_match[31:16] != 16'd0)
+                               && ((phys ^ pin_match[15:0]) & pin_match[31:16]) == 16'd0;
+    end
+    wire [31:0] pins   = {4'd0, line_on, match_q, crc_send_bit, crc_ok, irq, phys};
 
     // --------------------------------------------------------- state machines
     // Per-machine results are collected in flat vectors, machine g in slice g.
@@ -360,7 +371,8 @@ module mimic_core #(
                                bus_addr == A_IMEM_DATA ||
                                bus_addr == A_CRC_POLY_A || bus_addr == A_CRC_RES_A ||
                                bus_addr == A_CRC_POLY_B || bus_addr == A_CRC_RES_B ||
-                               bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL);
+                               bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL ||
+                               bus_addr == A_PIN_MATCH);
     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
     mimic_seq #(.N_SM(N_SM)) u_seq (
         .clk(clk), .rst_n(rst_n),
@@ -403,6 +415,10 @@ module mimic_core #(
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(in_inv),
         .setup(sw_glob_setup & (sw_addr == A_PAD_IN_INV)),
         .go(sw_glob_go & (sw_addr == A_PAD_IN_INV)));
+    mimic_cfg #(.W(32), .LATCH(LATCH)) u_pin_match (
+        .clk(clk), .rst_n(rst_n), .d(sw_data), .q(pin_match),
+        .setup(sw_glob_setup & (sw_addr == A_PIN_MATCH)),
+        .go(sw_glob_go & (sw_addr == A_PIN_MATCH)));
 
     // line coder settings, shared by the machines' coders
     mimic_cfg #(.W(12), .LATCH(LATCH)) u_cod_ctrl (
@@ -518,6 +534,7 @@ module mimic_core #(
                 A_PAD_OUT_INV:       bus_rdata = {16'd0, out_inv};
                 A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
+                A_PIN_MATCH:         bus_rdata = pin_match;
                 A_PINS:              bus_rdata = pins;
                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
                 A_CRC_REG:           bus_rdata = crc_value;
