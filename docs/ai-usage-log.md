@@ -1054,6 +1054,12 @@ is taken into the chip.
   then ran every run's tests itself, unchanged, and wrote the results
   page; the verdicts on it are its reading of the four definitions.
   What the page cannot give is a writer who is not this AI model.
+- wrote a script that tries the store on the board (Dec 11), when the
+  owner said he could do a hardware session and the AI saw that nothing
+  on the board page exercised the store, the streams, looking up or
+  pages. Its first version read a machine's program memory back while
+  the machine was running, which the host library does not allow; the
+  test on the model caught it before the owner had the file.
 
 ## What does not rest on the AI
 

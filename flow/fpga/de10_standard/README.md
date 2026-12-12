@@ -394,6 +394,41 @@ FIFO by a four-instruction program in the chip, and read back.
 it as on `pico_fpga.connect()`'s, on one line until `SYSCFG` is told
 otherwise (`host.bus.write(pio_port.R.SYSCFG, pio_port.FOUR_LINES)`).
 
+### The store
+
+*Not yet run on the board. It runs on the model behind its SPI port, with
+the script as slow as a Pico makes it (`sw/tests/test_store_demo.py`).*
+
+The store is the chip's memory of 1,024 words
+([docs/registers.md](../../../docs/registers.md), "The store"). The FPGA
+must be built from a source that has it, so compile and load again if the
+board still holds an older build, and copy `sw/mimic/` to the Pico again
+as well: the script needs register names that an older copy does not
+have. Nothing is wired beyond step 2.
+
+Copy the file (`mpremote cp board/store_demo.py :`) and run:
+
+```
+>>> import pico_fpga, store_demo
+>>> host = pico_fpga.connect()
+>>> store_demo.run(host)
+```
+
+It prints which files are on the Pico and then one line for each of four
+things, each ending in "correct":
+
+| Line | What happened inside the chip |
+| --- | --- |
+| memory | every one of the 1,024 words was written and read back, twice, the second time with every bit the other way round |
+| streams | 60 words went from the store into a machine's queue, through a three-instruction program, and from its other queue back into the store at another place, while the script did nothing |
+| look-up | a program asked the store for the word at an address, 24 times by the word and 24 by the byte, and got what the store holds |
+| pages | the script put a machine into one page of the store; the program there asked for another page by itself; the second page found X as the first had left it |
+
+The memory part takes about four thousand register accesses, a few
+seconds from a Pico. A line that does not end in "correct" says what was
+wrong: which word came back changed and how, how many words of a stream
+had not arrived, which address got which answer.
+
 ## Step 3: a USB device on a real computer
 
 Now the two USB wires. Use the screw-terminal plug; its terminals are
