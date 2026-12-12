@@ -35,6 +35,7 @@ localparam [6:0]  A_STREAM_TX = 7'h1E;
 localparam [6:0]  A_STREAM_RX = 7'h1F;
 localparam integer STREAM_LOOK_LSB = 30;
 localparam integer STREAM_BYTES_LSB = 27;
+localparam [6:0]  A_PIN_MATCH = 7'h60;
 localparam [31:0] ID_VALUE = 32'h4D494D43;
 localparam [6:0]  A_IMEM_WORDS = 7'h20;
 localparam integer IMEM_PTR_ADDR_LSB = 0;
