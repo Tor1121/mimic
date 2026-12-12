@@ -522,7 +522,8 @@ clock, so the limits are in chip clocks. At 40 MHz a clock is 25 ns.
 
 In all three, SCK is low while chip select moves, chip select keeps the same
 distance from an SCK edge as SCK's halves, and MOSI changes only while SCK
-is low.
+is low. Between two transactions chip select stays high for at least three
+clocks (two with the filter off).
 
 Why writes may go faster: the limit of an eighth comes from MISO. The chip
 moves MISO three clocks after it sees SCK fall, and the host needs the bit
@@ -540,8 +541,8 @@ the board").
 So the chip does not believe one sample of SCK or of chip select. The
 level it works with changes only when two samples in a row agree on the
 new level. A spike shorter than one chip clock is in one sample at the
-most, so it changes nothing. The data lines are read one clock after SCK
-is first seen high, when a spike set off by that edge is over.
+most, so it cannot make an edge. The data lines are read one clock after
+SCK is first seen high, when a spike set off by that edge is over.
 
 What the filter costs:
 
@@ -559,9 +560,40 @@ A host on short, clean wires that wants the quarter sets
 without a filter. The filter is on from reset, because a host on poor
 wires could not rely on the write that would switch it on.
 
-What the filter does not cure: a disturbance that lasts a clock or longer,
-or two spikes on one wire in two samples running. It also expects a spike
-to stay away from the wire's own change of level by a clock.
+What the filter promises, exactly. Call a sample that shows the wrong
+level a bad sample.
+
+1. **A spike never makes an edge**, as long as no two bad samples are in
+   a row. So spikes on chip select during a transaction never begin it
+   again, and spikes on SCK never add a clock.
+2. **A level is seen when two samples in a row show it.** On a clean
+   wire that takes a level longer than two clocks, which is the rule of
+   three above. On a wire with spikes of its own, a level five clocks
+   long still holds two good samples in a row, wherever one bad sample
+   falls in it.
+3. **A shorter level with a spike in it can be lost.** Example: SCK at a
+   sixth of the clock is high for three samples. If the middle one is bad
+   the chip sees high, low, high, never two alike, and that bit is gone.
+
+What follows for a host:
+
+| The wires | What to do |
+| --- | --- |
+| Clean | The table above: an eighth to read, a sixth to write |
+| Spikes on chip select or the data lines, from the clock's edges | The same. Chip select is low for the whole transaction, so point 1 covers it; the data lines are read after the spike |
+| Spikes on SCK itself | SCK at a tenth of the chip's clock or slower, for reads and writes: five clocks to each level |
+
+The filter does not cure a disturbance that lasts a clock or longer, two
+bad samples in a row, or a spike in every second sample of a level. And a
+pause between two transactions that is shorter than three clocks is, to
+the filter, a spike: the two run into one.
+
+Every case of points 1 to 3 was tried: all signals and all patterns of
+bad samples up to 13 samples long, on the rule itself
+(`sw/tests/test_spike_filter_rule.py`), and the cases that matter on the
+whole chip through its pins (`test/filter_frames.py`): a spike at every
+place in a five-clock level, in a read and in a write; the lost bit of
+point 3; pauses of 80, 60 and 25 ns.
 
 The price: at the faster speed MISO means nothing, the status byte
 included. A host that wants the status byte sends one byte at the slower

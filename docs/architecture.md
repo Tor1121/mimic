@@ -590,6 +590,16 @@ Example: the clock is low and the samples read 0, 0, 1, 0, 0. Without the
 filter the port sees a rising edge and a falling edge. With it, it sees
 nothing.
 
+The same rule has a price at the other end. A real level is seen only if
+two samples in a row show it. A level three samples long with a spike in
+the middle reads 1, 0, 1 and is never seen, so on wires that put spikes on
+the clock itself the host must give each level five clocks. The other
+well-known filter, the majority of the last three samples, would see that
+level. It was tried on paper and in a test over every short sequence, and
+not taken: with two bad samples three apart it makes an edge that was
+never there, and a clock edge too many is worse than a rule about speed
+([registers.md](registers.md), "SPI framing", has the exact promises).
+
 Waiting for a second sample costs one clock, and the read path had none
 to give: at an eighth of the chip's clock the host takes the bit four
 clocks after the clock falls, and the chip already needed three. So the

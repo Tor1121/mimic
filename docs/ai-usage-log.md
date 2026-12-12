@@ -1115,6 +1115,31 @@ is taken into the chip.
     while the filter is on, and the tests and pages that relied on the
     quarter (two writes inside one word time of xy2-100, for one) say
     that they need the filter off.
+- had its spike filter reviewed by a second AI tool, at the owner's
+  decision (Dec 12). The owner set up Codex (OpenAI) on the repository
+  and gave it the three hardware branches with a brief to find faults
+  and to change no Verilog; the brief's wording was the AI's. On the
+  filter it wrote two test files and found two things, both real:
+  - a pause of 25 ns between two transactions, one sample of chip select
+    high, is a spike to the filter, and the two transactions ran into
+    one. The page gave no shortest pause.
+  - at a sixth of the clock one spike in the middle of a level of SCK
+    lost the bit. The AI's page had said that a spike shorter than a
+    clock "changes nothing"; its proof had left that case out by a rule
+    about where spikes may fall, and its whole-chip test had put its
+    spikes only where they do no harm.
+
+  Neither is a fault in the Verilog, which does what was proven. Both
+  were wrong claims of the AI's. The AI reproduced both, then told the
+  owner that a different filter, the majority of three samples, would
+  cure the second, before it had tried it. Tried over every short
+  sequence of samples, the majority filter makes clock edges that are
+  not there when two bad samples are three apart, which the filter in
+  the chip never does. So the filter stays, the page states what it
+  promises and what it does not (a pause of three clocks; five clocks
+  to a level on wires that put spikes on SCK itself), and the tool's
+  tests are in the repository: one file as it wrote it, the other
+  rewritten by the AI to hold the chip to the corrected rules.
 
 ## What does not rest on the AI
 

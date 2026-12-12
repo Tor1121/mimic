@@ -32,6 +32,12 @@
 // or the one after; on the data lines, not in the sample after SCK is first
 // seen high (that is when the block reads them). With F_FILTER_OFF there
 // are no spikes and the block is asked to be the block without a filter.
+// These rules are those under which a spike changes NOTHING, the clock of a
+// strobe included. They are narrower than what the filter survives (a spike
+// next to a wire's own change only moves the moment the change is seen) and
+// say nothing of what it does not survive (a level three samples long with
+// its middle sample wrong is lost): test/filter_frames.py and
+// sw/tests/test_spike_filter_rule.py have both.
 //
 // FOUR DATA LINES (SYSCFG.HOSTNIB_W, HOSTNIB_R; `hostnib` here). The master
 // may set either bit, between transactions. The data of a FIFO register's

@@ -487,6 +487,34 @@ the spikes can fall between the samples every time; the control uses 83
 and 97 ns, where they cannot.) The chip is then reset and must work
 again.
 
+**What that test did not try, and who found it.** Its spikes sit in the
+middle of levels four clocks long or longer, and its transactions are far
+apart. A second AI tool, asked to find faults in the filter's branch
+without having written any of it, tried the edges and found two places
+where the page promised more than the chip does
+([ai-usage-log.md](ai-usage-log.md), December 12). The Verilog was as
+proven; the page and the tests were short.
+
+| What it tried | What the chip did | What is true |
+| --- | --- | --- |
+| Chip select high for 25 ns between two transactions (the clock is 20 ns) | The two ran into one: a register got a wrong value and the next read answered zeros | One sample of chip select high is a spike to the filter. The rule, now on the page: three clocks (two with the filter off, where 25 ns works) |
+| One spike of 12 ns in the middle of a 60 ns level of SCK, in a write at a sixth of the clock | The write was lost | A level is seen when two samples in a row show it, and here they read high, low, high. With spikes on SCK itself each level needs five clocks |
+
+Both are tests now, in `test/filter_frames.py`, a third file of whole-chip
+tests with raw frames and no host library: pauses of 80 and 60 ns work
+from three points in the clock period and 25 ns runs two transactions
+together (and works with the filter off); a spike at each of seven places
+in a five-clock level, high or low, from three points in the clock
+period, spoils neither a write nor a read (84 transactions); the spike in
+the middle of a three-clock level loses its bit. The two things known not
+to work are asserted as such, so that a change to the filter shows.
+`sw/tests/test_spike_filter_rule.py` takes the filter's rule alone and
+tries every signal and every pattern of bad samples up to 13 samples
+long: a spike never makes an edge; a level of four samples is always
+seen when bad samples are three apart; a level of three can be lost. It
+also runs the filter that was not chosen, the majority of three samples,
+which keeps that level and in exchange makes edges that were not there.
+
 The SPI framing in these tests is `mimic.spi.SpiBus`, the class the board
 next to the real chip uses (`sw/board/tt_demo.py`); only the function that
 moves bytes differs (pin wiggling in the simulator, `machine.SoftSPI` on the
@@ -612,7 +640,14 @@ reads them. The three theorems are proven as they stand, with the strobes
 one clock later (within four clocks of the SCK edge). The pin-side
 description never sees the spikes: it follows the wires as the master
 drove them. So the proof says that under those rules a spike changes
-nothing at all.
+nothing at all, not even the clock on which a strobe comes. The rules
+are narrower than what the filter survives: a spike next to the wire's
+own change of level moves the moment the change is seen by a clock or
+two and breaks nothing, and the proof leaves it out because its
+description of the port follows the wires at a fixed distance. Those
+cases, and the ones the filter does not survive, are tried one by one
+in the tests above (`test/filter_frames.py`,
+`sw/tests/test_spike_filter_rule.py`).
 
 `verif/formal/mutate_spi.py` asks whether the proof can fail. It plants
 twenty-eight faults in the block, one at a time (read strobe a bit late, narrow

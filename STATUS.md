@@ -161,7 +161,12 @@ Hardware:
   no read wrong with it on the wires that gave one in three without it.
   The price: a transaction that only writes runs at a sixth of the clock
   with the filter on, where the port without it took a quarter; one bit
-  (`SYSCFG.HOSTFILT_OFF`) switches the filter off. Not covered by the
+  (`SYSCFG.HOSTFILT_OFF`) switches the filter off. Its limits, found by a
+  review that tried the edges: chip select must stay high for three clocks
+  between transactions, and on wires that put spikes on SCK itself each
+  level of SCK needs five clocks, a tenth of the clock, because a shorter
+  level with a spike in its middle is lost
+  ([docs/registers.md](docs/registers.md), "What the filter promises"). Not covered by the
   proof: the clock at which that bit changes (the tests change it dozens
   of times).
 - **The example SPI target was late at some timings; corrected, not yet
