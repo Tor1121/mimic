@@ -2,7 +2,7 @@
 
 At `996ecfe`, existing tests caught **161 of 192** distinct changes. [The new tests](test_isa_claims.py) caught the remaining **31** and passed against the unchanged Python model. Some statements reuse an experiment. I also replayed all 61 distinct tests named in the existing column on a clean copy. All 61 passed. The [counterexamples](#counterexamples) are observations on the original model and are outside those totals.
 
-[Words and fields](#words-and-fields) · [Instruction table](#the-nine-instructions) · [Ticks](#what-a-tick-does) · [Names](#names) · [OUT](#out-at-a-word-boundary) · [Extensions](#differences-from-the-rp2040) · [Defined behaviour](#defined-behaviour) · [Limits](#limits)
+[Words and fields](#words-and-fields) · [Instruction table](#the-nine-instructions) · [Ticks](#what-a-tick-does) · [Names](#names) · [OUT](#out-at-a-word-boundary) · [Extensions](#differences-from-the-rp2040) · [Defined behaviour](#defined-behaviour) · [Encoding verdicts](#encoding-verdicts) · [Limits](#limits)
 
 ## Reading the tables
 
@@ -648,6 +648,34 @@ s = m.sm[0]
 print(s.pc, m.irq, s.x, s.isr_cnt, s.osr_cnt)  # 1 1 0 0 32
 ```
 
+## Encoding verdicts
+
+**Keep the local IRQ decoding and correct the page.** The RP2040 rule accounts for the observed flags. **Change the model and chip together for the three reserved fields** to honour Mimic's own no-op promise. Neither datasheet specifies the result of those reserved instructions. This PR leaves both implementations unchanged.
+
+| Instruction | [ISA page](../../docs/isa.md#differences-from-the-rp2040) | Python model | Verilog | RP2040 PIO rule | RP2350 PIO rule | Recommendation |
+| --- | --- | --- | --- | --- | --- | --- |
+| `0xc008` IRQ PREV 0 | L149 says no-op | Sets local flag 0 on SM0 and SM1 | Sets local flag 0 on both | Set local flag 0 by the index rule | Set flag 0 in previous block | Correct page. Document local absolute alias. |
+| `0xc018` IRQ NEXT 0 | L149 says no-op | Sets local flag 0 on SM0, 1 on SM1 | Sets local flag 0 on SM0, 1 on SM1 | Set local flag 0 relative to SM | Set flag 0 in next block | Correct page. Document local relative alias. |
+| `0x20c8` WAIT 1 IRQ PREV 0 | L47 says wait and clear. L149 does not name WAIT. | Stalls, then clears local flag 0 on either SM | Same stall and clear of flag 0 | Wait on local flag 0 and clear it | Wait on previous block's flag 0 and clear it | Clarify page. Keep local absolute wait. |
+| `0x20d8` WAIT 1 IRQ NEXT 0 | Same WAIT rule, no explicit NEXT case | Stalls, then clears local flag 0 on SM0, 1 on SM1 | Same stall and clear of flag 0 or 1 | Wait on local relative flag and clear it | Wait on next block's flag 0 and clear it | Clarify page. Keep local relative wait. |
+| `0x4081` IN source `100`, 1 | L152 says one-tick no-op | Shifts in zero, ISR count 0 → 1 | Shifts in zero, count 0 → 1 | Source reserved, result unspecified | Source reserved, result unspecified | Change model and chip. Skip shift and count update. |
+| `0xa02c` MOV X, inverted source `100` | L152 says one-tick no-op | Inverts zero, X becomes `0xffffffff` | X becomes `0xffffffff` | Source reserved, result unspecified | Source reserved, result unspecified | Change model and chip. Suppress destination write. |
+| `0xa0fb` MOV OSR, operation `11`, NULL | L152 says one-tick no-op | Copies zero, OSR count 32 → 0 | OSR zero, count 32 → 0 | Operation reserved, result unspecified | Operation reserved, result unspecified | Change model and chip. Preserve OSR and count. |
+
+### How the manuals decide the cases
+
+- [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf), build `3184e62-clean`, §§3.4.9.1–2 (pp. 329–330) and 3.4.3.2 (pp. 323–324). The five-bit index selects a local flag with bits 2–0. Bit 4 adds the SM number to bits 1–0 modulo four. WAIT uses the same rule. Bit 3 has no stated role. The local results above follow from applying that rule to raw words. The manual defines no PREV or NEXT mnemonic and gives no separate guarantee for words with bit 3 set.
+- [RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf), build `c0acc5b-clean`, §§11.4.11.1–2 (p. 886) and 11.4.3.2 (pp. 877–878). Bits 4–3 select local (`00`), previous (`01`), relative (`10`) or next (`11`). Previous and next wrap around the PIO blocks. Mimic has no neighbour. Its raw words still have local effects, so software must avoid them when it needs cross-block signalling.
+- RP2040 §§3.4.4.2 and 3.4.8.2 (pp. 324–325, 328–329) and RP2350 §§11.4.4.2 and 11.4.10.2 (pp. 878–879, 884–885) label all three disputed fields reserved. Neither manual chooses between a no-op and the observed effects. Both [the page](../../docs/isa.md?plain=1#L152) and [the encoding module](../mimic/isa.py#L3-L6) promise no-ops for Mimic's reserved words. That local contract is the reason to keep the page's rule. The IN case here is source 4. Mimic explicitly lists source 5 as STATUS.
+
+The [Python index calculation](../mimic/isa.py#L96-L104) and [Verilog index wires](../../src/mimic_sm.v#L336-L338) both omit bit 3. The Python [IN](../mimic/model.py#L721-L724) and [MOV](../mimic/model.py#L874-L880) source lists and the [shared Verilog selector](../../src/mimic_sm.v#L229-L245) supply zero for source 4. Operation 3 passes the MOV source through unchanged.
+
+### Clock-by-clock check
+
+Run `make -C verif/lockstep COCOTB_TEST_MODULES=test_isa_encodings` from the repository root. The [two tests](../../verif/lockstep/test_isa_encodings.py) passed with Icarus and cocotb using both default storage and `STORAGE=latch` with the cell library. The harness compares the Python and Verilog snapshots on each stepped clock, including setup, stalls and flag writes. The assertions record current behaviour and should change with any deliberate fix.
+
+Each word starts at PC 0. IRQ and the reserved instructions advance to PC 1 in one tick. WAIT holds PC 0 until the host sets the selected flag, then clears it and advances on the following clock. Two extra probes distinguish data changes from counter changes. With ISR initially all ones, `0x4081` leaves `0x7fffffff`. With X set to 21, operation 3 in `0xa0f9` copies 21 to OSR.
+
 ## Where the short descriptions need context
 
 These literal readings have exceptions. Several are explained elsewhere in the same document or in [the register descriptions](../../docs/registers.md).
@@ -671,4 +699,4 @@ The baseline covered 1,588 collected cases across four groups. Of these, 1,584 p
 
 For lines 124–126 the counted change targets an OUT going **past** a short threshold. I separately tried deferring refill even when the count exactly met a short threshold. No test failed in a focused sample of 104 existing cases. The new `test_refill_on_the_tick_that_crosses_a_short_threshold` failed on this broader change too. That exploratory run is outside the totals.
 
-The tests exercise the Python implementation. They do not establish hardware behaviour, every possible input, arbitrary clock drift, all reserved words or the behaviour of an external SDK. The introduction, navigation, provenance, historical measurements and driver advice are outside the executable claims. The keyword and example comparisons use the supplied tools, without a new Pico measurement.
+The mutation tests exercise the Python implementation. The directed lockstep check covers the words in the verdict table and the two extra probes. Neither check establishes physical silicon behaviour, every possible input, arbitrary clock drift, all reserved words or the behaviour of an external SDK. The introduction, navigation, provenance, historical measurements and driver advice are outside the executable claims. The keyword and example comparisons use the supplied tools, without a new Pico measurement.
