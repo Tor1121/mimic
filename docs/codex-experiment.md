@@ -1,0 +1,66 @@
+# Design experiments on `hw/window`
+
+The starting point was `18d749b`. Each row compares one idea with
+the last accepted design. A rejected trial leaves that design unchanged.
+Rows that change only software or tests reuse the measured layout on
+both sides. I verified that all input files in `src/` were identical.
+
+## How to read the measurements
+
+Each pair goes from before to after. Setup and hold are worst slack in ns,
+at 1.08 V and 125 °C (slow) and 1.32 V and −40 °C (fast), respectively.
+Positive is slack left over. I treat a change under 0.5 ns as a tie unless
+it repeats. Area counts standard cells in µm², excluding the SRAM and fill.
+Wire is detailed route length in µm. The last numeric column counts
+maximum slew and capacitance violations, respectively. Each is the
+largest count at any one corner. The starting layout already has
+three slew violations at slow, one at fast and four capacitance
+violations at each corner.
+
+The starting cells occupy 52.87% of the core. The least setup slack
+is on a path from the CRC bank selector through machine 0 to the
+output register for pad 15. The path goes through the pin input
+logic of that machine.
+
+I used the installed LibreLane flow through `OpenROAD.STAPostPNR` at 25 ns
+with four jobs. The figures come from that step's `state_out.json`, using
+the two corner-specific `timing__{setup,hold}__ws` metrics,
+`design__instance__area__stdcell` and `route__wirelength`. The clock,
+floorplan, margins, pad locations and memory macro stayed fixed. No
+timing exceptions were added. The PDK revision was `e73adb4` and the
+merged configuration had SHA-256 prefix `718d2e4fc63e`.
+
+I ran the starting revision with the installed preparation script.
+For a candidate I copied its `src/` into a fresh archive of the same
+starting revision, checked the file hashes and ran the same configuration
+generator and unmodified layout script. A retained design can be rerun
+with `bash /workspace/mimic-tools/layout/prepare.sh <commit>`.
+
+| Idea and purpose | Slow setup (ns) | Fast hold (ns) | Cells (µm²) | Wire (µm) | Slew/cap | Cost and limits |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Resolve the MicroPython executable before isolating the replay process. The installed interpreter lives outside the test's restricted PATH. | +0.5058 → +0.5058 | +0.0898 → +0.0898 | 638,712 → 638,712 | 3,083,934 → 3,083,934 | 3/4 → 3/4 | Test only. Keeps the traffic and assertions intact. No board attached. |
+
+## Scope of verification
+
+I used `make lockstep` with both flip-flops and `STORAGE=latch`,
+`make formal`, `make chip` and the software tests with the Verilator
+recorder. I used 20 seeds of 5,000 clocks in each lockstep run,
+in addition to the directed tests. Replay compares the pins and host responses on every clock.
+As in the original suite, tests that deliberately change the model beyond
+the chip's configuration have no corresponding Verilog run.
+
+The first software run had two tool discovery failures. The MicroPython
+change is in the table. For the availability check in `check.py`, I put
+a local unprivileged `sudo` executable on PATH. I used the cocotb
+bundled with the installed simulator to avoid a C library mismatch.
+
+The starting RTL passed eight lockstep cases in each storage mode,
+the formal suite and 38 pin tests. With the test environment above,
+1,639 software tests passed. The recorder compared 63,588,672 clocks
+on 3,636 chip instances and left out 11 deliberately different models.
+The routed baseline also passed both netlist equivalence runs
+(undefined bits filled with zero and with one), the structural check
+of all 2,761 latches and the gate-level identity and reset test.
+
+The physical check ends at extracted timing. It does not cover final
+GDS checks, packaged silicon or interoperability with a physical device.
