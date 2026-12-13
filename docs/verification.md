@@ -41,7 +41,7 @@ Three words used throughout:
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 60.4 million clocks of the software suite and 58.0 million of the held-out rounds, pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 24 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
-| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Six proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser and the store's engine |
+| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Ten proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool could make of the design of December 8 (it makes 1,751 of today's; the complete run has not been repeated): 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
 | 9. The routed netlist against the Verilog | Is the chip that will be made, after synthesis, placement and routing have had their way, still the circuit of the Verilog? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 17,478 outputs over 5,061 inputs; all 2,726 latches and all 2,317 registers accounted for; a netlist with one gate changed fails |
@@ -542,9 +542,10 @@ against the simulated words when it starts), the wires and the edges.
 
 > **In short.** A test tries some inputs. A proof covers all of them: a
 > solver shows that a property holds for every sequence of inputs, however
-> long. Six parts of the chip have proofs: the FIFO pair, the write
-> sequencer, the SPI port, the stall watchdog, the reset synchroniser and
-> the store's engine. A proof says what it assumes about the inputs (for
+> long. Ten parts of the chip have proofs: the FIFO pair, the write
+> sequencer, the SPI port, the stall watchdog, the reset synchroniser,
+> the store's engine, the configuration latches, the CRC unit, the
+> Manchester receiver and a machine's control. A proof says what it assumes about the inputs (for
 > the SPI port: how close together a master may change its lines), and
 > holds for everything within that. Each proof was itself tested by
 > planting faults and seeing it fail.
@@ -691,6 +692,32 @@ faults the tool can plant in those lines.
 Neither proof needed a change to `src/`: the scripts make the handful of
 inner signals they need visible with the proof tool's `expose` command,
 and the properties stand outside the design.
+
+**Four more blocks** (`cfg.sby`, `crc.sby`, `mrx.sby`, `sm.sby`; written
+by a second AI tool from what [registers.md](registers.md) and
+[isa.md](isa.md) promise, without the tests in front of it; its notes
+are `verif/formal/unit_proofs.md`):
+
+| Block | What is proven |
+| --- | --- |
+| The configuration latches (`mimic_cfg.v`) | A host write through the sequencer reads back, masked, two clocks after it is taken and stays, with flip-flops and with latches |
+| The CRC unit (`mimic_crc.v`) | Its five registers; which polynomial, start value and residue are used; that the lowest machine asking gets the unit and nobody else can step it; the feedback; sending with zeros coming in; the result kept after the unit is switched off |
+| The Manchester receiver (`mimic_mrx.v`) | Sampling in half clocks; the correction of phase; the count of the preamble and the delimiter; the end of a frame at a bit without an edge; the newest bit handed over |
+| A machine's control (`mimic_sm.v`, machine 0) | The program counter holding and wrapping; the conditions of `JMP` and its decrement; delays; instructions written by the host; waiting for a flag and for the receiver; a full RX FIFO; `OUT` and its refill; sending from the CRC unit. Not the whole instruction set: what each instruction computes is the business of layers 3 and 4 |
+
+All four pass, and twelve cover statements are reached. Three faults
+were planted in each block (`mutate_units.py`: a mask reversed, the
+lowest machine losing the unit to a higher one, a frame starting after
+five alternations where six are needed, a delay counting by two, and
+eight more): each of the twelve makes its proof fail.
+
+The proofs also settled two readings of the pages, kept as tasks that
+must fail (`mrx.sby boundary`, `sm.sby boundary`). "The receiver keeps
+the latest bit until a machine takes it" does not hold across frames: a
+new frame discards a bit nobody took. "An `OUT` that sends from the CRC
+unit leaves the OSR's count alone" does not hold with autopull on: an
+empty OSR is refilled in the background in that clock as in any other.
+The chip is as it was; [registers.md](registers.md) now says both.
 
 ### 7. Latch enables (`make latches`)
 

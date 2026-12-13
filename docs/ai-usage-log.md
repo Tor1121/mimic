@@ -1107,6 +1107,16 @@ is taken into the chip.
   that the checks behind them do not bear out. The AI corrected the
   pages and the script, added one test for a figure it had got wrong,
   and wrote down in the log what of the list it has not done.
+- was given proofs for four blocks that had none, by the second tool
+  (Dec 12, the owner's task to Codex; pull request 52). The AI had
+  written proofs for six blocks and left the CRC unit, the Manchester
+  receiver, the configuration latches and the machines to simulation.
+  The tool wrote properties for those four from the register and
+  instruction-set pages alone, planted three faults in each to see the
+  proof fail, and found two sentences of the AI's register page that
+  the Verilog does not keep in a corner each. The AI ran all of it
+  again on its own machine, put it into the automatic runs as the tool
+  wrote it, and corrected the two sentences.
 
 ## What does not rest on the AI
 

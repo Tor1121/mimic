@@ -114,7 +114,7 @@ the outside witnesses:
 | sigrok's protocol decoders | The waveforms of 21 protocol families | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
 | A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool could make of the design of December 8 was planted. Of the 1,338 that build, 1,270 were caught by the first run. It showed 4 holes in the tests and 3 real faults beyond any simulation's reach; tests and two proofs were added, and the run was repeated: 1,278 caught. The other 60 were read one by one and change nothing a program or a host can do. The parts added since have had this in part only (all of the store's first version; not yet its look-up or the host port's four data lines) |
-| A solver (SymbiYosys) | Six parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine | proven |
+| A solver (SymbiYosys) | Ten parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control (program counter, jumps, delays, waits, the corners of its FIFOs) | proven |
 | Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | every job passes |
 
 [docs/verification.md](docs/verification.md) has each of these in detail,
@@ -290,7 +290,7 @@ sw/pc/        a program for a computer that talks to the chip as a USB device
 sw/tests/     tests of the assembler, the model, and all the example programs
 verif/oracle/    the model compared with an emulator of the real RP2040
 verif/lockstep/  the Verilog compared with the model, every register, every clock
-verif/formal/    mathematical proofs for six parts of the chip
+verif/formal/    mathematical proofs for ten parts of the chip
 verif/netlist/   a structural check of the gate-level circuit
 verif/equiv/     the routed netlist proved to be the circuit of the Verilog
 verif/mutation/  faults planted in the Verilog, to test the checks
@@ -320,7 +320,7 @@ tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB;
 source ~/mimic-tools/env.sh
 make sw                       # assembler vs pioasm, model tests, official examples
 make oracle                   # model vs rp2040js (needs node)
-make formal                   # proofs: FIFO pair, write sequencer, SPI block, watchdog, reset, store
+make formal                   # proofs: ten parts of the chip, and faults planted to see each proof fail
 make lockstep                 # Verilog vs model   (SEEDS=40 CYCLES=5000 for a long run)
 make chip                     # whole chip over SPI
 make gl                       # the same tests on a gate-level netlist

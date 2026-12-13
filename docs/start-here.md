@@ -300,7 +300,7 @@ before. The claim at each layer is written as a question.
 | **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *the state of every machine, queue and shared unit is compared after every clock*. About 100,000 clocks in the main random test of every run, and directed tests besides |
 | Whole chip | Does it work through its actual pins? | Twenty-four tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
 | **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same tests on the gate-level version of the design, including the exact one that would be manufactured |
-| **Formal proof** | Are the trickiest parts right for *every* input, not just the ones we tried? | A tool proves it mathematically for six parts of the chip, including the SPI interface |
+| **Formal proof** | Are the trickiest parts right for *every* input, not just the ones we tried? | A tool proves it mathematically for ten parts of the chip, including the SPI interface |
 | **Planted faults** | Would the tests notice a broken chip? | A tool breaks the Verilog one small change at a time, and each broken version goes through the layers above until one of them notices. Every such fault of the design of December 8 was tried, 1,343 of them, and of the store's file a day later; the lines written since have not all had their turn |
 
 Some terms from that table:

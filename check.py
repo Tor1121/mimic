@@ -65,7 +65,7 @@ CHECKS = [
      ["make", "lint"], need("verilator"), "5 s", False),
     ("lockstep", "The Verilog equals the model: every register, every clock, on random programs", ".",
      ["make", "lockstep"], need("iverilog", mods=["cocotb"]), "5 min", False),
-    ("formal", "Six blocks proven for every input: FIFOs, write sequencer, SPI port, watchdog, reset, store", ".",
+    ("formal", "Ten blocks proven for every input their rules allow: FIFOs, sequencer, SPI port, watchdog, reset, store, latches, CRC, receiver, a machine's control", ".",
      ["make", "formal"], need("sby", "yosys"), "2 min", False),
     ("chip", "The whole chip through its pins and SPI port: the whole-chip tests on the Verilog", ".",
      ["sh", "-c", "make chip && python3 -m cocotb_tools.check_results test/results.xml"],

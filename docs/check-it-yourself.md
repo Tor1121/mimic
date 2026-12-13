@@ -54,7 +54,7 @@ the main branch. "Here" is the name to give `check.py`.
 | Programs written for the Raspberry Pi Pico run as they are: 34 of Raspberry Pi's own and 22 by other people, and the assembler gives the same words as Raspberry Pi's | [`verify`, job software](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml?query=branch%3Amain) | `pico` |
 | The model of the chip behaves as a real RP2040 does: against an emulator written by other people, on random programs and on the official ones | `verify`, job software (10,000 random programs and all the examples) | `emulator` |
 | The Verilog is the model: every register compared on every clock under random programs and host traffic, with flip-flops and with the process's latch cell | `verify`, job lockstep | `lockstep` (with flip-flops; `make -C verif/lockstep STORAGE=latch` for the latch cell) |
-| Six blocks are right for every sequence of inputs their rules allow, not only the simulated ones | `verify`, job formal | `formal` |
+| Ten blocks are right for every sequence of inputs their rules allow, not only the simulated ones | `verify`, job formal | `formal` |
 | The Verilog has nothing Verilator's lint objects to | `verify`, job formal | `lint` |
 | The whole chip works through its pins and its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
 | Every protocol on [protocols.md](protocols.md) speaks its protocol: 30 families against decoders and device models written from the specifications, 21 of them also read by sigrok's decoders, which nobody here wrote | `verify`, job software (the sigrok tests may not be skipped there) | `software` |
