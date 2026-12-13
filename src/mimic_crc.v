@@ -160,7 +160,12 @@ module mimic_crc #(
 
     assign send     = (en & snd) ? ({{(N_SM-1){1'b0}}, 1'b1} << owner) : {N_SM{1'b0}};
     assign send_bit = en & (now[31] ^ send_inv);
-    assign ok       = en & (now == residue);
+    // At start, check the recurrence directly on the proposed residue.
+    // With a zero below bit 0, every bit must equal (previous | poly)
+    // for a ones seed, or zero for a zero seed. These checks are parallel.
+    wire [31:0] expected = init_ones ? ({residue[30:0], 1'b0} | poly) : 32'd0;
+    wire start_ok = (residue == expected);
+    assign ok = en & (was_en ? (crc == residue) : start_ok);
     // the host reads the stored register: what a run left there stays
     // readable after EN falls, until the next run begins
     assign value    = crc;
