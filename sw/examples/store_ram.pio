@@ -1,0 +1,50 @@
+; store_ram.pio: the chip as a small memory that is read AND written by
+; whoever is at its pins: 16 words of 4 bits, with the host silent.
+;
+;   pads 0 to 3    data, in for a write, out for a read
+;   pads 4 to 7    address
+;   pad 14         write enable (jmp pin)
+;   pad 15         strobe: a cycle lasts while it is high
+;
+; The words are in the store (docs/registers.md, "The store"). The program
+; never touches the memory itself: it pushes a word and the store does the
+; rest. STREAM_RX must be told to look up and to write (LOOK and WRITES):
+;
+;   a word with bit 26 clear is a question: the store answers with the word
+;     at that address, into this machine's TX queue, and `pull` waits for it;
+;   a word with bit 26 set is a write: bits 15..0 go to the address in
+;     bits 25..16, and nothing comes back.
+;
+; Settings: in base 0, out base 0 (4 pins), set base 0 (4 pins), jmp pin 14,
+; ISR shifts left, OSR shifts right, no autopush, no autopull.
+;
+; Times, in clocks of the chip, from the strobe rising at the pad
+; (sw/tests/test_store_write.py): a read is on the data pads after 14 and
+; leaves them 4 after the strobe falls; a write is in the store after 15,
+; and its address, data and strobe must stay for 4.
+
+.program store_ram
+.wrap_target
+top:
+    wait 1 pin 15
+    mov osr, pins           ; {strobe, write enable, ..., address, data}
+    out y, 4                ; the data; the address is now at the bottom of OSR
+    jmp pin write
+    in osr, 4               ; a read: the address alone is the question
+    push block
+    pull block              ; the word the store has there
+    out pins, 4
+    set pindirs, 15         ; on the data pads while the strobe is high
+    wait 0 pin 15
+    set pindirs, 0
+    jmp top
+write:
+    set x, 1
+    in x, 1                 ; bit 26 of the word: this is a write
+    in null, 6
+    in osr, 4               ; the address, bits 19 to 16
+    in null, 12
+    in y, 4                 ; the data, bits 3 to 0
+    push block
+    wait 0 pin 15
+.wrap

@@ -7,7 +7,7 @@ any others."""
 import random
 
 import cocotb
-from cocotb.triggers import RisingEdge
+from cocotb.triggers import ClockCycles, RisingEdge
 
 import test as chip
 from mimic import regs as R
@@ -278,3 +278,179 @@ async def host_writes_while_a_machine_swaps_pages(dut):
         assert not wrong, f"SCK half period {half} ns: words {wrong} of the program for machine 3 are wrong"
     spi.half = 4 * chip.CLK_NS
     assert 1 in busy, "machine 0 was never seen swapping: the test did not test"
+RAM = chip.example("store_ram")
+WE = 6                      # ui_in[6] is input pad 14; STROBE, ui_in[7], is pad 15
+
+
+@cocotb.test()
+async def a_program_writes_the_store(dut):
+    """The store written at an address a program names (STREAM_RX, LOOK
+    with WRITES): the chip is a memory of 16 words of 4 bits that whoever
+    is at its pins reads and writes (sw/examples/store_ram.pio), data on
+    uio[3:0], address on uio[7:4]. 300 cycles at random against a list of
+    what was written, with the host silent; a read is on the pads within
+    15 clocks of the strobe and off them within 5 of its end. Then 300
+    more while the host reads registers over SPI the whole time. At the
+    end the host reads the 16 words out of the store over SPI and finds
+    what the pins wrote."""
+    spi, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    rnd = random.Random(13)
+    ram = [rnd.randrange(16) for _ in range(16)]
+    marks = [rnd.getrandbits(16) for _ in range(48)]    # in the 48 words after them: must be there at the end
+
+    def setup():
+        host.store_write(0, ram + marks)                # (the real memory starts with anything)
+        host.load_program(RAM, 1)
+        c = SMConfig.for_program(RAM)
+        c.set_in_pins(0).set_out_pins(0, 4).set_set_pins(0, 4).set_jmp_pin(14)
+        c.set_in_shift(False, False, 32).set_out_shift(True, False, 32)
+        host.sm_init(1, c)
+        host.look_up(1, writes=True)
+        host.set_enabled(1 << 1)
+    await chip.bridge(setup)()
+
+    async def write(addr, data):
+        dut.uio_in.value = data | addr << 4
+        spi._set(WE, 1)
+        await RisingEdge(dut.clk)
+        spi._set(STROBE, 1)
+        for _ in range(5):
+            await RisingEdge(dut.clk)
+        spi._set(STROBE, 0)
+        spi._set(WE, 0)
+        dut.uio_in.value = 0
+        for _ in range(13):
+            await RisingEdge(dut.clk)
+
+    async def read(addr):
+        """The data, the clocks from the strobe until the chip drove it,
+        and the clocks from the strobe's end until it let go."""
+        dut.uio_in.value = addr << 4
+        await RisingEdge(dut.clk)
+        spi._set(STROBE, 1)
+        took = None
+        for k in range(1, 17):
+            await RisingEdge(dut.clk)
+            if took is None and int(dut.uio_oe.value) == 0x0F:
+                took = k
+        data = int(dut.uio_out.value) & 15
+        spi._set(STROBE, 0)
+        left = None
+        for k in range(1, 8):
+            await RisingEdge(dut.clk)
+            if left is None and int(dut.uio_oe.value) == 0:
+                left = k
+        return data, took, left
+
+    async def cycles(n):
+        took, left, reads = set(), set(), 0
+        for _ in range(n):
+            addr = rnd.randrange(16)
+            if rnd.random() < 0.5:
+                ram[addr] = rnd.randrange(16)
+                await write(addr, ram[addr])
+            else:
+                data, t, l = await read(addr)
+                assert data == ram[addr], f"address {addr}: read {data:x}, written {ram[addr]:x}"
+                took.add(t)
+                left.add(l)
+                reads += 1
+        return took, left, reads
+
+    took, left, reads = await cycles(300)
+    assert reads > 100 and None not in took and max(took) <= 15 and None not in left and max(left) <= 5, (took, left)
+    dut._log.info("clocks from the strobe to the data: %s; from its end to the pads released: %s" % (sorted(took), sorted(left)))
+
+    busy = {"stop": False, "reads": 0}
+
+    def reading():
+        while not busy["stop"]:
+            assert bus.read(R.ID) == R.ID_VALUE
+            busy["reads"] += 1
+    reader = cocotb.start_soon(chip.bridge(reading)())
+    took, left, reads = await cycles(300)
+    busy["stop"] = True
+    await reader
+    assert busy["reads"] >= 10 and reads > 100 and None not in took and None not in left, (took, left)
+
+    def check():
+        host.set_enabled(0)
+        return host.store_read(0, 16), host.store_read(16, 48)
+    words, beyond = await chip.bridge(check)()
+    assert words == ram, "the host finds other words in the store than the pins wrote"
+    assert beyond == marks, "a write went to an address beyond the sixteen"
+
+
+# The two tests below were written by a second AI tool in its review of the
+# branch that brought in writing at an address (docs/ai-usage-log.md,
+# December 12), and are here with their assertions set to what the page says.
+
+def _ram_on(host, sm):
+    host.store_write(5, [3])
+    host.load_program(RAM, sm)
+    cfg = SMConfig.for_program(RAM)
+    cfg.set_in_pins(0).set_out_pins(0, 4).set_set_pins(0, 4).set_jmp_pin(14)
+    cfg.set_in_shift(False, False, 32).set_out_shift(True, False, 32)
+    host.sm_init(sm, cfg)
+    host.look_up(sm, writes=True)
+    host.set_enabled(1 << sm)
+    host.bus.write(R.STORE_PTR, 5)
+
+
+@cocotb.test()
+async def the_host_reads_what_the_pins_just_wrote(dut):
+    """The host's pointer is at a word, and the store has read that word
+    ahead for it. The pins then write the word, through machine 3. The
+    host's next read of STORE_DATA must give the new word, not the one read
+    ahead before the write. (It gave the old one until the store learned
+    to read ahead again when a machine writes where the pointer is.)
+    STREAM_RX shows the address the pins wrote."""
+    spi, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    await chip.bridge(_ram_on)(host, 3)
+    dut.uio_in.value = 0x5c                             # address 5, data 12
+    spi.set_gpio_in(0x40, 0xc0)                         # write enable
+    await ClockCycles(dut.clk, 1)
+    spi.set_gpio_in(0xc0, 0xc0)                         # and the strobe
+    await ClockCycles(dut.clk, 6)
+    spi.set_gpio_in(0, 0xc0)
+    dut.uio_in.value = 0
+    await ClockCycles(dut.clk, 32)
+
+    def read():
+        return bus.read(R.STREAM_RX), bus.read(R.STORE_DATA), host.store_read(5, 1)[0]
+    status, first, again = await chip.bridge(read)()
+    assert status == 0xf4000005, hex(status)            # running, looking up, machine 3, writes; address 5
+    assert (first, again) == (12, 12), (first, again)
+
+
+@cocotb.test()
+async def a_write_of_stream_rx_drops_a_word_in_transit(dut):
+    """Writing STREAM_RX starts the store's dealings with a machine afresh,
+    also when the value written is the one already there. A word the store
+    took from the machine's queue in that very clock is dropped
+    (docs/registers.md, "The store"): the rule for a host is to write the
+    register while the machine is not pushing. Here the pins write a word
+    while the host writes STREAM_RX over SPI, with the strobe moved a clock
+    at a time across the clock in which the register is written: the pins'
+    write is lost at one place of sixteen and arrives at the other fifteen."""
+    spi, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    await chip.bridge(_ram_on)(host, 1)
+    lost = []
+    for phase in range(302, 318):
+        await chip.bridge(host.store_write)(5, [3])
+        dut.uio_in.value = 0x5c
+        spi.set_gpio_in(0x40, 0xc0)
+        transfer = cocotb.start_soon(spi.xfer(bytes.fromhex("9f 00 00 00 d4")))   # STREAM_RX: what is there already
+        await ClockCycles(dut.clk, phase)
+        spi.set_gpio_in(0xc0, 0xc0)
+        await ClockCycles(dut.clk, 6)
+        spi.set_gpio_in(0, 0xc0)
+        await transfer
+        await ClockCycles(dut.clk, 32)
+        word, = await chip.bridge(host.store_read)(5, 1)
+        if word != 12:
+            lost.append((phase, word))
+    assert len(lost) == 1 and lost[0][1] == 3, lost

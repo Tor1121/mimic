@@ -77,7 +77,7 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x1C | `STORE_DATA` | [15:0] write: the word goes to that address; read: the word at that address. Either way the address then goes up by one, wrapping at 1,024 |
 | 0x1D | `PAGE_LOAD` | Write: [4:0] page, [9:8] machine: swap that machine to that page. Read: [3:0] one bit a machine, 1 while it waits for a swap or is in one |
 | 0x1E | `STREAM_TX` | The stream out of the store: [9:0] the next address, [25:16] the end (the first address that is not sent), [29:28] the machine whose TX FIFO it feeds, [31] running |
-| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields. [30] `LOOK`: the machine's words are looked up instead; [27] `BYTES`: by the byte ([Looking up](#the-store), below) |
+| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields. [30] `LOOK`: the machine's words are looked up instead; [27] `BYTES`: by the byte; [26] `WRITES`: a pushed word with its bit 26 set is written at the address it names ([Looking up](#the-store), below) |
 | 0x60 | `PIN_MATCH` | [31:16] which pads count, [15:0] the level each must have. Input pin 26 then reads 1 when every pad that counts had its level a clock ago ([A combination of pads](#a-combination-of-pads), below) |
 
 ## Per state machine
@@ -459,8 +459,65 @@ instructions it already has:
   the host, or wants from it, goes through another machine's FIFO
   ([FIFO links](#smx_extctrl)).
 
-This too is something the host could have done, word for word: read the
-RX FIFO, look in the store, write the TX FIFO. The chip does it in four
+**Writing at an address.** With bit 26 (`WRITES`) set beside `LOOK`, the
+same machine can also write the store wherever it likes. A word it pushes
+with its own bit 26 set is then no question:
+
+| Bits of the pushed word | A question | A write |
+| --- | --- | --- |
+| 26 | 0 | 1 |
+| 25 to 16 | not looked at | the address |
+| 15 to 0 | the address (low ten bits) | the word to store there |
+
+```
+    set x, 1
+    in x, 1         ; bit 26: this is a write
+    in pins, 10     ; the address, from wherever the program has one
+    in pins, 16     ; the word
+    push            ; the store writes it; nothing comes back
+```
+
+- The word is in the store two clocks after the `push`: the store takes
+  it from the RX FIFO in the first and writes the memory in the second.
+  Each clock in which something else uses the memory puts it one clock
+  later. A write of `STORE_DATA` by the host costs two (the write, and
+  the reading ahead that follows it); a page word, one.
+- A question pushed after a write gets the new word: the store takes one
+  pushed word at a time, in order. If the question is pushed in the very
+  next clock it waits one clock behind the write, and its answer comes
+  five clocks after its `push`, not four.
+- The host sees the new word too. The store reads the word at
+  `STORE_PTR` ahead for the host; when a machine writes that very
+  address, by a write at an address or by a stream, the store reads it
+  ahead again.
+- Example: `0x0415_0013` writes 0x0013 at address 21 (0x04000000 is bit
+  26, 0x00150000 is 21 in bits 25 to 16).
+- The layout of a write does not follow `HOSTRX_TOP`. A question's
+  address does, as before; with `WRITES` set, bit 26 of every pushed word
+  is looked at, so a program must leave it clear in a question.
+- Whole words only: `WRITES` beside `BYTES`, or without `LOOK`, reads
+  back as 0 and does nothing. A memory of bytes keeps one byte to a
+  word, 1,024 of them.
+- `STREAM_RX` bits 9 to 0 read back the address of the write the store
+  has in hand, or of the last one it made.
+- Writing `STREAM_RX` starts afresh, also with the value that is there
+  already. A word that the store took from the queue in that very clock,
+  or has in hand, is dropped: a write is lost, and a program waiting for
+  an answer waits for ever. Write the register while the machine is not
+  pushing.
+- `sw/examples/store_ram.pio` is such a memory at the pins, 16 words of 4
+  bits in 20 instructions, read and written by whoever holds its strobe,
+  with the host silent: a read is on the pads 14 clocks after the strobe,
+  a write is in the store after 15 (`sw/tests/test_store_write.py`).
+
+What it is for: the second [held-out round](held-out-2.md) found three
+times that the chip can be a memory that is read but not one that is
+written (an EEPROM whose writes went to the host, a processor without RAM,
+a programming interface without its storing instructions).
+
+Looking up and writing are both things the host could have done, word
+for word: read the RX FIFO, then either look in the store and write the
+TX FIFO, or write the store. The chip does it in four
 clocks, where the host over SPI needs two transactions, some hundreds of
 clocks.
 `sw/tests/test_store_lookup.py` has that comparison, and the case this
@@ -509,12 +566,14 @@ print(sim.out[-1] >> 8 == table[0])                             # the last byte 
 ```
 
 `store_write` and `store_read` are the host's own access, `store_page`
-and `page_load` the pages, `stream_tx` and `stream_rx` the streams
-(`sw/mimic/store.py`, at its end).
+and `page_load` the pages, `stream_tx` and `stream_rx` the streams,
+`look_up` the looking up, with `writes=True` for writing at an address
+too (`sw/mimic/store.py`, at its end).
 
 The memory does one thing in a clock. When several are waiting, the order
 is: the host's write, the fetch for the host's next read, a page word, a
-word arriving from an RX FIFO, the word for a look-up, a word for a TX
+word arriving from an RX FIFO (a program's write at an address among
+them), the word for a look-up, a word for a TX
 FIFO.
 
 ### Program memories

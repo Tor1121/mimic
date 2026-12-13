@@ -48,6 +48,12 @@ which the SPI port cannot produce, is refused as it always was, so a
 chip whose store is left alone is still the chip without one, clock for
 clock.
 
+Writing at an address: bit 26 of STREAM_RX, WRITES, beside LOOK and
+without BYTES. A pushed word with its own bit 26 set is then no question.
+Its bits 25..16 are an address and its bits 15..0 are written to the
+store there; nothing comes back. A word with bit 26 clear is looked up
+as before. So one machine can be a memory that is read and written.
+
 A program asks for a page itself by writing pins 27 to 31 with SET or
 side-set, mapped with pin 27 as the base, if bit 29 of its machine's
 EXTCTRL (PAGES) is set.
@@ -73,28 +79,35 @@ def _mask(n):
 
 
 STREAM_LOOK_LSB, STREAM_BYTES_LSB = R.STREAM_LOOK_LSB, R.STREAM_BYTES_LSB
+STREAM_WRITES_LSB, LOOK_WRITE_LSB = R.STREAM_WRITES_LSB, R.LOOK_WRITE_LSB
 
 
 class _Stream:
-    def __init__(self, can_look=False):
+    def __init__(self, can_look=False, can_write=False):
         self.addr = self.end = self.sm = 0
         self.run = False
         self.word = 0
         self.have = False
         self.can_look = can_look        # (the incoming stream only)
+        self.can_write = can_write
         self.look = self.bytes = False
+        self.writes = False             # WRITES: a pushed word with bit 26 set is a write at an address
+        self.wr = False                 # the word in hand is such a write, to `addr`
         self.ans = 0                    # the answer to a look-up, on its way to the TX FIFO
         self.ans_have = False
 
     def value(self):
         return self.addr | (self.end << 16) | (self.sm << 28) | (int(self.run) << 31) \
-            | (int(self.look) << STREAM_LOOK_LSB) | (int(self.bytes) << STREAM_BYTES_LSB)
+            | (int(self.look) << STREAM_LOOK_LSB) | (int(self.bytes) << STREAM_BYTES_LSB) \
+            | (int(self.writes) << STREAM_WRITES_LSB)
 
     def load(self, data):
         self.addr, self.end = data & (WORDS - 1), (data >> 16) & (WORDS - 1)
         self.sm = (data >> 28) & 3
         self.look = self.can_look and bool(data >> STREAM_LOOK_LSB & 1)
         self.bytes = self.look and bool(data >> STREAM_BYTES_LSB & 1)
+        self.writes = self.can_write and self.look and not self.bytes and bool(data >> STREAM_WRITES_LSB & 1)
+        self.wr = False
         # nothing to move: it does not start. Looking up has no end: it runs until the host stops it
         self.run = bool(data >> 31 & 1) and (self.look or self.addr != self.end)
         self.have = self.ans_have = False
@@ -103,9 +116,10 @@ class _Stream:
 class MimicStore:
     """The model (`self.core`, an unchanged `Mimic`) and the store."""
 
-    def __init__(self, lookup=True, waits=True, **model_args):
+    def __init__(self, lookup=True, waits=True, writes=True, **model_args):
         self.lookup = lookup            # False: the chip as it was before the look-up (for the control in the tests)
         self.waits = waits              # False: the chip as it was when a refused host write was lost
+        self.writes = writes and lookup # False: the chip as it was before a program could write at an address
         self.core = Mimic(**model_args)
         self.reset()
 
@@ -131,7 +145,7 @@ class MimicStore:
         self.pg_have = False
         self.pg_data = 0
         self.pg_jump = 0                # 1: the jump has been written and runs in the next clock
-        self.tx, self.rx = _Stream(), _Stream(can_look=self.lookup)
+        self.tx, self.rx = _Stream(), _Stream(can_look=self.lookup, can_write=self.writes)
         self.wait = None                # (address, data) of a host write the sequencer refused, waiting to be made again
         self.ew = 0                     # clocks for which the sequencer is still busy with a page word of the engine's
         self.swaps = 0                  # swaps completed (for tests and the page)
@@ -193,9 +207,9 @@ class MimicStore:
         fetch = None
         if port_free and self.pg_busy and not self.pg_have and self.pg_word < PAGE_WORDS:
             fetch, port_free = ("page", self.pg_page * PAGE_WORDS + self.pg_word), False
-        if port_free and self.rx.have and not self.rx.look:
+        if port_free and self.rx.have and (not self.rx.look or self.rx.wr):
             fetch, port_free = ("rx_store", self.rx.addr), False
-        if port_free and self.rx.have and self.rx.look and not self.rx.ans_have:
+        if port_free and self.rx.have and self.rx.look and not self.rx.wr and not self.rx.ans_have:
             where = self.rx.word & (2 * WORDS - 1) if self.rx.bytes else (self.rx.word & (WORDS - 1)) << 1
             fetch, port_free = ("look", where), False       # (a byte address: the low bit picks the half)
         if port_free and self.tx.run and not self.tx.have and self.tx.addr != self.tx.end:
@@ -256,7 +270,8 @@ class MimicStore:
                       "tx": (self.tx.addr, self.tx.end, self.tx.sm, int(self.tx.run), int(self.tx.have), self.tx.word),
                       "rx": (self.rx.addr, self.rx.end, self.rx.sm, int(self.rx.run), int(self.rx.have), self.rx.word),
                       "look": (int(self.rx.look), int(self.rx.bytes), int(self.rx.ans_have),
-                               self.rx.ans if self.rx.ans_have else 0)}
+                               self.rx.ans if self.rx.ans_have else 0),
+                      "writes": (int(self.rx.writes), int(self.rx.wr))}
         return d
 
     def step(self, pads_in=0, bus=None, mid=None):
@@ -307,7 +322,7 @@ class MimicStore:
         if engine:
             self.did.append("engine: " + engine)
         if fetch:
-            self.did.append("macro: " + fetch[0])
+            self.did.append("macro: write at an address" if fetch[0] == "rx_store" and self.rx.wr else "macro: " + fetch[0])
         if "mem" in nxt:
             self.did.append("macro: host write")
         if "ahead" in nxt:
@@ -347,6 +362,7 @@ class MimicStore:
                     self.pg_busy, self.pg_sm, self.pg_page = True, i, self.pend_page[i]
                     self.pg_word, self.pg_have, self.pg_jump = 0, False, 0
                     break
+        stale = False
         if fetch is not None:
             what, addr = fetch
             if what == "page":
@@ -363,15 +379,22 @@ class MimicStore:
                 self.tx.addr = (self.tx.addr + 1) % WORDS
                 if self.tx.addr == self.tx.end:
                     self.tx.run = False
+            elif self.rx.wr:                                # a write at an address: no next address, no end
+                self.mem[addr] = self.rx.word
+                self.rx.have = self.rx.wr = False
+                stale = addr == self.ptr
             else:
                 self.mem[addr] = self.rx.word
                 self.rx.have = False
+                stale = addr == self.ptr
                 self.rx.addr = (self.rx.addr + 1) % WORDS
                 if self.rx.addr == self.rx.end:
                     self.rx.run = False
         if engine == "rx":                                          # after the word before it has gone to the macro
             top = bool(core.sm[self.rx.sm].extctrl >> HOSTRX_TOP & 1)
             self.rx.word, self.rx.have = ((r >> 16) if top else r) & 0xFFFF, True
+            if self.rx.writes and r >> LOOK_WRITE_LSB & 1:
+                self.rx.wr, self.rx.word, self.rx.addr = True, r & 0xFFFF, (r >> 16) & (WORDS - 1)
         if self._ext_pending is not None:
             i, on = self._ext_pending
             self.pages_en[i] = on
@@ -388,6 +411,8 @@ class MimicStore:
             self.ptr = nxt["ptr"]
         if "refill" in nxt:
             self.refill = nxt["refill"]
+        if stale:                       # a machine wrote the word the host's pointer is at: it is read ahead again
+            self.refill = True
         if "stream" in nxt:
             nxt["stream"][0].load(nxt["stream"][1])
         return rdata
@@ -494,6 +519,14 @@ class StoreHost(Host):
 
     def stream_rx(self, sm, addr, count):
         self.bus.write(STREAM_RX, addr | (((addr + count) % WORDS) << 16) | (sm << 28) | (1 << 31))
+
+    def look_up(self, sm, bytes=False, writes=False):
+        """The store answers machine `sm`: each word it pushes is an address
+        and the word there (the byte, with `bytes`) comes back in its TX
+        queue. With `writes`, a pushed word with bit 26 set is written to
+        the store at the address in its bits 25..16 instead."""
+        self.bus.write(STREAM_RX, (1 << 31) | (1 << STREAM_LOOK_LSB) | (int(bytes) << STREAM_BYTES_LSB)
+                       | (int(writes) << STREAM_WRITES_LSB) | (sm << 28))
 
     def stream_left(self, rx=False):
         """Words the stream has still to move, and whether it is running."""

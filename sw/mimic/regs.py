@@ -42,6 +42,8 @@ STREAM_TX = 0x1E          #   [9:0] next address [25:16] end (first address not 
 STREAM_RX = 0x1F          #   the same, from a machine's RX queue into the store
 STREAM_LOOK_LSB = 30      #   STREAM_RX only: looking up. Each word the machine pushes is an address; the store's word there goes to that machine's TX queue
 STREAM_BYTES_LSB = 27     #   with LOOK: the address counts bytes (eleven bits), and the answer is the byte
+STREAM_WRITES_LSB = 26    #   with LOOK and without BYTES: a pushed word with its bit 26 set is no question but a write
+LOOK_WRITE_LSB = 26       #   in such a word: [26] write, [25:16] address, [15:0] the word to store there
 PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads 1 when every pad that counts had its level a clock ago; with no pad counting it reads 0
 PIN_MATCH_MASK_LSB = 16
 

@@ -47,6 +47,13 @@ design are in [docs/architecture.md](docs/architecture.md).
    cannot write the store at an address (three sessions), and a machine
    can wait for one pin only (three):
    [docs/held-out-2.md](docs/held-out-2.md), "Results".
+   The first of those is answered in the chip of this branch: a word a
+   program pushes with bit 26 set is written to the store at the address
+   it names, two clocks later, and `sw/examples/store_ram.pio` is a
+   memory of 16 words that whoever is at the pins reads and writes with
+   the host silent ([docs/registers.md](docs/registers.md), "The store",
+   writing at an address). Two flip-flops; model and Verilog compared on
+   every clock; no complete build yet.
    The first item on it, a faster way in for data than SPI at 5 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
    only writes may run at a sixth of the chip's clock, 6.7 Mbit/s, and at
