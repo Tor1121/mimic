@@ -119,18 +119,21 @@ module mimic_crc #(
 
     wire [31:0] poly      = setb ? poly_b : poly_a;
     wire [31:0] residue   = setb ? res_b  : res_a;
-    wire        init_ones = setb ? ctrl[8] : ctrl[0];
     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
 
-    // ones from the polynomial's lowest term upward
-    reg [31:0] span;
-    integer i;
-    always @* begin
-        span[0] = poly[0];
-        for (i = 1; i < 32; i = i + 1)
-            span[i] = span[i-1] | poly[i];
-    end
-    wire [31:0] init = init_ones ? span : 32'd0;
+    // Form both seeds independently of the virtual SET pin. A change
+    // of set on entry then needs only a select, even for a narrow CRC.
+    function [31:0] seed;
+        input [31:0] polynomial;
+        input ones;
+        integer i;
+        begin
+            seed[0] = ones & polynomial[0];
+            for (i = 1; i < 32; i = i + 1)
+                seed[i] = seed[i-1] | (ones & polynomial[i]);
+        end
+    endfunction
+    wire [31:0] init = setb ? seed(poly_b, ctrl[8]) : seed(poly_a, ctrl[0]);
 
     // ----------------------------------------------------------- register
     reg [31:0] crc;
