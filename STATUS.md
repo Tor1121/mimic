@@ -17,7 +17,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Size | Cells fill 52% of the 8x4-tile block and the memory block another 7%; 2.95 m of wire |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. The emulator has that rule wrong still; it was reported to its authors on December 9 |
-| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 24 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the newest of them, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
+| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 25 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the newest of them, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8 and 11). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
@@ -109,7 +109,17 @@ Hardware:
   the table above says: Magic's design-rule check. Three others that had
   been off while the store was a trial are back on and pass. Tiny
   Tapeout's precheck, which decides whether a design is accepted, passes.
-- **The store is the youngest part of the chip** (December 9 and 10). It
+- **The pin comparator is newer still** (December 12: `PIN_MATCH` and
+  input pin 26, so that a program can wait for a combination of pads;
+  [registers.md](docs/registers.md), "A combination of pads"). It is one
+  register, one comparison and one flip-flop. The Verilog is compared
+  with the model on every clock with random programs aimed at it, its
+  tests run on the model and on the Verilog, three faults planted in it
+  are noticed, and one whole-chip test uses it through the pins. A
+  trial layout routed clean with 0.33 ns to spare at 40 MHz. **The
+  complete build named in the table above is of the chip without it**
+  until this change has a complete build of its own.
+- **The store is the youngest part but one** (December 9 and 10). It
   is compared with its model on every clock, proven in six properties,
   and 285 of the 299 faults a tool can plant in it are caught (the other
   14 change nothing the chip does). On the FPGA board its memory, its

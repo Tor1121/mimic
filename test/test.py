@@ -456,6 +456,46 @@ async def jtag_through_the_pins(dut):
 
 
 @cocotb.test()
+async def a_program_answers_to_an_address(dut):
+    """PIN_MATCH and pin 26 through the pins: a machine drives uio[0] high
+    while uio[7:4] read 1011 and uio[3] is low, and for no other address,
+    with or without the strobe."""
+    spi, bus, host = await start(dut)
+    prog = example("address_match")
+
+    def setup():
+        host.load_program(prog, 0)
+        c = SMConfig.for_program(prog)
+        c.set_in_pins(R.VPIN_MATCH).set_set_pins(0, 1)
+        host.sm_init(0, c)
+        host.sm_set_pindirs(0, 1, 1)
+        host.pin_match({7: 1, 6: 0, 5: 1, 4: 1, 3: 0})
+        assert bus.read(R.PIN_MATCH) == (0b11111000 << 16) | 0b10110000
+        host.set_enabled(1)
+    await bridge(setup)()
+
+    async def answer(address, strobe_low):
+        dut.uio_in.value = (address << 4) | (0 if strobe_low else 1 << 3)
+        await ClockCycles(dut.clk, 12)
+        assert int(dut.uio_oe.value) & 1 == 1
+        return int(dut.uio_out.value) & 1
+
+    assert await answer(0b1011, False) == 0
+    assert await answer(0b1011, True) == 1
+    assert await answer(0b1011, False) == 0
+    for other in range(16):
+        assert await answer(other, True) == (1 if other == 0b1011 else 0), other
+        await answer(other, False)
+    # how soon: the answer is on the pad five clocks after the pads match
+    dut.uio_in.value = 0b1011 << 4
+    seen = []
+    for _ in range(8):
+        await ClockCycles(dut.clk, 1)
+        seen.append(int(dut.uio_out.value) & 1)
+    assert seen.index(1) in (4, 5), seen      # (the pads are set between two clock edges here)
+
+
+@cocotb.test()
 async def spi_clock_at_any_phase(dut):
     """The host's SPI clock is not related to the chip's clock. Run
     transactions at SCK periods from the documented limit (clk/8) down to
