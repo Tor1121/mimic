@@ -569,7 +569,9 @@ module mimic_sm #(
     wire [31:0] w_mask32 = run32(w_base, w_count);
     // (bits of the data beyond the count land outside the mask and are dropped there)
     wire [31:0] w_val32  = rotl32(w_data, w_base);
-    wire        w_ok     = ~stall;
+    // wp and wd already imply completion: MOV and SET never stall,
+    // and OUT sets them only after the stall and stuffing checks.
+    // A pending Manchester flip remains independent of a stall.
 
     wire [2:0]  delay_bits = 3'd5 - ss_count;
     wire [31:0] delay_mask = ones({3'd0, delay_bits});
@@ -580,8 +582,8 @@ module mimic_sm #(
     wire [31:0] ss_mask32 = ss_active ? run32(sideset_base, {3'd0, ss_data_bits}) : 32'd0;
     wire [31:0] ss_val32  = rotl32({27'd0, ss_field}, sideset_base);
 
-    wire [31:0] ip_mask = ((wp & w_ok) | fl_go) ? w_mask32 : 32'd0;
-    wire [31:0] id_mask = (wd & w_ok) ? w_mask32 : 32'd0;
+    wire [31:0] ip_mask = (wp | fl_go) ? w_mask32 : 32'd0;
+    wire [31:0] id_mask = wd ? w_mask32 : 32'd0;
     wire [31:0] ss_pins = side_pindir ? 32'd0 : ss_mask32;
     wire [31:0] ss_dirs = side_pindir ? ss_mask32 : 32'd0;
 
@@ -599,7 +601,7 @@ module mimic_sm #(
     wire [2:0] cs_m3   = {set_count > 3'd2, set_count > 3'd1, set_count != 3'd0};
     wire [5:0] cs_mask = {3'd0, cs_m3} << set_base[1:0];
     wire [5:0] cs_val  = {3'd0, idx[2:0] & cs_m3} << set_base[1:0];
-    wire       cs_on   = crc_attach & wp & w_setmap & w_ok & (set_base[4:2] == 3'b110);
+    wire       cs_on   = crc_attach & wp & w_setmap & (set_base[4:2] == 3'b110);
     wire [2:0] cx_m3   = {ss_data_bits > 3'd2, ss_data_bits > 3'd1, ss_data_bits != 3'd0};
     wire [5:0] cx_mask = {3'd0, cx_m3} << sideset_base[1:0];
     wire [5:0] cx_val  = {3'd0, ss_field[2:0] & cx_m3} << sideset_base[1:0];
@@ -612,7 +614,7 @@ module mimic_sm #(
     // The page pins, 27 to 31, the same way and narrower still: SET PINS and
     // side-set reach them when their base is pin 27 itself.
     wire [4:0] ps_m5 = {set_count > 3'd4, set_count > 3'd3, set_count > 3'd2, set_count > 3'd1, set_count != 3'd0};
-    wire       ps_on = pages_en & wp & w_setmap & w_ok & (set_base == 5'd27);
+    wire       ps_on = pages_en & wp & w_setmap & (set_base == 5'd27);
     wire [4:0] px_m5 = {ss_data_bits > 3'd4, ss_data_bits > 3'd3, ss_data_bits > 3'd2,
                         ss_data_bits > 3'd1, ss_data_bits != 3'd0};
     wire       px_on = pages_en & ss_active & ~side_pindir & (sideset_base == 5'd27);
