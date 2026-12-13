@@ -252,6 +252,9 @@ module mimic_store #(
             n_tx_have = 1'b1;  n_tx_addr = tx_addr + 10'd1;
             if (tx_addr + 10'd1 == tx_end) n_tx_run = 1'b0;
         end
+        // a machine's word goes to the address the host's pointer is at: the
+        // word read ahead for the host is stale, and is read again
+        if (f_rx && rx_addr == ptr) n_refill = 1'b1;
         if (f_rx && rx_wr) begin                      // a write at an address: no next address, no end
             n_rx_have = 1'b0;  n_rx_wr = 1'b0;
         end else if (f_rx) begin

@@ -324,6 +324,7 @@ class MimicStore:
                     self.pg_busy, self.pg_sm, self.pg_page = True, i, self.pend_page[i]
                     self.pg_word, self.pg_have, self.pg_jump = 0, False, 0
                     break
+        stale = False
         if fetch is not None:
             what, addr = fetch
             if what == "page":
@@ -343,9 +344,11 @@ class MimicStore:
             elif self.rx.wr:                                # a write at an address: no next address, no end
                 self.mem[addr] = self.rx.word
                 self.rx.have = self.rx.wr = False
+                stale = addr == self.ptr
             else:
                 self.mem[addr] = self.rx.word
                 self.rx.have = False
+                stale = addr == self.ptr
                 self.rx.addr = (self.rx.addr + 1) % WORDS
                 if self.rx.addr == self.rx.end:
                     self.rx.run = False
@@ -370,6 +373,8 @@ class MimicStore:
             self.ptr = nxt["ptr"]
         if "refill" in nxt:
             self.refill = nxt["refill"]
+        if stale:                       # a machine wrote the word the host's pointer is at: it is read ahead again
+            self.refill = True
         if "stream" in nxt:
             nxt["stream"][0].load(nxt["stream"][1])
         return rdata

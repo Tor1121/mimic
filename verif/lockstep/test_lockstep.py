@@ -691,11 +691,12 @@ async def store_written_at_addresses(dut):
     from mimic.host import SMConfig
     from mimic.store import STORE_DATA, STORE_PTR, STREAM_RX, STREAM_TX
     ls = await start(dut)
-    seeds = max(2, SEEDS // 4)
+    seeds = max(4, SEEDS // 4)
     seen = collections.Counter()
     for seed in range(SEED0, SEED0 + seeds):
         r = random.Random(9000 + seed)
         await ls.reset()
+        m = seed % 4                                                    # each machine in turn
 
         async def w(addr, data):
             await ls.step(r.getrandbits(16), ("w", addr, data))
@@ -712,30 +713,30 @@ async def store_written_at_addresses(dut):
         c.set_clkdiv_int_frac(r.choice([1, 1, 1, 2]))
         if r.getrandbits(1):
             c.set_host_width(16, rx_top=True)
-        await w(R.IMEM_PTR, 1 << (R.IMEM_PTR_MASK_LSB + 2))
+        await w(R.IMEM_PTR, 1 << (R.IMEM_PTR_MASK_LSB + m))
         for word in ram.instructions:
             await w(R.IMEM_DATA, word)
         for off, val in ((R.SM_CLKDIV, c.clkdiv), (R.SM_EXECCTRL, c.execctrl), (R.SM_SHIFTCTRL, c.shiftctrl),
                          (R.SM_PINCTRL, c.pinctrl), (R.SM_EXTCTRL, c.extctrl)):
-            await w(R.sm_reg(2, off), val)
-        await w(R.sm_reg(2, R.SM_INSTR), 0)
-        both = (1 << 31) | (1 << R.STREAM_LOOK_LSB) | (1 << R.STREAM_WRITES_LSB) | (2 << 28)
+            await w(R.sm_reg(m, off), val)
+        await w(R.sm_reg(m, R.SM_INSTR), 0)
+        both = (1 << 31) | (1 << R.STREAM_LOOK_LSB) | (1 << R.STREAM_WRITES_LSB) | (m << 28)
         await w(STREAM_RX, both)
-        await w(R.CTRL, 0b0100)
+        await w(R.CTRL, 1 << m)
         for _ in range(CYCLES):
             k, bus = r.random(), None
             if k < 0.05:
                 bus = ("r", r.choice([STREAM_RX, STORE_DATA, STORE_PTR, R.FSTAT, R.FLEVEL]))
             elif k < 0.07:
-                bus = ("r", R.sm_reg(2, R.SM_RXF))                          # the host takes a word away
+                bus = ("r", R.sm_reg(m, R.SM_RXF))                          # the host takes a word away
             elif k < 0.09:
-                bus = ("w", R.sm_reg(2, R.SM_TXF), r.getrandbits(32))       # ... or puts in a word of its own
+                bus = ("w", R.sm_reg(m, R.SM_TXF), r.getrandbits(32))       # ... or puts in a word of its own
             elif k < 0.10:
                 bus = ("w", STREAM_RX, both if r.random() < 0.7 else
-                       r.getrandbits(32) & ~(3 << 28) | (2 << 28) | (r.choice([0, 1, 1, 1]) << 31))
+                       r.getrandbits(32) & ~(3 << 28) | (m << 28) | (r.choice([0, 1, 1, 1]) << 31))
             elif k < 0.105:
                 first = r.randrange(1024)
-                bus = ("w", STREAM_TX, first | ((first + r.randrange(1, 6)) % 1024 << 16) | (2 << 28) | (1 << 31))
+                bus = ("w", STREAM_TX, first | ((first + r.randrange(1, 6)) % 1024 << 16) | (m << 28) | (1 << 31))
             elif k < 0.11:
                 bus = ("w", STORE_PTR, r.randrange(1024))
             elif k < 0.16:
@@ -747,6 +748,10 @@ async def store_written_at_addresses(dut):
                 seen[what] += 1
             if bus is not None and bus[1] == STORE_DATA and bus[0] == "w" and ls.model.rx.wr:
                 seen["the host's write with a program's write waiting"] += 1
+            if "macro: write at an address" in ls.model.did and ls.model.refill:
+                seen["a program's write at the address the host's pointer is at"] += 1
+            if "macro: write at an address" in ls.model.did:
+                seen["machine %d writes" % m] += 1
         await w(R.CTRL, 0)
         await w(STREAM_TX, 0)
         await w(STREAM_RX, 0)
@@ -758,5 +763,80 @@ async def store_written_at_addresses(dut):
             await ls.step(0, None)
     dut._log.info("writes at addresses, %d seeds:\n" % seeds + "\n".join("  %-48s %6d" % kv for kv in sorted(seen.items())))
     need = ["macro: write at an address", "macro: look", "engine: look_tx", "macro: host write", "macro: rx_store",
-            "the host's write with a program's write waiting"]
+            "the host's write with a program's write waiting"] + ["machine %d writes" % k for k in range(min(4, seeds))]
+    assert seen["a program's write at the address the host's pointer is at"] >= 1, seen
     assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}
+
+
+@cocotb.test()
+async def store_write_then_question(dut):
+    """A write at an address and a question for it, pushed in two clocks
+    running, and what the host can do to them meanwhile. The clocks are
+    part of what the page states (docs/registers.md, "The store"): the word
+    is in the store two clocks after its push, and the answer to a
+    question pushed in the very next clock is with the program five clocks
+    after that push, one more than for a question alone, because the store
+    takes one word at a time. A write of STORE_DATA by the host in the
+    clock the store wants the memory puts the machine's write two clocks
+    later: the host's write, then the reading ahead that follows it. A
+    page swap of another machine: one clock. A write of STREAM_RX in the
+    clock the store takes the word drops the word. (Written by a second AI
+    tool in its review of the branch; the clocks it expected were the ones
+    the page gave then, which were not exact.)"""
+    from mimic.asm import assemble_one
+    ls = await start(dut)
+    program = assemble_one("""
+    .program pair
+        pull block
+        mov isr, osr
+        push block          ; the write
+        push block          ; ISR is empty again: the question, what is at 0?
+        pull block
+    done:
+        jmp done
+    """)
+    mode = 0xc4000000                                   # running, looking up, writes, machine 0
+    seen = {}
+    for case in ("idle", "host", "rearm", "page"):
+        await ls.reset()
+
+        async def write(reg, data):
+            await ls.step(bus=("w", reg, data))
+            for _ in range(2):
+                await ls.step()
+
+        await write(R.STORE_PTR, 0)
+        await write(R.STORE_DATA, 7)
+        await write(R.IMEM_PTR, 1 << R.IMEM_PTR_MASK_LSB)
+        for instr in program.instructions:
+            await write(R.IMEM_DATA, instr)
+        await write(R.sm_reg(0, R.SM_TXF), 0x04000013)  # write 0x13 at address 0
+        await write(R.STREAM_RX, mode)
+        await ls.step(bus=("w", R.CTRL, 1))
+        for _ in range(12):
+            if ls.model.sm[0].pc == 3:
+                break
+            await ls.step()
+        assert ls.model.sm[0].pc == 3 and list(ls.model.fifo[0].rx) == [0x04000013]
+        stored = pulled = None
+        for t in range(1, 14):
+            bus = None
+            if case == "host" and t == 2:
+                bus = ("w", R.STORE_DATA, 9)
+            if case == "rearm" and t == 1:
+                bus = ("w", R.STREAM_RX, mode)
+            if case == "page" and t == 1:
+                bus = ("w", R.PAGE_LOAD, 0x101)
+            await ls.step(bus=bus)
+            if stored is None and ls.model.mem[0] == 19:
+                stored = t
+            if pulled is None and ls.model.sm[0].pc == 5:
+                pulled = t - 1
+        await write(R.STORE_PTR, 0)
+        memory = await ls.step(bus=("r", R.STORE_DATA))
+        seen[case] = (stored, pulled, ls.model.sm[0].osr, memory)
+    dut._log.info("write then question (clocks to the store, clocks from the question to the pull, answer, memory): %s" % seen)
+    assert seen["idle"] == (2, 5, 0x00130013, 19)
+    assert seen["host"] == (4, 7, 0x00130013, 19)
+    assert seen["page"] == (3, 7, 0x00130013, 19)
+    assert seen["rearm"] == (None, 4, 0x00070007, 7)        # the write dropped, the question answered with the old word

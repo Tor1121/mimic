@@ -1104,6 +1104,32 @@ is taken into the chip.
     notice. One went unnoticed: the write taking its data from the top
     half of the word when `HOSTRX_TOP` is set. There was no test of
     that rule; there is one now.
+- had the store's writing at an address reviewed by a second AI tool,
+  at the owner's decision (Dec 12; the owner set the tool up and gave it
+  the branch, the brief's wording was the AI's). The tool wrote three
+  test files and reported five things:
+  - a fault: the host read a stale word after a machine had written it,
+    because the store had read that address ahead for the host before
+    the write. The AI had not thought of the word read ahead at all. The
+    cure is the AI's (the store reads ahead again when a machine writes
+    where the host's pointer is), in the model and the Verilog.
+  - three statements of the AI's page that were not exact: the answer to
+    a question pushed in the clock after a write takes five clocks, not
+    four; a host write of `STORE_DATA` delays a machine's write by two
+    clocks, not one; `STREAM_RX` shows the address of a write as soon as
+    the store has the word, not once the write is made. The page now
+    says what the chip does.
+  - that a write of `STREAM_RX` drops a word in transit, also when it
+    writes the value already there. The AI kept that behaviour, which
+    the streams have had from the start, and wrote it down as a rule.
+  - that none of the AI's tests used machine 3: a fault that switched
+    writing off for that machine passed them all. The lockstep test now
+    takes each machine in turn and the model's test runs on all four.
+
+  The tool's vectors for the store alone are in the repository as it
+  wrote them but for three expectations, and its two other files are
+  folded into the existing test files with their assertions set to the
+  corrected page.
 
 ## What does not rest on the AI
 

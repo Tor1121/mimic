@@ -108,15 +108,16 @@ def relaying(d, sm=0, mode=RUN | LOOK | WRITES, prog=RELAY):
     h.set_enabled(1 << sm)
 
 
-def test_a_program_writes_the_word_it_names():
-    d, rnd = Desk(), random.Random(1)
+@pytest.mark.parametrize("sm", (0, 1, 2, 3))
+def test_a_program_writes_the_word_it_names(sm):
+    d, rnd = Desk(), random.Random(1 + sm)
     before = [rnd.getrandbits(16) for _ in range(1024)]
     d.host.store_write(0, before)
-    relaying(d)
+    relaying(d, sm=sm)
     want = list(before)
     for _ in range(300):
         addr, data = rnd.randrange(1024), rnd.getrandbits(16)
-        d.host.put(0, word(addr, data))
+        d.host.put(sm, word(addr, data))
         want[addr] = data
         d.run(rnd.randrange(12))
     d.run(20)
@@ -236,13 +237,40 @@ def test_the_word_s_layout_does_not_follow_hostrx_top():
     assert h.store_read(0, 1024) == list(range(40)) + [0xABCD] + list(range(41, 1024))
 
 
+def test_the_host_reads_what_a_program_just_wrote():
+    """The store reads the word at STORE_PTR ahead for the host. A program
+    then writes that address. The host's next read gives the new word:
+    the store reads ahead again when a machine writes where the pointer
+    is. (A review found the old word coming back; test/test_store_chip.py
+    has the case through the pins.) The same for an ordinary stream into
+    the store."""
+    d = Desk()
+    d.host.store_write(40, [111, 222, 333])
+    relaying(d, prog=ONCE)
+    d.bus.write(R.STORE_PTR, 41)
+    d.run(3)                                         # 222 is read ahead
+    d.host.put(0, word(41, 0xBEEF))
+    d.run(8)
+    assert d.bus.read(R.STORE_DATA) == 0xBEEF
+    assert d.bus.read(R.STORE_DATA) == 333           # and the pointer went on as always
+
+    d = Desk()
+    d.host.store_write(40, [111, 222, 333])
+    relaying(d, mode=RUN | 41 | 42 << 16, prog=ONCE)        # a stream of one word into address 41
+    d.bus.write(R.STORE_PTR, 41)
+    d.run(3)
+    d.host.put(0, 0x00001234)
+    d.run(8)
+    assert d.bus.read(R.STORE_DATA) == 0x1234
+
+
 def test_the_register_reads_back():
     d = Desk()
     relaying(d, sm=2)
     assert d.bus.read(STREAM_RX) == RUN | LOOK | WRITES | 2 << 28
     d.host.put(2, word(777, 5))
     d.run(10)
-    assert d.bus.read(STREAM_RX) == RUN | LOOK | WRITES | 2 << 28 | 777          # the address last written
+    assert d.bus.read(STREAM_RX) == RUN | LOOK | WRITES | 2 << 28 | 777          # the address of the last write
     d.bus.write(STREAM_RX, 0)
     assert d.bus.read(STREAM_RX) == 0
 
@@ -388,3 +416,24 @@ def test_the_example_on_the_chip_before_it_cannot_be_written():
     o = Owner(writes=False)
     o.write(9, 6)
     assert o.d.host.store_read(0, 16) == [0] * 16
+
+
+# ------------------------------------------------------------ the store alone, clock by clock
+def test_the_store_s_vectors_on_the_model_and_on_the_verilog():
+    """verif/store_edges.py: one set of vectors for the store by itself,
+    run on the model and, where Icarus Verilog is installed, on
+    src/mimic_store.v."""
+    import importlib.util
+    import shutil
+    spec = importlib.util.spec_from_file_location("store_edges", ROOT / "verif" / "store_edges.py")
+    edges = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(edges)
+    assert not edges.model()
+    if shutil.which("iverilog"):
+        import os
+        here = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            assert edges.rtl() == 0
+        finally:
+            os.chdir(here)

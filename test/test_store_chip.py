@@ -7,7 +7,7 @@ any others."""
 import random
 
 import cocotb
-from cocotb.triggers import RisingEdge
+from cocotb.triggers import ClockCycles, RisingEdge
 
 import test as chip
 from mimic import regs as R
@@ -326,3 +326,77 @@ async def a_program_writes_the_store(dut):
     words, beyond = await chip.bridge(check)()
     assert words == ram, "the host finds other words in the store than the pins wrote"
     assert beyond == marks, "a write went to an address beyond the sixteen"
+
+
+# The two tests below were written by a second AI tool in its review of the
+# branch that brought in writing at an address (docs/ai-usage-log.md,
+# December 12), and are here with their assertions set to what the page says.
+
+def _ram_on(host, sm):
+    host.store_write(5, [3])
+    host.load_program(RAM, sm)
+    cfg = SMConfig.for_program(RAM)
+    cfg.set_in_pins(0).set_out_pins(0, 4).set_set_pins(0, 4).set_jmp_pin(14)
+    cfg.set_in_shift(False, False, 32).set_out_shift(True, False, 32)
+    host.sm_init(sm, cfg)
+    host.look_up(sm, writes=True)
+    host.set_enabled(1 << sm)
+    host.bus.write(R.STORE_PTR, 5)
+
+
+@cocotb.test()
+async def the_host_reads_what_the_pins_just_wrote(dut):
+    """The host's pointer is at a word, and the store has read that word
+    ahead for it. The pins then write the word, through machine 3. The
+    host's next read of STORE_DATA must give the new word, not the one read
+    ahead before the write. (It gave the old one until the store learned
+    to read ahead again when a machine writes where the pointer is.)
+    STREAM_RX shows the address the pins wrote."""
+    spi, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    await chip.bridge(_ram_on)(host, 3)
+    dut.uio_in.value = 0x5c                             # address 5, data 12
+    spi.set_gpio_in(0x40, 0xc0)                         # write enable
+    await ClockCycles(dut.clk, 1)
+    spi.set_gpio_in(0xc0, 0xc0)                         # and the strobe
+    await ClockCycles(dut.clk, 6)
+    spi.set_gpio_in(0, 0xc0)
+    dut.uio_in.value = 0
+    await ClockCycles(dut.clk, 32)
+
+    def read():
+        return bus.read(R.STREAM_RX), bus.read(R.STORE_DATA), host.store_read(5, 1)[0]
+    status, first, again = await chip.bridge(read)()
+    assert status == 0xf4000005, hex(status)            # running, looking up, machine 3, writes; address 5
+    assert (first, again) == (12, 12), (first, again)
+
+
+@cocotb.test()
+async def a_write_of_stream_rx_drops_a_word_in_transit(dut):
+    """Writing STREAM_RX starts the store's dealings with a machine afresh,
+    also when the value written is the one already there. A word the store
+    took from the machine's queue in that very clock is dropped
+    (docs/registers.md, "The store"): the rule for a host is to write the
+    register while the machine is not pushing. Here the pins write a word
+    while the host writes STREAM_RX over SPI, with the strobe moved a clock
+    at a time across the clock in which the register is written: the pins'
+    write is lost at one place of sixteen and arrives at the other fifteen."""
+    spi, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    await chip.bridge(_ram_on)(host, 1)
+    lost = []
+    for phase in range(302, 318):
+        await chip.bridge(host.store_write)(5, [3])
+        dut.uio_in.value = 0x5c
+        spi.set_gpio_in(0x40, 0xc0)
+        transfer = cocotb.start_soon(spi.xfer(bytes.fromhex("9f 00 00 00 d4")))   # STREAM_RX: what is there already
+        await ClockCycles(dut.clk, phase)
+        spi.set_gpio_in(0xc0, 0xc0)
+        await ClockCycles(dut.clk, 6)
+        spi.set_gpio_in(0, 0xc0)
+        await transfer
+        await ClockCycles(dut.clk, 32)
+        word, = await chip.bridge(host.store_read)(5, 1)
+        if word != 12:
+            lost.append((phase, word))
+    assert len(lost) == 1 and lost[0][1] == 3, lost

@@ -70,6 +70,10 @@ jobs:
         run: |
           make lockstep SEEDS=20 CYCLES=5000
           python -m cocotb_tools.check_results verif/lockstep/results.xml
+      - name: The store alone, one set of vectors for the model and the Verilog
+        run: |
+          PYTHONPATH=sw python3 verif/store_edges.py model
+          python3 verif/store_edges.py rtl
       - name: The same with host-written state in the IHP latch cell, as on the chip
         run: |
           # cell models at the PDK version the Tiny Tapeout flow builds with

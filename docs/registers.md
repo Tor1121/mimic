@@ -442,11 +442,19 @@ with its own bit 26 set is then no question:
     push            ; the store writes it; nothing comes back
 ```
 
-- The word is in the store two clocks after the `push` (the store takes
-  it from the RX FIFO in the first and writes the memory in the second;
-  a clock later if the host is at the store's port in that clock). A
-  question pushed straight after a write gets the new word: the store
-  takes one pushed word at a time, in order.
+- The word is in the store two clocks after the `push`: the store takes
+  it from the RX FIFO in the first and writes the memory in the second.
+  Each clock in which something else uses the memory puts it one clock
+  later. A write of `STORE_DATA` by the host costs two (the write, and
+  the reading ahead that follows it); a page word, one.
+- A question pushed after a write gets the new word: the store takes one
+  pushed word at a time, in order. If the question is pushed in the very
+  next clock it waits one clock behind the write, and its answer comes
+  five clocks after its `push`, not four.
+- The host sees the new word too. The store reads the word at
+  `STORE_PTR` ahead for the host; when a machine writes that very
+  address, by a write at an address or by a stream, the store reads it
+  ahead again.
 - Example: `0x0415_0013` writes 0x0013 at address 21 (0x04000000 is bit
   26, 0x00150000 is 21 in bits 25 to 16).
 - The layout of a write does not follow `HOSTRX_TOP`. A question's
@@ -455,7 +463,13 @@ with its own bit 26 set is then no question:
 - Whole words only: `WRITES` beside `BYTES`, or without `LOOK`, reads
   back as 0 and does nothing. A memory of bytes keeps one byte to a
   word, 1,024 of them.
-- `STREAM_RX` bits 9 to 0 read back the address last written.
+- `STREAM_RX` bits 9 to 0 read back the address of the write the store
+  has in hand, or of the last one it made.
+- Writing `STREAM_RX` starts afresh, also with the value that is there
+  already. A word that the store took from the queue in that very clock,
+  or has in hand, is dropped: a write is lost, and a program waiting for
+  an answer waits for ever. Write the register while the machine is not
+  pushing.
 - `sw/examples/store_ram.pio` is such a memory at the pins, 16 words of 4
   bits in 20 instructions, read and written by whoever holds its strobe,
   with the host silent: a read is on the pads 14 clocks after the strobe,
