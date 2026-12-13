@@ -1311,6 +1311,16 @@ is taken into the chip.
   that catches it, and proofs for the 39 that really change nothing;
   the AI ran both and corrected its old sentence in the verification
   page.
+- made the model slow and found out from a ping (Dec 13). One of the
+  AI's corrections to the model of the day before did a little work on
+  every clock that was needed on very few. Nothing the AI ran showed
+  it: every test still passed, only later. The one check that runs the
+  model against real time, a Linux kernel pinging it once a second,
+  began to lose a ping now and then on the build machines. The AI first
+  took the failure for the chance it had been before, and ran the job
+  again; when it failed a second time it measured the model, found it a
+  seventh slower than on `main`, and moved the work to the clocks that
+  need it. The ping test was not changed.
 
 ## What does not rest on the AI
 
