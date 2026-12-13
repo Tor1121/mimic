@@ -122,14 +122,23 @@ module mimic_crc #(
     wire        init_ones = setb ? ctrl[8] : ctrl[0];
     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
 
-    // ones from the polynomial's lowest term upward
-    reg [31:0] span;
-    integer i;
-    always @* begin
-        span[0] = poly[0];
-        for (i = 1; i < 32; i = i + 1)
-            span[i] = span[i-1] | poly[i];
-    end
+    // Within each nibble start with the OR of all lower nibbles.
+    // Only the four bits of the local span depend on one another.
+    wire [31:0] span;
+    genvar k;
+    generate
+        for (k = 0; k < 32; k = k + 4) begin : g_span
+            wire below;
+            if (k == 0)
+                assign below = 1'b0;
+            else
+                assign below = |poly[k-1:0];
+            assign span[k]   = below     | poly[k];
+            assign span[k+1] = span[k]   | poly[k+1];
+            assign span[k+2] = span[k+1] | poly[k+2];
+            assign span[k+3] = span[k+2] | poly[k+3];
+        end
+    endgenerate
     wire [31:0] init = init_ones ? span : 32'd0;
 
     // ----------------------------------------------------------- register
