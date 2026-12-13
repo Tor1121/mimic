@@ -161,7 +161,7 @@ tests on every change.
 | Modbus RTU, the device's side | the answer of the Modbus device (`modbus_rx` and `modbus_tx`) to a register read | `uart`, `modbus` | server address 17; "CRC correct" |
 | LIN, two senders on one wire | the header from a modelled master, the answer from the chip's LIN node | `uart`, `lin` | identifier, the node's data bytes, checksum |
 | Infrared remote control (RC5) | `rc5_tx` through a modelled IR receiver, five commands | `ir_rc5` | start bits, toggle bit, address and command of each |
-| 1-Wire, the device's side | the chip's 1-Wire device answering Raspberry Pi's master | `onewire_link`, `onewire_network` | reset, presence, "Read ROM", and the 64-bit code the chip was given |
+| 1-Wire, the device's side | the chip's 1-Wire device answering Raspberry Pi's master | `onewire_link`, `onewire_network` | reset, presence, "Read ROM", and the 64-bit code the chip was given. In a separate search capture, Search ROM and the selected code |
 
 Notes, so that nothing here is read as more than it is:
 
@@ -210,9 +210,11 @@ Notes, so that nothing here is read as more than it is:
   holds the clock for reads only, so the host must come by between one
   write and the next (about twenty bit times). It has met no real device
   and no real controller.
-- **The 1-Wire device** answers READ ROM only: a master that *searches*
-  for devices it does not know (SEARCH ROM) does not find it. It needs
-  2 microseconds of rest after a 0 bit where the protocol allows 1.
+- **1-Wire** needs two microseconds of recovery after a zero in the
+  command where the protocol allows one. The two-machine device is
+  READ ROM only. Add the programs in `onewire_search.pio` for search
+  (tested at 70 microseconds per slot with a 6 microsecond read pulse).
+  No overdrive or conditional search.
 - **USB**: one low-speed device with one endpoint, so not a keyboard
   ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit) has why). It answers two requests of
   its own instead, by which a program on a computer reads five switches
