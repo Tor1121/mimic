@@ -454,3 +454,22 @@ async def a_write_of_stream_rx_drops_a_word_in_transit(dut):
         if word != 12:
             lost.append((phase, word))
     assert len(lost) == 1 and lost[0][1] == 3, lost
+
+
+@cocotb.test()
+async def store_analyser_over_spi(dut):
+    """A level combination triggers sampling of the same pins as the IN."""
+    from mimic.drivers.logic_analyser import StoreAnalyser
+    _, bus, host = await chip.start(dut)
+    scope = StoreAnalyser(host, 2)
+    dut.uio_in.value = 0x3F
+    await chip.bridge(lambda: scope.arm({6: 1, 3: 0}, after=3))()
+    await ClockCycles(dut.clk, 50)
+    dut.uio_in.value = 0x77
+    await ClockCycles(dut.clk, 10)
+    dut.uio_in.value = 0x08
+    await ClockCycles(dut.clk, 30)
+    samples, trigger = await chip.bridge(scope.read)()
+    # SPI also uses some of the high byte while configuring the chip.
+    assert 9 <= trigger < 30
+    assert [word & 255 for word in samples] == [0x3F] * trigger + [0x77] * 2 + [0x08] * 2
