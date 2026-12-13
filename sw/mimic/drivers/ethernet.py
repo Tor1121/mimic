@@ -1,7 +1,8 @@
 """10BASE-T Ethernet: host drivers for sw/examples/ethernet_tx.pio and
-ethernet_rx.pio. `EthernetTx` only sends, from a 20 MHz clock, frames of up
-to 144 bytes. `Ethernet`, at the end of this file, sends and receives, from
-a 40 MHz clock, frames of up to 100 bytes. First the sending:
+the two receive programs. `EthernetTx` sends frames of up to 144 bytes at
+20 MHz. At 40 MHz, `Ethernet` receives up to 100 bytes before the FCS in
+the FIFO chain, and `StoreEthernet` up to 1,518 bytes including the FCS
+in the store. First the sending:
 
 The four machines' FIFOs are one queue (FIFO links); the host fills it with
 a frame at its own pace, raises a flag, and machine 3 sends the frame in one
@@ -87,21 +88,26 @@ class Ethernet:
         eth.sent()                      True when it has gone, all of it
     """
     GO, NEXT = 4, 5                      # IRQ flags: "a frame is queued" (machine 3), "the next frame, please" (machine 0)
+    RX_PROGRAM = "ethernet_rx"
+    STORE_RX = False
     ROOM = 26 * 32                       # bits of a frame the queue holds (`set x, 26` in ethernet_rx.pio)
     RX_MAX = ROOM // 8 - 4               # so the longest frame received, without its CRC, in bytes
     TX_MIN, TX_MAX = 60, 104             # and sent: the standard's least, the queue's most
 
     def __init__(self, host, tx_progs, rx_progs, td, rd, pulse_log2=18):
         """tx_progs, rx_progs: the assembled ethernet_tx.pio and
-        ethernet_rx.pio. td: the pad of TD+; TD- is the next one. rd: the
-        pad of the receive line. pulse_log2: a link pulse after
+        the receive program named by RX_PROGRAM. td: the pad of TD+.
+        TD- is the next one. rd: the pad of the receive line.
+        pulse_log2: a link pulse after
         2**pulse_log2 ticks of machine 3 (50 ns each) without a frame."""
         self.host = host
-        rx, relay, tx = rx_progs["ethernet_rx"], tx_progs["relay"], tx_progs["ethernet_tx"]
+        rx, relay, tx = rx_progs[self.RX_PROGRAM], tx_progs["relay"], tx_progs["ethernet_tx"]
         host.load_program(rx, 0)
         c = SMConfig.for_program(rx)
         c.set_jmp_pin(R.VPIN_LINE).set_set_pins(R.VPIN_CRC_LSB, 1).set_in_pins(R.VPIN_CRC_OK)
-        c.set_in_shift(True, True, 32).set_out_shift(False, False, 32).set_fifo_join("rx")
+        c.set_in_shift(True, True, 16 if self.STORE_RX else 32).set_out_shift(False, False, 32).set_fifo_join("rx")
+        if self.STORE_RX:
+            c.set_host_width(16, rx_top=True)
         c.set_mov_status(False, 0).set_status_irq(self.NEXT)         # STATUS: all ones while flag 5 is up
         c.set_clkdiv_int_frac(1).set_coder().set_crc()
         c.set_watchdog(rx.public["end"], 3)                          # no bit for 8 clocks, two bit times
@@ -110,7 +116,8 @@ class Ethernet:
         for sm in (1, 2):
             host.load_program(relay, sm)
             c = SMConfig.for_program(relay)
-            c.set_clkdiv_int_frac(1).set_out_shift(True, True, 32).set_tx_link()
+            c.set_clkdiv_int_frac(1).set_out_shift(True, True, 32)
+            c.set_tx_link(sm == 2 or not self.STORE_RX)    # machine 1 must leave machine 0's pushes to STREAM_RX
             host.sm_init(sm, c)
         host.load_program(tx, 3)
         c = SMConfig.for_program(tx)
@@ -138,13 +145,10 @@ class Ethernet:
         without its CRC, and whether it is whole: a good CRC over a whole
         number of bytes. Then the chip takes no other frame until
         `listen()`."""
-        host, bus = self.host, self.host.bus
-        if not self.listening or (bus.read(R.IRQ) >> self.NEXT) & 1 \
-                or bus.read(R.sm_reg(0, R.SM_ADDR)) >= self._idle:
+        n = self._received_bits()
+        if n is None:
             return None
-        left = bus.read(R.sm_reg(0, R.SM_DBG_X))
-        n = self.ROOM - left if left <= self.ROOM else self.ROOM + 1     # too long: X ran through
-        words = [host.get_blocking(2) for _ in range(n // 32 + 2)]
+        words = [self.host.get_blocking(2) for _ in range(n // 32 + 2)]
         good = words.pop() >> 30 & 1                                     # the last word: the CRC unit's verdict
         # (A last word that is not full has its bits at the top, not where
         # these bytes are taken from. It holds at most three bytes, and they
@@ -152,6 +156,14 @@ class Ethernet:
         data = b"".join(w.to_bytes(4, "little") for w in words)[:n // 8]
         self.listening = False
         return data[:-4], bool(good and n % 8 == 0 and 32 <= n <= self.ROOM)
+
+    def _received_bits(self):
+        bus = self.host.bus
+        if not self.listening or (bus.read(R.IRQ) >> self.NEXT) & 1 \
+                or bus.read(R.sm_reg(0, R.SM_ADDR)) >= self._idle:
+            return None
+        left = bus.read(R.sm_reg(0, R.SM_DBG_X))
+        return self.ROOM - left if left <= self.ROOM else self.ROOM + 1     # too long: X ran through
 
     def stop_listening(self):
         """Give up waiting for a frame (to send one). What has arrived of a
@@ -212,3 +224,62 @@ class Ethernet:
         """The frame given to `send()` has gone out, all of it."""
         bus = self.host.bus
         return not ((bus.read(R.IRQ) >> self.GO) & 1 or bus.read(R.sm_reg(3, R.SM_ADDR)) != 0)
+
+
+class StoreEthernet(Ethernet):
+    """Ethernet with a StoreHost and ethernet_store_rx.pio on machine 0.
+
+    listen() reserves store words 0..760 until poll() or stop_listening().
+    poll_raw() includes the FCS, poll() strips it as in Ethernet. Both
+    return None until a frame ends, then (bytes, good) once. A bad frame
+    yields the complete bytes captured, up to the limit. Further frames
+    pass by until listen(). Sending still uses the queue on machines 1..3.
+    """
+    RX_PROGRAM = "ethernet_store_rx"
+    STORE_RX = True
+    ROOM = 1518 * 8
+    RX_MAX = ROOM // 8 - 4
+    WORDS = ROOM // 16 + 2       # full words, one tail push, one CRC verdict
+
+    def listen(self):
+        if not self.listening:
+            self.host.stream_rx(0, 0, self.WORDS)
+            super().listen()
+
+    def stop_listening(self):
+        if self.listening:
+            super().stop_listening()
+            self.host.bus.write(R.STREAM_RX, 0)
+
+    def poll_raw(self):
+        # Even a tight polling loop must give the stream bus cycles to
+        # drain the FIFO. SPI already has these between transactions.
+        if self.listening:
+            self.host.bus.idle(1)
+        n = self._received_bits()
+        if n is None:
+            return None
+        # X counts bits, including the FCS. A wrapped X means that even
+        # the first excess bit arrived. Never use it as a store address.
+        count = n // 16 + 2
+        left, _ = self.host.stream_left(rx=True)
+        if self.WORDS - left < count:       # last push still on its way to memory
+            return None
+        self.host.bus.write(R.STREAM_RX, 0)
+        self.listening = False
+        words = self.host.store_read(0, count)
+        good = words.pop() & (1 << 14)
+        tail = words.pop()
+        # A partial push sits at the high end. Keep only whole bytes.
+        remaining = n % 16
+        if remaining >= 8:
+            words.append(tail >> (16 - remaining))
+        raw = b"".join(w.to_bytes(2, "little") for w in words)[:n // 8]
+        return raw, bool(good and n % 8 == 0 and 64 * 8 <= n <= self.ROOM)
+
+    def poll(self):
+        result = self.poll_raw()
+        if result is None:
+            return None
+        raw, good = result
+        return raw[:-4], good
