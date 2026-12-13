@@ -62,6 +62,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | EM4100 | tag, Manchester modulation control | `em4100` (18) | repeats a 64-bit frame without host refills, at 32 or 64 field periods per bit | yes, every half bit across two frames, row and column parity, 100 to 150 kHz nominal field rates. No RF front end | | |
 | Wiegand (card readers) | reader and controller | `wiegand_tx` (9), `wiegand_rx` (11) | a pulse on one of two lines for each bit; the controller's side assembles a 26-bit card | yes: pulse widths, and reader to controller on one chip; cards read by sigrok's Wiegand decoder | | |
 | JTAG | controller | `jtag` (2) | TCK, TMS, TDI out and TDO in; a driver walks the TAP | yes, against a TAP model | yes | |
+| JTAG | target | `tap` (32), `tap_route` (31), `tap_registers` (32) | walks the TAP, selects IDCODE on reset, shifts a two-bit instruction register, a 32-bit user register and one-bit BYPASS, releases TDO outside Shift | yes, every state transition against an IEEE 1149.1 controller model and scans by `jtag` on machine 3 | | |
 | PS/2 | receive (the computer's side) | `ps2_rx` (8) | a frame on the keyboard's clock; the watchdog drops a half frame | yes | | |
 | PS/2 | send (the keyboard's side) | `ps2_tx` (5) | makes the clock and the eleven-bit frame on two open-drain lines | yes: keyboard on one machine, `ps2_rx` on another, two modelled wires | | |
 | 1-Wire | device: a serial-number chip (DS2401, iButton) | `onewire_cmd` (18), `onewire_rom` (19), on two machines | finds a reset by its length, with the stall watchdog, and answers with the presence pulse; takes the command; for READ ROM pulls the wire low in each read slot of a 0 bit within 4 microseconds, where the limit is 15; a reset in the middle ends it. The host does nothing after set-up | yes: the master is Raspberry Pi's own `onewire` program on a third machine, on one modelled wire; every timing limit found with a scripted master and pinned to the clock; read by sigrok's 1-Wire decoders | | |
@@ -75,6 +76,8 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | 10 Mbit Ethernet | receive, and answer `ping` | `ethernet_store_rx` (21) or `ethernet_rx` (17), beside `relay` (2) and `ethernet_tx` | At 40 MHz the Manchester receiver finds the bits and the CRC unit checks them. `StoreEthernet` uses `STREAM_RX` to keep one frame of up to 1,518 bytes including FCS for later SPI readout. Frames pass by until the host rearms. The [linked FIFO version](eth-rx-notes.md) holds 100 bytes plus FCS | [Store tests](../sw/tests/test_ethernet_store_rx.py) with Verilog replay cover jitter up to ±12.5 ns, odd lengths, bad CRC, truncation, minimum gap, oversize, ARP and ping. Independent ±13 ns edge jitter can end reception early | FIFO both ways. [Store receive](../test/test_ethernet_store_chip.py) through SPI at 1,518 bytes on RTL only | FIFO version answers a modelled computer's ping |
 | 10 Mbit Ethernet | send | `ethernet_tx` (25) + `relay` (2) | a frame with preamble and CRC-32, Manchester coded, and link pulses in the quiet | yes | yes | yes: a UDP packet decoded from the pins |
 | CAN, 11-bit identifiers | node | `can_tx` (21), `can_arb` (10), `can_rx` (30) | stuff bits both ways, CRC-15 checked as the frame arrives, the ACK in the next bit, arbitration | yes: 54 tests against a second node written from the specification | yes | |
+| Classical CAN, 11 and 29 bits together | node | `can_tx` (21), `can_arb` (10), `can_extended_rx` (32), `can_ack` (5) | reads IDE, checks CRC-15, acknowledges other senders, arbitrates through the extended identifier | yes, both ways, DLC 0 through 8, mixed traffic, arbitration at SRR, IDE and the last identifier bit, retry and a bad CRC | | |
+| Classical CAN, error signalling | node | `can_checked_tx` (32), `can_extended_rx` (32), `can_runs` (31), `can_finish` (32), `can_recover` (9) replaces the run counter during bus-off | emits a flag on the sixth equal bit's successor, after a bad delimiter or EOF bit, or after the ACK field for a CRC fault. The driver counts errors | yes, injected faults on RXD, TXD checked separately, passive flags, missing ACK, arbitration loss and bus-off recovery | | |
 | A checksum on any stream | both | `crc_send`, `crc_check` (13 each) | appends or checks a CRC of any width up to 32 | yes: ten published CRCs | yes | |
 | Words from one machine to the next | | `bridge.pio` (5, 7) | a three-byte packer feeding a UART through a FIFO link | yes | yes | |
 | Not a protocol: a logic analyser | records | `logic_analyser` (1 to 3) + `relay` (2) | records 1 to 32 of its own pins from a trigger on, a sample a clock, 1,216 samples of one pin; no hardware was added for it ([logic-analyser.md](logic-analyser.md)) | yes: every sample checked against a pattern; a UART and an I2C transfer recorded and decoded from the recording | | |
@@ -136,7 +139,11 @@ probably misread on both sides, and the test would pass all the same.
 people, for captures from real hardware. `sw/tests/test_sigrok.py` reruns
 scenarios from the other test files and hands the waveforms to
 `sigrok-cli` (version 0.7.2, decoders 0.5.3). It runs in the automatic
-tests on every change.
+tests on every change. The search, extended CAN, CAN error and JTAG
+target tests also call the decoders directly. The replay plugin compares
+pad levels, enables and host reads with Verilog on every clock. These
+runs are in the Model column. They do not exercise the whole-chip SPI
+and gate-level paths required for the Chip column.
 
 | Protocol | What was on the wires | sigrok decoder | What it read |
 | --- | --- | --- | --- |
@@ -152,9 +159,10 @@ tests on every change.
 | Infrared remote control (NEC) | the three NEC programs through a modelled IR receiver | `ir_nec` | leader, address, command and their inverses, for two frames |
 | PWM | Raspberry Pi's program | `pwm` | the duty cycle |
 | JTAG | this project's controller walking a modelled TAP | `jtag` | the TAP's states and what went through the instruction and data registers, both directions |
+| JTAG target | the controller and target programs together | `jtag` | both sides of IR and DR scans including IDCODE, user register readback and BYPASS |
 | Serial Wire Debug | the Raspberry Pi Debug Probe's program and a modelled target | `swd` | line reset, IDCODE, register writes and reads by name, and "no reply" for the request sent with wrong parity on purpose |
 | DMX512 | this project's transmitter, two frames | `dmx512`, `uart` | break, mark and start code; every slot (see the note) |
-| CAN | the chip sending to another node; another node sending to the chip | `can` | identifier, length, data and CRC-15 of every frame with the chip's stuff bits removed; every frame acknowledged, in both directions |
+| CAN | the chip sending to another node; another node sending to the chip | `can` | identifier, length, data and CRC-15 of every frame with the chip's stuff bits removed; every frame acknowledged, in both directions. Also the full 29-bit identifier, data, CRC and ACK both ways. A separate damaged frame drew an EOF warning |
 | USB, low speed | a modelled computer enumerating the device (twelve control transfers) | `usb_signalling`, `usb_packet` | every packet well formed with a good CRC; the device's descriptor in its DATA packets; its ACKs and STALLs; the change of address |
 | I2S audio | `audio_i2s` from pico-extras | `i2s` | every sample, left and right in turn |
 | S/PDIF audio | `audio_spdif` from pico-extras, with frames built from the standard | `spdif` | 22 of the 24 samples sent, in order (see the note) |
@@ -170,7 +178,7 @@ tests on every change.
 | Modbus RTU, the device's side | the answer of the Modbus device (`modbus_rx` and `modbus_tx`) to a register read | `uart`, `modbus` | server address 17; "CRC correct" |
 | LIN, two senders on one wire | the header from a modelled master, the answer from the chip's LIN node | `uart`, `lin` | identifier, the node's data bytes, checksum |
 | Infrared remote control (RC5) | `rc5_tx` through a modelled IR receiver, five commands | `ir_rc5` | start bits, toggle bit, address and command of each |
-| 1-Wire, the device's side | the chip's 1-Wire device answering Raspberry Pi's master | `onewire_link`, `onewire_network` | reset, presence, "Read ROM", and the 64-bit code the chip was given |
+| 1-Wire, the device's side | the chip's 1-Wire device answering Raspberry Pi's master | `onewire_link`, `onewire_network` | reset, presence, "Read ROM", and the 64-bit code the chip was given. In a separate search capture, Search ROM and the selected code |
 
 Notes, so that nothing here is read as more than it is:
 
@@ -200,7 +208,7 @@ Notes, so that nothing here is read as more than it is:
 
 | Question | Answer |
 | --- | --- |
-| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet both ways; 1-Wire as master (Raspberry Pi's program) and as a device; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG and SWD as controller only |
+| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet both ways; 1-Wire as master (Raspberry Pi's program) and as a device; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG as controller and target, SWD as controller only |
 | Several protocols at once? | Four machines, each with its own 32-instruction memory, run independently. The whole-chip tests run a UART transmitter and receiver together, DMX512 in and LED data out, and three machines as one CAN node |
 | One machine feeding the next without a host? | Yes, through FIFO links: the DMX512-to-LED bridge, and the frame queues of Ethernet |
 
@@ -208,7 +216,11 @@ Notes, so that nothing here is read as more than it is:
 
 - **Real hardware.** No program on this page has met a real device other
   than the chip's own other end, on the FPGA board.
-- **A JTAG or SWD target.** It would be a program; it is not written.
+- **SWD** has no target. The **JTAG target** implements a serial TAP
+  subset, with no boundary-scan cells or TRST. TCK is pad 3. Allow at
+  least 24 chip clocks per half cycle and keep TDI and TMS stable
+  through TCK high. The target uses three machines, leaving one for
+  the controller.
 - **The logic analyser** holds 38 words and keeps nothing from before the
   trigger.
 - **The I2C target** takes four bytes between two visits of the host (its
@@ -219,14 +231,31 @@ Notes, so that nothing here is read as more than it is:
   holds the clock for reads only, so the host must come by between one
   write and the next (about twenty bit times). It has met no real device
   and no real controller.
-- **The 1-Wire device** answers READ ROM only: a master that *searches*
-  for devices it does not know (SEARCH ROM) does not find it. It needs
-  2 microseconds of rest after a 0 bit where the protocol allows 1.
+- **1-Wire** needs two microseconds of recovery after a zero in the
+  command where the protocol allows one. The two-machine device is
+  READ ROM only. Add the programs in `onewire_search.pio` for search
+  (tested at 70 microseconds per slot with a 6 microsecond read pulse).
+  No overdrive or conditional search.
 - **USB**: one low-speed device with one endpoint, so not a keyboard
   ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit) has why). It answers two requests of
   its own instead, by which a program on a computer reads five switches
   and sets five lights. No host.
-- **CAN**: no error frames, no 29-bit identifiers.
+- **Classical CAN** supports data frames up to eight bytes and remote
+  frames with DLC zero. No CAN FD. For error signalling use `ErrorNode`
+  (48 clocks per bit in tests). It folds arbitration into TX to free
+  a machine that checks stuff polarity. Three programs fill their 32
+  instructions and the fourth has one spare. The flag is autonomous.
+  The host must poll between frames, discard partial receptions and
+  request retries. After servicing a stuff error, allow eight idle bits
+  to resynchronize. The driver handles ordinary ISO 11898-1 counter changes,
+  including the passive ACK exception, an extra eight for a dominant bit
+  immediately after a receiver flag, passive at 128 and bus-off at TEC
+  256. It resumes after 128 groups of eleven recessive bits. This is
+  **partial fault confinement**. It does not count prolonged or overlapping
+  flags in full, handle overload frames, enforce passive transmission
+  suspension or distinguish a recessive-to-dominant mismatch after the
+  arbitration field from arbitration loss. There is no check for the
+  transmitter's last EOF bit. No claim of ISO conformance.
 - The devices at the other end of each protocol are models written for
   this project from the specifications. sigrok checks the waveforms, not
   those models.
