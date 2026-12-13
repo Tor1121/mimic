@@ -1321,6 +1321,16 @@ is taken into the chip.
   again; when it failed a second time it measured the model, found it a
   seventh slower than on `main`, and moved the work to the clocks that
   need it. The ping test was not changed.
+- did not write the board script for the four changes of December 12
+  (Dec 13). The owner asked Codex, the second tool, for a Pico script
+  like the store demo, tests of it and instructions for the board.
+  Codex wrote all three. It used the model with the old rule for host writes
+  to check that the script reports lost writes. The number lost changed
+  with the pause between transfers. For the part that needs a hand on
+  the switches, the test changes the model's pad inputs after a set
+  number of clocks. Codex also gave MicroPython the replies recorded
+  from the model. The script sent the same bytes and printed the same
+  lines. It has not run on the board yet.
 
 ## What does not rest on the AI
 
