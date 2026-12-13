@@ -1095,6 +1095,18 @@ is taken into the chip.
   and the whole software suite through it. The suite showed three
   differences; the AI read each before calling them expected (tests
   that break the model on purpose).
+- had its front pages read by the second tool as a judge with one hour
+  would read them (Dec 12, the owner's task to Codex; pull request 59).
+  The tool ran every command of four pages on a fresh machine and
+  compared every number with the repository. What it found was the
+  AI's: a headline claim about planted faults that had been true four
+  days earlier and no longer described the design, timing figures of
+  an older build on the first page, two commands that failed after the
+  setup script the same page tells the reader to run, a listing called
+  complete that did not assemble, and four phrases with "every" in them
+  that the checks behind them do not bear out. The AI corrected the
+  pages and the script, added one test for a figure it had got wrong,
+  and wrote down in the log what of the list it has not done.
 
 ## What does not rest on the AI
 

@@ -18,7 +18,7 @@ oracle:          ## reference model vs rp2040js on random programs (CASES=, SEED
 	cd verif/oracle && npm install --no-audit --no-fund --silent && \
 	    python3 differential.py --cases $(or $(CASES),3000) --seed $(or $(SEED),1)
 
-formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser
+formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store
 	cd verif/formal && sby -f fifo.sby
 	cd verif/formal && sby -f seq.sby
 	cd verif/formal && sby -f wdt.sby

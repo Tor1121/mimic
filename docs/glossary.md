@@ -13,7 +13,12 @@ Words used in this repository, in plain language. If you are new, read
 | **State machine (SM)** | Here: one of the four tiny processors in the chip. Each runs its own program. Often called "machine 0" to "machine 3". |
 | **Instruction** | One step of a program. There are nine kinds (`jmp`, `wait`, `in`, `out`, `push`, `pull`, `mov`, `irq`, `set`). Each is stored as a 16-bit number. |
 | **Tick** | One step of a state machine: the time one instruction takes. |
-| **Clock divider** | The setting that says how many chip clocks make one tick. A divider of 24 with a 24 MHz clock gives 1 tick per microsecond. It can be fractional. |
+| **Clock divider** | The setting that says how many chip clocks make one tick. A divider of 40 with the chip's 40 MHz clock gives 1 tick per microsecond. It can be fractional. |
+| **Bit time** | How long one bit stays on the wire. At 115,200 bits per second it is 8.68 microseconds. |
+| **Baud rate** | Bits (strictly: signal changes) per second on a serial line. 115,200 baud is 115,200 bit times a second. |
+| **Idle** | The level a line rests at when nothing is being sent. A UART line idles high. |
+| **Start bit** | UART: the line goes low for one bit time before the data bits, so the receiver knows a byte begins. |
+| **Stop bit** | UART: the line goes high for one bit time after the data bits, so the next start bit can be seen. |
 | **Program memory** | The 32 slots that hold a machine's instructions. Each machine has its own. |
 | **Program counter (PC)** | The number of the instruction that runs next. |
 | **Wrap** | When the program reaches its last instruction it continues at its first, without needing a jump instruction. |

@@ -8,9 +8,11 @@
 > the judge is something we did not write: Raspberry Pi's assembler, an
 > emulator of the real chip, a real Pico, sigrok's decoders, the Linux
 > kernel, a mathematical solver. Layer 8 turns the question round: a tool
-> plants 1,343 small faults in the Verilog, one at a time, to see whether
-> the other layers notice. Every fault that changes anything is now
-> caught. Layer 9 closes the last gap between all of that and the chip:
+> plants small faults in the Verilog, one at a time, to see whether the
+> other layers notice: all 1,343 it could make of the design of December
+> 8, and all 299 of the store's file a day later. Every one of those that
+> changes anything is caught. The lines written since then have not all
+> had their turn. Layer 9 closes the last gap between all of that and the chip:
 > the netlist that is laid out is proved to be the circuit of the Verilog.
 
 How to read this page: the table below is the whole story in nine rows.
@@ -39,9 +41,9 @@ Three words used throughout:
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 60.4 million clocks of the software suite and 58.0 million of the held-out rounds, pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 24 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
-| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
+| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Six proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser and the store's engine |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
-| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
+| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool could make of the design of December 8 (it makes 1,751 of today's; the complete run has not been repeated): 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
 | 9. The routed netlist against the Verilog | Is the chip that will be made, after synthesis, placement and routing have had their way, still the circuit of the Verilog? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 17,478 outputs over 5,061 inputs; all 2,726 latches and all 2,317 registers accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
@@ -540,9 +542,12 @@ against the simulated words when it starts), the wires and the edges.
 
 > **In short.** A test tries some inputs. A proof covers all of them: a
 > solver shows that a property holds for every sequence of inputs, however
-> long. Five parts of the chip have proofs: the FIFO pair, the write
-> sequencer, the SPI port, the stall watchdog and the reset synchroniser.
-> Each proof was itself tested by planting faults and seeing it fail.
+> long. Six parts of the chip have proofs: the FIFO pair, the write
+> sequencer, the SPI port, the stall watchdog, the reset synchroniser and
+> the store's engine. A proof says what it assumes about the inputs (for
+> the SPI port: how close together a master may change its lines), and
+> holds for everything within that. Each proof was itself tested by
+> planting faults and seeing it fail.
 
 `src/mimic_fifo.v` carries its properties in an `ifdef FORMAL` block and
 `verif/formal/fifo.sby` proves them by k-induction with SymbiYosys and Yices,
@@ -721,8 +726,10 @@ with the cell model says the chip then behaves like the model.
 ### 8. Faults planted in the Verilog (`verif/mutation`)
 
 > **In short.** Passing tests prove little if the tests would also pass
-> on a broken chip. So a tool breaks the chip on purpose, 1,343 ways, one
-> small change at a time, and each broken chip goes through the checks.
+> on a broken chip. So a tool breaks the chip on purpose, one small
+> change at a time, and each broken chip goes through the checks until
+> one notices. On December 8 that was done for every change the tool
+> could make, 1,343 of them.
 > 1,270 were caught outright. The 68 that got through were each read: 4
 > showed holes in the tests (closed) and 3 were real faults no simulation
 > could reach (now caught by two proofs). With those the whole run was
