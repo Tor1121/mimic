@@ -62,6 +62,7 @@ module tt_um_tor1121_mimic (
     wire [7:0]  fifo_status;
     wire [3*N_SM-1:0] hostw;
     wire [1:0]  hostnib;
+    wire        hostfilt;
     wire [2:0]  host_dq;
     wire        host_dq_en;
 
@@ -69,6 +70,7 @@ module tt_um_tor1121_mimic (
         .clk(clk), .rst_n(rst_ni),
         .sck(ui_in[1]), .csn(ui_in[0]), .mosi(ui_in[2]), .miso(miso),
         .dq_in(ui_in[5:3]), .dq_out(host_dq), .dq_out_en(host_dq_en), .hostnib(hostnib),
+        .filter(hostfilt),
         .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
         .fifo_status(fifo_status), .hostw(hostw)
@@ -80,7 +82,7 @@ module tt_um_tor1121_mimic (
         .h_wdata(bus_wdata), .h_rdata(bus_rdata),
         .pads_in({ui_in, uio_in}), .pads_out(pads_out), .pads_oe(pads_oe),
         .host_irq(host_irq), .irq_pin_en(irq_pin_en),
-        .fifo_status(fifo_status), .hostw(hostw), .hostnib(hostnib)
+        .fifo_status(fifo_status), .hostw(hostw), .hostnib(hostnib), .hostfilt(hostfilt)
     );
 
     assign uio_out = pads_out[7:0];

@@ -16,9 +16,11 @@ registers, whose width is set per machine in SMx_EXTCTRL.HOSTW.
 
 Speed: the chip samples SCK with its own clock. A transaction that reads
 needs SCK at no more than an eighth of that clock. One that only writes may
-run at a quarter: the chip takes the data, but what it puts on MISO comes
-too late to mean anything, the status byte included (docs/registers.md,
-"SPI framing"). `SpiBus` takes a second exchange function for that.
+run at a sixth, and at a quarter once the port's spike filter is switched
+off (SYSCFG.HOSTFILT_OFF): the chip takes the data, but what it puts on
+MISO comes too late to mean anything, the status byte included
+(docs/registers.md, "SPI framing"). `SpiBus` takes a second exchange
+function for that.
 
 Four data lines: with SYSCFG.HOSTNIB_W or HOSTNIB_R set, the data of a
 transaction with a FIFO register travels four bits to an SPI clock, the high
@@ -62,7 +64,8 @@ class SpiBus:
     once: on real hardware the SPI transactions themselves take long enough.
 
     `xfer_write`, if given, is the same exchange at a faster SPI clock (up to
-    a quarter of the chip's). Writes go through it. What comes back on MISO
+    a sixth of the chip's, or a quarter with the chip's spike filter switched
+    off). Writes go through it. What comes back on MISO
     at that speed is not looked at, so `status` stays what the last
     transaction at the ordinary speed returned.
 
@@ -163,8 +166,12 @@ class SpiModel:
     whole-chip tests, not by this class.
 
     `write_clk_per_bit`, if given, is the speed of `xfer_write`, the exchange
-    for transactions that only write. The chip takes those with four clocks
-    to a bit; fewer is refused here, and so is a read at that speed.
+    for transactions that only write. The chip takes those with six clocks
+    to a bit, and with four once its spike filter is switched off
+    (SYSCFG.HOSTFILT_OFF). So while the filter is on this exchange runs at
+    six clocks to a bit even if it was given fewer, as a host that knows the
+    rule would. Fewer than four is refused here, and so is a read at that
+    speed.
 
     `xfer_nibble` is the exchange with the data on four lines: a data byte
     takes two SPI clocks, not eight. Its writes run at `write_clk_per_bit`
@@ -209,8 +216,16 @@ class SpiModel:
             raise ValueError("the chip expects this register's data on one line")
         clocks = self.byte_clocks
         if tx and tx[0] & 0x80 and self.write_byte_clocks is not None:
-            clocks = self.write_byte_clocks
+            clocks = self._write_clocks()
         return self._run(tx, clocks, clocks // 4)
+
+    def _write_clocks(self):
+        """Clocks to a byte in a transaction that only writes: what this
+        port was given, but six to a bit at the least while the chip's spike
+        filter is on. The filter wants two samples of each level of SCK."""
+        if (self.model.syscfg >> R.SYSCFG_HOSTFILT_OFF_LSB) & 1:
+            return self.write_byte_clocks
+        return max(self.write_byte_clocks, 8 * 6)
 
     def xfer_write(self, tx):
         """A transaction that only writes, at the faster clock. MISO carries
@@ -222,7 +237,8 @@ class SpiModel:
             raise ValueError("a read needs the ordinary SPI clock")
         if self._nibble(tx):
             raise ValueError("the chip expects this register's data on four lines")
-        return bytes(len(self._run(tx, self.write_byte_clocks, self.write_byte_clocks)))
+        clocks = self._write_clocks()
+        return bytes(len(self._run(tx, clocks, clocks)))
 
     def _run(self, tx, byte_clocks, data_clocks):
         """`byte_clocks` for the command byte, `data_clocks` for each byte of data."""

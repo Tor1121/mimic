@@ -17,7 +17,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Size | Cells fill 52% of the 8x4-tile block and the memory block another 7%; 2.95 m of wire |
 | Protocols | 30 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. The emulator has that rule wrong still; it was reported to its authors on December 9 |
-| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 25 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the newest of them, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
+| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; 27 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the newest of them, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog was tried: 1,343. Five do not build; 1,278 make a check fail (the run of December 8, after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 21 protocol families; the Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8 and 11). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
@@ -49,7 +49,8 @@ design are in [docs/architecture.md](docs/architecture.md).
    [docs/held-out-2.md](docs/held-out-2.md), "Results".
    The first item on it, a faster way in for data than SPI at 5 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
-   only writes may run at a quarter of the chip's clock, 10 Mbit/s, which
+   only writes may run at a sixth of the chip's clock, 6.7 Mbit/s, and at
+   a quarter, 10 Mbit/s, with the port's spike filter switched off, which
    is proven and tested but not yet measured on a board
    ([docs/registers.md](docs/registers.md), "SPI framing"). The second
    answer is in the chip of this branch: FIFO data on four lines, 20
@@ -160,18 +161,35 @@ Hardware:
 - Metastability and pad delay on the SPI pins are not covered by
   simulation or proof; the inputs go through two flip-flops (three for the
   SPI clock).
-- **The SPI clock input has no filter against spikes.** One look at the
-  pin that differs from the look before counts as an edge. On the FPGA
-  board, with the data wire lying beside the clock wire, that corrupted
-  writes until the wires were moved apart
+- **The host port's spike filter is new and has not been on a board.**
+  Without a filter, one look at the SPI clock or at chip select that
+  differs from the look before counts as a change. On the FPGA board,
+  with those two wires lying side by side, that made about one program
+  read in three wrong until the wires were moved apart
   ([the board page](flow/fpga/de10_standard/README.md), "On the board").
-  Asking for two looks alike would cure it and cost one clock of delay. It
-  is a change to the hardware: proposed, not made. On December 11 the
-  fault came back on the board, and this time a build with that filter
-  was tried on the same wires: about one program read in three wrong
-  without it, none with it, wrong again without it. Chip select needs
-  the filter as much as the clock does: moving both wires is what cured
-  the link.
+  The chip of this branch asks for two looks alike on both wires
+  ([docs/registers.md](docs/registers.md), "SPI framing"; why and at what
+  cost: [docs/architecture.md](docs/architecture.md), section 5). What
+  says it works: the proof of the port with spikes allowed on every wire,
+  30 planted faults that the proofs catch, and a whole-chip test with
+  78,840 spikes that fails with the filter switched off
+  ([docs/verification.md](docs/verification.md), layers 5 and 6). It has
+  a complete build of its own with every job green (`gds` run
+  49012409936: 1.76 ns of setup slack in the slow corner, 105 ps of hold
+  in the fast one), and its tests pass on that routed netlist, 33 of 33.
+  What is missing: the board. An earlier
+  build with a filter of the same kind was on the board on December 11:
+  no read wrong with it on the wires that gave one in three without it.
+  The price: a transaction that only writes runs at a sixth of the clock
+  with the filter on, where the port without it took a quarter; one bit
+  (`SYSCFG.HOSTFILT_OFF`) switches the filter off. Its limits, found by a
+  review that tried the edges: chip select must stay high for three clocks
+  between transactions, and on wires that put spikes on SCK itself each
+  level of SCK needs five clocks, a tenth of the clock, because a shorter
+  level with a spike in its middle is lost
+  ([docs/registers.md](docs/registers.md), "What the filter promises"). Not covered by the
+  proof: the clock at which that bit changes (the tests change it dozens
+  of times).
 - **The example SPI target was late at some timings; corrected, not yet
   run on the board again.** When a controller started a byte while the
   target's watchdog was looking at chip select, the target put out the

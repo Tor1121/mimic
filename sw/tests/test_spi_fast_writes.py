@@ -1,11 +1,15 @@
-"""Writing over SPI at a quarter of the chip's clock.
+"""Writing over SPI at a sixth and at a quarter of the chip's clock.
 
 The chip samples the SPI clock with its own. A transaction that reads needs
 SCK at an eighth of the chip's clock or slower, because the chip moves MISO
-three clocks after SCK falls. A transaction that only writes needs no MISO,
-and the chip takes it at a quarter (docs/registers.md, "SPI framing"; proven
-on the Verilog by the `fastwrite` task of verif/formal/spi.sby and run
-through the pins by `spi_writes_at_a_quarter_of_the_clock` in test/test.py).
+three clocks after SCK falls. A transaction that only writes needs no MISO.
+The chip takes it at a sixth, and at a quarter once the port's spike filter
+is switched off (SYSCFG.HOSTFILT_OFF): the filter wants two samples of each
+level of SCK, and without it one is enough (docs/registers.md, "SPI
+framing"; proven on the Verilog by the tasks `fastwrite` and
+`fastwrite_off` of verif/formal/spi.sby and run through the pins by
+`spi_writes_at_a_sixth_of_the_clock` and
+`spi_writes_at_a_quarter_of_the_clock` in test/test.py).
 
 These tests are about the host's side of it: the bus class that sends writes
 through a second, faster exchange, and the model of the port that counts the
@@ -27,6 +31,15 @@ ECHO = assemble_one("""
         jmp again
 """)
 WORDS = [0x12345678, 0x9ABCDEF0, 0x0F1E2D3C, 0x80000001]
+OFF = 1 << R.SYSCFG_HOSTFILT_OFF_LSB
+
+
+def quarter():
+    """A port whose writes run at a quarter of the clock: the faster
+    exchange, and the chip's spike filter switched off."""
+    sim = Sim(spi=True, write_clk_per_bit=4)
+    sim.bus.write(R.SYSCFG, OFF)
+    return sim
 
 
 def echoed(sim):
@@ -46,7 +59,7 @@ def echoed(sim):
 
 def test_the_same_words_arrive_in_half_the_clocks():
     slow, t_slow = echoed(Sim(spi=True))
-    fast, t_fast = echoed(Sim(spi=True, write_clk_per_bit=4))
+    fast, t_fast = echoed(quarter())
     assert slow == fast == WORDS
     assert t_slow == (1 + 16) * 64 + 16          # a command byte and 16 of data at 64 clocks each, then chip select high
     assert t_fast == (1 + 16) * 32 + 8
@@ -56,18 +69,42 @@ def test_the_same_words_arrive_in_half_the_clocks():
     assert 4.6e6 < rate(t_slow) < 5e6 and 9.2e6 < rate(t_fast) < 10e6
 
 
+def test_with_the_spike_filter_on_a_write_takes_six_clocks_to_a_bit():
+    """From reset the filter is on, and it wants two samples of each level
+    of SCK: three clocks to a level, six to a bit. A port given four clocks
+    to a bit runs at six until the filter is switched off, and the switch is
+    one write."""
+    def rate(took):                              # payload in bit/s at a 40 MHz chip clock
+        return 16 * 8 * 40e6 / took
+    for given in (4, 6):
+        got, took = echoed(Sim(spi=True, write_clk_per_bit=given))
+        assert got == WORDS
+        assert took == (1 + 16) * 48 + 12
+        assert 6.1e6 < rate(took) < 6.7e6
+    sim = Sim(spi=True, write_clk_per_bit=4)
+    t0 = len(sim.out)
+    sim.bus.write(R.SYSCFG, OFF)                 # this write still at six clocks to a bit
+    assert len(sim.out) - t0 == 5 * 48 + 12
+    assert echoed(sim) == (WORDS, (1 + 16) * 32 + 8)
+    sim.bus.write(R.SYSCFG, 0)                   # and the filter on again
+    sim.host.set_enabled(1 << 1, False)
+    assert echoed(sim) == (WORDS, (1 + 16) * 48 + 12)
+
+
 def test_two_positions_fit_into_one_word_time_of_xy2_100():
     """What the held-out round's xy2-100 session ran into: a new X and a new
     Y, a FIFO word each to two machines, took 672 clocks over SPI, and a word
     on the wire at 2 MHz takes 400. At a quarter of the clock the two writes
-    take 336."""
+    take 336. That needs the spike filter switched off: at a sixth, the
+    most the filter allows, they take 504."""
     def two_writes(sim):
         t0 = len(sim.out)
         sim.host.put(0, 0x00012345)
         sim.host.put(1, 0x00054321)
         return len(sim.out) - t0
     assert two_writes(Sim(spi=True)) == 672
-    assert two_writes(Sim(spi=True, write_clk_per_bit=4)) == 336 < 400
+    assert two_writes(quarter()) == 336 < 400
+    assert two_writes(Sim(spi=True, write_clk_per_bit=6)) == 504 > 400
 
 
 def test_reads_keep_the_ordinary_clock_and_the_status_byte():
@@ -75,7 +112,7 @@ def test_reads_keep_the_ordinary_clock_and_the_status_byte():
     and the status byte is the one the last transaction at the ordinary
     speed returned: a fast write does not replace it with what MISO happened
     to carry."""
-    sim = Sim(spi=True, write_clk_per_bit=4)
+    sim = quarter()
     t0 = len(sim.out)
     assert sim.bus.read(R.ID) == R.ID_VALUE
     assert len(sim.out) - t0 == 5 * 64 + 16                      # five bytes, then chip select high

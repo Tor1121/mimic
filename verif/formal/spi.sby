@@ -6,13 +6,24 @@
 # clocks between changes of SCK (clk/4) where the first keeps three: the
 # theorems about write strobes hold there too. What MISO carries is not
 # claimed at that speed. `fastcover` shows such writes happen.
-#   sby -f spi.sby prove cover fastwrite fastcover
+# All of these are with the spike filter on (SYSCFG.HOSTFILT_OFF clear), and
+# the master's wires may carry spikes (spi_props.vh says which). `prove_off`
+# is the first proof with the filter switched off and no spikes: the port as
+# it was before it had a filter. `fastwrite_off` is the second, and there the
+# master need keep only ONE clock between changes of SCK: without the filter
+# one sample of each level is enough for a write, with it two are needed
+# (the same proof with the filter on fails). `fastcover_off` shows such
+# writes happen.
+#   sby -f spi.sby prove cover fastwrite fastcover prove_off fastwrite_off fastcover_off
 [tasks]
 prove
 cover
 deep
 fastwrite
 fastcover
+prove_off
+fastwrite_off
+fastcover_off
 
 [options]
 prove: mode prove
@@ -25,6 +36,12 @@ fastwrite: mode prove
 fastwrite: depth 10
 fastcover: mode cover
 fastcover: depth 112
+prove_off: mode prove
+prove_off: depth 10
+fastwrite_off: mode prove
+fastwrite_off: depth 10
+fastcover_off: mode cover
+fastcover_off: depth 112
 
 [engines]
 smtbmc bitwuzla
@@ -35,6 +52,9 @@ cover: read_verilog -formal -DFORMAL -I. mimic_spi.v
 deep: read_verilog -formal -DFORMAL -DF_DEEP_COVER -I. mimic_spi.v
 fastwrite: read_verilog -formal -DFORMAL -DF_MIN_HALF=2 -DF_WRITES_ONLY -I. mimic_spi.v
 fastcover: read_verilog -formal -DFORMAL -DF_MIN_HALF=2 -DF_WRITES_ONLY -I. mimic_spi.v
+prove_off: read_verilog -formal -DFORMAL -DF_FILTER_OFF -I. mimic_spi.v
+fastwrite_off: read_verilog -formal -DFORMAL -DF_FILTER_OFF -DF_MIN_HALF=1 -DF_WRITES_ONLY -I. mimic_spi.v
+fastcover_off: read_verilog -formal -DFORMAL -DF_FILTER_OFF -DF_MIN_HALF=1 -DF_WRITES_ONLY -I. mimic_spi.v
 prep -top mimic_spi
 async2sync
 

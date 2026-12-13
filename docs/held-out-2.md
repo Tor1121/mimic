@@ -17,7 +17,7 @@ needed. Three of them have been answered since:
 
 | What the first round found missing | What was done |
 | --- | --- |
-| A faster way in for data | FIFO data on four lines of the host port, and writes at a quarter of the chip's clock |
+| A faster way in for data | FIFO data on four lines of the host port, and writes at a sixth of the chip's clock (a quarter with the port's spike filter off) |
 | No memory a program can look into | Looking up: a program pushes an address and pulls the store's word there |
 | The documents: which words the assembler refuses as labels; what `out` does at the end of a word | Both are in [isa.md](isa.md) now, and the assembler refuses its own words with a message that says why |
 

@@ -86,10 +86,12 @@ by itself:
 the cost of each.
 
 The link to the host is the other half of that sentence, and it is faster
-than it looks. A transaction that only writes may run at a quarter of the
-chip's clock, 10 Mbit/s. And the data of a FIFO can travel on four lines,
-20 Mbit/s read or written and 40 written at the faster clock, if the host
-is lent three input pins and three output pins while it does so. That is
+than it looks. A transaction that only writes may run at a sixth of the
+chip's clock, 6.7 Mbit/s, and at a quarter, 10 Mbit/s, with the port's
+spike filter switched off. And the data of a FIFO can travel on four
+lines, 20 Mbit/s read or written and up to 40 written at the faster
+clocks, if the host is lent three input pins and three output pins while
+it does so. That is
 what lets an 8-channel audio stream at 48 kHz, which one of the blind
 sessions of the [held-out round](docs/held-out.md) could feed at a third of
 its rate, run unbroken at the full rate

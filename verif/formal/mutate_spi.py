@@ -39,12 +39,13 @@ FAULTS = {
         ("bus_we <= word_end;", "bus_we <= word_end || (byte_end && bytecnt == 2'd1);"),
     "status byte not frozen":
         ("tx_shift <= fifo_status;       // first byte out is the status",
-         "tx_shift <= fifo_status; end if (is_cmd && bitcnt == 3'd0 && !sck_s[2]) begin tx_shift <= fifo_status;"),
+         "tx_shift <= fifo_status; end if (is_cmd && bitcnt == 3'd0 && !sck_f) begin tx_shift <= fifo_status;"),
     "MISO not zero during a write":
-        ("tx_shift <= (is_cmd || rw) ? 8'd0 : rword[8*rd_byte +: 8];",
-         "tx_shift <= is_cmd ? 8'd0 : rword[8*rd_byte +: 8];"),
-    "SCK edge taken one synchroniser stage early":
-        ("wire sck_rise = (sck_s[2:1] == 2'b01);", "wire sck_rise = (sck_s[1:0] == 2'b01);"),
+        ("                        : (is_cmd || rw)    ? 8'd0",
+         "                        : is_cmd            ? 8'd0"),
+    "SCK taken one synchroniser stage early":
+        ("wire sck_now  = (!filter || sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;",
+         "wire sck_now  = (!filter || sck_s[1] == sck_s[0]) ? sck_s[0] : sck_f;"),
     "next word of a read stream not fetched":
         ("load_read <= word_end;", "load_read <= 1'b0;"),
     "RX FIFO not treated as a FIFO register":
@@ -67,14 +68,52 @@ FAULTS = {
     "the three pins kept a clock after chip select":
         ("assign dq_out_en = selected && nib && !rw;", "assign dq_out_en = nib && !rw;"),
     "a read on four lines shifted out a bit at a time":
-        ("tx_shift <= nib ? {tx_shift[3:0], 4'b0000} : {tx_shift[6:0], 1'b0};", "tx_shift <= {tx_shift[6:0], 1'b0};"),
+        ("(nib ? {tx_shift[3:0], 4'b0000} : {tx_shift[6:0], 1'b0})", "({tx_shift[6:0], 1'b0})"),
     "four lines: second half of a byte counted as a bit":
         ("bitcnt <= nib ? {~bitcnt[2], 2'b00} : bitcnt + 3'd1;", "bitcnt <= (nib && !bitcnt[2]) ? 3'd4 : bitcnt + 3'd1;"),
     "the low three bits of a half byte read from the wrong end":
-        ("assign dq_out    = tx_shift[6:4];", "assign dq_out    = tx_shift[2:0];"),
+        ("assign dq_out    = rd_q[2:0];", "assign dq_out    = {rd_q[0], rd_q[1], rd_q[2]};"),
     "the written word does not stay after its strobe":
         ("            bus_we <= 1'b0;\n            bus_re <= 1'b0;\n",
          "            bus_we <= 1'b0;\n            bus_re <= 1'b0;\n            if (bus_we) bus_wdata <= 32'd0;\n"),
+    # the spike filter
+    "no spike filter on SCK":
+        ("wire sck_now  = (!filter || sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;", "wire sck_now  = sck_s[1];"),
+    "no spike filter on chip select":
+        ("wire csn_now  = (!filter || csn_s[2] == csn_s[1]) ? csn_s[1] : csn_f;", "wire csn_now  = csn_s[1];"),
+    "the SCK filter lets a spike through when SCK is low":
+        ("wire sck_now  = (!filter || sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;",
+         "wire sck_now  = (!filter || sck_s[2] == sck_s[1] || !sck_f) ? sck_s[1] : sck_f;"),
+    "the chip-select filter lets a spike through when selected":
+        ("wire csn_now  = (!filter || csn_s[2] == csn_s[1]) ? csn_s[1] : csn_f;",
+         "wire csn_now  = (!filter || csn_s[2] == csn_s[1] || !csn_f) ? csn_s[1] : csn_f;"),
+    "the read lines wait for the filter":
+        (": sck_low_seen ? tx_next[7:4] : tx_shift[7:4];", ": tx_shift[7:4];"),
+    "the read lines run ahead whenever SCK is low":
+        ("wire       sck_low_seen = sck_f && !(sck_s[2] && sck_s[1]);", "wire       sck_low_seen = !(sck_s[2] && sck_s[1]);"),
+    "MOSI read with the first high sample of SCK":
+        ("wire mosi_q   = mosi_s[1];",
+         "reg mosi_d; always @(posedge clk) mosi_d <= mosi_s[1]; wire mosi_q = mosi_d;"),
+}
+
+# with the switch off there is no spike, so the proofs of the port as it
+# was cannot see these; they are the business of the proofs with the filter on
+FILTER_ONLY = [
+    "no spike filter on SCK",
+    "no spike filter on chip select",
+    "the SCK filter lets a spike through when SCK is low",
+    "the chip-select filter lets a spike through when selected",
+    "MOSI read with the first high sample of SCK",
+]
+
+# the switch itself: what the proofs with it off have to catch
+SWITCH_FAULTS = {
+    "the switch does nothing: SCK is always filtered":
+        ("wire sck_now  = (!filter || sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;",
+         "wire sck_now  = (sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;"),
+    "the switch does nothing: chip select is always filtered":
+        ("wire csn_now  = (!filter || csn_s[2] == csn_s[1]) ? csn_s[1] : csn_f;",
+         "wire csn_now  = (csn_s[2] == csn_s[1]) ? csn_s[1] : csn_f;"),
 }
 
 
@@ -84,7 +123,7 @@ WRITE_FAULTS = [
     "bytes 2 and 3 of a write swapped",
     "IMEM_DATA taken as four bytes",
     "write strobe also after two bytes",
-    "SCK edge taken one synchroniser stage early",
+    "SCK taken one synchroniser stage early",
     "RX FIFO not treated as a FIFO register",
     "four lines: the two halves of a byte swapped",
     "four lines also for a register that is no FIFO",
@@ -93,6 +132,8 @@ WRITE_FAULTS = [
     "the three pins taken during a write too",
     "four lines: second half of a byte counted as a bit",
     "the written word does not stay after its strobe",
+    "the chip-select filter lets a spike through when selected",
+    "MOSI read with the first high sample of SCK",
 ]
 
 
@@ -140,6 +181,25 @@ def main():
         print(f"{'  ' + name:45s} {'caught' if caught else 'NOT CAUGHT'}")
         if not caught:
             bad.append("fastwrite, " + name)
+    print("the spike filter switched off (tasks prove_off and fastwrite_off):")
+    for task in ("prove_off", "fastwrite_off"):
+        ok = prove(src, task=task)
+        print(f"{'  the block as it is, ' + task:45s} {'proven' if ok else 'NOT PROVEN'}")
+        if not ok:
+            bad.append(task + ", unmodified")
+    for name, (old, new) in SWITCH_FAULTS.items():
+        assert src.count(old) == 1, f"fault '{name}' no longer applies to mimic_spi.v"
+        caught = not prove(src.replace(old, new), task="prove_off")
+        print(f"{'  ' + name:45s} {'caught' if caught else 'NOT CAUGHT'}")
+        if not caught:
+            bad.append("prove_off, " + name)
+    for name, (old, new) in FAULTS.items():
+        if name in FILTER_ONLY:
+            continue
+        caught = not prove(src.replace(old, new), task="prove_off")
+        print(f"{'  ' + name:45s} {'caught' if caught else 'NOT CAUGHT'}")
+        if not caught:
+            bad.append("prove_off, " + name)
     if bad:
         sys.exit("unexpected: " + ", ".join(bad))
 
