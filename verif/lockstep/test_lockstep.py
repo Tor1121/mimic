@@ -48,7 +48,8 @@ def rtl_snapshot(dut, model):
          "crc": u(dut.v_crc_now), "crc_reg": u(dut.v_crc_reg),
          "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
          "crc_owner": u(dut.v_crc_ctl) >> 4,
-         "irq_pin_en": u(dut.irq_pin_en)}     # (an output of the core: which signal the top level puts on uo_out[2])
+         "irq_pin_en": u(dut.irq_pin_en),     # (an output of the core: which signal the top level puts on uo_out[2])
+         "pin_match": u(dut.v_pin_match), "match_q": u(dut.v_match_q)}
     pg, tx, rx = u(dut.v_st_pg), u(dut.v_st_tx), u(dut.v_st_rx)
 
     def stream(v):                          # (addr, end, machine, run, have, word)
@@ -57,10 +58,12 @@ def rtl_snapshot(dut, model):
                   "pages_en": u(dut.v_st_pages_en), "page_pins": tuple(slices(u(dut.v_st_page_pins), 5)),
                   "pend": u(dut.v_st_pend), "pend_page": tuple(slices(u(dut.v_st_pend_page), 5)),
                   "hold": u(dut.v_st_hold),
+                  "wait": (u(dut.v_st_wait) >> 2, {0: 0, 1: 2, 2: 1, 3: 2}[u(dut.v_st_wait) & 3]),
                   "pg": (pg >> 31, (pg >> 29) & 3, (pg >> 24) & 31, (pg >> 18) & 63, (pg >> 17) & 1, pg & 0xFFFF,
                          (pg >> 16) & 1),
                   "tx": stream(tx), "rx": stream(rx),
-                  "look": (u(dut.v_st_look) >> 2, (u(dut.v_st_look) >> 1) & 1, u(dut.v_st_look) & 1, u(dut.v_st_ans))}
+                  "look": (u(dut.v_st_look) >> 2, (u(dut.v_st_look) >> 1) & 1, u(dut.v_st_look) & 1, u(dut.v_st_ans)),
+                  "writes": (u(dut.v_st_writes) >> 1, u(dut.v_st_writes) & 1)}
     m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
     d["mrx"] = (m & 1, (m >> 1) & 3, (m >> 3) & 7, (m >> 6) & 1, (m >> 7) & 7, (m >> 10) & 1,
                 (m >> 11) & 1, (m >> 12) & 1, (m >> 13) & 1)
@@ -144,6 +147,8 @@ class Lockstep:
         if bus is not None:
             dut.bus_addr.value = bus[1]
             dut.bus_wdata.value = bus[2] if bus[0] == "w" else 0
+        elif model.wait is not None:
+            peek = None                   # a write waits: the host holds its address and data lines, as the SPI port does
         elif peek is not None:
             dut.bus_addr.value = peek
         await Timer(1, unit="ns")
@@ -185,6 +190,12 @@ class Lockstep:
             if what:
                 c["coder " + what] += 1
         m = self.model
+        if m.match_q:                       # pin 26, "the pads match", as the machines see it next clock
+            c["pin match"] += 1
+            if any(sm.jmp_pin == R.VPIN_MATCH or sm.in_base == R.VPIN_MATCH for sm in m.sm):
+                c["pin match where a machine looks"] += 1
+        if m.pin_match >> R.PIN_MATCH_MASK_LSB and not m.match_q:
+            c["pin match not met"] += 1
         for what in m.mrx_did:
             c["mrx " + what] += 1
         for e in m.last:
@@ -321,7 +332,8 @@ async def random_lockstep(dut):
                  "coder rx bit", "coder rx stuff", "coder rx end", "coder tx bit", "coder tx stuff",
                  "coder jmp held", "coder tx flip", "coder rx stuff of a level", "coder tx stuff of a level",
                  "coder rx manchester", "coder rx wait", "mrx start", "mrx bit", "mrx end", "mrx bit lost",
-                 "mrx early", "mrx late", "mrx end by watchdog"]
+                 "mrx early", "mrx late", "mrx end by watchdog",
+                 "pin match", "pin match where a machine looks", "pin match not met"]
                 + [f"jmp.cond{i}" for i in range(8)] + [f"wait.src{i}" for i in range(4)]
                 + [f"out.dst{i}" for i in range(8)] + [f"mov.dst{i}" for i in range(8)])
     holes = [k for k in expected if cov[k] == 0]
@@ -531,7 +543,8 @@ async def store_under_load(dut):
         assert total, "an empty memory would prove little"
     dut._log.info("store under load, %d seeds:\n" % seeds + "\n".join("  %-38s %6d" % kv for kv in sorted(seen.items())))
     need = ["page asked by a program", "page asked by the host", "swap done", "engine: tx", "engine: rx", "engine: page_word",
-            "engine and host in one clock", "macro: host write", "macro: read ahead", "engine: look_tx", "macro: look"]
+            "engine and host in one clock", "macro: host write", "macro: read ahead", "engine: look_tx", "macro: look",
+            "host write waits", "host write still waits", "host write made again"]
     assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}
 
 
@@ -648,6 +661,7 @@ async def store_looks_words_up(dut):
                                         r.getrandbits(32) & ~(3 << 28) | (2 << 28) | (1 << R.STREAM_LOOK_LSB)
                                         | (r.choice([0, 1, 1, 1]) << 31))
                        | (r.getrandbits(1) << R.STREAM_BYTES_LSB))
+                bus = bus[:2] + (bus[2] & ~(1 << R.STREAM_WRITES_LSB),)     # (never with WRITES: that is the next test)
             elif k < 0.105:
                 first = r.randrange(1024)                                   # a short one: it goes before the answers
                 bus = ("w", STREAM_TX, first | ((first + r.randrange(1, 6)) % 1024 << 16) | (2 << 28) | (1 << 31))
@@ -671,3 +685,170 @@ async def store_looks_words_up(dut):
         assert back == words, "the memory changed while words were looked up"
     dut._log.info("look-ups, %d seeds: %d questions looked up, %d answers written" % (seeds, asked, answered))
     assert answered > seeds * CYCLES // 12
+
+
+@cocotb.test()
+async def store_written_at_addresses(dut):
+    """A machine that pushes whatever is on its pins, 27 bits to a word, as
+    fast as the store takes them, with STREAM_RX told to look up and to
+    write: bit 26 of each word, a pin like the others, says whether it is
+    a write of bits 15..0 at the address in bits 25..16 or a question.
+    The host is at the bus and at the store's port meanwhile, writes words
+    of its own, takes words out of the queue, and switches the writing and
+    the looking up off and on; a stream out of the store runs to the same
+    machine beside it. Model and Verilog are compared after every clock,
+    and at the end the whole memory is read back through both."""
+    import random
+    from mimic.asm import assemble_one
+    from mimic.host import SMConfig
+    from mimic.store import STORE_DATA, STORE_PTR, STREAM_RX, STREAM_TX
+    ls = await start(dut)
+    seeds = max(4, SEEDS // 4)
+    seen = collections.Counter()
+    for seed in range(SEED0, SEED0 + seeds):
+        r = random.Random(9000 + seed)
+        await ls.reset()
+        m = seed % 4                                                    # each machine in turn
+
+        async def w(addr, data):
+            await ls.step(r.getrandbits(16), ("w", addr, data))
+            for _ in range(2 if R.is_sequenced(addr) else 1 if addr in (STORE_PTR, STORE_DATA) else 0):
+                await ls.step(r.getrandbits(16))
+
+        await w(STORE_PTR, 0)
+        for _ in range(1024):
+            await w(STORE_DATA, r.getrandbits(16))
+        ram = assemble_one(".program ram\n in pins, 16\n in pins, 11\n push block\n pull noblock [%d]\n mov pins, osr\n"
+                           % r.randrange(3))
+        c = SMConfig.for_program(ram)
+        c.set_in_pins(0).set_out_pins(8, 8).set_in_shift(bool(r.getrandbits(1)), False, 32).set_wrap(0, 4)
+        c.set_clkdiv_int_frac(r.choice([1, 1, 1, 2]))
+        if r.getrandbits(1):
+            c.set_host_width(16, rx_top=True)
+        await w(R.IMEM_PTR, 1 << (R.IMEM_PTR_MASK_LSB + m))
+        for word in ram.instructions:
+            await w(R.IMEM_DATA, word)
+        for off, val in ((R.SM_CLKDIV, c.clkdiv), (R.SM_EXECCTRL, c.execctrl), (R.SM_SHIFTCTRL, c.shiftctrl),
+                         (R.SM_PINCTRL, c.pinctrl), (R.SM_EXTCTRL, c.extctrl)):
+            await w(R.sm_reg(m, off), val)
+        await w(R.sm_reg(m, R.SM_INSTR), 0)
+        both = (1 << 31) | (1 << R.STREAM_LOOK_LSB) | (1 << R.STREAM_WRITES_LSB) | (m << 28)
+        await w(STREAM_RX, both)
+        await w(R.CTRL, 1 << m)
+        for _ in range(CYCLES):
+            k, bus = r.random(), None
+            if k < 0.05:
+                bus = ("r", r.choice([STREAM_RX, STORE_DATA, STORE_PTR, R.FSTAT, R.FLEVEL]))
+            elif k < 0.07:
+                bus = ("r", R.sm_reg(m, R.SM_RXF))                          # the host takes a word away
+            elif k < 0.09:
+                bus = ("w", R.sm_reg(m, R.SM_TXF), r.getrandbits(32))       # ... or puts in a word of its own
+            elif k < 0.10:
+                bus = ("w", STREAM_RX, both if r.random() < 0.7 else
+                       r.getrandbits(32) & ~(3 << 28) | (m << 28) | (r.choice([0, 1, 1, 1]) << 31))
+            elif k < 0.105:
+                first = r.randrange(1024)
+                bus = ("w", STREAM_TX, first | ((first + r.randrange(1, 6)) % 1024 << 16) | (m << 28) | (1 << 31))
+            elif k < 0.11:
+                bus = ("w", STORE_PTR, r.randrange(1024))
+            elif k < 0.16:
+                bus = ("w", STORE_DATA, r.getrandbits(16))                  # the host writes the memory too
+            elif k < 0.30 and r.random() < 0.5:
+                bus = ("r", r.randrange(0x60))                              # a burst of the host on the bus
+            await ls.step(r.getrandbits(16), bus)
+            for what in ls.model.did:
+                seen[what] += 1
+            if bus is not None and bus[1] == STORE_DATA and bus[0] == "w" and ls.model.rx.wr:
+                seen["the host's write with a program's write waiting"] += 1
+            if "macro: write at an address" in ls.model.did and ls.model.refill:
+                seen["a program's write at the address the host's pointer is at"] += 1
+            if "macro: write at an address" in ls.model.did:
+                seen["machine %d writes" % m] += 1
+        await w(R.CTRL, 0)
+        await w(STREAM_TX, 0)
+        await w(STREAM_RX, 0)
+        for _ in range(20):
+            await ls.step(0)
+        await w(STORE_PTR, 0)
+        for _ in range(1024):
+            await ls.step(0, ("r", STORE_DATA))
+            await ls.step(0, None)
+    dut._log.info("writes at addresses, %d seeds:\n" % seeds + "\n".join("  %-48s %6d" % kv for kv in sorted(seen.items())))
+    need = ["macro: write at an address", "macro: look", "engine: look_tx", "macro: host write", "macro: rx_store",
+            "the host's write with a program's write waiting"] + ["machine %d writes" % k for k in range(min(4, seeds))]
+    assert seen["a program's write at the address the host's pointer is at"] >= 1, seen
+    assert all(seen[k] > 20 for k in need), {k: seen[k] for k in need}
+
+
+@cocotb.test()
+async def store_write_then_question(dut):
+    """A write at an address and a question for it, pushed in two clocks
+    running, and what the host can do to them meanwhile. The clocks are
+    part of what the page states (docs/registers.md, "The store"): the word
+    is in the store two clocks after its push, and the answer to a
+    question pushed in the very next clock is with the program five clocks
+    after that push, one more than for a question alone, because the store
+    takes one word at a time. A write of STORE_DATA by the host in the
+    clock the store wants the memory puts the machine's write two clocks
+    later: the host's write, then the reading ahead that follows it. A
+    page swap of another machine: one clock. A write of STREAM_RX in the
+    clock the store takes the word drops the word. (Written by a second AI
+    tool in its review of the branch; the clocks it expected were the ones
+    the page gave then, which were not exact.)"""
+    from mimic.asm import assemble_one
+    ls = await start(dut)
+    program = assemble_one("""
+    .program pair
+        pull block
+        mov isr, osr
+        push block          ; the write
+        push block          ; ISR is empty again: the question, what is at 0?
+        pull block
+    done:
+        jmp done
+    """)
+    mode = 0xc4000000                                   # running, looking up, writes, machine 0
+    seen = {}
+    for case in ("idle", "host", "rearm", "page"):
+        await ls.reset()
+
+        async def write(reg, data):
+            await ls.step(bus=("w", reg, data))
+            for _ in range(2):
+                await ls.step()
+
+        await write(R.STORE_PTR, 0)
+        await write(R.STORE_DATA, 7)
+        await write(R.IMEM_PTR, 1 << R.IMEM_PTR_MASK_LSB)
+        for instr in program.instructions:
+            await write(R.IMEM_DATA, instr)
+        await write(R.sm_reg(0, R.SM_TXF), 0x04000013)  # write 0x13 at address 0
+        await write(R.STREAM_RX, mode)
+        await ls.step(bus=("w", R.CTRL, 1))
+        for _ in range(12):
+            if ls.model.sm[0].pc == 3:
+                break
+            await ls.step()
+        assert ls.model.sm[0].pc == 3 and list(ls.model.fifo[0].rx) == [0x04000013]
+        stored = pulled = None
+        for t in range(1, 14):
+            bus = None
+            if case == "host" and t == 2:
+                bus = ("w", R.STORE_DATA, 9)
+            if case == "rearm" and t == 1:
+                bus = ("w", R.STREAM_RX, mode)
+            if case == "page" and t == 1:
+                bus = ("w", R.PAGE_LOAD, 0x101)
+            await ls.step(bus=bus)
+            if stored is None and ls.model.mem[0] == 19:
+                stored = t
+            if pulled is None and ls.model.sm[0].pc == 5:
+                pulled = t - 1
+        await write(R.STORE_PTR, 0)
+        memory = await ls.step(bus=("r", R.STORE_DATA))
+        seen[case] = (stored, pulled, ls.model.sm[0].osr, memory)
+    dut._log.info("write then question (clocks to the store, clocks from the question to the pull, answer, memory): %s" % seen)
+    assert seen["idle"] == (2, 5, 0x00130013, 19)
+    assert seen["host"] == (4, 7, 0x00130013, 19)
+    assert seen["page"] == (3, 7, 0x00130013, 19)
+    assert seen["rearm"] == (None, 4, 0x00070007, 7)        # the write dropped, the question answered with the old word

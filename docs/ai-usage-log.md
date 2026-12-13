@@ -1130,6 +1130,197 @@ is taken into the chip.
   of the fault runs, put the two old programs back to see the new
   tests fail, and brought the pages' counts up to date. It changed
   nothing in the programs.
+- built the pin comparator (Dec 12). Where the idea came from: three
+  sessions of the second held-out round had said a program can wait on
+  one pin only, and an outside review the owner passed on proposed a
+  masked comparison shown as a virtual pin. The AI chose to put a
+  flip-flop after it, tried the layout before writing anything else
+  (the owner had asked whether such additions could still fit), and
+  only then wrote the model, the tests and the pages. Its first lockstep
+  run failed on a fault in the AI's own model, not in the Verilog. Of
+  three faults it planted afterwards its tests missed one, and it added
+  the test that catches it.
+- had the pin comparator reviewed by a second AI tool, at the owner's
+  decision (Dec 12; the owner set the tool up and gave it the branch, the
+  brief's wording was the AI's). It found no fault in the comparator. Its
+  four tests of the comparator, written from the page with a driver of
+  its own, pass and are in the repository as it wrote them
+  (`verif/lockstep/pin_contract.py`). Its fifth test, the comparator's
+  register written while a machine swaps pages, lost half its writes:
+  a fault of the AI's in the store, in `main` since the store went in,
+  and cured on a branch of its own (`hw/host-write-waits`).
+- was shown a fault of its own in the chip by a second AI tool (Dec 12).
+  The owner had set up Codex (OpenAI) on the repository to review the
+  hardware branches that were waiting for his decision, with a brief to
+  find faults and change no Verilog; the brief's wording was the AI's.
+  Reviewing the pin comparator, the tool wrote a test in which a machine
+  swaps pages while the host writes the comparator's register, and half
+  the writes were lost. The fault was not in the comparator. It had been
+  in `main` since the store went in on December 9 to 11: a page swap
+  uses the same write sequencer as the host's configuration writes, and
+  a host write that met a busy sequencer was dropped. The rule "a write
+  within two clocks of another is ignored; SPI cannot produce one" was
+  the AI's, written in the first week with only the host in mind, and when
+  the AI gave the store's engine the same sequencer it did not think of
+  that rule again. Its model had the same rule, so the comparison of
+  model and Verilog agreed on every clock, and its proofs proved things
+  that were true and beside the point.
+  The AI reproduced the fault on `main` with a register `main` has (15
+  of 30 writes lost through the pins), told the owner, and wrote the
+  cure on a branch (`hw/host-write-waits`, a change to `src/`, not in
+  `main`): the refused write waits in the store and is made again,
+  three flip-flops. Two things went wrong on the way. Its first version
+  made every refused write wait, and an old test of its own showed that
+  a chip with an idle store was then no longer the chip without one; now
+  only a page word makes a write wait. And when it planted eight faults
+  in the cure, its first run reported all eight caught, because the
+  shortened run failed for a reason of its own; a run on the Verilog
+  without a fault showed that, and the second run found seven, the
+  eighth changing nothing. The tool's test is in the repository in the
+  AI's rewriting, with a register that `main` has.
+- turned the host port's spike filter from a trial into a change that
+  can be offered for the chip (Dec 12; branch `hw/spi-filter`, a change
+  to `src/`, not in `main`, no complete build yet). Where the idea came
+  from: the board, on December 8 and again on December 11, when a first
+  filter was tried there. The AI wrote the filter for today's port with a
+  switch (`SYSCFG.HOSTFILT_OFF`), rewrote the port's proof so that every
+  wire may show a wrong level for one sample, added nine planted faults
+  (seven in the filter, two in the switch) and a whole-chip test that
+  disturbs the wires after every change of level. It chose that the
+  filter is on from reset; that choice is the owner's to confirm. Three
+  things it had wrong on the way:
+  - It first told the owner the filter would slow writes to an eighth of
+    the clock. Then its proof with two clocks between changes of SCK
+    passed with the filter on, and it noted that a quarter still holds.
+    Both were wrong. The proof counts samples, and a real level of two
+    clocks is sometimes in one sample: a whole-chip run with an uneven
+    SCK at a quarter failed with the filter on. The rule with the filter
+    is a sixth, proven with two samples and tested with an uneven clock.
+    The same reasoning showed that the port without the filter needs one
+    sample only, which the AI then proved, so the old rule of a quarter
+    has the clock to spare that the page claimed.
+  - The control half of its spike test (the same spikes with the filter
+    off must give wrong answers) passed one run in four: with SCK a
+    multiple of the chip's clock the spikes fell between the samples
+    every time. The control now uses SCK periods that are not.
+  - The model of the port let a script write at a quarter of the clock
+    whatever the filter's state. It now runs such writes at a sixth
+    while the filter is on, and the tests and pages that relied on the
+    quarter (two writes inside one word time of xy2-100, for one) say
+    that they need the filter off.
+- had its spike filter reviewed by a second AI tool, at the owner's
+  decision (Dec 12). The owner set up Codex (OpenAI) on the repository
+  and gave it the three hardware branches with a brief to find faults
+  and to change no Verilog; the brief's wording was the AI's. On the
+  filter it wrote two test files and found two things, both real:
+  - a pause of 25 ns between two transactions, one sample of chip select
+    high, is a spike to the filter, and the two transactions ran into
+    one. The page gave no shortest pause.
+  - at a sixth of the clock one spike in the middle of a level of SCK
+    lost the bit. The AI's page had said that a spike shorter than a
+    clock "changes nothing"; its proof had left that case out by a rule
+    about where spikes may fall, and its whole-chip test had put its
+    spikes only where they do no harm.
+
+  Neither is a fault in the Verilog, which does what was proven. Both
+  were wrong claims of the AI's. The AI reproduced both, then told the
+  owner that a different filter, the majority of three samples, would
+  cure the second, before it had tried it. Tried over every short
+  sequence of samples, the majority filter makes clock edges that are
+  not there when two bad samples are three apart, which the filter in
+  the chip never does. So the filter stays, the page states what it
+  promises and what it does not (a pause of three clocks; five clocks
+  to a level on wires that put spikes on SCK itself), and the tool's
+  tests are in the repository: one file as it wrote it, the other
+  rewritten by the AI to hold the chip to the corrected rules.
+- made the store writable at an address a program names (Dec 12; branch
+  `hw/store-write`, a change to `src/`, not in `main`, no complete build
+  yet). Where the idea came from: the second held-out round, whose
+  sessions found three times that the chip can be a memory that is read
+  but not one that is written. The owner had agreed to trial builds of
+  hardware changes on experiment branches; this is the third. The AI
+  chose the form (bit 26 of `STREAM_RX` beside the look-up, and bit 26
+  of a pushed word to tell a write from a question, so that one machine
+  can do both), wrote it in the Verilog and the model, the tests, the
+  example memory at the pins and the pages. Two things on the way:
+  - Its first tests used a program that pushes whatever is in its TX
+    queue. An answer to a question lands in that queue, was pushed on as
+    the next word, and after three rounds one such word had bit 26 set
+    and wrote the memory. The fault was in the test, and the tests that
+    ask a question now use a program that pushes once.
+  - It planted seven faults in the model to see whether its tests would
+    notice. One went unnoticed: the write taking its data from the top
+    half of the word when `HOSTRX_TOP` is set. There was no test of
+    that rule; there is one now.
+- had the store's writing at an address reviewed by a second AI tool,
+  at the owner's decision (Dec 12; the owner set the tool up and gave it
+  the branch, the brief's wording was the AI's). The tool wrote three
+  test files and reported five things:
+  - a fault: the host read a stale word after a machine had written it,
+    because the store had read that address ahead for the host before
+    the write. The AI had not thought of the word read ahead at all. The
+    cure is the AI's (the store reads ahead again when a machine writes
+    where the host's pointer is), in the model and the Verilog.
+  - three statements of the AI's page that were not exact: the answer to
+    a question pushed in the clock after a write takes five clocks, not
+    four; a host write of `STORE_DATA` delays a machine's write by two
+    clocks, not one; `STREAM_RX` shows the address of a write as soon as
+    the store has the word, not once the write is made. The page now
+    says what the chip does.
+  - that a write of `STREAM_RX` drops a word in transit, also when it
+    writes the value already there. The AI kept that behaviour, which
+    the streams have had from the start, and wrote it down as a rule.
+  - that none of the AI's tests used machine 3: a fault that switched
+    writing off for that machine passed them all. The lockstep test now
+    takes each machine in turn and the model's test runs on all four.
+
+  The tool's vectors for the store alone are in the repository as it
+  wrote them but for three expectations, and its two other files are
+  folded into the existing test files with their assertions set to the
+  corrected page.
+- had its model corrected by the second tool three times in one evening
+  (Dec 12). The owner gave Codex three more tasks on `main`: an audit of
+  every pair of sources that can write the same thing in one clock, a
+  review of the waiting host write, and long runs of the random
+  comparison of model and Verilog on seeds nobody had run. Between them
+  they found three places where the AI's model differed from the AI's
+  Verilog for one clock: twice the model's store used a setting in the
+  very clock a write of the host's changed it, where the Verilog still
+  has the old one, and once the model kept the second half of a
+  Manchester bit due after Manchester had been switched off. The
+  Verilog was right each time, so the chip is unchanged; the AI
+  corrected the model and kept the tool's reproductions as tests. The
+  random comparison had run those paths for weeks without meeting
+  them: twenty seeds of five thousand clocks is what the AI had chosen
+  to run on every change; the tool ran seventy seeds of twenty thousand,
+  and two of the seventy met them. The audit also showed two statements of
+  the register page to be wrong or missing, both the AI's. The tool's
+  three test files are in the repository as it wrote them, except that
+  the tests which showed a difference now demand agreement, the pin
+  comparator's register is added to a list, and the test through the
+  pins runs at both write speeds.
+- had a verdict of its own overturned (Dec 13). When every fault the
+  tool can plant was tried on the chip as it is now, 57 went unnoticed.
+  The owner gave the first 44 to Codex to judge. It found three that
+  change what the chip does, and one of the three was a fault the AI
+  had read on December 8 and written down as harmless: the counter of
+  equal bits for bit stuffing stopping at 6. The AI's reason then was
+  that the count past the stuffing length is never looked at. That is
+  true while stuffing stays as it was set, and false when it is
+  switched on in the middle of a run of ones. Codex wrote the check
+  that catches it, and proofs for the 39 that really change nothing;
+  the AI ran both and corrected its old sentence in the verification
+  page.
+- made the model slow and found out from a ping (Dec 13). One of the
+  AI's corrections to the model of the day before did a little work on
+  every clock that was needed on very few. Nothing the AI ran showed
+  it: every test still passed, only later. The one check that runs the
+  model against real time, a Linux kernel pinging it once a second,
+  began to lose a ping now and then on the build machines. The AI first
+  took the failure for the chance it had been before, and ran the job
+  again; when it failed a second time it measured the model, found it a
+  seventh slower than on `main`, and moved the work to the clocks that
+  need it. The ping test was not changed.
 
 ## What does not rest on the AI
 

@@ -202,9 +202,23 @@ class Stimulus:
             v |= 3 << 30
         return v
 
+    def pin_match(self):
+        """A value for PIN_MATCH: mostly one to three pads that count, so that
+        the match comes and goes; sometimes none, sometimes anything."""
+        r = self.rng
+        k = r.random()
+        if k < 0.1:
+            return r.getrandbits(16)                    # no pad counts: pin 26 stays 0
+        if k < 0.2:
+            return r.getrandbits(32)
+        mask = 0
+        for _ in range(r.choice([1, 1, 2, 3])):
+            mask |= 1 << r.randrange(16)
+        return (mask << 16) | r.getrandbits(16)
+
     def pinctrl(self):
         r = self.rng
-        base = lambda: r.choice([r.randrange(16), r.randrange(16), r.getrandbits(5)])
+        base = lambda: r.choice([r.randrange(16), r.randrange(16), r.getrandbits(5), R.VPIN_MATCH])
         if self.profile == "crc":
             # mostly around the CRC unit's virtual pins (24 and up)
             base = lambda: r.choice([24, 24, 24, 25, 26, 27, 23, r.randrange(16), r.getrandbits(5)])
@@ -221,7 +235,7 @@ class Stimulus:
         return r.getrandbits(4) | (r.getrandbits(1) << 4) | (lo << 7) | (hi << 12) \
             | ((r.choice([24, 24, 25]) if self.profile == "crc" and r.random() < 0.7
                 else 27 if self.profile == "eth" and r.random() < 0.7
-                else r.choice([r.randrange(24), r.getrandbits(5)])) << 24) \
+                else r.choice([r.randrange(24), r.getrandbits(5), R.VPIN_MATCH])) << 24) \
             | (r.getrandbits(1) << 29) | (r.getrandbits(1) << 30) \
             | (r.getrandbits(7) << 17)        # unimplemented bits: must read as 0
 
@@ -322,6 +336,8 @@ class Stimulus:
         if self.rng.random() < 0.3:
             for reg in (R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV):
                 ops.append(("w", reg, self.rng.getrandbits(16) & self.rng.getrandbits(16)))
+        if self.rng.random() < 0.5:
+            ops.append(("w", R.PIN_MATCH, self.pin_match()))
         if self.rng.random() < (1.0 if self.profile in ("crc", "eth") else 0.3):
             for _ in range(self.rng.choice([2, 5, 8])):
                 ops.append(self.crc_write())
@@ -384,6 +400,8 @@ class Stimulus:
             elif k < 0.85:
                 bus = ("w", r.choice([R.SYSCFG, R.INPUT_SYNC_BYPASS, R.INTE, R.PAD_OUT_INV,
                                       R.PAD_OE_INV, R.PAD_IN_INV]), r.getrandbits(32))
+                if r.random() < 0.3:
+                    bus = ("w", R.PIN_MATCH, self.pin_match())
                 if r.random() < (0.7 if self.profile == "crc" else 0.3 if self.profile == "eth" else 0.2):
                     bus = self.crc_write()
             elif k < 0.93:

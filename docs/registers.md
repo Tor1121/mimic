@@ -58,7 +58,7 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x09 | `DBG_CFGINFO` | [31:24] VERSION [22:16] instruction words per machine [11:8] SM_COUNT [5:0] FIFO_DEPTH |
 | 0x0A | `INTR` | raw: [15:12] WDT [11:8] SM IRQ flags 3..0 [7:4] TXNFULL [3:0] RXNEMPTY |
 | 0x0B | `INTE` | enable mask for the host interrupt pin |
-| 0x0C | `SYSCFG` | [3] HOSTNIB_R  [2] HOSTNIB_W: FIFO data on four lines, for reads and for writes ([SPI framing](#spi-framing))  [1] IRQ_PIN_EN  [0] LOOPBACK |
+| 0x0C | `SYSCFG` | [4] HOSTFILT_OFF: switch off the host port's spike filter ([SPI framing](#spi-framing))  [3] HOSTNIB_R  [2] HOSTNIB_W: FIFO data on four lines, for reads and for writes ([SPI framing](#spi-framing))  [1] IRQ_PIN_EN  [0] LOOPBACK |
 | 0x0D | `PINS` | [31:0] pin vector as the state machines see it |
 | 0x0E | `ID` | constant 0x4D494D43 ("MIMC") |
 | 0x0F | `IMEM_PTR` | [11:8] which machines' memories the next writes go to, one bit each (all set after reset); [4:0] word address |
@@ -77,7 +77,8 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x1C | `STORE_DATA` | [15:0] write: the word goes to that address; read: the word at that address. Either way the address then goes up by one, wrapping at 1,024 |
 | 0x1D | `PAGE_LOAD` | Write: [4:0] page, [9:8] machine: swap that machine to that page. Read: [3:0] one bit a machine, 1 while it waits for a swap or is in one |
 | 0x1E | `STREAM_TX` | The stream out of the store: [9:0] the next address, [25:16] the end (the first address that is not sent), [29:28] the machine whose TX FIFO it feeds, [31] running |
-| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields. [30] `LOOK`: the machine's words are looked up instead; [27] `BYTES`: by the byte ([Looking up](#the-store), below) |
+| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields. [30] `LOOK`: the machine's words are looked up instead; [27] `BYTES`: by the byte; [26] `WRITES`: a pushed word with its bit 26 set is written at the address it names ([Looking up](#the-store), below) |
+| 0x60 | `PIN_MATCH` | [31:16] which pads count, [15:0] the level each must have. Input pin 26 then reads 1 when every pad that counts had its level a clock ago ([A combination of pads](#a-combination-of-pads), below) |
 
 ## Per state machine
 
@@ -97,6 +98,17 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | 0xD | `SM_DBG_STATE` | [27] FORCED [26] PHASE [25] EXEC_VALID [20:16] DELAY [13:8] OSR_CNT [5:0] ISR_CNT |
 
 `SM_DBG_X`, `SM_DBG_Y`, `SM_DBG_ISR`, `SM_DBG_OSR` read the scratch and shift registers.
+
+Changing a join bit of `SM_SHIFTCTRL` empties both FIFOs of that machine,
+as on the RP2040. A word that arrives in the very clock the change takes
+effect goes with the rest, and no flag says so: a word the host writes to
+`SM_TXF`, one a stream or a look-up of the store delivers, one the machine
+pushes. Change the joins while nothing feeds the machine.
+
+A write to a configuration register counts from the clock after it takes
+effect. What a machine or the store does in the clock of the change is
+done with the old setting: where `SET` and side-set go, which half of a
+pushed word the store takes (`HOSTRX_TOP`), the CRC unit's polynomial.
 
 ### SMx_EXTCTRL
 
@@ -162,6 +174,40 @@ what gets a program off a bus that has gone dead, and it is also a timer:
 for 256 microseconds" (a 1-Wire reset). The bound is proven
 ([verification.md](verification.md), layer 6).
 
+### A combination of pads
+
+`wait` and `jmp pin` look at one pin. `PIN_MATCH` lets them look at a
+combination: write which pads count into bits 31 to 16 (one bit a pad)
+and the level each must have into bits 15 to 0, and **input pin 26**
+reads 1 whenever all of them have their levels.
+
+```python
+host.pin_match({7: 1, 6: 0, 5: 1, 4: 1, 3: 0})    # pads 7..4 = 1011 and pad 3 low
+```
+
+```
+    wait 1 pin 0        ; with IN_BASE 26: our address is on the bus and the strobe is low
+    set pins, 1         ; answer
+```
+
+- **What is compared** is the pads as the machines see them: after the
+  synchroniser (or past it, for a pad in `INPUT_SYNC_BYPASS`) and after
+  `PAD_IN_INV`. In loopback those are the levels the chip itself drives,
+  so a machine can also wait for what other machines are doing together.
+- **When.** Pin 26 is the comparison of the clock before. From a pad that
+  is three clocks (two of the synchroniser, one of the comparison); with
+  the bypass, one. A program that answers with `wait` and then `set
+  pins` has its answer on the pad five clocks after the pads matched.
+- **With no pad counting** (the value after reset) pin 26 reads 0, as it
+  did before this register existed.
+- There is one comparator, for all four machines. As an *output*, pin 26
+  is still the CRC unit's `CRC_SET`; the two do not meet.
+
+The two lines of program above are `sw/examples/address_match.pio`,
+which is tested on the model, on the Verilog and through the chip's pins
+(`sw/tests/test_pin_match.py`; `a_program_answers_to_an_address` in
+`test/test.py`).
+
 ### CRC unit
 
 One CRC register for the chip, bit-serial, for any width up to 32 and either
@@ -189,9 +235,11 @@ one executed by its owner is one step, with the bit shifted in or out. Shifts
 of more than one bit do not step it. An `OUT` that is waiting for data does
 not step it.
 
-**Controls: pins 24 to 26, as outputs.** An attached machine writes them like
-any pins: `set pins` with SET base 24 and count 3, side-set, `out pins`. For
-a machine that is not attached these pins do not exist.
+**Controls: pins 24 to 26, as outputs.** An attached machine writes them
+with `set pins` (SET base 24 and count 3, say) or with side-set whose base
+is one of the three. `out pins` and `mov pins` do not reach them. Where
+both write the same pin in one instruction, side-set wins. For a machine
+that is not attached these pins do not exist.
 
 | Pin | Name | Meaning |
 | --- | --- | --- |
@@ -343,8 +391,9 @@ waits.
 does not clear the store, and after power-up its contents are unknown:
 read only what has been written. (The chip fetches the word at the pointer
 one clock after each access, so that a read finds it waiting. Two accesses
-must therefore be two clocks apart, which SPI cannot undercut: its words
-are at least sixteen clocks apart.)
+must therefore be two clocks apart, which SPI cannot undercut: the port
+never gives two words within three clocks of each other (proven), and
+words to the store are 128 clocks apart at the fastest.)
 
 **Pages.** A swap of machine *m* to page *p*:
 
@@ -425,8 +474,67 @@ instructions it already has:
   the host, or wants from it, goes through another machine's FIFO
   ([FIFO links](#smx_extctrl)).
 
-This too is something the host could have done, word for word: read the
-RX FIFO, look in the store, write the TX FIFO. The chip does it in four
+**Writing at an address.** With bit 26 (`WRITES`) set beside `LOOK`, the
+same machine can also write the store wherever it likes. A word it pushes
+with its own bit 26 set is then no question:
+
+| Bits of the pushed word | A question | A write |
+| --- | --- | --- |
+| 26 | 0 | 1 |
+| 25 to 16 | not looked at | the address |
+| 15 to 0 | the address (low ten bits) | the word to store there |
+
+```
+    set x, 1
+    in x, 1         ; bit 26: this is a write
+    in pins, 10     ; the address, from wherever the program has one
+    in pins, 16     ; the word
+    push            ; the store writes it; nothing comes back
+```
+
+- The word is in the store two clocks after the `push`: the store takes
+  it from the RX FIFO in the first and writes the memory in the second.
+  Each clock in which something else uses the memory puts it one clock
+  later. A write of `STORE_DATA` by the host costs two (the write, and
+  the reading ahead that follows it); a page word, one.
+- A question pushed after a write gets the new word: the store takes one
+  pushed word at a time, in order. If the question is pushed in the very
+  next clock it waits one clock behind the write, and its answer comes
+  five clocks after its `push`, not four.
+- The host sees the new word too. The store reads the word at
+  `STORE_PTR` ahead for the host; when a machine writes that very
+  address, by a write at an address or by a stream, the store reads it
+  ahead again.
+- Example: `0x0415_0013` writes 0x0013 at address 21 (0x04000000 is bit
+  26, 0x00150000 is 21 in bits 25 to 16).
+- The layout of a write does not follow `HOSTRX_TOP`. A question's
+  address does, as before; with `WRITES` set, bit 26 of every pushed word
+  is looked at, so a program must leave it clear in a question.
+- Whole words only: `WRITES` beside `BYTES`, or without `LOOK`, reads
+  back as 0 and does nothing. A memory of bytes keeps one byte to a
+  word, 1,024 of them.
+- `STREAM_RX` bits 9 to 0 read back the address of the write the store
+  has in hand, or of the last one it made.
+- Writing `STREAM_RX` starts afresh, also with the value that is there
+  already. A word that the store takes from the queue in that very clock
+  is dropped, and so is one it has in hand but cannot store in that
+  clock because the memory is busy: a write is lost, and a program
+  waiting for an answer waits for ever. A word that goes into the
+  memory in that very clock is stored. Write the register while the
+  machine is not pushing.
+- `sw/examples/store_ram.pio` is such a memory at the pins, 16 words of 4
+  bits in 20 instructions, read and written by whoever holds its strobe,
+  with the host silent: a read is on the pads 14 clocks after the strobe,
+  a write is in the store after 15 (`sw/tests/test_store_write.py`).
+
+What it is for: the second [held-out round](held-out-2.md) found three
+times that the chip can be a memory that is read but not one that is
+written (an EEPROM whose writes went to the host, a processor without RAM,
+a programming interface without its storing instructions).
+
+Looking up and writing are both things the host could have done, word
+for word: read the RX FIFO, then either look in the store and write the
+TX FIFO, or write the store. The chip does it in four
 clocks, where the host over SPI needs two transactions, some hundreds of
 clocks.
 `sw/tests/test_store_lookup.py` has that comparison, and the case this
@@ -475,12 +583,14 @@ print(sim.out[-1] >> 8 == table[0])                             # the last byte 
 ```
 
 `store_write` and `store_read` are the host's own access, `store_page`
-and `page_load` the pages, `stream_tx` and `stream_rx` the streams
-(`sw/mimic/store.py`, at its end).
+and `page_load` the pages, `stream_tx` and `stream_rx` the streams,
+`look_up` the looking up, with `writes=True` for writing at an address
+too (`sw/mimic/store.py`, at its end).
 
 The memory does one thing in a clock. When several are waiting, the order
 is: the host's write, the fetch for the host's next read, a page word, a
-word arriving from an RX FIFO, the word for a look-up, a word for a TX
+word arriving from an RX FIFO (a program's write at an address among
+them), the word for a look-up, a word for a TX
 FIFO.
 
 ### Program memories
@@ -498,11 +608,38 @@ at the program counter. `Host.read_program()` does this.
 
 The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
 `SMx_PINCTRL`, `SMx_EXTCTRL`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
-`PAD_*_INV`, the `CRC_POLY`, `CRC_RES` and `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
+`PAD_*_INV`, `PIN_MATCH`, `CODER_CTRL`, the `CRC_POLY`, `CRC_RES` and
+`CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
 sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
-after the bus write instead of one, and one that arrives within two clocks of
-another is ignored. Over SPI neither can be observed: consecutive words are at
-least sixteen clocks apart. `CTRL`, `IRQ`, `IRQ_FORCE`, `FDEBUG`, `IMEM_PTR`,
+after the bus write instead of one. The sequencer takes one write at a time
+and is busy for two clocks after it has taken one.
+
+Two host writes never meet there: over SPI the port never gives two
+words within three clocks of each other (proven), and words to these
+registers are 64 clocks apart at the fastest (a program word of two
+bytes; `test/wait_bursts.py` measures it). (Words to a FIFO on four
+data lines can follow each other after eight clocks, but the FIFOs are
+not behind the sequencer.) But the store's page swaps use the same sequencer
+(32 words, one every three clocks), and a host write can arrive while it
+is busy with a page word. Such a write is not lost. It waits, the store's
+engine stands back, and the write is made in the first clock the
+sequencer is free: one or two clocks later than usual. Nothing is asked
+of the host for this over SPI. (At the register bus itself, as in a
+simulation without the SPI port, the host must leave its address and
+data where they are while its write waits, and a new access in those
+clocks takes the waiting write's place. There a host can also write
+twice within two clocks, which SPI cannot: the second of two such writes
+of its own is refused, as it always was. The two clocks count from the
+clock the sequencer took the first write, which for a write that waited
+is a clock or two after the host made it.)
+
+Until December 12 such a write was dropped, with nothing to tell the
+host: with one machine swapping pages without pause, half of the
+host's configuration writes were lost and a program loaded into another
+machine came out wrong. A review found it
+([verification.md](verification.md), layer 5, `host_writes_while_a_machine_swaps_pages`).
+
+`CTRL`, `IRQ`, `IRQ_FORCE`, `FDEBUG`, `IMEM_PTR`,
 `SMx_INSTR` and the FIFOs are ordinary registers and act on the next clock.
 
 ### SPI framing
@@ -518,16 +655,83 @@ clock, so the limits are in chip clocks. At 40 MHz a clock is 25 ns.
 | Transaction | SCK at most | Each half of SCK | At 40 MHz |
 | --- | --- | --- | --- |
 | Any (reads, or writes whose status byte is wanted) | an eighth of the chip clock | at least four clocks | 5 MHz |
-| One that only writes | a quarter of the chip clock | at least two clocks | 10 MHz |
+| One that only writes | a sixth of the chip clock | at least three clocks | 6.7 MHz |
+| One that only writes, with the spike filter switched off (`SYSCFG.HOSTFILT_OFF`) | a quarter of the chip clock | at least two clocks | 10 MHz |
 
-In both, SCK is low while chip select moves, chip select keeps the same
+In all three, SCK is low while chip select moves, chip select keeps the same
 distance from an SCK edge as SCK's halves, and MOSI changes only while SCK
-is low.
+is low. Between two transactions chip select stays high for at least three
+clocks (two with the filter off).
 
 Why writes may go faster: the limit of an eighth comes from MISO. The chip
 moves MISO three clocks after it sees SCK fall, and the host needs the bit
 before SCK rises again. A write needs nothing from MISO. To take a bit
-from MOSI the chip only has to see SCK low once and high once.
+from MOSI the chip only has to see SCK low and then high.
+
+**The spike filter.** On a board the wires of the port run side by side,
+and a change of level on one puts a short spike on its neighbours. A spike
+on SCK that the chip takes for a clock edge shifts every later bit of the
+transaction. One on chip select begins the transaction again. On the FPGA
+board that made 20 of 50 program reads wrong, until the two wires were
+moved apart ([the board page](../flow/fpga/de10_standard/README.md), "On
+the board").
+
+So the chip does not believe one sample of SCK or of chip select. The
+level it works with changes only when two samples in a row agree on the
+new level. A spike shorter than one chip clock is in one sample at the
+most, so it cannot make an edge. The data lines are read one clock after
+SCK is first seen high, when a spike set off by that edge is over.
+
+What the filter costs:
+
+- Reads: nothing. The limit stays an eighth. The chip puts the next bit
+  on MISO as soon as it sees SCK low once, without waiting for the second
+  sample, and takes it back if the second sample says that was a spike. A
+  host looks at MISO only when SCK rises, so it never sees those clocks.
+- Writes: one clock in each half of SCK. Two samples of a level need a
+  level that lasts longer than two clocks, so the rule is three, a sixth
+  of the clock. Without the filter one sample is enough and the rule is
+  two clocks, a quarter.
+
+A host on short, clean wires that wants the quarter sets
+`SYSCFG.HOSTFILT_OFF` (bit 4): one write, and the port is the port
+without a filter. The filter is on from reset, because a host on poor
+wires could not rely on the write that would switch it on.
+
+What the filter promises, exactly. Call a sample that shows the wrong
+level a bad sample.
+
+1. **A spike never makes an edge**, as long as no two bad samples are in
+   a row. So spikes on chip select during a transaction never begin it
+   again, and spikes on SCK never add a clock.
+2. **A level is seen when two samples in a row show it.** On a clean
+   wire that takes a level longer than two clocks, which is the rule of
+   three above. On a wire with spikes of its own, a level five clocks
+   long still holds two good samples in a row, wherever one bad sample
+   falls in it.
+3. **A shorter level with a spike in it can be lost.** Example: SCK at a
+   sixth of the clock is high for three samples. If the middle one is bad
+   the chip sees high, low, high, never two alike, and that bit is gone.
+
+What follows for a host:
+
+| The wires | What to do |
+| --- | --- |
+| Clean | The table above: an eighth to read, a sixth to write |
+| Spikes on chip select or the data lines, from the clock's edges | The same. Chip select is low for the whole transaction, so point 1 covers it; the data lines are read after the spike |
+| Spikes on SCK itself | SCK at a tenth of the chip's clock or slower, for reads and writes: five clocks to each level |
+
+The filter does not cure a disturbance that lasts a clock or longer, two
+bad samples in a row, or a spike in every second sample of a level. And a
+pause between two transactions that is shorter than three clocks is, to
+the filter, a spike: the two run into one.
+
+Every case of points 1 to 3 was tried: all signals and all patterns of
+bad samples up to 13 samples long, on the rule itself
+(`sw/tests/test_spike_filter_rule.py`), and the cases that matter on the
+whole chip through its pins (`test/filter_frames.py`): a spike at every
+place in a five-clock level, in a read and in a write; the lost bit of
+point 3; pauses of 80, 60 and 25 ns.
 
 The price: at the faster speed MISO means nothing, the status byte
 included. A host that wants the status byte sends one byte at the slower
@@ -554,16 +758,17 @@ it, and every register that is no FIFO, the program memory included. So a
 host can always write `SYSCFG`, whatever it believes the mode to be.
 
 What it costs: pins. While a read on four lines is in its data, `uo[2:0]`
-carry the data and not pins 8 to 10 (or the interrupt), until two clocks
+carry the data and not pins 8 to 10 (or the interrupt), until three clocks
 after chip select rises (the chip sees chip select through two
-flip-flops). At every other clock they are the machines': during writes,
+flip-flops, and the spike filter asks for a second sample; two clocks
+with the filter off). At every other clock they are the machines': during writes,
 during every other transaction, between transactions. During a write on four lines the
 machines read the host's data on pins 11 to 13. A design that needs those
 pins for a protocol leaves the bit clear, and nothing changes for it.
 
 How fast: the limits above, per SPI clock. At 40 MHz that is 20 Mbit/s
-read or written at an eighth of the clock, and 40 Mbit/s written at a
-quarter. It is not the bidirectional "quad SPI" of flash memories: the
+read or written at an eighth of the clock, 26.7 Mbit/s written at a
+sixth, and 40 Mbit/s written at a quarter with the spike filter off. It is not the bidirectional "quad SPI" of flash memories: the
 four lines in and the four lines out are separate pins. A Pico drives it
 from PIO; an SPI controller's quad mode does not without glue.
 
@@ -579,17 +784,27 @@ session's program at the full rate with the host behind the port: on four
 lines the clock on the wire never pauses and sigrok's decoder reads every
 sample; on one line it pauses.
 
-What this rests on: a proof on the Verilog for every master that keeps
-the rule (task `fastwrite` of `verif/formal/spi.sby`), and a whole-chip
-test through the pins (`spi_writes_at_a_quarter_of_the_clock`); for the
-four lines, the same two proofs, which know the mode, and
-`fifo_data_on_four_lines`. A host for them exists as well: a PIO program
-for a Raspberry Pi Pico (`sw/board/pio_port.py`), which the reference
-model runs pin to pin against the Verilog (`driven_by_a_pico_s_pio`). In plain
-simulation writes still work with one clock to each half, so the rule
-leaves a clock of margin. On the FPGA board the Pico's program moved 200
-random words over the four lines with none wrong (December 11). How fast
-either rule can be driven has not been measured on a board: there the
-wires and the SPI clock's missing spike filter
-([STATUS.md](../STATUS.md), "Known gaps and risks") matter as much as the
-arithmetic.
+What this rests on. For each rule in the table, a proof on the Verilog
+for every master that keeps it (tasks `prove`, `fastwrite` and
+`fastwrite_off` of `verif/formal/spi.sby`), and a whole-chip test through
+the pins (`spi_clock_at_any_phase`, `spi_writes_at_a_sixth_of_the_clock`,
+`spi_writes_at_a_quarter_of_the_clock`). For the filter, the same proofs,
+in which every wire of the port may show a wrong level for one sample,
+and `spikes_on_the_host_port`, which fails with the filter switched off.
+For the four lines, the same proofs, which know the mode, and
+`fifo_data_on_four_lines`. A host for the four lines exists as well: a
+PIO program for a Raspberry Pi Pico (`sw/board/pio_port.py`), which the
+reference model runs pin to pin against the Verilog
+(`driven_by_a_pico_s_pio`).
+
+Each rule leaves a clock to spare. In plain simulation reads still work
+with three clocks to each half of SCK, writes with two and a half (with
+the filter) and with one (without it):
+[verification.md](verification.md), layer 5.
+
+On a board: the Pico's program moved 200 random words over the four
+lines with none wrong on the FPGA board (December 11, on the chip before
+it had the filter). An earlier build with a filter of the same kind read
+50 programs with none wrong on wires that gave one wrong in three
+without it. The filter of this chip has not been on the board, and how
+fast either write rule can be driven has not been measured on one.

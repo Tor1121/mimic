@@ -12,13 +12,13 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. Beside the machines, since December 10, a memory of 1,024 words ("the store", a macro from the process's library): it holds further 32-instruction pages that a machine can swap in by itself, and streams of data that the chip feeds to a machine's queue or collects from one ([docs/store-study.md](docs/store-study.md)). An SPI port is the only way in |
-| Can it be made? | Yes, as far as the tools can say, with one thing to know. The complete Tiny Tapeout build passes every job: `gds` run 48813873266 (December 11), with LibreLane 3.1.0rc1 and Yosys 0.71. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **The one thing: one of the flow's own checks is switched off for the memory block.** Magic's design-rule check reports 115,229 boxes, every one inside the foundry's memory block, whose inner layout Magic's rules for ordinary cells do not fit. The check still runs; it no longer stops the build, and a check of our own requires that every box lies inside the block and none is on the one layer where the chip has shapes over it. The owner decided this on December 10 ([docs/store-study.md](docs/store-study.md), "The gate"). The build also uses a copy of the memory block's outline file with sixteen rectangles cut out of it, where the original calls gaps in the supply columns occupied; a script makes the copy and refuses if the layout has metal there |
-| Clock | Built for 40 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 23.76 ns there, so 1.24 ns of the 25 are to spare (the chip before the store had 2.81 ns, with the store 1.76, with the four data lines as well 1.49; in typical conditions the path takes 18.9 ns). The slowest path is the one it has been since the CRC unit went in, from that unit's settings to the pads, and has no part of the store on it; from one layout to the next it moves by a few tenths of a nanosecond. Hold slack in the fast corner: 250 ps. The first build of the store and the four lines together failed that check on one path by 1.6 ps; the margin by which the flow repairs hold was raised and the chip built again ([docs/verification-log.md](docs/verification-log.md), December 11). The margin moves with the tools: the same sources without the store had 0.36 ns with the flow of December 7 |
-| Size | Cells fill 52% of the 8x4-tile block and the memory block another 7%; 2.95 m of wire |
+| Can it be made? | Yes, as far as the tools can say, with one thing to know. The complete Tiny Tapeout build passes every job: `gds` run 49051695357 (December 13, on the branch that brought the four changes of December 12), with LibreLane 3.1.0rc1 and Yosys 0.71. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **The one thing: one of the flow's own checks is switched off for the memory block.** Magic's design-rule check reports 115,231 boxes, every one inside the foundry's memory block, whose inner layout Magic's rules for ordinary cells do not fit. The check still runs; it no longer stops the build, and a check of our own requires that every box lies inside the block and none is on the one layer where the chip has shapes over it. The owner decided this on December 10 ([docs/store-study.md](docs/store-study.md), "The gate"). The build also uses a copy of the memory block's outline file with sixteen rectangles cut out of it, where the original calls gaps in the supply columns occupied; a script makes the copy and refuses if the layout has metal there |
+| Clock | Built for 40 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 24.49 ns there, so 0.51 ns of the 25 are to spare (the chip before the store had 2.81 ns, with the store 1.76, with the four data lines as well 1.49, the build of December 11 1.24; in typical conditions the path takes 19.2 ns). In the builds up to December 11 the slowest path was the one it had been since the CRC unit went in, from that unit's settings to the pads, with no part of the store on it; which path is the slowest in this build has not been traced. The margin moves from one layout to the next: by a few tenths of a nanosecond between complete builds, and by more than one between trial builds of nearly the same design (December 12), so the drop from 1.24 to 0.51 is not all the four changes' doing. Hold slack in the fast corner: 90 ps (250 ps in the build before). The first build of the store and the four lines together failed that check on one path by 1.6 ps; the margin by which the flow repairs hold was raised and the chip built again ([docs/verification-log.md](docs/verification-log.md), December 11). The margin moves with the tools: the same sources without the store had 0.36 ns with the flow of December 7 |
+| Size | Cells fill 53% of the 8x4-tile block and the memory block another 7%; 3.08 m of wire |
 | Protocols | 35 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. The emulator has that rule wrong still; it was reported to its authors on December 9 |
-| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; every test of the model also runs the Verilog beside it and compares pads and host answers on every clock, 60.4 million clocks of the software suite and 58.0 million of the 16 held-out runs without a difference in any test whose model is the chip (`verif/replay`); 24 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the newest of them, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); six parts of the chip are proven for every input (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine); the store has two more tests through the pins, which also pass on the routed netlist |
-| Would the tests notice a fault? | Every small fault a tool can plant in the Verilog of December 8 was tried: 1,343. Five do not build; 1,278 make a check fail (after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do. The store came after that: all 299 faults of its file were planted on December 9, 285 caught, the 14 others read. The Verilog has grown since (the store's look-up, four data lines in the host port): the tool makes 1,751 faults of today's, and those of the newer lines have not all been planted. A complete run on the design as it will be submitted is still to do |
+| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; every test of the model also runs the Verilog beside it and compares pads and host answers on every clock, 69.0 million clocks of the software suite on the chip as it is now, and 58.0 million of the 16 held-out runs on the chip of December 12 (not yet repeated on this one), without a difference in any test whose model is the chip (`verif/replay`); 27 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the newest of them, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); ten parts of the chip are proven for every input their rules allow (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver, a machine's control); the store has seven more tests through the pins and the spike filter four, which also pass on the routed netlist: 38 in all |
+| Would the tests notice a fault? | Every small fault a tool can plant in the Verilog of December 8 was tried: 1,343. Five do not build; 1,278 make a check fail (after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do. The store came after that: all 299 faults of its file were planted on December 9, 285 caught, the 14 others read. On December 13 the run was made again on the chip as it is now: 1,817 faults, of which 1,811 are judged so far: 5 do not build, 1,749 make a check fail, 57 were not noticed. Of the 57, 44 have been read: 39 change nothing (fifteen proofs say so), 3 were holes in the tests and are caught now, 2 show only with SPI waveforms outside the rules. The other 13 are still to be read, and 6 faults are still running |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 24 protocol families; the Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8 and 11). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. Ethernet has not yet met a real cable. On a real RP2040, 300 random programs came out as the model says |
 
@@ -47,9 +47,17 @@ design are in [docs/architecture.md](docs/architecture.md).
    cannot write the store at an address (three sessions), and a machine
    can wait for one pin only (three):
    [docs/held-out-2.md](docs/held-out-2.md), "Results".
+   The first of those is answered in the chip of this branch: a word a
+   program pushes with bit 26 set is written to the store at the address
+   it names, two clocks later, and `sw/examples/store_ram.pio` is a
+   memory of 16 words that whoever is at the pins reads and writes with
+   the host silent ([docs/registers.md](docs/registers.md), "The store",
+   writing at an address). Two flip-flops; model and Verilog compared on
+   every clock; no complete build yet.
    The first item on it, a faster way in for data than SPI at 5 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
-   only writes may run at a quarter of the chip's clock, 10 Mbit/s, which
+   only writes may run at a sixth of the chip's clock, 6.7 Mbit/s, and at
+   a quarter, 10 Mbit/s, with the port's spike filter switched off, which
    is proven and tested but not yet measured on a board
    ([docs/registers.md](docs/registers.md), "SPI framing"). The second
    answer is in the chip of this branch: FIFO data on four lines, 20
@@ -109,13 +117,32 @@ Hardware:
   the table above says: Magic's design-rule check. Three others that had
   been off while the store was a trial are back on and pass. Tiny
   Tapeout's precheck, which decides whether a design is accepted, passes.
-- **The store is the youngest part of the chip** (December 9 and 10). It
+- **The pin comparator is newer still** (December 12: `PIN_MATCH` and
+  input pin 26, so that a program can wait for a combination of pads;
+  [registers.md](docs/registers.md), "A combination of pads"). It is one
+  register, one comparison and one flip-flop. The Verilog is compared
+  with the model on every clock with random programs aimed at it, its
+  tests run on the model and on the Verilog, three faults planted in it
+  are noticed, and one whole-chip test uses it through the pins. A
+  trial layout routed clean with 0.33 ns to spare at 40 MHz. **The
+  complete build named in the table above is of the chip without it**
+  until this change has a complete build of its own.
+- **The store is the youngest part but one** (December 9 and 10). It
   is compared with its model on every clock, proven in six properties,
   and 285 of the 299 faults a tool can plant in it are caught (the other
   14 change nothing the chip does). On the FPGA board its memory, its
   streams, looking up and pages ran correct on December 11; the memory
   there is the FPGA's own, so the IHP block itself has only been
   simulated and checked in the layout.
+  **None of that had found a fault that was in the chip from the day the
+  store went in:** while a machine swapped pages, a host write to a
+  configuration register or a program memory could be dropped without a
+  sign (15 of 30 through the pins, with one machine swapping without
+  pause). A review by a second AI tool found it on December 12. In the
+  chip of this branch such a write waits a clock or two and is made:
+  [docs/verification.md](docs/verification.md), layer 5, has the fault,
+  why every check had missed it, and what checks the cure. No complete
+  build of the cure yet.
   **The held-out round of December 10 was run on the chip as it was
   before the store**: its frozen sources are the ones named on
   [that page](docs/held-out.md).
@@ -141,18 +168,35 @@ Hardware:
 - Metastability and pad delay on the SPI pins are not covered by
   simulation or proof; the inputs go through two flip-flops (three for the
   SPI clock).
-- **The SPI clock input has no filter against spikes.** One look at the
-  pin that differs from the look before counts as an edge. On the FPGA
-  board, with the data wire lying beside the clock wire, that corrupted
-  writes until the wires were moved apart
+- **The host port's spike filter is new and has not been on a board.**
+  Without a filter, one look at the SPI clock or at chip select that
+  differs from the look before counts as a change. On the FPGA board,
+  with those two wires lying side by side, that made about one program
+  read in three wrong until the wires were moved apart
   ([the board page](flow/fpga/de10_standard/README.md), "On the board").
-  Asking for two looks alike would cure it and cost one clock of delay. It
-  is a change to the hardware: proposed, not made. On December 11 the
-  fault came back on the board, and this time a build with that filter
-  was tried on the same wires: about one program read in three wrong
-  without it, none with it, wrong again without it. Chip select needs
-  the filter as much as the clock does: moving both wires is what cured
-  the link.
+  The chip of this branch asks for two looks alike on both wires
+  ([docs/registers.md](docs/registers.md), "SPI framing"; why and at what
+  cost: [docs/architecture.md](docs/architecture.md), section 5). What
+  says it works: the proof of the port with spikes allowed on every wire,
+  30 planted faults that the proofs catch, and a whole-chip test with
+  78,840 spikes that fails with the filter switched off
+  ([docs/verification.md](docs/verification.md), layers 5 and 6). It has
+  a complete build of its own with every job green (`gds` run
+  49012409936: 1.76 ns of setup slack in the slow corner, 105 ps of hold
+  in the fast one), and its tests pass on that routed netlist, 33 of 33.
+  What is missing: the board. An earlier
+  build with a filter of the same kind was on the board on December 11:
+  no read wrong with it on the wires that gave one in three without it.
+  The price: a transaction that only writes runs at a sixth of the clock
+  with the filter on, where the port without it took a quarter; one bit
+  (`SYSCFG.HOSTFILT_OFF`) switches the filter off. Its limits, found by a
+  review that tried the edges: chip select must stay high for three clocks
+  between transactions, and on wires that put spikes on SCK itself each
+  level of SCK needs five clocks, a tenth of the clock, because a shorter
+  level with a spike in its middle is lost
+  ([docs/registers.md](docs/registers.md), "What the filter promises"). Not covered by the
+  proof: the clock at which that bit changes (the tests change it dozens
+  of times).
 - **The example SPI target was late at some timings; corrected, not yet
   run on the board again.** When a controller started a byte while the
   target's watchdog was looking at chip select, the target put out the

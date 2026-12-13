@@ -38,6 +38,8 @@ module tb_core;
     );
 
     wire [7:0]   v_irq       = dut.irq;
+    wire [31:0]  v_pin_match = dut.pin_match;
+    wire         v_match_q   = dut.match_q;
     wire [N-1:0] v_sm_enable = dut.sm_enable;
     wire [11:0]  v_imem_ptr  = {dut.imem_mask, 3'd0, dut.imem_ptr};
     wire [31:0]  v_fdebug;
@@ -59,6 +61,7 @@ module tb_core;
     wire [N-1:0] v_st_pages_en = dut.u_store.pages_en;
     wire [N-1:0] v_st_pend     = dut.u_store.pend;
     wire [N-1:0] v_st_hold     = dut.u_store.hold;
+    wire [2:0]   v_st_wait     = {dut.u_store.wait_q, dut.u_store.ew};
     wire [N*5-1:0] v_st_page_pins = dut.u_store.page_pins;
     wire [N*5-1:0] v_st_pend_page = dut.u_store.pend_page;
     wire [31:0]  v_st_pg = {dut.u_store.pg_busy, dut.u_store.pg_sm, dut.u_store.pg_page, dut.u_store.pg_word,
@@ -69,6 +72,7 @@ module tb_core;
                             dut.u_store.rx_have, dut.u_store.rx_word};
     // looking up: the mode, and the answer under way as the TX queue will get it
     wire [2:0]   v_st_look = {dut.u_store.rx_look, dut.u_store.rx_bytes, dut.u_store.ans_have};
+    wire [1:0]   v_st_writes = {dut.u_store.rx_poke, dut.u_store.rx_wr};
     wire [31:0]  v_st_ans  = !dut.u_store.ans_have ? 32'd0 :
                              dut.u_store.rx_bytes ? {24'd0, dut.u_store.ans_odd ? dut.u_store.ans[15:8] : dut.u_store.ans[7:0]}
                                                   : {dut.u_store.ans, dut.u_store.ans};

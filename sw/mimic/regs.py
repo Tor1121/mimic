@@ -20,7 +20,7 @@ DBG_PADOE = 0x08          # [7:0] pad output enables
 DBG_CFGINFO = 0x09        # [31:24] VERSION [22:16] IMEM_WORDS per machine [11:8] SM_COUNT [5:0] FIFO_DEPTH
 INTR = 0x0A               # raw: [15:12] WDT [11:8] SM IRQ flags 3..0 [7:4] TXNFULL [3:0] RXNEMPTY
 INTE = 0x0B               # enable mask for the host interrupt pin
-SYSCFG = 0x0C             # [3] HOSTNIB_R  [2] HOSTNIB_W  [1] IRQ_PIN_EN  [0] LOOPBACK
+SYSCFG = 0x0C             # [4] HOSTFILT_OFF  [3] HOSTNIB_R  [2] HOSTNIB_W  [1] IRQ_PIN_EN  [0] LOOPBACK
 PINS = 0x0D               # [31:0] pin vector as the state machines see it
 ID = 0x0E                 # constant 0x4D494D43 ("MIMC")
 IMEM_PTR = 0x0F           # [11:8] which machines' memories a write goes to  [4:0] word address
@@ -42,6 +42,10 @@ STREAM_TX = 0x1E          #   [9:0] next address [25:16] end (first address not 
 STREAM_RX = 0x1F          #   the same, from a machine's RX queue into the store
 STREAM_LOOK_LSB = 30      #   STREAM_RX only: looking up. Each word the machine pushes is an address; the store's word there goes to that machine's TX queue
 STREAM_BYTES_LSB = 27     #   with LOOK: the address counts bytes (eleven bits), and the answer is the byte
+STREAM_WRITES_LSB = 26    #   with LOOK and without BYTES: a pushed word with its bit 26 set is no question but a write
+LOOK_WRITE_LSB = 26       #   in such a word: [26] write, [25:16] address, [15:0] the word to store there
+PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads 1 when every pad that counts had its level a clock ago; with no pad counting it reads 0
+PIN_MATCH_MASK_LSB = 16
 
 ID_VALUE = 0x4D494D43
 
@@ -149,7 +153,8 @@ SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10
 SYSCFG_HOSTNIB_W_LSB = 2           # the host writes FIFO data four bits to an SPI clock, on ui_in[5:2]
 SYSCFG_HOSTNIB_R_LSB = 3           # the host reads FIFO data four bits to an SPI clock, on uo_out[3:0]
-SYSCFG_WMASK = 0x0000000F
+SYSCFG_HOSTFILT_OFF_LSB = 4        # switch off the host port's spike filter: SCK and CSn are taken as sampled, not after two samples alike
+SYSCFG_WMASK = 0x0000001F
 
 INTE_WMASK = 0x0000FFFF
 
@@ -157,13 +162,16 @@ def is_sequenced(addr, n_sm=4):
     """True for registers kept in latches behind the write sequencer: the
     per-machine configuration, the pad and interrupt configuration, and the
     instruction memories. A write to one of them takes effect two clocks after
-    the bus write instead of one, and one arriving within two clocks of
-    another is ignored. (Over SPI, writes are at least sixteen clocks apart.)"""
+    the bus write instead of one. The sequencer is busy for two clocks after
+    it has taken a write: a host write arriving then waits and is made again
+    by the store (sw/mimic/store.py), a clock or two later. (Two host writes
+    never meet: the SPI port never gives two words within three clocks.)"""
     if addr >= SM_BASE:
         i, off = divmod(addr - SM_BASE, SM_STRIDE)
-        return i < n_sm and off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
+        if i < n_sm:
+            return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
-                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_CTRL, CODER_CTRL)
+                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_CTRL, CODER_CTRL, PIN_MATCH)
 
 
 # Number of bytes the host interface transfers per access (default 4).
@@ -192,6 +200,7 @@ CODER_PAIR_LSB = 6                 # [9:6] the pad of the pair's first line; the
 CODER_MANCH_LSB = 10               # Manchester: a sent bit is two ticks, the pair inverted for the second (1: low, then high)
 CODER_LEVELS_LSB = 11              # stuffing counts equal levels of either kind, and the stuff bit is the opposite level (CAN)
 VPIN_LINE = 27
+VPIN_MATCH = 26        # in: the pads named in PIN_MATCH all had their levels, a clock ago
 
 
 def verilog_header():

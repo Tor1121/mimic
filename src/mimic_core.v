@@ -34,7 +34,8 @@ module mimic_core #(
     output wire        irq_pin_en,
     output wire [7:0]  fifo_status,  // {TX not full [3:0], RX not empty [3:0]}
     output wire [3*N_SM-1:0] hostw,  // per machine: {read top bytes, FIFO access width code}
-    output wire [1:0]  hostnib       // FIFO data four bits to an SPI clock: {reads, writes}
+    output wire [1:0]  hostnib,      // FIFO data four bits to an SPI clock: {reads, writes}
+    output wire        hostfilt      // the host port filters SCK and CSn
 );
     `include "mimic_regs.vh"
 
@@ -57,7 +58,7 @@ module mimic_core #(
     reg [7:0]      irq;
     reg [N_SM-1:0] dbg_rxstall, dbg_rxunder, dbg_txover, dbg_txstall, dbg_wdt;
     wire [15:0]    inte;
-    wire [3:0]     syscfg;
+    wire [4:0]     syscfg;
     wire [15:0]    sync_bypass;
     wire [15:0]    out_inv, in_inv;   // pad overrides
     wire [7:0]     oe_inv;
@@ -128,7 +129,18 @@ module mimic_core #(
     wire        cod_manch = cod_ctrl[CODER_MANCH_LSB];
     wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB]
                           & (cod_manch ? mrx_frame : (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]));
-    wire [31:0] pins   = {4'd0, line_on, 1'b0, crc_send_bit, crc_ok, irq, phys};
+    // ... and pin 26 "the pads match": every pad that PIN_MATCH says counts
+    // had the level named there, one clock ago. With no pad counting it
+    // reads 0, as it always did. One flip-flop, so that the comparison is
+    // not in the path from a pad through a machine to a pad.
+    wire [31:0] pin_match;
+    reg         match_q;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) match_q <= 1'b0;
+        else        match_q <= (pin_match[31:16] != 16'd0)
+                               && ((phys ^ pin_match[15:0]) & pin_match[31:16]) == 16'd0;
+    end
+    wire [31:0] pins   = {4'd0, line_on, match_q, crc_send_bit, crc_ok, irq, phys};
 
     // --------------------------------------------------------- state machines
     // Per-machine results are collected in flat vectors, machine g in slice g.
@@ -345,6 +357,7 @@ module mimic_core #(
     assign host_irq    = |(intr & inte);
     assign irq_pin_en  = syscfg[SYSCFG_IRQ_PIN_EN_LSB];
     assign hostnib     = {syscfg[SYSCFG_HOSTNIB_R_LSB], syscfg[SYSCFG_HOSTNIB_W_LSB]};
+    assign hostfilt    = ~syscfg[SYSCFG_HOSTFILT_OFF_LSB];
     assign fifo_status = intr[7:0];
     assign pads_out    = drv_out;
     assign pads_oe     = drv_oe;
@@ -360,7 +373,8 @@ module mimic_core #(
                                bus_addr == A_IMEM_DATA ||
                                bus_addr == A_CRC_POLY_A || bus_addr == A_CRC_RES_A ||
                                bus_addr == A_CRC_POLY_B || bus_addr == A_CRC_RES_B ||
-                               bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL);
+                               bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL ||
+                               bus_addr == A_PIN_MATCH);
     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
     mimic_seq #(.N_SM(N_SM)) u_seq (
         .clk(clk), .rst_n(rst_n),
@@ -375,7 +389,7 @@ module mimic_core #(
         .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata), .h_rdata(h_rdata),
         .c_addr(bus_addr), .c_we(bus_we), .c_re(bus_re), .c_wdata(bus_wdata), .c_rdata(bus_rdata),
         .eng_imem(st_imem), .eng_ptr(st_ptr), .eng_mask(st_mask),
-        .seq_idle(~sw_setup & ~sw_go), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
+        .seq_idle(~sw_setup & ~sw_go), .seq_target(sw_target), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
         .tx_full(tx_full), .rx_empty(rx_empty), .rx_top(f_rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
         .page_val(f_page_val), .page_mask(f_page_mask), .pages_en(st_pages_en), .hold(st_hold));
     wire sw_glob_setup = sw_setup & ~sw_sel_sm;
@@ -388,8 +402,8 @@ module mimic_core #(
     mimic_cfg #(.W(16), .MASK(INTE_WMASK[15:0]), .LATCH(LATCH)) u_inte (
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(inte),
         .setup(sw_glob_setup & (sw_addr == A_INTE)), .go(sw_glob_go & (sw_addr == A_INTE)));
-    mimic_cfg #(.W(4), .MASK(SYSCFG_WMASK[3:0]), .LATCH(LATCH)) u_syscfg (
-        .clk(clk), .rst_n(rst_n), .d(sw_data[3:0]), .q(syscfg),
+    mimic_cfg #(.W(5), .MASK(SYSCFG_WMASK[4:0]), .LATCH(LATCH)) u_syscfg (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[4:0]), .q(syscfg),
         .setup(sw_glob_setup & (sw_addr == A_SYSCFG)), .go(sw_glob_go & (sw_addr == A_SYSCFG)));
     mimic_cfg #(.W(16), .LATCH(LATCH)) u_out_inv (
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(out_inv),
@@ -403,6 +417,10 @@ module mimic_core #(
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(in_inv),
         .setup(sw_glob_setup & (sw_addr == A_PAD_IN_INV)),
         .go(sw_glob_go & (sw_addr == A_PAD_IN_INV)));
+    mimic_cfg #(.W(32), .LATCH(LATCH)) u_pin_match (
+        .clk(clk), .rst_n(rst_n), .d(sw_data), .q(pin_match),
+        .setup(sw_glob_setup & (sw_addr == A_PIN_MATCH)),
+        .go(sw_glob_go & (sw_addr == A_PIN_MATCH)));
 
     // line coder settings, shared by the machines' coders
     mimic_cfg #(.W(12), .LATCH(LATCH)) u_cod_ctrl (
@@ -514,10 +532,11 @@ module mimic_core #(
                                                   2'd0, fifo_depth_w};
                 A_INTR:              bus_rdata = {16'd0, intr};
                 A_INTE:              bus_rdata = {16'd0, inte};
-                A_SYSCFG:            bus_rdata = {28'd0, syscfg};
+                A_SYSCFG:            bus_rdata = {27'd0, syscfg};
                 A_PAD_OUT_INV:       bus_rdata = {16'd0, out_inv};
                 A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
+                A_PIN_MATCH:         bus_rdata = pin_match;
                 A_PINS:              bus_rdata = pins;
                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
                 A_CRC_REG:           bus_rdata = crc_value;

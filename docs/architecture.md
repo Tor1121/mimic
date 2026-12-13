@@ -462,7 +462,8 @@ A program sees 32 pin numbers:
 | 0 to 7 | `uio_in[7:0]` | `uio_out[7:0]`, direction per pin |
 | 8 to 15 | `ui_in[7:0]` | `uo_out[7:0]` (always driven) |
 | 16 to 23 | IRQ flags 0 to 7 | ignored |
-| 24 to 26 | CRC unit: `CRC_OK`, `CRC_BIT`, 0 | CRC unit: `CRC_EN`, `CRC_SEND`, `CRC_SET`, for a machine attached to it; otherwise ignored |
+| 24, 25 | CRC unit: `CRC_OK`, `CRC_BIT` | CRC unit: `CRC_EN`, `CRC_SEND`, for a machine attached to it; otherwise ignored |
+| 26 | "the pads match": every pad named in `PIN_MATCH` had its level, a clock ago (0 while none is named) | CRC unit: `CRC_SET`, likewise |
 | 27 | "the pair is driven": not both pads of the pair named in `CODER_CTRL` are low. With the Manchester receiver on: "a frame is arriving" | ignored |
 | 28 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
 
@@ -483,6 +484,17 @@ inside the chip. Two examples:
 - Pins 16 to 23 read the eight IRQ flags. PIO's own way of testing a flag
   also clears it. Reading it as a pin tests it and leaves it alone, which
   PIO cannot do.
+- Pin 26 reads "the pads match". `wait` and `jmp pin` look at one pin, so a
+  PIO program cannot wait for "address lines 1011 and the strobe low": it
+  can only wait for one line after another, and is then fooled by lines
+  that were right in turn but never together. The register `PIN_MATCH`
+  names the pads that count and a level for each; one comparator, shared
+  by the four machines, compares them on every clock and pin 26 carries
+  the result a clock later. Both held-out rounds met protocols that
+  needed this (a parallel bus with a handshake, a clocked memory with a
+  chip select). It is one flip-flop late on purpose: taken straight, the
+  comparison would lie in the chip's slowest path, from a pad through a
+  machine to a pad.
 
 ### Pad inverts
 
@@ -535,8 +547,9 @@ land on a hardware SPI port of the board's own microcontroller, and
 
 The link is SPI mode 0. The chip samples the SPI signals with its own
 clock, so the SPI clock may run at up to one eighth of the chip clock.
-A transaction that only writes may run at a quarter, because the limit
-comes from the answer on MISO and a write needs none
+A transaction that only writes may run at a sixth, because the limit
+comes from the answer on MISO and a write needs none; at a quarter once
+the port's spike filter (below) is switched off
 ([registers.md](registers.md), "SPI framing"). FIFO data can also travel
 on four lines, four bits to an SPI clock, if the host is lent three input
 pins for writing and three output pins for reading (`SYSCFG.HOSTNIB_W`,
@@ -571,6 +584,54 @@ chip does that only when the host actually clocks out the first bit of the
 word, not when the transaction starts. A read that is cut short, or one
 that asks for more words than there are, never loses data.
 
+**Spikes on the wires.** The host's wires are the one part of the chip's
+surroundings that nobody on this project chooses: a breadboard, a ribbon
+cable, a demo board. Where two wires run side by side, a change of level
+on one puts a short spike on the other. The port's two control wires
+cannot afford that. A spike on the SPI clock counts as a clock edge, and
+every later bit of the transaction lands one place off. A spike on chip
+select ends the transaction and begins another. On the FPGA board both
+happened: with the clock and chip-select wires next to each other, 20 of
+50 program reads came back wrong.
+
+The cure is the oldest one there is: do not believe one look. The level of
+the clock (and of chip select) that the port works with changes only when
+two samples in a row agree on the new level. A spike shorter than one
+clock of the chip can be in one sample only, so it never gets through.
+Example: the clock is low and the samples read 0, 0, 1, 0, 0. Without the
+filter the port sees a rising edge and a falling edge. With it, it sees
+nothing.
+
+The same rule has a price at the other end. A real level is seen only if
+two samples in a row show it. A level three samples long with a spike in
+the middle reads 1, 0, 1 and is never seen, so on wires that put spikes on
+the clock itself the host must give each level five clocks. The other
+well-known filter, the majority of the last three samples, would see that
+level. It was tried on paper and in a test over every short sequence, and
+not taken: with two bad samples three apart it makes an edge that was
+never there, and a clock edge too many is worse than a rule about speed
+([registers.md](registers.md), "SPI framing", has the exact promises).
+
+Waiting for a second sample costs one clock, and the read path had none
+to give: at an eighth of the chip's clock the host takes the bit four
+clocks after the clock falls, and the chip already needed three. So the
+answer does not wait. The port puts the next bit on MISO as soon as it
+sees the clock low once, and takes it back if the next sample says that
+was a spike. A host reads MISO only when the clock rises, so the bit it
+reads is always the settled one. Reads therefore keep their speed.
+Writes pay: two samples of each level need three clocks to a level where
+one sample needed two, a sixth of the clock where it was a quarter. A host
+with clean wires gets the quarter back with one bit
+(`SYSCFG.HOSTFILT_OFF`); the filter is on from reset, because a host with
+poor wires could not rely on the write that would turn it on.
+
+What it took: 7 flip-flops, one more bit of `SYSCFG` and the logic
+between them. What says it
+works: the proof of the port (every master that keeps the rules, with
+spikes allowed on every wire, [verification.md](verification.md)) and a
+whole-chip test with a spike after every change of level
+(`spikes_on_the_host_port`), which fails with the filter switched off.
+
 **Compatibility.** The register map is in [registers.md](registers.md).
 Registers that exist on the RP2040 keep the RP2040's bit layout, and
 `sw/mimic/host.py` uses the same function names as the official SDK, so
@@ -593,8 +654,9 @@ configuration code written for a Pico carries over almost line for line.
 >   cells (the "density" setting), which turned out to matter a great deal
 >   and unpredictably.
 > - **Speed.** The chip is built for a 40 MHz clock (25 ns); 25 MHz is
->   required. The slowest signal path takes 23.8 ns in the worst case in
->   the current build (December 11). The first build with the memory
+>   required. The slowest signal path takes 24.5 ns in the worst case in
+>   the current build (December 13); the build of December 11, before
+>   the four changes of December 12, took 23.8 ns. The first build with the memory
 >   block took 23.2 ns; without that block it took 22.2 ns, and 24.6 ns
 >   in the build before, made
 >   from the same sources by the previous version of the tools. Getting
@@ -614,17 +676,25 @@ The design as it is today, with Ethernet both ways and a 40 MHz clock.
 The chip as it is now, with the store (a memory block of 1,024 words
 beside the machines; [store-study.md](store-study.md) is its whole
 story), the four data lines of the host port and the store's look-up,
-`gds` run 48813873266 of December 11:
+`gds` run 48813873266 of December 11; and with the four changes of
+December 12 on top (a host write that waits for the sequencer, the pin
+comparator, the spike filter in the host port, a program writing the
+store at an address), `gds` run 49051695357 of December 13:
 
-| | With the store, the four lines and the look-up |
-| --- | --- |
-| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% |
-| Slack at 25 ns: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns |
-| Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns |
-| Hold slack, fast corner | 250 ps |
-| Wire | 3.01 m |
-| LVS, antenna, the router's rules, precheck | all pass |
-| Magic's design-rule check | switched off for the memory block: 115,229 reports, all inside it ([STATUS.md](../STATUS.md)) |
+| | With the store, the four lines and the look-up (December 11) | With the four changes of December 12 (December 13) |
+| --- | --- | --- |
+| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same |
+| Slack at 25 ns: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns | 0.51 / 5.8 / 6.5 ns |
+| Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns | 24.5 ns (40.8 MHz), 19.2 ns |
+| Hold slack, fast corner | 250 ps | 90 ps |
+| Wire | 3.01 m | 3.08 m |
+| LVS, antenna, the router's rules, precheck | all pass | all pass |
+| Magic's design-rule check | switched off for the memory block: 115,229 reports, all inside it ([STATUS.md](../STATUS.md)) | the same: 115,231 reports |
+
+The second build passes with less to spare. Trial builds of nearly the
+same design have differed by more than that from one layout to the next
+([the record](verification-log.md), December 12), so how much of the
+drop the four changes cause has not been measured.
 
 The rest of this section is the chip before the store, which is where
 the experiments were made. Two complete builds of that Verilog are shown,

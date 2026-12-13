@@ -24,11 +24,13 @@ formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer
 	cd verif/formal && sby -f wdt.sby
 	cd verif/formal && sby -f reset.sby
 	cd verif/formal && sby -f store.sby
-	cd verif/formal && sby -f spi.sby prove cover fastwrite fastcover
+	cd verif/formal && sby -f spi.sby prove cover fastwrite fastcover prove_off fastwrite_off fastcover_off
 	cd verif/formal && python3 mutate_spi.py
 	cd verif/formal && for u in cfg crc mrx sm; do sby -f $$u.sby prove cover || exit 1; done
 	cd verif/formal && sby -f mrx.sby boundary && sby -f sm.sby boundary
 	cd verif/formal && python3 mutate_units.py
+	python3 verif/mutation/window/prove.py
+	python3 verif/mutation/window/host.py
 
 lockstep:        ## RTL vs model, every register, every clock (SEEDS=, CYCLES=)
 	$(MAKE) -C verif/lockstep

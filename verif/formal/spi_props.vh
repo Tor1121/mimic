@@ -16,9 +16,28 @@
 //
 // A SECOND, FASTER MASTER (F_WRITES_ONLY, task `fastwrite` with F_MIN_HALF 2):
 // one that only writes. For it the theorems about write strobes are proven
-// with two clocks between changes, SCK at clk/4. The theorem about MISO is
-// left out there: the block moves MISO three clocks after SCK falls, which
-// is too late for such a master, and it has no need of MISO.
+// with two clocks between changes. The theorem about MISO is left out
+// there: the block moves MISO three clocks after SCK falls, which is too
+// late for such a master, and it has no need of MISO. With the filter off
+// (task `fastwrite_off`) the same is proven with ONE clock between changes.
+// The rules for a real master are one clock more than the proofs need,
+// because a real edge does not arrive on the chip's clock edge: three
+// clocks to a level with the filter (clk/6), two without (clk/4).
+//
+// SPIKES. With the filter on (every task but the three `_off` ones) the
+// wires between the master and the block may show the wrong level for one
+// sample: SCK, chip select, MOSI and the three other data lines, each on its
+// own. The rules: never in two samples running on one wire; on SCK and chip
+// select, not in the sample of a real change of that wire, the one before
+// or the one after; on the data lines, not in the sample after SCK is first
+// seen high (that is when the block reads them). With F_FILTER_OFF there
+// are no spikes and the block is asked to be the block without a filter.
+// These rules are those under which a spike changes NOTHING, the clock of a
+// strobe included. They are narrower than what the filter survives (a spike
+// next to a wire's own change only moves the moment the change is seen) and
+// say nothing of what it does not survive (a level three samples long with
+// its middle sample wrong is lost): test/filter_frames.py and
+// sw/tests/test_spike_filter_rule.py have both.
 //
 // FOUR DATA LINES (SYSCFG.HOSTNIB_W, HOSTNIB_R; `hostnib` here). The master
 // may set either bit, between transactions. The data of a FIFO register's
@@ -35,21 +54,30 @@
 //
 // THE THEOREMS (section 3):
 //   - a write strobe comes once for every complete word, within three clocks
-//     of the SCK edge that completes it, with that word's address and data (a
-//     narrow word repeated to fill 32 bits), and never otherwise;
+//     of the SCK edge that completes it (four with the filter on), with that
+//     word's address and data (a narrow word repeated to fill 32 bits), and
+//     never otherwise;
 //   - a read strobe comes once for every word read, within three clocks of
-//     the SCK edge that takes the word's first bit, and never otherwise;
+//     the SCK edge that takes the word's first bit (four with the filter
+//     on), and never otherwise;
 //   - at every rising SCK edge MISO carries the right bit: the status byte
 //     during the command, the register's content during a read (as it was
 //     before the read's side effect; narrow FIFO words from the low or the
 //     top end), zero during a write.
 //
 // THE GLUE (section 4) relates the block's registers to the shadow two clocks
-// earlier. These are assertions too: they are proven, not assumed, and exist
+// earlier (three with the filter on). These are assertions too: they are proven, not assumed, and exist
 // to make the theorems inductive.
 
 `ifndef F_MIN_HALF
 `define F_MIN_HALF 3
+`endif
+// The block follows the master F_LAG clocks behind: two through the
+// synchronisers, and one more through the spike filter when it is on.
+`ifdef F_FILTER_OFF
+`define F_LAG 2
+`else
+`define F_LAG 3
 `endif
 
     // ------------------------------------------------------------------
@@ -57,10 +85,21 @@
     // ------------------------------------------------------------------
     reg        f_past = 1'b0;
     reg [2:0]  f_t = 3'd0;                          // clocks since reset, saturating
-    reg [2:0]  f_sck_h = 3'b000;                    // SCK as it was 1, 2, 3 clocks ago
-    reg [2:0]  f_csn_h = 3'b111;
+    // The spikes are free (with the filter off there are none); what the
+    // master sends is the pin without them.
+    wire       f_spk_sck = $anyseq, f_spk_csn = $anyseq, f_spk_mosi = $anyseq;
+    wire [2:0] f_spk_dq = $anyseq;
+    wire       f_sck  = sck  ^ f_spk_sck;
+    wire       f_csn  = csn  ^ f_spk_csn;
+    wire       f_mosi = mosi ^ f_spk_mosi;
+    wire [2:0] f_dq   = dq_in ^ f_spk_dq;
+    reg [3:0]  f_sck_h = 4'b0000;                   // the master's SCK as it was 1 to 4 clocks ago
+    reg [3:0]  f_csn_h = 4'b1111;
     reg [1:0]  f_mosi_h = 2'b00;
-    reg [5:0]  f_dq_h = 6'd0;                       // dq_in as it was 1 and 2 clocks ago
+    reg [5:0]  f_dq_h = 6'd0;                       // its three data lines, 1 and 2 clocks ago
+    reg [2:0]  f_xsck_h = 3'b000, f_xcsn_h = 3'b000;     // the spikes, 1 to 3 clocks ago
+    reg [1:0]  f_xmosi_h = 2'b00;
+    reg [5:0]  f_xdq_h = 6'd0;
     reg [1:0]  f_nib_p;
     reg [2:0]  f_since_sck = 3'd7, f_since_csn = 3'd7;   // clocks since the last change
     reg [3*N_SM-1:0] f_hostw_p;
@@ -68,17 +107,21 @@
     reg [6:0]  f_addr_p;
     reg        f_strobe_p = 1'b0;
 
-    wire f_sck_changed = sck != f_sck_h[0];
-    wire f_csn_changed = csn != f_csn_h[0];
+    wire f_sck_changed = f_sck != f_sck_h[0];
+    wire f_csn_changed = f_csn != f_csn_h[0];
 
     initial assume (!rst_n);
     always @(posedge clk) begin
         f_past <= 1'b1;
         if (f_t != 3'd7) f_t <= f_t + 3'd1;
-        f_sck_h  <= {f_sck_h[1:0], sck};
-        f_csn_h  <= {f_csn_h[1:0], csn};
-        f_mosi_h <= {f_mosi_h[0], mosi};
-        f_dq_h   <= {f_dq_h[2:0], dq_in};
+        f_sck_h  <= {f_sck_h[2:0], f_sck};
+        f_csn_h  <= {f_csn_h[2:0], f_csn};
+        f_mosi_h <= {f_mosi_h[0], f_mosi};
+        f_dq_h   <= {f_dq_h[2:0], f_dq};
+        f_xsck_h  <= {f_xsck_h[1:0], f_spk_sck};
+        f_xcsn_h  <= {f_xcsn_h[1:0], f_spk_csn};
+        f_xmosi_h <= {f_xmosi_h[0], f_spk_mosi};
+        f_xdq_h   <= {f_xdq_h[2:0], f_spk_dq};
         f_nib_p  <= hostnib;
         f_since_sck <= f_sck_changed ? 3'd1 : (f_since_sck == 3'd7 ? 3'd7 : f_since_sck + 3'd1);
         f_since_csn <= f_csn_changed ? 3'd1 : (f_since_csn == 3'd7 ? 3'd7 : f_since_csn + 3'd1);
@@ -88,18 +131,35 @@
 
     always @(*) begin
         if (f_past) assume (rst_n);
-        if (f_t < 3'd4) assume (csn && !sck && !mosi);      // idle through and just after reset
-        if (csn && f_csn_h[0]) assume (!sck);               // SCK rests low
+        if (f_t < 3'd4) assume (f_csn && !f_sck && !f_mosi);     // idle through and just after reset
+        if (f_t < 3'd4) assume (!f_spk_sck && !f_spk_csn && !f_spk_mosi && f_spk_dq == 3'd0);
+        if (f_csn && f_csn_h[0]) assume (!f_sck);               // SCK rests low
         if (f_sck_changed)
-            assume (f_since_sck >= `F_MIN_HALF && f_since_csn >= `F_MIN_HALF && !csn && !f_csn_h[0]);
+            assume (f_since_sck >= `F_MIN_HALF && f_since_csn >= `F_MIN_HALF && !f_csn && !f_csn_h[0]);
         if (f_csn_changed)
-            assume (f_since_sck >= `F_MIN_HALF && f_since_csn >= `F_MIN_HALF && !sck && !f_sck_h[0]);
-        if (mosi != f_mosi_h[0]) assume (!sck && !f_sck_h[0]);
-        if (dq_in != f_dq_h[2:0]) assume (!sck && !f_sck_h[0]);
-        if (f_t < 3'd4) assume (dq_in == 3'd0);
+            assume (f_since_sck >= `F_MIN_HALF && f_since_csn >= `F_MIN_HALF && !f_sck && !f_sck_h[0]);
+        if (f_mosi != f_mosi_h[0]) assume (!f_sck && !f_sck_h[0]);
+        if (f_dq != f_dq_h[2:0]) assume (!f_sck && !f_sck_h[0]);
+        if (f_t < 3'd4) assume (f_dq == 3'd0);
+`ifdef F_FILTER_OFF
+        assume (!filter);                                       // the port as it was: every sample counts,
+        assume (!f_spk_sck && !f_spk_csn && !f_spk_mosi && f_spk_dq == 3'd0);       // so there must be no spike
+`else
+        assume (filter);
+        // the spikes
+        assume (!(f_spk_sck && f_xsck_h[0]));                   // never two samples in a row
+        assume (!(f_spk_csn && f_xcsn_h[0]));
+        if (f_sck_changed) assume (!f_spk_sck && !f_xsck_h[0]); // not at a real change, nor just before
+        if (f_csn_changed) assume (!f_spk_csn && !f_xcsn_h[0]);
+        if (f_since_sck == 3'd1) assume (!f_spk_sck);           // nor just after
+        if (f_since_csn == 3'd1) assume (!f_spk_csn);
+        // the data lines: not in the sample the block reads, the one after
+        // the sample in which SCK is first high
+        if (f_sck_h[0] && !f_sck_h[1]) assume (!f_spk_mosi && f_spk_dq == 3'd0);
+`endif
         // the mode changes only between transactions (a write to SYSCFG is
         // long over when the next chip select falls)
-        if (f_past && hostnib != f_nib_p) assume (csn && f_csn_h == 3'b111);
+        if (f_past && hostnib != f_nib_p) assume (f_csn && f_csn_h == 4'b1111);
 `ifdef F_WRITES_ONLY
         // the fast master only writes: every command byte has its top bit set
         if (fs_byte_end && fs_cmd) assume (fs_rx[7]);
@@ -146,7 +206,7 @@
         end
     endfunction
 
-    wire f_rise = sck && !f_sck_h[0] && !csn;
+    wire f_rise = f_sck && !f_sck_h[0] && !f_csn;
 
     // shadow state: {bit, command, write, address, byte, shifted bits}
     reg [2:0]  fs_bit = 3'd0;
@@ -161,7 +221,7 @@
 
     // four lines: in the data of a FIFO register's transaction, if the mode says so
     wire       fs_nib  = !fs_cmd && f_fifo(fs_addr) && (fs_rw ? hostnib[0] : hostnib[1]);
-    wire [7:0] fs_rx   = fs_nib ? {fs_shift[3:0], dq_in, mosi} : {fs_shift, mosi};
+    wire [7:0] fs_rx   = fs_nib ? {fs_shift[3:0], f_dq, f_mosi} : {fs_shift, f_mosi};
     wire [1:0] fs_last = f_last_byte(fs_addr, hostw);
     wire       fs_byte_end = f_rise && (fs_nib ? fs_bit[2] : fs_bit == 3'd7);
     wire       fs_word_end = fs_byte_end && !fs_cmd && fs_byte == fs_last;
@@ -183,9 +243,9 @@
     reg [31:0] f_w_data = 32'd0;
 
     always @(posedge clk) begin
-        if (f_csn_h[1]) fs_status <= fifo_status;       // taken two clocks after chip select falls
+        if (f_csn_h[`F_LAG-1]) fs_status <= fifo_status;    // taken F_LAG clocks after chip select falls
 
-        if (csn) begin
+        if (f_csn) begin
             fs_bit <= 3'd0;  fs_cmd <= 1'b1;  fs_byte <= 2'd0;  fs_rw <= 1'b0;
         end else if (f_rise) begin
             fs_shift <= fs_rx[6:0];
@@ -227,12 +287,12 @@
         if (f_live) begin
             // a write strobe: only for a complete word, and that word
             if (bus_we) assert (f_w_due && bus_addr == f_w_addr && bus_wdata == f_w_data);
-            if (f_w_due) assert (f_w_age <= 2'd2);                  // and within three clocks
+            if (f_w_due) assert (f_w_age <= `F_LAG);                // and within F_LAG + 1 clocks
             if (f_write_event) assert (!f_w_due || bus_we);         // never two outstanding
 
             // a read strobe: only for a word whose first bit has been taken
             if (bus_re) assert (f_r_due && bus_addr == f_r_addr);
-            if (f_r_due) assert (f_r_age <= 2'd2);
+            if (f_r_due) assert (f_r_age <= `F_LAG);
             if (f_read_event) assert (!f_r_due || bus_re);
 
             assert (!(bus_we && bus_re));
@@ -240,7 +300,7 @@
 `ifdef F_WRITES_ONLY
             assert (!bus_re);                                       // a write never reads
             if (!fs_cmd) assert (fs_rw);                            // (what makes that inductive)
-            assert (!f_r_due && f_rev == 3'b000);
+            assert (!f_r_due && f_rev == 4'b0000);
             assert (!dq_out_en);                                    // and never takes the three pins
 `else
             // what the master samples: a bit on MISO, or half a byte on four pins
@@ -250,30 +310,50 @@
                 assert (dq_out_en && {miso, dq_out} == (fs_bit[2] ? fs_out[3:0] : fs_out[7:4]));
 `endif
             // the three pins are the port's only inside the data of a read
-            // on four lines (as the block sees the pins, two clocks on)
-            if (dq_out_en) assert (!f_csn_h[1] && !fd_cmd && !fd_rw && f_fifo(fd_addr) && hostnib[1]);
-            if (f_csn_h[1] && f_csn_h[2]) assert (!dq_out_en);
+            // on four lines (as the block sees the pins, F_LAG clocks on)
+            if (dq_out_en) assert (!f_csn_h[`F_LAG-1] && !fd_cmd && !fd_rw && f_fifo(fd_addr) && hostnib[1]);
+            if (f_csn_h[`F_LAG-1] && f_csn_h[`F_LAG]) assert (!dq_out_en);
         end
     end
 
+    // A written word stays where it is. The store may put a write that the
+    // write sequencer refused on the bus again, up to two clocks after the
+    // strobe, taking the address and the data from this block's outputs
+    // (src/mimic_store.v, `wait_q`). So for three clocks after a write
+    // strobe neither changes and no other strobe comes.
+    reg [1:0]  f_we_age = 2'd3;             // clocks since the last write strobe, up to 3
+    reg [6:0]  f_we_addr;
+    reg [31:0] f_we_data;
+    always @(posedge clk) begin
+        if (bus_we) begin
+            f_we_age <= 2'd0;  f_we_addr <= bus_addr;  f_we_data <= bus_wdata;
+        end else if (f_we_age != 2'd3)
+            f_we_age <= f_we_age + 2'd1;
+    end
+    always @(*) begin
+        if (f_live && f_we_age != 2'd3)
+            assert (!bus_we && !bus_re && bus_addr == f_we_addr && bus_wdata == f_we_data);
+    end
+
     // ------------------------------------------------------------------
-    // 4. The glue: the block is the shadow, two clocks later
+    // 4. The glue: the block is the shadow, F_LAG clocks later
     // ------------------------------------------------------------------
     localparam FW = 3 + 1 + 1 + 7 + 2 + 7 + 24;
     wire [FW-1:0] fs_state = {fs_bit, fs_cmd, fs_rw, fs_addr, fs_byte, fs_shift, fs_low};
     reg  [FW-1:0] fs_d1 = {3'd0, 1'b1, 1'b0, 7'd0, 2'd0, 7'd0, 24'd0};
     reg  [FW-1:0] fs_d2 = {3'd0, 1'b1, 1'b0, 7'd0, 2'd0, 7'd0, 24'd0};
-    reg  [2:0]    f_wev = 3'b000, f_rev = 3'b000, f_lev = 3'b000;   // events, 1 to 3 clocks old
+    reg  [FW-1:0] fs_d3 = {3'd0, 1'b1, 1'b0, 7'd0, 2'd0, 7'd0, 24'd0};
+    reg  [3:0]    f_wev = 4'b0000, f_rev = 4'b0000, f_lev = 4'b0000;   // events, 1 to 4 clocks old
     reg  [6:0]    f_rise_h = 7'd0;                                  // rising edges, 1 to 7 clocks old
 
     wire f_load_event = (fs_byte_end && fs_cmd && !fs_rx[7])
                         || (fs_word_end && !fs_rw);
 
     always @(posedge clk) begin
-        fs_d1 <= fs_state;  fs_d2 <= fs_d1;
-        f_wev <= {f_wev[1:0], f_write_event};
-        f_rev <= {f_rev[1:0], f_read_event};
-        f_lev <= {f_lev[1:0], f_load_event};
+        fs_d1 <= fs_state;  fs_d2 <= fs_d1;  fs_d3 <= fs_d2;
+        f_wev <= {f_wev[2:0], f_write_event};
+        f_rev <= {f_rev[2:0], f_read_event};
+        f_lev <= {f_lev[2:0], f_load_event};
         f_rise_h <= {f_rise_h[5:0], f_rise};
     end
 
@@ -282,7 +362,7 @@
     wire [6:0]  fd_addr, fd_shift;
     wire [1:0]  fd_byte;
     wire [23:0] fd_low;
-    assign {fd_bit, fd_cmd, fd_rw, fd_addr, fd_byte, fd_shift, fd_low} = fs_d2;
+    assign {fd_bit, fd_cmd, fd_rw, fd_addr, fd_byte, fd_shift, fd_low} = (`F_LAG == 3) ? fs_d3 : fs_d2;
 
     // the byte the block is sending now, by its own registers
     wire [7:0] f_cur = is_cmd ? fs_status : rw ? 8'd0 : rword[8*rd_byte +: 8];
@@ -290,12 +370,17 @@
 
     always @(*) begin
         if (f_live) begin
-            // synchronisers and the harness's history are the same samples
-            assert (sck_s == f_sck_h);
-            assert (csn_s == f_csn_h[1:0]);
-            assert (mosi_s == f_mosi_h);
-            assert (dq_s == f_dq_h);
-            assert (dq_out_en == (!csn_s[1] && !fd_cmd && !fd_rw && f_fifo(fd_addr) && hostnib[1]));
+            // the synchronisers hold the harness's samples, spikes and all;
+            // the levels the block goes by are what the master sent, without them
+            assert (sck_s == (f_sck_h[2:0] ^ f_xsck_h));
+            assert (csn_s == (f_csn_h[2:0] ^ f_xcsn_h));
+            assert (mosi_s == (f_mosi_h ^ f_xmosi_h));
+            assert (dq_s == (f_dq_h ^ f_xdq_h));
+            assert (sck_now == f_sck_h[`F_LAG-1]);
+            assert (csn_now == f_csn_h[`F_LAG-1]);
+            assert (sck_f == f_sck_h[`F_LAG]);
+            assert (csn_f == f_csn_h[`F_LAG]);
+            assert (dq_out_en == (!csn_now && !fd_cmd && !fd_rw && f_fifo(fd_addr) && hostnib[1]));
             // the timers agree with the history
             assert ((f_since_sck == 3'd1) == (f_sck_h[0] != f_sck_h[1]));
             assert ((f_since_sck == 3'd2) == (f_sck_h[0] == f_sck_h[1] && f_sck_h[1] != f_sck_h[2]));
@@ -317,12 +402,12 @@
             assert (bytecnt == fd_byte);
             assert (shift_in == fd_shift);
 
-            // strobes are the shadow's events, three clocks on
-            assert (bus_we == f_wev[2]);
-            assert (bus_re == f_rev[2]);
-            assert (load_read == f_lev[2]);
-            assert (f_w_due == (|f_wev));
-            assert (f_r_due == (|f_rev));
+            // strobes are the shadow's events, F_LAG + 1 clocks on
+            assert (bus_we == f_wev[`F_LAG]);
+            assert (bus_re == f_rev[`F_LAG]);
+            assert (load_read == f_lev[`F_LAG]);
+            assert (f_w_due == (|f_wev[`F_LAG:0]));
+            assert (f_r_due == (|f_rev[`F_LAG:0]));
 
             // a word being written, as far as it has come
             if (!fd_cmd && fd_rw) begin
@@ -332,16 +417,16 @@
             end
 
             // a word being read: captured in time, and the one the shadow means
-            if (!fs_cmd && !fs_rw && fs_bit == 3'd0 && fs_byte == 2'd0 && f_rise_h[3:0] == 4'd0)
-                assert (rword == bus_rdata && !load_read && !f_lev[1] && !f_lev[0]);
+            if (!fs_cmd && !fs_rw && fs_bit == 3'd0 && fs_byte == 2'd0 && f_rise_h[`F_LAG+1:0] == 0)
+                assert (rword == bus_rdata && !load_read && f_lev[`F_LAG-1:0] == 0);
             if (!fs_cmd && !fs_rw && !(fs_bit == 3'd0 && fs_byte == 2'd0))
                 assert (rword == fs_rword);
 
 `ifndef F_WRITES_ONLY
             // the output shift register
-            if (csn_s[1]) begin
-                if (f_csn_h[2]) assert (tx_shift == fs_status);     // from the second idle clock on
-            end else if (!sck_s[2])
+            if (csn_now) begin
+                if (f_csn_h[`F_LAG]) assert (tx_shift == fs_status);    // from the second idle clock on
+            end else if (!sck_f)
                 assert (tx_shift == (f_cur << bitcnt));
             else if (bitcnt != 3'd0)
                 assert (tx_shift == (f_cur << (bitcnt - (fd_nib ? 3'd4 : 3'd1))));
@@ -354,6 +439,17 @@
     // ------------------------------------------------------------------
     // 5. The rules allow real traffic
     // ------------------------------------------------------------------
+    reg [1:0] f_n_sck = 2'd0, f_n_csn = 2'd0, f_n_mosi = 2'd0, f_n_dq = 2'd0;   // spikes since chip select fell, up to 3
+    always @(posedge clk) begin
+        if (f_csn) begin
+            f_n_sck <= 2'd0;  f_n_csn <= 2'd0;  f_n_mosi <= 2'd0;  f_n_dq <= 2'd0;
+        end else begin
+            if (f_spk_sck  && f_n_sck  != 2'd3) f_n_sck  <= f_n_sck  + 2'd1;
+            if (f_spk_csn  && f_n_csn  != 2'd3) f_n_csn  <= f_n_csn  + 2'd1;
+            if (f_spk_mosi && f_n_mosi != 2'd3) f_n_mosi <= f_n_mosi + 2'd1;
+            if (f_spk_dq != 3'd0 && f_n_dq != 2'd3) f_n_dq <= f_n_dq + 2'd1;
+        end
+    end
     always @(posedge clk) begin
 `ifdef F_DEEP_COVER
         // whole 32-bit words: some 250 clocks deep, run by hand (task "deep")
@@ -371,5 +467,13 @@
                && fs_out == 8'hA5);                                 // a byte read back, on one line
         cover (f_live && bus_we && fs_nib && fs_last == 2'd0 && bus_wdata[7:0] == 8'h3C);       // a byte written on four lines
         cover (f_live && f_rise && fs_nib && !fs_rw && fs_bit == 3'd4 && fs_out == 8'hA5);      // a byte read on four lines
+`ifndef F_FILTER_OFF
+        // a byte written on one line, and a byte read on four, with spikes on
+        // every wire on the way
+        cover (f_live && bus_we && !fs_nib && fs_last == 2'd0
+               && f_n_sck == 2'd3 && f_n_csn == 2'd3 && f_n_mosi == 2'd3);
+        cover (f_live && f_rise && fs_nib && !fs_rw && fs_bit == 3'd4 && fs_out == 8'hA5
+               && f_n_sck != 2'd0 && f_n_csn != 2'd0 && f_n_dq != 2'd0);
+`endif
 `endif
     end

@@ -42,6 +42,7 @@ DIVIDER = 1 + 161 / 256             # SCLK 12.278 MHz, the nearest to 12.288 fro
 FRAME = 834                         # clocks to a frame: 256 bits of two ticks at that divider
 FRAMES = 40
 W = 1 << R.SYSCFG_HOSTNIB_W_LSB
+OFF = 1 << R.SYSCFG_HOSTFILT_OFF_LSB
 
 
 def content():
@@ -59,8 +60,8 @@ def play(four_lines, write_clk_per_bit):
     the period FSYNC leads by, as in the session's own tests)."""
     frames = content()
     sim = Sim(spi=True, clk_per_bit=8, write_clk_per_bit=write_clk_per_bit)
-    if four_lines:
-        sim.bus.write(R.SYSCFG, W)
+    # writes at a quarter of the clock are for a port with its spike filter off
+    sim.bus.write(R.SYSCFG, (W if four_lines else 0) | (OFF if write_clk_per_bit == 4 else 0))
     tx = driver.TdmTx(sim.host, 0, SD, CK, clkdiv=DIVIDER)
     txf = R.sm_reg(0, R.SM_TXF)
 
@@ -81,7 +82,7 @@ def play(four_lines, write_clk_per_bit):
     return sim, lost, sorted({b - a for a, b in zip(rises, rises[1:])}), frames
 
 
-@pytest.mark.parametrize("write_clk_per_bit", (None, 4))
+@pytest.mark.parametrize("write_clk_per_bit", (None, 6, 4))
 def test_on_four_lines_the_full_rate_stream_is_unbroken(write_clk_per_bit):
     sim, lost, gaps, frames = play(True, write_clk_per_bit)
     assert not lost
@@ -96,10 +97,10 @@ def test_on_four_lines_the_full_rate_stream_is_unbroken(write_clk_per_bit):
     assert got == [(i + 1, driver.block_of(s, 24, 32)) for f in frames for i, s in enumerate(f)]
 
 
-@pytest.mark.parametrize("write_clk_per_bit", (None, 4))
+@pytest.mark.parametrize("write_clk_per_bit", (None, 6, 4))
 def test_on_one_line_the_same_host_cannot_keep_it_fed(write_clk_per_bit):
     """A frame of eight words is 2,128 clocks of SPI at an eighth of the
-    clock and 1,064 at a quarter; the frame lasts 834. SCLK stops while the
+    clock, 1,596 at a sixth and 1,064 at a quarter; the frame lasts 834. SCLK stops while the
     machine waits for the next word."""
     sim, lost, gaps, frames = play(False, write_clk_per_bit)
     assert max(gaps) > 20

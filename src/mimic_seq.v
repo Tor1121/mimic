@@ -11,8 +11,11 @@
 //
 // so the data and the address decode of a latch are still for a whole clock
 // before its enable rises and a whole clock after it falls. A write that
-// arrives during clocks 1 or 2 is refused (`accept` stays low); the SPI
-// interface cannot produce one, its words are at least 16 clocks apart.
+// arrives during clocks 1 or 2 is refused (`accept` stays low). Two writes
+// of the host's never meet here: the SPI interface's words are at least 16
+// clocks apart. A write of the host's can meet a page word of the store's
+// engine, and then the store puts it on the bus again when this sequencer
+// is free (src/mimic_store.v, `wait_q`): no write of the host's is lost.
 //
 // For a write to the program memories the sequencer also takes a copy of the
 // memory pointer and machine mask, so that the host may move the pointer

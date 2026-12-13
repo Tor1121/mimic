@@ -298,10 +298,10 @@ before. The claim at each layer is written as a question.
 | Model vs. the real PIO | Does the model behave like PIO? | It is run side by side with `rp2040js`, an existing emulator of the real RP2040, on random programs and the official ones. Where the datasheet is silent, the question was put to a real Pico; one answer changed the chip |
 | Other people's decoders | Did we read the protocols right? | The waveforms go to sigrok's decoders, which nobody here wrote, and for Ethernet to the Linux kernel |
 | **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *the state of every machine, queue and shared unit is compared after every clock*. About 100,000 clocks in the main random test of every run, and directed tests besides |
-| Whole chip | Does it work through its actual pins? | Twenty-four tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
+| Whole chip | Does it work through its actual pins? | Twenty-seven tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
 | **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same tests on the gate-level version of the design, including the exact one that would be manufactured |
 | **Formal proof** | Are the trickiest parts right for *every* input, not just the ones we tried? | A tool proves it mathematically for ten parts of the chip, including the SPI interface |
-| **Planted faults** | Would the tests notice a broken chip? | A tool breaks the Verilog one small change at a time, and each broken version goes through the layers above until one of them notices. Every such fault of the design of December 8 was tried, 1,343 of them, and of the store's file a day later; the lines written since have not all had their turn |
+| **Planted faults** | Would the tests notice a broken chip? | A tool breaks the Verilog one small change at a time, and each broken version goes through the layers above until one of them notices. Every such fault of the design of December 8 was tried, 1,343 of them; on December 13 the same was done to the chip as it is now, 1,817 of them, and the few that no check noticed are being read one by one |
 
 Some terms from that table:
 
@@ -356,13 +356,13 @@ manufacturing variation, so timing is checked at several **corners**: a slow
 one (hot, low voltage), a typical one and a fast one (cold, high voltage).
 Setup is hardest in the slow corner, hold in the fast one.
 
-Where Mimic stands (the build of December 11, `gds` run 48813873266):
+Where Mimic stands (the build of December 13, `gds` run 49051695357):
 
 | | |
 | --- | --- |
-| Cells | 52% of the available area, and the memory block 7% |
-| Slowest path, slow corner | 23.8 ns. The chip is built for a 40 MHz clock (a period of 25 ns), so 1.2 ns are to spare; the competition requires 25 MHz (a period of 40 ns) |
-| Hold slack, fast corner | 250 ps (a ps is a thousandth of a ns) |
+| Cells | 53% of the available area, and the memory block 7% |
+| Slowest path, slow corner | 24.5 ns. The chip is built for a 40 MHz clock (a period of 25 ns), so 0.5 ns are to spare; the competition requires 25 MHz (a period of 40 ns) |
+| Hold slack, fast corner | 90 ps (a ps is a thousandth of a ns) |
 | DRC, LVS, precheck | pass, with one of the flow's two design-rule checks switched off for the memory block ([STATUS.md](../STATUS.md)) |
 
 The surprise of this project was that *area was never the problem; wires
