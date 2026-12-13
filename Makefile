@@ -18,7 +18,7 @@ oracle:          ## reference model vs rp2040js on random programs (CASES=, SEED
 	cd verif/oracle && npm install --no-audit --no-fund --silent && \
 	    python3 differential.py --cases $(or $(CASES),3000) --seed $(or $(SEED),1)
 
-formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser
+formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store, configuration latches, CRC unit, Manchester receiver, a machine's control
 	cd verif/formal && sby -f fifo.sby
 	cd verif/formal && sby -f seq.sby
 	cd verif/formal && sby -f wdt.sby
@@ -26,6 +26,9 @@ formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer
 	cd verif/formal && sby -f store.sby
 	cd verif/formal && sby -f spi.sby prove cover fastwrite fastcover prove_off fastwrite_off fastcover_off
 	cd verif/formal && python3 mutate_spi.py
+	cd verif/formal && for u in cfg crc mrx sm; do sby -f $$u.sby prove cover || exit 1; done
+	cd verif/formal && sby -f mrx.sby boundary && sby -f sm.sby boundary
+	cd verif/formal && python3 mutate_units.py
 
 lockstep:        ## RTL vs model, every register, every clock (SEEDS=, CYCLES=)
 	$(MAKE) -C verif/lockstep

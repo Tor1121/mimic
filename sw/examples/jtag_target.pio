@@ -1,0 +1,143 @@
+; TAP walk. One IRQ 7 per rising edge, JMP pin = TMS. The IR and
+; DR paths share the graph below capture. The router remembers which.
+; Events on entry: 0 Capture-IR, 1 Capture-DR, 2 Shift, 3 Update.
+; Flags 5 and 6 select IDCODE on reset. Capture-IR clears them both
+; so the next Update-IR can select either instruction or BYPASS.
+.program tap
+reset:
+    irq set 5
+    irq set 6
+    wait 1 irq 7
+    jmp pin reset
+idle:
+    wait 1 irq 7
+    jmp pin select_dr
+    jmp idle
+select_dr:
+    wait 1 irq 7
+    jmp pin select_ir
+    irq set 1
+    jmp capture
+select_ir:
+    wait 1 irq 7
+    jmp pin reset
+    irq clear 5
+    irq clear 6
+    irq set 0
+capture:
+    wait 1 irq 7
+    jmp pin exit1
+shift:
+    irq set 2
+    wait 1 irq 7
+    jmp pin exit1
+    jmp shift
+exit1:
+    wait 1 irq 7
+    jmp pin update
+pause:
+    wait 1 irq 7
+    jmp pin exit2
+    jmp pause
+exit2:
+    wait 1 irq 7
+    jmp pin update
+    jmp shift
+update:
+    irq set 3
+    jmp idle
+
+; Router: see the table in tap_registers. X selects a bank of eight
+; commands. IRQs 5 and 6 encode the instruction, cleared at Capture-IR.
+; TCK is pin 3. FIFO link to tap_registers. IN base IRQ 0.
+.program tap_route
+    jmp release
+    jmp capture_ir
+    jmp capture_dr
+    nop
+shift:
+    in x, 2
+    in pins, 3
+    irq clear 2 [6]
+    jmp drive
+update:
+    irq clear 3
+    in x, 2
+    in null, 3
+    jmp release
+capture_ir:
+    irq clear 0
+    set x, 1
+    set y, 25
+    in y, 5
+release:
+    set pindirs, 0
+public clock:
+    wait 1 gpio 3
+    irq set 7
+    wait 0 gpio 3
+    mov pc, pins
+capture_dr:
+    mov osr, pins
+    out null, 5
+    out x, 2
+    irq clear 1
+    set y, 6
+    in x, 2
+    in y, 3
+    jmp release
+drive:
+    set pindirs, 1
+    jmp clock
+
+; Each FIFO word is a jump address (bank * 8 plus the operation).
+;                 bank   capture  shift  update
+; BYPASS            0       6       4       0
+; IR                1      25      12       8
+; USER              2      22      20      16
+; IDCODE            3      30      28      24
+; Capture-IR is special since address 14 is part of Shift-IR. Update-IR
+; jumps to addresses 0..3. 01 sets both flags, 10 just flag 6.
+; OUT PINS,2 consumes both IR bits but the output width is one pad.
+;
+; Register bank. IN base = TDI. X permanent IDCODE, Y user register.
+; ISR shifts right. The low bit of either 32-bit register, the high
+; bit of BYPASS or bit 30 of the IR goes out at the falling edge.
+.program tap_registers
+.wrap_target
+public fetch:
+    out pc, 32
+    irq set 5
+    irq set 6
+    jmp fetch
+    mov pins, ::isr
+    jmp sample
+    mov isr, null
+    jmp fetch
+    mov osr, isr
+    out null, 30
+    out pc, 2
+    nop
+    mov osr, isr
+    out null, 30
+    out pins, 2
+    jmp sample
+    mov y, isr
+    jmp fetch
+sample:
+    wait 1 gpio 3
+    in pins, 1
+.wrap
+    jmp full
+    nop
+    mov isr, y
+    jmp fetch
+    jmp fetch
+    mov isr, !null
+    in null, 1
+    jmp fetch
+full:
+    mov pins, isr
+    jmp sample
+    mov isr, x
+    jmp fetch

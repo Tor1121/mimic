@@ -1095,6 +1095,41 @@ is taken into the chip.
   and the whole software suite through it. The suite showed three
   differences; the AI read each before calling them expected (tests
   that break the model on purpose).
+- had its front pages read by the second tool as a judge with one hour
+  would read them (Dec 12, the owner's task to Codex; pull request 59).
+  The tool ran every command of four pages on a fresh machine and
+  compared every number with the repository. What it found was the
+  AI's: a headline claim about planted faults that had been true four
+  days earlier and no longer described the design, timing figures of
+  an older build on the first page, two commands that failed after the
+  setup script the same page tells the reader to run, a listing called
+  complete that did not assemble, and four phrases with "every" in them
+  that the checks behind them do not bear out. The AI corrected the
+  pages and the script, added one test for a figure it had got wrong,
+  and wrote down in the log what of the list it has not done.
+- was given proofs for four blocks that had none, by the second tool
+  (Dec 12, the owner's task to Codex; pull request 52). The AI had
+  written proofs for six blocks and left the CRC unit, the Manchester
+  receiver, the configuration latches and the machines to simulation.
+  The tool wrote properties for those four from the register and
+  instruction-set pages alone, planted three faults in each to see the
+  proof fail, and found two sentences of the AI's register page that
+  the Verilog does not keep in a corner each. The AI ran all of it
+  again on its own machine, put it into the automatic runs as the tool
+  wrote it, and corrected the two sentences.
+- did not write eleven of the programs (Dec 13). The owner gave Codex,
+  the second tool, four tasks one after another: protocols not on the
+  list, protocols that sigrok has a decoder for, a full-size Ethernet
+  frame received into the store, and the items of the "What is missing"
+  list that are programs. Codex chose the protocols, read the
+  datasheets and standards, and wrote programs, drivers and tests. The
+  owner then had it plant faults in its own programs with the
+  project's tool, which showed two of them wrong at one timing each;
+  it corrected both. The AI's part was to check: it ran everything on
+  its own machine with sigrok, replayed it on the Verilog, repeated one
+  of the fault runs, put the two old programs back to see the new
+  tests fail, and brought the pages' counts up to date. It changed
+  nothing in the programs.
 - built the pin comparator (Dec 12). Where the idea came from: three
   sessions of the second held-out round had said a program can wait on
   one pin only, and an outside review the owner passed on proposed a

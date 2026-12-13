@@ -244,7 +244,7 @@ that is not attached these pins do not exist.
 | Pin | Name | Meaning |
 | --- | --- | --- |
 | 24 | `CRC_EN` | 0: the register is at its start value. 1: it runs |
-| 25 | `CRC_SEND` | A one-bit `OUT` by the owner sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` leaves the OSR and its count alone and never waits for the TX FIFO. Data bits are ignored in this mode |
+| 25 | `CRC_SEND` | A one-bit `OUT` by the owner sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` takes nothing from the OSR and never waits for the TX FIFO. (With autopull on, an OSR that is already empty is refilled in the background in that clock as in any other, so its count can go from 32 to 0.) Data bits are ignored in this mode |
 | 26 | `CRC_SET` | 0: parameter set A. 1: set B |
 
 **Status: pins 24 and 25, as inputs,** for every machine (`jmp pin`, `wait
@@ -337,7 +337,8 @@ one pad named in `PAIR`:
 - It takes a frame to begin with a 1 after a 1 that follow six or more
   alternating bits (Ethernet's preamble is 62 of them), and to end with
   the first bit that has no edge in its middle.
-- It keeps the latest bit until a machine takes it.
+- It keeps the latest bit until a machine takes it, or until the next
+  frame begins: a new frame discards a bit that nobody took.
 
 For a program this changes two things. A coded `in pins, 1` shifts in the
 receiver's next bit, whatever the IN pins are, and *waits* if the receiver

@@ -9,9 +9,8 @@ After the constructor the host has nothing to do: resets are answered with
 the presence pulse and READ ROM (0x33) with the code, by the two machines
 `sm` and `sm + 1`. Wire the pad to the bus; the bus needs its pull-up.
 
-What it does not do: SEARCH ROM (0xF0), by which a master finds devices
-whose codes it does not know. It is one device with one code, read by a
-master that asks for it.
+For SEARCH ROM as well, pass the merged programs of onewire_device.pio
+and onewire_search.pio. The latter adds a third machine and IRQ 5.
 """
 from .. import isa
 from .. import regs as R
@@ -52,14 +51,19 @@ class OneWireDevice:
         host.sm_set_pins(sm, 0, 1 << pin)                 # a 0 in the latch: the pad pulls low when it drives
         host.sm_set_pindirs(sm, 0, 1 << pin)
 
-        p = progs["onewire_cmd"]
+        search = "onewire_search" in progs
+        p = progs["search_cmd" if search else "onewire_cmd"]
         host.load_program(p, sm)
         c = SMConfig.for_program(p)
-        c.set_in_pins(pin).set_jmp_pin(pin).set_set_pins(pin, 1).set_in_shift(True, False, 32)
+        c.set_in_pins(pin).set_jmp_pin(pin).set_set_pins(pin, 1).set_in_shift(not search, False, 32)
         c.set_clkdiv(clk_hz * 2e-6)                       # a tick of 2 us
         c.set_watchdog(p.public["reset"], 7)              # 128 ticks: 256 us of low is a reset
         host.sm_init(sm, c, initial_pc=p.public["watch"])
-        self._load(sm, "y", READ_ROM << 24)
+        if search:
+            host.put(sm, 0xCC)                          # bit-reversed READ ROM
+            host.sm_exec(sm, isa.encode_pull())
+        else:
+            self._load(sm, "y", READ_ROM << 24)
 
         p = progs["onewire_rom"]
         host.load_program(p, self.rom_sm)
@@ -71,14 +75,25 @@ class OneWireDevice:
         code = int.from_bytes(self.rom, "little") ^ 0xFFFFFFFFFFFFFFFF      # inverted: a stored 1 pulls low
         self._load(self.rom_sm, "x", code & 0xFFFFFFFF)
         self._load(self.rom_sm, "y", code >> 32)
-        host.bus.write(R.IRQ, 1 << GO)
-        host.set_enabled(0b11 << sm)
+        if search:
+            p = progs["onewire_search"]
+            host.load_program(p, sm + 2)
+            c = SMConfig.for_program(p)
+            c.set_in_pins(pin).set_set_pins(pin, 1).set_jmp_pin(pin)
+            c.set_clkdiv(clk_hz * 1e-6).set_out_shift(True, False, 32)
+            c.set_watchdog(p.public["idle"], 8)
+            host.sm_init(sm + 2, c, initial_pc=p.public["idle"])
+            raw = int.from_bytes(self.rom, "little")
+            self._load(sm + 2, "y", raw & 0xFFFFFFFF)
+            self._load(sm + 2, "isr", raw >> 32)
+        host.bus.write(R.IRQ, (3 if search else 1) << GO)
+        host.set_enabled((7 if search else 3) << sm)
 
     def _load(self, sm, reg, value):
-        """A 32-bit constant into X or Y, through the TX FIFO."""
+        """A 32-bit constant into a register, through the TX FIFO."""
         self.host.put(sm, value)
         self.host.sm_exec(sm, isa.encode(isa.OP_PUSHPULL, 0xA0, 0))                  # pull
-        self.host.sm_exec(sm, isa.encode(isa.OP_MOV, ({"x": 1, "y": 2}[reg] << 5) | 7, 0))   # mov x/y, osr
+        self.host.sm_exec(sm, isa.encode(isa.OP_MOV, ({"x": 1, "y": 2, "isr": 6}[reg] << 5) | 7, 0))   # mov x/y, osr
 
     def commands(self):
         """The command bytes that followed a reset, since the last call."""

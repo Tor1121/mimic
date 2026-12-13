@@ -62,11 +62,16 @@ class CanTx:
         host.set_enabled((1 << sm) | (1 << arb_sm))
 
     @staticmethod
-    def words(ident, data=b"", rtr=False):
+    def words(ident, data=b"", rtr=False, extended=False):
         """A frame as the transmitter wants it: the count, then the bits
         from the identifier to the end of the CRC, in words of 32."""
-        assert 0 <= ident < 0x800 and len(data) <= 8
-        bits = [(ident >> (10 - k)) & 1 for k in range(11)] + [int(rtr), 0, 0]
+        assert 0 <= ident < (1 << (29 if extended else 11)) and len(data) <= 8
+        if extended:
+            bits = [(ident >> k) & 1 for k in range(28, 17, -1)] + [1, 1]  # SRR, IDE
+            bits += [(ident >> k) & 1 for k in range(17, -1, -1)]
+        else:
+            bits = [(ident >> k) & 1 for k in range(10, -1, -1)]
+        bits += [int(rtr), 0, 0]
         bits += [(len(data) >> (3 - k)) & 1 for k in range(4)]
         if not rtr:
             bits += [(byte >> (7 - k)) & 1 for byte in data for k in range(8)]
@@ -76,9 +81,9 @@ class CanTx:
         bits += [0] * (-len(bits) % 32)
         return [sum(b << (31 - k) for k, b in enumerate(bits[i:i + 32])) for i in range(0, len(bits), 32)]
 
-    def send(self, ident, data=b"", rtr=False):
+    def send(self, ident, data=b"", rtr=False, extended=False):
         """Queue one frame (up to eight bytes; with `rtr`, a remote request)."""
-        self._queue.append(self.words(ident, data, rtr))
+        self._queue.append(self.words(ident, data, rtr, extended))
 
     def poll(self):
         host = self.host

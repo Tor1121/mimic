@@ -100,6 +100,10 @@ jobs:
         run: |
           PYTHONPATH=sw python3 verif/store_edges.py model
           python3 verif/store_edges.py rtl
+      - name: A full-size Ethernet frame received into the store, through the pins
+        run: |
+          cd test && PYTHONPATH=../sw/tests make COCOTB_TEST_MODULES=test_ethernet_store_chip
+          python -m cocotb_tools.check_results results.xml
       - name: The same with host-written state in the IHP latch cell, as on the chip
         run: |
           # cell models at the PDK version the Tiny Tapeout flow builds with

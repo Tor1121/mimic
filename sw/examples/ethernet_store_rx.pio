@@ -1,0 +1,34 @@
+; 10BASE-T at 40 MHz, machine 0. As in ethernet_rx, IRQ 5 arms one
+; reception. STREAM_RX takes the top half of each push (shift right,
+; autopush at 16). Nothing else may drain this FIFO.
+.program ethernet_store_rx
+.wrap_target
+park:
+    mov y, status
+    jmp !y park
+    set x, 23           ; 759 words = 23 * 32 + 23. Build the bit budget
+    in null, 4          ; (759 << 4) at the top of the ISR, then take
+    in x, 5             ; those 14 bits from the left of the OSR.
+    in x, 5
+    mov osr, isr
+    out x, 14
+    mov isr, null       ; reset the shift count before taking any bits
+    irq clear 5
+public idle:
+    jmp pin idle        ; skip a frame already in progress when armed
+start_frame:
+    jmp pin go          ; pin 27 rises at the start delimiter
+    jmp start_frame
+go:
+    set pins, 1         ; CRC-32 on
+bits:
+    in pins, 1          ; wait for the Manchester receiver
+    jmp x-- bits
+drop:
+    jmp pin drop        ; bit 12145 wrapped X. Discard until end of frame.
+public end:             ; watchdog after two bit times with no new bit
+    push                ; partial word, even when empty
+    in pins, 2          ; CRC_OK at bit 14 of the stored half-word
+    push
+    set pins, 0         ; release CRC for the transmitter
+.wrap

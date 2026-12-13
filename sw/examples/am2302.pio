@@ -1,0 +1,48 @@
+; AM2302 / DHT22 sensor. One tick is 1 us. IN, JMP and SET use the same
+; pulled-up wire. The output latch stays low, only the direction changes.
+; Load both words before looking for a request. ISR holds the last 32
+; bits. OSR holds 39 (24 bits) followed by the first byte, MSB first.
+
+.program am2302
+.wrap_target
+    pull block
+    mov isr, osr
+    pull block
+idle:
+    wait 1 pin 0
+    wait 0 pin 0                ; tick 0
+    set y, 30        [8]
+qualify:
+    set x, 14                   ; 31 rounds of 32 ticks, starting at tick 10
+low:
+    jmp pin idle                ; last check at 10 + 30*32 + 1 + 14*2 = 999
+    jmp x-- low                 ; a short start leaves the sample queued
+    jmp y-- qualify
+    wait 1 pin 0     [29]       ; answer 30 us after seeing release
+    set pindirs, 1   [31]
+    nop              [31]
+    nop              [15]       ; 80 us low
+    set pindirs, 0   [31]
+    nop              [31]
+    out y, 24        [15]       ; 80 us high
+bit:
+    set pindirs, 1   [31]       ; 50 us low including the reload path
+    jmp !osre ready
+    mov osr, isr
+    jmp data
+ready:
+    nop              [1]
+data:
+    out x, 1         [13]
+    jmp !x nought
+    set pindirs, 0   [31]
+    nop              [31]
+    jmp next_bit     [4]        ; one: 70 us high
+nought:
+    set pindirs, 0   [26]       ; zero: 28 us high
+next_bit:
+    jmp y-- bit
+    set pindirs, 1   [31]       ; last falling edge, then let go
+    nop              [17]
+    set pindirs, 0
+.wrap

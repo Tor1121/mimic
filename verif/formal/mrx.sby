@@ -1,0 +1,31 @@
+[tasks]
+prove
+cover
+boundary
+
+[options]
+prove: mode prove
+prove: depth 10
+cover: mode cover
+cover: depth 100
+boundary: mode bmc
+boundary: depth 150
+boundary: expect fail
+multiclock on
+[engines]
+prove: smtbmc yices
+cover: smtbmc yices
+boundary: abc bmc3
+
+[script]
+read_verilog -formal -I. mimic_mrx.v
+proc
+expose mimic_mrx/w:a mimic_mrx/w:b mimic_mrx/w:prev mimic_mrx/w:st mimic_mrx/w:q mimic_mrx/w:seen mimic_mrx/w:alt mimic_mrx/w:last mimic_mrx/w:n1 mimic_mrx/w:n0
+boundary: read_verilog -formal -DCROSS_FRAME mrx_props.v
+prove: read_verilog -formal mrx_props.v
+cover: read_verilog -formal mrx_props.v
+prep -top mrx_check
+
+[files]
+../../src/mimic_mrx.v
+mrx_props.v
