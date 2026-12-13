@@ -1,0 +1,41 @@
+; Clause 22 station management. Side-set drives MDC. SET, OUT and IN
+; share MDIO with a PHY and a pull-up. Both shifters go left, no auto.
+; A command is the 32 bits after the preamble, except that the leading
+; zero is replaced by a read flag. Return a word after the idle clock.
+; Eight ticks per clock, four on each side of the rising edge.
+
+.program mdio
+.side_set 1
+.wrap_target
+    pull block          side 0
+    out x, 1            side 0      ; read flag
+    set pins, 1         side 0
+    set pindirs, 1      side 0
+    set y, 31           side 0 [2]
+preamble:
+    nop                 side 0 [3]
+    jmp y-- preamble    side 1 [3]
+    set pins, 0         side 0      ; first start bit
+    jmp !x writing      side 0
+    set y, 12           side 0      ; read: send only through REGAD
+    jmp send            side 0
+writing:
+    set y, 30           side 0 [1]  ; write: send all 31 remaining bits
+send:
+    nop                 side 1 [3]
+send_more:
+    out pins, 1         side 0 [3]
+    jmp y-- send_more   side 1 [3]
+    jmp !x idle         side 0
+    set pindirs, 0      side 0 [2]  ; leave the first turnaround bit floating
+    set y, 16           side 1 [3]
+receive:
+    nop                 side 0 [3]
+    in pins, 1          side 1 [2]  ; PHY's turnaround zero, then D15..D0
+    jmp y-- receive     side 1
+    nop                 side 0
+idle:
+    set pindirs, 0      side 0 [2]
+    nop                 side 1 [3]
+    push block          side 0
+.wrap

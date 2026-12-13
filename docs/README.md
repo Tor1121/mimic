@@ -36,6 +36,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | --- | --- |
 | [check-it-yourself.md](check-it-yourself.md) | Each claim with the command that checks it on your machine and the automatic run that checks it on every change; one script runs them all |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
+| [program-faults.md](program-faults.md) | Faults planted in eleven protocol programs, the tests that caught them and the timing fixes |
 | [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Run on December 10: four speak it, three in part, one row void |
 | [held-out-2.md](held-out-2.md) | The same test a second time, on the chip with its memory, with eight other protocols. Run on December 11: seven speak it, one in part; and what the chip would have needed this time |
 | [verification-log.md](verification-log.md) | The record of every run, with its date and result |

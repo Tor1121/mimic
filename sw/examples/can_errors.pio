@@ -1,0 +1,170 @@
+; Error signalling profile, with can_extended_rx. The line coder
+; drops a scheduled stuff bit of either polarity. Count actual RXD
+; levels independently. Eight ticks per bit, first zero is SOF.
+; IRQ 4 ends stuffing, IRQ 5 vetoes any later ACK of a broken frame.
+; ISR holds the active/passive direction (1/0). TXD latch is low.
+.program can_runs
+.wrap_target
+hunt:
+    wait 0 pin 0
+    jmp hunt
+public idle:
+    wait 0 pin 0 [4]
+    mov osr, isr
+low_first:
+    set x, 4               ; four more zeros allowed
+low_loop:
+    nop
+low_short:
+    nop [1]
+    mov y, status
+    jmp !y low_sample [1]
+    jmp finished
+low_sample:
+    jmp pin high_first
+    jmp x-- low_loop
+    jmp fault
+high_first:
+    set x, 4
+high_loop:
+    nop [2]
+    mov y, status
+    jmp !y high_sample [1]
+    jmp finished
+high_sample:
+    jmp pin stayed
+    set x, 4
+    jmp low_short
+stayed:
+    jmp x-- high_loop
+fault:
+    irq set 5
+    out pindirs, 1 [23]
+    nop [23]
+    set pindirs, 0 [2]
+    jmp pin sent
+    irq set 3              ; dominant in first bit after flag
+sent:
+    irq wait 1              ; driver discards the incomplete reception
+    jmp hunt
+finished:
+    irq clear 4
+.wrap
+
+; Sixteen ticks per bit, JMP pin RXD, IN base CRC_OK. Delimiter
+; sampled by RX at tick 4 of 8. IRQ 0 wakes this machine one RX
+; tick later. Check the delimiter separately from the CRC residue.
+; ACK delimiter and first six EOF bits must be recessive at a receiver.
+; Error codes: 1 form, 2 CRC, 3 ACK. Good frame: 0. Y selects active
+; or passive. After six flag bits release into the error delimiter.
+.program can_finish
+.wrap_target
+    wait 1 irq 0
+    mov x, status
+    jmp !x check
+    jmp 0                   ; stuff flag already sent
+check:
+    jmp pin delimiter
+    irq set 4
+    jmp form
+delimiter:
+    mov osr, pins
+    irq set 4
+    out x, 1
+    jmp !x bad_crc
+    set pindirs, 1 [7]
+    jmp pin missing         ; own TXD held high, no other node ACKed
+    set x, 6 [6]
+    set pindirs, 0 [7]
+tail:
+    jmp pin high [3]
+form:
+    set x, 1
+flag:
+    mov osr, y
+    out pindirs, 1 [31]
+    nop [31]
+    nop [31]
+    set pindirs, 0 [5]
+    jmp pin report
+    irq set 3
+report:
+    in x, 32
+.wrap
+high:
+    jmp x-- tail [11]
+    set x, 0
+    jmp report
+bad_crc:
+    set x, 2 [27]           ; defer until after the ACK delimiter
+    jmp flag
+missing:
+    set x, 3 [3]
+    jmp flag
+
+; JMP pin reads RXD so the very last idle check is one tick before SOF.
+; IN reads TXD for arbitration. IRQ 6 marks our frame, IRQ 2 a loss.
+; The complete frame is loaded before raising IRQ 7.
+.program can_checked_tx
+.wrap_target
+    wait 1 irq 7
+    out x, 8
+quiet:
+    set y, 21 [1]
+look:
+    jmp pin high [2]       ; check twice a bit for eleven recessive bits
+    jmp quiet
+high:
+    jmp y-- look
+    jmp pin go             ; another sender may already have started
+    jmp quiet              ; keep the queued count and data
+go:
+    set pindirs, 1
+    irq set 6 [6]
+bits:
+    out pins, 1 [1]
+    in pins, 2             ; bypass coder, then keep just TXD in bit 31
+    in null, 31
+    mov y, isr
+    jmp pin recessive      ; sample RXD at tick 5
+    jmp !y advance         ; both dominant
+lost:
+    set pindirs, 0         ; TXD recessive, RXD dominant
+    set pins, 0
+    irq clear 6
+    irq wait 2             ; host restarts this machine
+recessive:
+    nop
+advance:
+    jmp x-- bits
+    set pins, 1 [7]
+    out null, 32 [7]
+    set pindirs, 0
+    set pins, 0
+    set x, 5
+monitor:
+    jmp pin sample [6]     ; six recessive bits for passive ACK exception
+    jmp report             ; any dominant bit leaves ISR bit 0 clear
+sample:
+    jmp x-- monitor
+    mov isr, !null
+report:
+    push
+.wrap
+
+; Bus-off reintegration. Y starts at 127. Sample paths take eight
+; ticks whether restarting, counting within a run, or ending one.
+.program can_recover
+    jmp restart
+again:
+    nop [2]
+sample:
+    jmp pin recessive [3]
+    jmp restart [1]
+recessive:
+    jmp x-- again
+    jmp y-- restart
+    irq wait 3
+restart:
+    set x, 10
+    jmp sample

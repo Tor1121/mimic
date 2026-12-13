@@ -65,7 +65,7 @@ tools ([isa.md](isa.md), "Some words cannot be names").
 > **In short.** The model is run on real programs, and what comes out of
 > its pins is read by something that knows the *protocol* and not the
 > program: a UART decoder, an I2C device, a USB host. All 34 of Raspberry
-> Pi's example programs run unchanged. For 21 protocol families the
+> Pi's example programs run unchanged. For 24 protocol families the
 > waveforms also go to sigrok's decoders, which nobody here wrote, and for
 > Ethernet the other end is the Linux kernel.
 
@@ -1030,10 +1030,21 @@ last one works by what happens to lie in memory, and is noted as such.
 These 33 were sorted by kind and each kind reasoned; they were not each
 traced on the model as the CAN ones were.
 
-What this does not show: five program files of twenty-eight have been
+What this first run does not show: only five program files went
 through it. The USB device's programs have 351 such faults and its tests
 take six minutes a run, which is a job for the build machines and not yet
 done.
+
+**Eleven more program files** (December 13; a second AI tool wrote these
+programs and ran the tool on them: [program-faults.md](program-faults.md)).
+1,556 faults were planted. The tests the programs came with caught 1,123;
+25 more test functions, written from the specifications, brought that to
+1,224. The other 332 are listed one by one with the reason the device at
+the other end could not tell the difference, most of them timing that
+stays inside the specification's limits. The run also showed two of the
+new programs to be wrong at one timing each (the 1-Wire device that can
+be searched for, and the CAN node with error frames); both are corrected,
+and each has a sweep of the timing around the fault as its test.
 
 ### 9. The routed netlist against the Verilog (`verif/equiv`)
 

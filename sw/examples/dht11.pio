@@ -1,0 +1,35 @@
+; DHT11 host, one bidirectional pin with a pull-up. SET changes direction
+; only. The output latch stays low. Tick 2 us, IN shifts left, no autopush.
+; One request returns two 20-bit words, most significant first. If an edge
+; never comes the watchdog substitutes an impossible word and ends the read.
+.program dht11
+public timeout:
+    mov isr, ~null
+    push block
+.wrap_target
+public start:
+    pull block
+    out x, 32
+    set pindirs, 1
+hold_low:
+    jmp x-- hold_low [31]       ; 64 us per turn
+    set pindirs, 0
+    wait 1 pin 0                ; see release before looking for the reply
+    wait 0 pin 0
+    wait 1 pin 0
+    wait 0 pin 0                ; first bit starts here
+    set y, 1
+half:
+    set x, 19
+bit:
+    wait 1 pin 0 [21]
+    in pins, 1                  ; 44 us after rise: a zero has fallen, a one hasn't
+    wait 0 pin 0
+    jmp x-- bit
+    jmp !y finish
+    push block
+    jmp y-- half
+finish:
+    wait 1 pin 0                ; sensor has let go
+    push block
+.wrap
