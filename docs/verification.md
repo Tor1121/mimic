@@ -10,9 +10,10 @@
 > kernel, a mathematical solver. Layer 8 turns the question round: a tool
 > plants small faults in the Verilog, one at a time, to see whether the
 > other layers notice: all 1,343 it could make of the design of December
-> 8, and all 299 of the store's file a day later. Every one of those that
-> changes anything is caught. The lines written since then have not all
-> had their turn. Layer 9 closes the last gap between all of that and the chip:
+> 8, all 299 of the store's file a day later, and on December 13 all
+> 1,817 it can make of the chip as it is now. Every one of the first two
+> runs that changes anything is caught; the third run's last few are
+> still being read. Layer 9 closes the last gap between all of that and the chip:
 > the netlist that is laid out is proved to be the circuit of the Verilog.
 
 How to read this page: the table below is the whole story in nine rows.
@@ -39,11 +40,11 @@ Three words used throughout:
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
-| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 60.4 million clocks of the software suite and 58.0 million of the held-out rounds, pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
+| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 69.0 million clocks of the software suite on the chip as it is now, and 58.0 million of the held-out rounds on the chip of December 12 (not yet repeated on this one), pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 27 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Ten proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
-| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool could make of the design of December 8 (it makes 1,751 of today's; the complete run has not been repeated): 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
+| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool could make of the design of December 8 (it makes 1,817 of the chip as it is now; that run, of December 13, is at the end of this section): 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
 | 9. The routed netlist against the Verilog | Is the chip that will be made, after synthesis, placement and routing have had their way, still the circuit of the Verilog? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 17,478 outputs over 5,061 inputs; all 2,726 latches and all 2,317 registers accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
@@ -1047,7 +1048,7 @@ deserve the exact words:
 | --- | --- | --- |
 | 2 | latches replaced by flip-flops, or the reverse (`mimic_cfg.v:52`) | The two kinds of storage behave the same by design |
 | 4 | a width off by two (`mimic_core.v:311`, `mimic_crc.v:161`, `mimic_fifo.v:56`, `:57`) | The extra bits are cut off by the assignment |
-| 16 | a bit set that is then masked off or never read (`mimic_core.v:318` to `:320`, `mimic_fifo.v:98`, `:99`, `mimic_sm.v:180`, `:181`, `:365`, `:577`, `:596`, `:597`, `:600`, `:601`, `:453` twice, `mimic_core.v:84`) | For `:453`: the count of equal bits past the stuffing length is never looked at. For `:84`: differs only at addresses that hold no register |
+| 16 | a bit set that is then masked off or never read (`mimic_core.v:318` to `:320`, `mimic_fifo.v:98`, `:99`, `mimic_sm.v:180`, `:181`, `:365`, `:577`, `:596`, `:597`, `:600`, `:601`, `:453` twice, `mimic_core.v:84`) | For `:453`: the count of equal bits past the stuffing length is never looked at. (**Wrong for one of the two, as the run of December 13 showed:** with stuffing switched on while a run of ones is already under way, the count that stops at 6 where it must stop at 7 does change what is sent. It is caught now; see the end of this section.) For `:84`: differs only at addresses that hold no register |
 | 6 | a clamp or a case label moved by one (`mimic_sm.v:131`, `:132`, `:136` twice, `:468`, `mimic_core.v:349`) | The result is the same value, or the same "nothing". (Wrong for one of the two at `:136`: see "The whole run again", below) |
 | 13 | a default or a guard that is redundant (`mimic_core.v:445`, `:446`, `:462`, `mimic_sm.v:378` three times, `:489`, `:492`, `:521`, `:706`, `:15`, `mimic_mrx.v:54`, `mimic_seq.v:60`) | Assigned again on every path that uses it; or the guarded action would change nothing |
 | 20 | a value at reset (`mimic_spi.v:88` to `:91`, thirteen; `mimic_seq.v:48` to `:53`, six; `mimic_fifo.v:109`) | Overwritten before first use: the SPI port sets its state again on every clock in which the chip is not selected, and reset guarantees one such clock. Four of these make one write or read of register 0 on the first clock after reset; that register holds 0 and gets 0 |
@@ -1227,6 +1228,50 @@ stays inside the specification's limits. The run also showed two of the
 new programs to be wrong at one timing each (the 1-Wire device that can
 be searched for, and the CAN node with error frames); both are corrected,
 and each has a sweep of the timing around the fault as its test.
+
+**The chip as it is now** (December 13: with the store's look-up, the
+four data lines, and the four changes of December 12; `mutation` runs
+49052959386, 49113960401 and 49113967595 on branch `hw/window`). The
+tool makes 1,817 faults of this Verilog. The first run did not finish:
+seven of its twelve machines reached the time limit of the build
+machines, because a fault in the store's lines needs the slow tests
+through the pins. What they had finished was read from their logs and
+the rest was run again in two smaller runs.
+
+| | Faults |
+| --- | --- |
+| Planted | 1,817 |
+| Judged so far | 1,811 (6 were still running when this was written) |
+| Do not build | 5 |
+| Make a check fail | 1,749 (1,529 the comparison with the model, 116 a proof, 50 only with the latch cell, 41 a test that never ends, 9 the whole-chip tests, 4 the tests with the process's model of the memory block) |
+| Not noticed by any check | 57 |
+
+Of the 57, the first 44 were read one by one by a second AI tool, which
+was given the list and nothing else (its pull request 71;
+`verif/mutation/window/`):
+
+- **39 change nothing a program or a host can observe.** Each has its
+  reason in `verif/mutation/window/README.md`, and fifteen proofs
+  compare the changed block with the unchanged one for every input
+  (`prove.py`). Most are of the kinds met before: a value at reset that
+  is overwritten before anything reads it, a padding bit above the bits
+  that are used, the memory block's self-test inputs, which are switched
+  off.
+- **3 were holes in the tests.** A bit-stuffing run counted to 6 where it
+  must count to 7 (judged harmless on December 8; it is not, when
+  stuffing is switched on while a run of ones is already under way); and
+  two faults in how many pins of `SET` and of side-set reach the page
+  pins. A check through the pins now catches each (`host.py` plants the
+  fault and requires its own check to fail).
+- **2 show only with SPI waveforms the rules do not allow** (chip select
+  toggled before the first clock with SCK high; a high level of one
+  clock with the filter off). They are kept as checks all the same.
+
+Run here: the fifteen proofs pass, and the five pin checks pass on the
+chip as it is and fail, each at its own place, with its fault planted.
+
+**Still to do:** 13 of the 57 are not yet read, and 6 faults had not
+finished.
 
 ### 9. The routed netlist against the Verilog (`verif/equiv`)
 

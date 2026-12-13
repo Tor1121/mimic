@@ -654,8 +654,9 @@ configuration code written for a Pico carries over almost line for line.
 >   cells (the "density" setting), which turned out to matter a great deal
 >   and unpredictably.
 > - **Speed.** The chip is built for a 40 MHz clock (25 ns); 25 MHz is
->   required. The slowest signal path takes 23.8 ns in the worst case in
->   the current build (December 11). The first build with the memory
+>   required. The slowest signal path takes 24.5 ns in the worst case in
+>   the current build (December 13); the build of December 11, before
+>   the four changes of December 12, took 23.8 ns. The first build with the memory
 >   block took 23.2 ns; without that block it took 22.2 ns, and 24.6 ns
 >   in the build before, made
 >   from the same sources by the previous version of the tools. Getting
@@ -675,17 +676,25 @@ The design as it is today, with Ethernet both ways and a 40 MHz clock.
 The chip as it is now, with the store (a memory block of 1,024 words
 beside the machines; [store-study.md](store-study.md) is its whole
 story), the four data lines of the host port and the store's look-up,
-`gds` run 48813873266 of December 11:
+`gds` run 48813873266 of December 11; and with the four changes of
+December 12 on top (a host write that waits for the sequencer, the pin
+comparator, the spike filter in the host port, a program writing the
+store at an address), `gds` run 49051695357 of December 13:
 
-| | With the store, the four lines and the look-up |
-| --- | --- |
-| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% |
-| Slack at 25 ns: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns |
-| Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns |
-| Hold slack, fast corner | 250 ps |
-| Wire | 3.01 m |
-| LVS, antenna, the router's rules, precheck | all pass |
-| Magic's design-rule check | switched off for the memory block: 115,229 reports, all inside it ([STATUS.md](../STATUS.md)) |
+| | With the store, the four lines and the look-up (December 11) | With the four changes of December 12 (December 13) |
+| --- | --- | --- |
+| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same |
+| Slack at 25 ns: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns | 0.51 / 5.8 / 6.5 ns |
+| Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns | 24.5 ns (40.8 MHz), 19.2 ns |
+| Hold slack, fast corner | 250 ps | 90 ps |
+| Wire | 3.01 m | 3.08 m |
+| LVS, antenna, the router's rules, precheck | all pass | all pass |
+| Magic's design-rule check | switched off for the memory block: 115,229 reports, all inside it ([STATUS.md](../STATUS.md)) | the same: 115,231 reports |
+
+The second build passes with less to spare. Trial builds of nearly the
+same design have differed by more than that from one layout to the next
+([the record](verification-log.md), December 12), so how much of the
+drop the four changes cause has not been measured.
 
 The rest of this section is the chip before the store, which is where
 the experiments were made. Two complete builds of that Verilog are shown,

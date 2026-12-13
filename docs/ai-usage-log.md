@@ -1299,6 +1299,18 @@ is taken into the chip.
   the tests which showed a difference now demand agreement, the pin
   comparator's register is added to a list, and the test through the
   pins runs at both write speeds.
+- had a verdict of its own overturned (Dec 13). When every fault the
+  tool can plant was tried on the chip as it is now, 57 went unnoticed.
+  The owner gave the first 44 to Codex to judge. It found three that
+  change what the chip does, and one of the three was a fault the AI
+  had read on December 8 and written down as harmless: the counter of
+  equal bits for bit stuffing stopping at 6. The AI's reason then was
+  that the count past the stuffing length is never looked at. That is
+  true while stuffing stays as it was set, and false when it is
+  switched on in the middle of a run of ones. Codex wrote the check
+  that catches it, and proofs for the 39 that really change nothing;
+  the AI ran both and corrected its old sentence in the verification
+  page.
 
 ## What does not rest on the AI
 

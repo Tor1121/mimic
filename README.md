@@ -24,9 +24,9 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 | Protocols | 35 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet that answers a `ping` |
 | Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
 | At once | four protocols, or one long one spread over the machines |
-| Clock | built for 40 MHz in the worst case, where 25 MHz is required; the slowest path of the current build would allow 42 MHz |
+| Clock | built for 40 MHz in the worst case, where 25 MHz is required; the current build meets it with half a nanosecond to spare |
 | Memory | 1,024 words beside the machines: a program goes on in another 32-instruction page by itself, and one machine sends a full-size Ethernet frame |
-| Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 52% of the 8x4-tile block, the memory 7% |
+| Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 53% of the 8x4-tile block, the memory 7% |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
 | Protocols nobody here chose | sixteen drawn by a public random number in two rounds, programs written blind. First round: four speak it, three in part, one row void ([the round](docs/held-out.md)). Second, on the chip with its memory: seven speak it, one in part ([the second](docs/held-out-2.md)) |
 | Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
@@ -115,7 +115,7 @@ the outside witnesses:
 | A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
 | sigrok's protocol decoders | The waveforms of 24 protocol families | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
-| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool could make of the design of December 8 was planted. Of the 1,338 that build, 1,270 were caught by the first run. It showed 4 holes in the tests and 3 real faults beyond any simulation's reach; tests and two proofs were added, and the run was repeated: 1,278 caught. The other 60 were read one by one and change nothing a program or a host can do. The parts added since have had this in part only (all of the store's first version; not yet its look-up or the host port's four data lines) |
+| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool could make of the design of December 8 was planted. Of the 1,338 that build, 1,270 were caught by the first run. It showed 4 holes in the tests and 3 real faults beyond any simulation's reach; tests and two proofs were added, and the run was repeated: 1,278 caught. The other 60 were read one by one and change nothing a program or a host can do. The run was made again on December 13 on the chip as it is now, 1,817 faults: 1,749 caught, 5 that do not build, 57 not noticed, of which 44 are read (three were holes in the tests, closed) and 13 still to read |
 | A solver (SymbiYosys) | Ten parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control (program counter, jumps, delays, waits, the corners of its FIFOs) | proven |
 | Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | every job passes |
 
@@ -138,8 +138,8 @@ The left column is the competition's own wording
 | Which protocols are demonstrated | 35 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways. For 24 of them the waveforms are also read by sigrok's decoders, which nobody here wrote; and the kernel of a Linux machine pings the modelled chip over Ethernet in the automatic tests | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
-| How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool could plant in the Verilog of December 8 was tried, 1,343 of them, and every one that changes anything the chip does is caught. The newer parts have had this in part | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 48813873266 (December 11): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
+| How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool could plant in the Verilog of December 8 was tried, 1,343 of them, and every one that changes anything the chip does is caught. On December 13 the run was repeated on the chip as it is now (1,817 faults); 13 of the 57 it did not notice are still to be read | [docs/verification.md](docs/verification.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 49051695357 (December 13): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -225,10 +225,11 @@ of a decision, not an oversight.
   and the CAN node, written before the store, still take four machines
   and three.
 - **The clock.** The chip is built for 40 MHz in the worst case (125 C,
-  1.08 V). In the current build (December 11) the slowest path takes
-  23.8 ns there, which would be 42 MHz, and 18.9 ns under ordinary
-  conditions (53 MHz). The slowest path runs from the CRC unit's
-  settings to the pads. Asking the tools for more
+  1.08 V). In the current build (December 13) the slowest path takes
+  24.5 ns there, half a nanosecond inside the 25, and 19.2 ns under
+  ordinary conditions (52 MHz). The build before it, without the four
+  changes of December 12, had 1.2 ns to spare; its slowest path ran from
+  the CRC unit's settings to the pads. Asking the tools for more
   does not get past it: eight trial builds (the chip before the store, and with
   one slow piece of logic reshaped), asked for clocks of 20.8 to 25 ns,
   ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. The larger
@@ -237,7 +238,7 @@ of a decision, not an oversight.
   slower each time: its registers and extra reads cost more in wiring
   than the fetch they take off the path
   ([the record](docs/verification-log.md), December 10). So 40 MHz it is.
-- **52% of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
+- **53% of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.
   [docs/architecture.md](docs/architecture.md), section 6, has the
