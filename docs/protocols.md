@@ -13,12 +13,12 @@ board's switches and set its lights
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 
-> **In short.** 30 protocol families have a test that checks the protocol
-> itself: nine of them with programs written for this project, the rest with
+> **In short.** 35 protocol families have a test that checks the protocol
+> itself: 22 of them with programs written for this project, the rest with
 > programs written by Raspberry Pi and others for the Pico, running here
 > unchanged. Three more families run as other people's programs and are
 > compared, instruction by instruction, with an emulator of the real Pico.
-> For 21 of the families the waveforms were also given to **sigrok**, the
+> For 24 of the families the waveforms were also given to **sigrok**, the
 > open-source logic analyser software, whose decoders nobody here wrote:
 > it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
 
@@ -139,7 +139,9 @@ probably misread on both sides, and the test would pass all the same.
 people, for captures from real hardware. `sw/tests/test_sigrok.py` reruns
 scenarios from the other test files and hands the waveforms to
 `sigrok-cli` (version 0.7.2, decoders 0.5.3). It runs in the automatic
-tests on every change. The search, extended CAN, CAN error and JTAG
+tests on every change. (The protocols added on December 13 have their
+sigrok tests in their own test files, `sw/tests/test_mdio.py` and so
+on.) The search, extended CAN, CAN error and JTAG
 target tests also call the decoders directly. The replay plugin compares
 pad levels, enables and host reads with Verilog on every clock. These
 runs are in the Model column. They do not exercise the whole-chip SPI

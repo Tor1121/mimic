@@ -1117,6 +1117,19 @@ is taken into the chip.
   the Verilog does not keep in a corner each. The AI ran all of it
   again on its own machine, put it into the automatic runs as the tool
   wrote it, and corrected the two sentences.
+- did not write eleven of the programs (Dec 13). The owner gave Codex,
+  the second tool, four tasks one after another: protocols not on the
+  list, protocols that sigrok has a decoder for, a full-size Ethernet
+  frame received into the store, and the items of the "What is missing"
+  list that are programs. Codex chose the protocols, read the
+  datasheets and standards, and wrote programs, drivers and tests. The
+  owner then had it plant faults in its own programs with the
+  project's tool, which showed two of them wrong at one timing each;
+  it corrected both. The AI's part was to check: it ran everything on
+  its own machine with sigrok, replayed it on the Verilog, repeated one
+  of the fault runs, put the two old programs back to see the new
+  tests fail, and brought the pages' counts up to date. It changed
+  nothing in the programs.
 
 ## What does not rest on the AI
 
