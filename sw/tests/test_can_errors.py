@@ -187,3 +187,199 @@ def test_last_stuff_bit_is_checked_even_when_crc_itself_is_right():
     ours = drive(b, stuffed)
     assert len(stuffed) * BIT <= ours.index(0) < (len(stuffed) + 0.5) * BIT
     assert n.poll() == [] and n.errors == ["stuff"] and n.rec == 1
+
+
+def test_last_stuff_error_between_good_frames():
+    # A bad stuff bit is still an error when all the CRC bits were right.
+    # End checking must neither ACK it nor count our flag as a new error.
+    b, n = node()
+    drive(b, can.frame(0, b""))
+    assert n.poll() == [(0, b"", False, False)]
+    levels = can.frame(0x28, b"abc")
+    assert levels[-16:-11] == [1 - levels[-11]] * 5
+    levels[-11] ^= 1
+    ours = drive(b, levels)
+    start = (len(levels) - 10) * BIT
+    assert_flag(ours, start)
+    assert n.poll() == [] and n.errors == ["stuff"] and n.rec == 1
+    b.sim.run(12 * BIT)
+    drive(b, can.frame(0x123, b""))
+    assert n.poll() == [(0x123, b"", False, False)]
+    assert n.errors == ["stuff"] and n.rec == 0
+
+
+def assert_flag(ours, start, propagation=18):
+    # CAN 2.0B 3.1.3 and 6.2. At a peer sampling at 75% with the given
+    # round-trip propagation, six dominant bits then eight recessive.
+    # The flag must not overwrite the bit that caused the error.
+    assert all(ours[:start])
+    sample = start + 3 * BIT // 4 - propagation
+    assert ours[sample:sample + 14 * BIT:BIT] == [0] * 6 + [1] * 8
+    assert abs(ours.count(0) - 6 * BIT) <= 1
+
+
+@pytest.mark.parametrize("kind,pos", [("stuff", 1), ("form", -10)])
+def test_flag_starts_in_the_next_bit(kind, pos):
+    b, n = node()
+    b.sim.run(3 if kind == "stuff" else 0)
+    levels, start = fault(kind, pos)
+    assert_flag(drive(b, levels), start * BIT)
+    assert n.poll() == [] and n.errors == [kind]
+
+
+def test_corrupt_crc_with_recessive_delimiters():
+    # Invert a bit inside the CRC sequence and stuff the result afresh.
+    # No ACK, then the CRC error flag starts after the ACK delimiter.
+    b, n = node()
+    body = can.fields(0x123, b"")
+    crc = can.msb_first(can.crc15(body) ^ 8, 15)
+    levels = can.stuff(body + crc) + [1] * 10
+    # Eight propagation quanta on a 16-quanta bus, three clocks each.
+    assert_flag(drive(b, levels), (len(levels) - 7) * BIT, propagation=24)
+    assert n.poll() == [] and n.errors == ["crc"] and n.rec == 1
+
+
+def test_dominant_bit_after_form_error_flag():
+    # Fault confinement rule 2 applies to form errors too.
+    b, n = node()
+    levels, start = fault("form", -7)
+    drive(b, levels[:start] + [0] * 7)
+    assert n.poll() == [] and n.errors == ["form"] and n.rec == 9
+
+
+def test_send_queued_during_reception():
+    # No transmission during someone else's frame except our one-bit ACK.
+    # ACK delimiter, seven EOF bits and three intermission bits precede SOF.
+    b, n = node()
+    incoming = can.frame(0x123, b"")
+    at = len(b.seen)
+    b.node.levels = [1] * at + [v for v in incoming for _ in range(BIT)]
+    b.sim.run(8 * BIT)
+    n.send(0x555, b"\x55")
+    b.sim.run((len(incoming) + 6) * BIT)
+    ours = [x for x, _ in b.seen[at:]]
+    ack = ours.index(0)
+    slot = (len(incoming) - 9) * BIT
+    assert slot <= ack < slot + BIT // 2
+    assert ours[ack:ack + BIT] == [0] * BIT
+    sof = ours.index(0, ack + BIT)
+    assert sof >= ack + 12 * BIT
+    assert n.poll() == [(0x123, b"", False, False)]
+    # The identifier starts with a one. SOF must occupy exactly one bit.
+    assert ours[sof:sof + 2 * BIT] == [0] * BIT + [1] * BIT
+
+
+def test_late_eof_error_does_not_start_a_flag_early():
+    b, n = node()
+    levels, start = fault("form", -2)
+    ours = drive(b, levels)
+    # Skip our ACK. Even at the sixth EOF bit, signal in the next bit.
+    assert_flag(ours[(start - 1) * BIT:], BIT)
+    assert n.poll() == [] and n.errors == ["form"]
+
+
+@pytest.mark.parametrize("kind,pos", [("stuff", 0), ("form", -2)])
+def test_flag_echo_is_not_another_dominant_bit(kind, pos):
+    # 500 ns of transceiver loop delay. The bus is recessive after
+    # our flag. Seeing our own last bit must not cost an extra eight.
+    b = Bus(Script([]), delay=12)
+    n = ErrorNode(b.sim.host, PROGS, TXD, RXD)
+    b.sim.run(15 * BIT)
+    drive(b, fault(kind, pos)[0])
+    assert n.poll() == [] and n.errors == [kind] and n.rec == 1
+
+
+def test_passive_ack_exception_requires_six_recessive_bits():
+    b, n = node()
+    for _ in range(16):
+        n.send(0x421)
+        b.sim.run(90 * BIT)
+        assert n.poll() == []
+    assert n.state == "passive" and n.tec == 128
+    # Poll as soon as the six recessive bits have passed. The result
+    # must already account for the whole flag when the driver reports it.
+    at = len(b.seen)
+    n.send(0x421)
+    b.sim.run(14 * BIT)
+    sof = next(j for j in range(at, len(b.seen)) if not b.seen[j][0])
+    end = sof + (len(can.frame(0x421, b"")) - 8 + 6) * BIT
+    b.sim.run(end - len(b.seen))
+    for _ in range(12):
+        assert n.poll() == []
+        if not n.busy:
+            break
+    assert not n.busy and n.tec == 128
+    b.sim.run(20 * BIT)
+    for i in range(6):
+        # Leave ACK recessive. A dominant bit anywhere during the
+        # passive flag defeats the missing-ACK exception (rule 3).
+        at = len(b.seen)
+        n.send(0x421)
+        b.sim.run(14 * BIT)
+        sof = next(j for j in range(at, len(b.seen)) if not b.seen[j][0])
+        flag = sof + (len(can.frame(0x421, b"")) - 8) * BIT
+        b.node.levels = [1] * (flag + i * BIT) + [0] * BIT
+        b.sim.run(70 * BIT)
+        assert all(ours for ours, _ in b.seen[flag:])
+        assert n.poll() == [] and n.errors[-1] == "ack"
+        assert n.tec == 128 + 8 * (i + 1)
+
+
+@pytest.mark.parametrize("offset", [537, 566])
+def test_competing_start_near_the_end_of_idle(offset):
+    # Put the winning frame on the wire on either side of our nominal
+    # start. The winner must be received intact and see a dominant ACK.
+    b, n = node()
+    n.send(0x700)
+    at = len(b.seen) + offset
+    levels = can.frame(0x400, b"a")
+    b.node.levels = [1] * at + [v for v in levels for _ in range(BIT)]
+    b.sim.run(160 * BIT)
+    assert n.poll() == [(0x400, b"a", False, False)]
+    assert n.errors == [] and n.tec == 0
+    assert b.seen[at + (len(levels) - 9) * BIT + 3 * BIT // 4][0] == 0
+
+
+def test_next_frame_waits_for_the_whole_message():
+    # A CAN sender cannot pause halfway through a frame. After one
+    # success let the host stall between the first two words of the next.
+    b, n = node(can.Node(BIT))
+    n.send(0x123)
+    assert run(b, n, 120 * BIT) == [] and n.acked == [True]
+    put = n.host.put
+
+    def slow_put(sm, word):
+        put(sm, word)
+        n.host.put = put
+        start = len(b.seen)
+        b.sim.run(20 * BIT)
+        assert all(ours for ours, _ in b.seen[start:])
+
+    n.host.put = slow_put
+    n.send(0x555, b"abcdefgh")
+    assert run(b, n, 200 * BIT) == []
+    assert b.node.heard == [(0x123, b"", False), (0x555, b"abcdefgh", False)]
+    assert n.acked == [True, True]
+
+
+def test_reintegration_on_separate_runs_of_eleven():
+    # Start one transmit error from bus-off, with a passive flag.
+    # Only the software counters are seeded. All chip changes go over
+    # the normal host interface.
+    b, n = node()
+    n.tec = 248
+    n._direction()
+    n.send(0x321)
+    b.sim.run(15 * BIT)
+    sof = next(i for i, (ours, _) in enumerate(b.seen) if not ours)
+    ack = sof + (len(can.frame(0x321, b"")) - 9) * BIT
+    b.node.levels = [1] * ack + [0] * (2 * BIT)
+    b.sim.run(75 * BIT)
+    assert n.poll() == [] and n.state == "bus-off"
+    # Each dominant bit interrupts the count of recessive bits, but
+    # must preserve every completed group. Stop one bit short.
+    levels = [0] * 3 + ([1] * 11 + [0]) * 127 + [1] * 10
+    assert all(drive(b, levels, tail=0))
+    assert n.poll() == [] and n.state == "bus-off"
+    b.sim.run(2 * BIT)
+    assert n.poll() == [] and n.state == "active"

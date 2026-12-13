@@ -167,3 +167,16 @@ def test_configured_registers_and_update_without_shifting():
     for bit in (1, 1, 0, 1, 1, 0):
         c.clock(bit)
     c.scan(False, 0, 32)
+
+
+def test_reset_only_samples_tms_on_rising_edges():
+    # Five ones reach Test-Logic-Reset. TMS can change during TCK low.
+    # A sixth one at the rising edge must still leave IDCODE selected.
+    c = Controller()
+    for _ in range(5):
+        c.clock(1)
+    c.b.pads_in = 0
+    c.b.run(30)
+    c.clock(1)
+    c.clock(0)
+    c.scan(False, 0, 32)

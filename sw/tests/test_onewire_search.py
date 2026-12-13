@@ -119,3 +119,74 @@ def test_sigrok_search():
                         channels=1, idle=1, lead=10)
     assert "Reset/presence: true" in out and "ROM command: 0xf0 'Search ROM'" in out
     assert out[-1].lower().replace(" ", "") == "rom:0x%016x" % ROM
+
+
+def test_reset_aborts_read_rom_and_allows_another_read():
+    m = Master()
+    m.start(0x33)
+    for _ in range(5):
+        m.slot()
+    m.start(0x33)
+    assert sum(m.slot() << k for k in range(64)) == ROM
+
+
+def test_reset_discards_partial_command():
+    m = Master()
+    m.pulse(480, 960)
+    m.slot()
+    m.slot()
+    m.start()
+    assert (m.slot(), m.slot()) == (1, 0)
+    assert m.dev.commands() == [0xF0]
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_search_short_slots(extra):
+    # DS2401 standard speed. The command machine needs 2 us of recovery
+    # and 2 us for write-one. Search reads may start with just 1 us low.
+    # Exercise both phases of short slots and look 15 us from each fall.
+    m = Master()
+    m.pulse(480, 960)
+    for k in range(8):
+        if 0xF0 >> k & 1:
+            m.pulse(2, 61)
+        else:
+            m.pulse(60, 62)
+    for k in range(64):
+        bit = ROM >> k & 1
+        for expected in (bit, 1 - bit):
+            t = m.pulse(1, 61 + extra)
+            assert m.b.inp[t + 15] >> PIN == expected
+        # Leave 3 us after a zero before the next 1 us read pulse.
+        m.pulse(1 if bit else 60, (61 if bit else 63) + extra)
+    assert m.dev.commands() == [0xF0]
+
+
+def test_search_after_a_neighbours_long_zero():
+    # A neighbour may hold a read zero through the 15 us data window
+    # and take another 45 us to release. Allow 1 us recovery, then use
+    # minimum-length read and write-one pulses. Our ROM begins 1, 0, 0.
+    m = Master()
+    m.start()
+    m.pulse(60, 61)                           # neighbour's zero
+    t = m.pulse(1, 61)                        # our inverse zero
+    assert m.b.inp[t + 15] == 0
+    m.pulse(1, 61)                            # choose one
+    m.pulse(60, 61)                           # two remaining devices send zero
+    t = m.pulse(1, 61)
+    assert m.b.inp[t + 15] >> PIN == 1
+    m.slot(0)
+    assert (m.slot(), m.slot()) == (0, 1)
+
+
+@pytest.mark.parametrize("length", [61, 62])
+def test_short_branch_choice_at_a_discrepancy(length):
+    m = Master()
+    m.start()
+    assert m.slot() == 1
+    m.pulse(60, 61)                           # a neighbour also sends inverse zero
+    m.pulse(1, 61)                            # keep all devices with first bit one
+    assert m.slot() == 0
+    m.pulse(60, length)                       # neighbour's second bit is one
+    m.pulse(1, 61)                            # choose it, our device must drop out
+    assert (m.slot(peer=0), m.slot()) == (0, 1)

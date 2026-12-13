@@ -105,3 +105,41 @@ def test_sigrok_both_directions():
         assert "CRC-15 sequence: 0x%04x" % crc in out and "ACK slot: ACK" in out
         assert [v for v in out if v.startswith("Data byte")] == [
             "Data byte %d: 0x%02x" % (i, v) for i, v in enumerate(data)]
+
+
+def test_ack_one_bit_at_each_clock_phase():
+    # CAN 2.0B 3.1.1. The receiver overrides just the ACK slot. A
+    # transmitter sampling at 75% must see it even with 10 clocks of
+    # round-trip propagation. Unrelated inputs happen to be low.
+    class LowPads(Bus):
+        def pads(self):
+            return super().pads() & ((1 << TXD) | (1 << RXD))
+
+    for extended in (False, True):
+        ident = 0x1234567 if extended else 0x123
+        data = b"\x55\xff"
+        levels = frame(ident, data)[0] if extended else can.frame(ident, data)
+        for phase in range(BIT // 8):
+            b = LowPads(can.Node(BIT))
+            n = ExtendedNode(b.sim.host, PROGS, TXD, RXD, bitrate=1e6)
+            b.sim.run(12 * BIT + phase)
+            b.node.send_levels(levels)
+            assert run(b, n, 160 * BIT) == [(ident, data, False, extended)]
+            ours, theirs = zip(*b.seen)
+            slot = theirs.index(0) + (len(levels) - 9) * BIT
+            first = ours.index(0)
+            assert first >= slot
+            assert ours.count(0) == BIT and not any(ours[first:first + BIT])
+            assert ours[slot + 3 * BIT // 4 - 10] == 0
+
+
+def test_recessive_reserved_bit_is_not_part_of_dlc():
+    # CAN 2.0B 3.1.1 requires receivers to accept either reserved-bit
+    # value. Recompute the CRC and bit stuffing after changing r0.
+    body = can.fields(0x123, b"\x55")
+    body[14] = 1
+    levels = can.stuff(body + can.msb_first(can.crc15(body), 15)) + [1] * 10
+    b, n = node(can.Node(BIT))
+    b.node.send_levels(levels)
+    assert run(b, n, 120 * BIT) == [(0x123, b"\x55", False, False)]
+    assert b.node.acked == [True]

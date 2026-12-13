@@ -176,3 +176,15 @@ def test_tight_polling_and_the_chips_crc_verdict():
                 break
         assert result == (raw, good)
         eth.listen()
+
+
+def test_oversize_frame_is_not_finished_while_the_line_is_busy():
+    # The store fills after 1518 octets. The sender is still on the
+    # pair, so the host must not see completion and start a reply yet.
+    sim, line, eth = bench(spi=False)
+    raw = packet(1600)
+    duration = line.send(raw)
+    sim.run(duration - 1000)   # about 30 octets still to come
+    assert eth.poll_raw() is None
+    sim.run(1000)
+    assert eth.poll_raw() == (raw[:1518], False)

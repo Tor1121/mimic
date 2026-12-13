@@ -80,3 +80,16 @@ def test_am2302_sigrok(rh, temp):
     assert [x for x in out if x.startswith("Byte")] == ["Byte: 0x%02x" % v for v in frame]
     assert [x for x in out if not x.startswith("Byte")] == [
         "Humidity: %.1f %%" % (rh / 10), "Temperature: %.1f °C" % (temp / 10), "Checksum: OK"]
+
+
+def test_start_requires_a_falling_edge_after_idle():
+    # Arming on an already-low wire is not a high-to-low start signal.
+    b = Bench()
+    b.pads_in = 0
+    device = Am2302(b.host, 2, example("am2302"), PIN, RATE)
+    device.queue(652, 351)
+    request(b, 1500)
+    assert not any(oe & (1 << PIN) for oe in b.oe)
+    offset = len(b.out) - 1
+    request(b, 1000)
+    check_response(b, 1000, 652, 351, offset)

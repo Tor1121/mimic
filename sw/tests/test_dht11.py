@@ -86,3 +86,15 @@ def test_missing_sensor_or_reply_cut_short_then_a_good_read(frame):
     sensor.responding = False
     sensor.wave = reply(bytes.fromhex("35 00 0a 81 c0"), FAST)
     assert dev.read() == (53, -10.1)
+
+
+def test_release_must_be_seen_before_response():
+    # The pulled-up wire may still read low just after the host stops
+    # driving. Tgo starts at the rising edge. Only the *next* low is Trel.
+    from itertools import chain
+
+    sensor = Sensor(bytes.fromhex("35 00 18 04 51"), FAST)
+    sensor.wave = chain([0, 0], sensor.wave)  # 2 us to cross the input threshold
+    dev = Dht11(sensor.sim.host, 0, example("dht11"), DATA, 1e6)
+    assert dev.read() == (53, 24.4)
+    assert next(sensor.wave, None) is None
