@@ -99,6 +99,17 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 
 `SM_DBG_X`, `SM_DBG_Y`, `SM_DBG_ISR`, `SM_DBG_OSR` read the scratch and shift registers.
 
+Changing a join bit of `SM_SHIFTCTRL` empties both FIFOs of that machine,
+as on the RP2040. A word that arrives in the very clock the change takes
+effect goes with the rest, and no flag says so: a word the host writes to
+`SM_TXF`, one a stream or a look-up of the store delivers, one the machine
+pushes. Change the joins while nothing feeds the machine.
+
+A write to a configuration register counts from the clock after it takes
+effect. What a machine or the store does in the clock of the change is
+done with the old setting: where `SET` and side-set go, which half of a
+pushed word the store takes (`HOSTRX_TOP`), the CRC unit's polynomial.
+
 ### SMx_EXTCTRL
 
 Everything Mimic adds to a state machine is switched on here. All bits are
@@ -224,9 +235,11 @@ one executed by its owner is one step, with the bit shifted in or out. Shifts
 of more than one bit do not step it. An `OUT` that is waiting for data does
 not step it.
 
-**Controls: pins 24 to 26, as outputs.** An attached machine writes them like
-any pins: `set pins` with SET base 24 and count 3, side-set, `out pins`. For
-a machine that is not attached these pins do not exist.
+**Controls: pins 24 to 26, as outputs.** An attached machine writes them
+with `set pins` (SET base 24 and count 3, say) or with side-set whose base
+is one of the three. `out pins` and `mov pins` do not reach them. Where
+both write the same pin in one instruction, side-set wins. For a machine
+that is not attached these pins do not exist.
 
 | Pin | Name | Meaning |
 | --- | --- | --- |
@@ -591,7 +604,8 @@ at the program counter. `Host.read_program()` does this.
 
 The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
 `SMx_PINCTRL`, `SMx_EXTCTRL`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
-`PAD_*_INV`, `PIN_MATCH`, the `CRC_POLY`, `CRC_RES` and `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
+`PAD_*_INV`, `PIN_MATCH`, `CODER_CTRL`, the `CRC_POLY`, `CRC_RES` and
+`CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
 sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
 after the bus write instead of one. The sequencer takes one write at a time
 and is busy for two clocks after it has taken one.
@@ -607,7 +621,9 @@ simulation without the SPI port, the host must leave its address and
 data where they are while its write waits, and a new access in those
 clocks takes the waiting write's place. There a host can also write
 twice within two clocks, which SPI cannot: the second of two such writes
-of its own is refused, as it always was.)
+of its own is refused, as it always was. The two clocks count from the
+clock the sequencer took the first write, which for a write that waited
+is a clock or two after the host made it.)
 
 Until December 12 such a write was dropped, with nothing to tell the
 host: with one machine swapping pages without pause, half of the

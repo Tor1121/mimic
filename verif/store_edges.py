@@ -93,6 +93,10 @@ def vectors(tick):
 def model():
     from mimic.store import MimicStore
     dev = MimicStore()
+    # the vectors put words into a queue and set a register by hand, past the
+    # host's bus: the replay (verif/replay) cannot follow that and leaves this
+    # model out. The same vectors run on the Verilog itself, below.
+    dev.set_by_hand = True
 
     def tick(sm=0, top=0, word=None, bus=None, reset=False, pop=False,
              reply=None, mem=None, status=None, read=None, label=""):

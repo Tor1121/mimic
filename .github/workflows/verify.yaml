@@ -74,6 +74,22 @@ jobs:
         run: |
           make -C verif/lockstep MODULE=pin_contract COCOTB_TEST_MODULES=pin_contract
           python -m cocotb_tools.check_results verif/lockstep/results.xml
+      - name: Two writers in one clock, who wins (an audit's tests)
+        run: |
+          make -C verif/lockstep MODULE=test_collisions COCOTB_TEST_MODULES=test_collisions
+          python -m cocotb_tools.check_results verif/lockstep/results.xml
+      - name: A host write that waits for the sequencer, at its edges (a review's tests)
+        run: |
+          make -C verif/lockstep MODULE=wait_edges COCOTB_TEST_MODULES=wait_edges
+          python -m cocotb_tools.check_results verif/lockstep/results.xml
+      - name: What long random runs found, kept as tests
+        run: |
+          make -C verif/lockstep MODULE=long_run_finds COCOTB_TEST_MODULES=long_run_finds
+          python -m cocotb_tools.check_results verif/lockstep/results.xml
+      - name: Writes in one long transaction while a machine swaps pages, through the pins
+        run: |
+          make -C test COCOTB_TEST_MODULES=wait_bursts
+          python -m cocotb_tools.check_results test/results.xml
       - name: The store alone, one set of vectors for the model and the Verilog
         run: |
           PYTHONPATH=sw python3 verif/store_edges.py model

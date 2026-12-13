@@ -1243,6 +1243,27 @@ is taken into the chip.
   wrote them but for three expectations, and its two other files are
   folded into the existing test files with their assertions set to the
   corrected page.
+- had its model corrected by the second tool three times in one evening
+  (Dec 12). The owner gave Codex three more tasks on `main`: an audit of
+  every pair of sources that can write the same thing in one clock, a
+  review of the waiting host write, and long runs of the random
+  comparison of model and Verilog on seeds nobody had run. Between them
+  they found three places where the AI's model differed from the AI's
+  Verilog for one clock: twice the model's store used a setting in the
+  very clock a write of the host's changed it, where the Verilog still
+  has the old one, and once the model kept the second half of a
+  Manchester bit due after Manchester had been switched off. The
+  Verilog was right each time, so the chip is unchanged; the AI
+  corrected the model and kept the tool's reproductions as tests. The
+  random comparison had run those paths for weeks without meeting
+  them: twenty seeds of five thousand clocks is what the AI had chosen
+  to run on every change; the tool ran seventy seeds of twenty thousand,
+  and two of the seventy met them. The audit also showed two statements of
+  the register page to be wrong or missing, both the AI's. The tool's
+  three test files are in the repository as it wrote them, except that
+  the tests which showed a difference now demand agreement, the pin
+  comparator's register is added to a list, and the test through the
+  pins runs at both write speeds.
 
 ## What does not rest on the AI
 

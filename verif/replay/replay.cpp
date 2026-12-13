@@ -39,8 +39,13 @@ int main(int argc, char **argv) {
         t->pads_in = pads;
         t->bus_we = (flags & 2) ? 1 : 0;
         t->bus_re = (flags & 4) ? 1 : 0;
-        t->bus_addr = (flags & 6) ? addr : 0;
-        t->bus_wdata = (flags & 2) ? data : 0;
+        // With no access the address and data lines stay as they are, as the
+        // SPI port leaves them: a write that waits for the sequencer (a page
+        // word of the store's was in its way) is made again from them.
+        if (flags & 6) {
+            t->bus_addr = addr;
+            t->bus_wdata = (flags & 2) ? data : 0;
+        }
         t->eval();
         if ((flags & 8) && t->bus_rdata != data) {
             printf("clock %lu: read of 0x%02x: the Verilog answers 0x%08x, the model answered 0x%08x\n",

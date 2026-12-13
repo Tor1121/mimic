@@ -40,11 +40,14 @@ totals = {"tests": 0, "models": 0, "clocks": 0, "other": 0}
 def _is_the_chip(obj, core):
     """Some tests model something that is not the chip on purpose: another
     number of machines, the chip as it was before it could look words up,
+    before a host write waited or before a program could write the store,
     a store whose memory the test has broken. There is no Verilog of
     those."""
     if (core.n_sm, core.fifo_depth, core.imem_size) != (4, 4, 32):
         return False
-    if obj is not core and (not obj.lookup or type(obj.mem) is not list):
+    if getattr(obj, "set_by_hand", False):      # the test says so itself: it sets state past the host's bus
+        return False
+    if obj is not core and (not obj.lookup or not obj.waits or not obj.writes or type(obj.mem) is not list):
         return False
     return True
 

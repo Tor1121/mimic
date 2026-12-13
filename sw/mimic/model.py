@@ -830,6 +830,10 @@ class Mimic:
                         nxt["cod_tx_flip"] = 1
                     else:
                         level = (sm.cod_tx_level ^ (data ^ 1)) if self.cod_nrzi or self.cod_levels else data
+                        # a second half still due from the time Manchester was on is
+                        # due no longer (the Verilog: the flag takes the mode's value)
+                        if sm.cod_tx_flip:
+                            nxt["cod_tx_flip"] = 0
                     nxt["cod_tx_level"] = level
                     nxt["cod_tx_run"] = min(7, sm.cod_tx_run + 1) if data and not stuffed else 0
                     e.coded = "tx stuff" if stuffed else "tx bit"

@@ -61,6 +61,8 @@ EXTCTRL (PAGES) is set.
 Timing, in clocks, is part of the specification; `sw/tests/test_store.py`
 pins it.
 """
+import types
+
 from . import isa
 from . import regs as R
 from .model import Mimic
@@ -291,6 +293,15 @@ class MimicStore:
             if i < n and off == R.SM_EXTCTRL:
                 ext = (i, bool(core_bus[2] >> EXTCTRL_PAGES_LSB & 1))
 
+        # what the Verilog has in its registers at the start of the clock, and
+        # works with during it: where each machine's SET and side-set go, and
+        # which half of a pushed word the store takes. A write of the host's
+        # that changes one of them in this very clock counts from the next.
+        maps = [types.SimpleNamespace(set_base=m.set_base, set_count=m.set_count, sideset_count=m.sideset_count,
+                                      sideset_base=m.sideset_base, side_pindir=m.side_pindir, side_en=m.side_en)
+                for m in core.sm]
+        rx_top = bool(core.sm[self.rx.sm].extctrl >> HOSTRX_TOP & 1)
+
         # the held machines stand still, exactly as if their enable bits were 0
         enable = core.sm_enable
         core.sm_enable = enable & ~self.hold
@@ -310,7 +321,7 @@ class MimicStore:
         asks = []
         for i, e in enumerate(core.last):
             if self.pages_en[i] and not (self.hold >> i) & 1:
-                page = self._page_write(core.sm[i], e, self.page_pins[i])
+                page = self._page_write(maps[i], e, self.page_pins[i])
                 if page is not None:
                     self.page_pins[i] = page
                     asks.append((i, page))
@@ -391,8 +402,7 @@ class MimicStore:
                 if self.rx.addr == self.rx.end:
                     self.rx.run = False
         if engine == "rx":                                          # after the word before it has gone to the macro
-            top = bool(core.sm[self.rx.sm].extctrl >> HOSTRX_TOP & 1)
-            self.rx.word, self.rx.have = ((r >> 16) if top else r) & 0xFFFF, True
+            self.rx.word, self.rx.have = ((r >> 16) if rx_top else r) & 0xFFFF, True
             if self.rx.writes and r >> LOOK_WRITE_LSB & 1:
                 self.rx.wr, self.rx.word, self.rx.addr = True, r & 0xFFFF, (r >> 16) & (WORDS - 1)
         if self._ext_pending is not None:
