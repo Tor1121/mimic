@@ -39,6 +39,7 @@ with `bash /workspace/mimic-tools/layout/prepare.sh <commit>`.
 | Idea and purpose | Slow setup (ns) | Fast hold (ns) | Cells (µm²) | Wire (µm) | Slew/cap | Cost and limits |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | Resolve the MicroPython executable before isolating the replay process. The installed interpreter lives outside the test's restricted PATH. | +0.5058 → +0.5058 | +0.0898 → +0.0898 | 638,712 → 638,712 | 3,083,934 → 3,083,934 | 3/4 → 3/4 | Test only. Keeps the traffic and assertions intact. No board attached. |
+| Move CRC start masks off the bank-select path. Form each bank's prefix OR in five steps before selecting a result. | +0.5058 → -0.1157 | +0.0898 → +0.1980 | 638,712 → 636,718 | 3,083,934 → 3,092,578 | 3/4 → 17/5 | Rejected. The new slowest path from input 5 to pad 7 output enable missed the clock by 0.116 ns. Setup lost 0.622 ns despite saving 1,994 µm². Two sets of prefix logic. No extra cycle or state. No power measurement. |
 
 ## Scope of verification
 
