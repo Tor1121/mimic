@@ -102,51 +102,54 @@ missing:
     set x, 3 [3]
     jmp flag
 
-; Fold arbitration into TX to leave a machine for can_runs. JMP pin
-; reads TXD, IN reads RXD. Keep IRQ 6 high until the driver collects
-; the verdict. IRQ 2 indicates arbitration loss. As in can_tx the
-; complete frame is loaded before raising IRQ 7.
+; JMP pin reads RXD so the very last idle check is one tick before SOF.
+; IN reads TXD for arbitration. IRQ 6 marks our frame, IRQ 2 a loss.
+; The complete frame is loaded before raising IRQ 7.
 .program can_checked_tx
 .wrap_target
     wait 1 irq 7
-quiet:
-    set y, 14
-look:
-    in pins, 2              ; two bits bypass the coder, keep only RXD
-    in null, 31
-    mov x, isr
-    mov isr, null
-    jmp !x quiet
-    jmp y-- look
     out x, 8
+quiet:
+    set y, 21 [1]
+look:
+    jmp pin high [2]       ; check twice a bit for eleven recessive bits
+    jmp quiet
+high:
+    jmp y-- look
+    jmp pin go             ; another sender may already have started
+    jmp quiet              ; keep the queued count and data
+go:
     set pindirs, 1
     irq set 6 [6]
 bits:
     out pins, 1 [1]
-    jmp pin compare
-    jmp advance [3]
-compare:
-    in pins, 2              ; two bits bypass the coder, keep only RXD
+    in pins, 2             ; bypass coder, then keep just TXD in bit 31
     in null, 31
     mov y, isr
-    jmp !y lost
+    jmp pin recessive      ; sample RXD at tick 5
+    jmp !y advance         ; both dominant
+lost:
+    set pindirs, 0         ; TXD recessive, RXD dominant
+    set pins, 0
+    irq clear 6
+    irq wait 2             ; host restarts this machine
+recessive:
+    nop
 advance:
     jmp x-- bits
     set pins, 1 [7]
     out null, 32 [7]
     set pindirs, 0
     set pins, 0
-    set x, 5                ; monitor the passive ACK-error flag
+    set x, 5
 monitor:
-    in pins, 2 [6]          ; RXD in each even bit of the last 12
+    jmp pin sample [6]     ; six recessive bits for passive ACK exception
+    jmp report             ; any dominant bit leaves ISR bit 0 clear
+sample:
     jmp x-- monitor
+    mov isr, !null
+report:
     push
-    jmp 0
-lost:
-    set pindirs, 0
-    set pins, 0
-    irq clear 6
-    irq wait 2
 .wrap
 
 ; Bus-off reintegration. Y starts at 127. Sample paths take eight

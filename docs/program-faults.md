@@ -13,40 +13,80 @@ is to one instruction of one program in a scratch copy.
 | `am2302` | 111 | 102 | 1 | 103 | 8 | Arming and release, valid response and zero widths |
 | `em4100` | 58 | 53 | 0 | 53 | 5 | Only the time to the first frame changes |
 | `ethernet_store_rx` | 74 | 49 | 1 | 50 | 24 | Zero padding, preamble, time between bits and after reception |
-| `onewire_search` | 179 | 113 | 5 | 132 | 47 | Valid pulse and sample windows, equivalent command paths |
+| `onewire_search` | 183 | 116 | 6 | 134 | 49 | Valid pulse and sample windows, equivalent command paths |
 | `can_extended` | 147 | 112 | 2 | 137 | 10 | Idle and status handling, equal low bits and loop totals |
-| `can_errors` | 380 | 283 | 11 | 334 | 46 | Flag and sampling margins, discarded bits and return paths |
+| `can_errors` | 373 | 267 | 13 | 320 | 53 | Idle and sampling margins, equivalent arbitration decisions and return paths |
 | `jtag_target` | 306 | 194 | 1 | 195 | 111 | TCK timing margin, padding, equivalent routes and unused paths |
-| **Total** | **1,559** | **1,136** | **22** | **1,236** | **323** | |
+| **Total** | **1,556** | **1,123** | **25** | **1,224** | **332** | |
 
-## Two failures in the original programs
+The two reruns planted **556** faults in the corrected programs.
+With the tests already on the branch, 1-Wire caught 132 of 183 and
+CAN caught 317 of 373. The three new test functions caught five
+more between them. The table counts all test additions since the
+four branches were combined.
 
-Both were reproduced separately with the Verilog beside the model
-(four chips, 16,208 clocks). The programs are unchanged.
+## Two timing failures and their fixes
 
-* **1-Wire search.** Use the ROM and 1 MHz master in
-  [the search tests](../sw/tests/test_onewire_search.py). After SEARCH ROM,
-  read the first two pairs with 1 µs lows in 61 µs slots and select the
-  matching branches, one then zero. After the 60 µs write-zero low, allow
-  1 or 2 µs of recovery. Start the third read with a 1 µs low. At 15 µs
-  the wire reads **one instead of zero**. With 3 µs recovery it reads zero.
-  Standard speed permits 1 µs recovery. This is in the search triplets,
-  separate from the known recovery limit in the command byte.
-* **CAN error signalling.** In
-  [the competing-start test](../sw/tests/test_can_errors.py), use offset
-  **518** at 48 clocks per bit. After queuing ID 0x700, inject the valid
-  ID 0x400 frame with data `61` hex at that offset. TXD goes dominant
-  44 clocks into the peer's start bit and stays there into its recessive
-  identifier bit. The node reports an arbitration loss and a stuff error,
-  and loses the winning frame. It should have listened and acknowledged.
-  The offsets 537 and 566 used in the regression test work on the original.
+The original run at `bcbe466` planted 1,559 faults and caught 1,236
+after 22 test additions, leaving 323 survivors. It exposed two
+problems in the unmutated programs. Running the new timing sweeps
+on that revision with Verilog replay gave 35 failures in 54 cases.
+Both programs fit in the original number of machines. The SDK assembler
+and the model assembler agree on every instruction in both files.
+
+### 1-Wire recovery
+
+[The regression](../sw/tests/test_onewire_search.py) sends SEARCH ROM,
+reads a bit and its complement with 1 µs lows in 61 µs slots, then
+selects the matching branch. The ROM starts one, zero, zero. With
+1 or 2 µs recovery after the 60 µs write-zero, the third read gave
+one at 15 µs. Recovery of 3–5 µs worked.
+
+The old machine waited for release before shifting the next bit into
+the program counter. Reaching the zero path took another jump. It
+can now choose the path while the master still holds the line low.
+Each path waits for release and looks for the next falling edge on the
+very next tick. The search machine uses **29 of 32 instructions**,
+up from 28. The command machine still uses 24.
+
+The test checks all 64 bit pairs, including the word boundary, at
+every integer recovery from 1 through 5 µs. All five pass. A separate
+replay at 4 MHz passed in all four phases with 1 µs recovery. This
+addresses search triplets. The separate command-byte recovery limit
+in [the protocol notes](protocols.md) remains.
+
+### CAN competing start
+
+[The regression](../sw/tests/test_can_errors.py) queues ID 0x700 and
+starts a valid ID 0x400 frame with payload 0x61 at each offset from
+514 through 562 clocks after the send call. This spans a 48-clock
+bit and includes simultaneous start at 562. At 518 the old node drove
+TXD dominant 44 clocks into the peer's start bit, corrupted the first
+identifier bit, lost arbitration and reported a stuff error. Offsets
+517–549 failed the timing or reception checks.
+
+The transmitter now loads the count before waiting, checks RXD twice
+per bit during idle and checks once more **one tick before driving**.
+A busy bus restarts the idle count with the whole frame still queued.
+JMP PIN reads RXD and IN reads back TXD. The two arbitration paths
+each take eight ticks per bit. The passive ACK check sets bit zero
+of its FIFO word only if all six samples were recessive. The driver
+reads this single verdict. The transmitter still uses **32 of 32
+instructions**. The run counter, frame end and bus-off programs use
+31, 32 and 9 respectively.
+
+All 49 cases check what the winning sender sees at 75% of every
+bit, the ACK, the received frame and the error counters. At 518 the
+test also checks that the deferred frame is sent and acknowledged.
+With the test bus and input synchronizer, the node defers through
+offset 552 and arbitrates from 553 through 562.
 
 ## Counting and reproducing the run
 
-The starting tree was merge `f22839c` over `996ecfe`. Copy the eleven
-test registrations from [programs.py](../verif/mutation/programs.py) to
-that tree for the first run. For either tree, with pytest and the sigrok
-decoders available, run these commands from the repository root.
+The table uses the corrected programs for `onewire_search` and
+`can_errors`. The other nine rows retain their results from `bcbe466`.
+With pytest and the sigrok decoders available, run these commands
+from the repository root.
 
 ```sh
 for p in dht11 hx711 st7920 mdio am2302 em4100 ethernet_store_rx \
@@ -59,19 +99,26 @@ done
 
 Each file includes all its machines. The tool runs `test_<file>.py`.
 It excludes assembly failures and identical binaries. Counts are per
-mutation, including distinct edits with the same effect. Tests added
-counts functions once each, including parameterized functions. The
-original tests are unchanged. For the second count the same runner
-applied the added tests to every first-round survivor in the affected
-files. An earlier failure still counts once. No test compares a program
-with its source or its assembled words.
+mutation, including distinct edits with the same effect. The test count
+includes each function once, even when parameterized. The
+original tests from merge `f22839c` run first, followed by the tests
+added in `bcbe466`, then the new timing tests. The runner stops at the
+first failure. For the two fresh runs the first failing test thus
+gives the count for each stage on the same corrected program. The
+earlier run tested additions separately on first-round survivors.
+After refining the CAN sweep to sample relative to the peer's
+start and adding a delayed-echo case, we reran both final tests
+through the same mutation runner on all 56 faults that passed the
+`bcbe466` tests. No test compares a program with its source or its
+assembled words.
 
 The runs used pytest 8.4.2 on CPython and PyPy. The tool counts timeouts
-as catches. Nine changes to lines 11, 50 and 60 of `onewire_search` kept
+as catches. Nine changes to lines 11, 51 and 63 of `onewire_search` kept
 the wire low, leaving the tree walk exploring spurious branches until
-the 20 s limit. Ten MDIO cases and one HX711 case exceeded 12 s. All
-eleven failed in the test itself on a longer rerun. No collection or
-startup errors counted as catches.
+the 25 s limit. All nine also failed the new bounded recovery test
+when it ran alone. Ten MDIO cases and one HX711 case exceeded 12 s
+in the earlier run. All eleven failed in the test itself on a longer
+rerun. No collection or startup errors counted as catches.
 
 ## What changed and why the rest survived
 
@@ -157,9 +204,11 @@ test polls before the end, then checks the truncated data and bad verdict.
 ### 1-Wire search
 
 Reset during READ ROM or a partial command caught four stale-state
-faults. Minimum pulses, both clock phases, a late-releasing neighbour
-and dropping out at a discrepancy caught fifteen more. See DS2401
-standard-speed timing and application note 187.
+faults. Short pulses, both clock phases, a late-releasing neighbour
+and dropping out at a discrepancy caught twelve more. The new sweep
+caught +44 and +59. A delay after either release wait misses a 1 µs
+read pulse following 1 µs recovery. See DS2401 standard-speed timing
+and application note 187.
 
 * +6, 7, ±8–10 and +11, 12 leave presence within 15–60 µs after
   release and 60–240 µs low, well before command slots.
@@ -169,10 +218,13 @@ standard-speed timing and application note 187.
   READ ROM comparison fails for SEARCH ROM and still reaches report.
 * +34, 35 and removing the jump on 34 still wait through a reset low
   long enough to trip the 256 µs watchdog. Ordinary slots cannot.
-* ±49, ±59 and +50, 60 keep a zero driven through the 15 µs sample
-  and release before the next slot. ±54 and ±67 leave direction
-  sampling between 15 and 60 µs. +55, 56, 68, 70–72 and 74–76
-  finish matching, reloading or going idle inside the current slot.
+* ±50, ±62 and +51, 63 keep a zero driven through the 15 µs sample
+  and release before the next slot. ±55 and ±70 leave direction
+  sampling between 15 and 60 µs.
+* +43, 56, 57, 71, 73–75, 77–79 and 81 finish matching, reloading,
+  dispatching or going idle within the current slot. After choosing
+  zero, even the longer path at the word boundary reaches the wait
+  well before the master releases the line at 60 µs.
 
 ### Extended CAN
 
@@ -195,12 +247,20 @@ ten clocks of round-trip delay. Accepting a recessive reserved bit
 
 ### CAN errors
 
-The tests use CAN 2.0B §§3.1.3, 6 and 7. In order of first detection,
-the last stuff bit between good frames caught 13 faults, next-bit
-signalling six, a corrupt CRC seven, a dominant bit after a form flag
-four, queuing during reception six, a late EOF error two, transceiver
-echo two, the passive ACK exception five, competing starts four, a
-paused host one and interrupted groups of eleven recessive bits one.
+The tests use CAN 2.0B §§3.1.3, 6 and 7. The earlier additions caught
+50 faults. The last stuff bit between good frames accounted for 13,
+the passive ACK exception eight, a corrupt CRC seven and next-bit
+signalling six. A dominant bit after a form flag and queuing during
+reception caught four each. A late EOF error, flag echo and competing
+starts caught two each. A paused host and interrupted groups of eleven
+recessive bits caught one each.
+
+The new sweep caught bypassing the final RXD check on 119 and adding a
+tick between the check and SOF. It checks the first identifier bit with
+half a bit of propagation budget as well as the entire frame at 75%.
+A 500 ns transceiver echo exposed a third fault on 127. Retaining the
+neighbouring RXD bit along with TXD can make an unopposed transmitter
+report arbitration loss.
 
 At 500 kbit/s a bit is 48 chip clocks. A tick is six clocks in
 `can_runs`, `can_checked_tx` and `can_recover`, three in `can_finish`.
@@ -221,19 +281,26 @@ At 500 kbit/s a bit is 48 chip clocks. A tick is six clocks in
   clocks into the bit instead of 12. The flag still lasts six bits.
   On 42 and 85 a wider OUT changes only one mapped pad, and the next
   MOV replaces the rest of the word.
-* **Transmission.** On 115 and 129 shifting in 31 zeros leaves only
-  RXD even with a third input bit. On 118 the previous result is
-  already in X and the next pair of inputs replaces the entire ISR.
-  Discarding 31 bits on 136 still triggers autopull because at least
-  one bit of the last word went out. ±135, ±136 and +137–139 leave
-  the bus recessive after the CRC and move all six passive samples
-  together by one tick, within their bits. +143, 144 and +146–149
-  delay return after pushing the result or releasing the bus on
-  arbitration loss. No subsequent transmission can start that soon.
-* **Bus-off.** +155 shifts the first sample within its bit. −160
+* **Waiting to send.** +110, 111, ±113, +116 and +120 move the
+  start of an idle count or the restart after a dominant sample.
+  Counting 23 looks instead of 22 on 113 adds half a bit of idle.
+  The final RXD check still immediately precedes SOF.
+* **Arbitration.** On 126, three input bits still leave just TXD
+  after the shift by 31. One input bit invokes the coder. It sees
+  the transmitted levels and drops the scheduled stuff bit. On a
+  valid shared arbitration prefix, both senders stuff the same bit,
+  so that bit cannot decide arbitration. +132–135 delay cleanup on
+  a loss after TXD is already recessive.
+* **Frame tail.** On 141, discarding 31 bits still triggers autopull
+  because at least one bit of the last word went out. ±140, ±141
+  and +142–144 leave the bus recessive after the CRC and shift all
+  six passive samples together by one tick within their bits.
+  +147 and +150 delay reporting an already determined result and
+  +152 delays return after the push.
+* **Bus-off.** +158 shifts the first sample within its bit. −163
   retries one tick earlier only after a dominant bit. Sampling that
   bit twice just resets the run again. Consecutive recessive samples
-  remain eight ticks apart at nominal rate. +164 is after notification.
+  remain eight ticks apart at nominal rate. +167 is after notification.
 
 The echo check uses 12 clocks of transceiver delay. As a separate
 limit, at 15 clocks (625 ns) the original model counted its own flag
@@ -271,21 +338,22 @@ case (IEEE 1149.1).
 ## Full software replay
 
 Built the simulator with `make -C verif/replay` and ran the full
-`sw/tests` suite with `-p recorder`. All **1,714** tests passed across
+`sw/tests` suite with `-p recorder`. All **1,775** tests passed across
 the run and a targeted rerun, with no skips. Verilog agreed on
-**3,573 chip simulations and 68,257,424 clocks**. The recorder
+**3,628 chip simulations and 68,555,712 clocks**. The recorder
 excluded five models that tests deliberately configured differently
 from the chip.
 
-The PyPy run passed 1,707 tests. Two checks could not find MicroPython
-or sudo in their search paths. Five equivalence tool tests read files
-before buffered writes were closed. All seven passed on rerun with
-CPython and the tools on the paths the tests use. The totals count
-each test once.
+The suite ran in two groups. CPython ran the equivalence tool tests,
+the check script tests and the MicroPython wire test. PyPy ran the
+rest. The first pass found the missing index entry for this report.
+After adding it we reran the documentation tests. We also reran the
+CAN error suite with the final timing tests. The totals count each
+test once.
 
 ## Limits
 
-The mutation runs use the model. Replay covers the unchanged programs
+The mutation runs use the model. Replay covers the corrected programs
 and the added tests, without replaying each mutant. These are single
 instruction changes. The timing arguments use the drivers and clocks
 described above. They do not cover all phase, drift, wiring and load

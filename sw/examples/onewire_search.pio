@@ -40,7 +40,8 @@ public watch:
 ; Poll while high (arbitrarily long pauses), WAIT while low (a reset
 ; trips the 256 us watchdog and returns to idle from any slot).
 .program onewire_search
-    jmp send_zero
+    jmp wait_zero
+    wait 1 pin 0           ; already dispatched when the master releases
 send_one:
     jmp pin send_one            ; read 1, leave the wire alone
     wait 1 pin 0
@@ -54,6 +55,8 @@ choose_one:
     nop [24]
     jmp pin matched        ; master's branch agrees
     jmp idle
+wait_zero:
+    wait 1 pin 0
 send_zero:
     jmp pin send_zero
     set pindirs, 1 [29]
@@ -75,5 +78,4 @@ public idle:
     mov osr, y
     set x, 1
 more:
-    wait 1 pin 0
-    out pc, 1
+    out pc, 1              ; choose while low so 1 us of recovery is enough

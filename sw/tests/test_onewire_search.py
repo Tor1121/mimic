@@ -190,3 +190,19 @@ def test_short_branch_choice_at_a_discrepancy(length):
     m.pulse(60, length)                       # neighbour's second bit is one
     m.pulse(1, 61)                            # choose it, our device must drop out
     assert (m.slot(peer=0), m.slot()) == (0, 1)
+
+
+@pytest.mark.parametrize("recovery", range(1, 6))
+def test_search_read_after_write_zero(recovery):
+    # DS2401 standard speed permits 1 us recovery and a 1 us read low.
+    # The first choices are one then zero. Bit three must read zero.
+    # Continue through the word boundary and the last ROM bit.
+    m = Master()
+    m.start()
+    for k in range(64):
+        bit = ROM >> k & 1
+        for expected in (bit, 1 - bit):
+            at = m.pulse(1, 61)
+            assert m.b.inp[at + 15] >> PIN == expected, (k, expected)
+        m.pulse(1 if bit else 60, 61 if bit else 60 + recovery)
+    assert (m.slot(), m.slot()) == (1, 1)

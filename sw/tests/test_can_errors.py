@@ -383,3 +383,46 @@ def test_reintegration_on_separate_runs_of_eleven():
     assert n.poll() == [] and n.state == "bus-off"
     b.sim.run(2 * BIT)
     assert n.poll() == [] and n.state == "active"
+
+
+@pytest.mark.parametrize("offset", range(562 - BIT, 562 + 1))
+def test_competing_start_throughout_last_idle_bit(offset):
+    # The queued frame would start at clock 562. Sweep one full bit
+    # before it through simultaneous SOF, including the failure at 518.
+    b, n = node()
+    n.send(0x700)
+    at = len(b.seen) + offset
+    levels = can.frame(0x400, b"a")
+    b.node.levels = [1] * at + [v for v in levels for _ in range(BIT)]
+    b.sim.run(offset + len(levels) * BIT)
+    # At 75% the winner must see its own bits except for our ACK.
+    samples = [a & p for a, p in b.seen[at + 3 * BIT // 4::BIT]]
+    assert samples == levels[:-9] + [0] + levels[-8:]
+    # The first identifier bit is recessive. Even allowing half a
+    # bit of round-trip propagation, our SOF must have ended by its
+    # sample point. Measure relative to the peer's actual falling edge.
+    assert b.seen[at + BIT + BIT // 4][0] == 1
+    assert n.poll() == [(0x400, b"a", False, False)]
+    assert n.errors == [] and n.tec == n.rec == 0
+    if offset == 518:
+        # We deferred before SOF. The whole queued frame must still
+        # be available to send after the winner's EOF and intermission.
+        assert all(ours for ours, _ in b.seen[at:at + BIT])
+        assert n.busy and n.lost == 0
+        b.node = can.Node(BIT)
+        assert run(b, n, 90 * BIT) == []
+        assert b.node.heard == [(0x700, b"", False)]
+        assert n.acked == [True] and n.errors == []
+
+
+def test_delayed_echo_of_our_dominant_bit_is_not_arbitration_loss():
+    # With a 500 ns loop delay, RXD can still show the previous bit
+    # when TXD is read back. Our alternating identifier must go out
+    # intact. Only a recessive TXD can lose arbitration.
+    b = Bus(can.Node(BIT), delay=12)
+    n = ErrorNode(b.sim.host, PROGS, TXD, RXD)
+    b.sim.run(15 * BIT)
+    n.send(0x555, b"a")
+    assert run(b, n, 100 * BIT) == []
+    assert b.node.heard == [(0x555, b"a", False)]
+    assert n.lost == 0 and n.errors == [] and n.acked == [True]

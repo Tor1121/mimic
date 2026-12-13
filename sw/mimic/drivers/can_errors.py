@@ -42,7 +42,7 @@ class ErrorNode(ExtendedNode):
             c.set_set_pins(self.txd, 1).set_out_pins(self.txd, 1)
             return c.set_in_pins(self.rxd).set_jmp_pin(self.rxd).set_clkdiv(div)
 
-        self._tx = config(0, "can_checked_tx").set_jmp_pin(self.txd).set_coder()
+        self._tx = config(0, "can_checked_tx").set_in_pins(self.txd).set_coder()
         self._tx.set_out_shift(False, True, 32).set_in_shift(False, False, 32)
         host.sm_init(0, self._tx)
         raw = config(2, "can_runs").set_edgesync().set_mov_status(False, 0).set_status_irq(4)
@@ -93,8 +93,8 @@ class ErrorNode(ExtendedNode):
             self.host.bus.write(R.IRQ, 1 << 6)
             samples = self.host.get(0) if not self.host.rx_empty(0) else 0
             # A passive missing-ACK flag costs nothing only when the
-            # entire flag was recessive (six RXD samples from TX).
-            quiet = samples & 0x555 == 0x555
+            # entire flag was recessive (TX saw six high RXD samples).
+            quiet = bool(samples & 1)
             if not error:
                 self.tec = max(0, self.tec - 1)
             elif not (error == "ack" and before == "passive" and quiet):
