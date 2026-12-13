@@ -1,0 +1,26 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 5
+cover: mode cover
+cover: depth 9
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -I. mimic_crc.v mimic_cfg.v
+chparam -set LATCH 0 mimic_crc
+proc
+expose mimic_crc/w:owner mimic_crc/w:was_en mimic_crc/w:poly_a mimic_crc/w:poly_b mimic_crc/w:res_a mimic_crc/w:res_b
+read_verilog -formal crc_props.v
+prep -top crc_check
+async2sync
+[files]
+../../src/mimic_crc.v
+../../src/mimic_cfg.v
+../../src/mimic_regs.vh
+crc_props.v
