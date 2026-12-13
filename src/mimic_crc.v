@@ -122,14 +122,13 @@ module mimic_crc #(
     wire        init_ones = setb ? ctrl[8] : ctrl[0];
     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
 
-    // ones from the polynomial's lowest term upward
-    reg [31:0] span;
-    integer i;
-    always @* begin
-        span[0] = poly[0];
-        for (i = 1; i < 32; i = i + 1)
-            span[i] = span[i-1] | poly[i];
-    end
+    // Each bit is the OR of the polynomial up to that position. Double
+    // the covered distance each stage, so even bit 31 takes five stages.
+    wire [31:0] span2  = poly   | (poly   << 1);
+    wire [31:0] span4  = span2  | (span2  << 2);
+    wire [31:0] span8  = span4  | (span4  << 4);
+    wire [31:0] span16 = span8  | (span8  << 8);
+    wire [31:0] span   = span16 | (span16 << 16);
     wire [31:0] init = init_ones ? span : 32'd0;
 
     // ----------------------------------------------------------- register
