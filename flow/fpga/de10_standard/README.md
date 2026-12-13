@@ -163,7 +163,7 @@ inside the FPGA is alive and that the Pico can talk to it.
    mpremote cp mimic/__init__.py mimic/isa.py mimic/regs.py mimic/program.py mimic/host.py mimic/spi.py :mimic/
    mpremote cp -r mimic/drivers :mimic/
    mpremote cp board/programs.py board/selftest.py board/la_demo.py board/talk_demo.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
-   mpremote cp board/peer_demo.py board/witness.py board/wire_test.py :
+   mpremote cp board/peer_demo.py board/witness.py board/wire_test.py board/window_demo.py :
    ```
 
 3. Open a prompt on the Pico (`mpremote`) and run:
@@ -444,6 +444,79 @@ The memory part takes about four thousand register accesses, a few
 seconds from a Pico. A line that does not end in "correct" says what was
 wrong: which word came back changed and how, how many words of a stream
 had not arrived, which address got which answer.
+
+### The four changes of December 12
+
+*This script has not run on the board. It runs on the reference model
+through its SPI port (`sw/tests/test_window_demo.py`).*
+
+Build and load the FPGA again if it still holds the December 11 build.
+Keep the wires of step 2. Copy the library again as in step 2 and, from
+`sw/`, copy the files for this test if they are not already on the Pico.
+
+```
+mpremote cp board/pico_fpga.py board/witness.py board/wire_test.py board/window_demo.py :
+```
+
+At the Pico prompt, type
+
+```
+>>> import pico_fpga, window_demo
+>>> host = pico_fpga.connect()
+>>> window_demo.run(host)
+```
+
+After the file names and their SHA-256 marks, expect this on good wires.
+
+```
+| Filter | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- |
+| on | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| off | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+filter: both rows clear: correct
+waits: lost 0 of 200 divider writes and 0 of 20 program words: correct
+match: each of three combinations seen twice and only then: correct
+writes: 24 addresses on each of two machines, host and program read the new word: correct
+True
+```
+
+The two rows count the same words on the same wires. “Few” and “many”
+mean few and many changes of level on the data wire. The script puts
+the filter back on. Two clear rows alone cannot tell whether there
+were any spikes to catch.
+
+During `waits`, machine 0 keeps asking for page 0 while the Pico writes
+to machines 2 and 3. In `match`, the chip reads its own outputs back.
+One machine puts all eight combinations on GPIO12 to GPIO14. Another
+waits on pin 26 and records the pads each time they match. In `writes`,
+machines 0 and 3 each write 24 words, including addresses 0 and 1023.
+Each time the program asks for the word straight after writing it.
+The Pico reads the same address.
+
+To repeat just one part, give its name, as in
+`window_demo.run(host, parts=("waits",))`. One extra part needs a hand
+at the board. Put SW9 up and SW0 to SW4 down, then type
+
+```
+>>> window_demo.run(host, parts=("switches",))
+```
+
+SW9 up connects SW0 through SW4 to the chip's inputs GPIO11 through
+GPIO15. When asked for **10101**, raise SW4, SW2 and SW0. Leave SW3 and
+SW1 down. LEDR9, the chip's GPIO15 output, should light. Lower SW0
+and the light should go out. Expect
+`switches: LEDR9 went on and off: correct` and `True`.
+Put SW9 down again afterwards.
+
+| If it says | Look at |
+| --- | --- |
+| `filter` reports wrong words | Compare the two rows. If “many” is worse with the filter off, separate the clock and data wires and check both grounds. |
+| `SYSCFG` read a different value | Check the FPGA build and repeat the self-test in step 2. |
+| `waits` lost writes | Check the two filter rows first. With clean wires, check that the build lets a host write wait during a page swap. |
+| `match` missed a value or recorded another | Check the pads printed and the comparison in `PIN_MATCH`. A low pad counts too. |
+| `never saw 10101` | Check SW9 and read SW4 to SW0 in that order. |
+| `never went away` | Move one of SW0 to SW4 while LEDR9 is on. Both waits have a limit. |
+| `writes` gives an address | Compare the word written with what the host or program got. Check that the build has `WRITES` in `STREAM_RX` and the Pico has the matching `regs.py`. |
 
 ## Step 3: a USB device on a real computer
 
