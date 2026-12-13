@@ -1310,7 +1310,14 @@ is taken into the chip.
   switched on in the middle of a run of ones. Codex wrote the check
   that catches it, and proofs for the 39 that really change nothing;
   the AI ran both and corrected its old sentence in the verification
-  page.
+  page. *Since then:* the run finished with 59 unnoticed, not 57. Codex
+  judged the other 13 of its list: two more holes in the tests, both
+  about which pins reach the page pins, and eleven that change nothing.
+  The last two had finished after the list was made; the AI read them
+  itself, found both harmless, and for one of them added a proof that
+  compares the store with the changed store for every input. All 59 are
+  read: 52 change nothing, 5 were holes and are closed, 2 need SPI
+  signals outside the rules.
 - made the model slow and found out from a ping (Dec 13). One of the
   AI's corrections to the model of the day before did a little work on
   every clock that was needed on very few. Nothing the AI ran showed

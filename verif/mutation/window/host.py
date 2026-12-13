@@ -11,8 +11,10 @@ import mutate
 
 CASES = {
     "mimic_sm.v:457:65": "stuffing",
+    "mimic_sm.v:614:37": "SET high bit",
     "mimic_sm.v:614:55": "SET page",
-    "mimic_sm.v:617:40": "side page",
+    "mimic_sm.v:617:40": "side page expected 0000e021 got 0000e022",
+    "mimic_sm.v:617:62": "side page expected 0000e021 got 00000000",
     "mimic_spi.v:145:55": "short high",
     "mimic_spi.v:142:40": "early select",
 }
@@ -25,7 +27,7 @@ def run(src, work, failure=None):
     result = subprocess.run(["vvp", binary], text=True, stdout=subprocess.PIPE)
     print(result.stdout.strip())
     if failure:
-        if not result.returncode or ": " + failure + " " not in result.stdout:
+        if not result.returncode or ": " + failure not in result.stdout:
             raise SystemExit("missing expected failure: " + failure)
     elif result.returncode or "PASS host" not in result.stdout:
         raise SystemExit("clean design failed")

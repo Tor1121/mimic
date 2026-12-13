@@ -301,7 +301,7 @@ before. The claim at each layer is written as a question.
 | Whole chip | Does it work through its actual pins? | Twenty-seven tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
 | **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same tests on the gate-level version of the design, including the exact one that would be manufactured |
 | **Formal proof** | Are the trickiest parts right for *every* input, not just the ones we tried? | A tool proves it mathematically for ten parts of the chip, including the SPI interface |
-| **Planted faults** | Would the tests notice a broken chip? | A tool breaks the Verilog one small change at a time, and each broken version goes through the layers above until one of them notices. Every such fault of the design of December 8 was tried, 1,343 of them; on December 13 the same was done to the chip as it is now, 1,817 of them, and the few that no check noticed are being read one by one |
+| **Planted faults** | Would the tests notice a broken chip? | A tool breaks the Verilog one small change at a time, and each broken version goes through the layers above until one of them notices. Every such fault of the design of December 8 was tried, 1,343 of them; on December 13 the same was done to the chip as it is now, 1,817 of them. The 59 that no check noticed were read one by one: 52 change nothing the chip does, 5 were holes in the tests and each now has its check, 2 need SPI signals the rules do not allow |
 
 Some terms from that table:
 
