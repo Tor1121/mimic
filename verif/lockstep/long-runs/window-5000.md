@@ -2,7 +2,7 @@
 
 Tested commit `18d749b85e8aa5fe753e5b38ff644a35c0cabf25`.
 
-**No model/RTL mismatch in the completed ranges below.** The flip-flop runs covered 240,000 main-loop clocks and the latch runs covered 480,000. These counts exclude setup, drains, readback, directed tests and partially completed seeds. There is no divergent clock or state to reduce or attribute.
+**No model/RTL mismatch in the completed ranges below.** The flip-flop runs covered 3,300,000 main-loop clocks and the latch runs covered 5,340,000. These counts exclude setup, drains, readback, directed tests and partially completed seeds. There is no divergent clock or state to reduce or attribute.
 
 ## Completed coverage
 
@@ -10,11 +10,11 @@ Each range gives inclusive loop seeds with all 20,000 iterations and any end-of-
 
 | Test | Target seeds per mode | RNG offset | Flip-flops | IHP latches |
 | --- | ---: | ---: | --- | --- |
-| `random_lockstep` | 200 | +0 | 5000–5001 | 5000–5007 |
-| `linked_pipelines` | 100 | +1000 | 5000–5002 | 5000–5004 |
-| `store_under_load` | 100 | +2000 | 5000–5002 | 5000–5003 |
-| `store_looks_words_up` | 50 | +7000 | 5000–5001 | 5000–5002 |
-| `store_written_at_addresses` | 50 | +9000 | 5000–5001 | 5000–5003 |
+| `random_lockstep` | 200 | +0 | 5000–5043 | 5000–5057 |
+| `linked_pipelines` | 100 | +1000 | 5000–5035 | 5000–5061 |
+| `store_under_load` | 100 | +2000 | 5000–5030 | 5000–5046 |
+| `store_looks_words_up` | 50 | +7000 | 5000–5024 | 5000–5049 ✓ |
+| `store_written_at_addresses` | 50 | +9000 | 5000–5028 | 5000–5049 ✓ |
 
 The three other tests passed in both modes. `reset_state` checked reset and probed all 128 addresses. `store_stream_in_to_its_last_word` used its own seed 4242 and the engine took 90 words. `store_write_then_question` passed the idle, host, rearm and page cases. Both regressions in `long_run_finds.py` also passed in both modes.
 
