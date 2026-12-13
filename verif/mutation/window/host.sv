@@ -55,13 +55,13 @@ module host;
         end
     endtask
 
-    task pages(input integer wrong_page);
+    task pages(input integer other_page);
         begin
             reset_chip; clocks(8);
             write_reg('h1b,0);
             write_reg('h1c,'he021); // page 0 starts with SET X,1
-            write_reg('h1b,32*wrong_page);
-            write_reg('h1c,'he022); // distinguish the extra page bit
+            write_reg('h1b,32*other_page);
+            write_reg('h1c,'he022); // distinguish the page bit under test
             write_reg('h28,1<<29);  // PAGES
         end
     endtask
@@ -82,6 +82,12 @@ module host;
         write_reg('h24,'he008); // SET PINS,8 with only three mapped
         clocks(120);
         check_reg('h24,'he021,"SET page");
+
+        pages(16);
+        write_reg('h25,(5<<26) | (27<<5));
+        write_reg('h24,'he010); // SET PINS,16 needs the fifth page bit
+        clocks(120);
+        check_reg('h24,'he022,"SET high bit");
 
         pages(2);
         write_reg('h21,1<<30); // optional side-set
