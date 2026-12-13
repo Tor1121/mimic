@@ -337,8 +337,43 @@ used by seven of the eight sessions, unprompted.
   that the tool could not read whole.
 - **Nothing ran on the Verilog.** Every result is on the reference model,
   which the Verilog is compared with on every clock elsewhere
-  ([verification.md](verification.md)).
+  ([verification.md](verification.md)). (The next day the tests were run
+  with the Verilog beside the model: "Afterwards", below.)
 - **One session's process listing showed the command lines of others'**
   (`sda2506`, `dcf77` say so themselves). Both say they opened nothing.
 
 The round is closed.
+
+### Afterwards: the same tests with the Verilog beside the model
+
+December 12, 2026. This is not part of the round and changes nothing
+above.
+
+Every test of the eight runs was run again, unchanged, with a simulation
+of the chip's Verilog beside each model
+([verif/replay](../verif/replay/README.md)). On every clock the Verilog
+is given what the test gives the model, and must drive the same pads to
+the same levels and give the host the same answers.
+
+| Run | Tests | Chips simulated | Clocks | Tests in which the Verilog differed |
+| --- | --- | --- | --- | --- |
+| avr_pdi | 37 | 37 | 535,410 | 0 |
+| dcf77 | 19 | 21 | 17,397,198 | 0 |
+| flexray | 42 | 66 | 374,207 | 0 |
+| ieee488 | 24 | 26 | 351,368 | 0 |
+| maple_bus | 37 | 63 | 848,064 | 0 |
+| sda2506 | 34 | 46 | 16,321,214 | 0 |
+| t55xx | 36 | 44 | 4,032,418 | 0 |
+| z80 | 35 | 43 | 144,748 | 0 |
+| all eight | 264 | 346 | 40,004,627 | 0 |
+
+The 264 tests passed as in the round. This round's chip had the store,
+so the streams and the look-ups of five of these runs went through the
+Verilog's store as well.
+
+Here the Verilog and the model are the round's own: `src/` and the model
+files of `main` at commit `167c1f5`, where this was run, still have the
+two digests registered for the round ("The chip, frozen"). As for the
+first round ([held-out.md](held-out.md), "Afterwards"), this is the
+Verilog and not the layout, and it was run by hand, not by the automatic
+runs.

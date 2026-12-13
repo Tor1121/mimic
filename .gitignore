@@ -28,3 +28,8 @@ flow/local/*.log
 flow/local/*.sum
 verif/lockstep/sim_build*/
 flow/reports/chip_*
+
+# verif/replay: the compiled simulations and a run's log
+verif/replay/obj_dir/
+verif/replay/mutant/
+verif/replay/heldout.tsv
