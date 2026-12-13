@@ -1,0 +1,21 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 5
+cover: mode cover
+cover: depth 7
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -I. mimic_cfg.v
+read_verilog -formal cfg_props.v
+prep -top cfg_check
+async2sync
+[files]
+../../src/mimic_cfg.v
+cfg_props.v

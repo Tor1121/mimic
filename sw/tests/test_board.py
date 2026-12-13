@@ -1,5 +1,6 @@
 """The code that will run on the board next to the chip (sw/board/)."""
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -403,7 +404,7 @@ def test_wire_test_under_micropython(tmp_path):
         "    return not examples\n")
     r = subprocess.run(["micropython", str(SW / "tests" / "upy_replay.py"), str(tmp_path / "traffic.json"), str(SW),
                         "wire_replay"], capture_output=True, text=True, timeout=120,
-                       env={"MICROPYPATH": str(tmp_path) + ":.frozen", "PATH": "/usr/bin:/bin"})
+                       env=dict(os.environ, MICROPYPATH=str(tmp_path) + ":.frozen"))    # micropython wherever it is installed
     assert r.returncode == 0, r.stdout + r.stderr
     assert "| replay | 1 MHz | 0 of 10 | 0 of 10 | 0 of 10 | 0 of 60 |" in r.stdout
     assert f"{len(log)} transactions identical" in r.stdout

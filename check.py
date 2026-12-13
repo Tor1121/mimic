@@ -50,7 +50,7 @@ PY = sys.executable
 CHECKS = [
     ("demos", "Six protocols run against a model of the other end of the wire", "sw",
      [PY, "examples/demos.py"], need(), "15 s", True),
-    ("docs", "Every number, link and program size in the documents is what the repository has", "sw",
+    ("docs", "The counts, links, file names and program sizes the documents quote are the repository's", "sw",
      [PY, "-m", "pytest", "-q", "tests/test_docs.py", "tests/test_readme.py", "tests/test_demos.py"],
      need(mods=["pytest"]), "25 s", True),
     ("pico", "Raspberry Pi's own programs run unmodified, and assemble to the same words as with its assembler", "sw",
@@ -65,7 +65,7 @@ CHECKS = [
      ["make", "lint"], need("verilator"), "5 s", False),
     ("lockstep", "The Verilog equals the model: every register, every clock, on random programs", ".",
      ["make", "lockstep"], need("iverilog", mods=["cocotb"]), "5 min", False),
-    ("formal", "Five blocks proven for every input: FIFOs, write sequencer, SPI port, watchdog, reset", ".",
+    ("formal", "Ten blocks proven for every input their rules allow: FIFOs, sequencer, SPI port, watchdog, reset, store, latches, CRC, receiver, a machine's control", ".",
      ["make", "formal"], need("sby", "yosys"), "2 min", False),
     ("chip", "The whole chip through its pins and SPI port: the whole-chip tests on the Verilog", ".",
      ["sh", "-c", "make chip && python3 -m cocotb_tools.check_results test/results.xml"],
@@ -79,7 +79,8 @@ CHECKS = [
     ("linux", "The Linux kernel of this machine pings the model of the chip over Ethernet", ".",
      ["sudo", "-n", "env", "PATH=" + os.environ.get("PATH", ""), PY, "verif/linux/tap_ping.py", "--count", "5"],
      lambda: (["Linux"] if not sys.platform.startswith("linux") else []) + have("sudo", "ip")
-     + ([] if subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode == 0 else ["sudo without a password"]),
+     + ([] if not shutil.which("sudo")          # (then "sudo" is in the list already)
+        or subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode == 0 else ["sudo without a password"]),
      "20 s", False),
 ]
 NAMES = [c[0] for c in CHECKS]

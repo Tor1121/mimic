@@ -50,6 +50,19 @@ def test_full_frame():
     assert decode_dmx(sim.line(PIN)) == [[0] + slots]
 
 
+def test_what_a_slot_costs_the_host_over_spi():
+    """The tutorial's figure: a look at the FIFO status and one byte into the
+    FIFO are 480 clocks at SPI's ordinary speed (a read of five bytes and a
+    write of two, 64 clocks a byte, and the pauses between), 12 us at 40 MHz,
+    against the 44 us of a slot."""
+    sim = Sim(spi=True)
+    sim.pads_in = 1 << PIN
+    DmxTx(sim.host, 0, example("dmx_tx"), PIN, clk_hz=40e6)
+    before = len(sim.out)
+    sim.host.put_blocking(0, 1)
+    assert len(sim.out) - before == 480
+
+
 def test_over_spi_at_the_real_clock():
     """The same driver through the SPI port, 40 MHz clock, SPI at clk/8: the
     host is fast enough to keep 250 kbit/s fed, and a slow host only stretches

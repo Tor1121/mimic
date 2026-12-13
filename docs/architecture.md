@@ -593,9 +593,10 @@ configuration code written for a Pico carries over almost line for line.
 >   cells (the "density" setting), which turned out to matter a great deal
 >   and unpredictably.
 > - **Speed.** The chip is built for a 40 MHz clock (25 ns); 25 MHz is
->   required. The slowest signal path takes 23.2 ns in the worst case in
->   the current build, the first with the memory block in it. Without
->   that block it took 22.2 ns, and 24.6 ns in the build before, made
+>   required. The slowest signal path takes 23.8 ns in the worst case in
+>   the current build (December 11). The first build with the memory
+>   block took 23.2 ns; without that block it took 22.2 ns, and 24.6 ns
+>   in the build before, made
 >   from the same sources by the previous version of the tools. Getting
 >   from 36 to 40 MHz took one setting that the flow leaves off ("Where
 >   the design stands", below).
