@@ -59,6 +59,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | DALI | receiving; a lamp; a controller | `dali_rx` (17), with `dali_tx` | follows the change of level in the middle of every bit; the stall watchdog ends the frame when the next change does not come, so one program receives commands and answers and tells the host how many bits there were. The lamp obeys and answers queries on one wire with the controller; the controller asks and reads the answer | yes: frames of 8, 16 and 24 bits; the least rest the protocol allows; the sender's clock from 19% fast to 44% slow (DALI allows 10); a frame cut short; a line stuck low; something endless, which is one word; a frame beginning at any moment of the watchdog's round. The lamp's answer begins 6.5 to 7 ms after the command plus the host's delay (the rule: 5.5 to 10.5 ms); question and answer on one wire read by sigrok; a controller and a lamp on one chip | | |
 | Wiegand (card readers) | reader and controller | `wiegand_tx` (9), `wiegand_rx` (11) | a pulse on one of two lines for each bit; the controller's side assembles a 26-bit card | yes: pulse widths, and reader to controller on one chip; cards read by sigrok's Wiegand decoder | | |
 | JTAG | controller | `jtag` (2) | TCK, TMS, TDI out and TDO in; a driver walks the TAP | yes, against a TAP model | yes | |
+| JTAG | target | `tap` (32), `tap_route` (31), `tap_registers` (32) | walks the TAP, selects IDCODE on reset, shifts a two-bit instruction register, a 32-bit user register and one-bit BYPASS, releases TDO outside Shift | yes, every state transition against an IEEE 1149.1 controller model and scans by `jtag` on machine 3 | | |
 | PS/2 | receive (the computer's side) | `ps2_rx` (8) | a frame on the keyboard's clock; the watchdog drops a half frame | yes | | |
 | PS/2 | send (the keyboard's side) | `ps2_tx` (5) | makes the clock and the eleven-bit frame on two open-drain lines | yes: keyboard on one machine, `ps2_rx` on another, two modelled wires | | |
 | 1-Wire | device: a serial-number chip (DS2401, iButton) | `onewire_cmd` (18), `onewire_rom` (19), on two machines | finds a reset by its length, with the stall watchdog, and answers with the presence pulse; takes the command; for READ ROM pulls the wire low in each read slot of a 0 bit within 4 microseconds, where the limit is 15; a reset in the middle ends it. The host does nothing after set-up | yes: the master is Raspberry Pi's own `onewire` program on a third machine, on one modelled wire; every timing limit found with a scripted master and pinned to the clock; read by sigrok's 1-Wire decoders | | |
@@ -132,7 +133,11 @@ probably misread on both sides, and the test would pass all the same.
 people, for captures from real hardware. `sw/tests/test_sigrok.py` reruns
 scenarios from the other test files and hands the waveforms to
 `sigrok-cli` (version 0.7.2, decoders 0.5.3). It runs in the automatic
-tests on every change.
+tests on every change. The search, extended CAN, CAN error and JTAG
+target tests also call the decoders directly. The replay plugin compares
+pad levels, enables and host reads with Verilog on every clock. These
+runs are in the Model column. They do not exercise the whole-chip SPI
+and gate-level paths required for the Chip column.
 
 | Protocol | What was on the wires | sigrok decoder | What it read |
 | --- | --- | --- | --- |
@@ -148,6 +153,7 @@ tests on every change.
 | Infrared remote control (NEC) | the three NEC programs through a modelled IR receiver | `ir_nec` | leader, address, command and their inverses, for two frames |
 | PWM | Raspberry Pi's program | `pwm` | the duty cycle |
 | JTAG | this project's controller walking a modelled TAP | `jtag` | the TAP's states and what went through the instruction and data registers, both directions |
+| JTAG target | the controller and target programs together | `jtag` | both sides of IR and DR scans including IDCODE, user register readback and BYPASS |
 | Serial Wire Debug | the Raspberry Pi Debug Probe's program and a modelled target | `swd` | line reset, IDCODE, register writes and reads by name, and "no reply" for the request sent with wrong parity on purpose |
 | DMX512 | this project's transmitter, two frames | `dmx512`, `uart` | break, mark and start code; every slot (see the note) |
 | CAN | the chip sending to another node; another node sending to the chip | `can` | identifier, length, data and CRC-15 of every frame with the chip's stuff bits removed; every frame acknowledged, in both directions. Also the full 29-bit identifier, data, CRC and ACK both ways. A separate damaged frame drew an EOF warning |
@@ -193,7 +199,7 @@ Notes, so that nothing here is read as more than it is:
 
 | Question | Answer |
 | --- | --- |
-| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet both ways; 1-Wire as master (Raspberry Pi's program) and as a device; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG and SWD as controller only |
+| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet both ways; 1-Wire as master (Raspberry Pi's program) and as a device; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG as controller and target, SWD as controller only |
 | Several protocols at once? | Four machines, each with its own 32-instruction memory, run independently. The whole-chip tests run a UART transmitter and receiver together, DMX512 in and LED data out, and three machines as one CAN node |
 | One machine feeding the next without a host? | Yes, through FIFO links: the DMX512-to-LED bridge, and the frame queues of Ethernet |
 
@@ -201,7 +207,11 @@ Notes, so that nothing here is read as more than it is:
 
 - **Real hardware.** No program on this page has met a real device other
   than the chip's own other end, on the FPGA board.
-- **A JTAG or SWD target.** It would be a program; it is not written.
+- **SWD** has no target. The **JTAG target** implements a serial TAP
+  subset, with no boundary-scan cells or TRST. TCK is pad 3. Allow at
+  least 24 chip clocks per half cycle and keep TDI and TMS stable
+  through TCK high. The target uses three machines, leaving one for
+  the controller.
 - **The logic analyser** holds 38 words and keeps nothing from before the
   trigger.
 - **The I2C target** takes four bytes between two visits of the host (its
