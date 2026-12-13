@@ -11,9 +11,9 @@
 > plants small faults in the Verilog, one at a time, to see whether the
 > other layers notice: all 1,343 it could make of the design of December
 > 8, all 299 of the store's file a day later, and on December 13 all
-> 1,817 it can make of the chip as it is now. Every one of the first two
-> runs that changes anything is caught; the third run's last few are
-> still being read. Layer 9 closes the last gap between all of that and the chip:
+> 1,817 it can make of the chip as it is now. Every one that changes
+> anything is caught: the third run found five that were not, and each
+> now has a check of its own. Layer 9 closes the last gap between all of that and the chip:
 > the netlist that is laid out is proved to be the circuit of the Verilog.
 
 How to read this page: the table below is the whole story in nine rows.
@@ -1241,37 +1241,36 @@ the rest was run again in two smaller runs.
 | | Faults |
 | --- | --- |
 | Planted | 1,817 |
-| Judged so far | 1,811 (6 were still running when this was written) |
 | Do not build | 5 |
-| Make a check fail | 1,749 (1,529 the comparison with the model, 116 a proof, 50 only with the latch cell, 41 a test that never ends, 9 the whole-chip tests, 4 the tests with the process's model of the memory block) |
-| Not noticed by any check | 57 |
+| Make a check fail | 1,753 (1,532 the comparison with the model, 117 a proof, 50 only with the latch cell, 41 a test that never ends, 9 the whole-chip tests, 4 the tests with the process's model of the memory block) |
+| Not noticed by any check | 59 |
 
-Of the 57, the first 44 were read one by one by a second AI tool, which
-was given the list and nothing else (its pull request 71;
-`verif/mutation/window/`):
+All 59 were read one by one. A second AI tool read 57 of them, given the
+list and nothing else (its pull request 71; `verif/mutation/window/`).
+The last two finished after that list was made and were read here.
 
-- **39 change nothing a program or a host can observe.** Each has its
-  reason in `verif/mutation/window/README.md`, and fifteen proofs
-  compare the changed block with the unchanged one for every input
-  (`prove.py`). Most are of the kinds met before: a value at reset that
-  is overwritten before anything reads it, a padding bit above the bits
+- **52 change nothing a program or a host can observe.** Each has its
+  reason in `verif/mutation/window/README.md`, and nineteen proofs
+  stand behind the reasons a proof can state: most compare the changed
+  block with the unchanged one for every input (`prove.py`). Most of
+  the 52 are of the kinds met before: a value at reset that is
+  overwritten before anything reads it, a padding bit above the bits
   that are used, the memory block's self-test inputs, which are switched
   off.
-- **3 were holes in the tests.** A bit-stuffing run counted to 6 where it
+- **5 were holes in the tests.** A bit-stuffing run counted to 6 where it
   must count to 7 (judged harmless on December 8; it is not, when
   stuffing is switched on while a run of ones is already under way); and
-  two faults in how many pins of `SET` and of side-set reach the page
-  pins. A check through the pins now catches each (`host.py` plants the
-  fault and requires its own check to fail).
+  four faults in how many pins of `SET` and of side-set reach the page
+  pins, two of each. A check through the pins now catches each
+  (`host.py` plants the fault and requires its own check to fail).
 - **2 show only with SPI waveforms the rules do not allow** (chip select
   toggled before the first clock with SCK high; a high level of one
   clock with the filter off). They are kept as checks all the same.
 
-Run here: the fifteen proofs pass, and the five pin checks pass on the
-chip as it is and fail, each at its own place, with its fault planted.
-
-**Still to do:** 13 of the 57 are not yet read, and 6 faults had not
-finished.
+Run here: the nineteen proofs pass, and the six pin checks pass on the
+chip as it is and fail, each at its own place, with each of the seven
+faults planted. `make formal` runs both, so the `verify` workflow does
+on every change.
 
 ### 9. The routed netlist against the Verilog (`verif/equiv`)
 

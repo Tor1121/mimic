@@ -1,17 +1,22 @@
-# The 57 reported survivors on hw/window
+# The 59 reported survivors on hw/window
 
 At `15d4520`, **five faults change documented behavior**, including one
 previously judged harmless. Two more can be seen at the pins with SPI
-waveforms outside the timing rules. The other **50** have no program or
+waveforms outside the timing rules. The other **52** have no program or
 host effect in the four-machine chip with four words per FIFO. The table
 uses **a** for equivalent and **b** for observable, counting even the two
 out-of-spec witnesses (`b*`). With only the documented transactions,
-the split is 52 and 5 under the startup and timing conditions below.
+the split is 54 and 5 under the startup and timing conditions below.
 
 Of the last 13 faults, the original pin checks already caught SM 617:62.
 It suppresses a page swap that the side-set check expects. SM 614:37
 passed those checks because the SET test used three pins. The added
 five-pin case exercises page bit 4. The other 11 are equivalent.
+
+Two faults finished after the list of 57 was made (SM 496:76 and store
+85:90). They were read afterwards, outside the review of the 57, and both
+are equivalent: the first by proof S as it stood, the second by a
+comparison added for it (L).
 
 Run from the repository root with Icarus Verilog, SymbiYosys, Yosys, ABC
 and Bitwuzla on PATH.
@@ -23,9 +28,9 @@ python3 verif/mutation/window/prove.py
 
 The first command checks the unchanged chip through its pins, then uses
 `mutate.planted` (the same edit as `mutate.py one`) in fresh temporary
-copies. It requires each run to fail at its own check. The second runs 18
-unbounded SymbiYosys proofs. C, S, P and T below refer to
-`config.sv`, `sm.vh`, `spi.sv` and `store.vh` in this directory.
+copies. It requires each run to fail at its own check. The second runs 19
+unbounded SymbiYosys proofs. C, S, P, T and L below refer to
+`config.sv`, `sm.vh`, `spi.sv`, `store.vh` and `relabel.sv` in this directory.
 
 The last column identifies the matching line in layer 8 of
 `docs/verification.md`, checked against `d10c3ff` and, for the December 9
@@ -57,6 +62,7 @@ shifts check.
 | mimic_sm.v:382:62 | lvl default 0 → 1 | a | Only WAIT reads lvl. Its case including default assigns IRQ or pin first. | 378 |
 | mimic_sm.v:457:65 | compare run ==7 → ==6 | b | **stuffing**. With stuffing off, eight ones wrap the mutant from 7 to 0. Enable STUFF=7 while still driving. The next OUT shifts instead of stuffing. DBG_OSR 00ffffff → 007fffff. | 453, verdict reversed |
 | mimic_sm.v:493:74 | osr_written 1 → 0 | a | S. Nonblocking empty PULL copies X and zeros the count. Refill requires count ≥ threshold, always at least one. | 489 |
+| mimic_sm.v:496:76 | osr_written 1 → 0 | a | S. A PULL that takes a word zeros the count as well. The flag's only reader is the refill condition, which S shows false whenever the flag is set, by the count alone. | 492 |
 | mimic_sm.v:525:78 | osr_written 1 → 0 | a | S. MOV to OSR zeros the count too. Even threshold encoding zero means 32. No refill is possible. | 521 |
 | mimic_sm.v:581:37 | side padding 0 → 1 | a | S. At most five active data bits. Rotated bit 5 misses both side masks. With zero count the masks are disabled even if subtraction wraps. | 577 |
 | mimic_sm.v:600:27 | SET mask padding 0 → 1 | a | Bit 3 can only shift left. CRC uses cs_mask[2:0]. | 596 |
@@ -78,6 +84,7 @@ shifts check.
 | mimic_spi.v:146:42 | bus_we reset 0 → 1 | a | P/T. First edge writes zero to CTRL. Enables already zero, no restart bits, no competing engine or sequenced target. | 91 |
 | mimic_spi.v:146:59 | bus_re reset 0 → 1 | a | P/T. First edge reads CTRL, which has no read side effect. No store operation can be displaced. | 91 |
 | mimic_spi.v:146:79 | bus_wdata reset 0 → 1 | a | P. No write strobe at reset. Byte zero of a write replaces all 32 bits before or with the first strobe. A deferred write can only follow that strobe. | 91 |
+| mimic_store.v:85:90 | F_LOOK label 4 → 5 | a | L. The label only names whose word the memory is giving out. It is stored in three bits and compared for equality with the five labels, and 5 is still different from the other four. | — |
 | mimic_store.v:140:91 | rx_left ≥1 → ≥0 | a | T. Only a running non-LOOK stream with no buffered word uses this arm. Its address differs from its end, so even modulo 1024 the distance is nonzero. | 101 |
 | mimic_store.v:161:75 | page word prefix 0 → 1 | a | E_WORD addresses only IMEM_DATA. The selected memory receives sw_data[15:0]. Bit 16 cannot change pointer, mask or any other register. | 120 |
 | mimic_store.v:172:30 | N_SM−1 → N_SM+1 | a | Two extra leading zeros on the one-hot seed. Left shift by pg_sm preserves the same four low bits assigned to eng_mask. | 129 |
@@ -120,13 +127,19 @@ shifts check.
   Normal mode 0 startup and four clocks per read half-cycle provide this
   margin. The two exceptional waveforms are regression witnesses for
   RTL pin inputs, not promises about unsupported SPI operation.
+- L compares the store with the relabelled store for shared arbitrary
+  inputs. The word from the memory is cut out of both copies and made one
+  shared arbitrary input. Every output must agree on every clock after
+  reset, including the write enable, read enable, address and data lines
+  to the memory, so the two memories receive the same writes. Planting
+  store 255:17 instead makes the same comparison fail.
 - The SRAM cases follow the BIST muxes in the process model
   `RM_IHPSG13_1P_core_behavioral_bm_bist.v`. The ordinary array build
   omits those connections entirely.
 
 ## Not checked
 
-No full campaign rerun. Only the 57 supplied survivors were reviewed
+No full campaign rerun. Only the 59 reported survivors were reviewed
 among the 1,817 candidates listed at this revision. No multi-fault runs,
 reduced machine or FIFO sizes, cell timing, gate-level simulation, macro
 simulation or silicon tests.
