@@ -13,13 +13,7 @@ class ExtendedNode:
         self._words = []
         self.tx = CanTx(host, 0, 2, progs, txd, rxd, clk_hz, bitrate)
         div = clk_hz / (8 * bitrate)
-        rx = progs["can_extended_rx"]
-        host.load_program(rx, 1)
-        c = SMConfig.for_program(rx)
-        c.set_in_pins(rxd).set_jmp_pin(rxd).set_sideset_pins(R.VPIN_CRC_EN)
-        c.set_in_shift(False, True, 32).set_out_shift(True, False, 32).set_fifo_join("rx")
-        c.set_clkdiv(div).set_edgesync().set_coder().set_crc().set_watchdog(rx.public["idle"], 6)
-        host.sm_init(1, c)
+        self._setup_rx(progs, div)
         ack = progs["can_ack"]
         host.load_program(ack, 3)
         a = SMConfig.for_program(ack)
@@ -27,6 +21,17 @@ class ExtendedNode:
         host.sm_init(3, a)
         host.bus.write(R.IRQ, 1)
         host.set_enabled(0b1010)
+
+    def _setup_rx(self, progs, div):
+        host, rxd = self.host, self.rxd
+        rx = progs["can_extended_rx"]
+        host.load_program(rx, 1)
+        c = SMConfig.for_program(rx)
+        c.set_in_pins(rxd).set_jmp_pin(rxd).set_sideset_pins(R.VPIN_CRC_EN)
+        c.set_in_shift(False, True, 32).set_out_shift(True, False, 32).set_fifo_join("rx")
+        c.set_clkdiv(div).set_edgesync().set_coder().set_crc().set_watchdog(rx.public["idle"], 6)
+        host.sm_init(1, c)
+        self._rx_config = c
 
     def send(self, ident, data=b"", rtr=False, extended=True):
         """Use extended=False for an 11-bit identifier, even on a mixed bus."""
@@ -37,6 +42,9 @@ class ExtendedNode:
     def poll(self):
         """Advance TX and return (identifier, data, RTR, extended) for each reception."""
         self.tx.poll()
+        return self._receive()
+
+    def _receive(self):
         while not self.host.rx_empty(1):
             self._words.append(self.host.get(1))
         frames = []

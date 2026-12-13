@@ -70,6 +70,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | 10 Mbit Ethernet | send | `ethernet_tx` (25) + `relay` (2) | a frame with preamble and CRC-32, Manchester coded, and link pulses in the quiet | yes | yes | yes: a UDP packet decoded from the pins |
 | CAN, 11-bit identifiers | node | `can_tx` (21), `can_arb` (10), `can_rx` (30) | stuff bits both ways, CRC-15 checked as the frame arrives, the ACK in the next bit, arbitration | yes: 54 tests against a second node written from the specification | yes | |
 | Classical CAN, 11 and 29 bits together | node | `can_tx` (21), `can_arb` (10), `can_extended_rx` (32), `can_ack` (5) | reads IDE, checks CRC-15, acknowledges other senders, arbitrates through the extended identifier | yes, both ways, DLC 0 through 8, mixed traffic, arbitration at SRR, IDE and the last identifier bit, retry and a bad CRC | | |
+| Classical CAN, error signalling | node | `can_checked_tx` (32), `can_extended_rx` (32), `can_runs` (31), `can_finish` (32), `can_recover` (9) replaces the run counter during bus-off | emits a flag on the sixth equal bit's successor, after a bad delimiter or EOF bit, or after the ACK field for a CRC fault. The driver counts errors | yes, injected faults on RXD, TXD checked separately, passive flags, missing ACK, arbitration loss and bus-off recovery | | |
 | A checksum on any stream | both | `crc_send`, `crc_check` (13 each) | appends or checks a CRC of any width up to 32 | yes: ten published CRCs | yes | |
 | Words from one machine to the next | | `bridge.pio` (5, 7) | a three-byte packer feeding a UART through a FIFO link | yes | yes | |
 | Not a protocol: a logic analyser | records | `logic_analyser` (1 to 3) + `relay` (2) | records 1 to 32 of its own pins from a trigger on, a sample a clock, 1,216 samples of one pin; no hardware was added for it ([logic-analyser.md](logic-analyser.md)) | yes: every sample checked against a pattern; a UART and an I2C transfer recorded and decoded from the recording | | |
@@ -149,7 +150,7 @@ tests on every change.
 | JTAG | this project's controller walking a modelled TAP | `jtag` | the TAP's states and what went through the instruction and data registers, both directions |
 | Serial Wire Debug | the Raspberry Pi Debug Probe's program and a modelled target | `swd` | line reset, IDCODE, register writes and reads by name, and "no reply" for the request sent with wrong parity on purpose |
 | DMX512 | this project's transmitter, two frames | `dmx512`, `uart` | break, mark and start code; every slot (see the note) |
-| CAN | the chip sending to another node; another node sending to the chip | `can` | identifier, length, data and CRC-15 of every frame with the chip's stuff bits removed; every frame acknowledged, in both directions. Also the full 29-bit identifier, data, CRC and ACK both ways |
+| CAN | the chip sending to another node; another node sending to the chip | `can` | identifier, length, data and CRC-15 of every frame with the chip's stuff bits removed; every frame acknowledged, in both directions. Also the full 29-bit identifier, data, CRC and ACK both ways. A separate damaged frame drew an EOF warning |
 | USB, low speed | a modelled computer enumerating the device (twelve control transfers) | `usb_signalling`, `usb_packet` | every packet well formed with a good CRC; the device's descriptor in its DATA packets; its ACKs and STALLs; the change of address |
 | I2S audio | `audio_i2s` from pico-extras | `i2s` | every sample, left and right in turn |
 | S/PDIF audio | `audio_spdif` from pico-extras, with frames built from the standard | `spdif` | 22 of the 24 samples sent, in order (see the note) |
@@ -221,8 +222,21 @@ Notes, so that nothing here is read as more than it is:
   its own instead, by which a program on a computer reads five switches
   and sets five lights. No host.
 - **Classical CAN** supports data frames up to eight bytes and remote
-  frames with DLC zero. No CAN FD. The mixed-format node needs all four
-  machines and has no error frames.
+  frames with DLC zero. No CAN FD. For error signalling use `ErrorNode`
+  (48 clocks per bit in tests). It folds arbitration into TX to free
+  a machine that checks stuff polarity. Three programs fill their 32
+  instructions and the fourth has one spare. The flag is autonomous.
+  The host must poll between frames, discard partial receptions and
+  request retries. After servicing a stuff error, allow eight idle bits
+  to resynchronize. The driver handles ordinary ISO 11898-1 counter changes,
+  including the passive ACK exception, an extra eight for a dominant bit
+  immediately after a receiver flag, passive at 128 and bus-off at TEC
+  256. It resumes after 128 groups of eleven recessive bits. This is
+  **partial fault confinement**. It does not count prolonged or overlapping
+  flags in full, handle overload frames, enforce passive transmission
+  suspension or distinguish a recessive-to-dominant mismatch after the
+  arbitration field from arbitration loss. There is no check for the
+  transmitter's last EOF bit. No claim of ISO conformance.
 - The devices at the other end of each protocol are models written for
   this project from the specifications. sigrok checks the waveforms, not
   those models.
