@@ -69,6 +69,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | 10 Mbit Ethernet | receive, and answer `ping` | `ethernet_rx` (17) + `relay` (2), beside `ethernet_tx` | the Manchester receiver (a fixed block) finds the bits; the program takes them while the CRC unit checks CRC-32; frames up to 100 bytes queue in the linked FIFOs. Needs the chip at 40 MHz ([eth-rx-notes.md](eth-rx-notes.md)) | yes: frames on a line with jitter and distortion; ARP and ping answered | yes: a frame both ways | yes: a modelled computer pings and gets replies |
 | 10 Mbit Ethernet | send | `ethernet_tx` (25) + `relay` (2) | a frame with preamble and CRC-32, Manchester coded, and link pulses in the quiet | yes | yes | yes: a UDP packet decoded from the pins |
 | CAN, 11-bit identifiers | node | `can_tx` (21), `can_arb` (10), `can_rx` (30) | stuff bits both ways, CRC-15 checked as the frame arrives, the ACK in the next bit, arbitration | yes: 54 tests against a second node written from the specification | yes | |
+| Classical CAN, 11 and 29 bits together | node | `can_tx` (21), `can_arb` (10), `can_extended_rx` (32), `can_ack` (5) | reads IDE, checks CRC-15, acknowledges other senders, arbitrates through the extended identifier | yes, both ways, DLC 0 through 8, mixed traffic, arbitration at SRR, IDE and the last identifier bit, retry and a bad CRC | | |
 | A checksum on any stream | both | `crc_send`, `crc_check` (13 each) | appends or checks a CRC of any width up to 32 | yes: ten published CRCs | yes | |
 | Words from one machine to the next | | `bridge.pio` (5, 7) | a three-byte packer feeding a UART through a FIFO link | yes | yes | |
 | Not a protocol: a logic analyser | records | `logic_analyser` (1 to 3) + `relay` (2) | records 1 to 32 of its own pins from a trigger on, a sample a clock, 1,216 samples of one pin; no hardware was added for it ([logic-analyser.md](logic-analyser.md)) | yes: every sample checked against a pattern; a UART and an I2C transfer recorded and decoded from the recording | | |
@@ -148,7 +149,7 @@ tests on every change.
 | JTAG | this project's controller walking a modelled TAP | `jtag` | the TAP's states and what went through the instruction and data registers, both directions |
 | Serial Wire Debug | the Raspberry Pi Debug Probe's program and a modelled target | `swd` | line reset, IDCODE, register writes and reads by name, and "no reply" for the request sent with wrong parity on purpose |
 | DMX512 | this project's transmitter, two frames | `dmx512`, `uart` | break, mark and start code; every slot (see the note) |
-| CAN | the chip sending to another node; another node sending to the chip | `can` | identifier, length, data and CRC-15 of every frame with the chip's stuff bits removed; every frame acknowledged, in both directions |
+| CAN | the chip sending to another node; another node sending to the chip | `can` | identifier, length, data and CRC-15 of every frame with the chip's stuff bits removed; every frame acknowledged, in both directions. Also the full 29-bit identifier, data, CRC and ACK both ways |
 | USB, low speed | a modelled computer enumerating the device (twelve control transfers) | `usb_signalling`, `usb_packet` | every packet well formed with a good CRC; the device's descriptor in its DATA packets; its ACKs and STALLs; the change of address |
 | I2S audio | `audio_i2s` from pico-extras | `i2s` | every sample, left and right in turn |
 | S/PDIF audio | `audio_spdif` from pico-extras, with frames built from the standard | `spdif` | 22 of the 24 samples sent, in order (see the note) |
@@ -219,7 +220,9 @@ Notes, so that nothing here is read as more than it is:
   ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit) has why). It answers two requests of
   its own instead, by which a program on a computer reads five switches
   and sets five lights. No host.
-- **CAN**: no error frames, no 29-bit identifiers.
+- **Classical CAN** supports data frames up to eight bytes and remote
+  frames with DLC zero. No CAN FD. The mixed-format node needs all four
+  machines and has no error frames.
 - The devices at the other end of each protocol are models written for
   this project from the specifications. sigrok checks the waveforms, not
   those models.
