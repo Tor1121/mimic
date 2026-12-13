@@ -65,4 +65,4 @@ if __name__ == "__main__":
         rtl = ("`undef FORMAL\n" + rtl).replace("endmodule", props + "\nendmodule")
         prove(top, {"check.v": rtl}, "read_verilog -formal check.v", top)
     compare("seq", "51:25 53:25 54:25 55:25")
-    compare("spi", "142:40 142:75 143:22 144:23 144:59 145:55 146:25 146:42 146:59")
+    compare("spi", "142:40 142:75 143:22 143:53 144:23 144:59 144:72 145:55 146:25 146:42 146:59 146:79")
