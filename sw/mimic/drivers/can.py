@@ -1,7 +1,9 @@
-"""CAN with 11-bit identifiers: host drivers for sw/examples/can.pio, a
-node on three state machines (transmitter, arbiter, receiver). It needs
+"""CAN with 11-bit or 29-bit identifiers. The default programs in
+sw/examples/can.pio use three machines. A mixed node adds a fourth
+machine for the header (can_mixed.py). Both versions need
 the line coder's LEVELS setting, in the chip since December 6, 2026
 (docs/can-notes.md)."""
+from .. import isa
 from .. import regs as R
 from ..host import SMConfig
 
@@ -62,11 +64,14 @@ class CanTx:
         host.set_enabled((1 << sm) | (1 << arb_sm))
 
     @staticmethod
-    def words(ident, data=b"", rtr=False):
+    def words(ident, data=b"", rtr=False, extended=False):
         """A frame as the transmitter wants it: the count, then the bits
         from the identifier to the end of the CRC, in words of 32."""
-        assert 0 <= ident < 0x800 and len(data) <= 8
-        bits = [(ident >> (10 - k)) & 1 for k in range(11)] + [int(rtr), 0, 0]
+        assert 0 <= ident < (1 << (29 if extended else 11)) and len(data) <= 8
+        bits = [(ident >> k) & 1 for k in range(28 if extended else 10, -1, -1)]
+        if extended:
+            bits[11:11] = [1, 1]                  # SRR and IDE after the base identifier
+        bits += [int(rtr), 0, 0]                  # RTR, IDE/r1, r0
         bits += [(len(data) >> (3 - k)) & 1 for k in range(4)]
         if not rtr:
             bits += [(byte >> (7 - k)) & 1 for byte in data for k in range(8)]
@@ -76,9 +81,11 @@ class CanTx:
         bits += [0] * (-len(bits) % 32)
         return [sum(b << (31 - k) for k, b in enumerate(bits[i:i + 32])) for i in range(0, len(bits), 32)]
 
-    def send(self, ident, data=b"", rtr=False):
-        """Queue one frame (up to eight bytes; with `rtr`, a remote request)."""
-        self._queue.append(self.words(ident, data, rtr))
+    def send(self, ident, data=b"", rtr=False, extended=False):
+        """Queue up to eight bytes. Pass extended=True even for a 29-bit ID
+        whose value fits in eleven bits. The longest frame takes 125 bits
+        including the count, so still fits in four FIFO entries."""
+        self._queue.append(self.words(ident, data, rtr, extended))
 
     def poll(self):
         host = self.host
@@ -109,7 +116,15 @@ class CanRx:
     """The receiver: follows every frame on the bus and acknowledges the
     good ones that are not our own. frames() gives what has come in."""
 
-    def __init__(self, host, sm, prog, txd, rxd, clk_hz=24e6, bitrate=500e3):
+    def __init__(self, host, sm, prog, txd, rxd, clk_hz=24e6, bitrate=500e3, mixed=None):
+        """With the two programs from can_mixed.programs() as mixed, use
+        machine sm-1 as well. This mode reports the IDE bit with each
+        frame. Even the longest frames fit the four-word FIFO."""
+        self.mixed = mixed is not None
+        if self.mixed:
+            if sm < 1:
+                raise ValueError("a mixed receiver needs the machine before it")
+            prog = mixed["can_mixed_rx"]
         self.host, self.sm = host, sm
         self.bad, self.own = 0, 0                         # frames that were not good; our own, read back good
         self._words = []
@@ -121,17 +136,38 @@ class CanRx:
         c.set_in_shift(False, True, 32).set_out_shift(True, False, 32)
         c.set_mov_status(False, 0).set_status_irq(OURS)   # STATUS: the frame on the bus is our transmitter's
         c.set_clkdiv(clk_hz / (8 * bitrate)).set_edgesync().set_coder().set_crc()
-        c.set_watchdog(prog.public["idle"], 6)            # eight bit times with no edge: the bus is idle
+        if self.mixed:
+            f = mixed["can_format"]
+            host.load_program(f, sm - 1)
+            cfg = SMConfig.for_program(f).set_in_pins(rxd).set_in_shift(False, False, 32)
+            cfg.set_out_shift(True, False, 32).set_clkdiv(clk_hz / (8 * bitrate))
+            cfg.set_edgesync().set_coder().set_watchdog(f.public["idle"], 6)
+            host.sm_init(sm - 1, cfg)
+            # A count for the header loop and one instruction for OUT EXEC.
+            # IDE selects one of these two words on the chip for each frame.
+            host.put(sm - 1, (isa.NOP << 16) | 23)
+            host.put(sm - 1, (isa.encode_push() << 16) | 3)
+            host.bus.write(R.IRQ, 1 << 3)
+            c.set_tx_link()
+        else:
+            c.set_watchdog(prog.public["idle"], 6)        # eight bit times with no edge
         host.sm_init(sm, c)
         host.sm_set_pins(sm, 0, 1 << txd, dirs=True)
         host.sm_set_pins(sm, 0, 1 << txd)                 # a 0 in TXD's latch, for the ACK
-        host.set_enabled(1 << sm)
+        if self.mixed:
+            host.enable_in_sync(3 << (sm - 1))
+        else:
+            host.set_enabled(1 << sm)
 
     def frames(self):
         """The good frames from other nodes since the last call, in order:
-        (identifier, data, remote request)."""
+        (identifier, data, remote request), with a fourth field (extended)
+        for the mixed receiver."""
         while not self.host.rx_empty(self.sm):
             self._words.append(self.host.get(self.sm))
+        if self.mixed:
+            from .can_mixed import receive
+            return receive(self)
         out = []
         while self._words:
             head = self._words[0]
@@ -156,14 +192,31 @@ class CanRx:
 
 
 class CanNode:
-    """Transmitter, arbiter and receiver on three machines."""
+    """A mixed node (mixed=True) uses all four machines and flag 3 in
+    addition to the resources of the standard node. Each frame fits the
+    RX FIFO. Poll regularly to make room for the next one. Both modes
+    support classical data frames up to eight bytes and remote requests
+    with DLC zero. Neither sends error frames."""
 
-    def __init__(self, host, progs, txd, rxd, clk_hz=24e6, bitrate=500e3, sms=(0, 1, 2)):
-        self.rx = CanRx(host, sms[1], progs["can_rx"], txd, rxd, clk_hz, bitrate)
+    def __init__(self, host, progs, txd, rxd, clk_hz=24e6, bitrate=500e3, sms=None, mixed=False):
+        if sms is None:
+            sms = (0, 2, 3) if mixed else (0, 1, 2)
+        extra = None
+        if mixed:
+            if len(sms) != 3 or (set(sms) | {sms[1] - 1}) != {0, 1, 2, 3}:
+                raise ValueError("the machine before the receiver must be free")
+            if "can_format" in progs:
+                extra = progs
+            else:
+                from .can_mixed import programs
+                extra = programs()
+        self.rx = CanRx(host, sms[1], progs["can_rx"], txd, rxd, clk_hz, bitrate, extra)
         self.tx = CanTx(host, sms[0], sms[2], progs, txd, rxd, clk_hz, bitrate)
 
-    def send(self, ident, data=b"", rtr=False):
-        self.tx.send(ident, data, rtr)
+    def send(self, ident, data=b"", rtr=False, extended=False):
+        if extended and not self.rx.mixed:
+            raise ValueError("use mixed=True to listen to 29-bit frames")
+        self.tx.send(ident, data, rtr, extended)
 
     def poll(self):
         """Keep the transmitter going; the frames received since the last call."""

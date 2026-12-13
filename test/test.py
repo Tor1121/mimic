@@ -1235,6 +1235,20 @@ async def ethernet_frame(dut):
 
 
 
+async def can_wires(dut, other, txd, rxd):
+    """A bus shared with one other node. The transceiver pulls TXD up."""
+    level = 1
+    while True:
+        await RisingEdge(dut.clk)
+        try:
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+        except ValueError:
+            continue
+        ours = (out >> txd) & 1 if (oe >> txd) & 1 else 1
+        level = ours & other.clock(level)
+        dut.uio_in.value = (level << rxd) | (ours << txd)
+
+
 @cocotb.test()
 async def can_node(dut):
     """The chip as a CAN node at
@@ -1254,19 +1268,7 @@ async def can_node(dut):
     spi, bus, host = await start(dut)
     TXD, RXD, BIT = 4, 5, 24
     other = can.Node(BIT * 1.002)
-    level = {"bus": 1}
-
-    async def wires():
-        while True:
-            await RisingEdge(dut.clk)
-            try:
-                oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
-            except ValueError:
-                continue
-            ours = (out >> TXD) & 1 if (oe >> TXD) & 1 else 1        # a transceiver pulls its TXD up
-            level["bus"] = ours & other.clock(level["bus"])
-            dut.uio_in.value = (level["bus"] << RXD) | (ours << TXD)
-    cocotb.start_soon(wires())
+    cocotb.start_soon(can_wires(dut, other, TXD, RXD))
     theirs = [(0x000, b""), (0x7FF, bytes([0xFF] * 8)), (0x155, b"\x00\x00\x00\x1f"), (0x2AA, b"Mimic"), (0x2AB, b"wins")]
     ours = [(0x123, b"\x01\x02\x03"), (0x000, bytes(8)), (0x2A9, b"\xff"), (0x2AC, b"waits")]
     got, state = [], {}
@@ -1563,4 +1565,3 @@ async def i2c_target(dut):
     await w.end()
     assert got == [0x81, 0x7E], [hex(v) for v in got]
     assert await bridge(lambda: target.received())() == b""
-
