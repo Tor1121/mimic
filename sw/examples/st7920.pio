@@ -1,0 +1,22 @@
+; ST7920, four-bit parallel writes. DB4..7 and RS are five consecutive
+; OUT pins. E is side-set, XRESET is SET. One tick per us, shift right.
+; First word: reset delay. Then one whole byte per word, so a late host
+; can only leave E low between bytes.
+.program st7920
+.side_set 1
+    pull block          side 0
+    out x, 32           side 0
+power_up:
+    jmp x-- power_up    side 0 [15]
+    set pins, 1         side 0 [15]    ; release XRESET
+.wrap_target
+    pull block          side 0
+    out pins, 5         side 0         ; high nibble and RS
+    nop                 side 1
+    nop                 side 0         ; hold data after E falls
+    out pins, 5         side 0         ; low nibble and RS
+    nop                 side 1
+    out x, 22           side 0         ; execution time in 16 us units minus one
+busy:
+    jmp x-- busy        side 0 [15]
+.wrap

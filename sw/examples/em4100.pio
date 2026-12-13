@@ -1,0 +1,31 @@
+; EM4100 Manchester tag, modulator control (low turns the switch on).
+; Load the two halves of the frame once. X holds the next half and ISR
+; a copy of the current one. Swap them every 32 bits without a gap.
+; SET pin: modulation. Shift left, threshold 32, no autopull.
+; 32 ticks per bit, including the swap and the next OUT and JMP.
+
+.program em4100
+    pull block
+    mov isr, osr
+    pull block
+    mov x, osr
+    mov osr, isr
+.wrap_target
+bit:
+    out y, 1
+    jmp !y nought
+    set pins, 0     [15]        ; one: low then high
+    set pins, 1     [7]
+    jmp advance
+nought:
+    set pins, 1     [15]        ; zero: high then low
+    set pins, 0     [8]
+advance:
+    jmp !osre same
+    mov osr, x
+    mov x, isr
+    mov isr, osr
+    jmp bit
+same:
+    nop             [3]
+.wrap

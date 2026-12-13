@@ -1030,10 +1030,14 @@ last one works by what happens to lie in memory, and is noted as such.
 These 33 were sorted by kind and each kind reasoned; they were not each
 traced on the model as the CAN ones were.
 
-What this does not show: five program files of twenty-eight have been
-through it. The USB device's programs have 351 such faults and its tests
-take six minutes a run, which is a job for the build machines and not yet
-done.
+That first run covered five program files. The USB device's programs
+have 351 such faults and its tests take six minutes a run.
+
+**Eleven more program files.** The [second run](program-faults.md)
+planted 1,559 faults. The original tests caught 1,136. With 22 more
+test functions they caught 1,236. The report accounts for all 323
+survivors by instruction and records two failures of the unchanged
+programs, in 1-Wire search and CAN arbitration.
 
 ### 9. The routed netlist against the Verilog (`verif/equiv`)
 
