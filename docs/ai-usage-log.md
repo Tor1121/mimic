@@ -1423,6 +1423,26 @@ is taken into the chip.
   had counted by hand the day before; the number is now counted from
   the protocol page by a test, which fails when a row is added that
   nobody has counted.
+- wrote a test bench that raced the clock, and stopped running the check
+  that would have shown it (Dec 14). The second AI tool, asked to follow
+  the page "Check it yourself" on a fresh machine, found one of the 38
+  whole-chip tests failing on the gates that a reader's machine builds.
+  The AI reproduced it and found the cause in its own test bench of
+  December 1. The SPI host changed its pins in the very instant in which
+  the clock rises, where the simulator decides which level the chip
+  sees. The Verilog and the routed netlist came out one way and the
+  local netlist the other. The CAN test of December 6 needs two nodes to
+  start within a few clocks of each other, and one clock of difference
+  was enough to fail it. No fault of the chip is involved. The host now
+  changes its pins 5 ns before the edge, and the Verilog and the local
+  gates give the same bus, clock for clock
+  ([the report](../flow/reports/can-node-on-gates-2026-12-14.md)). How
+  it went unseen: the last run of the tests on the local gates in the
+  record is of December 5, the day before that test was written. From
+  then on only the routed netlist's run was looked at, while the page
+  went on offering the local check to readers. That run takes hours and
+  has not been repeated here with the change: one test was, the one
+  that failed.
 
 ## What does not rest on the AI
 
