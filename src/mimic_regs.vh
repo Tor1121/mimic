@@ -33,6 +33,7 @@ localparam [6:0]  A_STORE_DATA = 7'h1C;
 localparam [6:0]  A_PAGE_LOAD = 7'h1D;
 localparam [6:0]  A_STREAM_TX = 7'h1E;
 localparam [6:0]  A_STREAM_RX = 7'h1F;
+localparam integer STREAM_WIDE_LSB = 27;
 localparam integer STREAM_LOOK_LSB = 30;
 localparam integer STREAM_BYTES_LSB = 27;
 localparam integer STREAM_WRITES_LSB = 26;

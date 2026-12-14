@@ -20,6 +20,27 @@ SECOND = assemble_one(".program second\n.wrap_target\n mov pins, !null [2]\n mov
 
 
 @cocotb.test()
+async def wide_stream_through_the_pins(dut):
+    """Read the pairs back through a machine and both four-entry FIFOs."""
+    _, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    words = [0x0011FFEE, 0xABCD1234, 0x00008001, 0x80000000, 0xFFFFFFFF]
+
+    def body():
+        prog = assemble_one(".program echo\n pull\n mov isr, osr\n push\n")
+        host.load_program(prog, 1)
+        host.sm_init(1, SMConfig.for_program(prog))
+        host.store_write(1021, words, wide=True)
+        host.stream_tx(1, 1021, len(words), wide=True)
+        assert host.stream_left() == (1, True)  # fifth entry waiting for room
+        host.set_enabled(2)
+        assert [host.get_blocking(1, timeout=50) for _ in words] == words
+        assert host.stream_left() == (0, False)
+        assert bus.read(R.FDEBUG) & (1 << (R.FDEBUG_TXOVER_LSB + 1)) == 0
+    await chip.bridge(body)()
+
+
+@cocotb.test()
 async def store_through_the_pins(dut):
     """Words written and read back over SPI; a UART that sends twelve bytes
     out of the store; a program that goes on in another page by itself."""

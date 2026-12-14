@@ -69,6 +69,7 @@ module tb_core;
     wire [N*5-1:0] v_st_pend_page = dut.u_store.pend_page;
     wire [31:0]  v_st_pg = {dut.u_store.pg_busy, dut.u_store.pg_sm, dut.u_store.pg_page, dut.u_store.pg_word,
                             dut.u_store.pg_have, dut.u_store.pg_jump, dut.u_store.pg_data};
+    wire [16:0]  v_st_wide = {dut.u_store.tx_wide, dut.u_store.tx_low};
     wire [39:0]  v_st_tx = {dut.u_store.tx_addr, dut.u_store.tx_end, dut.u_store.tx_sm, dut.u_store.tx_run,
                             dut.u_store.tx_have, dut.u_store.tx_word};
     wire [39:0]  v_st_rx = {dut.u_store.rx_addr, dut.u_store.rx_end, dut.u_store.rx_sm, dut.u_store.rx_run,

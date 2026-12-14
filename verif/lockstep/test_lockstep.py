@@ -63,6 +63,7 @@ def rtl_snapshot(dut, model):
                   "pg": (pg >> 31, (pg >> 29) & 3, (pg >> 24) & 31, (pg >> 18) & 63, (pg >> 17) & 1, pg & 0xFFFF,
                          (pg >> 16) & 1),
                   "tx": stream(tx), "rx": stream(rx),
+                  "wide": (u(dut.v_st_wide) >> 16, u(dut.v_st_wide) & 0xFFFF),
                   "look": (u(dut.v_st_look) >> 2, (u(dut.v_st_look) >> 1) & 1, u(dut.v_st_look) & 1, u(dut.v_st_ans)),
                   "writes": (u(dut.v_st_writes) >> 1, u(dut.v_st_writes) & 1)}
     m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
@@ -335,6 +336,42 @@ async def crc_start_words(dut):
     await ls.step()
     assert await ls.read(R.CRC_REG) == 0x228506EA
     await ls.reset()
+
+
+@cocotb.test()
+async def wide_tx_interrupted_between_halves(dut):
+    """Wrap between halves, lose the port twice, then wait for FIFO space."""
+    from mimic.isa import encode_pull
+    ls = await start(dut)
+    await ls.write(R.STORE_PTR, 1023)
+    await ls.write(R.STORE_DATA, 0x5678)
+    await ls.write(R.STORE_DATA, 0x1234)
+    for i in range(4):
+        await ls.write(R.sm_reg(2, R.SM_TXF), i)
+    stream = (1 << 31) | (2 << 28) | (1 << R.STREAM_WIDE_LSB) | (1 << 16)
+    await ls.write(R.STREAM_TX, stream | 1023)
+    await ls.step()                         # read the low half
+    await ls.write(R.STORE_DATA, 0xBAD0)    # another client of the macro
+    await ls.step()                         # host read-ahead
+    assert await ls.read(R.STREAM_TX) == stream
+    assert ls.model.tx.have
+    await ls.write(R.STORE_PTR, 1)
+    await ls.step()
+    assert await ls.read(R.STORE_DATA) == 0xBAD0
+    assert await ls.read(R.STREAM_TX) == stream
+    await ls.write(R.sm_reg(2, R.SM_INSTR), encode_pull())
+    await ls.step()
+    await ls.step()
+    assert await ls.read(R.STREAM_TX) == (stream & 0x7FFFFFFF) | 1
+    assert list(ls.model.fifo[2].tx) == [1, 2, 3, 0x12345678]
+    # Equal pointers start a full traversal only in wide mode with RUN.
+    await ls.write(R.STREAM_TX, stream | 1)
+    await ls.step()
+    await ls.step()
+    assert await ls.read(R.STREAM_TX) == stream | 2
+    assert ls.model.tx.have
+    await ls.write(R.STREAM_TX, (stream & 0x7FFFFFFF) | 1)
+    assert not ls.model.tx.run and not ls.model.tx.have
 
 
 @cocotb.test()
