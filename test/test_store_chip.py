@@ -502,3 +502,27 @@ async def jtag_target_over_spi(dut):
     await bits([1, 0, 1, 0, 0])
     assert await bits([0] * 7 + [1], 0x59, True) == 0xB2
     await bits([1, 0])
+
+
+@cocotb.test()
+async def i2c_memory_over_spi(dut):
+    """A remote writer changes a later read while the SPI host sleeps."""
+    from mimic.drivers.i2c_memory import I2CMemory
+    _, _, host = await chip.start(dut)
+    wire = chip.I2CWires(dut, half=50)
+    cocotb.start_soon(wire.run())
+    await chip.bridge(lambda: I2CMemory(host, 0, 0x50))()
+    await ClockCycles(dut.clk, 100)
+    await wire.begin()
+    data = bytes([13, 0, 255, 140, 7, 4])
+    for byte in bytes([0xA0, 254]) + data:
+        assert await wire.write(byte)
+    await wire.end()
+    await wire.begin()
+    assert await wire.write(0xA0)
+    assert await wire.write(254)
+    await wire.end()
+    await wire.begin()
+    assert await wire.write(0xA1)
+    assert bytes([await wire.read(i < 5) for i in range(6)]) == data
+    await wire.end()
