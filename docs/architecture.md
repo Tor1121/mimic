@@ -679,7 +679,7 @@ story), the four data lines of the host port and the store's look-up,
 `gds` run 48813873266 of December 11; and with the four changes of
 December 12 on top (a host write that waits for the sequencer, the pin
 comparator, the spike filter in the host port, a program writing the
-store at an address), `gds` run 49051695357 of December 13:
+store at an address), `gds` run 49151044998 of December 13:
 
 | | With the store, the four lines and the look-up (December 11) | With the four changes of December 12 (December 13) |
 | --- | --- | --- |

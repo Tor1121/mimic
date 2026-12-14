@@ -17,8 +17,10 @@ They come from 169.254.77.77, port 4660, to 255.255.255.255, port 4660.
 Between packets the chip sends link pulses, so the computer's port shows a
 link (10 Mbit/s, half duplex) as long as this runs.
 
-NOT YET RUN ON HARDWARE. The same driver sends frames that a decoder checks
-bit by bit in sw/tests/test_ethernet.py.
+Ran on a DE10-Standard on December 13, 2026: a network adapter took the
+link and the frames, and a socket on the computer printed the packets
+(flow/fpga/de10_standard/README.md, "On the board"). The same driver sends
+frames that a decoder checks bit by bit in sw/tests/test_ethernet.py.
 
 Sending only: the chip does not listen, so it will not answer a ping or an
 ARP request, and it does not notice collisions.

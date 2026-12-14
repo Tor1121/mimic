@@ -1337,7 +1337,42 @@ is taken into the chip.
   the switches, the test changes the model's pad inputs after a set
   number of clocks. Codex also gave MicroPython the replies recorded
   from the model. The script sent the same bytes and printed the same
-  lines. It has not run on the board yet.
+  lines. It has not run on the board yet. *Since then:* the owner ran it
+  on the board the same afternoon, every part correct, the one with the
+  switches too.
+- sat at the far end of a board session it could not see (Dec 13). The
+  owner had every part for the board, Ethernet's among them, and spent
+  the afternoon and evening at it: three FPGA builds, every script of
+  the board page on the chip with the four changes of December 12, the
+  USB device on his laptop again, and then what had never left
+  simulation, Ethernet on a real cable, sending and answering `ping`
+  (299 of 300). Every measurement of that day is his. The AI said what to
+  wire and what to type, read each printout as he pasted it, and kept
+  them as records. What it got wrong on the way: its instructions had
+  him start the USB script before the plug was in, which ran the Pico
+  out of memory, because the AI's driver read on for as long as words
+  came (it now stops at sixteen); it told him a supply rail of his
+  breadboard was at 3.3 V when he had never wired it; the short script
+  it gave him to see what the chip receives called frames too long for
+  the queue "DAMAGED", which they were not; and its plan to show the
+  spike filter at work came to nothing, because the wires that had
+  failed one read in three on December 11 were quiet that day, twisted
+  together or not. Where the two disagreed, the meter decided: the
+  receive circuit rested at 2.73 V where 1.0 V belongs, the AI said one
+  resistor must be ten times off, the owner was sure of both, and with
+  everything else unplugged the reading stayed. The resistor marked
+  2.2 kΩ measured 220 Ω.
+- asked a real RP2040 before changing the chip, and was right to (Dec
+  13). Codex's audit of the instruction page had found three reserved
+  words that do something where the page promised nothing, and advised
+  changing the model and the chip to make them do nothing. The AI
+  advised asking the silicon first, wrote the six questions, and the
+  owner ran them on his Pico. For two of the three kinds the chip
+  already does what an RP2040 does. For the third neither the chip nor
+  the audit's advice is the RP2040: a MOV with the reserved operation
+  inverts and reverses there. Nobody had predicted that, the AI
+  included; its script printed "NEITHER". The page now says what is
+  measured, and the chip is as it was.
 
 ## What does not rest on the AI
 

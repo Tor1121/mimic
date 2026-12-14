@@ -149,7 +149,26 @@ above as a test on the reference model.
 | `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented; execute as no-ops |
 | Instruction written to `SMx_INSTR` | executes immediately | executes on the next clock, whether or not the machine is enabled and whatever the divider; its delay then counts in ticks as usual |
 
-Reserved encodings execute as no-ops and take one tick.
+Reserved encodings are meant to execute as no-ops and take one tick. Not
+all of them do. Where a reserved value sits in one field of an
+instruction that is otherwise a real one, the model and the Verilog (they
+agree with each other) run the instruction around it. Three such words
+were put to a real RP2040 on December 13 (`verif/silicon/pio_reserved.py`;
+its printout is kept and held against the model by
+`sw/tests/test_silicon_reserved.py`):
+
+| Word | Mimic | A real RP2040 |
+| --- | --- | --- |
+| `IN` with source 4 (`0x4081` is one bit of it) | shifts zeros in and counts the bits | the same |
+| `MOV` with source 4 (`0xa024`; `0xa02c` inverted) | moves zero; inverted, all ones | the same |
+| `MOV` with operation 3 (`0xa0fb` from NULL, `0xa0f9` from X) | moves the source unchanged | inverts the source **and** reverses its bits: from X = 21 the OSR became `0x57ffffff` |
+
+So for the first two Mimic is the RP2040, and for the third it is not:
+on the RP2040 the two bits of the operation field each do their own
+thing (invert, reverse), and both set do both. No assembler produces any
+of these words, and the datasheets call all three fields reserved and say
+no more. The difference is not corrected; it would be a change to the
+chip.
 
 ## Defined behaviour
 

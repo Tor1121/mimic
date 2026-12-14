@@ -1,0 +1,89 @@
+# What: the Pico's count of wrong reads over SPI (sw/board/wire_test.py) with the host port's spike filter on and off, on the same wires.
+# When, who: the afternoon of December 13, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 24 MHz build of main at commit c68c0fc (the chip with the four changes of
+#   December 12); a Raspberry Pi Pico W with MicroPython on jumper wires: GP17, GP18, GP19, GP16 to header
+#   pins 1 to 4, and one ground wire (header pin 12).
+# Code: the files on the Pico are those of commit c68c0fc as a Windows checkout holds them (lines ending in
+#   CR LF); where a printout has sha256 lines, sw/tests/test_witness.py checks them against the repository.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+#
+# The five wires lying together on the table, one ground. This build has the filter on from reset.
+>>> import pico_fpga, wire_test
+>>> wire_test.run(pico_fpga.connect, "wires together, one ground, filter on")
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| wires together, one ground, filter on | 100 kHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| wires together, one ground, filter on | 1 MHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| wires together, one ground, filter on | 3 MHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+True
+# The same wires, nothing moved, the filter switched off (SYSCFG bit 4). Entered in paste mode.
+>>> from mimic import regs as R
+>>> def no_filter(spi_hz):
+...     h = pico_fpga.connect(spi_hz=spi_hz)
+...     h.bus.write(R.SYSCFG, 1 << R.SYSCFG_HOSTFILT_OFF_LSB)
+...     return h
+>>> wire_test.run(no_filter, "wires together, one ground, filter off")
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| wires together, one ground, filter off | 100 kHz | 0 of 100 | 0 of 100 | 0 of 100 | 3 of 600 |
+    random: wrote 0xce587600, read 0x00000000
+    random: wrote 0x6151a300, read 0x00000000
+    random: wrote 0x922c4c00, read 0x2bd93100
+| wires together, one ground, filter off | 1 MHz | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| wires together, one ground, filter off | 3 MHz | 0 of 100 | 0 of 100 | 0 of 100 | 1 of 600 |
+    random: wrote 0x378b7900, read 0x39bc9900
+False
+# Five times as many values, the wires still not moved: filter on, off, on. Entered in paste mode.
+>>> def with_filter(spi_hz):
+...     h = pico_fpga.connect(spi_hz=spi_hz)
+...     for _ in range(5):
+...         h.bus.write(R.SYSCFG, 0)
+...         if h.bus.read(R.SYSCFG) == 0:
+...             break
+...     return h
+>>> wire_test.run(with_filter, "wires together, one ground, filter on", n=3000)
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| wires together, one ground, filter on | 100 kHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires together, one ground, filter on | 1 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires together, one ground, filter on | 3 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+True
+>>> wire_test.run(no_filter, "wires together, one ground, filter off", n=3000)
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| wires together, one ground, filter off | 100 kHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires together, one ground, filter off | 1 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires together, one ground, filter off | 3 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+True
+>>> wire_test.run(with_filter, "wires together, one ground, filter on", n=3000)
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| wires together, one ground, filter on | 100 kHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires together, one ground, filter on | 1 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires together, one ground, filter on | 3 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+True
+# The data wire twisted round the clock wire, the chip-select wire along them, lying on the table. The Pico had
+# been unplugged for it, so everything was defined again. Entered in paste mode.
+>>> import pico_fpga, wire_test
+>>> from mimic import regs as R
+>>> def set_filter(spi_hz, off):
+...     h = pico_fpga.connect(spi_hz=spi_hz)
+...     for _ in range(5):
+...         h.bus.write(R.SYSCFG, off << R.SYSCFG_HOSTFILT_OFF_LSB)
+...         if h.bus.read(R.SYSCFG) == off << R.SYSCFG_HOSTFILT_OFF_LSB:
+...             break
+...     return h
+>>> wire_test.run(lambda spi_hz: set_filter(spi_hz, 1), "wires twisted, one ground, filter off", n=3000)
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| wires twisted, one ground, filter off | 100 kHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires twisted, one ground, filter off | 1 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires twisted, one ground, filter off | 3 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+True
+>>> wire_test.run(lambda spi_hz: set_filter(spi_hz, 0), "wires twisted, one ground, filter on", n=3000)
+| Wiring | SPI clock | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- | --- |
+| wires twisted, one ground, filter on | 100 kHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires twisted, one ground, filter on | 1 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+| wires twisted, one ground, filter on | 3 MHz | 0 of 500 | 0 of 500 | 0 of 500 | 0 of 3000 |
+True

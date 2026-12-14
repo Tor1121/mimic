@@ -1,0 +1,16 @@
+# What: the computer's side of the same session: sw/pc/usb_panel.py on the Windows laptop.
+# When, who: the afternoon of December 13, 2026 (local time), the project's owner. Set-up and code: see
+#   2026-12-13-usb-pico.txt. Lines beginning with # are not part of the printout.
+C:\work\mimic\sw\pc>py usb_panel.py
+switches 00000 -> lights 00000
+switches 00001 -> lights 00001
+switches 00011 -> lights 00011
+switches 00111 -> lights 00111
+switches 01111 -> lights 01111
+switches 11111 -> lights 11111
+switches 01111 -> lights 01111
+switches 00111 -> lights 00111
+switches 00110 -> lights 00110
+switches 00100 -> lights 00100
+switches 00000 -> lights 00000
+switches 00001 -> lights 00001

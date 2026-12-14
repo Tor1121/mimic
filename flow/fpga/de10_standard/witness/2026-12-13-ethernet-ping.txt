@@ -1,0 +1,108 @@
+# What: the chip answering `ping` from a real computer over a real cable (sw/board/eth_ping.py, step 5 of the
+#   board page): the computer's side and the Pico's side of one run.
+# When, who: the evening of December 13, 2026 (local time), the project's owner.
+# Set-up and code: as in 2026-12-13-ethernet-receive.txt, a few minutes after it, nothing changed.
+# The computer is a Windows laptop set to Russian. Its lines are as printed, with the prompt's folder left
+# out; in English: "Reply from 169.254.77.77: bytes=32 time=63ms TTL=128"; "Ping statistics for
+# 169.254.77.77: Packets: sent = 70, received = 69, lost = 1 (1% loss)"; "Approximate round trip times in
+# ms: minimum = 63 ms, maximum = 76 ms, average = 65 ms". The copy has the last 39 of the 70 lines and the
+# statistics; the command was `ping -t 169.254.77.77`, stopped with Ctrl-C. Lines beginning with # are not
+# part of the printout.
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=71мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=70мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=70мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=64мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=76мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=64мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=71мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=64мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=71мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=64мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=70мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=70мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=64мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=69мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=64мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=71мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=64мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=68мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=70мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=63мс TTL=128
+Ответ от 169.254.77.77: число байт=32 время=64мс TTL=128
+
+Статистика Ping для 169.254.77.77:
+    Пакетов: отправлено = 70, получено = 69, потеряно = 1
+    (1% потерь)
+Приблизительное время приема-передачи в мс:
+    Минимальное = 63мсек, Максимальное = 76 мсек, Среднее = 65 мсек
+Control-C
+#
+# The Pico's side of the same run, as far as it was copied (the script went on).
+>>> eth_ping.run(host)
+answered ARP from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ARP from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+#
+# A second run on the computer some minutes later, `ping -n 300 169.254.77.77`, the Pico's script still
+# running: its statistics as printed (300 sent, 299 received, 1 lost; 63 to 76 ms, 65 on average).
+Статистика Ping для 169.254.77.77:
+    Пакетов: отправлено = 300, получено = 299, потеряно = 1
+    (0% потерь)
+Приблизительное время приема-передачи в мс:
+    Минимальное = 63мсек, Максимальное = 76 мсек, Среднее = 65 мсек

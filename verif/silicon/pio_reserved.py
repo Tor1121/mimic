@@ -19,8 +19,15 @@
 # does. Each line prints what the Pico did, what Mimic's model does, and
 # what a word that does nothing would have given.
 #
-# STATUS: not yet run on a Pico. The model's answers below are checked by
-# sw/tests/test_silicon_reserved.py, which runs the same words on the model.
+# STATUS: run by the project's owner on a Raspberry Pi Pico W on December 13,
+# 2026 (the printout: pio_reserved-2026-12-13.txt beside this file). G, G',
+# H and H' came out as Mimic's model has them: IN and MOV with source 4 take
+# zeros, on the RP2040 as here. I and I' came out as neither column: an
+# RP2040's MOV with operation 3 inverts the source AND reverses its bits
+# (0xffffffff from NULL; 0x57ffffff from X = 21), where Mimic moves it
+# unchanged. docs/isa.md states the difference; the chip is not changed.
+# The "mimic" column below is checked by sw/tests/test_silicon_reserved.py,
+# which runs the same words on the model and reads the printout.
 
 import time
 import rp2

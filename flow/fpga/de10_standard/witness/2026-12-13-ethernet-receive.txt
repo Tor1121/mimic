@@ -1,0 +1,54 @@
+# What: the chip receiving 10 Mbit/s Ethernet from a real network adapter: every frame the chip's receiver
+#   took in, as a short script on the Pico reported them. The first time the receiver met hardware.
+# When, who: the evening of December 13, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 40 MHz build of main at commit c68c0fc (3.658 ns of setup slack in Quartus's slow
+#   model); a Raspberry Pi Pico W as host on SPI; sending as in 2026-12-13-ethernet-send.txt; the receive
+#   circuit of step 5 of the board page on a breadboard: terminal 6 of the RJ45 breakout at a resting level
+#   made by 2.2 kOhm to 3.3 V and 1 kOhm to ground with 100 nF to ground, 100 Ohm from terminal 6 to
+#   terminal 3, terminal 3 through 330 Ohm to header pin 19 (chip GPIO6). No Schmitt trigger. A Cat-6 patch
+#   cable to a USB 3.0 gigabit Ethernet adapter (ASIX AX88179) on a Windows laptop, which was sending
+#   `ping -t 169.254.77.77` and its own unasked frames.
+# Before this run the same script had printed "receive pin read high 2000 times of 2000" and "0 frames seen":
+#   the resting level was 2.73 V, because the resistor to 3.3 V was 220 Ohm, from a strip taken for 2.2 kOhm.
+#   The meter found it. With a measured 2.2 kOhm in its place the level is where the page puts it.
+# Code: the files on the Pico are those of commit c68c0fc as a Windows checkout holds them.
+# The lines below are as printed, except that the last three bytes of the adapter's own address are written
+# xx. Lines beginning with # are not part of it. Entered in paste mode.
+>>> import pico_fpga, eth_ping
+>>> from mimic import regs as R
+>>> host = pico_fpga.connect(clk_hz=40000000)
+>>> eth = eth_ping.run(host, count=0)
+>>> ones = sum(host.bus.read(R.PINS) >> 6 & 1 for _ in range(2000))
+>>> print("receive pin read high", ones, "times of 2000")
+>>> seen = 0
+>>> for _ in range(20000):
+...     got = eth.poll()
+...     if got:
+...         frame, good = got
+...         print(len(frame), "bytes", "good" if good else "DAMAGED", " ".join("%02x" % b for b in frame[:14]))
+...         eth.listen()
+...         seen += 1
+...         if seen == 15:
+...             break
+>>> print(seen, "frames seen")
+receive pin read high 0 times of 2000
+100 bytes DAMAGED ff ff ff ff ff ff 6c 6e 07 xx xx xx 08 00
+60 bytes good ff ff ff ff ff ff 6c 6e 07 xx xx xx 08 06
+60 bytes good 01 00 5e 00 00 16 6c 6e 07 xx xx xx 08 00
+100 bytes DAMAGED 33 33 00 01 00 02 6c 6e 07 xx xx xx 86 dd
+60 bytes good ff ff ff ff ff ff 6c 6e 07 xx xx xx 08 06
+95 bytes good 33 33 00 01 00 03 6c 6e 07 xx xx xx 86 dd
+62 bytes good 01 00 5e 00 00 16 6c 6e 07 xx xx xx 08 00
+60 bytes good ff ff ff ff ff ff 6c 6e 07 xx xx xx 08 06
+93 bytes good 01 00 5e 00 00 fb 6c 6e 07 xx xx xx 08 00
+93 bytes good 01 00 5e 00 00 fb 6c 6e 07 xx xx xx 08 00
+100 bytes DAMAGED 01 00 5e 00 00 fb 6c 6e 07 xx xx xx 08 00
+100 bytes DAMAGED 33 33 00 01 00 02 6c 6e 07 xx xx xx 86 dd
+60 bytes good ff ff ff ff ff ff 6c 6e 07 xx xx xx 08 06
+100 bytes DAMAGED ff ff ff ff ff ff 6c 6e 07 xx xx xx 08 00
+95 bytes good 33 33 00 01 00 03 6c 6e 07 xx xx xx 86 dd
+15 frames seen
+# Reading it: the ten frames that fit the chip's queue of 100 bytes all have a good CRC (four ARP questions,
+# two IGMP, two LLMNR over IPv6, two mDNS). The five the script calls DAMAGED are each exactly 100 bytes as
+# cut off: frames longer than the queue (the computer's DHCP and DHCPv6 questions, a longer mDNS), which the
+# driver reports as not good because their end, and with it their CRC, was never taken in.
