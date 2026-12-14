@@ -2,19 +2,19 @@
 """Check the repository's claims yourself: one command, one line a claim.
 
     python3 check.py            everything this machine has the tools for
-    python3 check.py quick      what needs Python 3 and pytest only (a minute)
+    python3 check.py quick      demos and docs, plus pico if available
     python3 check.py lockstep formal      the checks named
-    python3 check.py --list     what there is, what each needs and how long it takes
+    python3 check.py --list     commands, missing tools and estimated times
 
 Each check is a command you could type yourself; this script only runs
 them in order, says which it had to leave out because a tool is missing,
 and ends with a table. It exits with an error if a check fails, and also
 if nothing could be run. A check that is left out is not a pass: the table
 says so. docs/check-it-yourself.md has the claim behind each line and the
-automatic run that shows it on every change.
+corresponding automatic job.
 
-The tools are installed by tools/setup_env.sh (see README, "Running the
-checks"); `source ~/mimic-tools/env.sh` before running this.
+For hardware tools run tools/setup_env.sh and source ~/mimic-tools/env.sh.
+See the page for extras such as Node 22 and npm for the emulator.
 """
 import os
 import shutil
@@ -45,43 +45,64 @@ def need(*tools, mods=(), env=()):
     return missing
 
 
+def need_linux():
+    missing = have("sudo", "ip", "ping")
+    if not sys.platform.startswith("linux"):
+        missing.append("Linux")
+    if not os.path.exists("/dev/net/tun"):
+        missing.append("/dev/net/tun")
+    if "sudo" not in missing and subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode:
+        missing.append("sudo without a password")
+    return missing
+
+
+# These affect individual pytest cases. Keep running the rest of the suite.
+def optional_missing(name):
+    if name == "pico":
+        return need(env=["PIO_THIRD_PARTY"])()
+    if name == "software":
+        missing = need("sigrok-cli", "micropython", env=["PIOASM", "PIO_EXAMPLES", "PIO_THIRD_PARTY"])()
+        if not os.path.exists(os.path.join(ROOT, "verif/replay/obj_dir/Vreplay_top")):
+            missing.append("make -C verif/replay")
+        return missing
+    return []
+
+
 PY = sys.executable
 # name, the claim in a few words, where to run, the command, what it needs, about how long, in `quick`
 CHECKS = [
     ("demos", "Six protocols run against a model of the other end of the wire", "sw",
-     [PY, "examples/demos.py"], need(), "15 s", True),
-    ("docs", "The counts, links, file names and program sizes the documents quote are the repository's", "sw",
-     [PY, "-m", "pytest", "-q", "tests/test_docs.py", "tests/test_readme.py", "tests/test_demos.py"],
-     need(mods=["pytest"]), "25 s", True),
+     [PY, "examples/demos.py"], need(), "45 s", True),
+    ("docs", "Document checks include links, program sizes and protocol family counts", "sw",
+     [PY, "-m", "pytest", "-q", "tests/test_docs.py", "tests/test_protocol_count.py",
+      "tests/test_readme.py", "tests/test_demos.py"],
+     need(mods=["pytest"]), "102 s", True),
     ("pico", "Raspberry Pi's own programs run unmodified, and assemble to the same words as with its assembler", "sw",
      [PY, "-m", "pytest", "-q", "tests/test_official_examples.py", "tests/test_official_examples_more.py",
       "tests/test_asm_vs_pioasm.py", "tests/test_third_party.py"],
-     need(mods=["pytest"], env=["PIO_EXAMPLES", "PIOASM"]), "1 min", True),
-    ("software", "The whole software suite: every protocol against its protocol, sigrok's decoders where installed", "sw",
-     [PY, "-m", "pytest", "-q", "tests"], need(mods=["pytest"]), "23 min", False),
-    ("emulator", "The model does what an emulator of the real RP2040 does, on random programs", ".",
-     ["make", "oracle"], need("node", "npm"), "1 min", False),
+     need(mods=["pytest"], env=["PIO_EXAMPLES", "PIOASM"]), "8 s", True),
+    ("software", "Software tests, including protocol tests (check pytest for skips)", "sw",
+     [PY, "-m", "pytest", "-q", "tests"], need(mods=["pytest"]), "102 min", False),
+    ("emulator", "Model vs RP2040 emulator on 3,000 random cases by default", ".",
+     ["make", "oracle"], need("make", "node", "npm"), "111 s", False),
     ("lint", "The Verilog is clean under Verilator's lint", ".",
-     ["make", "lint"], need("verilator"), "5 s", False),
+     ["make", "lint"], need("verilator"), "2 s", False),
     ("lockstep", "The Verilog equals the model: every register, every clock, on random programs", ".",
-     ["make", "lockstep"], need("iverilog", mods=["cocotb"]), "5 min", False),
+     ["make", "lockstep"], need("iverilog", mods=["cocotb"]), "13 min", False),
     ("formal", "Ten blocks proven for every input their rules allow: FIFOs, sequencer, SPI port, watchdog, reset, store, latches, CRC, receiver, a machine's control", ".",
-     ["make", "formal"], need("sby", "yosys"), "2 min", False),
+     ["make", "formal"], need("sby", "yosys"), "21 min", False),
     ("chip", "The whole chip through its pins and SPI port: the whole-chip tests on the Verilog", ".",
      ["sh", "-c", "make chip && python3 -m cocotb_tools.check_results test/results.xml"],
-     need("iverilog", mods=["cocotb"]), "10 min", False),
+     need("iverilog", mods=["cocotb"]), "64 min", False),
     ("fpga", "The FPGA version of the chip, driven through the board's header pins by the board's own scripts", ".",
      ["sh", "-c", "make -C flow/fpga/de10_standard/sim && "
       "python3 -m cocotb_tools.check_results flow/fpga/de10_standard/sim/results.xml"],
-     need("iverilog", mods=["cocotb"]), "15 min", False),
+     need("iverilog", mods=["cocotb"]), "37 min", False),
     ("gates", "The same tests on a netlist of the process's cells, and every latch enable checked", ".",
-     ["sh", "-c", "make gl && make latches"], need("iverilog", "yosys", mods=["cocotb"], env=["PDK_LIB", "PDK_CELLS"]), "30 min", False),
+     ["sh", "-c", "make gl && make latches"], need("iverilog", "yosys", mods=["cocotb"], env=["PDK_LIB", "PDK_CELLS"]), "6 h 53 min", False),
     ("linux", "The Linux kernel of this machine pings the model of the chip over Ethernet", ".",
      ["sudo", "-n", "env", "PATH=" + os.environ.get("PATH", ""), PY, "verif/linux/tap_ping.py", "--count", "5"],
-     lambda: (["Linux"] if not sys.platform.startswith("linux") else []) + have("sudo", "ip")
-     + ([] if not shutil.which("sudo")          # (then "sudo" is in the list already)
-        or subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode == 0 else ["sudo without a password"]),
-     "20 s", False),
+     need_linux, "20 s", False),
 ]
 NAMES = [c[0] for c in CHECKS]
 
@@ -97,11 +118,16 @@ def shown(cwd, cmd):
 
 
 def listing():
-    print("%-9s %-7s %s" % ("check", "about", "what it shows  [what it needs]"))
+    print("Times vary by machine and by what runs. See docs/check-it-yourself.md for the measurements.")
+    print("For emulator use Node 22 and npm with registry access. Linux ping needs permission to create a TAP device.")
+    print("%-9s %-10s %s" % ("check", "about", "what it shows  [missing requirements]"))
     for name, claim, cwd, cmd, missing, long, quick in CHECKS:
         gone = missing()
-        print("%-9s %-7s %s%s" % (name, long, claim, "  [not here: %s]" % ", ".join(gone) if gone else ""))
-        print("%-9s %-7s   %s%s" % ("", "", shown(cwd, cmd), "  [in quick]" if quick else ""))
+        print("%-9s %-10s %s%s" % (name, long, claim, "  [not here: %s]" % ", ".join(gone) if gone else ""))
+        extras = optional_missing(name)
+        if extras:
+            print("  Some tests may skip without: " + ", ".join(extras))
+        print("%-9s %-10s   %s%s" % ("", "", shown(cwd, cmd), "  [in quick]" if quick else ""))
 
 
 def main(argv):

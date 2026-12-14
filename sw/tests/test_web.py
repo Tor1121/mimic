@@ -112,3 +112,17 @@ def test_links_of_the_page_lead_to_files_that_exist():
 def test_the_build_pins_the_version_the_workflow_installs():
     gds = (ROOT / ".github" / "workflows" / "gds.yaml").read_text()
     assert "pyodide@" + build.PYODIDE_VERSION in gds
+
+
+def test_both_guides_build_and_check_the_same_directory():
+    gds = (ROOT / ".github/workflows/gds.yaml").read_text().split("  play:")[1]
+    assert "node-version: 22" in gds
+    assert "python3 web/build.py site/play --pyodide pyo/node_modules/pyodide" in gds
+    assert "node web/check.mjs site/play" in gds
+    for path in ("web/README.md", "docs/check-it-yourself.md"):
+        guide = (ROOT / path).read_text()
+        assert "Node 22" in guide and "npm registry" in guide
+        assert f'''work=$(mktemp -d)
+(cd "$work" && npm install pyodide@{build.PYODIDE_VERSION})
+python3 web/build.py "$work/site" --pyodide "$work/node_modules/pyodide"
+node web/check.mjs "$work/site"''' in guide

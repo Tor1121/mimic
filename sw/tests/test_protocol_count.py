@@ -101,6 +101,8 @@ def test_the_front_pages_give_the_same_number():
     readme = re.findall(phrase, (ROOT / "README.md").read_text())
     status = re.findall(phrase, (ROOT / "STATUS.md").read_text())
     assert readme == [str(n)] * 2 and status == [str(n)]
+    guide = (ROOT / "docs/check-it-yourself.md").read_text()
+    assert re.findall(r"(\d+) \[protocol families\]\(protocols.md\)", guide) == [str(n)]
 
 
 def test_every_name_listed_here_is_still_on_the_page():

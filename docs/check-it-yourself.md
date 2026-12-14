@@ -1,71 +1,152 @@
 # Check it yourself
 
-*New here? [start-here.md](start-here.md) explains what the chip is, and
-the [glossary](glossary.md) defines the terms.*
+**Start with an example.** Open [Play](https://tor1121.github.io/mimic/play/),
+choose one and press Run. Your browser needs access to the site to load it.
 
-> **In short.** Nothing on these pages has to be taken on trust. Each
-> claim below has a command that checks it on your own machine and an
-> automatic run that checks it on every change to the repository. One
-> script runs all of the commands and prints a line a claim.
+For a first check in a terminal, try `quick`. For the hardware checks,
+allow several hours. Read the [fresh Linux run](../flow/reports/fresh-machine-2026-12-14.md)
+for measurements on four shared CPU cores under Debian 13 on x86-64.
+Times depend on your computer and which tests run.
 
-## Three ways, by how much time you have
+## Start here for either terminal option
 
-| Time | What you need | Do this |
-| --- | --- | --- |
-| None | A browser | Open the [page that runs the chip's model in your browser](https://tor1121.github.io/mimic/play/), pick an example and press Run. Nothing is installed and nothing is sent anywhere |
-| A minute | Python 3 and `pytest` | `git clone https://github.com/Tor1121/mimic && cd mimic && python3 check.py quick` |
-| An afternoon | A Linux machine and 2.5 GB | `tools/setup_env.sh`, then `source ~/mimic-tools/env.sh` and `python3 check.py` |
+Get the full history. A shallow copy can leave out a commit that the
+[board tests](../sw/tests/test_witness.py) need to check saved results.
 
-`python3 check.py --list` says what each check needs and about how long it
-takes. A check whose tools are missing is reported as **left out**, never
-as passed, and the script ends with an error if any check fails.
-
-```
-$ python3 check.py quick
-...
-check     result      time  what it shows
-demos     pass         19s  Six protocols run against a model of the other end of the wire
-docs      pass         22s  The counts, links, file names and program sizes the documents quote are the repository's
-pico      pass          3s  Raspberry Pi's own programs run unmodified, and assemble to the same words as with its assembler
-
-3 passed, 0 failed, 0 left out
+```sh
+git clone https://github.com/Tor1121/mimic
+cd mimic
 ```
 
-(`pico` needs Raspberry Pi's assembler and examples, which
-`tools/setup_env.sh` fetches; without them it is left out. On a machine
-with nothing but Python and pytest the table therefore ends
-`2 passed, 0 failed, 1 left out`.)
+Run the remaining commands from this directory.
 
-A check that passes can still have skipped a part for which a tool is
-missing: the 22 programs by other people need the directory that
-`tools/setup_env.sh` fetches (`PIO_THIRD_PARTY`), the sigrok comparison
-needs `sigrok-cli`, and the board scripts need `micropython`. pytest
-prints the number it skipped. The automatic runs install all three, and
-fail if the sigrok tests are skipped.
+### Quick check
 
-## Each claim, what shows it, and how to run it again
+The [Python package](../sw/pyproject.toml) lists Python 3.9 or later.
+Use Bash to make a virtual environment, a private place to install packages.
 
-"On every change" names the job of the automatic runs that checks the
-claim whenever anything is pushed; the links show its latest result on
-the main branch. "Here" is the name to give `check.py`.
+```bash
+python3 -m venv ../mimic-venv
+source ../mimic-venv/bin/activate
+python3 -m pip install pytest
+python3 check.py quick
+```
 
-| Claim | On every change | Here |
+With just Python and pytest, expect the demos and document checks to run
+and `pico` to be left out. The next option gets the Pico tools.
+
+### More checks
+
+Use x86-64 Linux. Allow at least 3.2 GB for setup, plus space for
+builds. Check that you can reach GitHub and its release downloads. Use Git
+with sparse checkout, which lets setup fetch selected directories.
+
+On Debian, install `git curl tar gzip build-essential cmake coreutils findutils python3 python3-venv`.
+These supply make, a C++ compiler, `nproc` and `find`.
+Add `sigrok-cli` for signal decoders and `micropython` for board scripts.
+
+For `emulator` and the web build, use Node 22 and npm with access to the
+npm registry. For `linux`, you need `ip`, `ping`, a usable `/dev/net/tun`
+and permission to create a TAP device (a virtual network card).
+The script tries `sudo -n true` first. It must work without a password prompt.
+
+Run these commands in Bash.
+
+```bash
+tools/setup_env.sh
+source ~/mimic-tools/env.sh
+python3 -m pytest --version
+make -C verif/replay
+python3 check.py
+```
+
+Run the `source` line in each new Bash session. It puts the tool suite
+first, so check which pytest you get. If you give `tools/setup_env.sh` a
+directory, use an absolute path without spaces and source its `env.sh`.
+The `make` line builds the simulation for the replay test.
+
+### Read the result
+
+Use `python3 check.py --list` for commands, time estimates and missing
+requirements. The report has no timing for the Linux ping.
+
+**LEFT OUT** means the check did no work. If nothing runs or a check
+fails, the script exits with code 1. A group can exit with code 0 when
+some checks passed and the rest were left out.
+
+Even a pass can hide skipped tests. To see the reasons for skips in
+`software`, run `(cd sw && python3 -m pytest -q -rs tests)`.
+The automatic software job checks for skipped decoder tests in
+`test_sigrok.py`. Other files also use decoders.
+
+## Each claim and how to check it
+
+Give `check.py` a short name from the last column, for example `python3 check.py pico`.
+The middle column names the automatic job. Its inputs can differ from yours.
+
+| Claim | Automatic job | Here |
 | --- | --- | --- |
-| Programs written for the Raspberry Pi Pico run as they are: 34 of Raspberry Pi's own and 22 by other people, and the assembler gives the same words as Raspberry Pi's | [`verify`, job software](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml?query=branch%3Amain) | `pico` |
-| The model of the chip behaves as a real RP2040 does: against an emulator written by other people, on random programs and on the official ones | `verify`, job software (10,000 random programs and all the examples) | `emulator` |
-| The Verilog is the model: every register compared on every clock under random programs and host traffic, with flip-flops and with the process's latch cell | `verify`, job lockstep | `lockstep` (with flip-flops; `make -C verif/lockstep STORAGE=latch` for the latch cell) |
-| Ten blocks are right for every sequence of inputs their rules allow, not only the simulated ones | `verify`, job formal | `formal` |
-| The Verilog has nothing Verilator's lint objects to | `verify`, job formal | `lint` |
-| The whole chip works through its pins and its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
-| Every protocol on [protocols.md](protocols.md) speaks its protocol: 35 families against decoders and device models written from the specifications, 24 of them also read by sigrok's decoders, which nobody here wrote | `verify`, job software (the sigrok tests may not be skipped there) | `software` |
-| The Linux kernel pings the model of the chip over Ethernet | `verify`, job linux | `linux` |
-| The chip can be manufactured as designed: layout rules, layout against circuit, timing at every corner, Tiny Tapeout's precheck. (One of the flow's two layout-rule checks, Magic's, is switched off for the memory block; [STATUS.md](../STATUS.md) says why and what stands in for it) | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds and precheck | not in one command: it takes hours and Tiny Tapeout's flow. Fork the repository and push, and the same jobs run for you |
+| Pico programs run on the model | [`verify`, job software](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml?query=branch%3Amain) | `pico` and the [extra word comparison](#pico-programs) |
+| The model agrees with an RP2040 emulator on the cases tried | `verify`, job software runs `make oracle CASES=10000 SEED=1` and separate example runs | `emulator` runs 3,000 random cases by default |
+| The Verilog and the model agree clock by clock | `verify`, job lockstep uses 20 seeds of 5,000 cycles each | `lockstep` uses flip-flops. For latches run `make -C verif/lockstep STORAGE=latch`. Both default to 20 seeds of 4,000 cycles before extra checks. A seed starts a repeatable random sequence |
+| Proofs check ten blocks under their stated assumptions | `verify`, job formal | `formal`. Tests of deliberately broken copies can print `FATAL` even on a successful run. Check the final result |
+| The Verilog passes the configured warning checks | `verify`, job formal | `lint` |
+| Whole-chip tests exercise the pins and SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
+| Tests check 35 [protocol families](protocols.md) against the protocols themselves | `verify`, job software | `software` |
+| The Linux kernel pings the model over Ethernet | `verify`, job linux | `linux` |
+| The layout goes through rule, circuit and timing checks. See [STATUS.md](../STATUS.md) for the memory exception | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds and precheck | See the build results on GitHub |
 | The placed and routed chip passes the whole-chip tests, cell by cell, and every latch opens only when it should | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
-| The netlist that is laid out is the circuit of the Verilog, for every input and every state; and the comparison fails when one gate is changed | `gds`, job equiv | `verif/equiv/run.sh NETLIST LIBERTY` with the routed netlist of a build and the cell library's `.lib` file in place of the two words (see [verification.md](verification.md), layer 9) |
-| The FPGA version is the same chip and passes the board's own scripts in simulation | `verify`, job fpga | `fpga` |
-| The six demonstrations print what [demo.md](demo.md) shows, and their pictures are drawn from those runs | `verify`, job software | `demos`, `docs` |
-| The numbers in the documents are the repository's: links inside the repository, files named, program sizes, counts of tests and of protocols (`sw/tests/test_docs.py` says exactly which; links to other sites are not followed) | `verify`, job software | `docs` |
-| The page in the browser runs every example it offers | `gds`, job play | `node web/check.mjs` after `web/build.py` (see [web/README.md](../web/README.md)) |
+| The routed circuit matches the Verilog. The comparison catches a gate changed by the test | `gds`, job equiv | [Compare both circuits](#routed-circuit) |
+| Board scripts exercise the FPGA design in simulation | `verify`, job fpga | `fpga` |
+| The demonstrations reproduce the text and pictures in [demo.md](demo.md) | `verify`, job software | `demos`, `docs` |
+| Document checks cover internal links, files, program sizes and counts of tests and of protocol families | `verify`, job software | `docs` includes [document tests](../sw/tests/test_docs.py) and the [protocol count](../sw/tests/test_protocol_count.py) |
+| The web examples run under the page's Python | `gds`, job play | [Build and test the page](#web-examples) |
+
+### Pico programs
+
+Setup sets `PIOASM` to the assembler, `PIO_EXAMPLES` to the official
+examples and `PIO_THIRD_PARTY` to programs from other projects.
+`pico` tests how both sets behave. It compares the instruction words
+from the two assemblers for local and official files. To compare words
+for the other projects too, run this extra check.
+
+```sh
+(cd sw && PIO_EXAMPLES="$PIO_THIRD_PARTY" python3 -m pytest -q tests/test_asm_vs_pioasm.py)
+```
+
+### Routed circuit
+
+Get the netlist (a file listing cells and connections) from the
+[`gds` build for your commit](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml).
+Download the `GDS_logs` artifact (the files saved by the build). The
+automatic job uses `final/nl/*.nl.v` in that archive. The
+[reported run](https://github.com/Tor1121/mimic/actions/runs/49179121327)
+used the chip Verilog in `tt_submission/`. Save the routed file as
+`/tmp/routed.v`. The local `gates` command makes a different file.
+
+First compare it with the Verilog using the cell library from setup.
+Then change one gate in a copy and compare again.
+
+```sh
+verif/equiv/run.sh /tmp/routed.v "$PDK_LIB"
+python3 verif/equiv/plant.py /tmp/routed.v /tmp/wrong14.v
+verif/equiv/run.sh /tmp/wrong14.v "$PDK_LIB" /tmp/wrong14
+```
+
+Expect the last command to exit with code 1. Look for a differing output.
+
+### Web examples
+
+Use a fresh temporary directory. Pyodide runs Python in the browser.
+The last line tests the examples in Node. See the [web instructions](../web/README.md)
+to open the page locally.
+
+```sh
+work=$(mktemp -d)
+(cd "$work" && npm install pyodide@314.0.8)
+python3 web/build.py "$work/site" --pyodide "$work/node_modules/pyodide"
+node web/check.mjs "$work/site"
+```
 
 ## What one command cannot show
 
@@ -79,11 +160,11 @@ the main branch. "Here" is the name to give `check.py`.
 
 ## If a check fails on your machine
 
-That is worth an issue on the repository, with the output. The automatic
-runs use pinned versions of every tool. `tools/setup_env.sh` installs the
-same release of the OSS CAD Suite, the same revision of the cell library
-and the same releases of Raspberry Pi's assembler and examples; the
-Python packages (`test/requirements.txt`) and Icarus Verilog may differ
-by a version from the automatic runs, which install their own. With
-another version of a simulator a check may behave differently, so say
-which versions you have.
+Open an issue with the output and tool versions. Versions vary by job.
+
+* The automatic lockstep job installs Icarus Verilog 13.0. The main chip
+  test installs the distribution's version. Both use [test/requirements.txt](../test/requirements.txt)
+  for pytest 8.4.2 and cocotb 2.0.1. Setup does not install that file.
+* Setup and the lockstep job use revision `89d42ee6` of the process
+  design kit (the files describing the chip's cells). The routed
+  comparison job fetches its library from `e73adb40`.

@@ -19,8 +19,8 @@ simplemap
 abc -liberty $LIB
 opt_clean -purge
 hilomap -hicell sg13cmos5l_tiehi L_HI -locell sg13cmos5l_tielo L_LO
-tee -o $OUT/chip.stat stat -liberty $LIB
+tee -o $OUT/chip_gl.stat stat -liberty $LIB
 write_verilog -noattr -noexpr $OUT/chip_gl.v
 YS
 yosys -q -l "$OUT/chip_gl.log" "$OUT/chip_gl.ys"
-grep -E "Chip area|cells$" "$OUT/chip.stat" | tail -2
+grep -E "Chip area|cells$" "$OUT/chip_gl.stat" | tail -2

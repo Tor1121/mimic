@@ -1,20 +1,23 @@
-# The page that runs the model in a browser
+# Run the web examples locally
 
-`index.html` and `worker.js` are the page. `runner.py` is the only Python
-written for it: it hands the boxes of the page to the assembler, the model
-and the host library in `sw/mimic`, which are used as they are. `presets/`
-holds the examples (their programs are files of `sw/examples`).
+From the repository root, use Python 3, Node 22 and npm with access to
+the npm registry. Install Pyodide (Python for the browser) in a fresh
+temporary directory. Build the page there, then test its examples in Node.
 
-To look at it on your own computer:
+```sh
+work=$(mktemp -d)
+(cd "$work" && npm install pyodide@314.0.8)
+python3 web/build.py "$work/site" --pyodide "$work/node_modules/pyodide"
+node web/check.mjs "$work/site"
+```
 
-    mkdir /tmp/pyo && (cd /tmp/pyo && npm install pyodide@314.0.8)
-    python3 web/build.py /tmp/site --pyodide /tmp/pyo/node_modules/pyodide
-    python3 -m http.server --directory /tmp/site        # then open http://localhost:8000
+To view the page, run this in the same shell and open
+[localhost:8000](http://localhost:8000/).
 
-`node web/check.mjs /tmp/site` runs every example under the page's own
-Python without a browser. `sw/tests/test_web.py` runs `runner.py` under
-ordinary Python. The build workflow publishes the page beside the layout
-viewer (job `play` in `.github/workflows/gds.yaml`).
+```sh
+python3 -m http.server --bind 127.0.0.1 --directory "$work/site"
+```
 
-Pyodide (Python compiled to WebAssembly, MPL-2.0) is copied into the
-published page from its npm package; it is not kept in this repository.
+[The play job](../.github/workflows/gds.yaml) builds and tests the page.
+[The Python tests](../sw/tests/test_web.py) also run the examples under
+ordinary Python.

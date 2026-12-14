@@ -12,7 +12,7 @@ import pytest
 from mimic.asm import KEYWORDS, assemble
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-DOCS = sorted(p for p in [ROOT / "README.md", ROOT / "STATUS.md", *(ROOT / "docs").glob("*.md"),
+DOCS = sorted(p for p in [ROOT / "README.md", ROOT / "STATUS.md", ROOT / "web/README.md", *(ROOT / "docs").glob("*.md"),
                            *(ROOT / "flow").rglob("README.md"), *(ROOT / "verif").rglob("README.md")]
               if "node_modules" not in p.parts)      # (`make oracle` installs other people's packages under verif/oracle)
 # Lab notebooks: dated notes, left as they were written. Their links must work, but they name files and
