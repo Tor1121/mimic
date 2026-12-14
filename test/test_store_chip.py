@@ -623,3 +623,37 @@ async def dcf77_midnight(dut):
         assert tuple(sum(b << k for k, b in enumerate(bits[l:h]))
                      for l, h in [(21, 28), (29, 35), (36, 42), (42, 45)]) == fields
     await chip.bridge(clock.stop)()
+
+
+@cocotb.test()
+async def pdi_ram_on_pads(dut):
+    """Store and fetch a byte at 4 MHz. The programmer samples on rises."""
+    from mimic.drivers.pdi_ram import PdiRam
+    _, _, host = await chip.start(dut)
+    dut.uio_in.value = 3
+    target = await chip.bridge(lambda: PdiRam(host, bytes(8)))()
+
+    async def bit(level):
+        dut.uio_in.value = level
+        await ClockCycles(dut.clk, 5)
+        oe = int(dut.uio_oe.value)
+        value = int(dut.uio_out.value) & 1 if oe else level
+        dut.uio_in.value = 2 | value
+        await ClockCycles(dut.clk, 5)
+        return value, oe
+
+    for _ in range(20):
+        await bit(1)
+    for b in (0x44, 7, 0, 0xA7, 0x04, 7, 0):
+        data = [(b >> i) & 1 for i in range(8)]
+        for level in [0] + data + [sum(data) & 1, 1, 1]:
+            assert await bit(level) == (level, 0)
+    received = []
+    for i in range(22):
+        value, oe = await bit(1)
+        if oe:
+            assert oe == 1 and i >= 2
+            received.append(value)
+    assert received == [0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 1, 1]
+    assert int(dut.uio_oe.value) == 0
+    await chip.bridge(target.stop)()
