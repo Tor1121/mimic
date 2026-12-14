@@ -1460,6 +1460,27 @@ is taken into the chip.
   went on offering the local check to readers. That run takes hours and
   has not been repeated here with the change: one test was, the one
   that failed.
+- wrote instructions it had never followed from nothing (Dec 14). The
+  page "Check it yourself" of December 9 was written on a machine that
+  already had every tool. The second AI tool followed it on an empty one
+  and wrote down eleven places where a reader would trip: the steps
+  began after the clone, the disk space named was too little, two
+  commands could not be pasted, "an afternoon" was about eleven hours on
+  that machine, and a summary of "passed" hid 69 skipped tests
+  ([its report](../flow/reports/fresh-machine-2026-12-14.md)). The tool
+  then corrected the page, and in doing so removed its opening, the
+  three ways in and most of the figures in its table. The AI read the
+  change before offering it, put those back and wrote two tests that
+  hold them, so that the next correction can add to the page but not
+  empty it. The tool also ran the whole check on the gates again with
+  the corrected test bench, which the AI had not done: all 38 tests
+  pass ([the second report](../flow/reports/gates-after-host-fix-2026-12-14.md)).
+  It found one test after which the simulator crashes when that test is
+  run alone. The AI repeated that here and did not find the cause; the
+  page says so. And the corrected page was wrong again before it was
+  offered: two tests merged that afternoon need a program (`tclsh`)
+  that the page's list of packages does not bring. The AI's own machine
+  lacked it, which is how it was found; the page now names it.
 
 ## What does not rest on the AI
 

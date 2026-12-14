@@ -1,7 +1,9 @@
 """The SRAM view belongs to one check, even when that check fails."""
 import importlib.util
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -93,6 +95,8 @@ def test_metal_stops_the_step_before_the_check(plugin):
 @pytest.mark.parametrize("fails", [False, True])
 def test_openroad_restores_the_same_master(tmp_path, fails):
     # Run the Tcl wrapper with a small stand-in for OpenDB.
+    if not shutil.which("tclsh") and not os.environ.get("CI"):          # (the automatic runs may not leave it out)
+        pytest.skip("tclsh is not installed (on Debian, the package tcl)")
     report = tmp_path / "report.tcl"
     report.write_text('read_db\nputs "during $master"\n' + ('error "failed"' if fails else ''))
     script = tmp_path / "test.tcl"
