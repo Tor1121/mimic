@@ -1,0 +1,91 @@
+; ShumaTech, Chinese Scales, Figs. 4-7. Side-set is CLK, OUT and SET
+; are DATA. Shift right without autopull, threshold 24. Eight ticks
+; per bit at 720 kHz. STATUS is all ones for fewer than two TX words.
+.program caliper
+.side_set 1
+    pull block              side 0
+    mov isr, osr            side 0      ; idle loop count minus one
+update:
+    pull block              side 0
+    mov x, osr              side 0      ; absolute
+    pull block              side 0
+    mov y, osr              side 0      ; relative
+.wrap_target
+    mov osr, x              side 0
+    out pins, 1             side 1 [15] ; bit 0 in the leading 40-tick high
+    nop                     side 1 [15]
+    jmp abs_fall            side 1 [7]
+abs_bit:
+    nop                     side 1      ; let CLK rise before DATA changes
+    out pins, 1             side 1 [2]
+abs_fall:
+    jmp !osre abs_bit       side 0 [3]  ; sample, then four ticks low
+
+    mov osr, y              side 1 [15] ; 80 high, change words halfway
+    nop                     side 1 [15]
+    nop                     side 1 [7]
+    out pins, 1             side 1 [15]
+    nop                     side 1 [15]
+    jmp rel_fall            side 1 [7]
+rel_bit:
+    nop                     side 1
+    out pins, 1             side 1 [2]
+rel_fall:
+    jmp !osre rel_bit       side 0 [3]
+
+    nop                     side 1 [15] ; 40 high, then return to idle
+    nop                     side 1 [15]
+    nop                     side 1 [7]
+    set pins, 0             side 0 [14]
+    mov osr, x              side 0      ; save absolute across countdown
+    mov x, isr              side 0
+idle:
+    jmp x-- idle            side 0 [15]
+    mov x, status           side 0
+    jmp !x update           side 0      ; take a complete pair or repeat
+    mov x, osr              side 0 [3]  ; same four ticks as update
+.wrap
+
+; Passive readout. DATA = IN base and JMP pin, CLK = next pin.
+; At 2 MHz a 256-tick watchdog outlasts even the 110 us high.
+; While seeking, every edge restarts it. Long idle takes us to armed.
+; During a frame, loss of clock also discards any unfinished pair.
+.program caliper_rx
+.wrap_target
+seek:
+    wait 0 pin 1
+    wait 1 pin 1
+    jmp seek
+public armed:
+    mov isr, null
+    out null, 32            ; OSR empty until the absolute word is saved
+    set y, 1
+word_start:
+    set x, 23
+sample_bit:
+    wait 1 pin 1
+    wait 0 pin 1
+    jmp pin high_first [1]  ; vote at 0.5, 1.5 and (if split) 2.5 us
+    jmp pin split      [1]
+    in null, 1
+    jmp advance
+high_first:
+    jmp pin both_high  [1]
+split:
+    in pins, 1
+    jmp advance
+both_high:
+    in y, 1
+advance:
+    jmp x-- sample_bit
+    jmp !osre pair_ready
+    mov osr, isr
+    mov isr, null
+    jmp word_start
+pair_ready:
+    mov x, status           ; RX level < 7 in the joined FIFO
+    jmp !x seek             ; drop a whole pair if there is no room
+    push block              ; relative first
+    mov isr, osr
+    push block              ; then absolute
+.wrap

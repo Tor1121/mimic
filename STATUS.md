@@ -112,10 +112,13 @@ design are in [docs/architecture.md](docs/architecture.md).
    ([the record](docs/verification-log.md)).
 4. **Freeze** of the hardware in early January, then the final build and
    the write-up.
-   **A third round is registered and not yet run**: every protocol
-   the two rounds left over, 23, each written by a second AI tool in
-   one task, with no draw because nothing is picked.
-   [docs/held-out-3.md](docs/held-out-3.md).
+   **A third round was run on December 14**: every protocol the two
+   rounds left over, 23, each written by a second AI tool in one task,
+   with no draw because nothing was picked. Nineteen speak the protocol
+   and three speak part of it. One was not done, because the organising
+   session named a document that describes another format than the
+   decoder reads. None was shown not to fit.
+   [docs/held-out-3.md](docs/held-out-3.md), "Results".
 
 ## Known gaps and risks
 

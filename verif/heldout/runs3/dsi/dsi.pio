@@ -1,0 +1,77 @@
+; Tridonic DSI v2.0 sections 4.1-4.2. Four ticks per transmission
+; bit (cell), two cells per data bit. SET and OUT share the line.
+; Shift left, pull threshold 8, no autopull. One dim value per word.
+.program dsi_tx
+.wrap_target
+    set pins, 0     [31]    ; four stop cells, then four cells of settling
+    pull block      [8]     ; idle low, another nine ticks even if queued
+    set pins, 1     [2]     ; start cell, including the first OUT below
+bit:
+    out x, 1                ; D7 first
+    mov pins, x     [3]     ; 1 starts high, 0 starts low
+    mov pins, ~x    [1]     ; invert for two ticks plus JMP and OUT ...
+    jmp !osre bit
+    nop                     ; ... or JMP and NOP after D0
+.wrap
+
+; Ballast input. 16 ticks per cell, IN and JMP on the same pin.
+; The start edge and then each mid-bit edge are time zero for the
+; next bit. Its first cell spans nominal ticks 16..31. A missing
+; transition times out via the 16-tick stall watchdog.
+.program dsi_rx
+.wrap_target
+idle:
+    jmp pin start
+    jmp idle
+start:
+    set x, 7        [6]
+    jmp pin valid           ; still high near the centre of the start?
+    jmp abort
+valid:
+    nop             [13]
+sample:
+    in pins, 1              ; tick 23, first half = data
+    jmp pin falls
+    wait 1 pin 0            ; tick 25, must rise
+    jmp got         [20]
+falls:
+    wait 0 pin 0    [21]    ; must fall
+got:
+    jmp x-- sample          ; tick 22 from the edge on either path
+    set y, 27
+stops:
+    jmp pin abort           ; ticks 24, 26, ... 78 from D0 midpoint
+    jmp y-- stops
+    push noblock
+.wrap
+public abort:
+    mov isr, null           ; discard the partial byte
+quiet:
+    set y, 31
+low:
+    jmp pin quiet           ; require four quiet cells before rearming
+    jmp y-- low
+    jmp idle
+
+; Optional ballast feedback, sections 3.2 and 5.3. The input requests
+; signalling. Side-set controls an external sink, which must also be
+; gated by the analogue interface during the 5 V sensing interval.
+.program dsi_feedback
+.side_set 1
+.wrap_target
+off:
+    wait 1 pin 0    side 0
+    set x, 30       side 1 [15]   ; on for 16 + 31*16 ticks
+high:
+    jmp pin active  side 1
+    jmp off         side 0        ; request withdrawn
+active:
+    jmp x-- high    side 1 [14]
+    set x, 30       side 0 [14]   ; off for 15 + 31*16 + WAIT
+low:
+    jmp x-- low     side 0 [15]
+.wrap
+public steady:
+    wait 1 pin 0    side 0        ; PCA Excel on AC
+    wait 0 pin 0    side 1
+    jmp steady      side 0

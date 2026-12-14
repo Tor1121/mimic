@@ -1411,6 +1411,23 @@ is taken into the chip.
   what it holds; it did not read them through. Seven of its first
   choices did not open, or held no description as text, and were
   replaced before the list was written.
+- ran the third round and lost a row of it by its own choice of document
+  (Dec 14). The owner started the 23 tasks of the second tool; 22 stopped
+  at once, because that tool's machine reaches only a list of sites and
+  the AI had not asked whether the specifications' sites were on it. The
+  owner added them and the tasks ran. Two sites turned the tool away by
+  themselves, and the AI named two other documents and wrote that down
+  before the new tasks started. The result: nineteen of the 23 speak
+  their protocol, three in part, one not done. The one not done,
+  calipers, is the AI's: the page it had named describes a different
+  format from the one the decoder reads. It had opened the page and
+  asked what it holds, and had not compared that with what the judge
+  expects. Two of the three "in part" have the same kind of cause. A
+  separate task of the second tool reran every test as judge, and the AI
+  read every report and program, reran the tests and replayed them on
+  the Verilog. Of the 23 test files it read three through and searched
+  the rest; the results page says so
+  ([held-out-3.md](held-out-3.md), "Results").
 - never looked at its own front page as a reader sees it (Dec 14). The
   owner clicked the layout picture on the README and got "Content
   length exceeded". GitHub shows a picture from another site through a

@@ -33,3 +33,4 @@ flow/reports/chip_*
 verif/replay/obj_dir/
 verif/replay/mutant/
 verif/replay/heldout.tsv
+verif/replay/heldout3.tsv

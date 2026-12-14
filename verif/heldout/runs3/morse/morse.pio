@@ -1,0 +1,61 @@
+; ITU-R M.1677-1, Annex 1, Part I. One dot = 64 ticks.
+; One store word per character, shifted right: count minus 1 (3 bits),
+; then one bit per element (dash = 1, first element first), then a bit
+; saying whether the following gap separates words.
+.program morse_tx
+.wrap_target
+public idle:
+    pull block
+    out x, 3
+element:
+    out y, 1
+    set pins, 1        [31]
+    jmp !y space       [31]     ; dot: 64 ticks
+dash:
+    nop                [31]
+    jmp y-- dash       [31]     ; dash: two more dots
+space:
+    set pins, 0        [31]
+    jmp x-- element    [30]     ; 32 + 31 + OUT = one dot low
+    out y, 1                    ; also completes one dot on the last element
+    jmp !y letter
+    set y, 7           [31]
+word_gap:
+    jmp y-- word_gap   [27]     ; between words add 32 + 8*28 = 256
+letter:
+    set y, 2           [27]
+letter_gap:
+    jmp y-- letter_gap [31]     ; JMP !Y + 28 + 3*32 + PULL + two OUTs = 128
+.wrap
+
+; Known-speed receiver. Shift left, push a leading 1 followed by the
+; element bits of each character. A separate zero word marks a word gap.
+; Both IN and JMP point at the key. Time each interval from its own edge.
+.program morse_rx
+.wrap_target
+new_char:
+    set y, 1
+    mov isr, y
+    wait 1 pin 0
+mark:
+    set x, 31
+measure:
+    jmp pin still_high
+    in null, 1                  ; fell before two dots
+    jmp silence
+still_high:
+    jmp x-- measure    [2]      ; 32 * 4 ticks
+    in y, 1                     ; still high at two dots
+    wait 0 pin 0
+silence:
+    set x, 31
+short_gap:
+    jmp pin mark
+    jmp x-- short_gap  [2]      ; two dots without a rise: end of character
+    push block
+    set x, 31
+long_gap:
+    jmp pin new_char
+    jmp x-- long_gap   [4]      ; three more dots: end of word
+    push block                  ; PUSH cleared ISR, so this sends zero
+.wrap

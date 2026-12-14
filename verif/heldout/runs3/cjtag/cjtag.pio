@@ -1,0 +1,86 @@
+; Two-wire probe. TCKC by side-set, TMSC by SET, OUT and IN.
+; Start with TCKC low, TMSC driven high. First FIFO word is OAC/EC/CP.
+.program cjtag
+.side_set 1 opt
+    set x, 4          side 1 [4]
+escape_reset:
+    set pins, 0              [4]
+    set pins, 1              [3]
+    jmp x-- escape_reset
+    set x, 23
+dummy:
+    nop               side 0 [4]
+    jmp x-- dummy     side 1 [4]
+    set pins, 0       side 0 [4]  ; Reset -> Idle
+    set x, 2          side 1 [4]
+escape_select:
+    set pins, 1              [4]
+    set pins, 0              [3]
+    jmp x-- escape_select
+    set pins, 1              [2]  ; seventh toggle
+    pull block
+    set x, 11
+activate:
+    out pins, 1       side 0 [4]
+    jmp x-- activate  side 1 [4]
+    jmp fetch
+more:
+    nop                      [2]  ; match push + pull + out
+.wrap_target
+    out y, 1          side 0
+    mov pins, !y                  ; set nTDI before (re)enabling
+    set pindirs, 1           [2]
+    nop               side 1 [4]
+    out pins, 1       side 0 [4]  ; TMS
+    nop               side 1 [4]
+    set pindirs, 0    side 0 [4]  ; TDO belongs to the target
+    in pins, 1        side 1
+    jmp x-- more
+    push block
+fetch:
+    pull block                    ; wait high between bursts
+    out x, 4                      ; number of pairs minus one
+.wrap
+
+; Scripted short-connect target. TCKC on GPIO 0, TMSC on JMP/IN/OUT/SET.
+; First TX word is the expected activation, followed by TDO bits.
+; Both inputs synchronised. Five system clocks per half TCKC required.
+.program cjtag_target
+    out y, 32
+    wait 1 gpio 0
+    set x, 4
+reset_edges:
+    wait 0 pin 0
+    wait 1 pin 0
+    jmp x-- reset_edges
+dummy_clocks:
+    wait 0 gpio 0
+    wait 1 gpio 0
+    jmp pin dummy_clocks       ; through the zero that enters Idle
+    set x, 2
+select_edges:
+    wait 1 pin 0
+    wait 0 pin 0
+    jmp x-- select_edges       ; tolerate either level after three pairs
+    set x, 11
+check_bits:
+    wait 0 gpio 0
+    wait 1 gpio 0
+    in pins, 1
+    jmp x-- check_bits
+    mov x, isr
+    jmp x!=y reject
+    mov isr, null
+.wrap_target
+    wait 0 gpio 0
+    wait 1 gpio 0
+    in pins, 1                ; nTDI
+    out pins, 1               ; preload next TDO with driver off
+    wait 0 gpio 0
+    wait 1 gpio 0             ; sees TCKC rise in TMS slot at +3
+    in pins, 1                ; +4
+    set pindirs, 1 [4]        ; +5 (fall) through +9
+    set pindirs, 0 [2]        ; +10 (rise), let sync catch up
+.wrap
+reject:
+    jmp reject
