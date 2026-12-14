@@ -56,6 +56,9 @@ class I2CTarget:
         it off to keep the old nonblocking behaviour (reads return FF
         when empty and writes to a full queue are lost).
         """
+        # SDA and SCL must both be releasable during a transfer.
+        if stretch and not 0 <= sda < R.N_OE - 1:
+            raise ValueError("stretching needs two adjacent bidirectional pads")
         self.host = host
         self.watch, self.target, self.answer = sms
         scl = sda + 1

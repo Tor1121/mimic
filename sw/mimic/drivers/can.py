@@ -122,6 +122,8 @@ class CanRx:
         frame. Even the longest frames fit the four-word FIFO."""
         self.mixed = mixed is not None
         if self.mixed:
+            if not 0 <= txd < R.N_OE:
+                raise ValueError("TXD needs a bidirectional pad for ACK")
             if sm < 1:
                 raise ValueError("a mixed receiver needs the machine before it")
             prog = mixed["can_mixed_rx"]

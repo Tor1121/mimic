@@ -48,6 +48,8 @@ class OneWireDevice:
         bytes, as rom_code() gives them. clk_hz: 1 MHz or more.
         search=True takes machines sm through sm+2, flags 4..6 and
         the programs from onewire_search.programs()."""
+        if search and not 0 <= pin < R.N_OE:
+            raise ValueError("SEARCH ROM needs a bidirectional pad")
         if search and not 0 <= sm <= host.n_sm - 3:
             raise ValueError("SEARCH ROM needs three consecutive machines")
         if len(rom) != 8:
