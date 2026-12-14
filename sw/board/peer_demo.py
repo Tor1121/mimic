@@ -39,7 +39,9 @@ is True if every line was correct. The first lines name the files on the
 board by their SHA-256 (witness.py), so that the printout can be kept as a
 record of the run.
 
-NOT YET RUN ON HARDWARE. sw/tests/test_peer_demo.py runs it on the
+Ran on a DE10-Standard on December 11 and 13, 2026, every line correct
+(flow/fpga/de10_standard/README.md, "On the board").
+sw/tests/test_peer_demo.py runs it on the
 reference model against a UART and an I2C controller written for the
 test, with every register access as slow as a Pico makes it.
 """

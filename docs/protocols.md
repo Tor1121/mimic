@@ -7,7 +7,9 @@ the chip ran UART, SPI (controller and target), DMX512 (both ways), DALI
 (controller and lamp) and the logic analyser on a real board, each against
 the chip's own other end through its loopback; and the USB device against
 a real computer, a Windows laptop, which found it and through it read the
-board's switches and set its lights
+board's switches and set its lights. On December 11 UART and I2C met the
+Pico's own UART and I2C controller, and on December 13 Ethernet met the
+laptop's network adapter over a real cable, sending and answering `ping`
 ([the board page](../flow/fpga/de10_standard/README.md), "On the board").
 
 *New here? [start-here.md](start-here.md) explains what a program for this
@@ -216,8 +218,10 @@ Notes, so that nothing here is read as more than it is:
 
 ## What is missing
 
-- **Real hardware.** No program on this page has met a real device other
-  than the chip's own other end, on the FPGA board.
+- **Real hardware.** Four kinds of program on this page have met a real
+  device on the FPGA board: USB a laptop, UART and I2C a Pico's own
+  controllers, Ethernet a laptop's network adapter. The others have met
+  only the chip's own other end, there or in simulation.
 - **SWD** has no target. The **JTAG target** implements a serial TAP
   subset, with no boundary-scan cells or TRST. TCK is pad 3. Allow at
   least 24 chip clocks per half cycle and keep TDI and TMS stable

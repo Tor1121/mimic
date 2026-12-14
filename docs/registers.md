@@ -806,5 +806,7 @@ On a board: the Pico's program moved 200 random words over the four
 lines with none wrong on the FPGA board (December 11, on the chip before
 it had the filter). An earlier build with a filter of the same kind read
 50 programs with none wrong on wires that gave one wrong in three
-without it. The filter of this chip has not been on the board, and how
-fast either write rule can be driven has not been measured on one.
+without it. This chip, with its filter, was on the board on December 13:
+no value wrong with the filter on, and too few wrong with it off (4 in
+1,800, then none in 18,000) for that to show the filter at work. How
+fast either write rule can be driven has not been measured on a board.

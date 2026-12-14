@@ -321,3 +321,145 @@ def test_december_11_the_spi_fault_of_the_board_is_on_the_model():
     assert said[10] == (False, board[1])
     assert programs.spi_target.instructions != then.instructions
     assert [spi_part_of_talk_demo(late) for late in range(5, 12)] == [right] * 7
+
+
+# ---- December 13: the chip with the four changes of December 12, and Ethernet on a real cable ----
+
+DEC13 = ("2026-12-13-loopback.txt", "2026-12-13-store.txt", "2026-12-13-pico-peers.txt", "2026-12-13-window.txt")
+DEC13_COMMIT = "c68c0fcd"            # the commit whose files were on the Pico
+DEC13_WINDOW_COMMIT = "cc75675c"     # ... and window_demo.py, which came later that afternoon
+
+
+def said(name):
+    lines = [x for x in printout(name) if x and not x.startswith((">>>", "..."))]
+    return lines, [x for x in lines if x in ("True", "False")]
+
+
+def test_december_13_the_records_name_one_set_of_files():
+    seen = {}
+    for name in DEC13:
+        for digest, path in sha_lines(name):
+            assert seen.setdefault(path, digest) == digest, path
+            assert (SW.parent / on_the_pico(path)).is_file(), path
+    assert len(seen) == 13
+
+
+def test_december_13_the_files_on_the_pico_were_this_repositorys():
+    """As for December 11. Needs the repository's history; the shallow
+    checkout of the automatic runs skips it."""
+    import hashlib
+    import subprocess
+
+    import pytest
+    root = SW.parent
+    for commit in (DEC13_COMMIT, DEC13_WINDOW_COMMIT):
+        if subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=root, capture_output=True).returncode:
+            pytest.skip("commit %s is not in this checkout" % commit)
+    checked = 0
+    for name in DEC13:
+        for digest, path in sha_lines(name):
+            commit = DEC13_WINDOW_COMMIT if path == "window_demo.py" else DEC13_COMMIT
+            blob = subprocess.run(["git", "show", "%s:%s" % (commit, on_the_pico(path))], cwd=root,
+                                  capture_output=True, check=True).stdout
+            assert b"\r" not in blob
+            assert hashlib.sha256(blob.replace(b"\n", b"\r\n")).hexdigest()[:16] == digest, path
+            checked += 1
+    assert checked == 6 + 7 + 7 + 9 + 9
+
+
+def test_december_13_the_link_was_too_quiet_to_show_the_filter():
+    """What the pages say of the spike filter on the board: with it on, no
+    wrong value in any table; with it off, four wrong in the first table
+    and none in the two after. So the day shows a clean link, not what the
+    filter is for."""
+    tables, label = [], None
+    for line in printout("2026-12-13-spi-link.txt"):
+        m = re.fullmatch(r"\| (.+?) \| \d+ (?:kHz|MHz) \| (\d+) of (\d+) \| (\d+) of \d+ \| (\d+) of \d+ \| (\d+) of (\d+) \|", line)
+        if m:
+            if m.group(1) != label or len(tables[-1][1]) == 3:
+                label = m.group(1)
+                tables.append((label, []))
+            tables[-1][1].append((sum(int(m.group(i)) for i in (2, 4, 5, 6)), int(m.group(7))))
+    assert [(t[0].split(", ")[-1], sum(w for w, _ in t[1]), sum(n for _, n in t[1])) for t in tables] == [
+        ("filter on", 0, 1800), ("filter off", 4, 1800), ("filter on", 0, 9000), ("filter off", 0, 9000),
+        ("filter on", 0, 9000), ("filter off", 0, 9000), ("filter on", 0, 9000)]
+    assert [t[0].split(",")[0] for t in tables] == ["wires together"] * 5 + ["wires twisted"] * 2
+    # the totals the pages give: after the first two tables none wrong in 18,000 with the filter off, and
+    # none in 28,800 with it on over the whole day
+    assert sum(sum(n for _, n in t[1]) for t in tables[2:] if t[0].endswith("off")) == 18000
+    assert sum(sum(n for _, n in t[1]) for t in tables if t[0].endswith("on")) == 28800
+
+
+def test_december_13_what_passed_and_the_two_loose_wires():
+    lines, ends = said("2026-12-13-loopback.txt")
+    assert ends == ["True"] * 4
+    assert "the recording reads b'Hi Mimic': what was sent" in lines
+    # the SPI part that was wrong twice on December 11, with the corrected program
+    assert lines.count("SPI: a controller and a target exchanged three bytes each way, three times: correct") == 2
+    assert sum(x.startswith("DMX512") and x.endswith(": correct") for x in lines) == 2
+    assert sum(x.startswith("DALI") and x.endswith(": correct") for x in lines) == 2
+    lines, ends = said("2026-12-13-store.txt")
+    assert ends == ["True"]
+    assert [x.split(":")[0] for x in lines if x.endswith(": correct")] == ["memory", "streams", "look-up", "pages"]
+    # the Pico's own UART and I2C: the first run fails in the UART half only, where the two wires were wrong
+    lines, ends = said("2026-12-13-pico-peers.txt")
+    assert ends == ["False", "True"]
+    assert sum(x.startswith("UART ") and x.endswith("received nothing") for x in lines) == 4
+    assert sum(x.startswith("UART ") and x.endswith(": correct") for x in lines) == 4
+    assert sum(x.startswith("I2C 100 kHz") and x.endswith(": correct") for x in lines) == 6
+    assert sum(x.startswith("I2C 400 kHz") and x.endswith(": correct") for x in lines) == 5
+    # four lines: with the wire of the top bit written off, every half byte comes back with that bit set
+    lines, ends = said("2026-12-13-four-lines.txt")
+    assert ends == ["False", "True"]
+    sent, back = re.search(r"sent ([0-9a-f]{8}), came back ([0-9a-f]{8})", "\n".join(lines)).groups()
+    assert int(back, 16) == int(sent, 16) | 0x88888888
+    assert lines[-3:] == ["1 line: 0 of 200 words wrong", "4 lines: 0 of 200 words wrong", "True"]
+    assert lines.count("1 line: 0 of 200 words wrong") == 2
+    # the four changes of December 12
+    lines, ends = said("2026-12-13-window.txt")
+    assert ends == ["True", "True"]
+    assert [x.split(":")[0] for x in lines if x.endswith(": correct")] == ["filter", "waits", "match", "writes", "switches"]
+    assert "waits: lost 0 of 200 divider writes and 0 of 20 program words: correct" in lines
+
+
+def test_december_13_the_two_sides_of_the_usb_run_agree():
+    pico = printout("2026-12-13-usb-pico.txt")
+    assert "MemoryError: memory allocation failed, allocating 4096 bytes" in pico       # the try with the plug out
+    run = pico[len(pico) - pico[::-1].index("waiting for the computer"):]
+    ev = events(run)
+    assert len(ev) == len(run)                                   # nothing in the printout that the test passes over
+    addresses = [e[2] for e in ev if e[0] == "request"]
+    assert addresses[:2] == [0, 0] and set(addresses[2:]) == {24}      # one address, and no starting over
+    assert [e for e in ev if e[0] == "reset"] == [("reset",)] * 2
+    assert ev.index(("reset",), 1) < [i for i, e in enumerate(ev) if e[0] == "request" and e[2] == 24][0]
+    computer = [re.fullmatch(r"switches ([01]{5}) -> lights ([01]{5})", x).groups()
+                for x in printout("2026-12-13-usb-computer.txt") if x.startswith("switches")]
+    assert len(computer) == 12 and all(a == b for a, b in computer)
+    assert [e[1] for e in ev if e[0] == "sets"] == [b for _, b in computer]
+    assert "11111" in [a for a, _ in computer]                   # all five switches were up at one time
+
+
+def test_december_13_ethernet_on_a_real_cable():
+    send = printout("2026-12-13-ethernet-send.txt")
+    assert any(re.search(r"Ethernet Adapter\s+Up\s+10 Mbps$", x) for x in send)
+    counts = [int(x.split(":")[1]) for x in send if x.startswith("ReceivedBroadcastPackets")]
+    assert counts == [217, 232]
+    assert [x.split(":")[1].strip() for x in send if x.startswith(("ReceivedPacketErrors", "ReceivedDiscardedPackets"))] == ["0"] * 4
+    hello = re.findall(r"\(b'Hello from Mimic, packet (\d+)\\n', \('169\.254\.77\.77', 4660\)\)", "\n".join(send))
+    assert [int(n) for n in hello] == [265, 266, 267, 268, 269]
+    # received: every frame that fits the queue has a good CRC; the others are each cut off at its length
+    got = [re.fullmatch(r"(\d+) bytes (good|DAMAGED) ((?:[0-9a-fx]{2} ?){14})", x) for x in printout("2026-12-13-ethernet-receive.txt")]
+    got = [(int(m.group(1)), m.group(2), m.group(3).split()) for m in got if m]
+    assert len(got) == 15 and "receive pin read high 0 times of 2000" in printout("2026-12-13-ethernet-receive.txt")
+    assert sum(g[1] == "good" for g in got) == 10
+    assert all((size == 100) == (verdict == "DAMAGED") for size, verdict, _ in got)
+    arp = [g for g in got if g[2][12:] == ["08", "06"]]
+    assert len(arp) == 4 and all(g[0] == 60 and g[1] == "good" and g[2][:6] == ["ff"] * 6 for g in arp)
+    # the ping
+    ping = printout("2026-12-13-ethernet-ping.txt")
+    times = [int(t) for t in re.findall(r"^Ответ от 169\.254\.77\.77: число байт=32 время=(\d+)мс TTL=128$", "\n".join(ping), re.M)]
+    assert len(times) == 39 and min(times) == 63 and max(times) == 76
+    assert "    Пакетов: отправлено = 70, получено = 69, потеряно = 1" in ping
+    assert "    Пакетов: отправлено = 300, получено = 299, потеряно = 1" in ping      # the longer run after it
+    assert ping.count("    Минимальное = 63мсек, Максимальное = 76 мсек, Среднее = 65 мсек") == 2
+    assert ping.count("answered ARP from 169.254.41.37") == 2 and ping.count("answered ping from 169.254.41.37") == 39

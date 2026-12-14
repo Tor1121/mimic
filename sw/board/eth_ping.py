@@ -22,8 +22,9 @@ it. Then the pings come, and each goes back with "request" changed to
 ways, the link pulses in between. This script does the part that has all
 the time in the world.
 
-NOT YET RUN ON HARDWARE. sw/tests/test_eth_ping.py runs it against a
-modelled computer.
+Ran on a DE10-Standard on December 13, 2026, against a Windows laptop's
+network adapter: 299 pings of 300 answered (flow/fpga/de10_standard/README.md, "On the board").
+sw/tests/test_eth_ping.py runs it against a modelled computer.
 
 Limits: one frame at a time, of up to 100 bytes in and 104 out. A plain
 `ping` fits (98 bytes); `ping -s 100` does not. While the script is busy

@@ -1,4 +1,6 @@
-"""The four changes of December 12. Not yet run on the board.
+"""The four changes of December 12. Ran on a DE10-Standard on December 13,
+2026, every part correct (flow/fpga/de10_standard/README.md, "On the
+board").
 
     >>> import pico_fpga, window_demo
     >>> host = pico_fpga.connect()

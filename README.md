@@ -112,7 +112,7 @@ the outside witnesses:
 | Raspberry Pi's assembler | Every program is encoded as the official tool encodes it | identical, for every example program |
 | An emulator of the real RP2040 (rp2040js) | The model, on 100,000 random programs | no unexplained difference |
 | A real RP2040 | Six questions the datasheet leaves open, asked of a Pico; then 300 small random programs | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon. All 300 programs then came out as the model says |
-| A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
+| A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI; a Windows laptop finds its USB device; it sends Ethernet packets to a real network adapter and answers its `ping`, 299 of 300. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
 | sigrok's protocol decoders | The waveforms of 24 protocol families | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
 | A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool could make of the design of December 8 was planted. Of the 1,338 that build, 1,270 were caught by the first run. It showed 4 holes in the tests and 3 real faults beyond any simulation's reach; tests and two proofs were added, and the run was repeated: 1,278 caught. The other 60 were read one by one and change nothing a program or a host can do. The run was made again on December 13 on the chip as it is now, 1,817 faults: 1,753 caught, 5 that do not build, 59 not noticed. All 59 were read one by one: 52 change nothing, 5 were holes in the tests (closed, each with a check of its own), 2 show only with SPI waveforms outside the rules |
@@ -139,7 +139,7 @@ The left column is the competition's own wording
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool could plant in the Verilog of December 8 was tried, 1,343 of them, and every one that changes anything the chip does is caught. On December 13 the run was repeated on the chip as it is now (1,817 faults): the 59 it did not notice were read one by one, and the 5 that were holes in the tests are closed | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 49051695357 (December 13): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 49151044998 (December 13, of `main`): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -248,8 +248,9 @@ And what has not been shown: the chip has not been manufactured. The
 nearest thing is an FPGA version, which runs on its board: driven by a
 Raspberry Pi Pico it passes its self-test, records its own pin, and plays
 both ends of SPI, DMX512 and DALI, and a Windows laptop found its USB
-device and read the board's switches through it. Ethernet on a real cable
-is next ([flow/fpga/](flow/fpga/de10_standard/README.md)).
+device and read the board's switches through it. On a real Ethernet
+cable it sent packets to the laptop's network adapter and answered its
+`ping` ([flow/fpga/](flow/fpga/de10_standard/README.md)).
 [STATUS.md](STATUS.md) lists the known gaps.
 
 ## Reading order

@@ -98,7 +98,7 @@ precheck, and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | run 49051695357 (December 13), every job passed; one of the flow's own checks is switched off for the memory block ([STATUS.md](../STATUS.md)) |
+| Complete build | run 49151044998 (December 13, of `main`), every job passed; one of the flow's own checks is switched off for the memory block ([STATUS.md](../STATUS.md)) |
 | Clock | built for 40 MHz in the slow corner (125 C, 1.08 V), where 25 MHz is required. The slowest path of this build takes 24.5 ns there, half a nanosecond inside the 25, and 19.2 ns in typical conditions (52 MHz) |
 | Area | cells fill 53% of the 8x4-tile block, the memory block 7% |
 
@@ -129,8 +129,9 @@ build.
   (`flow/fpga/`). There it passes its self-test, records its own pin and
   plays both ends of SPI, DMX512 and DALI. A Windows laptop found its USB
   device, and a program on the laptop read the board's switches and set
-  its lights. That is one computer and one hub. The Ethernet programs have
-  not met a real cable.
+  its lights. That is one computer and one hub. The Ethernet programs
+  sent packets to that laptop's network adapter over a real cable and
+  answered its `ping`, 299 times of 300: one adapter, one short cable.
 - **USB beyond one low-speed device** with one endpoint. **CAN error
   frames** and 29-bit identifiers.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no

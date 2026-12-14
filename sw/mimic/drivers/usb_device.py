@@ -38,6 +38,7 @@ class UsbDevice:
     TOKEN, DATA, IN, HS = 0, 1, 2, 3          # which machine runs which program
     HOLD, STALLED = 7, 6                      # IRQ flags: machine 0 raises HOLD and clears STALLED at every token for this device
     PACKET = 4                                # IRQ flag: machine 1 raises it whenever a packet has ended
+    MOST = 16                                 # words of received packets taken at one look, and kept waiting for their token
 
     def __init__(self, host, progs, dp, clk_hz=24e6, addr=0):
         """progs: the four programs of usb_device.pio by name. dp: the pad of
@@ -284,10 +285,15 @@ class UsbDevice:
         transfer cannot go out. Here, with the request in hand, that packet
         is dropped and the flag lowered; what is queued from now on belongs
         to this request."""
+        # At most MOST words a look, and no more than that kept: a D+ wire
+        # with nothing on it (the plug not in) picks up the SPI wires
+        # beside it, and the receiver then hands on a word for every one
+        # read here. On a Pico that loop ended in a MemoryError (the board
+        # page, December 13).
         words = []
-        while not self.host.rx_empty(self.DATA):
+        while len(words) < self.MOST and not self.host.rx_empty(self.DATA):
             words.append(self.host.get(self.DATA))
-        self._pending = getattr(self, "_pending", []) + words
+        self._pending = (getattr(self, "_pending", []) + words)[-self.MOST:]
         for kind, n in (("SETUP", 2), ("OUT", 0)):
             tok = token_word(kind, self.rx_addr)
             where = [i for i, w in enumerate(self._pending) if w == tok and i >= n]    # a payload word may look like a token

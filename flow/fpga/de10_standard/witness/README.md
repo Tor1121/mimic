@@ -13,6 +13,17 @@ what the other pages say about those runs can be checked against something.
 | `2026-12-11-pico-peers.txt` | The chip against the Pico's own UART (9,600 and 115,200 baud) and its own I2C controller (100 and 400 kHz) |
 | `2026-12-11-store.txt` | The store on the board: its memory, its streams, looking up, pages |
 | `2026-12-11-four-lines.txt` | FIFO data on four lines, driven by one of the Pico's PIO machines |
+| `2026-12-13-spi-link.txt` | The chip with the four changes of December 12. The count of wrong reads over SPI with the spike filter on and off, on wires lying together and then twisted round each other. One table of five has wrong values (filter off, 4 of 1,800); the other four have none, so the wires were too quiet that day to show what the filter does |
+| `2026-12-13-loopback.txt` | The self-test, the chip recording its own pad, and the chip at both ends of three buses, on that chip. The SPI one, wrong twice on December 11, is right twice with the corrected program |
+| `2026-12-13-store.txt` | The store again, on that chip |
+| `2026-12-13-pico-peers.txt` | The Pico's own UART and I2C again. A first run with two wires on the wrong pins, which the script's lines name, and the run after. The I2C pull-ups were 220 Ω that evening, not 2.2 kΩ |
+| `2026-12-13-four-lines.txt` | FIFO data on four lines again. A first run with one wire off, which gives exactly the pattern the board page describes, and the run after |
+| `2026-12-13-window.txt` | The four changes of December 12 tried from the Pico (`sw/board/window_demo.py`): host writes while a machine swaps pages, the pin comparator, a program writing the store, and the comparator on the board's switches |
+| `2026-12-13-usb-pico.txt` | The USB device against the same Windows laptop, with the proper resistors and a powered hub: one address, no starting over. Before it, a try with the plug out that ran the Pico out of memory |
+| `2026-12-13-usb-computer.txt` | What the program on the laptop printed in that run |
+| `2026-12-13-ethernet-send.txt` | Ethernet sending on a real cable, seen from the computer: a link at 10 Mbit/s, frames counted with none in error, and the text of five packets |
+| `2026-12-13-ethernet-receive.txt` | Ethernet receiving: fifteen frames the chip took in from the computer, each with its length, the CRC unit's verdict and its first fourteen bytes |
+| `2026-12-13-ethernet-ping.txt` | The chip answering `ping`: the computer's replies and statistics (69 of 70), the Pico's side, and the statistics of a longer run (299 of 300) |
 
 Lines that begin with `#` were added here and say when, by whom, with
 what wiring and with which commit of the code. Everything else is the
@@ -25,6 +36,13 @@ Later scripts print that themselves: `sw/board/peer_demo.py` and
 (`sw/board/witness.py`). The records of December 11 have those lines.
 The owner pasted each printout into the conversation with the AI as it
 came, and the AI copied it here.
+
+The records of December 13 were made the same way. Three things in them
+are not as printed, and each file says so where it applies: the folder
+in the computer's prompt is left out, rows of the computer's other
+network adapters are left out of one table, and the last three bytes of
+the network adapter's own address are written `xx`. The computer was set
+to Russian; the record of the ping gives its lines in English as well.
 
 ## What is checked, on every push
 
@@ -50,6 +68,16 @@ came, and the AI copied it here.
   reads at all three speeds before two wires were moved and none after;
   every line of the UART, I2C, store and four-line runs ending as it
   should; the SPI part of `talk_demo` wrong twice.
+- **The files on the Pico on December 13 were this repository's**, in
+  the same way, for the thirteen files those printouts name.
+- **The records of December 13 say what the pages say they do**: which
+  runs ended `True`; the two first runs that did not, and that each fails
+  only in the half its loose wire belongs to; the one table of the link
+  test with wrong values; that the two sides of the USB run agree; that
+  the computer counted more frames the second time, with no error; the
+  five packets' text; ten good frames of fifteen received, the other
+  five each cut off at the queue's length; 69 pings of 70 answered,
+  then 299 of 300.
 - **The SPI fault of December 11 is reproduced.** The reference model
   gives the two wrong lines of the board, byte for byte, when the host's
   writes fall 6 and 10 clocks later than the ordinary test has them. The

@@ -25,8 +25,8 @@ signal.*
 | What does it cost? | About 3,500 um^2 of cells, 0.6% more than the chip without it (566,400 against 562,900), and no more wire |
 | Does the chip still route with it? | Yes, at density 40: no routing or design-rule error, no timing violation, and less overflow than the chip without it has at its own setting. At density 42, which `main` used until then, the router stops. **The complete build of the branch passed every job on December 7 (run 47745599249, commit 93b9b43):** layout with DRC, LVS and antenna checks, Tiny Tapeout's precheck, all sixteen whole-chip tests on the routed circuit (sending and receiving a frame among them), the latch check (2,726 latches) and the viewer |
 | What clock does it need? | 40 MHz. The chip is built for 40 MHz in the worst case (125 C, 1.08 V) since December 7, with timing-driven placement; before that it was guaranteed only to 36 MHz. "Towards 40 MHz" below tells how |
-| Has it met a real cable? | No. The FPGA board test is the next step |
-| Is it in the chip? | Yes: merged into `main` on December 7, at the project owner's decision, after the complete build passed. The board test is still to come |
+| Has it met a real cable? | Yes, on December 13, on the FPGA board at 40 MHz, with the first circuit of the board page as drawn (a divider, a capacitor and two resistors; no Schmitt trigger): of fifteen frames from a laptop's network adapter the ten that fit the queue had a good CRC, and `ping` was answered 299 times of 300. One adapter and one two-metre cable ([the board page](../flow/fpga/de10_standard/README.md), "On the board") |
+| Is it in the chip? | Yes: merged into `main` on December 7, at the project owner's decision, after the complete build passed |
 
 ## Why a program cannot do it
 
@@ -403,10 +403,12 @@ change to the architecture.
 
 ## What it does not do
 
-- **It has not met a cable.** The modelled line is digital. A real one
+- **It has met one cable.** The modelled line is digital. A real one
   arrives through a transformer as a signal of a few volts either way, and
   something has to turn that into a logic level; what the chip then sees
-  depends on that circuit. The FPGA page has a first circuit to try.
+  depends on that circuit. The FPGA page's first circuit worked with one
+  network adapter over two metres of cable (December 13). A long cable, a
+  different adapter or a noisy room have not been tried.
 - **One frame at a time,** of up to 100 bytes. Anything longer is marked
   bad. While the host reads a frame the chip takes no other.
 - **No address filter.** Every frame goes to the host, also those for

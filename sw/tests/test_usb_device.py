@@ -899,3 +899,28 @@ def test_keep_alives_are_not_a_reset():
         lows += (bus.b.bus.read(R.PINS) >> DP) & 3 == 0
         assert not bus.dev.reset_seen()
     assert k > 50
+
+
+def test_a_line_that_never_falls_silent_cannot_fill_the_memory():
+    """On the board on December 13 the script was started with the USB
+    plug not in the hub. D+ was connected to nothing, the receiver handed
+    on a word for every one the driver read, and the driver read until
+    the Pico had no memory left. Now a look takes sixteen words at the
+    most and keeps no more than that."""
+    class Chatter:
+        gets = 0
+
+        def rx_empty(self, sm):
+            return False
+
+        def get(self, sm):
+            self.gets += 1
+            return 0x12345678 + self.gets
+
+    dev = object.__new__(usb_device.UsbDevice)
+    dev.host, dev.rx_addr = Chatter(), 0
+    for look in range(1, 51):
+        assert dev.request() is None
+        assert dev.host.gets == look * dev.MOST and len(dev._pending) == dev.MOST
+    # a request is three words; what the limit keeps is far more than one
+    assert dev.MOST >= 4 * 3
