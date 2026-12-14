@@ -1,0 +1,214 @@
+; UM0470 Rev 4 section 3.2, figure 5. One tick/us. The driver holds
+; NRST low separately. Both pads have pull-ups and zero output latches.
+.program swim_entry
+    set y, 3
+    set pindirs, 1 [15]
+slow_pulse:
+    set pindirs, 0 [23]         ; 24 + 1 + 25 * 19 = 500 us
+    set x, 24
+slow_high:
+    jmp x-- slow_high [18]
+    set pindirs, 1 [22]
+    set x, 24
+slow_low:
+    jmp x-- slow_low [18]
+    jmp y-- slow_pulse
+    set pindirs, 0 [18]
+    set y, 3
+    jmp fast_count
+fast_pulse:
+    set pindirs, 0 [20]         ; 21 + 1 + 12 * 19 = 250 us
+fast_count:
+    set x, 11
+fast_high:
+    jmp x-- fast_high [18]
+    set pindirs, 1 [19]
+    set x, 11
+fast_low:
+    jmp x-- fast_low [18]
+    jmp y-- fast_pulse
+    set pindirs, 0
+    wait 0 pin 0                ; device synchronisation
+    wait 1 pin 0 [1]
+    push
+park:
+    jmp park
+
+; Re-enter here with SET mapped to NRST after SWIM_CSR is written.
+public stabilise:
+    set pindirs, 0
+    set y, 1
+outer:
+    set x, 24 [23]
+inner:
+    jmp x-- inner [18]
+    jmp y-- outer
+    push
+    jmp park
+
+; Section 3.6. One tick per SWIM clock.
+.program swim_reset
+    set x, 30
+    set pindirs, 1 [3]
+hold_low:
+    jmp x-- hold_low [3]        ; 4 + 31 * 4 = 128 clocks
+    set pindirs, 0
+    wait 0 pin 0
+    wait 1 pin 0 [3]
+    push
+park:
+    jmp park
+
+; Sections 3.3-3.5. One tick per SWIM clock. As assembled, high speed.
+; For low speed the driver lengthens delays at the marked labels.
+; Side-set drives CRC_EN (x + 1 checks XOR parity). JMP pin = CRC_OK.
+; Each TX word starts with the number of target bytes expected after
+; this frame, then the bit count minus one, then inverted bits, MSB first.
+.program swim
+.side_set 1
+.wrap_target
+frame:
+    pull                  side 0
+    out y, 8              side 0
+    out x, 4              side 0
+    wait 1 pin 0          side 0
+send_bit:
+    set pindirs, 1        side 0 [1]
+public middle:
+    out pindirs, 1        side 0 [2]  ; 6 (slow 18) ticks dependent on data
+    nop                   side 0 [2]
+    set pindirs, 0        side 0
+    jmp x-- send_bit      side 0
+public reply:
+    wait 0 pin 0          side 0 [3]  ; sample at tick 4 (slow 8)
+    in pins, 1            side 0
+    mov x, isr            side 0
+    push                  side 0      ; tell the driver ACK or NACK
+public release:
+    wait 1 pin 0          side 0
+    jmp !x frame          side 0      ; NACK, driver will retry
+more:
+    jmp y-- receive       side 0
+.wrap
+public receive:
+    wait 0 pin 0          side 0 [3]
+    in pins, 1            side 0      ; keep the header outside the parity sum
+    set x, 8              side 1
+take_bit:
+    wait 1 pin 0          side 1
+public sample_bit:
+    wait 0 pin 0          side 1 [3]
+    in pins, 1            side 1
+    jmp x-- take_bit      side 1
+public check:
+    jmp pin accept        side 1 [3]  ; finish the parity cell before answering
+public reject:
+    set pindirs, 1        side 0 [3]  ; long low, discard and retry same byte
+    mov isr, null         side 0 [3]
+    set pindirs, 0        side 0
+    jmp receive           side 0
+accept:
+    set pindirs, 1        side 0      ; short low
+    push                  side 0      ; stream to store before next byte
+public tail:
+    set pindirs, 0        side 0 [5]
+    jmp more              side 0
+
+; A second Mimic, already ACTIVE at high speed. Same divider, CRC and
+; pad mappings as swim. Machine 0 receives and acknowledges the tool.
+; Machine 1 grants each frame (IRQ 5) and chooses its length (IRQ 4).
+.program swim_listen
+.side_set 1
+.wrap_target
+    wait 1 irq 5          side 0
+    mov x, status         side 0
+    set y, 3              side 0
+    jmp !x again          side 0
+    set y, 8              side 0
+again:
+    mov x, y              side 0
+    wait 0 pin 0          side 0      ; host header
+listen_bit:
+    wait 1 pin 0          side 1
+    wait 0 pin 0          side 1 [3]
+    in pins, 1            side 1
+    jmp x-- listen_bit    side 1
+    jmp pin valid         side 1 [3]
+    set pindirs, 1        side 0 [7]
+    set pindirs, 0        side 0
+    mov isr, null         side 0
+    jmp again             side 0
+valid:
+    set pindirs, 1        side 0
+    push                  side 0      ; value and parity to machine 1
+    set pindirs, 0        side 0
+.wrap
+
+; Machine 1 at 40 MHz. TXLINK from machine 0, shift right. Log the
+; command, length, three address bytes and any WOTF data to the store.
+.program swim_route
+.wrap_target
+command:
+    irq clear 4
+    irq 5
+    pull
+    out null, 1                      ; drop parity
+    out x, 8
+    mov isr, x
+    push
+    jmp !x command                   ; SRST
+    set y, 1
+    irq 4
+    irq 5
+    pull
+    out null, 1
+    out isr, 8                       ; N
+    jmp x!=y writing
+    set y, 2                         ; three address frames
+    jmp counted
+writing:
+    mov y, !isr                      ; three address frames + N data frames
+    jmp y-- plus_one
+plus_one:
+    jmp y-- plus_two
+plus_two:
+    mov y, !y                        ; Y = N + 2
+counted:
+    push
+field:
+    irq 5
+    pull
+    out null, 1
+    out isr, 8
+    push
+    jmp y-- field
+    set y, 1
+    jmp x!=y command
+    irq 6                            ; ROTF, turn the wire over to machine 2
+    wait 1 irq 7
+.wrap
+
+; Machine 2. Host queues one halfword per target frame, marked on
+; the last one. Preserve the entire frame in ISR for retransmission.
+.program swim_answer
+.wrap_target
+    wait 1 irq 6 [9]                 ; let the address ACK finish
+another:
+    pull
+    mov isr, osr
+retry:
+    mov osr, isr
+    out y, 1                         ; last frame?
+    set x, 9
+answer_bit:
+    set pindirs, 1 [1]
+    out pindirs, 1 [5]
+    set pindirs, 0
+    jmp x-- answer_bit
+    wait 0 pin 0 [3]
+    jmp pin accepted [5]
+    jmp retry
+accepted:
+    jmp !y another
+    irq 7
+.wrap
