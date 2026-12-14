@@ -20,10 +20,10 @@ PROGS = assemble((EXAMPLES / "i2c_target.pio").read_text())
 class Wires(Bench):
     """Two wires. Each is high unless a pad pulls it low."""
 
-    def __init__(self, clkdiv=2, address=ADDR):
+    def __init__(self, clkdiv=2, address=ADDR, stretch=False):
         super().__init__(pads=self._pads)
         self.scl, self.sda = [], []
-        self.target = I2CTarget(self.host, PROGS, T_SDA, address)
+        self.target = I2CTarget(self.host, PROGS, T_SDA, address, stretch=stretch)
         self.master = I2CMaster(self.host, 3, official("i2c/i2c.pio", "i2c"),
                                 official("i2c/i2c.pio", "set_scl_sda"), C_SDA, clkdiv=clkdiv)
 
@@ -176,3 +176,91 @@ def test_more_bytes_than_the_fifo_holds():
     assert b.master.write_blocking(ADDR, bytes(range(1, 7))) == 0
     b.run(200)
     assert b.target.received() == bytes([1, 2, 3, 4])
+
+
+@pytest.mark.parametrize("clkdiv", [1, 2, 4, 13])
+def test_full_queue_holds_the_ack_for_the_host(clkdiv):
+    b = Wires(clkdiv, stretch=True)
+    m = b.master
+    m.start()
+    m.rx_enable(False)
+    m.put16((ADDR << 2) | 1)
+    sent = bytes([0, 0x55, 0xAA, 0xFF, 0x81, 0xFF, 0, 0xAB, 0x54, 0, 0xEE])
+    got = b""
+    for i, byte in enumerate(sent):
+        m.put16((byte << 1) | 1)
+        if i in (4, 9):
+            b.run(1800 * clkdiv + 1000)
+            assert not any(b.scl[-1000:])
+            assert b.model.pads_oe & (1 << T_SCL)
+            assert not b.model.pads_out & (1 << T_SCL)
+            got += b.target.received()
+        else:
+            m.wait_idle(timeout=20000)
+    assert m._finish() == 0
+    b.run(100)
+    assert got + b.target.received() == sent
+    assert b.events() == ["S", (ADDR << 1, True)] + [(v, True) for v in sent] + ["P"]
+    assert b.target.stopped()
+
+
+@pytest.mark.parametrize("clkdiv", [1, 2, 4, 13])
+def test_answer_can_depend_on_a_write_and_the_host_can_be_late(clkdiv):
+    from mimic.drivers.i2c import FINAL_LSB, NAK_LSB
+    b = Wires(clkdiv, stretch=True)
+    m = b.master
+    m.start()
+    m.rx_enable(False)
+    m.put16((ADDR << 2) | 1)
+    m.put16((0x23 << 1) | 1)
+    m.wait_idle()
+    m.repstart()
+    m.rx_enable(True)
+    m.put16((ADDR << 2) | 3)
+    m.put16(0xFF << 1)
+    m.put16((0xFF << 1) | (1 << FINAL_LSB) | (1 << NAK_LSB))
+    for value in (0x5A, 0xAA):
+        b.run(1200 * clkdiv + 2000)
+        assert not any(b.scl[-2000:])
+        assert b.model.pads_oe & (1 << T_SCL)
+        if value == 0x5A:
+            assert b.target.received() == bytes([0x23])
+        b.target.queue([value])
+    assert m._finish() == 0
+    b.run(200)
+    data = []
+    while not b.host.rx_empty(3):
+        data.append(m.get())
+    assert data[-2:] == [0x5A, 0xAA]
+    assert b.events() == ["S", (ADDR << 1, True), (0x23, True), "S",
+                          ((ADDR << 1) | 1, True), (0x5A, True), (0xAA, False), "P"]
+    assert not b.model.pads_oe & (1 << T_SCL)
+    assert b.target.stopped()
+
+
+def test_no_clock_spikes_when_the_controller_runs_at_divider_one():
+    from itertools import groupby
+    for address in (0x08, 0x09, 0x2A, 0x55, 0x76, 0x77):
+        b = Wires(1, address, stretch=True)
+        b.target.queue([0, 255])
+        assert b.master.write_blocking(address, bytes([255, 0])) == 0
+        assert bytes(b.master.read_blocking(address, 2)) == bytes([0, 255])
+        assert b.target.received() == bytes([255, 0])
+        widths = [(level, len(list(bits))) for level, bits in groupby(b.scl)]
+        # 27 whole clocks per transfer. No extra edge at the handover.
+        assert sum(not high for high, _ in widths) == 2 * (27 + 1)
+        # The controller gives a stretched ACK eight high ticks after
+        # its WAIT sees SCL high. Elsewhere even the gap between bytes
+        # has at least fifteen ticks per phase.
+        assert all(n >= 15 for high, n in widths if not high)
+        for slot, (_, n) in enumerate(widths[2::2], 1):
+            assert n >= (8 if slot % 28 in (9, 18, 27) else 15)
+
+
+def test_an_unaddressed_target_does_not_stretch():
+    b = Wires(1, stretch=True)
+    assert b.master.write_blocking(ADDR ^ 1, b"x") < 0
+    b.master.resume_after_error()
+    b.run(200)
+    assert not b.model.pads_oe & (1 << T_SCL)
+    assert b.target.received() == b""

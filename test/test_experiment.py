@@ -2,9 +2,9 @@
 """Pin-level tests for the design experiments. See docs/codex-experiment.md."""
 
 import cocotb
-from cocotb.triggers import RisingEdge
+from cocotb.triggers import ClockCycles, RisingEdge
 
-from test import EXAMPLES, bridge, can_wires, start
+from test import EXAMPLES, I2CWires, bridge, can_wires, start
 
 
 @cocotb.test()
@@ -41,3 +41,53 @@ async def can_mixed(dut):
     assert other.acked == [True, True] and other.errors == []
     assert got == [(0x1FFFFFFF, bytes(8), False, True), (0x123, bytes(range(8)), False, False)]
     assert sent == [True] and other.heard == [(0x123, b"extended", False)]
+
+
+@cocotb.test()
+async def i2c_stretch(dut):
+    """A full receiver delays the ACK, an empty sender delays bit seven.
+    The controller releases SCL before the host starts its SPI transfer."""
+    from mimic.asm import assemble
+    from mimic.drivers.i2c_target import I2CTarget
+    spi, bus, host = await start(dut)
+    w = I2CWires(dut)
+    cocotb.start_soon(w.run())
+    await ClockCycles(dut.clk, 4)
+    progs = assemble((EXAMPLES / "i2c_target.pio").read_text())
+    target = await bridge(lambda: I2CTarget(host, progs, 0, 0x3A, stretch=True))()
+
+    async def try_clock():
+        w.sda = 1
+        await w.half()
+        w.scl = 1
+        await ClockCycles(dut.clk, 1024)
+        assert w.wire[1] == 0
+
+    await w.begin()
+    assert await w.write(0x3A << 1)
+    for byte in range(4):
+        assert await w.write(byte)
+    for k in range(7, -1, -1):
+        await w.bit((0x55 >> k) & 1)
+    await try_clock()
+    data = await bridge(target.received)()
+    await w.half()
+    assert w.wire == (0, 1)
+    w.scl = 0
+    await w.end()
+    data += await bridge(target.received)()
+    assert data == bytes([0, 1, 2, 3, 0x55])
+
+    await w.begin()
+    assert await w.write((0x3A << 1) | 1)
+    await try_clock()
+    await bridge(lambda: target.queue([0x53]))()
+    await w.half()
+    assert w.wire == (0, 1)
+    w.scl = 0
+    byte = 0
+    for _ in range(7):
+        byte = (byte << 1) | await w.bit(1)
+    await w.bit(1)
+    await w.end()
+    assert byte == 0x53 and w.wire == (1, 1)
