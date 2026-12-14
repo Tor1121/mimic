@@ -602,3 +602,24 @@ async def sda2506_program_in_two_pages(dut):
     await drive(5, 100)
     assert int(dut.uio_oe.value) == 0
     assert value == (0xBC & 0x5A)
+
+
+@cocotb.test()
+async def dcf77_midnight(dut):
+    """Clock across leap day without an SPI transaction after setup."""
+    from mimic.drivers.dcf77 import Dcf77Clock
+    _, _, host = await chip.start(dut)
+    wire = []
+    cocotb.start_soon(chip.record(dut, 4, wire))
+    clock = await chip.bridge(lambda: Dcf77Clock(host, 12, 2024, 2, 28, 3, 23, 59, clk_hz=640))()
+    await ClockCycles(dut.clk, 640 * 120 + 200)
+    start = wire.index(1)
+    for i, fields in enumerate([(0x59, 0x23, 0x28, 3), (0, 0, 0x29, 4)]):
+        a = start + i * 60 * 640
+        lengths = [sum(wire[k:k + 640]) for k in range(a, a + 60 * 640, 640)]
+        assert lengths[59] == 0 and all(n in (64, 128) for n in lengths[:59])
+        bits = [n // 64 - 1 for n in lengths[:59]]
+        assert not any(sum(bits[l:h]) % 2 for l, h in [(21, 29), (29, 36), (36, 59)])
+        assert tuple(sum(b << k for k, b in enumerate(bits[l:h]))
+                     for l, h in [(21, 28), (29, 35), (36, 42), (42, 45)]) == fields
+    await chip.bridge(clock.stop)()
