@@ -1,0 +1,143 @@
+; USB PD 2.0, CC. Both shifts right on the first two machines.
+; SM0 runs at the chip clock. Side-set base 24 (CRC_EN, CRC_SEND), IN base
+; 25 (CRC_BIT). LOOK + WRITES. Host queues byte count including CRC - 1.
+.program pd_encode
+.side_set 2 opt
+.wrap_target
+    pull
+    mov x, osr side 1
+octet:
+    mov y, !x           ; count down X to walk forward to store address 1023
+    in y, 10
+    in null, 22
+    push
+    pull
+    out y, 8            ; low byte tags the four CRC slots
+    jmp !y payload
+    set y, 7 side 3
+checksum:
+    in pins, 1          ; sample complemented top bit before shifting CRC
+    out null, 1
+    jmp y-- checksum
+    jmp encode
+payload:
+    in osr, 8           ; save the raw byte, then clock it into the CRC
+    set y, 7
+feed:
+    out null, 1
+    jmp y-- feed
+encode:
+    set y, 1
+    in y, 2
+    in null, 22         ; lookup address 256 + byte
+    push
+    pull
+    mov y, !x
+    in osr, 16
+    in y, 11            ; bit 26 = 1, bits 25..16 = original address
+    in null, 5
+    push                ; replace byte with two symbols, low nibble first
+    jmp x-- octet
+    irq 0 side 0
+.wrap
+
+; SM1. OUT, JMP and optional direction side-set on CC. Autopull every
+; ten bits. First word = bits - 1. Get a six-bit guard count in the second word.
+; With a high idle bias, sample high every four ticks for 16 UI before driving.
+.program pd_bmc_tx
+.side_set 1 opt pindirs
+.wrap_target
+restart:
+    pull
+    out x, 10
+    out y, 6
+    mov isr, !null
+quiet:
+    jmp pin still
+    jmp discard
+still:
+    jmp y-- quiet [2]
+    irq 4                     ; mute our own receiver
+bitloop:
+    mov isr, !isr
+    mov pins, isr side 1 [4]  ; tick 0, boundary edge, first level low
+    out y, 1                  ; 5
+    jmp !y flat               ; 6
+    mov isr, !isr             ; 7
+    mov pins, isr [5]         ; 8, one has a second transition
+    jmp x-- bitloop           ; 14
+    jmp tail                  ; 15
+flat:
+    jmp x-- bitloop [7]       ; 7..14
+    nop                       ; 15
+tail:
+    mov pins, !isr            ; trailing edge
+    mov x, isr
+    jmp !x extra [6]
+    jmp hold
+extra:
+    nop [6]                  ; trailing edge went high, finish a whole UI
+hold:
+    mov pins, null [7]
+    set y, 4
+low_hold:
+    jmp y-- low_hold [7]
+    irq clear 4 side 0        ; release after >= 3 UI low
+    irq 1
+    jmp restart
+discard:
+    out null, 1
+    jmp x-- discard
+    irq 2
+.wrap
+
+; SM2. IN and JMP on CC, shift left with autopush at 32. A leading
+; one gives the length of each chunk. 24 ticks/UI. At tick 7 determine
+; the initial level, at tick 16 test for a change, then wait for the
+; boundary in the appropriate direction. No edge means no bit.
+.program pd_bmc_rx
+public listen:
+    set y, 0
+    wait 1 pin 0
+    mov isr, null
+idle:
+    jmp pin idle
+    mov y, status             ; IRQ 4 means our own transmission
+    jmp !y incoming
+    jmp listen
+incoming:
+    set y, 1
+    in y, 1
+    set x, 30 [1]
+initial:
+    jmp pin high [8]          ; ticks 7..15
+    jmp pin low_one
+    wait 1 pin 0
+    jmp got_zero
+low_one:
+    wait 0 pin 0
+    jmp got_one
+high:
+    jmp pin high_zero
+    wait 1 pin 0
+    jmp got_one
+high_zero:
+    wait 0 pin 0
+    jmp got_zero
+got_one:
+    in y, 1                   ; tick 2 after the boundary
+    jmp tally
+got_zero:
+    in null, 1
+    nop
+tally:
+    jmp x-- more              ; tick 4
+    in y, 1                   ; new chunk after autopush
+    set x, 30
+    jmp initial               ; tick 8 on chunk boundaries
+more:
+    jmp initial [1]
+public timeout:
+    jmp !y listen
+    push
+.wrap
