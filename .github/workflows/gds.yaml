@@ -203,6 +203,15 @@ jobs:
           python3 web/build.py site/play --pyodide pyo/node_modules/pyodide
       - name: Every example of the page, under the page's own Python
         run: node web/check.mjs site/play
+      # The README shows the layout from this website, and GitHub's proxy for
+      # pictures from other sites refuses anything over 5 MB; the viewer's
+      # picture of this chip is several times that. If this step fails the
+      # page is still published, and the README shows a broken picture.
+      - name: A copy of the layout picture small enough for GitHub's front page
+        continue-on-error: true
+        run: |
+          mkdir pic && (cd pic && npm install --no-save sharp@0.35.6)
+          (cd pic && node ../web/small_picture.mjs ../site/gds_render.png ../site/gds_render_small.png)
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

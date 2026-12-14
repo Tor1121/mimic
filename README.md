@@ -36,7 +36,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 And as it would be manufactured, about 1.7 mm by 0.7 mm, from the latest build
 ([turn it in 3D](https://tor1121.github.io/mimic/)):
 
-![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render.png)
+[![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render_small.png)](https://tor1121.github.io/mimic/gds_render.png)
 
 ## The idea in one example
 
