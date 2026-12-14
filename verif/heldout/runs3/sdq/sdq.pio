@@ -1,0 +1,267 @@
+.pio_version rp2350
+.define public command_page 16
+.define public address_page 17
+.define public reply_page 18
+.define public select_page 20
+.define public check_page 21
+.define public buffer_page 22
+
+; BQ2022A, SLUS724F sections 6.6 and 7.5. All machines tick at 1 MHz.
+; Both pads have zero in the output latch. Direction 1 sinks the wire.
+
+.program sdq_host
+.wrap_target
+    pull block
+    out y, 1                ; bit 0 clear requests initialization
+    jmp !y reset_bus
+    mov osr, !osr           ; turn data bits into enables, LSB first
+    set x, 7
+slot:
+    set pindirs, 1 [5]      ; 0 us, start every slot
+    out pindirs, 1 [8]      ; 6 us, release for write-one or read
+    in pins, 1 [30]         ; 15 us, between tODD max and tODHO min
+    nop [15]
+    set pindirs, 0 [6]      ; 62 us
+    jmp x-- slot            ; next fall at 70 us
+    push block
+.wrap
+reset_bus:
+    set pindirs, 1 [19]
+    set x, 14 [29]
+reset_low:
+    jmp x-- reset_low [29]  ; 20 + 30 + 15*30 = 500 us
+    set pindirs, 0 [31]
+    nop [31]
+    nop [3]
+    in pins, 1 [11]         ; presence at 68 us after release
+    set x, 13 [29]
+recover:
+    jmp x-- recover [29]    ; 530 us from release
+    push block
+    jmp 0
+
+; Device pages share SET base 27 (page), side-set base 24 (CRC),
+; JMP/IN/OUT base DATA. All have watchdog vector 1. Only WAIT for high
+; can time out (256 us low), so idle may be arbitrarily long. Each page
+; begins at 0, uses explicit branches and shares a wrap top of 31.
+.program sdq_command
+.side_set 2 opt
+    jmp presence
+public restart:
+    set pins, command_page side 0
+public idle:
+    jmp pin idle
+    wait 1 pin 0
+    jmp idle
+presence:
+    wait 1 pin 0 [3]
+    set x, 5 [3]
+gap:
+    jmp x-- gap [3]         ; 32 us
+    mov pindirs, !null [3]
+    set x, 18 [3]
+pulse:
+    nop [3]
+    jmp x-- pulse [3]       ; 160 us
+    mov pindirs, null
+    set y, 0                ; ROM command table
+command:
+    set x, 7
+again:
+    wait 1 pin 0
+fall:
+    jmp pin fall
+    nop [3]
+    nop [3]
+    nop [3]
+    nop [3]
+    in pins, 1
+    jmp x-- again
+    in y, 24                ; lookup (table << 8) | command
+    push
+    pull
+    out pc, 5               ; remaining bits are the argument
+public skip_rom:
+    set y, 1 side 1         ; memory command table, start header CRC
+    jmp command
+public addressed:
+    set pins, address_page
+public direct:
+    out y, 10               ; ROM or profile, no address or header CRC
+    set pins, reply_page side 0
+
+.program sdq_address
+.side_set 2 opt
+    jmp address
+    set pins, command_page side 0
+address:
+    out y, 3                ; operation number from dispatch table
+    set x, 15
+again:
+    wait 1 pin 0
+fall:
+    jmp pin fall
+    nop [3]
+    nop [3]
+    nop [3]
+    nop [3]
+    in pins, 1
+    jmp x-- again
+    in null, 16             ; two bytes, low first
+    set x, 2
+    jmp x!=y other
+    jmp status_addr
+other:
+    set x, 4
+    jmp x!=y common
+status_addr:
+    mov osr, isr            ; status has only eight addresses
+    out null, 3
+    jmp validate
+common:
+    mov osr, isr
+    out null, 7
+validate:
+    mov x, osr
+    jmp !x valid
+idle:
+    jmp pin idle
+    wait 1 pin 0
+    jmp idle
+valid:
+    set pins, select_page
+
+.program sdq_select
+.side_set 2 opt
+    jmp select_op
+    set pins, command_page side 0
+select_op:
+    set x, 4
+    jmp x!=y not_status
+    set y, 0                ; WRITE STATUS, include one byte in header CRC
+    set pins, buffer_page
+not_status:
+    set x, 3
+    jmp x!=y reading
+    mov osr, isr            ; WRITE MEMORY, require 8-byte alignment
+    out x, 3
+    jmp !x aligned
+idle:
+    jmp pin idle
+    wait 1 pin 0
+    jmp idle
+aligned:
+    set y, 7                ; after address CRC accept eight bytes
+    set pins, check_page
+reading:
+    mov osr, isr
+    out x, 7
+    mov isr, null
+    in x, 7
+    in y, 25                ; bank * 128 + address
+    mov osr, !isr
+    out y, 10               ; descending store index with write flag clear
+    set x, 0                ; direct commands instead arrive with X = -1
+    set pins, reply_page
+
+.program sdq_reply
+.side_set 2 opt
+    jmp begin_reply
+    set pins, command_page side 0
+begin_reply:
+    jmp !x header
+    jmp fresh
+header:
+    set x, fresh
+send_crc:
+    mov osr, x side 3       ; continuation, untouched by CRC_SEND
+    jmp transmit
+fresh:
+    nop side 0
+fetch:
+    mov isr, y side 1
+    push
+    pull                    ; bits 7..0 data, bits 12..8 continuation
+transmit:
+    mov isr, y              ; save index while Y counts bits
+    set y, 7
+send_bit:
+    out x, 1                ; data feeds CRC, or bit comes from CRC
+    wait 1 pin 0
+strobe:
+    jmp pin strobe
+    mov pindirs, !x [3]     ; extend a zero, leave a one alone
+    set x, 9 [3]
+hold_low:
+    jmp x-- hold_low [3]
+    mov pindirs, null
+    jmp y-- send_bit
+    mov y, isr
+    out pc, 5
+public more:
+    jmp y-- fetch
+public boundary:
+    set x, fresh
+    jmp y-- send_crc
+public last_crc:
+    set x, finished
+    jmp send_crc
+public finished:
+    jmp pin finished side 0
+    wait 1 pin 0
+    jmp finished
+
+; The non-programming portion of WRITE MEMORY and WRITE STATUS.
+; Send the CRC. Y = 7 for a memory header, 0 after the buffer.
+.program sdq_check
+.side_set 2 opt
+    jmp checksum
+    set pins, command_page side 0
+checksum:
+    mov isr, y side 3
+    set y, 7
+send_bit:
+    out x, 1
+    wait 1 pin 0
+strobe:
+    jmp pin strobe
+    mov pindirs, !x [3]
+    set x, 9 [3]
+hold_low:
+    jmp x-- hold_low [3]
+    mov pindirs, null
+    jmp y-- send_bit
+    mov y, isr side 0
+    jmp !y finished
+    set pins, buffer_page side 1
+finished:
+    jmp pin finished
+    wait 1 pin 0
+    jmp finished
+
+.program sdq_buffer
+.side_set 2 opt
+    jmp receive
+    set pins, command_page side 0
+receive:
+    set x, 7
+again:
+    wait 1 pin 0
+fall:
+    jmp pin fall
+    nop [3]
+    nop [3]
+    nop [3]
+    nop [3]
+    in pins, 1
+    jmp x-- again
+    in null, 8
+    in y, 3                 ; address bits 2..0
+    set x, 28
+    in x, 5
+    set x, 6
+    in x, 8                 ; upper 13 bits = 0x0dc, write to 736 + Y
+    push
+    jmp y-- receive
+    set y, 0
+    set pins, check_page
