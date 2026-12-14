@@ -5,6 +5,8 @@ import cocotb
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge
 
 from test import EXAMPLES, I2CWires, bridge, can_wires, start
+from mimic import regs as R
+from mimic.host import SMConfig
 
 
 @cocotb.test()
@@ -148,3 +150,25 @@ async def onewire_search(dut):
         found |= answer << k
     assert found.to_bytes(8, "little") == rom
     assert await bridge(dev.commands)() == [0xF0]
+
+
+@cocotb.test()
+async def crc_start_words_over_spi(dut):
+    """Either set can be selected and started in the same SET PINS."""
+    _, bus, host = await start(dut)
+
+    def check():
+        host.sm_init(0, SMConfig().set_set_pins(24, 3).set_crc())
+        host.crc_config(0, 24, 0x5D6DCB, init=0xFEDCBA)
+        host.crc_config(1, 11, 0x385, init=0x01A, send_inverted=True)
+        assert bus.read(R.CRC_CTRL) == 0x604
+        assert bus.read(R.CRC_INIT_A) == bus.read(R.CRC_INIT_B) == 0  # write only
+        for bank, word in [(1, 0x01A << 21), (0, 0xFEDCBA00), (1, 0x01A << 21)]:
+            host.sm_exec(0, 0xE001 | (bank << 2))
+            assert bus.read(R.CRC_REG) == word
+            host.sm_exec(0, 0xE000)
+        host.crc_config(0, 24, 0x5D6DCB, init_ones=True)
+        assert bus.read(R.CRC_CTRL) == 0x601
+        host.sm_exec(0, 0xE001)
+        assert bus.read(R.CRC_REG) == 0xFFFFFF00
+    await bridge(check)()

@@ -46,6 +46,7 @@ def rtl_snapshot(dut, model):
          "fdebug": u(dut.v_fdebug), "sm_enable": u(dut.v_sm_enable),
          "imem_ptr": u(dut.v_imem_ptr),
          "crc": u(dut.v_crc_now), "crc_reg": u(dut.v_crc_reg),
+         "crc_seed": (u(dut.v_seed_a), u(dut.v_seed_b)), "crc_ctrl": u(dut.v_crc_ctrl),
          "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
          "crc_owner": u(dut.v_crc_ctl) >> 4,
          "irq_pin_en": u(dut.irq_pin_en),     # (an output of the core: which signal the top level puts on uo_out[2])
@@ -298,6 +299,42 @@ async def reset_state(dut):
     ls = await start(dut)
     for addr in range(128):
         await ls.step(0, None, peek=addr)
+
+
+@cocotb.test()
+async def crc_start_words(dut):
+    """Back-to-back writes, and a new start word on the edge that enables the unit."""
+    ls = await start(dut)
+    instr = R.sm_reg(0, R.SM_INSTR)
+    for addr, word in [(R.sm_reg(0, R.SM_PINCTRL), (24 << R.PINCTRL_SET_BASE_LSB) | (3 << R.PINCTRL_SET_COUNT_LSB)),
+                       (R.sm_reg(0, R.SM_EXTCTRL), 1 << R.EXTCTRL_CRC_LSB),
+                       (R.CRC_CTRL, 0xFFFFFFFF)]:
+        await ls.write(addr, word)
+        await ls.step()
+        await ls.step()
+    assert await ls.read(R.CRC_CTRL) == 0x707
+    await ls.write(R.CRC_INIT_A, 0xFEDCBA00)
+    await ls.write(R.CRC_INIT_B, 0xDEADBEEF)  # busy after a host write, ignored
+    await ls.step()
+    assert ls.model.crc_seed == [0xFEDCBA00, 0]
+    await ls.write(R.CRC_INIT_B, 0xABCDEF00)
+    await ls.step()
+    await ls.step()
+    for bank, seed in [(0, 0xFEDCBA00), (1, 0xABCDEF00)]:
+        await ls.write(instr, 0xE001 | (bank << 2))
+        await ls.step()
+        await ls.step()
+        assert await ls.read(R.CRC_REG) == seed
+        await ls.write(instr, 0xE000)
+        await ls.step()
+    # SET takes effect on the same edge as the sequenced write. The first
+    # OUT (left shift) uses the new value. SEND_INV inverts only the pin.
+    await ls.write(R.CRC_INIT_A, 0x91428375)
+    await ls.write(instr, 0xE003)
+    await ls.write(instr, 0x6001)
+    await ls.step()
+    assert await ls.read(R.CRC_REG) == 0x228506EA
+    await ls.reset()
 
 
 @cocotb.test()

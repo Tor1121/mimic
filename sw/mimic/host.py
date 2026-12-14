@@ -210,6 +210,7 @@ class Host:
         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
             self.bus.write(reg, 0)
+        self._crc_ctrl = 0
         for sm in range(self.n_sm):
             self.sm_init(sm, SMConfig())
         self.sm_set_pindirs(0, 0, 0xFF)                 # the pads' latches belong to no machine: any one can clear them
@@ -299,19 +300,25 @@ class Host:
             value |= (1 if level else 0) << pad
         self.bus.write(R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
 
-    def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False):
+    def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False, init=None):
         """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a
         CRC of `width` bits with polynomial `poly` (as usually written, without
         its top term: 0x8005 for CRC-16). `residue` is what the register holds
         after a good message including its CRC; CRC_OK compares with it.
+        Supply a width-bit `init` for a particular start value. Otherwise
+        the register starts at zero, or all ones with `init_ones`.
         Call for both sets before using either: they share CRC_CTRL."""
         if not 1 <= width <= 32 or not poly & 1:
             raise ValueError("width must be 1..32 and the polynomial must have its constant term")
+        if init is not None and (init_ones or not 0 <= init < (1 << width)):
+            raise ValueError("init must fit the width and cannot be combined with init_ones")
         shift = 32 - width
         self.bus.write(R.CRC_POLY_B if which else R.CRC_POLY_A, (poly << shift) & 0xFFFFFFFF)
         self.bus.write(R.CRC_RES_B if which else R.CRC_RES_A, (residue << shift) & 0xFFFFFFFF)
-        self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(0x3 << (8 * which))
-                          | (int(init_ones) | int(send_inverted) << 1) << (8 * which))
+        if init is not None:
+            self.bus.write(R.CRC_INIT_B if which else R.CRC_INIT_A, init << shift)
+        flags = int(init_ones) | (int(send_inverted) << 1) | (int(init is not None) << 2)
+        self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(7 << (8 * which))) | (flags << (8 * which))
         self.bus.write(R.CRC_CTRL, self._crc_ctrl)
 
     def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None, manchester=False, levels=False):

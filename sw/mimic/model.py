@@ -245,6 +245,7 @@ class Mimic:
         self.crc_was_en = 0         #   whether it was enabled in the clock before,
         self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
         self.crc_res = [0, 0]       #   the residue to compare with,
+        self.crc_seed = [0, 0]      #   the optional start word,
         self.crc_ctrl = 0           #   and the start value / send inversion bits
         self.pad_oe = 0             # 8 output enables (bidirectional pads only)
         self.sync0 = 0
@@ -322,11 +323,14 @@ class Mimic:
 
     @property
     def crc_init(self):
-        """Start value of the selected set: zero, or ones across the CRC's
+        """Start word of the selected set, or zero or ones across the CRC's
         width. The width is where the polynomial's lowest term is: a W-bit
         polynomial is written in the top W bits, and its constant term is 1."""
         k = self.crc_set
-        if not (self.crc_ctrl >> (8 * k)) & 1 or not self.crc_poly[k]:
+        flags = self.crc_ctrl >> (8 * k)
+        if flags & 4:
+            return self.crc_seed[k]
+        if not flags & 1 or not self.crc_poly[k]:
             return 0
         low = self.crc_poly[k] & -self.crc_poly[k]          # lowest set bit
         return MASK32 & ~(low - 1)
@@ -421,6 +425,7 @@ class Mimic:
         for k in (0, 1):
             self.crc_poly[k] = host.get(("crc_poly", k), self.crc_poly[k])
             self.crc_res[k] = host.get(("crc_res", k), self.crc_res[k])
+            self.crc_seed[k] = host.get(("crc_seed", k), self.crc_seed[k])
         self.crc_ctrl = host.get("crc_ctrl", self.crc_ctrl)
         self.cod_ctrl = host.get("cod_ctrl", self.cod_ctrl)
 
@@ -1198,6 +1203,8 @@ class Mimic:
             host[("crc_poly", int(addr == R.CRC_POLY_B))] = data
         elif addr in (R.CRC_RES_A, R.CRC_RES_B):
             host[("crc_res", int(addr == R.CRC_RES_B))] = data
+        elif addr in (R.CRC_INIT_A, R.CRC_INIT_B):
+            host[("crc_seed", int(addr == R.CRC_INIT_B))] = data
         elif addr == R.CRC_CTRL:
             host["crc_ctrl"] = data & R.CRC_CTRL_WMASK
         elif addr == R.CODER_CTRL:
@@ -1228,6 +1235,7 @@ class Mimic:
              "fdebug": self.fdebug, "sm_enable": self.sm_enable,
              "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB),
              "crc": self.crc, "crc_reg": self.crc_reg, "crc_was_en": int(self.crc_was_en),
+             "crc_seed": tuple(self.crc_seed), "crc_ctrl": self.crc_ctrl,
              "vpin_out": self.vpin_out, "crc_owner": self.crc_owner,
              "mrx": self.mrx + (self.mrx_n1, self.mrx_valid, self.mrx_bit),
              "irq_pin_en": (self.syscfg >> R.SYSCFG_IRQ_PIN_EN_LSB) & 1,

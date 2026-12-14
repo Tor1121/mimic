@@ -373,6 +373,7 @@ module mimic_core #(
                                bus_addr == A_IMEM_DATA ||
                                bus_addr == A_CRC_POLY_A || bus_addr == A_CRC_RES_A ||
                                bus_addr == A_CRC_POLY_B || bus_addr == A_CRC_RES_B ||
+                               bus_addr == A_CRC_INIT_A || bus_addr == A_CRC_INIT_B ||
                                bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL ||
                                bus_addr == A_PIN_MATCH);
     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);

@@ -32,7 +32,7 @@ CRC_POLY_A = 0x14         # CRC unit, set A: polynomial, left-aligned (write onl
 CRC_RES_A = 0x15          #   residue CRC_OK compares with, left-aligned (write only)
 CRC_POLY_B = 0x16         # set B
 CRC_RES_B = 0x17
-CRC_CTRL = 0x18           # [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read also [18:16] virtual pins 26..24
+CRC_CTRL = 0x18           # [0] INIT_ONES [1] SEND_INV [2] USE_INIT for A, [10:8] likewise for B. Read also [18:16] virtual pins 26..24
 CRC_REG = 0x19          # [31:0] the CRC register (read only)
 CODER_CTRL = 0x1A         # line coder: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS
 STORE_PTR = 0x1B          # the store: [9:0] word address of the host's next access
@@ -46,6 +46,8 @@ STREAM_WRITES_LSB = 26    #   with LOOK and without BYTES: a pushed word with it
 LOOK_WRITE_LSB = 26       #   in such a word: [26] write, [25:16] address, [15:0] the word to store there
 PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads 1 when every pad that counts had its level a clock ago; with no pad counting it reads 0
 PIN_MATCH_MASK_LSB = 16
+CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
+CRC_INIT_B = 0x62
 
 ID_VALUE = 0x4D494D43
 
@@ -171,7 +173,8 @@ def is_sequenced(addr, n_sm=4):
         if i < n_sm:
             return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
-                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_CTRL, CODER_CTRL, PIN_MATCH)
+                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_INIT_A, CRC_INIT_B,
+                    CRC_CTRL, CODER_CTRL, PIN_MATCH)
 
 
 # Number of bytes the host interface transfers per access (default 4).
@@ -190,7 +193,7 @@ VPIN_CRC_SEND = 25     # out: a one-bit OUT sends the register's top bit and shi
 VPIN_CRC_SET = 26      # out: parameter set, 0 = A, 1 = B
 VPIN_CRC_OK = 24       # in: the register equals the selected set's residue
 VPIN_CRC_BIT = 25      # in: the bit CRC_SEND sends next
-CRC_CTRL_WMASK = 0x0303
+CRC_CTRL_WMASK = 0x0707
 CODER_CTRL_WMASK = 0x0FFF
 CODER_NRZI_LSB = 0                 # a 0 is a change of level, a 1 is none
 CODER_STUFF_LSB = 1                # [3:1] a stuff bit after this many ones in a row; 0: no stuffing

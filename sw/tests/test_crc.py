@@ -80,6 +80,57 @@ def test_published_check_values(name, width, poly, ones, lsb, check, final):
     assert final(got) == check, name
 
 
+@pytest.mark.parametrize("bank,check", [(0, 0x7979BD), (1, 0x1F23B8)])
+def test_flexray_check_values(bank, check):
+    """CRC-24/FLEXRAY-A and -B, starting on the very first OUT after SET."""
+    b = Bench()
+    for which, seed in enumerate((0xFEDCBA, 0xABCDEF)):
+        b.host.crc_config(which, 24, 0x5D6DCB, init=seed, residue=check)
+    start(b, FEED.replace("pins, 1", f"pins, {1 | bank << 2}"),
+          set_pins=(24, 3), out_shift=(False, True, 8), host_width=(8,), crc=(), tx=CHECK[:1])
+    feed(b, 0, CHECK[1:])
+    assert b.host.crc_value(24) == check
+    assert b.model.crc_ok
+
+
+def test_start_words_are_independent_and_reloaded_only_on_enable():
+    b = Bench()
+    start(b, ".program park\nhere:\n jmp here", set_pins=(24, 3), crc=())
+    rng = random.Random(24)
+    for width in range(1, 33):
+        seed = rng.getrandbits(width)
+        b.host.crc_config(0, width, 1, init=seed)
+        b.host.crc_config(1, width, 1, init_ones=True)
+        b.host.sm_exec(0, 0xE000)  # SET pins, 0
+        b.host.sm_exec(0, 0xE001)  # enable A
+        b.run(3)
+        assert b.bus.read(R.CRC_REG) == seed << (32 - width)
+        b.host.crc_config(0, width, 1, init=0)
+        b.host.sm_exec(0, 0xE005)  # select B while running
+        b.run(3)
+        assert b.host.crc_value(width) == seed
+        b.host.sm_exec(0, 0xE000)
+        b.host.sm_exec(0, 0xE005)
+        b.run(3)
+        assert b.host.crc_value(width) == (1 << width) - 1
+        b.host.sm_exec(0, 0xE000)
+        b.host.sm_exec(0, 0xE001)
+        b.run(3)
+        assert b.host.crc_value(width) == 0
+    b.host.clear()
+    b.host.crc_config(1, 5, 5)
+    assert b.bus.read(R.CRC_CTRL) & R.CRC_CTRL_WMASK == 0
+
+
+def test_invalid_start_value_is_refused_before_any_writes():
+    b = Bench()
+    before = b.model.cycle
+    for value, ones in [(-1, False), (1 << 11, False), (0, True)]:
+        with pytest.raises(ValueError):
+            b.host.crc_config(0, 11, 0x385, init=value, init_ones=ones)
+    assert b.model.cycle == before
+
+
 def test_bits_shifted_in_go_through_the_unit_too():
     """IN one bit a clock from a pin; the words pushed say exactly which bits
     were shifted, and the register must be the CRC of those."""

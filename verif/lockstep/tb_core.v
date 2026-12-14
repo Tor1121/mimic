@@ -47,6 +47,9 @@ module tb_core;
                        4'd0, dut.dbg_rxunder, 4'd0, dut.dbg_rxstall};
 
     wire [31:0]  v_crc_reg   = dut.u_crc.crc;
+    wire [31:0]  v_seed_a    = dut.u_crc.seed_a;
+    wire [31:0]  v_seed_b    = dut.u_crc.seed_b;
+    wire [10:0]  v_crc_ctrl  = dut.u_crc.ctrl;
     wire [31:0]  v_crc_now   = dut.u_crc.now;
     wire [5:0]   v_crc_ctl   = {dut.u_crc.owner, dut.u_crc.was_en, dut.u_crc.vpin};
 
