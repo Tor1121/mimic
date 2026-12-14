@@ -212,6 +212,10 @@ module mimic_sm #(
     wire [7:0]  arg = instr[7:0];
     wire [4:0]  idx = arg[4:0];
     wire [2:0]  hi  = arg[7:5];
+    // Opt-in blocking PULL PEEK uses the existing head-to-OSR path.
+    // The instruction reads the FIFO head even when autopull has filled
+    // the OSR already. Later OUTs still obey the normal refill rule.
+    wire        peek = cfg_extctrl[31] && arg == 8'hA1;
 
     localparam [2:0] OP_JMP = 3'd0, OP_WAIT = 3'd1, OP_IN = 3'd2, OP_OUT = 3'd3,
                      OP_PUSHPULL = 3'd4, OP_MOV = 3'd5, OP_IRQ = 3'd6, OP_SET = 3'd7;
@@ -480,10 +484,10 @@ module mimic_sm #(
             end
 
             OP_PUSHPULL: begin
-                if (idx != 5'd0) begin
+                if (idx != 5'd0 && !peek) begin
                     // reserved encoding: no-op
                 end else if (arg[7]) begin                       // PULL
-                    if ((arg[6] && osr_cnt < pull_thresh) || (autopull && osr_cnt == 6'd0)) begin
+                    if ((arg[6] && osr_cnt < pull_thresh) || (autopull && osr_cnt == 6'd0 && !peek)) begin
                         // ifempty and not empty, or autopull and the OSR is untouched
                         // (the barrier of the RP2040 datasheet): nothing to do
                     end else if (tx_empty) begin
@@ -495,7 +499,7 @@ module mimic_sm #(
                         end
                     end else begin
                         osr_e = tx_data;  osr_cnt_e = 6'd0;  osr_written = 1'b1;
-                        pop_instr = 1'b1;
+                        pop_instr = !peek;
                     end
                 end else begin                                   // PUSH
                     if (arg[6] && isr_cnt < push_thresh) begin

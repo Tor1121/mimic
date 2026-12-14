@@ -2,8 +2,9 @@
 
 The base instruction set is binary-compatible with the RP2040 PIO (16-bit
 instructions, 3-bit opcode, 5-bit delay/side-set field, 8-bit argument).
-Encodings that the RP2040 leaves reserved are either adopted from the RP2350
-(PIO version 1) or left reserved here; reserved encodings execute as no-ops.
+Some of the RP2040's reserved encodings are adopted from the RP2350 (PIO
+version 1). PULL PEEK is a Mimic extension enabled per machine. With that
+feature off its encoding executes as a no-op like other reserved words.
 
     15 14 13 | 12 11 10  9  8 |  7  6  5  4  3  2  1  0
      opcode  | delay/side-set |        argument
@@ -14,6 +15,8 @@ MASK32 = 0xFFFFFFFF
 # ---- opcodes ---------------------------------------------------------------
 OP_JMP, OP_WAIT, OP_IN, OP_OUT, OP_PUSHPULL, OP_MOV, OP_IRQ, OP_SET = range(8)
 OP_NAMES = ["jmp", "wait", "in", "out", "push/pull", "mov", "irq", "set"]
+
+PULL_PEEK = 0xA1                    # PUSHPULL argument when EXTCTRL.TX_PEEK is set
 
 # ---- JMP conditions (arg[7:5]) --------------------------------------------
 (JMP_ALWAYS, JMP_NOT_X, JMP_X_DEC, JMP_NOT_Y,
@@ -75,6 +78,10 @@ def encode_out(dest, bitcount, ds=0):
 
 def encode_push(iffull=False, block=True, ds=0):
     return encode(OP_PUSHPULL, (int(iffull) << 6) | (int(block) << 5), ds)
+
+
+def encode_peek(ds=0):
+    return encode(OP_PUSHPULL, PULL_PEEK, ds)
 
 
 def encode_pull(ifempty=False, block=True, ds=0):
@@ -146,7 +153,9 @@ def disassemble(word, sideset_count=0, side_en=False):
     elif op == OP_OUT:
         text = f"out {OUT_DST_NAMES[hi]}, {idx or 32}"
     elif op == OP_PUSHPULL:
-        if idx:
+        if arg == PULL_PEEK:
+            text = "pull peek"
+        elif idx:
             text = f".word 0x{word:04x}"
         elif arg & 0x80:
             text = f"pull {'ifempty ' if arg & 0x40 else ''}{'block' if arg & 0x20 else 'noblock'}"

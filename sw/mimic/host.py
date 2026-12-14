@@ -106,6 +106,12 @@ class SMConfig:
         self._field("extctrl", R.EXTCTRL_HOSTRX_TOP_LSB, 1, int(rx_top))
         return self._field("extctrl", R.EXTCTRL_HOSTW_LSB, 2, {32: 0, 8: 1, 16: 2}[bits])
 
+    def set_tx_peek(self, on=True):
+        """Enable PULL PEEK. It waits for a TX word and copies it to the
+        OSR without consuming it. Use with autopull off to keep that word
+        in the FIFO until an ordinary PULL."""
+        return self._field("extctrl", R.EXTCTRL_TX_PEEK_LSB, 1, int(on))
+
     def set_tx_link(self, on=True):
         """Feed this machine's TX FIFO from the RX FIFO of the machine before
         it, a word a clock, with no host in between. The machines form a

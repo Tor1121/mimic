@@ -151,8 +151,9 @@ EXTCTRL_STATIRQ_SEL_LSB = 22       # [23:22] ... which one: flag 4 + this
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
 EXTCTRL_PAGES_LSB = 29             # the machine may ask for a page of the store by writing pins 27..31 (the bit is kept by the store's engine, not in this register's latches)
 EXTCTRL_WDT_EXACT_LSB = 30         # use SM_WDT_LIMIT in place of WDT_LOG2
+EXTCTRL_TX_PEEK_LSB = 31           # enable PULL PEEK, arg 0xA1
 EXTCTRL_RESET = 0x00000000
-EXTCTRL_WMASK = 0x5FFFFF00
+EXTCTRL_WMASK = 0xDFFFFF00
 
 SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10

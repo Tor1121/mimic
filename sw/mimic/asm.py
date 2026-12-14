@@ -331,6 +331,10 @@ def _parse_instruction(p, mnemonic):
                           | (_rng(_eval(count, s, line), 1, 32, "bit count", line) & 0x1F))
 
     if mnemonic in ("push", "pull"):
+        # Contextual so existing labels named peek keep assembling.
+        if mnemonic == "pull" and not p.at_end() and p.peek().text.lower() == "peek":
+            p.next()
+            return lambda s: (isa.OP_PUSHPULL, isa.PULL_PEEK)
         cond_kw = "iffull" if mnemonic == "push" else "ifempty"
         cond = bool(p.accept_kw(cond_kw))
         blk = p.accept_kw("block", "noblock")

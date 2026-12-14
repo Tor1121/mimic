@@ -405,6 +405,45 @@ async def exact_watchdogs(dut):
 
 
 @cocotb.test()
+async def pull_peek_stalled_and_refilled(dut):
+    """No fall-through on a simultaneous push, even with a forced PEEK."""
+    from mimic import isa
+    ls = await start(dut)
+    for i in range(4):
+        instr, ctrl, tx = [R.sm_reg(i, k) for k in (R.SM_INSTR, R.SM_EXTCTRL, R.SM_TXF)]
+        f, sm = ls.model.fifo[i], ls.model.sm[i]
+        await ls.write(instr, isa.encode_peek())
+        await ls.step()
+        assert not sm.forced                           # disabled: a reserved word
+        await ls.write(ctrl, 1 << R.EXTCTRL_TX_PEEK_LSB)
+        await ls.step()
+        await ls.step()
+        await ls.write(instr, isa.encode_peek())
+        await ls.step()
+        assert sm.forced and (await ls.read(R.FDEBUG)) & (1 << (R.FDEBUG_TXSTALL_LSB + i))
+        a, b = 0xAF2C35E0 + i, 0xED177410 + i
+        await ls.write(tx, a)
+        assert sm.forced and list(f.tx) == [a]
+        await ls.write(tx, b)
+        assert not sm.forced and sm.osr == a and list(f.tx) == [a, b]
+        await ls.write(instr, isa.encode_out(isa.OUT_X, 12))
+        await ls.write(instr, isa.encode_peek())
+        assert sm.osr_cnt == 12
+        await ls.write(instr, isa.encode_pull())
+        assert sm.osr == a and sm.osr_cnt == 0 and list(f.tx) == [a, b]
+        await ls.step()
+        assert sm.osr == a and list(f.tx) == [b]
+        await ls.write(R.sm_reg(i, R.SM_SHIFTCTRL), 1 << R.SHIFTCTRL_AUTOPULL_LSB)
+        await ls.step()
+        await ls.step()
+        await ls.write(instr, isa.encode_pull())
+        await ls.write(instr, isa.encode_peek())
+        assert sm.osr == a and list(f.tx) == [b]     # normal PULL barrier
+        await ls.step()
+        assert sm.osr == b and list(f.tx) == [b]     # PEEK always reloads
+
+
+@cocotb.test()
 async def random_lockstep(dut):
     """Random programs, configurations, pad activity and host traffic."""
     ls = await start(dut)

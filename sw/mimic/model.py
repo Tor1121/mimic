@@ -863,11 +863,12 @@ class Mimic:
                     exec_new = data & 0xFFFF
 
         elif op == isa.OP_PUSHPULL:
-            if idx:
+            peek = arg == isa.PULL_PEEK and _bits(sm.extctrl, R.EXTCTRL_TX_PEEK_LSB, 1)
+            if idx and not peek:
                 pass                                   # reserved encoding: no-op
             elif arg & 0x80:                           # PULL
                 ifempty, block = arg & 0x40, arg & 0x20
-                if (ifempty and osr_cnt < sm.pull_thresh) or (sm.autopull and osr_cnt == 0):
+                if (ifempty and osr_cnt < sm.pull_thresh) or (sm.autopull and osr_cnt == 0 and not peek):
                     pass                               # not empty / autopull barrier
                 elif fifo.tx_empty:
                     e.txstall = True
@@ -877,7 +878,7 @@ class Mimic:
                         osr, osr_cnt, osr_written = x, 0, True
                 else:
                     osr, osr_cnt, osr_written = fifo.tx[0], 0, True
-                    e.pop = True
+                    e.pop = not peek
             else:                                      # PUSH
                 iffull, block = arg & 0x40, arg & 0x20
                 if iffull and isr_cnt < sm.push_thresh:

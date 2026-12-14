@@ -194,3 +194,33 @@ async def watchdog_counts_machine_ticks(dut):
         assert bus.read(R.FDEBUG) & (1 << (R.FDEBUG_WDT_LSB + 1))
     await bridge(body)()
     assert sum(samples) == (1 + 37) * 3
+
+
+@cocotb.test()
+async def pull_peek_over_spi(dut):
+    """Peek twice, shift in between, consume once. Compare through RX."""
+    _, bus, host = await start(dut)
+
+    def body():
+        prog = assemble_one("""
+        .program copies
+            pull peek
+            out isr, 12
+            push block
+            pull peek
+            mov isr, osr
+            push block
+            pull block
+            mov isr, osr
+            push block
+        """)
+        host.load_program(prog, 3)
+        cfg = SMConfig.for_program(prog).set_tx_peek().set_out_shift(True, False, 32)
+        host.sm_init(3, cfg)
+        host.set_enabled(8)
+        for word in (0x1234ABCD, 0xFFEEDDAA):
+            assert bus.read(R.FDEBUG) & (1 << (R.FDEBUG_TXSTALL_LSB + 3))
+            host.put(3, word)
+            assert [host.get(3) for _ in range(3)] == [word & 0xFFF, word, word]
+            assert host.tx_level(3) == host.rx_level(3) == 0
+    await bridge(body)()
