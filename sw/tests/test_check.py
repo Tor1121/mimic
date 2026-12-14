@@ -211,3 +211,48 @@ def test_local_gate_statistics_are_private_to_the_build():
     assert "chip.stat" not in script
     assert "tee -o $OUT/chip_gl.stat" in script and '"$OUT/chip_gl.stat" | tail' in script
     assert "flow/reports/chip_*" in read(".gitignore").splitlines()
+
+
+def test_the_page_adds_up_the_times_it_quotes():
+    def minutes(text):
+        h = re.search(r"(\d+) h", text)
+        m = re.search(r"(\d+) min", text)
+        s = re.search(r"(\d+) s", text)
+        return (int(h.group(1)) * 60 if h else 0) + (int(m.group(1)) if m else 0) + (int(s.group(1)) / 60 if s else 0)
+    rest = sum(minutes(c[5]) for c in check.CHECKS if c[0] not in ("gates", "linux"))
+    assert 3.75 * 60 < rest < 4.25 * 60 and "about four hours together" in " ".join(PAGE.split())
+    assert 6.5 * 60 < minutes(CHECKS["gates"][5]) < 7 * 60 and "almost seven more" in " ".join(PAGE.split())
+    # the failure that report met is named on the page, with the account of it and the correction in the bench
+    assert "Failed on CAN" in REPORT and "can-node-on-gates-2026-12-14.md" in PAGE
+    assert "def _lead(self):" in read("test/test.py") and "can_node" in read("flow/reports/can-node-on-gates-2026-12-14.md")
+    again = read("flow/reports/gates-after-host-fix-2026-12-14.md")
+    rows = [r for r in again.splitlines() if re.match(r"\| `(test|test_store_chip|filter_frames)\.", r)]
+    assert len(rows) == 38 and all(r.split("|")[3].strip().rstrip("¹") == "PASS" for r in rows)
+    assert "all 38 tests pass on gates" in " ".join(PAGE.split()) and "`make latches` passed" in again
+    # and the one command of that run that ended with an error is on the page, as the report has it
+    assert "simulator segfaulted" in again and "`driven_by_a_pico_s_pio` run by itself passes" in " ".join(PAGE.split())
+
+
+def test_the_page_keeps_its_point_and_its_figures():
+    """The page opens with what it is for and three ways in, and a row of the table says how much was
+    tried (a fresh reader's corrections may add to the page, not take these away)."""
+    assert PAGE.index("**In short.**") < PAGE.index("## Three ways, by how much time you have") < PAGE.index("## Step by step")
+    ways = PAGE[PAGE.index("## Three ways"):PAGE.index("`python3 check.py --list`")]
+    assert [row.split("|")[1].strip() for row in ways.splitlines() if row.startswith("| ")][2:] == ["None", "A minute", "Several hours"]
+    # the sample output shows the lines the script prints today
+    for name in ("demos", "docs", "pico"):
+        assert re.search(r"^%s +pass +\d+s  %s$" % (name, re.escape(CHECKS[name][1])), PAGE, re.M), name
+    table = PAGE[PAGE.index("## Each claim"):PAGE.index("### Pico programs")]
+    for words in ("34 of Raspberry Pi's own and 22 by other people", "Ten blocks", "24 of them also read by sigrok's decoders",
+                  "Tiny Tapeout's precheck", "for every input and every state", "The six demonstrations"):
+        assert words in table, words
+
+
+def test_a_machine_without_tclsh_is_told_so(monkeypatch, capsys):
+    """One test of the build's scripts runs tclsh, which setup does not bring. The automatic runs have
+    it and may not skip the test; elsewhere the test is skipped with its reason, and the list names it."""
+    monkeypatch.setenv("PATH", "")
+    check.listing()
+    assert "tclsh" in capsys.readouterr().out and "`tclsh`" in PAGE and "`tcl`" in PAGE
+    test = read("sw/tests/test_sram_checks.py")
+    assert 'not shutil.which("tclsh") and not os.environ.get("CI")' in test and '["tclsh", script' in test

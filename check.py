@@ -61,7 +61,7 @@ def optional_missing(name):
     if name == "pico":
         return need(env=["PIO_THIRD_PARTY"])()
     if name == "software":
-        missing = need("sigrok-cli", "micropython", env=["PIOASM", "PIO_EXAMPLES", "PIO_THIRD_PARTY"])()
+        missing = need("sigrok-cli", "micropython", "tclsh", env=["PIOASM", "PIO_EXAMPLES", "PIO_THIRD_PARTY"])()
         if not os.path.exists(os.path.join(ROOT, "verif/replay/obj_dir/Vreplay_top")):
             missing.append("make -C verif/replay")
         return missing
