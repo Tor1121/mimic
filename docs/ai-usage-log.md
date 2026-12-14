@@ -1397,6 +1397,20 @@ is taken into the chip.
   search found that line and four more (the demonstrations page, the
   chip's short description, the architecture page and the protocol
   table). All five are corrected.
+- registered a third held-out round, and found its own pool had been
+  used (Dec 13). The owner asked why the round should be eight drawn
+  protocols when the second tool could be asked for all that were left.
+  The AI had proposed a draw out of habit; with a writer that costs
+  little there is nothing to pick, so the round is the whole remaining
+  pool and has no draw. Writing the rule, the AI found that one of the
+  24 names had a program in the repository already: on the same day it
+  had handed the second tool a task for eleven protocols of the tool's
+  choosing and had not checked the tool's list against the pool. That
+  name is out and counts for nothing. The AI then named one public
+  specification for each of the 23 by opening each address and asking
+  what it holds; it did not read them through. Seven of its first
+  choices did not open, or held no description as text, and were
+  replaced before the list was written.
 
 ## What does not rest on the AI
 
