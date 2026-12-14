@@ -473,3 +473,32 @@ async def store_analyser_over_spi(dut):
     # SPI also uses some of the high byte while configuring the chip.
     assert 9 <= trigger < 30
     assert [word & 255 for word in samples] == [0x3F] * trigger + [0x77] * 2 + [0x08] * 2
+
+
+@cocotb.test()
+async def jtag_target_over_spi(dut):
+    """Set up the TAP once via SPI. No host access during the scans."""
+    from mimic.drivers.jtag_target import JtagTarget
+    _, _, host = await chip.start(dut)
+    code = 0xD02907B5
+    await chip.bridge(lambda: JtagTarget(host, 1, 0, 2, 3, code))()
+
+    async def bits(tms, data=0, shift=False):
+        got = 0
+        for i, mode in enumerate(tms):
+            levels = mode * 2 | (data >> i & 1)
+            dut.uio_in.value = levels
+            await ClockCycles(dut.clk, 25)
+            assert int(dut.uio_oe.value) == (4 if shift else 0)
+            got |= (int(dut.uio_out.value) >> 2 & 1) << i
+            dut.uio_in.value = levels | 8
+            await ClockCycles(dut.clk, 25)
+        return got
+
+    await bits([1] * 5 + [0, 1, 0, 0])
+    assert await bits([0] * 31 + [1], shift=True) == code
+    await bits([1, 0, 1, 1, 0, 0])
+    assert await bits([0, 1], 3, True) == 1
+    await bits([1, 0, 1, 0, 0])
+    assert await bits([0] * 7 + [1], 0x59, True) == 0xB2
+    await bits([1, 0])
