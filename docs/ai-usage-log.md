@@ -1411,6 +1411,18 @@ is taken into the chip.
   what it holds; it did not read them through. Seven of its first
   choices did not open, or held no description as text, and were
   replaced before the list was written.
+- never looked at its own front page as a reader sees it (Dec 14). The
+  owner clicked the layout picture on the README and got "Content
+  length exceeded". GitHub shows a picture from another site through a
+  proxy that refuses more than 5 MB, and the build's picture of this
+  chip is several times that; nobody can say from the repository how
+  long the picture had been broken. The AI had tested the page's words
+  and never opened the page. The build now makes a small copy and the
+  README shows that one. The same day the owner asked whether "35
+  protocol families" was still true. It was, but only because the AI
+  had counted by hand the day before; the number is now counted from
+  the protocol page by a test, which fails when a row is added that
+  nobody has counted.
 
 ## What does not rest on the AI
 
