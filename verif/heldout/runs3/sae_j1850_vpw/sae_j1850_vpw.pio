@@ -1,0 +1,103 @@
+; AN1731 Fig. 2 and Table 3. Logic side of a VPW transceiver.
+; TX side-set = drive active (1) or release (0), JMP pin = bus sense.
+; 4 us/tick at 1x. FIFO: pair count minus one, then MSB-first words.
+; SET pins 24..26 control the CRC. ISR distinguishes body from check.
+.program vpw_tx
+.side_set 1
+    out x, 32           side 0
+    mov isr, ~null      side 0
+idle:
+    set y, 25           side 0
+quiet:
+    jmp pin idle        side 0
+    jmp y-- quiet       side 0 [1]  ; 26 * 3 ticks of passive bus
+    set pins, 1         side 1 [15] ; SOF and enable CRC
+    nop                 side 1 [15]
+    nop                 side 1 [15]
+    jmp passive         side 1 [1]  ; 50 ticks total
+
+.wrap_target
+passive:
+    out y, 1            side 0 [6]
+    jmp pin lost        side 0      ; previous active pulse extended?
+    jmp !y active       side 0 [7]  ; 0: 16 ticks
+    nop                 side 0 [7]
+    jmp pin lost        side 0 [7]  ; 1: 32 ticks unless another sent 0
+active:
+    out y, 1            side 1
+    jmp !y stretch      side 1
+    jmp count           side 1      ; 1: 3 + 8 + 5 ticks
+stretch:
+    nop                 side 1 [15] ; 0: 16 ticks more
+    nop                 side 1
+count:
+    jmp x-- more        side 1 [7]
+    mov y, isr          side 1
+    jmp !y finished     side 1
+    mov isr, null       side 1
+    set x, 3            side 1      ; four more pairs from CRC_SEND
+    set pins, 3         side 1
+.wrap
+more:
+    jmp passive         side 1 [4]
+finished:
+    set pins, 0         side 1 [2]
+    nop                 side 0 [6]  ; passive through EOD, EOF and IFS
+    jmp pin lost        side 0
+    irq wait 0          side 0
+lost:
+    set pins, 0         side 0
+    irq wait 1          side 0
+
+; RX uses 2 us/tick at 1x, JMP pin = bus sense, IN base = CRC_OK.
+; Time each pulse afresh. The short/long decision is near 96 us,
+; between the 79 us and 112 us transmit limits. Autopush every byte.
+.program vpw_rx
+.pio_version 1
+.wrap_target
+seek:
+    set pins, 0
+    wait 0 jmppin
+    wait 1 jmppin
+    set x, 27
+qualify:
+    jmp pin held
+    jmp seek
+held:
+    jmp x-- qualify [1]     ; require high well beyond a long data pulse
+    set x, 15
+fall:
+    jmp pin still_high
+    set pins, 1             ; falling edge after SOF, start CRC
+    set y, 1
+low_bit:
+    set x, 21
+low_short:
+    jmp pin low_zero
+    jmp x-- low_short
+    set x, 17
+low_long:
+    jmp pin low_one
+    jmp x-- low_long
+    mov isr, y              ; passive beyond data window: frame marker
+    in pins, 8              ; push 0x100 | status (bit 0 = CRC_OK)
+    jmp seek
+low_one:
+    in y, 1
+    jmp high_bit
+low_zero:
+    in null, 1 [1]
+high_bit:
+    set x, 21
+high_short:
+    jmp pin check_high
+    in y, 1
+    jmp low_bit
+check_high:
+    jmp x-- high_short
+    in null, 1
+    wait 0 jmppin           ; falling edge after a long active 0
+    jmp low_bit
+still_high:
+    jmp x-- fall            ; overlong SOF (break): return to seek
+.wrap

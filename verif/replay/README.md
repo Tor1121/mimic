@@ -77,6 +77,13 @@ on both. On the true Verilog they pass; on the copy they must fail.
   ([docs/held-out.md](../../docs/held-out.md) and
   [docs/held-out-2.md](../../docs/held-out-2.md), "Afterwards").
 
+- **The 23 runs of the third held-out round**, on December 14, 2026:
+  190 tests, 223 chips, 55.6 million clocks, no difference
+  ([docs/held-out-3.md](../../docs/held-out-3.md), "The same tests with
+  the Verilog beside the model"). `make heldout3` runs it;
+  `heldout3-2026-12-14.tsv` is its record, and
+  `sw/tests/test_heldout_3_results.py` holds the page to it.
+
 `heldout-2026-12-12.tsv` and `suite-2026-12-12.tsv` are the records of
 those two runs: a line for each test with its chips, its clocks and the
 verdict. `sw/tests/test_replay.py` holds the pages to them.

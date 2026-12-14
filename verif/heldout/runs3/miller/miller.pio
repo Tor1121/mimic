@@ -1,0 +1,74 @@
+; Delay modulation, SNLA028 section 8.3, Figure 20. Four ticks per bit.
+; Each OUT starts the second half of the previous bit and fetches the
+; next bit. Its side-set applies even on the final stall. The PC remembers
+; the previous bit and the level at its end. Start high, no preceding zero.
+;
+; tick 0  OUT      change level here for a one
+; tick 1  JMP !X   test the new bit
+; tick 2  JMP      change level here only between two zeros
+; tick 3  delay    hold to the middle of the new bit
+
+.program miller_tx
+.side_set 1 opt
+
+after_one_high:
+    out x, 1                side 1
+    jmp !x hold_high
+    jmp after_one_low       [1]
+hold_high:
+    jmp after_zero_high     [1]
+
+after_zero_high:
+    out x, 1
+    jmp !x fall
+    jmp after_one_low       [1]
+fall:
+    jmp after_zero_low      side 0 [1]
+
+after_one_low:
+    out x, 1                side 0
+    jmp !x hold_low
+    jmp after_one_high      [1]
+hold_low:
+    jmp after_zero_low      [1]
+
+after_zero_low:
+    out x, 1
+    jmp !x rise
+    jmp after_one_high      [1]
+rise:
+    jmp after_zero_high     side 1 [1]
+
+; Optional matched-clock receiver. Start high with two zeros. The first
+; fall marks their boundary. For each further bit compare the levels
+; at ticks 1 and 3 of its four ticks. A difference means a one.
+; IN and JMP pin both select the line. Shift left, autopush every byte.
+
+.program miller_rx
+    pull block
+    mov y, osr                ; total bits minus two
+    set x, 1
+    wait 1 pin 0
+    wait 0 pin 0              ; tick 0 of the second bit
+    in null, 1       [1]       ; first bit was zero, first sample now low
+
+from_low:
+    jmp pin changed           ; tick 3
+unchanged:
+    in null, 1                ; tick 0 of the following bit
+    jmp pin high_sample       ; tick 1
+    jmp y-- from_low          ; tick 2
+    jmp done
+
+from_high:
+    jmp pin unchanged
+changed:
+    in x, 1
+    jmp pin high_sample
+    jmp y-- from_low
+    jmp done
+
+high_sample:
+    jmp y-- from_high
+done:
+    jmp done

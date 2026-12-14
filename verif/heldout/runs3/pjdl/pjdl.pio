@@ -1,0 +1,169 @@
+; PJDL v5 mode 4. IN, JMP, OUT and SET on one bidirectional pad per
+; endpoint. Right shifts. One microsecond per tick except pjdl_busy.
+
+.program pjdl_tx
+    pull                    ; carrier sense loop count minus one
+    mov isr, osr
+    pull
+    mov y, osr              ; byte count minus one
+    pull                    ; 0 for 1 us, else preamble duration minus four
+    set pins, 1             ; preload latch with driver still off
+restart:
+    mov x, isr
+sense:
+    jmp pin restart
+    jmp x-- sense
+    mov x, osr
+    jmp !x short_pre
+    set pindirs, 1
+pre:
+    jmp x-- pre
+short_pre:
+    set x, 2
+    set pindirs, 1          ; preamble runs into first pad
+init_pad:
+    set pins, 1 [31]
+    nop [31]
+    nop
+    set pins, 0 [24]
+    jmp x-- init_pad
+payload:
+    set pins, 1 [31]
+    pull [31]
+    nop
+    set pins, 0 [24]
+    set x, 7
+bits:
+    out pins, 1 [22]
+    jmp !x last
+    jmp x-- bits [1]
+last:
+    jmp y-- payload [1]
+    set pindirs, 0
+    irq 0                   ; optionally wake the keep-busy machine
+park:
+    jmp park
+
+; Half-microsecond ticks. Start after a short released interval, then
+; 13 ticks high, 19 ticks listening. A response outlasts the listen window.
+.program pjdl_busy
+again:
+    pull
+    out x, 8                ; initial delay
+    out y, 24               ; number of pulses minus one
+    wait 1 irq 0
+    set pins, 1
+gap:
+    jmp x-- gap
+pulse:
+    set pindirs, 1 [12]
+    set pindirs, 0 [16]
+    jmp pin answer
+    jmp y-- pulse
+    jmp failure
+answer:
+    set y, 1                ; extra synchronization pad, then byte pad
+pad:
+    set x, 24
+check:
+    jmp pin high
+    jmp failure
+high:
+    jmp x-- check [2]       ; still high through about 49 us
+    set x, 24
+edge:
+    jmp pin later
+    nop [23]
+    jmp pin failure         ; low in the sync bit
+    jmp !y sample
+    nop [29]
+    jmp y-- pad
+later:
+    jmp x-- edge
+failure:
+    mov isr, ~null          ; timeout or malformed response
+    push
+    jmp again
+sample:
+    set x, 7 [25]
+    nop [25]
+bits:
+    in pins, 1 [25]
+    jmp x-- bits [25]
+    push
+
+; Fixed-length recipient. Look for an initial high of at least 62 ticks (preamble
+; contiguous with first initializer), then two initializers and byte pads.
+.program pjdl_rx
+    pull                    ; byte count minus one
+hunt:
+    wait 1 pin 0
+    set x, 30
+long_high:
+    jmp pin still
+    jmp hunt
+still:
+    jmp x-- long_high
+    set y, 3
+    wait 0 pin 0 [19]
+low:
+    jmp pin bad             ; low near the end of the sync bit
+    jmp !y data
+    jmp y-- pad [2]
+pad:
+    wait 1 pin 0            ; can already be high if bit 7 was a one
+    set x, 28
+minimum:
+    jmp pin high
+    jmp bad
+high:
+    jmp x-- minimum
+    set x, 6
+fall:
+    jmp pin later
+    jmp low [19]
+later:
+    jmp x-- fall
+bad:
+    irq 2                   ; discard partial frame and rearm from host
+park:
+    jmp park
+data:
+    set x, 7 [15]
+bits:
+    in pins, 1 [11]         ; autopush on eighth sample
+    jmp !x complete
+    jmp x-- bits [12]
+complete:
+    mov x, osr
+    jmp x-- save
+    irq 1
+    jmp park
+save:
+    mov osr, x
+    jmp pad
+
+
+; Recipient's optional synchronous response. Latch the response byte
+; before the frame arrives. Wait for the sender to release a busy pulse.
+.program pjdl_reply
+    pull
+    set pins, 1
+    wait 1 irq 1
+    wait 1 pin 0
+    wait 0 pin 0
+    set pindirs, 1 [31]
+    nop [31]
+    nop
+    set pins, 0 [25]
+    set pins, 1 [31]
+    nop [31]
+    nop
+    set pins, 0 [24]
+    set x, 7
+bits:
+    out pins, 1 [12]
+    jmp x-- bits [12]
+    set pindirs, 0
+park:
+    jmp park

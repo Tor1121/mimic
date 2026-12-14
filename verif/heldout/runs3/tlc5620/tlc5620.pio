@@ -1,0 +1,18 @@
+; TLC5620, SLAS081E figures 1-4. OUT is DATA, side-set bits 0/1
+; are CLK/LOAD, SET is LDAC. Shift left, no autopull. Tick = 125 ns.
+; One FIFO word: count minus one (4 bits), serial bits, commit (1), unused.
+; LDAC starts low for immediate updates or high for buffered writes.
+.program tlc5620
+.side_set 2 opt
+.wrap_target
+idle:
+    pull block          side 2      ; CLK low, LOAD high even if starved
+    out x, 4                        ; 10 for native, 15 for byte-padded
+bits:
+    out pins, 1         side 3 [3]  ; change DATA as CLK rises
+    jmp x-- bits        side 2 [3]  ; DAC samples as CLK falls
+    out y, 1            side 0 [2]  ; LOAD low, consume local commit flag
+    jmp !y idle         side 2      ; LOAD high before any LDAC pulse
+    set pins, 0                [2]  ; transfer all pending registers
+    set pins, 1
+.wrap

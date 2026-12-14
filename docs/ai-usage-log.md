@@ -1411,6 +1411,23 @@ is taken into the chip.
   what it holds; it did not read them through. Seven of its first
   choices did not open, or held no description as text, and were
   replaced before the list was written.
+- ran the third round and lost a row of it by its own choice of document
+  (Dec 14). The owner started the 23 tasks of the second tool; 22 stopped
+  at once, because that tool's machine reaches only a list of sites and
+  the AI had not asked whether the specifications' sites were on it. The
+  owner added them and the tasks ran. Two sites turned the tool away by
+  themselves, and the AI named two other documents and wrote that down
+  before the new tasks started. The result: nineteen of the 23 speak
+  their protocol, three in part, one not done. The one not done,
+  calipers, is the AI's: the page it had named describes a different
+  format from the one the decoder reads. It had opened the page and
+  asked what it holds, and had not compared that with what the judge
+  expects. Two of the three "in part" have the same kind of cause. A
+  separate task of the second tool reran every test as judge, and the AI
+  read every report and program, reran the tests and replayed them on
+  the Verilog. Of the 23 test files it read three through and searched
+  the rest; the results page says so
+  ([held-out-3.md](held-out-3.md), "Results").
 - never looked at its own front page as a reader sees it (Dec 14). The
   owner clicked the layout picture on the README and got "Content
   length exceeded". GitHub shows a picture from another site through a
@@ -1423,6 +1440,26 @@ is taken into the chip.
   had counted by hand the day before; the number is now counted from
   the protocol page by a test, which fails when a row is added that
   nobody has counted.
+- wrote a test bench that raced the clock, and stopped running the check
+  that would have shown it (Dec 14). The second AI tool, asked to follow
+  the page "Check it yourself" on a fresh machine, found one of the 38
+  whole-chip tests failing on the gates that a reader's machine builds.
+  The AI reproduced it and found the cause in its own test bench of
+  December 1. The SPI host changed its pins in the very instant in which
+  the clock rises, where the simulator decides which level the chip
+  sees. The Verilog and the routed netlist came out one way and the
+  local netlist the other. The CAN test of December 6 needs two nodes to
+  start within a few clocks of each other, and one clock of difference
+  was enough to fail it. No fault of the chip is involved. The host now
+  changes its pins 5 ns before the edge, and the Verilog and the local
+  gates give the same bus, clock for clock
+  ([the report](../flow/reports/can-node-on-gates-2026-12-14.md)). How
+  it went unseen: the last run of the tests on the local gates in the
+  record is of December 5, the day before that test was written. From
+  then on only the routed netlist's run was looked at, while the page
+  went on offering the local check to readers. That run takes hours and
+  has not been repeated here with the change: one test was, the one
+  that failed.
 
 ## What does not rest on the AI
 

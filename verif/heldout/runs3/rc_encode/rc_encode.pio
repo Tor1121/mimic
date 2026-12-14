@@ -1,0 +1,27 @@
+; PT2262 RF DOUT. A tick is four oscillator periods. OUT and side-set
+; share the pad. Shift right, no autopull, empty after 24 bits.
+; Each bit selects the middle two quarters of one 16-period pulse.
+.program rc_encode
+.side_set 1 opt
+
+.wrap_target
+    pull block          side 0  ; one FIFO entry per frame
+    mov isr, osr                ; keep all 12 pairs for the repeats
+    jmp start_frame
+public gated:
+    mov osr, isr        [2]     ; alternate wrap target for a fixed code
+start_frame:
+    set y, 3
+    wait 0 pin 0                ; /TE, or constant zero in queued mode
+pulse:
+    nop                 side 1
+    out pins, 1         [1]
+    jmp !osre pulse     side 0
+    set x, 24           side 1  ; sync high for one tick
+gap:
+    jmp x-- gap         side 0  ; 25 low + branch + 5 to next pulse = 31
+    jmp y-- replay
+.wrap
+replay:
+    mov osr, isr        [3]
+    jmp pulse
