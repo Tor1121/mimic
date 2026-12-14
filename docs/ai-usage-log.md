@@ -1382,7 +1382,13 @@ is taken into the chip.
   no-ops, which they are not, and that reserved words do nothing, which
   is not true of all. The first is corrected as Codex advised. The
   second went to the owner's Pico before anything was changed (the
-  entry above this one).
+  entry above this one). Codex's tests set the model's registers by
+  hand, and the AI took them over without running the replay on the
+  Verilog, which it cannot build on its own machine. The build
+  machines ran it and seven of the tests failed there: the Verilog had
+  never been given the program. The tests now say of themselves that
+  they are set by hand, as one older test does, and the replay leaves
+  them out and counts them.
 - told the owner the front pages were up to date when they were not (Dec
   13). After the board session the AI changed every page that said
   Ethernet had not met a cable, or so it reported. The owner read the

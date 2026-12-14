@@ -10,8 +10,17 @@ from mimic.store import MimicStore, StoreBus
 
 
 def machine(source, config=None, index=0):
-    """Start just before the first tick, without any host setup clocks."""
+    """Start just before the first tick, without any host setup clocks.
+
+    The program, the settings and the enable are put into the model past
+    the host's bus, and several tests then set a register by hand as well.
+    The replay on the Verilog (verif/replay) can only repeat what went
+    over the bus, so the model says of itself that it was set by hand and
+    is left out there. That the Verilog does the same inside is the
+    random comparison's question (verif/lockstep), and for two of these
+    cases verif/lockstep/test_isa_encodings.py asks it directly."""
     m = Mimic()
+    m.set_by_hand = True
     words = assemble_one(".program t\n" + source).instructions
     m.imem[index][:len(words)] = words
     sm = m.sm[index]
