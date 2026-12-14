@@ -13,6 +13,7 @@ import pathlib
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer
+from cocotb.utils import get_sim_time
 
 try:                                 # cocotb 2.0
     from cocotb import bridge, resume
@@ -34,6 +35,7 @@ import pio_port                                                             # no
 
 EXAMPLES = pathlib.Path(__file__).resolve().parents[1] / "sw" / "examples"
 CLK_NS = 20                      # 50 MHz
+LEAD_NS = 5                      # how long before a clock edge the host's pins change (SpiMaster._lead)
 CSN, SCK, MOSI = 0, 1, 2         # ui_in bits
 MISO = 3                         # uo_out bit
 UART_TX_PIN = 12                 # uo_out[4]
@@ -53,7 +55,30 @@ class SpiMaster:
         self.spikes = False      # the wires disturb each other (see _wait)
         self.n_spikes = 0
         self.ui = 1 << CSN       # shadow of ui_in; CSn idles high
+        self.t0 = get_sim_time("ps")                 # start() makes this object as it starts the clock: a rising edge
         dut.ui_in.value = self.ui
+
+    def _lead(self):
+        """How many ns before the chip clock's rising edges this transfer's
+        pin changes are to come. A transfer at the usual timing starts on a
+        clock edge and has a half period of whole clocks, so every change of
+        SCK, MOSI and CSn after the first would fall in the very instant in
+        which the clock rises. Whether the chip's first flip-flop then takes
+        the old level or the new one is not defined: it is whichever of the
+        two events the simulator handles first, and that differs between
+        the Verilog and a netlist of gates, and between one netlist and
+        another (flow/reports/can-node-on-gates-2026-12-14.md). So such a
+        transfer makes its changes LEAD_NS early, and ends LEAD_NS before a
+        clock edge. The edge that takes each change is the one that took it
+        in the Verilog before, and it is now the same one in every
+        simulation. A transfer that follows at once starts at that distance
+        from the edge and keeps it. A transfer that is not in step with the
+        clock (the tests that give SCK a period or a starting point of
+        their own, or spikes) is left as it is: those tests are there to
+        meet every point of the clock period, the edge included."""
+        in_step = (self.half % CLK_NS == 0 and self.skew % CLK_NS == 0 and not self.spikes
+                   and (get_sim_time("ps") - self.t0) % (CLK_NS * 1000) == 0)
+        return LEAD_NS if in_step else 0
 
     async def _flip(self, mask, ns):
         self.ui ^= mask
@@ -96,8 +121,9 @@ class SpiMaster:
     async def xfer(self, tx):
         rx = bytearray()
         low, high = self.half + self.skew, self.half - self.skew
+        lead = self._lead()
         self._set(CSN, 0)
-        await self._wait(self.half, CSN)
+        await self._wait(self.half - lead, CSN)
         for byte in tx:
             got = 0
             for bit in range(7, -1, -1):
@@ -124,8 +150,9 @@ class SpiMaster:
         write = bool(tx[0] & 0x80)
         low, high = self.half + self.skew, self.half - self.skew
         four = 15 << MOSI
+        lead = self._lead()
         self._set(CSN, 0)
-        await self._wait(self.half, CSN)
+        await self._wait(self.half - lead, CSN)
         got = 0
         for bit in range(7, -1, -1):
             self._set(MOSI, (tx[0] >> bit) & 1)
@@ -1298,6 +1325,9 @@ async def can_node(dut):
     assert other.errors == [], other.errors
     assert got == [(i, d, False) for i, d in theirs[:2] + [theirs[1], theirs[3], theirs[1], theirs[4]]], got
     assert other.heard == [(i, d, False) for i, d in ours], other.heard
+    # `lost` is the only thing here that shows the two nodes started in the same bit. If it is 0 and all else
+    # is right, the other node started alone and no fault of the chip is shown: the two starts have only a few
+    # clocks of room (flow/reports/can-node-on-gates-2026-12-14.md).
     assert state == {"acked": [True] * 4, "lost": 1, "own": 4, "bad": 1}, state
     assert other.lost >= 1 and other.acked.count(False) == 1 and len(other.acked) == 7, (other.lost, other.acked)
 
