@@ -526,3 +526,38 @@ async def i2c_memory_over_spi(dut):
     assert await wire.write(0xA1)
     assert bytes([await wire.read(i < 5) for i in range(6)]) == data
     await wire.end()
+
+
+@cocotb.test()
+async def z80_ram_on_the_shared_input_pads(dut):
+    """A write, fetch and refresh with /MREQ also connected to SPI CS."""
+    from mimic.drivers.z80_ram import Z80Ram
+    spi, bus, host = await chip.start(dut)
+    target = await chip.bridge(lambda: Z80Ram(host, bytes(32), sm=1))()
+
+    async def pads(control, clocks):
+        dut.ui_in.value = (31 << 3) | control
+        await ClockCycles(dut.clk, clocks)
+
+    await pads(7, 12)
+    dut.uio_in.value = 0xB6
+    await pads(6, 8)
+    await pads(2, 8)
+    await pads(7, 8)
+    assert int(dut.uio_oe.value) == 0
+    dut.uio_in.value = 0
+    await pads(4, 10)
+    assert int(dut.uio_oe.value) == 255
+    assert int(dut.uio_out.value) == 0xB6
+    await pads(4, 2)
+    await pads(7, 4)
+    await pads(6, 8)
+    assert int(dut.uio_oe.value) == 0
+    await pads(7, 8)
+    dut.ui_in.value = spi.ui
+    await ClockCycles(dut.clk, 8)
+    await chip.bridge(target.stop)()
+    assert int(dut.uio_oe.value) == 0
+    bus_write = chip.bridge(bus.write)
+    await bus_write(R.STORE_PTR, 31)
+    assert await chip.bridge(bus.read)(R.STORE_DATA) & 255 == 0xB6
