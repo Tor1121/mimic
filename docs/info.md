@@ -24,7 +24,8 @@ Manchester receiver for 10 Mbit Ethernet. With them it has been shown, in
 simulation, as a low-speed USB device, a CAN node, and an Ethernet station
 that answers a ping, besides the usual UART, SPI, I2C and LED-strip
 programs. The USB device has also been found and used by a real computer,
-with the chip's Verilog on an FPGA board.
+with the chip's Verilog on an FPGA board, and there the Ethernet station
+has answered a real computer's ping over a real cable.
 
 A host (the RP2 on the demo board) loads programs and exchanges data through an
 SPI slave interface on `ui_in[2:0]` and `uo_out[3]`.

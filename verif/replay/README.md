@@ -78,6 +78,13 @@ on both. On the true Verilog they pass; on the copy they must fail.
 those two runs: a line for each test with its chips, its clocks and the
 verdict. `sw/tests/test_replay.py` holds the pages to them.
 
+`heldout-2026-12-13.tsv` is the same run made again a day later, on the
+chip with the four changes of December 12 (`main` at `acf953a`), by a
+second AI tool on its own machine with decoders it built from the
+rounds' pinned revision. It is the first table again, line for line:
+none of the 538 tests met a clock at which the changed chip does
+anything else.
+
 ## The held-out rounds
 
 `make heldout` replays every test of the 16 runs of the two held-out

@@ -2120,7 +2120,10 @@ in a row.
 
 - *The electrical side.* A real Ethernet port has a small transformer
   between the chip and the cable. The FPGA test uses two resistors
-  instead, over a short cable; nothing of this has been on hardware yet.
+  instead, over a short cable. On December 13 a laptop's network adapter
+  took the link and the frames that way
+  ([the board page](../flow/fpga/de10_standard/README.md), "On the
+  board"); a long cable or another adapter has not been tried.
 - *If the queue runs dry mid-frame* (the host raised the flag before
   queueing the whole frame), the frame is corrupted and the line is left
   driven. The driver prevents this; the program does not defend against it.

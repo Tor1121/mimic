@@ -146,11 +146,12 @@ above as a test on the reference model.
 | Moving words from one machine to another | a loop on the CPU | `EXTCTRL.TXLINK`: the TX FIFO is fed by the RX FIFO of the machine before |
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
 | `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | not implemented (bits read 0) |
-| `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented; execute as no-ops |
+| `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented. Mimic is one block and has no previous or next one. The words of `irq prev n` and `irq next n` are not no-ops, though: they act on this block's own flags by the RP2040's rule for the index (bit 4 adds the machine's number to the two low bits; bit 3 is not looked at), so `prev` reaches flag `n` itself and `next` the flag `rel` would, and `wait 1 irq prev/next n` waits on the same flags. The words of `mov rxfifo[]` (a PUSH or PULL with a non-zero index) execute as no-ops |
 | Instruction written to `SMx_INSTR` | executes immediately | executes on the next clock, whether or not the machine is enabled and whatever the divider; its delay then counts in ticks as usual |
 
-Reserved encodings are meant to execute as no-ops and take one tick. Not
-all of them do. Where a reserved value sits in one field of an
+Reserved encodings are meant to execute as no-ops and take one tick (and
+then any delay their delay field asks for, as every instruction does).
+Not all of them do. Where a reserved value sits in one field of an
 instruction that is otherwise a real one, the model and the Verilog (they
 agree with each other) run the instruction around it. Three such words
 were put to a real RP2040 on December 13 (`verif/silicon/pio_reserved.py`;
@@ -168,7 +169,15 @@ on the RP2040 the two bits of the operation field each do their own
 thing (invert, reverse), and both set do both. No assembler produces any
 of these words, and the datasheets call all three fields reserved and say
 no more. The difference is not corrected; it would be a change to the
-chip.
+chip. `verif/lockstep/test_isa_encodings.py` holds the model and the
+Verilog to each other on these words and on the `irq prev/next` ones.
+
+These cases come from an audit of this page by a second AI tool, which
+changed the model in 192 small ways to see which test would notice
+([sw/tests/isa_claims.md](../sw/tests/isa_claims.md); 31 changes that no
+test noticed now have one in `sw/tests/test_isa_claims.py`). Its last
+section lists more places where a short sentence of this page needs the
+context given elsewhere on it.
 
 ## Defined behaviour
 

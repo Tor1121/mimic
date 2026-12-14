@@ -299,3 +299,9 @@ Three things this is not:
 - **It was run by hand** (`make heldout` in `verif/replay`, about twenty
   minutes for both rounds), not by the automatic runs, which do not have
   the round's decoders.
+
+*Since then:* the chip gained four changes on December 12 (a host write
+that waits, the pin comparator, the spike filter, a program writing the
+store). On December 13 both rounds were replayed again on that Verilog,
+by a second AI tool on its own machine: the table came out the same,
+line for line (`verif/replay/heldout-2026-12-13.tsv`).

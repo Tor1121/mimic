@@ -408,6 +408,10 @@ inside; lockstep does.
 | The software suite (`sw/tests`), every test that makes a model of the chip | 1,180 | 2,544 | 60,367,975 | 0 |
 | The 16 runs of the two held-out rounds, every test | 538 | 688 | 58,009,781 | 0 |
 
+The second row was run again on December 13, on the chip with the four
+changes of December 12, by a second AI tool on its own machine: the same
+table, line for line (`verif/replay/heldout-2026-12-13.tsv`).
+
 Five models in the suite are not the chip, on purpose, and are left out:
 two whose memory a test breaks (a stuck bit, two addresses on one word),
 two of the chip as it was before it could look words up, and one of a

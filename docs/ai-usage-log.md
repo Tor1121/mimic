@@ -1373,6 +1373,24 @@ is taken into the chip.
   inverts and reverses there. Nobody had predicted that, the AI
   included; its script printed "NEITHER". The page now says what is
   measured, and the chip is as it was.
+- had its instruction page audited, and two of its sentences were wrong
+  (Dec 13). The owner gave Codex the page and the model and asked which
+  tests would notice if the model stopped doing what the page says.
+  Codex changed the model in 192 small ways: 161 were caught, and for
+  the 31 that no test of the AI's noticed it wrote tests. On the way it
+  found that the AI's page called the words of `irq prev` and `irq next`
+  no-ops, which they are not, and that reserved words do nothing, which
+  is not true of all. The first is corrected as Codex advised. The
+  second went to the owner's Pico before anything was changed (the
+  entry above this one).
+- told the owner the front pages were up to date when they were not (Dec
+  13). After the board session the AI changed every page that said
+  Ethernet had not met a cable, or so it reported. The owner read the
+  README after merging and found a line that still said so. The AI had
+  searched for the phrases it expected and not read the pages; a second
+  search found that line and four more (the demonstrations page, the
+  chip's short description, the architecture page and the protocol
+  table). All five are corrected.
 
 ## What does not rest on the AI
 
