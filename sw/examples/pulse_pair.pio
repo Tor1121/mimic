@@ -1,0 +1,13 @@
+; Chosen PPM sum and SENT. One 1 MHz tick per microsecond.
+; Low lasts X+2, high Y+5 including setup for the next pair.
+; Keep TX fed. Starvation stretches the high interval.
+.program pulse_pair
+    pull
+    out x, 16
+    out y, 16
+    set pins, 0
+mark:
+    jmp x-- mark
+    set pins, 1
+space:
+    jmp y-- space

@@ -1,0 +1,26 @@
+; Chosen T=0 direct convention. I/O pulled high, RST on the next pin.
+; Card waits two ETU after RST. Terminal enters at request.
+; Each FIFO word requests one character. Bit 0 selects send or receive.
+.program t0
+    wait 1 pin 1 [15]
+.wrap_target
+public request:
+    pull
+    out y, 1
+    jmp !y listen
+    set pindirs, 1 [6]
+    set x, 8
+send_bit:
+    out pindirs, 1
+    jmp x-- send_bit [6]
+    set pindirs, 0 [15]
+    jmp request
+listen:
+    wait 0 pin 0 [2]
+    jmp pin listen
+    set x, 8 [7]
+read_bit:
+    in pins, 1
+    jmp x-- read_bit [6]
+    push [11]
+.wrap
