@@ -2,7 +2,7 @@
 """Pin-level tests for the design experiments. See docs/codex-experiment.md."""
 
 import cocotb
-from cocotb.triggers import ClockCycles, RisingEdge
+from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge
 
 from test import EXAMPLES, I2CWires, bridge, can_wires, start
 
@@ -91,3 +91,60 @@ async def i2c_stretch(dut):
     await w.bit(1)
     await w.end()
     assert byte == 0x53 and w.wire == (1, 1)
+
+
+@cocotb.test()
+async def onewire_search(dut):
+    """Configure over SPI, then recover the entire 1-Wire code from the
+    pad. One chip clock here is one microsecond on the 1-Wire bus."""
+    from mimic.asm import assemble
+    from mimic.drivers.onewire_device import OneWireDevice, rom_code
+    spi, bus, host = await start(dut)
+    master, line = 1, 1
+
+    async def wire():
+        nonlocal line
+        while True:
+            await FallingEdge(dut.clk)
+            out, oe = int(dut.uio_out.value), int(dut.uio_oe.value)
+            assert not (out & oe & 1)
+            line = master & ~oe & 1
+            dut.uio_in.value = line
+
+    cocotb.start_soon(wire())
+    rom = rom_code(0x28, 0xCA55AA123456)
+    progs = assemble((EXAMPLES / "onewire_device.pio").read_text())
+    dev = await bridge(lambda: OneWireDevice(host, 0, progs, 0, 1e6, rom, search=True))()
+
+    async def slot(value=1):
+        nonlocal master
+        master = 0
+        if value:
+            await ClockCycles(dut.clk, 1)
+            master = 1
+            await ClockCycles(dut.clk, 14)
+        else:
+            await ClockCycles(dut.clk, 15)
+        sample = line
+        await ClockCycles(dut.clk, 45)
+        master = 1
+        await ClockCycles(dut.clk, 1)
+        return sample
+
+    master = 0
+    await ClockCycles(dut.clk, 480)
+    master = 1
+    await ClockCycles(dut.clk, 80)
+    assert not line
+    await ClockCycles(dut.clk, 400)
+    assert line
+    for k in range(8):
+        await slot((0xF0 >> k) & 1)
+    found = 0
+    for k in range(64):
+        answer = await slot()
+        assert await slot() != answer
+        await slot(answer)
+        found |= answer << k
+    assert found.to_bytes(8, "little") == rom
+    assert await bridge(dev.commands)() == [0xF0]
