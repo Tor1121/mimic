@@ -561,3 +561,44 @@ async def z80_ram_on_the_shared_input_pads(dut):
     bus_write = chip.bridge(bus.write)
     await bus_write(R.STORE_PTR, 31)
     assert await chip.bridge(bus.read)(R.STORE_DATA) & 255 == 0xB6
+
+
+@cocotb.test()
+async def sda2506_program_in_two_pages(dut):
+    """Use two page swaps per programming pulse, with no host service."""
+    from mimic.drivers.sda2506 import SDA2506
+    _, _, host = await chip.start(dut)
+    dut.uio_in.value = 5                     # pulled up D and CE, PHI low
+    await chip.bridge(lambda: SDA2506(host, bytes(128)))()
+
+    async def drive(pads, clocks):
+        dut.uio_in.value = pads
+        await ClockCycles(dut.clk, clocks)
+
+    async def enter(word, bits, level):
+        for i in range(bits):
+            data = 4 | ((word >> i) & 1)
+            await drive(data, 100)
+            await drive(data | 2, 100)
+            await drive(data, 100)
+        await drive(4 | level, 200)
+        await drive(level, 200)
+
+    # Erase and write with a single control word, then program more zeros.
+    for word, bits, level in [(0xFDBC, 16, 1), (0, 0, 0), (0xFD5A, 16, 0)]:
+        await enter(word, bits, level)
+        await drive(2 | level, 100)
+        await drive(level, 400)
+        await drive(4 | level, 200)
+        assert int(dut.uio_oe.value) == 0
+    await enter(125, 8, 1)
+    value = 0
+    for i in range(8):
+        await drive(3, 100)
+        await drive(1, 200)
+        oe = int(dut.uio_oe.value)
+        assert oe in (0, 1) and not (int(dut.uio_out.value) & oe)
+        value |= (1 - oe) << i
+    await drive(5, 100)
+    assert int(dut.uio_oe.value) == 0
+    assert value == (0xBC & 0x5A)
