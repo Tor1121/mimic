@@ -7,7 +7,7 @@
 #   1. Yosys reads the Verilog and, separately, the netlist on the library's
 #      own description of every cell (the .lib file).
 #   2. Every memory element is taken out of both and its pins become ports
-#      with the same names on both sides: the latches and the SRAM macro by
+#      with the same names on both sides: latches, clock gates and SRAM by
 #      their instance names, the flip-flops by the registers they are
 #      (cut_registers.py, pair_leftover.py, find_encoding.py).
 #   3. What is left has no memory. Both sides are written as AIGER and ABC's
@@ -32,7 +32,7 @@ print(",".join(os.path.join(s, n) for n in names if n not in macros) or "-",
 PY
 )"
 SRCS="${SRCS//,/ }"; DEFS="${DEFS//,/ }"; [ "$DEFS" = "-" ] && DEFS=""
-BOX="t:sg13cmos5l_dlhrq_1"; READMAC=""
+BOX="t:sg13cmos5l_dlhrq_1 t:sg13cmos5l_lgcp_1"; READMAC=""
 if [ "$MACROS" != "-" ]; then
     READMAC="read_verilog -lib ${MACROS//,/ }"
     BOX="$BOX t:RM_IHPSG13_*"
@@ -50,12 +50,16 @@ techmap; opt -nodffe -nosdff; opt_clean
 write_rtlil gold_opt.il
 YS
 cat > gate.ys <<YS
+# The clock gate contains a latch. Keep its port declaration even though
+# read_liberty skips its state function. Compare CLK and GATE at each
+# instance and use the same free GCLK on both sides, as for latch Q.
+read_liberty -lib $LIB
 read_liberty -ignore_miss_func $LIB
 blackbox sg13cmos5l_dlhrq_1
 $READMAC
 read_verilog $NL
 hierarchy -check -top $TOP
-rename -hide $TOP/t:* $TOP/t:sg13cmos5l_dlhrq_1 %d $TOP/t:RM_IHPSG13_* %d
+rename -hide $TOP/t:* $TOP/t:sg13cmos5l_dlhrq_1 %d $TOP/t:sg13cmos5l_lgcp_1 %d $TOP/t:RM_IHPSG13_* %d
 flatten; opt_clean; splitnets; opt_clean
 expose -evert $BOX
 opt_clean

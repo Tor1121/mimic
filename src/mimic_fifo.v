@@ -49,7 +49,7 @@ module mimic_fifo #(
     localparam AW    = DEPTH_LOG2 + 1;       // address width of the shared storage
     localparam DEPTH = 1 << DEPTH_LOG2;
 
-    reg [31:0] mem [0:2*DEPTH-1];
+    wire [31:0] mem [0:2*DEPTH-1];
     reg [AW-1:0] tx_wr, tx_rd, rx_wr, rx_rd;
     reg [AW:0]   tx_cnt, rx_cnt;             // 0 .. 2*DEPTH
 
@@ -100,16 +100,48 @@ module mimic_fifo #(
     assign tx_level = tx_cnt_w[3:0];
     assign rx_level = rx_cnt_w[3:0];
 
-    integer k;
+    // A word has a single write enable. In the chip one library gate
+    // replaces 32 feedback multiplexers. Its latch follows the enable
+    // while clk is low, so a write passes one whole rising edge even if
+    // the pointer moves at that edge. Reset still reaches every bit.
+    genvar w;
+    generate
+        for (w = 0; w < 2*DEPTH; w = w + 1) begin : g_word
+            wire we = (w < DEPTH) ? a_we & (a_waddr == w[LW-1:0])
+                                  : b_we & (b_waddr == w[LW-1:0]);
+            wire [31:0] data = (w < DEPTH) ? a_wdata : b_wdata;
+`ifdef MIMIC_IHP_CELLS
+            wire word_clk;
+            sg13cmos5l_lgcp_1 u_gate (.CLK(clk), .GATE(we), .GCLK(word_clk));
+            wire load = 1'b1;
+`else
+            wire word_clk = clk;
+            wire load = we;
+`endif
+            reg [31:0] word;
+            always @(posedge word_clk or negedge rst_n) begin
+                if (!rst_n) word <= 32'd0;
+                else if (load) word <= data;
+            end
+            assign mem[w] = word;
+`ifdef FORMAL_GATES
+            // Compare the clocked word with its ordinary write enable
+            // after each half cycle, including when the pointer changes.
+            reg [31:0] f_word;
+            always @(posedge clk or negedge rst_n) begin
+                if (!rst_n) f_word <= 32'd0;
+                else if (we) f_word <= data;
+            end
+            always @($global_clock) if (!$initstate) assert (word == f_word);
+`endif
+        end
+    endgenerate
+
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             tx_wr <= 0;  tx_rd <= 0;  tx_cnt <= 0;
             rx_wr <= 0;  rx_rd <= 0;  rx_cnt <= 0;
-            for (k = 0; k < 2*DEPTH; k = k + 1)
-                mem[k] <= 32'd0;
         end else begin
-            if (a_we) mem[{1'b0, a_waddr}] <= a_wdata;
-            if (b_we) mem[{1'b1, b_waddr}] <= b_wdata;
             if (do_tx_push)
                 tx_wr <= (tx_wr + 1'b1) & tx_wrap;
             if (do_rx_push)
@@ -127,7 +159,18 @@ module mimic_fifo #(
         end
     end
 
-`ifdef FORMAL
+`ifdef FORMAL_GATES
+    // The source and its enable meet setup. Let them change freely
+    // between rising edges, and let reset reach even stopped clocks.
+    always @($global_clock) begin
+        if ($initstate) assume (!clk && !rst_n);
+        else begin
+            assume (clk != $past(clk));
+            if (clk) assume ($stable({rst_n, flush, join_tx, join_rx, tx_push, tx_pop,
+                                     rx_push, rx_pop, tx_wdata, rx_wdata}));
+        end
+    end
+`elsif FORMAL
     // ------------------------------------------------------------------
     // Properties, proven for all input sequences by k-induction
     // (verif/formal, `make formal`). Not part of the synthesized design.
