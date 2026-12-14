@@ -1,0 +1,77 @@
+; Active-high RC6 envelope. One tick per carrier period. SET and OUT
+; point at the same pad. Shift left, no autopull. Take both words
+; before starting so a late host can only lengthen the idle time.
+.program rc6_tx
+.wrap_target
+    set pins, 0     [11]    ; together with the next four instructions: 16
+    pull block              ; left-aligned payload
+    mov isr, osr
+    pull block              ; gap count, 1, mode, toggle, payload length - 1
+    out x, 8
+quiet:
+    jmp x-- quiet   [15]    ; count 4 gives 16 + 5 * 16 = 96 ticks of pause
+
+    set pins, 1     [31]    ; start: 96 periods on
+    nop             [31]
+    nop             [31]
+    set pins, 0     [29]    ; 32 off including SET X and OUT
+    set x, 3
+header:
+    out y, 1
+    mov pins, y     [15]    ; first half of a 1 is a pulse
+    mov pins, ~y    [13]    ; 14 + JMP + OUT = 16
+    jmp x-- header
+
+    out y, 1                ; double-width toggle
+    mov pins, y     [31]
+    mov pins, ~y    [28]    ; 29 + OUT + MOV + OUT = 32
+    out x, 5
+    mov osr, isr
+payload:
+    out y, 1
+    mov pins, y     [15]
+    mov pins, ~y    [13]
+    jmp x-- payload
+    nop                     ; in place of OUT on the last bit
+.wrap
+
+; Sample the driven bidirectional envelope pad a quarter-period after
+; each possible transition. IN base = envelope, OUT and SET = LED.
+.program rc6_carrier
+    nop
+.wrap_target
+    mov pins, pins
+    set pins, 0     [2]
+.wrap
+
+; Optional receiver behind an active-high demodulator. IN and JMP pin
+; see the same signal. One tick per period, Y = payload bit count - 1.
+; Sample both halves so the host can check the Manchester transitions.
+.program rc6_rx
+.wrap_target
+idle:
+    wait 0 pin 0
+    wait 1 pin 0    [31]    ; start of the 96-period pulse
+    set x, 3        [31]
+    nop             [23]
+    jmp pin space   [23]    ; still high at 88?
+    jmp idle
+space:
+    jmp pin idle    [23]    ; must be low at 112
+prefix:
+    in pins, 1      [15]    ; first sample at 136, midway through first half
+    in pins, 1      [14]
+    jmp x-- prefix
+    nop             [7]
+    in pins, 1      [31]    ; toggle samples at 272 and 304
+    in pins, 1      [21]
+    push block              ; ten header samples
+    mov x, y
+body:
+    in pins, 1      [15]    ; data from 328, autopush every sixteen bits
+    in pins, 1      [14]
+    jmp x-- body
+    set x, 30
+    jmp x!=y idle
+    push block              ; 31-bit form has fifteen bits left
+.wrap

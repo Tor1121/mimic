@@ -1,0 +1,94 @@
+; Qi v1.3, section 2. Power Receiver load switch, off = low.
+; Shift right. Each word holds 11 bits in wire order, then a last-word
+; flag. ISR is the current level, either all ones or all zeros.
+.program qi_load
+    mov isr, null
+.wrap_target
+word_start:
+    pull block                  ; tick 13 when continuing a packet
+    set x, 10                   ; 14
+bit:
+    mov isr, ~isr               ; 15
+    mov pins, isr       [4]     ; 0..4, always change at the start
+    out y, 1                    ; 5
+    jmp !y hold_level           ; 6
+    mov isr, ~isr               ; 7
+    mov pins, isr               ; 8, change again for a one
+    jmp advance                 ; 9
+hold_level:
+    nop                 [2]     ; 7..9
+advance:
+    jmp x-- more                ; 10
+    out y, 1                    ; 11, last word?
+    jmp !y word_start           ; 12
+    mov isr, null       [2]     ; 13..15
+    mov pins, isr               ; switch off after the full stop bit
+    irq 0 rel
+.wrap
+more:
+    jmp bit             [3]     ; 11..14
+
+; Power Transmitter listening to a demodulator, low at rest. 32 ticks/bit.
+; Every boundary is an edge. At 3/4 bit the level is the opposite of
+; the level at that edge iff there was a second edge (a one).
+; Autopush each decision into the RX stream. The watchdog distinguishes
+; a gap after a packet (X=1) from waiting at rest (X=0).
+.program qi_listen
+public arm:
+    set x, 0
+    wait 1 pin 0
+    set x, 1            [21]
+    jmp high_sample
+rise:
+    wait 1 pin 0        [23]
+high_sample:
+    jmp pin stayed_high
+    in x, 1
+    jmp rise
+stayed_high:
+    in null, 1
+fall:
+    wait 0 pin 0        [23]
+    jmp pin rose_again
+    in null, 1
+    jmp rise
+rose_again:
+    in x, 1
+    jmp fall
+public timeout:
+    jmp !x arm
+    irq 0 rel                   ; host reads the capture and rearms
+halt:
+    jmp halt
+
+; Power Transmitter carrier, section 3. Positive polarity, depth 3.
+; Tick = 125 ns. Each word selects the period (bit 0), cycles minus one
+; (bits 1..8), and whether to signal completion (bit 9). Empty FIFO:
+; PULL NOBLOCK takes X=0, i.e. another single unmodulated cycle.
+.program qi_fsk
+.wrap_target
+fetch:
+    set x, 0
+    pull noblock
+    out y, 1
+    out x, 8
+dispatch:
+    jmp !y normal
+    set pins, 1         [23]    ; 24 ticks high
+    set pins, 0         [13]    ; 14 + 10 low
+    jmp x-- repeat_cycle
+    jmp tail
+normal:
+    set pins, 1         [24]    ; 25 ticks high
+    set pins, 0         [14]    ; 15 + 10 low
+    jmp x-- repeat_cycle
+    jmp tail
+tail:
+    out y, 1
+    jmp !y skip_irq
+    irq 0 rel
+.wrap
+skip_irq:
+    jmp fetch
+repeat_cycle:
+    jmp dispatch        [7]     ; 1 (counting jump) + 8 + 1 (dispatch)

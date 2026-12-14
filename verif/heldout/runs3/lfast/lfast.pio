@@ -1,0 +1,59 @@
+; AN5134 section 2, Figure 2 and Table 8. Logic side of an LVDS driver.
+; 40 MHz, divider 1, eight clocks per bit, MSB first. Assume idle low.
+; STREAM_TX supplies a count (bits before stop minus one), then the sync,
+; header and payload packed into 16-bit words. OUT shifts left, autopull
+; at 16. PULL replaces any partial word or keeps a fresh automatic refill.
+.program lfast_tx
+.wrap_target
+    pull block
+    out x, 16 [3]       ; allow time for the stream to fetch the sync
+bits:
+    out pins, 1
+    jmp x-- bits [6]
+    set pins, 1 [7]     ; one high stop bit
+    set pins, 0 [31]    ; idle between frames
+.wrap
+
+; Table 13, steps 9-12. Already enabled slave, one-byte ICLC frames.
+; Y holds the whole expected request (sync, header and ping byte).
+; Report candidates with a high stop and trigger the reply only on a match.
+.program lfast_listen
+    pull block
+    mov y, osr
+.wrap_target
+hunt:
+    wait 0 pin 0
+    wait 1 pin 0
+    set x, 31 [2]       ; first sample four clocks after detecting the edge
+sample:
+    in pins, 1
+    jmp x-- sample [6]
+    jmp pin stopped
+    mov isr, null
+    jmp hunt
+stopped:
+    mov x, isr
+    push noblock        ; a slow host may miss a record, never delay a reply
+    jmp x!=y hunt
+    irq 0
+.wrap
+
+; Keep the caller's 32-bit reply in ISR for repeated pings.
+.program lfast_reply
+    pull block
+    mov isr, osr
+.wrap_target
+    wait 1 irq 0
+    mov osr, isr
+    set x, 31
+bits:
+    out pins, 1
+    jmp x-- bits [6]
+    set pins, 1 [7]
+    set pins, 0
+.wrap
+
+; Slave supplies 20 MHz REFCLK (Table 8).
+.program lfast_refclk
+    set pins, 1
+    set pins, 0

@@ -1,0 +1,101 @@
+; EM4305 reader, two ticks per RF period. Side-set drives the gated
+; carrier. The host queues the whole command before raising IRQ flag 0
+; (JMP pin 16). Shift right, six bits of length minus one, then air order.
+.program em4305_reader
+.side_set 1
+.wrap_target
+    nop                     side 1
+idle_low:
+    jmp pin start           side 0
+.wrap
+
+start:
+    irq clear 0             side 0 [9]
+    pull block              side 0 [9]
+    out x, 6                side 0 [9]
+    set y, 3                side 0 [15]
+gap:
+    jmp y-- gap             side 0 [15]  ; 30 + 16 + 4*16 = 110 ticks off
+bitloop:
+    pull ifempty block      side 1       ; refill before bit 27 at no cost
+    out y, 1                side 0
+    nop                     side 1
+    jmp y-- send_one        side 0       ; two periods so far
+
+    set y, 14               side 1
+    nop                     side 0
+short_burst:
+    nop                     side 1
+    jmp y-- short_burst     side 0       ; 2 + 1 + 15 = 18 periods on
+    nop                     side 0 [13]
+    jmp x-- bitloop         side 0 [13]  ; 14 periods off
+    jmp idle_low            side 1
+
+send_one:
+    set y, 27               side 1
+    nop                     side 0
+long_burst:
+    nop                     side 1
+    jmp y-- long_burst      side 0
+    nop                     side 1
+    jmp x-- bitloop         side 0       ; 2 + 1 + 28 + 1 = 32 on
+    jmp idle_low            side 1
+
+; One-shot RTF tag. Four ticks per RF period. IN sees the squared field,
+; OUT and SET control the load switch (1 = on). Both shifts go right.
+; TX FIFO holds the expected 12 bits at the MSB end and two reply words.
+.program em4305_tag
+    pull block
+listen:
+    mov isr, null
+watch:
+    wait 0 pin 0
+    wait 1 pin 0
+    jmp watch
+public stopped:                     ; watchdog after 128 ticks without an edge
+    wait 1 pin 0                    ; first rising edge after the long stop
+    set x, 11
+    set y, 2 [1]
+phase:
+    jmp y-- phase [30]              ; sample 24.25 periods from the edge
+sample:
+    in pins, 1
+    set y, 3 [1]
+period:
+    jmp y-- period [30]
+    jmp x-- sample                  ; 1 + 2 + 4*31 + 1 = 128 ticks
+    mov x, isr
+    mov y, osr
+    jmp x!=y listen                 ; includes sync, opcode, address and parity
+    set y, 5 [2]
+pause:
+    jmp y-- pause [30]              ; Tpp, including sampling offset and setup
+    pull block
+    out x, 6
+reply:
+    pull ifempty block
+    out y, 1
+    mov pins, y [31]                ; RF/32 Manchester, 64 ticks each half
+    nop [31]
+    mov pins, !y [31]
+    nop [28]
+    jmp x-- reply
+    nop [1]
+    set pins, 0                     ; back to silent RTF, await another packet
+
+; Reader receiving a Read Word answer on a demodulated load input.
+; Silent RTF baseline. One tick per RF cycle, RF/32 Manchester.
+; Shift right, autopush at 32. Second halves give the complemented bits.
+.program em4305_receive
+    wait 0 pin 0
+    wait 1 pin 0                    ; middle of the first preamble zero
+    set x, 31 [6]
+low_word:
+    nop
+    in pins, 1                      ; sample near the centre of the second half
+    jmp x-- low_word [29]           ; 32 ticks, including the NOP
+    set x, 20                       ; takes the place of that NOP
+high_word:
+    in pins, 1
+    jmp x-- high_word [30]
+    push block                      ; remaining 21 bits, aligned left

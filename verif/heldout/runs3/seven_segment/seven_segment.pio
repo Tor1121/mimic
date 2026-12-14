@@ -1,0 +1,9 @@
+; One BCD digit plus decimal point. No strobe, sample continuously.
+; Input pads 11..15 = A (1), B (2), C (4), D (8), DP.
+; Output pads 0..7 = a, b, c, d, e, f, g, DP.
+.program seven_segment
+.wrap_target
+    in pins, 5      ; shift left, autopush at 5: ask for store[DP:DCBA]
+    pull block      ; wait for LOOK to return the segment levels
+    out pins, 8     ; shift right, change all eight together
+.wrap

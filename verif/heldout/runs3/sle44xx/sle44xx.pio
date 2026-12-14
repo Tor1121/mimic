@@ -1,0 +1,204 @@
+; SLE 4432 / 4442 interface device. Side bits 1:0 = RST, CLK.
+; 1.25 us/tick. I/O latch stays zero, directions are inverted data.
+; TX descriptor = (receive bit count minus one << 5) | entry PC.
+; A command also takes a second word (24 inverted bits + busy limit or break flag).
+; RX = one word per byte (top aligned) then one completion word.
+.program sle_ifd
+.side_set 2
+.wrap_target
+    pull                 side 0 [7]
+    out pc, 5            side 0
+public reset:
+    set y, 31            side 2 [7]
+    nop                  side 3 [7]  ; clock 0
+    set x, 0             side 2 [7]
+    jmp sample           side 0 [7]  ; RST falls, first bit becomes valid
+public interrupt:
+    nop                  side 2 [7]
+    jmp finish           side 0
+public command:
+    out y, 11            side 0
+    pull                 side 0 [7]
+    set x, 23            side 1 [3]
+    set pindirs, 1       side 1 [3]  ; start
+send:
+    nop                  side 0      ; hold data through CLK falling
+    out pindirs, 1       side 0 [6]
+    jmp x-- send         side 1 [7]
+    out x, 8             side 0
+    set pindirs, 1       side 0 [6]
+    nop                  side 1 [3]
+    set pindirs, 0       side 1 [2]  ; stop
+    jmp !y processing    side 1
+receive:
+    nop                  side 0 [7]
+sample:
+    in pins, 1           side 1 [6]
+    jmp y-- receive      side 1
+    jmp !x finish        side 0 [3]  ; clock low before Break
+    jmp interrupt        side 0
+finish:
+    push                 side 0 [7]  ; completion after release
+    jmp 0                side 0
+processing:
+    nop                  side 0 [3]
+    jmp pin ready        side 0 [3]  ; released before next rising edge?
+    jmp x-- processing   side 1 [7]
+ready:
+    mov isr, x           side 0
+    push                 side 0
+.wrap
+
+; Card on pad 0, CLK and RST on 1 and 2. SET base 27 selects pages.
+; IN left, OUT right. Side-set and OUT both control open-drain I/O.
+; Page 24. Accept a reset clock or a framed command at idle.
+.program sle_card
+.side_set 1 opt pindirs
+idle:
+    wait 1 pin 1         side 0
+    jmp pin atr
+    wait 0 pin 0
+    wait 0 pin 1
+    mov isr, null
+    set x, 23
+collect:
+    wait 1 pin 1
+    in pins, 1
+    wait 0 pin 1
+    jmp x-- collect
+    mov osr, ::isr
+    out null, 8
+    mov isr, null
+    set x, 2
+    in x, 2
+    in osr, 8
+    push                         ; dispatch table at 512 + control
+    out null, 8
+    out x, 8                     ; address
+    out y, 8                     ; data
+    pull
+    wait 1 pin 1
+    wait 1 pin 0                 ; stop
+    out pc, 5
+public fixed:
+    out x, 11                    ; table supplies base for four-byte reads
+    jmp four
+atr:
+    set x, 0
+four:
+    set y, 4
+    set pins, 25
+public main:
+    out y, 11                    ; end = 256
+    set pins, 25
+public update:
+    set pins, 26
+
+; Page 25. X = first address. Y = 4 for a short read, 256 for main.
+; Count up with complemented pointers. Fetch each byte on demand.
+.program sle_read
+.side_set 1 opt pindirs
+    mov isr, ~x
+    set x, 4
+    jmp x!=y entire
+    mov y, isr
+    jmp y-- plus2
+plus2:
+    jmp y-- plus3
+plus3:
+    jmp y-- plus4
+plus4:
+    jmp y-- prepared
+entire:
+    mov y, ~y
+prepared:
+    mov x, isr
+    jmp pin resetting
+    wait 0 pin 1
+    jmp fetch
+resetting:
+    wait 0 pin 2
+fetch:
+    mov isr, ~x
+    push
+    pull
+    mov osr, ~osr
+byte_bit:
+    out pindirs, 1
+    wait 1 pin 1
+    wait 0 pin 1
+    jmp !osre byte_bit
+    jmp x-- advance
+advance:
+    jmp x!=y fetch
+    set pins, 24         side 0
+
+; Page 26. First 32 bytes already protected. Fetch old data, prepare
+; a store write {flag, address[9:0], data[15:0]} in Y, hold I/O low.
+.program sle_update
+.side_set 1 opt pindirs
+    mov isr, x
+    mov osr, x
+    out null, 5
+    out x, 3
+    wait 0 pin 1
+    jmp !x protected     side 1
+    mov osr, isr
+    push
+    set x, 4
+    in x, 3
+    in osr, 8
+    in null, 8
+    in y, 8
+    mov y, isr
+    mov isr, null
+    pull
+    out x, 8
+    set pins, 27
+protected:
+    mov isr, null
+    set x, 1                     ; release on clock 2
+    set pins, 28
+
+; Page 27. Compare low and high nibbles separately. The store at
+; 256 + (old << 4) + new answers with flags for erase and write.
+.program sle_compare
+.side_set 1 opt pindirs
+    mov osr, ~null
+    in osr, 1
+    in x, 4
+    in y, 4
+    push
+    in osr, 1
+    mov osr, x
+    out null, 4
+    in osr, 4
+    mov osr, y
+    out null, 4
+    in osr, 4
+    push
+    set x, 29
+    in x, 5
+    in null, 1
+    pull
+    in osr, 2
+    pull
+    in osr, 2
+    push                         ; 928 + pair of flag sets -> loop count
+    pull
+    out x, 8
+    mov isr, y
+    set pins, 28
+
+; Page 28. Clock 0 has fallen. Count X+1 further falling edges.
+.program sle_busy
+.side_set 1 opt pindirs
+busy:
+    wait 1 pin 1
+    wait 0 pin 1
+    jmp x-- busy
+    mov x, isr           side 0
+    jmp !x done
+    push                         ; commit only on completion
+done:
+    set pins, 24
