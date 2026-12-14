@@ -1,0 +1,179 @@
+; AC '97 rev 2.2, sections 4.2-4.5. One chip per endpoint.
+; Both run from the same 24.576 MHz source. Two ticks per bit.
+; GPIO 0 BIT_CLK, 1 SYNC, 2 SDATA_OUT, 3 SDATA_IN, 4 RESET#.
+; The inputs bypass the synchronisers. Each WAIT for high sees a
+; rising edge at the following falling edge, one tick after launch.
+
+; Controller. Both machines start together. Find the same clock
+; edge, then count. SYNC leads both tag words by one whole bit.
+.program frame_sync
+    wait 0 gpio 0
+    wait 1 gpio 0
+.wrap_target
+    set pins, 1 [31]         ; 16 bits
+    set pins, 0 [14]
+    set x, 14 [14]
+space:
+    jmp x-- space [29]       ; low for 15 + 15 + 15*30 = 480 ticks
+.wrap
+
+.program duplex
+    wait 0 gpio 0
+    wait 1 gpio 0 [2]
+.wrap_target
+    out pins, 1              ; rising, autopull every 16
+    in pins, 1               ; falling, autopush every 16
+.wrap
+
+; Primary codec. SM0 drives BIT_CLK continuously, even before SYNC.
+; At the same time take 16-bit playback L,R as one RX word per frame.
+; Tick 0 = SYNC rising. First sample of slot 3 at 1 + 2*(1+16+40).
+.program bit_clock
+.side_set 1
+    nop                  side 0 [7]   ; let the status machine arm
+    nop                  side 1
+check:
+    jmp pin found        side 0
+    jmp check            side 1
+found:
+    set x, 26            side 1    ; tick 2
+skip_a:
+    nop                  side 0
+    jmp x-- skip_a       side 1
+    set x, 26            side 0    ; 57
+    nop                  side 1
+skip_b:
+    nop                  side 0
+    jmp x-- skip_b       side 1
+    set x, 15            side 0    ; 113
+    nop                  side 1
+take_l:
+    in pins, 1           side 0    ; 115
+    jmp x-- take_l       side 1
+    set x, 1             side 0    ; 147: skip four pad bits
+    nop                  side 1
+gap:
+    nop                  side 0
+    jmp x-- gap          side 1
+    set x, 15            side 0
+    nop                  side 1
+take_r:
+    in pins, 1           side 0
+    jmp x-- take_r       side 1
+    push noblock         side 0    ; never stretch the clock
+    jmp check            side 1
+.wrap
+
+; SM1. Send SM2 one word per frame via TXLINK. Zero means idle,
+; bit 26 flags a store write, bit 10 marks a read (even address 0).
+; Table 11: require Frame Valid, a valid address, and data iff writing.
+.program command
+.wrap_target
+start:
+    wait 1 gpio 1 [1]        ; tick 1
+    jmp pin valid [1]        ; 3
+    jmp empty
+valid:
+    jmp pin addressed [1]    ; 5
+    jmp empty
+addressed:
+    in pins, 1               ; 7: slot 2 tag
+    mov y, isr
+    mov isr, null
+    set x, 7 [24]
+index:
+    in pins, 1               ; 35: R/W, then seven address bits
+    jmp x-- index
+    mov osr, isr             ; 51: shift right to separate address
+    mov isr, null
+    out x, 7
+    jmp !y reading
+    out y, 1
+    jmp !y writing
+empty:
+    mov isr, null
+    jmp send
+reading:
+    out y, 1
+    jmp !y empty
+    set y, 8
+    in y, 4
+    in x, 7
+    jmp send
+writing:
+    set y, 8                 ; 57
+    in y, 4
+    in x, 7
+    set x, 15 [14]
+data_bits:
+    in pins, 1               ; 75: slot 2 MSB
+    jmp x-- data_bits
+send:
+    push [31]                ; even an early rejection passes SYNC low
+.wrap
+
+; SM2. Both the next command and the store's answer arrive in TX.
+; Consume the answer before the next frame. Shift left throughout.
+.program status_reply
+.wrap_target
+ordinary:
+    mov y, null
+    set x, 19                ; 10011: ready, no status, stereo ADC
+    in x, 5
+    in null, 27
+reply:
+    mov osr, isr
+    mov isr, null
+    set x, 23
+    wait 1 gpio 1            ; 1
+header:
+    out pins, 1              ; 2: tag and first eight bits of slot 1
+    jmp x-- header
+    set pins, 0 [21]         ; 50: SLOTREQ all zero (fixed rate)
+    mov osr, y
+    set x, 15
+value:
+    out pins, 1              ; 74: slot 2
+    jmp x-- value
+    set pins, 0              ; 106: four pad bits, then SM3 takes over
+
+    pull
+    mov x, osr
+    jmp !x ordinary
+    mov isr, x
+    push                     ; store request
+    out y, 6                 ; includes write flag
+    jmp !y lookup
+    jmp ordinary
+lookup:
+    set y, 31                ; 11111: ready, status and stereo ADC
+    in y, 5
+    in null, 12
+    in x, 7                  ; echo address
+    in null, 8
+    pull
+    mov y, osr               ; duplicated 16-bit answer
+    jmp reply
+.wrap
+
+; SM3. Store stream of 16-bit L,R pairs. Zero fill each 20-bit slot.
+.program adc
+.wrap_target
+    wait 1 gpio 1 [31]       ; 1
+    nop [31]
+    nop [31]
+    set x, 0 [14]            ; 97
+    pull noblock             ; silence when the stream runs out
+    set x, 15
+adc_l:
+    out pins, 1              ; 114
+    jmp x-- adc_l
+    set pins, 0 [4]
+    set x, 0
+    pull noblock
+    set x, 15
+adc_r:
+    out pins, 1              ; 154
+    jmp x-- adc_r
+    set pins, 0
+.wrap
