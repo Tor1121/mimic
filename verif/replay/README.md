@@ -68,7 +68,10 @@ on both. On the true Verilog they pass; on the copy they must fail.
   the store that is asked for one of its registers. Before they were left out
   the Verilog, which has none of those faults, answered otherwise in each
   (for a stuck bit in the memory, at clock 1,297,957 of the test). The
-  last line of the output says how many were left out.
+  last line of the output says how many were left out. The tests of the
+  instruction page's claims (`sw/tests/test_isa_claims.py`, December 13) are
+  left out as well: they put program and registers into the model by hand,
+  past the bus, so there is nothing for the Verilog to be given.
 - **The 16 runs of the two held-out rounds**, by hand: 538 tests, 688
   chips, 58.0 million clocks, no difference
   ([docs/held-out.md](../../docs/held-out.md) and
@@ -77,6 +80,13 @@ on both. On the true Verilog they pass; on the copy they must fail.
 `heldout-2026-12-12.tsv` and `suite-2026-12-12.tsv` are the records of
 those two runs: a line for each test with its chips, its clocks and the
 verdict. `sw/tests/test_replay.py` holds the pages to them.
+
+`heldout-2026-12-13.tsv` is the same run made again a day later, on the
+chip with the four changes of December 12 (`main` at `acf953a`), by a
+second AI tool on its own machine with decoders it built from the
+rounds' pinned revision. It is the first table again, line for line:
+none of the 538 tests met a clock at which the changed chip does
+anything else.
 
 ## The held-out rounds
 

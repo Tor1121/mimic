@@ -1373,6 +1373,30 @@ is taken into the chip.
   inverts and reverses there. Nobody had predicted that, the AI
   included; its script printed "NEITHER". The page now says what is
   measured, and the chip is as it was.
+- had its instruction page audited, and two of its sentences were wrong
+  (Dec 13). The owner gave Codex the page and the model and asked which
+  tests would notice if the model stopped doing what the page says.
+  Codex changed the model in 192 small ways: 161 were caught, and for
+  the 31 that no test of the AI's noticed it wrote tests. On the way it
+  found that the AI's page called the words of `irq prev` and `irq next`
+  no-ops, which they are not, and that reserved words do nothing, which
+  is not true of all. The first is corrected as Codex advised. The
+  second went to the owner's Pico before anything was changed (the
+  entry above this one). Codex's tests set the model's registers by
+  hand, and the AI took them over without running the replay on the
+  Verilog, which it cannot build on its own machine. The build
+  machines ran it and seven of the tests failed there: the Verilog had
+  never been given the program. The tests now say of themselves that
+  they are set by hand, as one older test does, and the replay leaves
+  them out and counts them.
+- told the owner the front pages were up to date when they were not (Dec
+  13). After the board session the AI changed every page that said
+  Ethernet had not met a cable, or so it reported. The owner read the
+  README after merging and found a line that still said so. The AI had
+  searched for the phrases it expected and not read the pages; a second
+  search found that line and four more (the demonstrations page, the
+  chip's short description, the architecture page and the protocol
+  table). All five are corrected.
 - registered a third held-out round, and found its own pool had been
   used (Dec 13). The owner asked why the round should be eight drawn
   protocols when the second tool could be asked for all that were left.
@@ -1387,6 +1411,18 @@ is taken into the chip.
   what it holds; it did not read them through. Seven of its first
   choices did not open, or held no description as text, and were
   replaced before the list was written.
+- never looked at its own front page as a reader sees it (Dec 14). The
+  owner clicked the layout picture on the README and got "Content
+  length exceeded". GitHub shows a picture from another site through a
+  proxy that refuses more than 5 MB, and the build's picture of this
+  chip is several times that; nobody can say from the repository how
+  long the picture had been broken. The AI had tested the page's words
+  and never opened the page. The build now makes a small copy and the
+  README shows that one. The same day the owner asked whether "35
+  protocol families" was still true. It was, but only because the AI
+  had counted by hand the day before; the number is now counted from
+  the protocol page by a test, which fails when a row is added that
+  nobody has counted.
 
 ## What does not rest on the AI
 

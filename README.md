@@ -36,7 +36,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 And as it would be manufactured, about 1.7 mm by 0.7 mm, from the latest build
 ([turn it in 3D](https://tor1121.github.io/mimic/)):
 
-![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render.png)
+[![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render_small.png)](https://tor1121.github.io/mimic/gds_render.png)
 
 ## The idea in one example
 
@@ -145,7 +145,7 @@ The left column is the competition's own wording
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong with what caught each mistake, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
-| What has not been shown | No silicon. An FPGA version runs on its board: it passes its self-test and two demonstrations there, and a Windows laptop found its USB device and talked to it. Ethernet has not yet met a real cable | [docs/tour.md](docs/tour.md), section 5 |
+| What has not been shown | No silicon. An FPGA version runs on its board: it passes its self-test and its demonstrations there, a Windows laptop found its USB device and talked to it, and the laptop's network adapter got its Ethernet packets over a real cable and had its `ping` answered. That is one board, one laptop, one short cable, and nothing there has been looked at with a logic analyser | [docs/tour.md](docs/tour.md), section 5 |
 
 ## Try it
 
