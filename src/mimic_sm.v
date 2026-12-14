@@ -42,6 +42,7 @@ module mimic_sm #(
     input  wire [31:0] cfg_shiftctrl,
     input  wire [31:0] cfg_pinctrl,
     input  wire [31:0] cfg_extctrl,
+    input  wire [23:0] cfg_wdt_limit,
 
     // instruction memory (address is relative to this machine's window)
     output wire [4:0]  pc_o,
@@ -634,7 +635,16 @@ module mimic_sm #(
     assign rxstall = rxstall_r;
 
     // ------------------------------------------------------ stall watchdog
-    assign wdt_fire = evaluate & stall & wait_stall & wdt_en & wdt_cnt[wdt_log2];
+    // The counter counts completed waits. A limit of zero therefore
+    // takes the vector on the first stalled tick. Lowering a live limit
+    // below the count takes it on the next tick that still stalls.
+    // Compare the halves in parallel. The low half matters only
+    // while the two high halves agree.
+    wire hi_equal = wdt_cnt[23:12] == cfg_wdt_limit[23:12];
+    wire hi_late  = wdt_cnt[23:12] > cfg_wdt_limit[23:12];
+    wire lo_due   = wdt_cnt[11:0] >= cfg_wdt_limit[11:0];
+    wire wdt_due  = cfg_extctrl[30] ? (hi_equal ? lo_due : hi_late) : wdt_cnt[wdt_log2];
+    assign wdt_fire = evaluate & stall & wait_stall & wdt_en & wdt_due;
 
     // ------------------------------------------------------- state update
     wire [8:0]  frac_sum = {1'b0, div_frac} + {1'b0, div_fracval};

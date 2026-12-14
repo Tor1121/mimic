@@ -1,7 +1,8 @@
 # The stall watchdog of mimic_sm: its counter equals a count kept from the
 # description, it fires when it should and only then, the machine then goes
-# to the vector, and no wait with the watchdog on lasts more than 2^LOG2 + 1
-# ticks (wdt_props.v). Proof by k-induction over every program and setting.
+# to the vector, and no wait with the watchdog on lasts beyond the selected
+# count limit plus one tick
+# (wdt_props.v). Proof by k-induction over every program and setting.
 # src/mimic_sm.v is used as it is: `expose` makes five of its signals visible.
 #   sby -f wdt.sby
 [tasks]

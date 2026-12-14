@@ -88,6 +88,7 @@ class SM:
     shiftctrl: int = R.SHIFTCTRL_RESET
     pinctrl: int = R.PINCTRL_RESET
     extctrl: int = R.EXTCTRL_RESET
+    wdt_limit: int = 0
 
     # ---- decoded configuration ------------------------------------------
     status_n = property(lambda s: _bits(s.execctrl, 0, 4))
@@ -120,6 +121,7 @@ class SM:
     wdt_en = property(lambda s: _bits(s.extctrl, 16, 1))
     wdt_vec = property(lambda s: _bits(s.extctrl, 17, 5))
     wdt_log2 = property(lambda s: min(_bits(s.extctrl, 24, 5), 23))
+    wdt_exact = property(lambda s: _bits(s.extctrl, R.EXTCTRL_WDT_EXACT_LSB, 1))
     div_int = property(lambda s: _bits(s.clkdiv, 16, 16))
     div_fracval = property(lambda s: _bits(s.clkdiv, 8, 8))
 
@@ -548,7 +550,7 @@ class Mimic:
                 sm.phase = False
                 sm.delay = 0
                 sm.wdt_cnt = 0
-            for name in ("clkdiv", "execctrl", "pinctrl", "extctrl"):
+            for name in ("clkdiv", "execctrl", "pinctrl", "extctrl", "wdt_limit"):
                 w = host.get((name, i))
                 if w is not None:
                     setattr(sm, name, w)
@@ -999,7 +1001,8 @@ class Mimic:
                 # stuffing on levels: the receiving side of the coder starts
                 # afresh while the machine waits (for the line, or for a flag)
                 nxt["cod_rx_level"], nxt["cod_rx_run"] = self.cod_idle, 0
-            if wait_stall and sm.wdt_en and (sm.wdt_cnt >> sm.wdt_log2) & 1:
+            due = sm.wdt_cnt >= sm.wdt_limit if sm.wdt_exact else (sm.wdt_cnt >> sm.wdt_log2) & 1
+            if wait_stall and sm.wdt_en and due:
                 # stall watchdog: abandon the instruction and take the vector
                 e.wdt_fire = True
                 nxt.update(pc=sm.wdt_vec, phase=False, exec_valid=False,
@@ -1177,6 +1180,8 @@ class Mimic:
                     host["tx_push"] = (i, data)
             elif off == R.SM_EXTCTRL:
                 host[("extctrl", i)] = data & R.EXTCTRL_WMASK
+            elif off == R.SM_WDT_LIMIT:
+                host[("wdt_limit", i)] = data & 0xFFFFFF
             return
         mask = _mask(self.n_sm)
         if addr == R.CTRL:
@@ -1244,7 +1249,7 @@ class Mimic:
             i = sm.index
             f = self.fifo[i]
             for k in ("pc", "x", "y", "isr", "osr", "isr_cnt", "osr_cnt", "delay",
-                      "exec_instr", "wdt_cnt", "div_cnt", "div_frac", "sync_prev",
+                      "exec_instr", "wdt_cnt", "wdt_limit", "div_cnt", "div_frac", "sync_prev",
                       "cod_rx_level", "cod_rx_run", "cod_tx_level", "cod_tx_run", "cod_tx_flip"):
                 d[f"sm{i}.{k}"] = getattr(sm, k)
             for k in ("exec_valid", "forced", "phase"):

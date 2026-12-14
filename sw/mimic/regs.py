@@ -74,6 +74,7 @@ SM_DBG_Y = 0xA
 SM_DBG_ISR = 0xB
 SM_DBG_OSR = 0xC
 SM_DBG_STATE = 0xD        # [27] FORCED [26] PHASE [25] EXEC_VALID [20:16] DELAY [13:8] OSR_CNT [5:0] ISR_CNT
+SM_WDT_LIMIT = 0xE        # [23:0] stalled ticks minus one for WDT_EXACT (write only)
 
 
 def sm_reg(sm, offset):
@@ -149,8 +150,9 @@ EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
 EXTCTRL_STATIRQ_SEL_LSB = 22       # [23:22] ... which one: flag 4 + this
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
 EXTCTRL_PAGES_LSB = 29             # the machine may ask for a page of the store by writing pins 27..31 (the bit is kept by the store's engine, not in this register's latches)
+EXTCTRL_WDT_EXACT_LSB = 30         # use SM_WDT_LIMIT in place of WDT_LOG2
 EXTCTRL_RESET = 0x00000000
-EXTCTRL_WMASK = 0x1FFFFF00
+EXTCTRL_WMASK = 0x5FFFFF00
 
 SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10
@@ -172,7 +174,7 @@ def is_sequenced(addr, n_sm=4):
     if addr >= SM_BASE:
         i, off = divmod(addr - SM_BASE, SM_STRIDE)
         if i < n_sm:
-            return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
+            return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL, SM_WDT_LIMIT)
     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
                     IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_INIT_A, CRC_INIT_B,
                     CRC_CTRL, CODER_CTRL, PIN_MATCH)

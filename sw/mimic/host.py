@@ -19,6 +19,7 @@ class SMConfig:
         self.shiftctrl = R.SHIFTCTRL_RESET
         self.pinctrl = R.PINCTRL_RESET & ~(7 << R.PINCTRL_SET_COUNT_LSB)
         self.extctrl = R.EXTCTRL_RESET
+        self.wdt_limit = 0
 
     @classmethod
     def for_program(cls, prog):
@@ -140,9 +141,16 @@ class SMConfig:
 
     def set_watchdog(self, vector, log2_ticks):
         """Jump to `vector` after 2**log2_ticks ticks stalled on a WAIT or IRQ wait."""
+        self._field("extctrl", R.EXTCTRL_WDT_EXACT_LSB, 1, 0)
         self._field("extctrl", R.EXTCTRL_WDT_EN_LSB, 1, 1)
         self._field("extctrl", R.EXTCTRL_WDT_VEC_LSB, 5, vector)
         return self._field("extctrl", R.EXTCTRL_WDT_LOG2_LSB, 5, log2_ticks)
+
+    def set_watchdog_ticks(self, vector, ticks):
+        """Jump to `vector` on stalled tick `ticks` (1 to 2**24 inclusive)."""
+        self._field("wdt_limit", 0, 24, ticks - 1)
+        self.set_watchdog(vector, 0)
+        return self._field("extctrl", R.EXTCTRL_WDT_EXACT_LSB, 1, 1)
 
 
 class Host:
@@ -183,6 +191,8 @@ class Host:
         self.bus.write(R.sm_reg(sm, R.SM_EXECCTRL), cfg.execctrl)
         self.bus.write(R.sm_reg(sm, R.SM_SHIFTCTRL), cfg.shiftctrl)
         self.bus.write(R.sm_reg(sm, R.SM_PINCTRL), cfg.pinctrl)
+        if cfg.extctrl & (1 << R.EXTCTRL_WDT_EXACT_LSB):
+            self.bus.write(R.sm_reg(sm, R.SM_WDT_LIMIT), cfg.wdt_limit)
         self.bus.write(R.sm_reg(sm, R.SM_EXTCTRL), cfg.extctrl)
 
     def sm_init(self, sm, cfg, initial_pc=0):

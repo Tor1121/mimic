@@ -173,6 +173,7 @@ module mimic_core #(
         for (g = 0; g < N_SM; g = g + 1) begin : g_sm
             // configuration registers of this machine
             wire [31:0] r_clkdiv, r_execctrl, r_shiftctrl, r_pinctrl, r_extctrl;
+            wire [23:0] r_wdt_limit;
 
             wire        mine      = sel_sm && (sm_index == g);
             wire        sw_mine   = sw_sel_sm && (sw_index == g);
@@ -224,6 +225,10 @@ module mimic_core #(
                 .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_extctrl),
                 .setup(sw_setup & sw_mine & (sw_off == A_SM_EXTCTRL)),
                 .go(sw_go & sw_mine & (sw_off == A_SM_EXTCTRL)));
+            mimic_cfg #(.W(24), .LATCH(LATCH)) u_wdt_limit (
+                .clk(clk), .rst_n(rst_n), .d(sw_data[23:0]), .q(r_wdt_limit),
+                .setup(sw_setup & sw_mine & (sw_off == A_SM_WDT_LIMIT)),
+                .go(sw_go & sw_mine & (sw_off == A_SM_WDT_LIMIT)));
 
             // this machine's instruction memory
             wire [16*IMEM_SIZE-1:0] mem;
@@ -266,7 +271,7 @@ module mimic_core #(
                 .force_valid(force_v), .force_instr(bus_wdata[15:0]),
                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
-                .cfg_extctrl(r_extctrl),
+                .cfg_extctrl(r_extctrl), .cfg_wdt_limit(r_wdt_limit),
                 .pc_o(pc), .mem_instr(mem_instr),
                 .pins(pins), .irq(irq),
                 .tx_empty(tx_empty[g]), .tx_data(tx_rdata), .tx_level(txl),
@@ -366,7 +371,7 @@ module mimic_core #(
     // a sequenced write is taken unless one is in its first two clocks
     wire sw_target = sel_sm ? (sm_off == A_SM_CLKDIV || sm_off == A_SM_EXECCTRL ||
                                sm_off == A_SM_SHIFTCTRL || sm_off == A_SM_PINCTRL ||
-                               sm_off == A_SM_EXTCTRL)
+                               sm_off == A_SM_EXTCTRL || sm_off == A_SM_WDT_LIMIT)
                             : (bus_addr == A_INPUT_SYNC_BYPASS || bus_addr == A_INTE ||
                                bus_addr == A_SYSCFG || bus_addr == A_PAD_OUT_INV ||
                                bus_addr == A_PAD_OE_INV || bus_addr == A_PAD_IN_INV ||

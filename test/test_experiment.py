@@ -4,8 +4,9 @@
 import cocotb
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge
 
-from test import EXAMPLES, I2CWires, bridge, can_wires, start
+from test import EXAMPLES, I2CWires, bridge, can_wires, record, start
 from mimic import regs as R
+from mimic.asm import assemble_one
 from mimic.host import SMConfig
 
 
@@ -172,3 +173,24 @@ async def crc_start_words_over_spi(dut):
         host.sm_exec(0, 0xE001)
         assert bus.read(R.CRC_REG) == 0xFFFFFF00
     await bridge(check)()
+
+
+@cocotb.test()
+async def watchdog_counts_machine_ticks(dut):
+    """A non-power-of-two timeout measured at an output pin."""
+    _, bus, host = await start(dut)
+    samples = []
+    cocotb.start_soon(record(dut, 4, samples))
+
+    def body():
+        prog = assemble_one(".program waitlimit\n set pins, 1\n wait 1 pin 0\n jmp 0\n"
+                            "public late:\n set pins, 0\ndone:\n jmp done")
+        host.load_program(prog, 1)
+        cfg = SMConfig.for_program(prog).set_set_pins(12, 1).set_in_pins(0)
+        cfg.set_clkdiv_int_frac(3).set_watchdog_ticks(prog.public["late"], 37)
+        host.sm_init(1, cfg)
+        host.set_enabled(2)
+        bus.idle(200)
+        assert bus.read(R.FDEBUG) & (1 << (R.FDEBUG_WDT_LSB + 1))
+    await bridge(body)()
+    assert sum(samples) == (1 + 37) * 3

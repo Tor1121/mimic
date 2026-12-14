@@ -74,6 +74,7 @@ def rtl_snapshot(dut, model):
               "isr_cnt": (dut.v_isr_cnt, 6), "osr_cnt": (dut.v_osr_cnt, 6),
               "delay": (dut.v_delay, 5), "exec_instr": (dut.v_exec_instr, 16),
               "wdt_cnt": (dut.v_wdt_cnt, 24), "div_cnt": (dut.v_div_cnt, 16),
+              "wdt_limit": (dut.v_wdt_limit, 24),
               "div_frac": (dut.v_div_frac, 8), "sync_prev": (dut.v_sync_prev, 1),
               "exec_valid": (dut.v_exec_valid, 1),
               "forced": (dut.v_forced, 1), "phase": (dut.v_phase, 1)}
@@ -372,6 +373,35 @@ async def wide_tx_interrupted_between_halves(dut):
     assert ls.model.tx.have
     await ls.write(R.STREAM_TX, (stream & 0x7FFFFFFF) | 1)
     assert not ls.model.tx.run and not ls.model.tx.have
+
+
+@cocotb.test()
+async def exact_watchdogs(dut):
+    """Each machine has its own threshold. Lower one in a live WAIT."""
+    from mimic.isa import encode_wait, WAIT_PIN
+    ls = await start(dut)
+    wait = encode_wait(1, WAIT_PIN, 0)
+    for sm, ticks in enumerate([1, 7, 999, 1 << 24]):
+        vector = 12 + sm
+        cfg = (1 << R.EXTCTRL_WDT_EXACT_LSB) | (1 << R.EXTCTRL_WDT_EN_LSB) | (vector << R.EXTCTRL_WDT_VEC_LSB)
+        limit = R.sm_reg(sm, R.SM_WDT_LIMIT)
+        for reg, word in [(limit, ticks - 1), (R.sm_reg(sm, R.SM_EXTCTRL), cfg)]:
+            await ls.write(reg, word)
+            await ls.step()
+            await ls.step()
+        await ls.write(R.sm_reg(sm, R.SM_INSTR), wait)
+        if ticks == 1 << 24:
+            for _ in range(10):
+                await ls.step()
+            await ls.write(limit, 2)
+            await ls.step()
+        else:
+            for _ in range(ticks - 1):
+                await ls.step()
+        assert not ls.model.sm[sm].pc
+        await ls.step()
+        assert ls.model.sm[sm].pc == vector
+        assert await ls.read(R.FDEBUG) & (1 << (R.FDEBUG_WDT_LSB + sm))
 
 
 @cocotb.test()
