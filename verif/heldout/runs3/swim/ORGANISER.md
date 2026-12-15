@@ -23,15 +23,21 @@ This task read the specification and wrote the run. Its commit carries
 the time 06:19, like the other runs'. Its pull request was opened 85
 minutes later than that. At 07:06 the organising session saw 22 pull
 requests and no branch for this run, and asked the owner to look at the
-task; the pull request was there when the owner next wrote. The
-organising session does not know what held it up. It sent the task
+task; the pull request was there when the owner next wrote. The owner
+said afterwards what had held it up: the task had committed its run, did
+not open the pull request by itself, and asked him whether it might. He
+said yes, and it opened it. The organising session sent the task
 nothing, and the four files of the pull request are the commit of 06:19.
 
 ## Messages after the start
 
-None. The organising session sent this run nothing after the text below,
-and answered no question. It read the run only after the pull request was
-open.
+None from the organising session. It sent this run nothing after the
+text below, and answered no question. It read the run only after the
+pull request was open.
+
+One from the owner, the one told above: yes to the task's question
+whether it might open its pull request. That was after the commit of
+06:19, which is the run.
 
 ## The text that started both tasks, whole
 
