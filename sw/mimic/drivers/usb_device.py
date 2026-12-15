@@ -108,9 +108,10 @@ def _data_receiver():
         encode_mov(MOVD_X, MOV_OP_NONE, SRC_NULL),
         encode_irq(False, False, 4),
         encode_wait(1, WAIT_PIN, 0),                            # 3  sync
-        # Take the first two opposite levels to break any run left
-        # over from the previous packet. Look for a token at clock 35.
-        encode_in(SRC_PINS, 1, crc_off | 1),
+        # Clear ISR before the first sample. Even ignored packets
+        # would otherwise accumulate bits and fill the receive FIFO.
+        # A truncated data packet may have left it one bit from full.
+        encode_mov(MOVD_ISR, MOV_OP_NONE, SRC_NULL, crc_off | 1),
         encode_set(SET_X, 13, 1),
         encode_in(SRC_PINS, 1, 1),
         encode_jmp(JMP_X_DEC, 7, 1),
