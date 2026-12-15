@@ -1,6 +1,6 @@
 """Incremental electrical repair in the same LibreLane environment as the build.
 
-    python3 verif/layout/repair.py /build /build/repaired [--strengthen] [--hold]
+    python3 verif/layout/repair.py /build /build/repaired [--strengthen] [--hold] [--follow]
 
 The first directory needs the original design files, checks, netlist and
 pre-fill routing database. The second must be new or empty. Keep the original run
@@ -10,6 +10,9 @@ the final slacks, including hold, even if every electrical limit passes.
 Use --hold to delay register data on a build with short paths. The
 selection includes inputs with less than 20 ps of hold slack. One delay
 cell per affected net may cost setup slack or leave a hold violation.
+Use --follow for an extra sizing pass if the first still predicts a
+setup failure. It implies --strengthen and rechecks the worst path as
+each gate changes. All estimates use the old wires.
 """
 
 import argparse
@@ -82,7 +85,7 @@ def routed_netlist(run):
     return Path(json.loads(state.read_text())["nl"]).read_text()
 
 
-def repair(build, output, strengthen=False, hold=False):
+def repair(build, output, strengthen=False, hold=False, follow=False):
     run = build / "runs/wokwi"
     drt, = run.glob("*-openroad-detailedrouting")
     state = drt / "state_out.json"
@@ -99,9 +102,9 @@ def repair(build, output, strengthen=False, hold=False):
         raise ValueError("A single net would need two types of repair")
     nets.extend(delays)
     sizes = {}
-    if strengthen:
+    if strengthen or follow:
         from strength import choose
-        sizes = choose(build)
+        sizes = choose(build, follow=follow)
     config = configuration((source / "config_merged.json").read_text(), nets, sizes, delays)
     output.mkdir(exist_ok=True)
     if any(output.iterdir()):
@@ -145,5 +148,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--strengthen", action="store_true", help="also size gates on slow paths")
     parser.add_argument("--hold", action="store_true", help="delay short data paths")
+    parser.add_argument("--follow", action="store_true", help="also size gates on new critical paths")
     args = parser.parse_args()
-    repair(args.build.resolve(), args.output.resolve(), args.strengthen, args.hold)
+    repair(args.build.resolve(), args.output.resolve(), args.strengthen, args.hold, args.follow)
