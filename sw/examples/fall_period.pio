@@ -1,0 +1,17 @@
+; Chosen PPM sum and SENT receiver, 2 MHz. Sample JMP pin every
+; microsecond. Three counts spent reporting the previous period.
+.program fall_period
+    wait 0 pin 0
+    nop [2]
+.wrap_target
+    mov x, ~null [1]
+low_part:
+    jmp pin high_part
+    jmp x-- low_part
+high_part:
+    jmp x-- sample
+sample:
+    jmp pin high_part
+    mov isr, ~x
+    push [1]
+.wrap

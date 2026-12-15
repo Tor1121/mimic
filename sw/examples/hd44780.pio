@@ -1,0 +1,35 @@
+; Chosen HD44780U. DB4..7, RS, R/W, E on consecutive pins.
+; One word per nibble. Delay before access in 4 us units, read
+; flag, then the six pad values. Release data before raising R/W.
+.program lcd_host
+.side_set 1 opt
+    pull
+    out x, 16
+delay_loop:
+    jmp x-- delay_loop
+    set pindirs, 0
+    out y, 1
+    out pins, 6
+    jmp !y write_data
+    nop side 1 [3]
+    in pins, 4
+    push side 0
+    jmp done
+write_data:
+    set pindirs, 15
+    nop side 1 [3]
+done:
+    nop side 0
+
+; Chosen LCD side, preloaded status reads only. 40 MHz.
+.program lcd_status
+    pull
+    set x, 1
+half_byte:
+    wait 1 pin 5
+    wait 1 pin 6
+    out pins, 4
+    set pindirs, 15
+    wait 0 pin 6
+    set pindirs, 0
+    jmp x-- half_byte
