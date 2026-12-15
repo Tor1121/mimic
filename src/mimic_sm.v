@@ -158,6 +158,22 @@ module mimic_sm #(
         end
     endfunction
 
+    // Only the low 16 outputs reach pads. Take the two largest steps
+    // first so that later stages need fewer outputs once
+    // the core is flattened. All 32 inputs can still reach pin 0.
+    function [31:0] rotate_to_pads(input [31:0] v, input [4:0] a);
+        reg [31:0] t;
+        begin
+            t = v;
+            t = a[3] ? {t[23:0], t[31:24]}  : t;
+            t = a[4] ? {t[15:0], t[31:16]}  : t;
+            t = a[2] ? {t[27:0], t[31:28]}  : t;
+            t = a[1] ? {t[29:0], t[31:30]}  : t;
+            t = a[0] ? {t[30:0], t[31]}     : t;
+            rotate_to_pads = t;
+        end
+    endfunction
+
     function [31:0] rotr32(input [31:0] v, input [4:0] a);
         reg [31:0] t;
         begin
@@ -310,7 +326,8 @@ module mimic_sm #(
     // its count and the TX FIFO alone
     wire        crc_one  = crc_attach & (idx == 5'd1);
     wire        out_crc  = crc_one & crc_send;
-    wire [31:0] osr_shifted = sh_out & ~(out_shiftdir ? bitrev(mask_n) : mask_n);
+    wire [31:0] out_mask    = out_shiftdir ? mask_n : bitrev(mask_n);
+    wire [31:0] osr_shifted = sh_out & ~bitrev(out_mask);
 
     // Line coder, sending. An attached machine's one-bit OUT PINS writes two
     // pins, the level and its opposite; with NRZI the level changes for a 0.
@@ -325,7 +342,9 @@ module mimic_sm #(
     // LEVELS: what is coded and counted is "the same level as the bit
     // before", so the level sent is the data itself and a stuff bit is the
     // opposite of the last level
-    wire        tx_src   = out_crc ? crc_send_bit : out_data[0];
+    // Only a one-bit OUT uses the line coder. Take that bit directly
+    // at the departing end of OSR.
+    wire        tx_src   = out_crc ? crc_send_bit : out_shiftdir ? osr[0] : osr[31];
     wire        tx_bit   = ~tx_stuff & (cod_lvl ? ~(tx_src ^ cod_tx_level) : tx_src);
     // Manchester: the first half of a 1 is low (IEEE 802.3), and the second
     // half follows by itself at the machine's next tick (flip_due), through the
@@ -357,10 +376,13 @@ module mimic_sm #(
     wire        scr_nz  = |scr;
     wire [31:0] scr_dec = scr - 32'd1;
 
-    // OUT, MOV and SET each deliver one value to a destination
-    wire [31:0] res = (op == OP_OUT) ? (cod_out ? {30'd0, ~tx_lvl, tx_lvl} :
-                                        out_crc ? {31'd0, crc_send_bit} : out_data) :
-                      (op == OP_MOV) ? mov_val  : {27'd0, idx};
+    // Ordinary OUT delivers a field of the OSR. The other cases have
+    // one value in common for the registers and the pins.
+    wire        raw_out = (op == OP_OUT) & ~cod_out & ~out_crc;
+    wire [31:0] other = (op == OP_OUT) ? (cod_out ? {30'd0, ~tx_lvl, tx_lvl} :
+                                                    {31'd0, crc_send_bit}) :
+                        (op == OP_MOV) ? mov_val : {27'd0, idx};
+    wire [31:0] res = raw_out ? out_data : other;
 
     // ------------------------------------------------ instruction execution
     reg [31:0] x_n, y_n, isr_n, osr_e;
@@ -371,7 +393,6 @@ module mimic_sm #(
     reg        wp, wd, w_setmap;          // pin write: levels / directions / SET mapping
     reg        cod_rearm;
     wire       fl_go = flip_due & ~cod_rearm & ~(wp | wd);
-    wire [31:0] w_data = fl_go ? {30'd0, cod_tx_level, ~cod_tx_level} : res;
     wire [15:0] exec_new_instr = res[15:0];
     reg        push, pop_instr;
     reg [31:0] push_data;
@@ -572,8 +593,15 @@ module mimic_sm #(
     wire [4:0]  w_base  = (w_setmap & ~fl_go) ? set_base : out_base;     // (SET X and SET Y also set w_setmap)
     wire [5:0]  w_count = fl_go ? 6'd2 : w_setmap ? {3'd0, set_count} : out_count;
     wire [31:0] w_mask32 = run32(w_base, w_count);
-    // (bits of the data beyond the count land outside the mask and are dropped there)
-    wire [31:0] w_val32  = rotl32(w_data, w_base);
+    // Bypass the shared shifter for OUT PINS and OUT PINDIRS.
+    // On a left shift the field leaves from the top, so rotate the
+    // unshifted field n bits farther to put its low bit at OUT_BASE.
+    // Adding idx works modulo 32 even for a full word. The second
+    // Manchester half always uses the original mapping.
+    wire [31:0] w_data = fl_go ? {30'd0, cod_tx_level, ~cod_tx_level} :
+                         raw_out ? (osr & out_mask) : other;
+    wire [4:0]  align = (raw_out & ~out_shiftdir & ~fl_go) ? out_base + idx : w_base;
+    wire [31:0] w_val32 = rotate_to_pads(w_data, align);
     wire        w_ok     = ~stall;
 
     wire [2:0]  delay_bits = 3'd5 - ss_count;
