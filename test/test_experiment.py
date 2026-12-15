@@ -226,7 +226,7 @@ async def pull_peek_over_spi(dut):
     await bridge(body)()
 
 
-async def _start_usb(dut, addr, peer, retry=False):
+async def _start_usb(dut, addr, peer, retry=False, interrupt_in=None):
     from cocotb.clock import Clock
     from test import SpiMaster, cycles, resume
     from mimic.asm import assemble
@@ -249,7 +249,8 @@ async def _start_usb(dut, addr, peer, retry=False):
     wait = resume(cycles)
     host = Host(SpiBus(resume(spi.xfer), lambda n: wait(dut, n)))
     programs = assemble((EXAMPLES / "usb_device.pio").read_text())
-    dev = await bridge(lambda: UsbDevice(host, programs, dp, 48_000_000, addr, full_speed=True, retry=retry))()
+    dev = await bridge(lambda: UsbDevice(host, programs, dp, 48_000_000, addr, full_speed=True,
+                                         retry=retry, interrupt_in=interrupt_in))()
 
     async def transfers():
         for _ in range(60_000):
@@ -339,6 +340,49 @@ async def usb_retry_over_spi(dut):
     await wire
     assert log.count(usb.handshake("NAK")) >= 2
     assert not peer.babble and 2 <= min(peer.turnaround) <= max(peer.turnaround) <= 7.5
+
+
+@cocotb.test()
+async def usb_report_over_spi(dut):
+    """Poll two endpoints while SPI fills their independent queues."""
+    from mimic import peers_usb as usb
+    addr = 55
+    report = b"\x02\0\x04\0\0\0\0\0"
+    ctrl = b"endpoint"
+    nak = usb.handshake("NAK")
+    messages = []
+
+    def client(h):
+        yield from h.idle(60)
+        for _ in range(110):
+            # Endpoint 2 can be polled throughout the store writes.
+            yield from h.send(usb.token("IN", addr, 2))
+            response = yield from h.receive()
+            messages.append(response)
+            if response == usb.data("DATA0", report):
+                break
+            assert response == nak
+            yield from h.idle(12)
+        else:
+            raise AssertionError("no report")
+        yield from h.idle(3)
+        yield from h.send(usb.handshake("ACK"))
+        for endpoint, data in [(2, nak), (0, usb.data("DATA1", ctrl))]:
+            yield from h.idle(12)
+            yield from h.send(usb.token("IN", addr, endpoint))
+            assert (yield from h.receive()) == data
+        yield from h.idle(3)
+        yield from h.send(usb.handshake("ACK"))
+
+    peer = usb.Host(client, 4 * 0.9995, 4, jitter=0.16, seed=11)
+    dev, wire = await _start_usb(dut, addr, peer, interrupt_in=2)
+    await bridge(lambda: dev.queue("DATA1", ctrl))()
+    await bridge(lambda: dev.interrupt.queue(report))()
+    await wire
+    assert len(messages) > 2 and not peer.babble
+    assert await bridge(dev.interrupt.sent)()
+    assert await bridge(dev.sent)()
+    assert 2 <= min(peer.turnaround) <= max(peer.turnaround) <= 7.5
 
 
 @cocotb.test()

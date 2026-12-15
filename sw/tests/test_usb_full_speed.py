@@ -21,13 +21,14 @@ class Pair:
     At full speed these are D− and D+. Observe both direction bits.
     """
 
-    def __init__(self, script, dp=5, addr=0, offset=0, retry=False, **clock):
+    def __init__(self, script, dp=5, addr=0, offset=0, retry=False, interrupt_in=None, **clock):
         self.dp, self.dm = dp, dp - 1
         self.mask = 3 << self.dm
         self.wave = []
         self.host = None
         self.bench = Sim(pads=self.pads)
-        self.device = UsbDevice(self.bench.host, PROGRAMS, dp, HZ, addr=addr, full_speed=True, retry=retry)
+        self.device = UsbDevice(self.bench.host, PROGRAMS, dp, HZ, addr=addr, full_speed=True,
+                                retry=retry, interrupt_in=interrupt_in)
         assert (self.device.dp, self.device.dm) == (dp, dp - 1)
         self.host = usb.Host(script, BIT * (1 + offset), BIT, **clock)
 

@@ -218,7 +218,7 @@ class UsbDevice:
     PACKET = 4                                # IRQ flag: machine 1 raises it whenever a packet has ended
     MOST = 16                                 # words of received packets taken at one look, and kept waiting for their token
 
-    def __init__(self, host, progs, dp, clk_hz=24e6, addr=0, full_speed=False, retry=False):
+    def __init__(self, host, progs, dp, clk_hz=24e6, addr=0, full_speed=False, retry=False, interrupt_in=None):
         """Use the programs from usb_device.pio. dp is the D+ pad.
 
         Low speed at 24 MHz uses D− on dp+1. For full speed use a precise
@@ -234,7 +234,15 @@ class UsbDevice:
         Keep calling sent() or Control.poll() even for the final packet.
         An early retry may get NAK until the next poll. This mode uses
         two more IRQ flags, 2 and 5, and SM3's watchdog and TX FIFO.
+
+        Alternatively, interrupt_in=1 adds an independent eight-byte IN
+        endpoint. Queue a report with device.interrupt.queue(data). See
+        usb_reports.InterruptIn for resources and polling constraints.
         """
+        self.interrupt = None
+        if interrupt_in is not None:
+            if not full_speed or retry or not isinstance(interrupt_in, int) or not 1 <= interrupt_in <= 15:
+                raise ValueError("interrupt IN needs full speed, endpoint 1..15 and retry off")
         if retry and not full_speed:
             raise ValueError("ACK tracking needs full speed")
         self.retry, self._packet = retry, None
@@ -253,6 +261,10 @@ class UsbDevice:
         self._next_addr = None                                   # the address the queued packet's token word is for
         div = 1 if full_speed else int(round(clk_hz / 1.5e6 / 2))
         self._bit = 4 if full_speed else 2 * div
+        if interrupt_in is not None:
+            from .usb_reports import InterruptIn
+            self.interrupt = InterruptIn(self, interrupt_in)
+            progs["usb_hs"] = self.interrupt.program
         host.coder_config(nrzi=True, stuff=6, idle=0, pair=base)
         host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True, send_inverted=True)
         for sm, name in ((0, "usb_token"), (1, "usb_data"), (2, "usb_in"), (3, "usb_hs")):
@@ -285,7 +297,15 @@ class UsbDevice:
         self._listening = progs["usb_in"].public["start"]         # from here on machine 2 is listening; below it, sending
         host.sm_init(self.IN, c, initial_pc=self._listening)
 
-        c = SMConfig.for_program(progs["usb_hs"])
+        if self.interrupt is None:
+            self._handshakes(base, progs["usb_hs"])
+
+        self.set_address(addr)
+        host.set_enabled(0b1111)
+
+    def _handshakes(self, base, program):
+        host, retry = self.host, self.retry
+        c = SMConfig.for_program(program)
         c.set_out_pins(base, 2).set_set_pins(base, 2).set_jmp_pin(R.VPIN_IRQ_LSB + 1)
         c.set_out_shift(True, False, 32).set_clkdiv_int_frac(self._bit // 4).set_coder()   # four ticks a bit
         c.set_mov_status(False, 0).set_status_irq(self.STALLED)  # its STATUS is that flag alone
@@ -303,9 +323,6 @@ class UsbDevice:
             self._load(self.HS, "isr", ack)
             self._load(self.HS, "y", nak_stall)
         host.sm_set_pins(self.HS, 2 << base, 3 << base)          # idle J on both latches
-
-        self.set_address(addr)
-        host.set_enabled(0b1111)
 
     def _exec(self, sm, instr):
         self.host.sm_exec(sm, instr)
@@ -342,6 +359,8 @@ class UsbDevice:
         self._exec(self.TOKEN, isa.encode(isa.OP_PUSHPULL, 0xA0, 0))                 # pull: stays in the OSR
         self._exec(self.TOKEN, isa.encode(isa.OP_JMP, 0, 0))                         # jmp start
         self.host.set_enabled(on)
+        if self.interrupt is not None:
+            self.interrupt._listen(addr)
         self.rx_addr = addr
 
     def set_tx_address(self, addr):
