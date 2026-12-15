@@ -85,7 +85,7 @@ proc split_signal {net} {
         -buffer_name bridge -net_name split
 }
 
-proc repair_signals {names} {
+proc repair_signals {names sizes} {
     set targets [dict create]
     foreach name $names { dict set targets $name "" }
     foreach net [$::block getNets] {
@@ -94,13 +94,32 @@ proc repair_signals {names} {
     }
     set changed [dict values $targets]
     if {"" in $changed} { error "cannot match report to database" }
-    if {![llength $changed]} { error "empty repair list" }
+    if {![llength $changed] && ![llength $sizes]} { error "empty repair list" }
+
+    # A wider cell may move, or a pin may shift on a stationary cell.
+    # Rip up every signal at that cell, even when it stays on its site.
+    set movable {}
+    set ripup $changed
+    foreach {name old new} $sizes {
+        set cell [$::block findInst $name]
+        if {$cell eq "NULL" || [$cell getPlacementStatus] ne "PLACED" ||
+            [[$cell getMaster] getName] ne $old} { error "unexpected cell $name" }
+        lappend movable $cell
+        foreach pin [$cell getITerms] {
+            set net [$pin getNet]
+            if {$net eq "NULL"} { continue }
+            if {[$net getSigType] in {POWER GROUND}} { continue }
+            if {[$net getSigType] ne "SIGNAL" || [$net isSpecial] ||
+                [llength [$net getBTerms]]} { error "non-internal signal at $name" }
+            if {[$net getWire] ne "NULL" && $net ni $ripup} { lappend ripup $net }
+        }
+    }
 
     # Wires on all other nets must still land on their old pins. Lock the
     # placed cells for legalization and restore their exact status afterwards.
     set locked {}
     foreach cell [$::block getInsts] {
-        if {[$cell getPlacementStatus] eq "PLACED"} {
+        if {[$cell getPlacementStatus] eq "PLACED" && $cell ni $movable} {
             lappend locked $cell
             $cell setPlacementStatus FIRM
         }
@@ -109,11 +128,17 @@ proc repair_signals {names} {
     if {$::env(GRT_ALLOW_CONGESTION)} { lappend flags -allow_congestion }
     global_route -start_incremental {*}$flags
     foreach net $changed { split_signal $net }
+    foreach {name old new} $sizes {
+        puts "Strengthening $name from $old to $new"
+        replace_cell $name $new
+    }
     detailed_placement -max_displacement [list \
         $::env(PL_MAX_DISPLACEMENT_X) $::env(PL_MAX_DISPLACEMENT_Y)]
     foreach cell $locked { $cell setPlacementStatus PLACED }
     check_placement -verbose
-    foreach net $changed { odb::dbWire_destroy [$net getWire] }
+    foreach net $ripup {
+        if {[$net getWire] ne "NULL"} { odb::dbWire_destroy [$net getWire] }
+    }
     global_route -end_incremental {*}$flags -verbose
 }
 
@@ -121,6 +146,9 @@ if {[llength [info commands read_db]]} {
     source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
     read_current_odb
     source $::env(SCRIPTS_DIR)/openroad/common/set_routing_layers.tcl
-    repair_signals $::env(MIMIC_REPAIR_NETS)
+    foreach key {MIMIC_REPAIR_NETS MIMIC_REPAIR_SIZES} {
+        if {![info exists ::env($key)]} { set ::env($key) {} }
+    }
+    repair_signals $::env(MIMIC_REPAIR_NETS) $::env(MIMIC_REPAIR_SIZES)
     write_views
 }

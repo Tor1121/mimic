@@ -12,7 +12,8 @@ class SplitLongNets(OpenROADStep):
     id = "Mimic.SplitLongNets"
     name = "Buffer nets over the library limits"
     config_vars = GlobalRouting.config_vars + [
-        Variable("MIMIC_REPAIR_NETS", list[str], "Signals to split after extraction.")
+        Variable("MIMIC_REPAIR_NETS", list[str], "Signals to split after extraction."),
+        Variable("MIMIC_REPAIR_SIZES", list[str], "Instances with old and new drive cells.")
     ]
 
     def get_script_path(self):

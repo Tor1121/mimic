@@ -35,6 +35,7 @@ class BufferPolicy(unittest.TestCase):
         old = '{"meta":{"substituting_steps":{"+A":"B"}},"CLOCK_PERIOD":25}'
         cfg = configuration(old, ["foo[0]", "bar"])
         self.assertEqual(cfg.pop("MIMIC_REPAIR_NETS"), ["foo[0]", "bar"])
+        self.assertEqual(cfg.pop("MIMIC_REPAIR_SIZES"), [])
         steps = cfg["meta"]["substituting_steps"]
         self.assertEqual(steps.pop("-OpenROAD.DetailedRouting"), "Mimic.SplitLongNets")
         self.assertEqual(cfg, json.loads(old))

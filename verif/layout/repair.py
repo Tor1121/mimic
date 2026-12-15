@@ -1,10 +1,12 @@
 """Incremental electrical repair in the same LibreLane environment as the build.
 
-    python3 verif/layout/repair.py /build /build/repaired
+    python3 verif/layout/repair.py /build /build/repaired [--strengthen]
 
 The first directory needs the original design files, checks, netlist and
 pre-fill routing database. The second must be new or empty. Keep the original run
-available for the tools to resolve the paths in its state files.
+available for the tools to resolve the paths in its state files. Use
+--strengthen to try larger cells on slow paths before routing. Check
+the final slacks, including hold, even if every electrical limit passes.
 """
 
 import argparse
@@ -17,19 +19,26 @@ import sys
 from electrical import cells, explain
 
 
-def configuration(merged, nets):
+def configuration(merged, nets, sizes=None):
     config = json.loads(merged)
-    if not nets:
+    if not nets and not sizes:
         raise ValueError("No electrical violations to repair")
     config["meta"]["substituting_steps"]["-OpenROAD.DetailedRouting"] = "Mimic.SplitLongNets"
     config["MIMIC_REPAIR_NETS"] = nets
+    config["MIMIC_REPAIR_SIZES"] = [s for inst, pair in (sizes or {}).items() for s in (inst, *pair)]
     return config
 
 
-def verify_buffers(before, after, nets):
+def verify_buffers(before, after, nets, sizes=None):
     """Bypass the new buffers and compare every original instance and connection."""
     old = {name: (cell, pins) for name, cell, pins in cells(before)}
     new = {name: (cell, pins) for name, cell, pins in cells(after)}
+    for inst, (weaker, stronger) in (sizes or {}).items():
+        kind, pins = old[inst]
+        prefix, drive = weaker.rsplit("_", 1)
+        if kind != weaker or stronger != f"{prefix}_{2*int(drive)}":
+            raise ValueError(f"Invalid size change for {inst}")
+        old[inst] = stronger, pins
     buffers = {}
     diode = "sg13cmos5l_antennanp"
     for name in new.keys() - old.keys():
@@ -58,7 +67,7 @@ def routed_netlist(run):
     return Path(json.loads(state.read_text())["nl"]).read_text()
 
 
-def repair(build, output):
+def repair(build, output, strengthen=False):
     run = build / "runs/wokwi"
     drt, = run.glob("*-openroad-detailedrouting")
     state = drt / "state_out.json"
@@ -70,7 +79,11 @@ def repair(build, output):
     if flow["STD_CELL_LIBRARY"] != "sg13cmos5l_stdcell":
         raise ValueError("The buffer and load policy is specific to sg13cmos5l")
     nets = explain(build)
-    config = configuration((source / "config_merged.json").read_text(), nets)
+    sizes = {}
+    if strengthen:
+        from strength import choose
+        sizes = choose(build)
+    config = configuration((source / "config_merged.json").read_text(), nets, sizes)
     output.mkdir(exist_ok=True)
     if any(output.iterdir()):
         raise FileExistsError(f"Output directory is not empty: {output}")
@@ -90,7 +103,7 @@ def repair(build, output):
         subprocess.run(cmd, cwd=source.parent, stdout=log, stderr=subprocess.STDOUT,
                        env=env, check=True)
     updated = json.loads((target / "resolved.json").read_text())
-    if updated != configuration(resolved, nets):
+    if updated != configuration(resolved, nets, sizes):
         raise ValueError("Other flow settings changed during repair")
     sta, = target.glob("*-openroad-stapostpnr/state_out.json")
     metrics = json.loads(sta.read_text())["metrics"]
@@ -98,8 +111,8 @@ def repair(build, output):
                 "design__critical_disconnected_pin__count", "route__antenna_violation__count"):
         if metrics[key] != 0:
             raise ValueError(f"Routed check failed for {key}")
-    original, added = verify_buffers(routed_netlist(run), routed_netlist(target), nets)
-    print(f"Checked {original:,} original cells and {added} new buffers")
+    original, added = verify_buffers(routed_netlist(run), routed_netlist(target), nets, sizes)
+    print(f"Checked {original:,} original cells, {len(sizes)} resized and {added} new buffers")
     if explain(output):
         raise SystemExit("Electrical violations remain")
 
@@ -108,5 +121,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--strengthen", action="store_true", help="also size gates on slow paths")
     args = parser.parse_args()
-    repair(args.build.resolve(), args.output.resolve())
+    repair(args.build.resolve(), args.output.resolve(), args.strengthen)
