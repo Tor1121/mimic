@@ -499,10 +499,10 @@ async def store_analyser_over_spi(dut):
 @cocotb.test()
 async def jtag_target_over_spi(dut):
     """Set up the TAP once via SPI. No host access during the scans."""
-    from mimic.drivers.jtag_target import JtagTarget
+    from mimic.drivers.jtag_store import JtagStoreTarget
     _, _, host = await chip.start(dut)
     code = 0xD02907B5
-    await chip.bridge(lambda: JtagTarget(host, 1, 0, 2, 3, code))()
+    await chip.bridge(lambda: JtagStoreTarget(host, 1, 0, 2, 3, code))()
 
     async def bits(tms, data=0, shift=False):
         got = 0

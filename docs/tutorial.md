@@ -8,7 +8,7 @@ sets we run contains: DMX512, the bus that stage lights listen to. It goes
 from the timing diagram to a frame on the pins of the gate-level netlist, and
 every step can be repeated from the repository.
 
-What it took: an 8-instruction program, a 25-line driver, and one mistake that
+What it took: an 8-instruction program, a driver of some thirty lines, and one mistake that
 the test caught (section 4).
 
 ## 1. What the protocol asks for
@@ -79,10 +79,11 @@ The program uses 8 of the 32 words of one machine's memory. The other three
 machines and their memories are untouched.
 
 Assemble it with either assembler; the words are the same (a test compares
-every program in `sw/examples/` with the official `pioasm`):
+every program in `sw/examples/` with the official `pioasm`). The commands
+on this page are typed in the repository's `sw` directory (`cd sw` once):
 
 ```
-$ cd sw && python3 -m mimic.asm examples/dmx_tx.pio
+$ python3 -m mimic.asm examples/dmx_tx.pio
 .program dmx_tx   ; wrap_target=4 wrap=7 side_set=2 opt
  0: bf42  mov y, y side 1 [7]
  1: f035  set x, 21 side 0
@@ -143,7 +144,7 @@ directly. Neither changes the program.
 the pads. `sw/examples/dmx_demo.py` is the whole experiment:
 
 ```
-$ cd sw && python3 examples/dmx_demo.py
+$ python3 examples/dmx_demo.py
 ...
 received: [[0, 255, 128, 0, 64, 32]]
 break 89 us, mark after break 12 us
@@ -165,7 +166,10 @@ would never have shown this, and a real dimmer could have dropped the last
 channel of every frame.
 
 One more thing the simulation shows that is easy to overlook: pins 8 to 15
-are output-only pads, low from reset until a program or the host sets them.
+are driven by the chip all the time (they have no input side of their own
+on these pads), low from reset until a program or the host sets them.
+(Seven of the eight come out of the package: pin 11's output pad is the
+host's MISO, and pin 10's can be lent to the host's interrupt.)
 A receiver on such a pad sees one long low before the first real frame. It
 does no harm in DMX512 (it reads as a break with nothing after it), but it is
 why the demo starts decoding after the driver's set-up. On a bidirectional pad
@@ -177,8 +181,8 @@ keeps it high.
 `Sim(spi=True)` puts the chip's SPI port between the driver and the model: the
 host library produces the bytes it would send to the real chip, and time
 passes as it would on the wire. With the chip's 40 MHz clock and SPI at
-clk/8, a look at the FIFO status and one byte into the FIFO take 672
-clocks, about 17 us, against the 44 us of a slot. So the host keeps a
+clk/8, a look at the FIFO status and one byte into the FIFO take 480
+clocks, 12 us, against the 44 us of a slot. So the host keeps a
 250 kbit/s frame fed with room to spare; `test_over_spi_at_the_real_clock`
 checks that, and also that a host which goes quiet in the middle of a
 frame only stretches the idle time between two slots.
@@ -205,7 +209,7 @@ netlist that comes out of place and route.
 There is no chip yet, so this part is untested; it is what the pieces above
 were arranged for. The board that carries the chip runs MicroPython, and the
 assembler uses parts of Python that MicroPython does not have, so programs are
-assembled on the PC into a Python module (`mimic-asm -f py`, kept in `sw/board/programs.py`). The host library,
+assembled on the PC into a Python module (in `sw/`: `python3 -m mimic.asm -f py examples/dmx_tx.pio`; the result is kept in `sw/board/programs.py`). The host library,
 the SPI bus and the driver run on MicroPython as they are; a test runs the
 board's self-test under MicroPython and checks that it puts byte for byte the
 same traffic on the wire as under CPython.
@@ -231,7 +235,7 @@ machine and join the two with a FIFO link (`SMx_EXTCTRL.TXLINK`), and a
 lighting desk drives an LED strip through the chip with nobody in between:
 
 ```
-$ cd sw && python3 examples/dmx_leds_demo.py
+$ python3 examples/dmx_leds_demo.py
 the desk sent (start code first): [[0, 0, 255, 0, 255, 0, 0, 0, 0, 255], [0, 0, 32, 0, 32, 0, 0, 0, 0, 32]]
 the strip was sent:               [[0, 255, 0, 255, 0, 0, 0, 0, 255], [0, 32, 0, 32, 0, 0, 0, 0, 32]]
 ```

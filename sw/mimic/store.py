@@ -323,10 +323,14 @@ class MimicStore:
         # works with during it: where each machine's SET and side-set go, and
         # which half of a pushed word the store takes. A write of the host's
         # that changes one of them in this very clock counts from the next.
-        maps = [types.SimpleNamespace(set_base=m.set_base, set_count=m.set_count, sideset_count=m.sideset_count,
-                                      sideset_base=m.sideset_base, side_pindir=m.side_pindir, side_en=m.side_en)
-                for m in core.sm]
-        rx_top = bool(core.sm[self.rx.sm].extctrl >> HOSTRX_TOP & 1)
+        # (Only for a machine that may ask for a page, and only in a clock in
+        # which the store takes a word: this runs on every clock of every test.)
+        maps = None
+        if any(self.pages_en):
+            maps = [types.SimpleNamespace(set_base=m.set_base, set_count=m.set_count, sideset_count=m.sideset_count,
+                                          sideset_base=m.sideset_base, side_pindir=m.side_pindir, side_en=m.side_en)
+                    if self.pages_en[i] else None for i, m in enumerate(core.sm)]
+        rx_top = engine == "rx" and bool(core.sm[self.rx.sm].extctrl >> HOSTRX_TOP & 1)
 
         # the held machines stand still, exactly as if their enable bits were 0
         enable = core.sm_enable

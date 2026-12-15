@@ -115,3 +115,43 @@ upper:
 def programs():
     from ..asm import assemble
     return assemble(SOURCE)
+
+
+def configure(dev, host, sm, progs, pin, clk_hz):
+    from .. import isa, regs as R
+    from ..host import SMConfig
+    from .onewire_device import GO, READ_ROM
+
+    if "rom_search" not in progs:
+        progs = programs()
+
+    def load(machine, name):
+        program = progs[name]
+        host.load_program(program, machine)
+        cfg = SMConfig.for_program(program)
+        cfg.set_jmp_pin(pin).set_set_pins(pin, 1).set_clkdiv(clk_hz * 1e-6)
+        return program, cfg
+
+    p, c = load(sm, "rom_command")
+    c.set_in_pins(pin).set_in_shift(True, False, 32).set_watchdog(p.public["reset"], 8)
+    host.sm_init(sm, c, initial_pc=p.public["watch"])
+    host.put(sm, READ_ROM << 24)
+    host.sm_exec(sm, isa.encode_pull())
+
+    p, c = load(sm + 1, "rom_read")
+    c.set_in_pins(pin).set_out_pins(pin, 1).set_out_shift(True, False, 32)
+    c.set_watchdog(p.public["idle"], 8)
+    host.sm_init(sm + 1, c)
+    low = int.from_bytes(dev.rom[:4], "little")
+    high = int.from_bytes(dev.rom[4:], "little")
+    dev._load(sm + 1, "x", low ^ 0xFFFFFFFF)
+    dev._load(sm + 1, "y", high ^ 0xFFFFFFFF)
+
+    p, c = load(sm + 2, "rom_search")
+    c.set_in_pins(pin).set_out_pins(pin, 1).set_out_shift(True, False, 32)
+    c.set_mov_status(False, 0).set_status_irq(6).set_watchdog(p.public["idle"], 8)
+    host.sm_init(sm + 2, c)
+    dev._load(sm + 2, "y", low)
+    dev._load(sm + 2, "isr", high)
+    host.bus.write(R.IRQ, 7 << GO)
+    host.set_enabled(7 << sm)

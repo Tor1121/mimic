@@ -9,15 +9,17 @@ After the constructor the host has nothing to do: resets are answered with
 the presence pulse and READ ROM (0x33) with the code, by the two machines
 `sm` and `sm + 1`. Wire the pad to the bus; the bus needs its pull-up.
 
-With search=True a third machine also answers SEARCH ROM (0xF0), so
-a master can find the device on a wire shared with other devices. The
-host still need not participate in any transaction.
+For SEARCH ROM as well, pass the merged programs of onewire_device.pio
+and onewire_search.pio. The latter adds a third machine and IRQ 5.
+Alternatively, search=True loads three 1 us programs including the
+READ ROM path. The host can supply the optional program table from
+onewire_search.programs() or assemble it on demand.
 """
 from .. import isa
 from .. import regs as R
 from ..host import SMConfig
 
-READ_ROM, SEARCH_ROM = 0x33, 0xF0
+READ_ROM = 0x33
 GO = 4                                       # the IRQ flag between the two machines
 
 
@@ -45,9 +47,7 @@ def rom_code(family, serial):
 class OneWireDevice:
     def __init__(self, host, sm, progs, pin, clk_hz, rom, search=False):
         """progs: the two programs of onewire_device.pio by name. rom: eight
-        bytes, as rom_code() gives them. clk_hz: 1 MHz or more.
-        search=True takes machines sm through sm+2, flags 4..6 and
-        the programs from onewire_search.programs()."""
+        bytes, as rom_code() gives them. clk_hz: 1 MHz or more."""
         if search and not 0 <= pin < R.N_OE:
             raise ValueError("SEARCH ROM needs a bidirectional pad")
         if search and not 0 <= sm <= host.n_sm - 3:
@@ -59,54 +59,53 @@ class OneWireDevice:
         host.sm_set_pindirs(sm, 0, 1 << pin)
 
         if search:
-            if "rom_search" not in progs:
-                from .onewire_search import programs
-                progs = dict(progs)
-                progs.update(programs())
-            p = progs["rom_command"]
-        else:
-            p = progs["onewire_cmd"]
+            from .onewire_search import configure
+            configure(self, host, sm, progs, pin, clk_hz)
+            return
+
+        search = "onewire_search" in progs
+        p = progs["search_cmd" if search else "onewire_cmd"]
         host.load_program(p, sm)
         c = SMConfig.for_program(p)
-        c.set_in_pins(pin).set_jmp_pin(pin).set_set_pins(pin, 1).set_in_shift(True, False, 32)
-        c.set_clkdiv(clk_hz * (1e-6 if search else 2e-6))
-        c.set_watchdog(p.public["reset"], 8 if search else 7)     # 256 us low
+        c.set_in_pins(pin).set_jmp_pin(pin).set_set_pins(pin, 1).set_in_shift(not search, False, 32)
+        c.set_clkdiv(clk_hz * 2e-6)                       # a tick of 2 us
+        c.set_watchdog(p.public["reset"], 7)              # 128 ticks: 256 us of low is a reset
         host.sm_init(sm, c, initial_pc=p.public["watch"])
-        self._load(sm, "osr" if search else "y", READ_ROM << 24)
+        if search:
+            host.put(sm, 0xCC)                          # bit-reversed READ ROM
+            host.sm_exec(sm, isa.encode_pull())
+        else:
+            self._load(sm, "y", READ_ROM << 24)
 
-        p = progs["rom_read" if search else "onewire_rom"]
+        p = progs["onewire_rom"]
         host.load_program(p, self.rom_sm)
         c = SMConfig.for_program(p)
-        c.set_in_pins(pin).set_out_pins(pin, 1).set_set_pins(pin, 1).set_jmp_pin(pin if search else R.VPIN_IRQ_LSB + GO)
+        c.set_in_pins(pin).set_out_pins(pin, 1).set_set_pins(pin, 1).set_jmp_pin(R.VPIN_IRQ_LSB + GO)
         c.set_out_shift(True, False, 32)
         c.set_clkdiv(clk_hz * 1e-6)                       # a tick of 1 us
-        if search:
-            c.set_watchdog(p.public["idle"], 8)
         host.sm_init(self.rom_sm, c)
         code = int.from_bytes(self.rom, "little") ^ 0xFFFFFFFFFFFFFFFF      # inverted: a stored 1 pulls low
         self._load(self.rom_sm, "x", code & 0xFFFFFFFF)
         self._load(self.rom_sm, "y", code >> 32)
         if search:
-            p = progs["rom_search"]
+            p = progs["onewire_search"]
             host.load_program(p, sm + 2)
             c = SMConfig.for_program(p)
-            c.set_in_pins(pin).set_out_pins(pin, 1).set_set_pins(pin, 1).set_jmp_pin(pin)
-            c.set_out_shift(True, False, 32).set_clkdiv(clk_hz * 1e-6)
-            c.set_mov_status(False, 0).set_status_irq(6)
+            c.set_in_pins(pin).set_set_pins(pin, 1).set_jmp_pin(pin)
+            c.set_clkdiv(clk_hz * 1e-6).set_out_shift(True, False, 32)
             c.set_watchdog(p.public["idle"], 8)
-            host.sm_init(sm + 2, c)
-            self._load(sm + 2, "y", int.from_bytes(self.rom[:4], "little"))
-            self._load(sm + 2, "isr", int.from_bytes(self.rom[4:], "little"))
-        host.bus.write(R.IRQ, (0b111 if search else 1) << GO)
-        host.set_enabled((0b111 if search else 0b11) << sm)
+            host.sm_init(sm + 2, c, initial_pc=p.public["idle"])
+            raw = int.from_bytes(self.rom, "little")
+            self._load(sm + 2, "y", raw & 0xFFFFFFFF)
+            self._load(sm + 2, "isr", raw >> 32)
+        host.bus.write(R.IRQ, (3 if search else 1) << GO)
+        host.set_enabled((7 if search else 3) << sm)
 
     def _load(self, sm, reg, value):
-        """A 32-bit constant through the TX FIFO."""
+        """A 32-bit constant into a register, through the TX FIFO."""
         self.host.put(sm, value)
-        self.host.sm_exec(sm, isa.encode_pull())
-        if reg != "osr":
-            dst = isa.MOV_DST_NAMES.index(reg)
-            self.host.sm_exec(sm, isa.encode_mov(dst, isa.MOV_OP_NONE, isa.SRC_OSR))
+        self.host.sm_exec(sm, isa.encode(isa.OP_PUSHPULL, 0xA0, 0))                  # pull
+        self.host.sm_exec(sm, isa.encode(isa.OP_MOV, ({"x": 1, "y": 2, "isr": 6}[reg] << 5) | 7, 0))   # mov x/y, osr
 
     def commands(self):
         """The command bytes that followed a reset, since the last call."""

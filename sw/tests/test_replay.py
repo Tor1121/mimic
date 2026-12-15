@@ -51,6 +51,15 @@ def test_the_tables_on_the_pages_are_the_record(page, kind):
     assert total[3] == 0 and total[2] > 1_000_000
 
 
+def test_the_run_on_the_chip_with_the_four_changes_gave_the_same_table():
+    """December 13: both rounds again, on the Verilog with the four changes
+    of December 12, on another machine. The pages say the table came out
+    the same, line for line."""
+    again = REPLAY / "heldout-2026-12-13.tsv"
+    assert again.read_text() == RECORD.read_text()
+    assert len(again.read_text().splitlines()) == 538
+
+
 def test_the_record_is_of_every_test_and_none_differed():
     runs = record()
     assert len(runs) == 16

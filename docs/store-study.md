@@ -718,6 +718,90 @@ later version. The `supply` job would catch that: it compares the stripes
 with the macro's real shapes at the version the build used. When the
 example is updated, this branch should take its way of trimming.
 
+## The foundry's outline throughout the build (December 14)
+
+**Why look again.** The competition's FAQ warns against changing a LEF
+to pass a check. The question here is whether the chip can be built with
+the foundry's outline as it comes, and the gaps shown to just the checks
+that take the band across them for metal.
+
+**Which checks need it.** All three. For the control we left out the
+three new steps and ran each check separately on the files from the
+same build. That way a stop in one could not hide the result of the
+next. Each run ended in error.
+
+- After the stripes, `Mimic.CheckPowerGrid` counted nine violations on
+  VPWR and none on VGND. The power-grid checker failed on the nine.
+- On the routed chip, `OpenROAD.IRDropReport` reported the same nine
+  shorts on Metal4 (`PSM-0043`) and stopped on VPWR (`PSM-0069`), as in
+  trial run 48611416406.
+- Magic reported 12 illegal overlaps. The check against the macro's
+  layout (`verif/layout/macro_supply.py overlaps`) put all 12 on the
+  same nine stretches of stripe over empty space. Magic split three
+  of the stretches in two.
+
+**What the steps do.** Placement, routing and writing the layout all use
+the LEF in the process kit. For each of the three checks the steps in
+`librelane_plugin_mimic.py` read the macro's pins and its actual Metal4
+from that kit's LEF and GDS. They make a temporary copy of the outline
+with `flow/trim_macro_lef.py`, by the rule in "A trimmed outline" above.
+It cuts the 16 pieces and refuses if there is metal in any of them.
+Putting a small rectangle of Metal4 in one gap in a spare copy of the
+GDS stopped the step before the check ran.
+
+OpenROAD calls the description of a cell its *master*. In the two
+OpenROAD checks, `flow/sram_check.tcl` puts the one memory block on
+the copy in a second library and puts it back on its own master when
+the check ends. Neither check writes out a changed design. Magic reads
+the list of placed cells (DEF) and the outlines itself. It gets the copy
+only when it reads those cells to work out their connections for the
+overlap check and the comparison with the circuit. The copy goes away
+when the step ends, even on a failure.
+
+**The two builds.** The figures for `main` are from its `gds` run
+49151044998. The local build used the same flow and process kit
+(LibreLane 3.1.0rc1, IHP `e73adb40`). The first three rows give setup
+and hold slack, in that order, at a clock period of 25 ns.
+
+| | `main`, trimmed outline | Foundry's outline |
+| --- | --- | --- |
+| Fast, 1.32 V, -40 C | 6.520692 / 0.089787 ns | 6.520692 / 0.089787 ns |
+| Typical, 1.20 V, 25 C | 5.849217 / 0.430442 ns | 5.849217 / 0.430442 ns |
+| Slow, 1.08 V, 125 C | 0.505757 / 0.971644 ns | 0.505757 / 0.971644 ns |
+| Standard cells | 638,712 um^2 | 638,712 um^2 |
+| Wire | 3,083,934 um | 3,083,934 um |
+| Routing errors | 0 | 0 |
+| Power-grid violations after the stripes | 0 | 0 |
+| VPWR, worst drop | all shapes connected, 0.210 mV | all shapes connected, 0.210 mV |
+| VGND, worst rise | all shapes connected, 0.192 mV | all shapes connected, 0.192 mV |
+| Illegal overlaps | 0 | 0 |
+| Layout against circuit (LVS) | no difference | no difference |
+| Magic's boxes, all inside the macro | 115,231 | 115,231 |
+| Tiny Tapeout precheck | pass | pass |
+
+**What it does not change.** KLayout found no difference between the
+two GDS files, shape for shape, in all 200 cells. Even the bytes of the
+files agree once the dates of the library and the cells are set aside.
+The routed netlists agree byte for byte. Both builds still report
+three violations of the slew limit and four of the capacitance limit.
+
+The checks keep their settings. Magic's design-rule check runs as
+before, with `ERROR_ON_MAGIC_DRC` false. The separate check of its
+report still fails on a single box outside the memory block. The check
+of the stripes against the macro's real shapes stays too. The old
+trimmed LEF stays in `src/` for the test of the script that made it.
+The build no longer reads it.
+
+**`main`'s own build with the change** is `gds` run 49392918203 of
+December 14, and it passed every job. The 101 figures of the flow's
+summary that our report prints (timing at the three corners, area by
+kind of cell, wire, power, the counts of every kind of violation and of
+differences between layout and circuit) equal those of `main`'s build
+before the change, run 49277186236. The voltage-drop report says all shapes of
+both supplies are connected, and its log shows the memory block put on
+the copy for the check and back on the foundry's outline after it. All
+38 tests through the pins pass on the routed circuit.
+
 ## What is still open
 
 1. **Where a swapped machine continues.** The plan says address 0 of the

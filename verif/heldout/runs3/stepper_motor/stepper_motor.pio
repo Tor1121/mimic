@@ -1,0 +1,20 @@
+; DRV8825, 4 MHz ticks. STEP is side-set. OUT drives DIR, MODE0..2.
+; Two 16-bit store words per run, shifted right. A stall only extends low.
+.program stepper_motor
+.side_set 1
+    nop                 side 0 [7]  ; at least 2 us low before starting
+.wrap_target
+public fetch:
+    pull block          side 0
+    out pins, 4         side 0      ; new controls 5 ticks before the rise
+    out x, 12           side 0      ; pulses minus one
+    pull block          side 0
+    out isr, 16         side 0 [1]  ; extra low ticks after each pulse
+pulse:
+    mov y, isr          side 1 [7]  ; 8 ticks high
+stretch:
+    jmp y-- stretch     side 0      ; 1 + extra ticks low
+    jmp x-- more        side 0      ; 1 tick, then 6 on either path
+.wrap
+more:
+    jmp pulse           side 0 [5]  ; same cost as fetch through OUT ISR

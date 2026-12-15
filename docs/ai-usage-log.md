@@ -1095,6 +1095,41 @@ is taken into the chip.
   and the whole software suite through it. The suite showed three
   differences; the AI read each before calling them expected (tests
   that break the model on purpose).
+- had its front pages read by the second tool as a judge with one hour
+  would read them (Dec 12, the owner's task to Codex; pull request 59).
+  The tool ran every command of four pages on a fresh machine and
+  compared every number with the repository. What it found was the
+  AI's: a headline claim about planted faults that had been true four
+  days earlier and no longer described the design, timing figures of
+  an older build on the first page, two commands that failed after the
+  setup script the same page tells the reader to run, a listing called
+  complete that did not assemble, and four phrases with "every" in them
+  that the checks behind them do not bear out. The AI corrected the
+  pages and the script, added one test for a figure it had got wrong,
+  and wrote down in the log what of the list it has not done.
+- was given proofs for four blocks that had none, by the second tool
+  (Dec 12, the owner's task to Codex; pull request 52). The AI had
+  written proofs for six blocks and left the CRC unit, the Manchester
+  receiver, the configuration latches and the machines to simulation.
+  The tool wrote properties for those four from the register and
+  instruction-set pages alone, planted three faults in each to see the
+  proof fail, and found two sentences of the AI's register page that
+  the Verilog does not keep in a corner each. The AI ran all of it
+  again on its own machine, put it into the automatic runs as the tool
+  wrote it, and corrected the two sentences.
+- did not write eleven of the programs (Dec 13). The owner gave Codex,
+  the second tool, four tasks one after another: protocols not on the
+  list, protocols that sigrok has a decoder for, a full-size Ethernet
+  frame received into the store, and the items of the "What is missing"
+  list that are programs. Codex chose the protocols, read the
+  datasheets and standards, and wrote programs, drivers and tests. The
+  owner then had it plant faults in its own programs with the
+  project's tool, which showed two of them wrong at one timing each;
+  it corrected both. The AI's part was to check: it ran everything on
+  its own machine with sigrok, replayed it on the Verilog, repeated one
+  of the fault runs, put the two old programs back to see the new
+  tests fail, and brought the pages' counts up to date. It changed
+  nothing in the programs.
 - built the pin comparator (Dec 12). Where the idea came from: three
   sessions of the second held-out round had said a program can wait on
   one pin only, and an outside review the owner passed on proposed a
@@ -1264,6 +1299,188 @@ is taken into the chip.
   the tests which showed a difference now demand agreement, the pin
   comparator's register is added to a list, and the test through the
   pins runs at both write speeds.
+- had a verdict of its own overturned (Dec 13). When every fault the
+  tool can plant was tried on the chip as it is now, 57 went unnoticed.
+  The owner gave the first 44 to Codex to judge. It found three that
+  change what the chip does, and one of the three was a fault the AI
+  had read on December 8 and written down as harmless: the counter of
+  equal bits for bit stuffing stopping at 6. The AI's reason then was
+  that the count past the stuffing length is never looked at. That is
+  true while stuffing stays as it was set, and false when it is
+  switched on in the middle of a run of ones. Codex wrote the check
+  that catches it, and proofs for the 39 that really change nothing;
+  the AI ran both and corrected its old sentence in the verification
+  page. *Since then:* the run finished with 59 unnoticed, not 57. Codex
+  judged the other 13 of its list: two more holes in the tests, both
+  about which pins reach the page pins, and eleven that change nothing.
+  The last two had finished after the list was made; the AI read them
+  itself, found both harmless, and for one of them added a proof that
+  compares the store with the changed store for every input. All 59 are
+  read: 52 change nothing, 5 were holes and are closed, 2 need SPI
+  signals outside the rules.
+- made the model slow and found out from a ping (Dec 13). One of the
+  AI's corrections to the model of the day before did a little work on
+  every clock that was needed on very few. Nothing the AI ran showed
+  it: every test still passed, only later. The one check that runs the
+  model against real time, a Linux kernel pinging it once a second,
+  began to lose a ping now and then on the build machines. The AI first
+  took the failure for the chance it had been before, and ran the job
+  again; when it failed a second time it measured the model, found it a
+  seventh slower than on `main`, and moved the work to the clocks that
+  need it. The ping test was not changed.
+- did not write the board script for the four changes of December 12
+  (Dec 13). The owner asked Codex, the second tool, for a Pico script
+  like the store demo, tests of it and instructions for the board.
+  Codex wrote all three. It used the model with the old rule for host writes
+  to check that the script reports lost writes. The number lost changed
+  with the pause between transfers. For the part that needs a hand on
+  the switches, the test changes the model's pad inputs after a set
+  number of clocks. Codex also gave MicroPython the replies recorded
+  from the model. The script sent the same bytes and printed the same
+  lines. It has not run on the board yet. *Since then:* the owner ran it
+  on the board the same afternoon, every part correct, the one with the
+  switches too.
+- sat at the far end of a board session it could not see (Dec 13). The
+  owner had every part for the board, Ethernet's among them, and spent
+  the afternoon and evening at it: three FPGA builds, every script of
+  the board page on the chip with the four changes of December 12, the
+  USB device on his laptop again, and then what had never left
+  simulation, Ethernet on a real cable, sending and answering `ping`
+  (299 of 300). Every measurement of that day is his. The AI said what to
+  wire and what to type, read each printout as he pasted it, and kept
+  them as records. What it got wrong on the way: its instructions had
+  him start the USB script before the plug was in, which ran the Pico
+  out of memory, because the AI's driver read on for as long as words
+  came (it now stops at sixteen); it told him a supply rail of his
+  breadboard was at 3.3 V when he had never wired it; the short script
+  it gave him to see what the chip receives called frames too long for
+  the queue "DAMAGED", which they were not; and its plan to show the
+  spike filter at work came to nothing, because the wires that had
+  failed one read in three on December 11 were quiet that day, twisted
+  together or not. Where the two disagreed, the meter decided: the
+  receive circuit rested at 2.73 V where 1.0 V belongs, the AI said one
+  resistor must be ten times off, the owner was sure of both, and with
+  everything else unplugged the reading stayed. The resistor marked
+  2.2 kΩ measured 220 Ω.
+- asked a real RP2040 before changing the chip, and was right to (Dec
+  13). Codex's audit of the instruction page had found three reserved
+  words that do something where the page promised nothing, and advised
+  changing the model and the chip to make them do nothing. The AI
+  advised asking the silicon first, wrote the six questions, and the
+  owner ran them on his Pico. For two of the three kinds the chip
+  already does what an RP2040 does. For the third neither the chip nor
+  the audit's advice is the RP2040: a MOV with the reserved operation
+  inverts and reverses there. Nobody had predicted that, the AI
+  included; its script printed "NEITHER". The page now says what is
+  measured, and the chip is as it was.
+- had its instruction page audited, and two of its sentences were wrong
+  (Dec 13). The owner gave Codex the page and the model and asked which
+  tests would notice if the model stopped doing what the page says.
+  Codex changed the model in 192 small ways: 161 were caught, and for
+  the 31 that no test of the AI's noticed it wrote tests. On the way it
+  found that the AI's page called the words of `irq prev` and `irq next`
+  no-ops, which they are not, and that reserved words do nothing, which
+  is not true of all. The first is corrected as Codex advised. The
+  second went to the owner's Pico before anything was changed (the
+  entry above this one). Codex's tests set the model's registers by
+  hand, and the AI took them over without running the replay on the
+  Verilog, which it cannot build on its own machine. The build
+  machines ran it and seven of the tests failed there: the Verilog had
+  never been given the program. The tests now say of themselves that
+  they are set by hand, as one older test does, and the replay leaves
+  them out and counts them.
+- told the owner the front pages were up to date when they were not (Dec
+  13). After the board session the AI changed every page that said
+  Ethernet had not met a cable, or so it reported. The owner read the
+  README after merging and found a line that still said so. The AI had
+  searched for the phrases it expected and not read the pages; a second
+  search found that line and four more (the demonstrations page, the
+  chip's short description, the architecture page and the protocol
+  table). All five are corrected.
+- registered a third held-out round, and found its own pool had been
+  used (Dec 13). The owner asked why the round should be eight drawn
+  protocols when the second tool could be asked for all that were left.
+  The AI had proposed a draw out of habit; with a writer that costs
+  little there is nothing to pick, so the round is the whole remaining
+  pool and has no draw. Writing the rule, the AI found that one of the
+  24 names had a program in the repository already: on the same day it
+  had handed the second tool a task for eleven protocols of the tool's
+  choosing and had not checked the tool's list against the pool. That
+  name is out and counts for nothing. The AI then named one public
+  specification for each of the 23 by opening each address and asking
+  what it holds; it did not read them through. Seven of its first
+  choices did not open, or held no description as text, and were
+  replaced before the list was written.
+- ran the third round and lost a row of it by its own choice of document
+  (Dec 14). The owner started the 23 tasks of the second tool; 22 stopped
+  at once, because that tool's machine reaches only a list of sites and
+  the AI had not asked whether the specifications' sites were on it. The
+  owner added them and the tasks ran. Two sites turned the tool away by
+  themselves, and the AI named two other documents and wrote that down
+  before the new tasks started. The result: nineteen of the 23 speak
+  their protocol, three in part, one not done. The one not done,
+  calipers, is the AI's: the page it had named describes a different
+  format from the one the decoder reads. It had opened the page and
+  asked what it holds, and had not compared that with what the judge
+  expects. Two of the three "in part" have the same kind of cause. A
+  separate task of the second tool reran every test as judge, and the AI
+  read every report and program, reran the tests and replayed them on
+  the Verilog. Of the 23 test files it read three through and searched
+  the rest; the results page says so
+  ([held-out-3.md](held-out-3.md), "Results").
+- never looked at its own front page as a reader sees it (Dec 14). The
+  owner clicked the layout picture on the README and got "Content
+  length exceeded". GitHub shows a picture from another site through a
+  proxy that refuses more than 5 MB, and the build's picture of this
+  chip is several times that; nobody can say from the repository how
+  long the picture had been broken. The AI had tested the page's words
+  and never opened the page. The build now makes a small copy and the
+  README shows that one. The same day the owner asked whether "35
+  protocol families" was still true. It was, but only because the AI
+  had counted by hand the day before; the number is now counted from
+  the protocol page by a test, which fails when a row is added that
+  nobody has counted.
+- wrote a test bench that raced the clock, and stopped running the check
+  that would have shown it (Dec 14). The second AI tool, asked to follow
+  the page "Check it yourself" on a fresh machine, found one of the 38
+  whole-chip tests failing on the gates that a reader's machine builds.
+  The AI reproduced it and found the cause in its own test bench of
+  December 1. The SPI host changed its pins in the very instant in which
+  the clock rises, where the simulator decides which level the chip
+  sees. The Verilog and the routed netlist came out one way and the
+  local netlist the other. The CAN test of December 6 needs two nodes to
+  start within a few clocks of each other, and one clock of difference
+  was enough to fail it. No fault of the chip is involved. The host now
+  changes its pins 5 ns before the edge, and the Verilog and the local
+  gates give the same bus, clock for clock
+  ([the report](../flow/reports/can-node-on-gates-2026-12-14.md)). How
+  it went unseen: the last run of the tests on the local gates in the
+  record is of December 5, the day before that test was written. From
+  then on only the routed netlist's run was looked at, while the page
+  went on offering the local check to readers. That run takes hours and
+  has not been repeated here with the change: one test was, the one
+  that failed.
+- wrote instructions it had never followed from nothing (Dec 14). The
+  page "Check it yourself" of December 9 was written on a machine that
+  already had every tool. The second AI tool followed it on an empty one
+  and wrote down eleven places where a reader would trip: the steps
+  began after the clone, the disk space named was too little, two
+  commands could not be pasted, "an afternoon" was about eleven hours on
+  that machine, and a summary of "passed" hid 69 skipped tests
+  ([its report](../flow/reports/fresh-machine-2026-12-14.md)). The tool
+  then corrected the page, and in doing so removed its opening, the
+  three ways in and most of the figures in its table. The AI read the
+  change before offering it, put those back and wrote two tests that
+  hold them, so that the next correction can add to the page but not
+  empty it. The tool also ran the whole check on the gates again with
+  the corrected test bench, which the AI had not done: all 38 tests
+  pass ([the second report](../flow/reports/gates-after-host-fix-2026-12-14.md)).
+  It found one test after which the simulator crashes when that test is
+  run alone. The AI repeated that here and did not find the cause; the
+  page says so. And the corrected page was wrong again before it was
+  offered: two tests merged that afternoon need a program (`tclsh`)
+  that the page's list of packages does not bring. The AI's own machine
+  lacked it, which is how it was found; the page now names it.
 
 ## What does not rest on the AI
 

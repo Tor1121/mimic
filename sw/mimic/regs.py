@@ -171,7 +171,7 @@ def is_sequenced(addr, n_sm=4):
     the bus write instead of one. The sequencer is busy for two clocks after
     it has taken a write: a host write arriving then waits and is made again
     by the store (sw/mimic/store.py), a clock or two later. (Two host writes
-    never meet: over SPI they are at least sixteen clocks apart.)"""
+    never meet: the SPI port never gives two words within three clocks.)"""
     if addr >= SM_BASE:
         i, off = divmod(addr - SM_BASE, SM_STRIDE)
         if i < n_sm:

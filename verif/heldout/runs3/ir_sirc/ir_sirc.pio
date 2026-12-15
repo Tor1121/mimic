@@ -1,0 +1,71 @@
+; Sony SIRC, SB-Projects /knowledge/ir/sirc.php
+; SET bit 0 drives the IR LED driver, bit 1 is the active-high envelope.
+; 160 kHz ticks. One unit = 600 us = 96 ticks = 24 carrier periods.
+; Shift right. One word per frame, low end first:
+; (final silence in units - 2):6, payload:12/15/20, sentinel:1, zeros.
+.program ir_sirc_tx
+.wrap_target
+    pull block
+    out isr, 6      [31]    ; save the silence count until the frame ends
+    set x, 3        [25]    ; four units for the start
+unit:
+    set y, 22
+pulse:
+    set pins, 3             ; 23 periods, each one tick on, three off
+    set pins, 2     [1]
+    jmp y-- pulse
+    set pins, 3             ; period 24 includes the branch and reload
+    set pins, 2
+    jmp x-- unit
+    nop                     ; fourth tick on the way out
+
+    set pins, 0             ; begin space
+    out x, 1                ; 0 or 1 gives one or two units
+    mov y, osr
+    jmp !y finish           ; just shifted the sentinel
+    set y, 2        [2]
+space:
+    jmp y-- space   [28]
+    jmp unit                ; 4 + 3 + 3*29 + 1 + 1 (reload Y) = 96
+
+finish:
+    mov x, isr      [31]
+silence:
+    nop             [31]
+    nop             [31]
+    jmp x-- silence [31]    ; one unit per turn
+.wrap                       ; plus 4 + 32 + 1 + 32 + 26 + 1 to next pulse
+
+; IN and JMP take a demodulated, active-high IR input. Tick = 50 us.
+; A right-shifted 1 before the data preserves the length even for all zeros.
+; The stall watchdog ends short frames after 256 ticks of silence (12.8 ms).
+; Finish 20 bits immediately: at maximum length only 6.6 ms may remain.
+.program ir_sirc_rx
+.wrap_target
+listen:
+    jmp pin leader
+    jmp listen
+leader:
+    set y, 17
+qualify:
+    jmp pin still_high      ; check every 100 us for about 1.8 ms
+    jmp listen
+still_high:
+    jmp y-- qualify
+    mov isr, null
+    set y, 1
+    wait 0 pin 0
+    in y, 1
+    set x, 19
+bitloop:
+    wait 1 pin 0    [17]
+    in pins, 1              ; 900 us from the rise, between 600 and 1200
+    wait 0 pin 0
+    jmp x-- bitloop
+public timeout:
+    jmp pin discard         ; a stuck-high timeout isn't a frame boundary
+    push noblock
+    jmp listen
+discard:
+    jmp pin discard
+.wrap

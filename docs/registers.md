@@ -244,7 +244,7 @@ that is not attached these pins do not exist.
 | Pin | Name | Meaning |
 | --- | --- | --- |
 | 24 | `CRC_EN` | 0: the register is at its start value. 1: it runs |
-| 25 | `CRC_SEND` | A one-bit `OUT` by the owner sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` leaves the OSR and its count alone and never waits for the TX FIFO. Data bits are ignored in this mode |
+| 25 | `CRC_SEND` | A one-bit `OUT` by the owner sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` takes nothing from the OSR and never waits for the TX FIFO. (With autopull on, an OSR that is already empty is refilled in the background in that clock as in any other, so its count can go from 32 to 0.) Data bits are ignored in this mode |
 | 26 | `CRC_SET` | 0: parameter set A. 1: set B |
 
 **Status: pins 24 and 25, as inputs,** for every machine (`jmp pin`, `wait
@@ -337,7 +337,8 @@ one pad named in `PAIR`:
 - It takes a frame to begin with a 1 after a 1 that follow six or more
   alternating bits (Ethernet's preamble is 62 of them), and to end with
   the first bit that has no edge in its middle.
-- It keeps the latest bit until a machine takes it.
+- It keeps the latest bit until a machine takes it, or until the next
+  frame begins: a new frame discards a bit that nobody took.
 
 For a program this changes two things. A coded `in pins, 1` shifts in the
 receiver's next bit, whatever the IN pins are, and *waits* if the receiver
@@ -390,8 +391,9 @@ waits.
 does not clear the store, and after power-up its contents are unknown:
 read only what has been written. (The chip fetches the word at the pointer
 one clock after each access, so that a read finds it waiting. Two accesses
-must therefore be two clocks apart, which SPI cannot undercut: its words
-are at least sixteen clocks apart.)
+must therefore be two clocks apart, which SPI cannot undercut: the port
+never gives two words within three clocks of each other (proven), and
+words to the store are 128 clocks apart at the fastest.)
 
 **Pages.** A swap of machine *m* to page *p*:
 
@@ -514,10 +516,12 @@ with its own bit 26 set is then no question:
 - `STREAM_RX` bits 9 to 0 read back the address of the write the store
   has in hand, or of the last one it made.
 - Writing `STREAM_RX` starts afresh, also with the value that is there
-  already. A word that the store took from the queue in that very clock,
-  or has in hand, is dropped: a write is lost, and a program waiting for
-  an answer waits for ever. Write the register while the machine is not
-  pushing.
+  already. A word that the store takes from the queue in that very clock
+  is dropped, and so is one it has in hand but cannot store in that
+  clock because the memory is busy: a write is lost, and a program
+  waiting for an answer waits for ever. A word that goes into the
+  memory in that very clock is stored. Write the register while the
+  machine is not pushing.
 - `sw/examples/store_ram.pio` is such a memory at the pins, 16 words of 4
   bits in 20 instructions, read and written by whoever holds its strobe,
   with the host silent: a read is on the pads 14 clocks after the strobe,
@@ -610,8 +614,12 @@ sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
 after the bus write instead of one. The sequencer takes one write at a time
 and is busy for two clocks after it has taken one.
 
-Two host writes never meet there: over SPI consecutive words are at least
-sixteen clocks apart. But the store's page swaps use the same sequencer
+Two host writes never meet there: over SPI the port never gives two
+words within three clocks of each other (proven), and words to these
+registers are 64 clocks apart at the fastest (a program word of two
+bytes; `test/wait_bursts.py` measures it). (Words to a FIFO on four
+data lines can follow each other after eight clocks, but the FIFOs are
+not behind the sequencer.) But the store's page swaps use the same sequencer
 (32 words, one every three clocks), and a host write can arrive while it
 is busy with a page word. Such a write is not lost. It waits, the store's
 engine stands back, and the write is made in the first clock the
@@ -798,5 +806,7 @@ On a board: the Pico's program moved 200 random words over the four
 lines with none wrong on the FPGA board (December 11, on the chip before
 it had the filter). An earlier build with a filter of the same kind read
 50 programs with none wrong on wires that gave one wrong in three
-without it. The filter of this chip has not been on the board, and how
-fast either write rule can be driven has not been measured on one.
+without it. This chip, with its filter, was on the board on December 13:
+no value wrong with the filter on, and too few wrong with it off (4 in
+1,800, then none in 18,000) for that to show the filter at work. How
+fast either write rule can be driven has not been measured on a board.

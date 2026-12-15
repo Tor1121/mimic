@@ -4,10 +4,11 @@ This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
 
-**Status: steps 1 to 3 have run on the board (December 8, 2026): the
-self-test and both demonstrations pass, and a Windows laptop found the USB
-device and talked to it. Steps 4 and 5 (Ethernet on a real cable) have
-been tried in simulation only.**
+**Status: every step of this page has run on the board. Steps 1 to 3 on
+December 8, 2026: the self-test and both demonstrations pass, and a
+Windows laptop found the USB device and talked to it. Steps 4 and 5 on
+December 13: the chip sent Ethernet packets to a real network adapter
+over a real cable, and answered its `ping`, 299 times of 300.**
 
 - *Compiled:* Quartus Prime 19.1 Lite built the project at the first
   attempt on December 7 ("Built", near the end). On December 8 the slide
@@ -21,9 +22,13 @@ been tried in simulation only.**
   steps 2 and 3 from a Raspberry Pi Pico. "On the board", near the end,
   has what was seen: a wiring fault in the first hour, and in the evening
   a fault in the USB driver that only a real computer could show.
-- *Not yet:* steps 4 and 5, and with them header pins 17 and 18 and the
-  receive pins. Those pin numbers are from the board's user manual and
-  have not met the board. (Pins 1 to 4, 15, 16 and 19 have.)
+- *On December 11 and 13:* the same owner, the chip as it had become by
+  then. December 13 was the chip with the four changes of December 12,
+  every script of this page on it, and Ethernet for the first time
+  ("On the board"). Every header pin this page names has now met the
+  board.
+- *Not yet:* a logic analyser or an oscilloscope on any of it. What is
+  recorded is what programs printed.
 
 *New here? [docs/start-here.md](../../../docs/start-here.md) explains what
 the chip is. This page assumes you have read it.*
@@ -163,7 +168,7 @@ inside the FPGA is alive and that the Pico can talk to it.
    mpremote cp mimic/__init__.py mimic/isa.py mimic/regs.py mimic/program.py mimic/host.py mimic/spi.py :mimic/
    mpremote cp -r mimic/drivers :mimic/
    mpremote cp board/programs.py board/selftest.py board/la_demo.py board/talk_demo.py board/pico_fpga.py board/usb_demo.py board/eth_demo.py :
-   mpremote cp board/peer_demo.py board/witness.py board/wire_test.py :
+   mpremote cp board/peer_demo.py board/witness.py board/wire_test.py board/window_demo.py :
    ```
 
 3. Open a prompt on the Pico (`mpremote`) and run:
@@ -288,7 +293,7 @@ target was late with the second bit of the byte and the controller read
 the first bit again. On the reference model that happened at 7 of every
 24 possible moments, with the bytes the board gave ("On the board",
 December 11). The corrected program is right at every moment on the
-model; it has not been on the board yet.
+model, and on the board on December 13 it was right both times it ran.
 
 ### The chip talks to the Pico's own UART and I2C
 
@@ -444,6 +449,80 @@ The memory part takes about four thousand register accesses, a few
 seconds from a Pico. A line that does not end in "correct" says what was
 wrong: which word came back changed and how, how many words of a stream
 had not arrived, which address got which answer.
+
+### The four changes of December 12
+
+*Run on the board on December 13, 2026: every part correct, the one with
+the switches too ("On the board"). It also runs on the reference model
+through its SPI port (`sw/tests/test_window_demo.py`).*
+
+Build and load the FPGA again if it still holds the December 11 build.
+Keep the wires of step 2. Copy the library again as in step 2 and, from
+`sw/`, copy the files for this test if they are not already on the Pico.
+
+```
+mpremote cp board/pico_fpga.py board/witness.py board/wire_test.py board/window_demo.py :
+```
+
+At the Pico prompt, type
+
+```
+>>> import pico_fpga, window_demo
+>>> host = pico_fpga.connect()
+>>> window_demo.run(host)
+```
+
+After the file names and their SHA-256 marks, expect this on good wires.
+
+```
+| Filter | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- |
+| on | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| off | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+filter: both rows clear: correct
+waits: lost 0 of 200 divider writes and 0 of 20 program words: correct
+match: each of three combinations seen twice and only then: correct
+writes: 24 addresses on each of two machines, host and program read the new word: correct
+True
+```
+
+The two rows count the same words on the same wires. “Few” and “many”
+mean few and many changes of level on the data wire. The script puts
+the filter back on. Two clear rows alone cannot tell whether there
+were any spikes to catch.
+
+During `waits`, machine 0 keeps asking for page 0 while the Pico writes
+to machines 2 and 3. In `match`, the chip reads its own outputs back.
+One machine puts all eight combinations on GPIO12 to GPIO14. Another
+waits on pin 26 and records the pads each time they match. In `writes`,
+machines 0 and 3 each write 24 words, including addresses 0 and 1023.
+Each time the program asks for the word straight after writing it.
+The Pico reads the same address.
+
+To repeat just one part, give its name, as in
+`window_demo.run(host, parts=("waits",))`. One extra part needs a hand
+at the board. Put SW9 up and SW0 to SW4 down, then type
+
+```
+>>> window_demo.run(host, parts=("switches",))
+```
+
+SW9 up connects SW0 through SW4 to the chip's inputs GPIO11 through
+GPIO15. When asked for **10101**, raise SW4, SW2 and SW0. Leave SW3 and
+SW1 down. LEDR9, the chip's GPIO15 output, should light. Lower SW0
+and the light should go out. Expect
+`switches: LEDR9 went on and off: correct` and `True`.
+Put SW9 down again afterwards.
+
+| If it says | Look at |
+| --- | --- |
+| `filter` reports wrong words | Compare the two rows. If “many” is worse with the filter off, separate the clock and data wires and check both grounds. |
+| `SYSCFG` read a different value | Check the FPGA build and repeat the self-test in step 2. |
+| `waits` lost writes | Check the two filter rows first. With clean wires, check that the build lets a host write wait during a page swap. |
+| `match` missed a value or recorded another | Check the pads printed and the comparison in `PIN_MATCH`. A low pad counts too. |
+| `never saw 10101` | Check SW9 and read SW4 to SW0 in that order. |
+| `never went away` | Move one of SW0 to SW4 while LEDR9 is on. Both waits have a limit. |
+| `writes` gives an address | Compare the word written with what the host or program got. Check that the build has `WRITES` in `STREAM_RX` and the Pico has the matching `regs.py`. |
 
 ## Step 3: a USB device on a real computer
 
@@ -627,6 +706,10 @@ analyzer capture: the two together are what a fault is found from.
 
 ## Step 4: Ethernet packets on a real cable
 
+*Run on the board on December 13, 2026: a link at 10 Mbit/s, frames
+counted by the computer's adapter with none in error, and the packets'
+text read by a program on the computer ("On the board").*
+
 The chip sends 10 Mbit Ethernet (receiving is step 5). For this step the
 FPGA must be built with the 20 MHz clock (step 1, last paragraph).
 
@@ -684,8 +767,12 @@ Honest limits of this wiring:
 
 ## Step 5: answering a ping
 
-**Nothing of this step has been tried on hardware. Expect to adjust the
-receive circuit.**
+*Run on the board on December 13, 2026, with the circuit below as drawn
+and no Schmitt trigger: 299 pings of 300 answered ("On the board"). Measure
+the resting level before you plug the cable in. On that evening it was
+2.73 V at first, where about 1.0 V belongs, because a resistor from a
+strip marked 2.2 kΩ was 220 Ω, and at that level the chip hears nothing
+at all.*
 
 Build the FPGA with a 40 MHz clock: `CLOCK` at the top of
 `de10_mimic.v` set to `"40.000000 MHz"`. The receiver looks at the line on
@@ -927,6 +1014,66 @@ What the session showed:
   the engine around the memory and the host's way to it: streams with the
   host silent, a program looking words up, a program asking for its next
   page.
+
+### December 13, 2026
+
+The same board, Pico and owner; `main` with the four changes of
+December 12 (the host write that waits, the pin comparator, the spike
+filter in the host port, a program writing the store). Three builds were
+loaded in turn: 24 MHz, 20 MHz for sending Ethernet, 40 MHz for
+receiving it (3.658 ns of setup slack in Quartus's slow model, of 25).
+The printouts are in [witness/](witness/README.md).
+
+| What | Result |
+| --- | --- |
+| `wire_test.py` with the five wires lying together and one ground, the filter on (it is on from reset in this chip) | no value wrong, at 100 kHz, 1 MHz and 3 MHz |
+| The same wires, the filter switched off | 4 values wrong of 1,800 the first time; none of 9,000 the second |
+| The data wire twisted round the clock wire, filter off and on | none wrong either way |
+| `selftest`, `la_demo`, `talk_demo` twice, `store_demo` | every line correct, `True`. **The SPI part of `talk_demo`, wrong twice on December 11, was right twice** with the corrected program |
+| `peer_demo`: the Pico's own UART and I2C | correct at 9,600 and 115,200 baud and at 100 and 400 kHz, after two UART wires were put on their pins |
+| `pio_port.check`: FIFO data on four lines | none of 200 words wrong on one line or on four, after one wire was put on its pin |
+| `window_demo`: the four changes | host writes during a page swap: none of 200 lost. The pin comparator: three combinations of pads, each seen when it came and at no other time. A program writing the store: 24 addresses on each of two machines. The comparator on the board's switches: `LEDR9` on at `10101` and off again |
+| Step 3 again, with 33 Ω in each data line, 1.5 kΩ and a powered hub | the laptop found the device at once: one address, no starting over. Twelve settings of the switches went to the lights, all five switches among them |
+| Step 4: Ethernet sending, 20 MHz, to a USB gigabit adapter (ASIX AX88179) on the laptop | the adapter reported a link at 10 Mbit/s; it counted 15 more broadcast frames in some seconds and none in error; a UDP socket on the laptop printed `Hello from Mimic, packet 265` to `269` |
+| Step 5: Ethernet receiving, 40 MHz, the circuit as drawn | of fifteen frames the chip took in, the ten that fit its queue of 100 bytes had a good CRC; the other five were longer than the queue |
+| Step 5: `ping` from the laptop | **69 of 70 answered**, then, in a run of five minutes, **299 of 300**; 63 to 76 ms each, 65 on average |
+
+What the session showed:
+
+- **Ethernet works on a real cable, both ways.** A network adapter of
+  the ordinary kind took the chip's link pulses for a link, its frames
+  for frames and its answers for answers, through two resistors one way
+  and a divider, a capacitor and two resistors the other, with no
+  transformer and no Schmitt trigger on our side. That is one adapter,
+  one two-metre cable and one evening. The 65 ms of a ping are the
+  Pico's: it reads the frame out over SPI and writes the answer.
+- **The four changes of December 12 do on the board what they do in
+  simulation.** Three of them had never run outside it.
+- **The day could not show what the spike filter is for.** On December 11
+  these wires gave a wrong read in three. This time they gave four wrong
+  values in 1,800 with the filter off, once, and after that none in
+  18,000, also twisted together. No value was wrong with the filter on,
+  in 28,800; but with so few wrong without it, that is the
+  record of a clean link and no more. The record of the filter at work
+  is still the one of December 11, made with an earlier build.
+- **The scripts name a loose wire.** Two runs failed first, each for one
+  wire in the wrong place, and each printout said where to look: "the
+  Pico's UART received nothing" in both directions with every I2C line
+  correct; and on four lines, every half byte back with its top bit set,
+  which is the pattern this page gives for an open input.
+- **A resistor was not what its strip said.** The receive circuit rested
+  at 2.73 V, not 1.0 V, and the chip heard nothing: its pin read high
+  2,000 times of 2,000. The meter found a 220 Ω where 2.2 kΩ belonged.
+  The two I2C pull-ups of the same afternoon came from that strip, so
+  they were 220 Ω as well; I2C was correct all the same, pulled up ten
+  times as hard as this page asks.
+- **A fault in the USB driver.** Started with the USB plug not yet in the
+  hub, the script ran the Pico out of memory before any request came:
+  with D+ connected to nothing the chip's receiver hands on what it takes
+  for packets, a new word for every one read, and the driver went on
+  reading. With the plug in first there was no trouble. The driver now
+  takes sixteen words at a look and keeps no more
+  (`sw/tests/test_usb_device.py`).
 
 ## Tried in simulation
 

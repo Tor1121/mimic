@@ -1,0 +1,81 @@
+; Optional replacement for onewire_cmd. Same reset and command timing.
+; ISR shifts left. The commands arrive as 0xcc and 0x0f. IRQ 4 is
+; for the unchanged onewire_rom, IRQ 5 wakes the search machine.
+.program search_cmd
+public reset:
+    irq clear 4
+    wait 1 pin 0
+    mov isr, null [15]
+    set pindirs, 1 [29]
+    nop [29]
+    set pindirs, 0
+    set x, 7
+bit:
+    wait 1 pin 0
+slot:
+    jmp pin slot
+    nop [11]
+    in pins, 1
+    jmp x-- bit
+    mov x, isr
+    mov isr, ::isr         ; report in the original byte order
+    set y, 15
+    jmp x!=y other
+    irq set 5
+    jmp report
+other:
+    mov y, osr             ; 0xcc
+    jmp x!=y report
+    irq set 4
+report:
+    push noblock
+.wrap_target
+public watch:
+    jmp pin watch
+    wait 1 pin 0
+.wrap
+
+; 1 us tick. OUT PC dispatches each bit to address 0 or 1. Y and
+; ISR are permanent copies of the two halves. X counts the halves.
+; Poll while high (arbitrarily long pauses), WAIT while low (a reset
+; trips the 256 us watchdog and returns to idle from any slot).
+.program onewire_search
+    jmp wait_zero
+    wait 1 pin 0           ; already dispatched when the master releases
+send_one:
+    jmp pin send_one            ; read 1, leave the wire alone
+    wait 1 pin 0
+inverse_zero:
+    jmp pin inverse_zero
+    set pindirs, 1 [29]    ; complement 0
+    set pindirs, 0
+    wait 1 pin 0
+choose_one:
+    jmp pin choose_one
+    nop [24]
+    jmp pin matched        ; master's branch agrees
+    jmp idle
+wait_zero:
+    wait 1 pin 0
+send_zero:
+    jmp pin send_zero
+    set pindirs, 1 [29]
+    set pindirs, 0
+    wait 1 pin 0
+inverse_one:
+    jmp pin inverse_one
+    wait 1 pin 0
+choose_zero:
+    jmp pin choose_zero
+    nop [24]
+    jmp pin idle           ; lost this branch, silent until next search
+matched:
+    jmp !osre more
+    mov osr, isr
+    jmp x-- more
+public idle:
+    wait 1 irq 5
+    mov osr, y
+    set x, 1
+more:
+    out pc, 1              ; choose while low so 1 us of recovery is enough

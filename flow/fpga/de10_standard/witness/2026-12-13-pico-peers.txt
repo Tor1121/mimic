@@ -1,0 +1,54 @@
+# What: the chip against the Pico's own UART (9,600 and 115,200 baud) and its own I2C controller (100 and 400 kHz) (sw/board/peer_demo.py), on the chip with the four changes.
+# When, who: the afternoon of December 13, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 24 MHz build of main at commit c68c0fc (the chip with the four changes of
+#   December 12); a Raspberry Pi Pico W with MicroPython on jumper wires: GP17, GP18, GP19, GP16 to header
+#   pins 1 to 4, and one ground wire (header pin 12).
+# Code: the files on the Pico are those of commit c68c0fc as a Windows checkout holds them (lines ending in
+#   CR LF); where a printout has sha256 lines, sw/tests/test_witness.py checks them against the repository.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+#
+# Six more wires and two pull-ups to 3.3 V (header pin 29). The pull-ups were taken for 2.2 kOhm and were
+# 220 Ohm: found with a meter later the same evening, when the same strip of resistors gave a wrong voltage in
+# another circuit. So the I2C lines below were pulled up ten times as hard as the page asks. The wires: Pico GP5 and GP4 to header pins 13 and 14
+# (UART), GP6 and GP7 to header pins 17 and 18 (I2C). On the first run the two UART wires were not where they
+# belong: a wiring fault, found by looking, and the script's lines say which half it was.
+>>> peer_demo.run(host)
+peer_demo: the chip at 24000000 Hz against the Pico's own UART and I2C
+sha256 36497dfff5c038a4 peer_demo.py
+sha256 29a1495a472d770a programs.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 b81df4e6c72a32e5 mimic/host.py
+sha256 deebe2f15f17ef54 mimic/spi.py
+sha256 0128610a68bf322b mimic/drivers/i2c_target.py
+UART 9600: the chip sent 00 ff 55 aa 48 69 20 50 69 63 6f 21, the Pico's UART received nothing
+UART 9600: the Pico's UART sent 41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f 50, the chip received nothing
+UART 115200: the chip sent 00 ff 55 aa 48 69 20 50 69 63 6f 21, the Pico's UART received nothing
+UART 115200: the Pico's UART sent 41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f 50, the chip received nothing
+I2C 100 kHz: the Pico finds one device, at 0x42: correct
+I2C 100 kHz: the Pico wrote 4 bytes, the chip has them: correct
+I2C 100 kHz: the Pico read 4 bytes that the chip had ready: correct
+I2C 100 kHz: the Pico read register 0x10 as from a sensor: correct
+I2C 100 kHz: with nothing ready the Pico reads ff: correct
+I2C 100 kHz: nobody answers at 0x43: correct
+I2C 400 kHz: the Pico wrote 4 bytes, the chip has them: correct
+I2C 400 kHz: the Pico read 4 bytes that the chip had ready: correct
+I2C 400 kHz: the Pico read register 0x10 as from a sensor: correct
+I2C 400 kHz: with nothing ready the Pico reads ff: correct
+I2C 400 kHz: nobody answers at 0x43: correct
+False
+# With the two UART wires put right, the UART part alone.
+>>> peer_demo.run(host, parts=("uart",))
+peer_demo: the chip at 24000000 Hz against the Pico's own UART and I2C
+sha256 36497dfff5c038a4 peer_demo.py
+sha256 29a1495a472d770a programs.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 b81df4e6c72a32e5 mimic/host.py
+sha256 deebe2f15f17ef54 mimic/spi.py
+sha256 0128610a68bf322b mimic/drivers/i2c_target.py
+UART 9600: the chip sent 12 bytes, the Pico's UART received them: correct
+UART 9600: the Pico's UART sent 16 bytes, the chip received them: correct
+UART 115200: the chip sent 12 bytes, the Pico's UART received them: correct
+UART 115200: the Pico's UART sent 16 bytes, the chip received them: correct
+True

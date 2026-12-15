@@ -1,0 +1,41 @@
+# What: the chip sending 10 Mbit/s Ethernet on a real cable to a real network adapter (sw/board/eth_demo.py,
+#   step 4 of the board page), seen from the computer. The first time any Ethernet of this chip met hardware.
+# When, who: the evening of December 13, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 20 MHz build of main at commit c68c0fc; a Raspberry Pi Pico W as host on SPI;
+#   header pins 17 and 18 (chip GPIO4 and GPIO5) through 47 Ohm each to terminals 1 and 2 of an RJ45 breakout
+#   board; a short Cat-6 patch cable to a USB 3.0 gigabit Ethernet adapter (ASIX AX88179) on a Windows laptop.
+#   No transformer on the chip's side. The UART and four-data-line wires of the earlier runs were still in place.
+# Code: the files on the Pico are those of commit c68c0fc as a Windows checkout holds them.
+# On the Pico: `host = pico_fpga.connect(clk_hz=20000000)`, `eth_demo.run(host)`, which printed
+#   "sent packet N" once a second, past 269 (seen on a screenshot; that printout is not kept as text).
+# The lines below are the computer's, in PowerShell, as printed, except that the prompt's folder is left out
+# and the rows of the computer's other adapters are left out of the first table. Lines beginning with # are
+# not part of it.
+#
+# The link: the adapter is up, at 10 Mbit/s.
+PS> Get-NetAdapter | Format-Table Name, InterfaceDescription, Status, LinkSpeed
+
+Name                          InterfaceDescription                             Status       LinkSpeed
+----                          --------------------                             ------       ---------
+Ethernet 5                    ASIX AX88179 USB 3.0 to Gigabit Ethernet Adapter Up           10 Mbps
+
+# Whole frames: the adapter's count of broadcast frames it took in, twice, some seconds apart.
+PS> Get-NetAdapterStatistics -Name "Ethernet 5" | Format-List ReceivedBroadcastPackets, ReceivedPacketErrors, ReceivedDiscardedPackets
+
+ReceivedBroadcastPackets : 217
+ReceivedPacketErrors     : 0
+ReceivedDiscardedPackets : 0
+
+PS> Get-NetAdapterStatistics -Name "Ethernet 5" | Format-List ReceivedBroadcastPackets, ReceivedPacketErrors, ReceivedDiscardedPackets
+
+ReceivedBroadcastPackets : 232
+ReceivedPacketErrors     : 0
+ReceivedDiscardedPackets : 0
+
+# What is in them: a UDP socket of the computer on port 4660.
+PS> py -c "import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(('', 4660)); [print(s.recvfrom(200)) for _ in range(5)]"
+(b'Hello from Mimic, packet 265\n', ('169.254.77.77', 4660))
+(b'Hello from Mimic, packet 266\n', ('169.254.77.77', 4660))
+(b'Hello from Mimic, packet 267\n', ('169.254.77.77', 4660))
+(b'Hello from Mimic, packet 268\n', ('169.254.77.77', 4660))
+(b'Hello from Mimic, packet 269\n', ('169.254.77.77', 4660))

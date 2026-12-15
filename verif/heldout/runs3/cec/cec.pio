@@ -1,0 +1,141 @@
+; HDMI 1.3, CEC Figures 3-7. One pulled-up bidirectional pad per endpoint.
+; Its output latch stays zero. Only PINDIRS changes (1 sinks, 0 releases).
+;
+; Initiator, 100 us/tick. First FIFO word counts quiet pairs of ticks.
+; Then one word per block from the store, left shift, threshold 9:
+; byte, EOM, expected ACK level, last (a copy of EOM). No autopull.
+; On either IRQ the host stops and re-arms the machine for the next frame.
+.program cec_tx
+    pull
+restart:
+    mov x, osr
+    wait 1 pin 0
+quiet:
+    jmp pin high
+    jmp restart
+high:
+    jmp x-- quiet
+    set pindirs, 1 [31]     ; start, 37 low + 8 released
+    nop [4]
+    set pindirs, 0 [2]
+    jmp pin fetch [2]       ; still low after release? yield
+    jmp failed
+fetch:
+    pull
+bitloop:
+    out y, 1
+    set pindirs, 1 [4]      ; t=0 of each data/EOM bit
+    jmp !y longer
+    set pindirs, 0 [3]      ; t=6
+    jmp pin join_bit [5]    ; t=10: another initiator sending zero?
+    jmp failed
+longer:
+    nop [8]
+    set pindirs, 0          ; t=15
+join_bit:
+    mov isr, null [5]       ; t=16 on either path
+    jmp !osre bitloop       ; t=22, out at 23, next fall at 24
+    out y, 1                ; expected ACK
+    set pindirs, 1 [5]      ; ACK: always send a one
+    set pindirs, 0 [3]
+    in pins, 1              ; t=10, actual level
+    mov x, isr
+    jmp x!=y failed
+    out y, 1
+    jmp !y fetch [7]        ; t=14, pull at 22
+    irq wait 0              ; complete
+failed:
+    irq wait 1              ; conflict or wrong ACK
+
+; Follower start detector, 50 us/tick. Check both widths, then tell
+; cec_rx about the first data fall via IRQ 4. Times in ticks from fall.
+.program cec_start
+.wrap_target
+seek:
+    wait 1 pin 0
+    wait 0 pin 0
+    set x, 21 [1]
+short_test:
+    jmp pin seek [1]        ; 3, 6, ... 66
+    jmp x-- short_test
+    jmp pin seek            ; 69
+    jmp pin h72 [1]         ; 70 = 3.5 ms
+    jmp pin h74 [1]
+    jmp pin h76 [1]
+    jmp pin h78 [1]
+    jmp pin h80 [1]         ; 78 = 3.9 ms
+    jmp seek
+h72:
+    jmp pin h74 [1]
+    jmp seek
+h74:
+    jmp pin h76 [1]
+    jmp seek
+h76:
+    jmp pin h78 [1]
+    jmp seek
+h78:
+    jmp pin h80 [1]
+    jmp seek
+h80:
+    jmp pin h82 [1]
+    jmp seek
+h82:
+    jmp pin h84 [1]
+    jmp seek
+h84:
+    jmp pin total
+    jmp seek
+total:
+    set x, 4                ; 85
+fall:
+    jmp pin count           ; 86, 88, ... 94 = 4.3 to 4.7 ms
+    irq set 4
+    jmp seek
+count:
+    jmp x-- fall
+.wrap
+
+; Follower, 100 us/tick. Y keeps our address. OSR shifts right,
+; ISR left. Low 9 bits = byte << 1 | EOM. A missing edge for 32
+; ticks takes us back to idle via the stall watchdog.
+.program cec_rx
+    pull
+    mov y, osr
+public idle:
+    wait 1 irq 4 [7]        ; start detector already spent time on this fall
+    mov isr, !null           ; high bits mark a new header
+    in pins, 1
+    set x, 6
+header:
+    wait 1 pin 0
+    wait 0 pin 0 [9]
+    in pins, 1
+    jmp x-- header
+    mov osr, isr
+    out x, 4                ; low nibble = destination
+    mov osr, null           ; do nothing for other addresses and broadcast
+    jmp x!=y eom
+    mov osr, !null          ; enough low ACKs for the whole frame
+.wrap_target
+eom:
+    set x, 0
+    wait 1 pin 0
+    wait 0 pin 0 [9]
+    in pins, 1
+    jmp pin finish_byte
+    set x, 1                ; more blocks
+finish_byte:
+    push noblock
+    wait 1 pin 0
+    wait 0 pin 0
+    out pindirs, 1 [13]     ; sink from t=1 until t=15 if addressed
+    set pindirs, 0
+    jmp !x idle
+    set x, 7
+data:
+    wait 1 pin 0
+    wait 0 pin 0 [9]
+    in pins, 1
+    jmp x-- data
+.wrap

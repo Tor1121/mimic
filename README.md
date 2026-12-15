@@ -21,14 +21,14 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 
 | | |
 | --- | --- |
-| Protocols | 30 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet that answers a `ping` |
+| Protocols | 35 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet that answers a `ping` |
 | Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
 | At once | four protocols, or one long one spread over the machines |
-| Clock | built for 40 MHz in the worst case, where 25 MHz is required; the slowest path of the current build would allow 43 MHz |
+| Clock | built for 40 MHz in the worst case, where 25 MHz is required; the current build meets it with half a nanosecond to spare |
 | Memory | 1,024 words beside the machines: a program goes on in another 32-instruction page by itself, and one machine sends a full-size Ethernet frame |
-| Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 52% of the 8x4-tile block, the memory 7% |
+| Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 53% of the 8x4-tile block, the memory 7% |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
-| Protocols nobody here chose | sixteen drawn by a public random number in two rounds, programs written blind. First round: four speak it, three in part, one row void ([the round](docs/held-out.md)). Second, on the chip with its memory: seven speak it, one in part ([the second](docs/held-out-2.md)) |
+| Protocols nobody here chose | 39 in three rounds, programs written blind: sixteen drawn by a public random number, then all 23 that were left. First round: four speak it, three in part, one row void ([the round](docs/held-out.md)). Second, on the chip with its memory: seven speak it, one in part ([the second](docs/held-out-2.md)). Third, written by a second AI tool: nineteen speak it, three in part, one not done ([the third](docs/held-out-3.md)) |
 | Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
@@ -36,7 +36,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 And as it would be manufactured, about 1.7 mm by 0.7 mm, from the latest build
 ([turn it in 3D](https://tor1121.github.io/mimic/)):
 
-![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render.png)
+[![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render_small.png)](https://tor1121.github.io/mimic/gds_render.png)
 
 ## The idea in one example
 
@@ -44,6 +44,8 @@ This is a complete serial-port (UART) transmitter for Mimic. Four
 instructions:
 
 ```
+.program uart_tx
+.side_set 1 opt
     pull       side 1 [7]  ; line high (stop bit / idle); fetch the next byte
     set x, 7   side 0 [7]  ; line low for 8 ticks (start bit); 8 bits to go
 bitloop:
@@ -51,9 +53,12 @@ bitloop:
     jmp x-- bitloop   [6]  ; ... keep it there for 8 ticks in total; repeat
 ```
 
-Every instruction takes exactly one tick, so *timing is counting
-instructions*: a bit that must last 8 ticks is written as instructions that
-add up to 8. Change the program and the same chip speaks a different
+Every instruction takes one tick, and as many more as the number in
+brackets behind it says, so *timing is counting*: a bit that must last 8
+ticks is written as instructions that add up to 8. (The one exception is
+an instruction that has to wait, like the `pull` here when there is no
+byte to fetch: it waits, with the line idle.) The two lines with a dot
+name the program and say that `side` sets one pin. Change the program and the same chip speaks a different
 protocol. [docs/start-here.md](docs/start-here.md) walks through this
 program line by line.
 
@@ -107,11 +112,11 @@ the outside witnesses:
 | Raspberry Pi's assembler | Every program is encoded as the official tool encodes it | identical, for every example program |
 | An emulator of the real RP2040 (rp2040js) | The model, on 100,000 random programs | no unexplained difference |
 | A real RP2040 | Six questions the datasheet leaves open, asked of a Pico; then 300 small random programs | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon. All 300 programs then came out as the model says |
-| A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
-| sigrok's protocol decoders | The waveforms of 21 protocol families | every one read back as sent |
+| A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI; a Windows laptop finds its USB device; it sends Ethernet packets to a real network adapter and answers its `ping`, 299 of 300. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
+| sigrok's protocol decoders | The waveforms of 24 protocol families | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
-| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool can make was planted. Of the 1,338 that build, 1,270 were caught by the first run. It showed 4 holes in the tests and 3 real faults beyond any simulation's reach; tests and two proofs were added, and the run was repeated: 1,278 caught. The other 60 were read one by one and change nothing a program or a host can do |
-| A solver (SymbiYosys) | Five parts of the chip, for every possible input: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser | proven |
+| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool could make of the design of December 8 was planted. Of the 1,338 that build, 1,270 were caught by the first run. It showed 4 holes in the tests and 3 real faults beyond any simulation's reach; tests and two proofs were added, and the run was repeated: 1,278 caught. The other 60 were read one by one and change nothing a program or a host can do. The run was made again on December 13 on the chip as it is now, 1,817 faults: 1,753 caught, 5 that do not build, 59 not noticed. All 59 were read one by one: 52 change nothing, 5 were holes in the tests (closed, each with a check of its own), 2 show only with SPI waveforms outside the rules |
+| A solver (SymbiYosys) | Ten parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control (program counter, jumps, delays, waits, the corners of its FIFOs) | proven |
 | Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | every job passes |
 
 [docs/verification.md](docs/verification.md) has each of these in detail,
@@ -130,17 +135,17 @@ The left column is the competition's own wording
 | The competition asks | The answer in one line | Where to look |
 | --- | --- | --- |
 | "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people. Each machine has its own 32, so one can be given another program while the other three go on without missing a clock (`sw/tests/test_reprogram.py`) | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
-| Which protocols are demonstrated | 30 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways. For 21 of them the waveforms are also read by sigrok's decoders, which nobody here wrote; and the kernel of a Linux machine pings the modelled chip over Ethernet in the automatic tests | [docs/protocols.md](docs/protocols.md) |
+| Which protocols are demonstrated | 35 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways. For 24 of them the waveforms are also read by sigrok's decoders, which nobody here wrote; and the kernel of a Linux machine pings the modelled chip over Ethernet in the automatic tests | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
-| How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool can plant in the Verilog was tried, 1,343 of them. Every one that changes anything the chip does is now caught | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 48813873266 (December 11): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
+| How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool could plant in the Verilog of December 8 was tried, 1,343 of them, and every one that changes anything the chip does is caught. On December 13 the run was repeated on the chip as it is now (1,817 faults): the 59 it did not notice were read one by one, and the 5 that were holes in the tests are closed | [docs/verification.md](docs/verification.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | Run 49392918203 (December 14, of `main`): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong with what caught each mistake, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
-| What has not been shown | No silicon. An FPGA version runs on its board: it passes its self-test and two demonstrations there, and a Windows laptop found its USB device and talked to it. Ethernet has not yet met a real cable | [docs/tour.md](docs/tour.md), section 5 |
+| What has not been shown | No silicon. An FPGA version runs on its board: it passes its self-test and its demonstrations there, a Windows laptop found its USB device and talked to it, and the laptop's network adapter got its Ethernet packets over a real cable and had its `ping` answered. That is one board, one laptop, one short cable, and nothing there has been looked at with a logic analyser | [docs/tour.md](docs/tour.md), section 5 |
 
 ## Try it
 
@@ -220,10 +225,11 @@ of a decision, not an oversight.
   and the CAN node, written before the store, still take four machines
   and three.
 - **The clock.** The chip is built for 40 MHz in the worst case (125 C,
-  1.08 V). In the current build the slowest path takes 23.2 ns there,
-  which would be 43 MHz, and 18.8 ns under ordinary conditions (53 MHz).
-  The slowest path is a machine fetching, decoding and executing an
-  instruction and driving a pad in one clock. Asking the tools for more
+  1.08 V). In the current build (December 13) the slowest path takes
+  24.5 ns there, half a nanosecond inside the 25, and 19.2 ns under
+  ordinary conditions (52 MHz). The build before it, without the four
+  changes of December 12, had 1.2 ns to spare; its slowest path ran from
+  the CRC unit's settings to the pads. Asking the tools for more
   does not get past it: eight trial builds (the chip before the store, and with
   one slow piece of logic reshaped), asked for clocks of 20.8 to 25 ns,
   ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. The larger
@@ -232,7 +238,7 @@ of a decision, not an oversight.
   slower each time: its registers and extra reads cost more in wiring
   than the fetch they take off the path
   ([the record](docs/verification-log.md), December 10). So 40 MHz it is.
-- **52% of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
+- **53% of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.
   [docs/architecture.md](docs/architecture.md), section 6, has the
@@ -242,8 +248,9 @@ And what has not been shown: the chip has not been manufactured. The
 nearest thing is an FPGA version, which runs on its board: driven by a
 Raspberry Pi Pico it passes its self-test, records its own pin, and plays
 both ends of SPI, DMX512 and DALI, and a Windows laptop found its USB
-device and read the board's switches through it. Ethernet on a real cable
-is next ([flow/fpga/](flow/fpga/de10_standard/README.md)).
+device and read the board's switches through it. On a real Ethernet
+cable it sent packets to the laptop's network adapter and answered its
+`ping` ([flow/fpga/](flow/fpga/de10_standard/README.md)).
 [STATUS.md](STATUS.md) lists the known gaps.
 
 ## Reading order
@@ -267,7 +274,7 @@ lists every page):
 
 | | |
 | --- | --- |
-| [docs/demo.md](docs/demo.md) | Five demonstrations to run, with their output and waveforms |
+| [docs/demo.md](docs/demo.md) | Six demonstrations to run, with their output and waveforms |
 | [docs/protocols.md](docs/protocols.md) | Every protocol, the program that speaks it, and how far it was tested |
 | [docs/glossary.md](docs/glossary.md) | Every term used here, in plain language |
 | [docs/isa.md](docs/isa.md) | The instruction set, precisely |
@@ -287,7 +294,7 @@ sw/pc/        a program for a computer that talks to the chip as a USB device
 sw/tests/     tests of the assembler, the model, and all the example programs
 verif/oracle/    the model compared with an emulator of the real RP2040
 verif/lockstep/  the Verilog compared with the model, every register, every clock
-verif/formal/    mathematical proofs for five parts of the chip
+verif/formal/    mathematical proofs for ten parts of the chip
 verif/netlist/   a structural check of the gate-level circuit
 verif/equiv/     the routed netlist proved to be the circuit of the Verilog
 verif/mutation/  faults planted in the Verilog, to test the checks
@@ -304,6 +311,7 @@ One script runs every check and prints a line a claim
 behind each line, and what no command can show):
 
 ```
+# from the top of the repository (cd .. if you are still in sw/)
 python3 check.py quick        # a minute; Python 3 and pytest
 python3 check.py              # everything this machine has the tools for
 python3 check.py --list       # what there is and what each needs
@@ -312,11 +320,11 @@ python3 check.py --list       # what there is and what each needs
 The checks one at a time:
 
 ```
-tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB)
+tools/setup_env.sh            # once: tools, cell library, pioasm (about 2.5 GB; needs git, curl, cmake, a C++ compiler)
 source ~/mimic-tools/env.sh
 make sw                       # assembler vs pioasm, model tests, official examples
 make oracle                   # model vs rp2040js (needs node)
-make formal                   # proofs: FIFO pair, write sequencer, SPI block, watchdog, reset
+make formal                   # proofs: ten parts of the chip, and faults planted to see each proof fail
 make lockstep                 # Verilog vs model   (SEEDS=40 CYCLES=5000 for a long run)
 make chip                     # whole chip over SPI
 make gl                       # the same tests on a gate-level netlist

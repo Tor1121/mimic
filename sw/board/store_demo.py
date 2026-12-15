@@ -29,8 +29,9 @@ wiring that passes the self-test. The first lines printed name the files on
 the board by their SHA-256 (witness.py), so that the printout can be kept
 as a record.
 
-NOT YET RUN ON THE BOARD. It runs on the reference model behind its SPI
-port, with the script as slow as a Pico makes it, and MicroPython reads it
+Ran on a DE10-Standard on December 11 and 13, 2026, all four parts correct
+(flow/fpga/de10_standard/README.md, "On the board"). It also runs on the
+reference model behind its SPI port, with the script as slow as a Pico makes it, and MicroPython reads it
 (sw/tests/test_store_demo.py).
 """
 from mimic import regs as R

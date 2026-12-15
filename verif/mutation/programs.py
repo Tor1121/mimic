@@ -60,6 +60,17 @@ TESTS = {
     "hdlc": ["test_hdlc.py"],
     "onewire_device": ["test_onewire_device.py"],
     "dali_rx": ["test_dali_rx.py"],
+    "dht11": ["test_dht11.py"],
+    "hx711": ["test_hx711.py"],
+    "st7920": ["test_st7920.py"],
+    "mdio": ["test_mdio.py"],
+    "am2302": ["test_am2302.py"],
+    "em4100": ["test_em4100.py"],
+    "ethernet_store_rx": ["test_ethernet_store_rx.py"],
+    "onewire_search": ["test_onewire_search.py"],
+    "can_extended": ["test_can_extended.py"],
+    "can_errors": ["test_can_errors.py"],
+    "jtag_target": ["test_jtag_target.py"],
 }
 
 NOP = "mov y, y"

@@ -1,0 +1,47 @@
+# What: the four changes of December 12 tried from the Pico (sw/board/window_demo.py): the spike filter on and off, host writes while a machine swaps pages, the pin comparator, a program writing the store; then the comparator on the board's switches.
+# When, who: the afternoon of December 13, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, the 24 MHz build of main at commit c68c0fc (the chip with the four changes of
+#   December 12); a Raspberry Pi Pico W with MicroPython on jumper wires: GP17, GP18, GP19, GP16 to header
+#   pins 1 to 4, and one ground wire (header pin 12).
+# Code: the files on the Pico are those of commit c68c0fc, and window_demo.py of commit cc75675, as a Windows checkout holds them (lines ending in
+#   CR LF); where a printout has sha256 lines, sw/tests/test_witness.py checks them against the repository.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+#
+# The wiring of the runs before it, all wires in place.
+>>> import pico_fpga, window_demo
+>>> host = pico_fpga.connect()
+>>> window_demo.run(host)
+window_demo: the four changes of December 12
+sha256 eb5a1af9201f2951 window_demo.py
+sha256 b237d3bd3690303e wire_test.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 b81df4e6c72a32e5 mimic/host.py
+sha256 deebe2f15f17ef54 mimic/spi.py
+sha256 639974e2331a4129 mimic/regs.py
+sha256 7de57d7c948f03b3 mimic/program.py
+sha256 9c6de3462190c818 mimic/isa.py
+| Filter | identity wrong | few wrong | many wrong | random wrong |
+| --- | --- | --- | --- | --- |
+| on | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+| off | 0 of 100 | 0 of 100 | 0 of 100 | 0 of 600 |
+filter: both rows clear: correct
+waits: lost 0 of 200 divider writes and 0 of 20 program words: correct
+match: each of three combinations seen twice and only then: correct
+writes: 24 addresses on each of two machines, host and program read the new word: correct
+True
+# SW9 up; the owner set SW4..SW0 to 10101 and then moved one switch.
+>>> window_demo.run(host, parts=("switches",))
+window_demo: the four changes of December 12
+sha256 eb5a1af9201f2951 window_demo.py
+sha256 b237d3bd3690303e wire_test.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 b81df4e6c72a32e5 mimic/host.py
+sha256 deebe2f15f17ef54 mimic/spi.py
+sha256 639974e2331a4129 mimic/regs.py
+sha256 7de57d7c948f03b3 mimic/program.py
+sha256 9c6de3462190c818 mimic/isa.py
+Put SW9 up. Set SW4..SW0 to 10101 (1 is up). When LEDR9 lights, move one switch.
+switches: LEDR9 went on and off: correct
+True

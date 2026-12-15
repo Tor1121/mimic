@@ -1,0 +1,13 @@
+# What: three reserved instruction words put to a real RP2040 (verif/silicon/pio_reserved.py).
+# When, who: the afternoon of December 13, 2026 (local time), the project's owner, on a Raspberry Pi Pico W
+#   with MicroPython; nothing wired to the pins the script uses.
+# Code: verif/silicon/pio_reserved.py of commit cc75675.
+# The lines below are as printed, from the command on. Lines beginning with # are not part of it.
+C:\work\mimic>py -m mpremote run verif/silicon/pio_reserved.py
+G   got 0x7fffffff   mimic 0x7fffffff   no-op 0xffffffff   as mimic   in <source 4>, 1 into an ISR of ones
+G'  got 0x0          mimic 0x0          no-op 0xdeaddead   as mimic   the same with autopush at 1 bit: is a bit counted?
+H   got 0x0          mimic 0x0          no-op 0x15         as mimic   mov x, <source 4>
+H'  got 0xffffffff   mimic 0xffffffff   no-op 0x15         as mimic   mov x, ~<source 4>
+I   got 0xffffffff   mimic 0x0          no-op 0x123456     NEITHER    mov osr, <operation 3> null
+I'  got 0x57ffffff   mimic 0x15         no-op 0x12345678   NEITHER    mov osr, <operation 3> x
+not all as mimic: see above

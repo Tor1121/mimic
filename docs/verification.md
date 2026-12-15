@@ -8,9 +8,12 @@
 > the judge is something we did not write: Raspberry Pi's assembler, an
 > emulator of the real chip, a real Pico, sigrok's decoders, the Linux
 > kernel, a mathematical solver. Layer 8 turns the question round: a tool
-> plants 1,343 small faults in the Verilog, one at a time, to see whether
-> the other layers notice. Every fault that changes anything is now
-> caught. Layer 9 closes the last gap between all of that and the chip:
+> plants small faults in the Verilog, one at a time, to see whether the
+> other layers notice: all 1,343 it could make of the design of December
+> 8, all 299 of the store's file a day later, and on December 13 all
+> 1,817 it can make of the chip as it is now. Every one that changes
+> anything is caught: the third run found five that were not, and each
+> now has a check of its own. Layer 9 closes the last gap between all of that and the chip:
 > the netlist that is laid out is proved to be the circuit of the Verilog.
 
 How to read this page: the table below is the whole story in nine rows.
@@ -37,11 +40,11 @@ Three words used throughout:
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
-| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 60.4 million clocks of the software suite and 58.0 million of the held-out rounds, pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
+| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 69.0 million clocks of the software suite on the chip as it is now, and 58.0 million of the held-out rounds on the chip of December 12 (not yet repeated on this one), pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 27 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
-| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Five proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog and the reset synchroniser |
+| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Ten proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
-| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool can make: 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
+| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool could make of the design of December 8 (it makes 1,817 of the chip as it is now; that run, of December 13, is at the end of this section): 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
 | 9. The routed netlist against the Verilog | Is the chip that will be made, after synthesis, placement and routing have had their way, still the circuit of the Verilog? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 17,478 outputs over 5,061 inputs; all 2,726 latches and all 2,317 registers accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
@@ -63,7 +66,7 @@ tools ([isa.md](isa.md), "Some words cannot be names").
 > **In short.** The model is run on real programs, and what comes out of
 > its pins is read by something that knows the *protocol* and not the
 > program: a UART decoder, an I2C device, a USB host. All 34 of Raspberry
-> Pi's example programs run unchanged. For 21 protocol families the
+> Pi's example programs run unchanged. For 24 protocol families the
 > waveforms also go to sigrok's decoders, which nobody here wrote, and for
 > Ethernet the other end is the Linux kernel.
 
@@ -404,6 +407,11 @@ inside; lockstep does.
 | --- | --- | --- | --- | --- |
 | The software suite (`sw/tests`), every test that makes a model of the chip | 1,180 | 2,544 | 60,367,975 | 0 |
 | The 16 runs of the two held-out rounds, every test | 538 | 688 | 58,009,781 | 0 |
+| The 23 runs of the third held-out round, every test (December 14) | 190 | 223 | 55,620,948 | 0 |
+
+The second row was run again on December 13, on the chip with the four
+changes of December 12, by a second AI tool on its own machine: the same
+table, line for line (`verif/replay/heldout-2026-12-13.tsv`).
 
 Five models in the suite are not the chip, on purpose, and are left out:
 two whose memory a test breaks (a stuck bit, two addresses on one word),
@@ -673,9 +681,13 @@ against the simulated words when it starts), the wires and the edges.
 
 > **In short.** A test tries some inputs. A proof covers all of them: a
 > solver shows that a property holds for every sequence of inputs, however
-> long. Five parts of the chip have proofs: the FIFO pair, the write
-> sequencer, the SPI port, the stall watchdog and the reset synchroniser.
-> Each proof was itself tested by planting faults and seeing it fail.
+> long. Ten parts of the chip have proofs: the FIFO pair, the write
+> sequencer, the SPI port, the stall watchdog, the reset synchroniser,
+> the store's engine, the configuration latches, the CRC unit, the
+> Manchester receiver and a machine's control. A proof says what it assumes about the inputs (for
+> the SPI port: how close together a master may change its lines), and
+> holds for everything within that. Each proof was itself tested by
+> planting faults and seeing it fail.
 
 `src/mimic_fifo.v` carries its properties in an `ifdef FORMAL` block and
 `verif/formal/fifo.sby` proves them by k-induction with SymbiYosys and Yices,
@@ -869,6 +881,32 @@ Neither proof needed a change to `src/`: the scripts make the handful of
 inner signals they need visible with the proof tool's `expose` command,
 and the properties stand outside the design.
 
+**Four more blocks** (`cfg.sby`, `crc.sby`, `mrx.sby`, `sm.sby`; written
+by a second AI tool from what [registers.md](registers.md) and
+[isa.md](isa.md) promise, without the tests in front of it; its notes
+are `verif/formal/unit_proofs.md`):
+
+| Block | What is proven |
+| --- | --- |
+| The configuration latches (`mimic_cfg.v`) | A host write through the sequencer reads back, masked, two clocks after it is taken and stays, with flip-flops and with latches |
+| The CRC unit (`mimic_crc.v`) | Its five registers; which polynomial, start value and residue are used; that the lowest machine asking gets the unit and nobody else can step it; the feedback; sending with zeros coming in; the result kept after the unit is switched off |
+| The Manchester receiver (`mimic_mrx.v`) | Sampling in half clocks; the correction of phase; the count of the preamble and the delimiter; the end of a frame at a bit without an edge; the newest bit handed over |
+| A machine's control (`mimic_sm.v`, machine 0) | The program counter holding and wrapping; the conditions of `JMP` and its decrement; delays; instructions written by the host; waiting for a flag and for the receiver; a full RX FIFO; `OUT` and its refill; sending from the CRC unit. Not the whole instruction set: what each instruction computes is the business of layers 3 and 4 |
+
+All four pass, and twelve cover statements are reached. Three faults
+were planted in each block (`mutate_units.py`: a mask reversed, the
+lowest machine losing the unit to a higher one, a frame starting after
+five alternations where six are needed, a delay counting by two, and
+eight more): each of the twelve makes its proof fail.
+
+The proofs also settled two readings of the pages, kept as tasks that
+must fail (`mrx.sby boundary`, `sm.sby boundary`). "The receiver keeps
+the latest bit until a machine takes it" does not hold across frames: a
+new frame discards a bit nobody took. "An `OUT` that sends from the CRC
+unit leaves the OSR's count alone" does not hold with autopull on: an
+empty OSR is refilled in the background in that clock as in any other.
+The chip is as it was; [registers.md](registers.md) now says both.
+
 ### 7. Latch enables (`make latches`)
 
 > **In short.** Most of the chip's settings are stored in latches, which
@@ -903,8 +941,10 @@ with the cell model says the chip then behaves like the model.
 ### 8. Faults planted in the Verilog (`verif/mutation`)
 
 > **In short.** Passing tests prove little if the tests would also pass
-> on a broken chip. So a tool breaks the chip on purpose, 1,343 ways, one
-> small change at a time, and each broken chip goes through the checks.
+> on a broken chip. So a tool breaks the chip on purpose, one small
+> change at a time, and each broken chip goes through the checks until
+> one notices. On December 8 that was done for every change the tool
+> could make, 1,343 of them.
 > 1,270 were caught outright. The 68 that got through were each read: 4
 > showed holes in the tests (closed) and 3 were real faults no simulation
 > could reach (now caught by two proofs). With those the whole run was
@@ -1013,7 +1053,7 @@ deserve the exact words:
 | --- | --- | --- |
 | 2 | latches replaced by flip-flops, or the reverse (`mimic_cfg.v:52`) | The two kinds of storage behave the same by design |
 | 4 | a width off by two (`mimic_core.v:311`, `mimic_crc.v:161`, `mimic_fifo.v:56`, `:57`) | The extra bits are cut off by the assignment |
-| 16 | a bit set that is then masked off or never read (`mimic_core.v:318` to `:320`, `mimic_fifo.v:98`, `:99`, `mimic_sm.v:180`, `:181`, `:365`, `:577`, `:596`, `:597`, `:600`, `:601`, `:453` twice, `mimic_core.v:84`) | For `:453`: the count of equal bits past the stuffing length is never looked at. For `:84`: differs only at addresses that hold no register |
+| 16 | a bit set that is then masked off or never read (`mimic_core.v:318` to `:320`, `mimic_fifo.v:98`, `:99`, `mimic_sm.v:180`, `:181`, `:365`, `:577`, `:596`, `:597`, `:600`, `:601`, `:453` twice, `mimic_core.v:84`) | For `:453`: the count of equal bits past the stuffing length is never looked at. (**Wrong for one of the two, as the run of December 13 showed:** with stuffing switched on while a run of ones is already under way, the count that stops at 6 where it must stop at 7 does change what is sent. It is caught now; see the end of this section.) For `:84`: differs only at addresses that hold no register |
 | 6 | a clamp or a case label moved by one (`mimic_sm.v:131`, `:132`, `:136` twice, `:468`, `mimic_core.v:349`) | The result is the same value, or the same "nothing". (Wrong for one of the two at `:136`: see "The whole run again", below) |
 | 13 | a default or a guard that is redundant (`mimic_core.v:445`, `:446`, `:462`, `mimic_sm.v:378` three times, `:489`, `:492`, `:521`, `:706`, `:15`, `mimic_mrx.v:54`, `mimic_seq.v:60`) | Assigned again on every path that uses it; or the guarded action would change nothing |
 | 20 | a value at reset (`mimic_spi.v:88` to `:91`, thirteen; `mimic_seq.v:48` to `:53`, six; `mimic_fifo.v:109`) | Overwritten before first use: the SPI port sets its state again on every clock in which the chip is not selected, and reset guarantees one such clock. Four of these make one write or read of register 0 on the first clock after reset; that register holds 0 and gets 0 |
@@ -1178,10 +1218,64 @@ last one works by what happens to lie in memory, and is noted as such.
 These 33 were sorted by kind and each kind reasoned; they were not each
 traced on the model as the CAN ones were.
 
-What this does not show: five program files of twenty-eight have been
+What this first run does not show: only five program files went
 through it. The USB device's programs have 351 such faults and its tests
 take six minutes a run, which is a job for the build machines and not yet
 done.
+
+**Eleven more program files** (December 13; a second AI tool wrote these
+programs and ran the tool on them: [program-faults.md](program-faults.md)).
+1,556 faults were planted. The tests the programs came with caught 1,123;
+25 more test functions, written from the specifications, brought that to
+1,224. The other 332 are listed one by one with the reason the device at
+the other end could not tell the difference, most of them timing that
+stays inside the specification's limits. The run also showed two of the
+new programs to be wrong at one timing each (the 1-Wire device that can
+be searched for, and the CAN node with error frames); both are corrected,
+and each has a sweep of the timing around the fault as its test.
+
+**The chip as it is now** (December 13: with the store's look-up, the
+four data lines, and the four changes of December 12; `mutation` runs
+49052959386, 49113960401 and 49113967595 on branch `hw/window`). The
+tool makes 1,817 faults of this Verilog. The first run did not finish:
+seven of its twelve machines reached the time limit of the build
+machines, because a fault in the store's lines needs the slow tests
+through the pins. What they had finished was read from their logs and
+the rest was run again in two smaller runs.
+
+| | Faults |
+| --- | --- |
+| Planted | 1,817 |
+| Do not build | 5 |
+| Make a check fail | 1,753 (1,532 the comparison with the model, 117 a proof, 50 only with the latch cell, 41 a test that never ends, 9 the whole-chip tests, 4 the tests with the process's model of the memory block) |
+| Not noticed by any check | 59 |
+
+All 59 were read one by one. A second AI tool read 57 of them, given the
+list and nothing else (its pull request 71; `verif/mutation/window/`).
+The last two finished after that list was made and were read here.
+
+- **52 change nothing a program or a host can observe.** Each has its
+  reason in `verif/mutation/window/README.md`, and nineteen proofs
+  stand behind the reasons a proof can state: most compare the changed
+  block with the unchanged one for every input (`prove.py`). Most of
+  the 52 are of the kinds met before: a value at reset that is
+  overwritten before anything reads it, a padding bit above the bits
+  that are used, the memory block's self-test inputs, which are switched
+  off.
+- **5 were holes in the tests.** A bit-stuffing run counted to 6 where it
+  must count to 7 (judged harmless on December 8; it is not, when
+  stuffing is switched on while a run of ones is already under way); and
+  four faults in how many pins of `SET` and of side-set reach the page
+  pins, two of each. A check through the pins now catches each
+  (`host.py` plants the fault and requires its own check to fail).
+- **2 show only with SPI waveforms the rules do not allow** (chip select
+  toggled before the first clock with SCK high; a high level of one
+  clock with the filter off). They are kept as checks all the same.
+
+Run here: the nineteen proofs pass, and the six pin checks pass on the
+chip as it is and fail, each at its own place, with each of the seven
+faults planted. `make formal` runs both, so the `verify` workflow does
+on every change.
 
 ### 9. The routed netlist against the Verilog (`verif/equiv`)
 
