@@ -554,9 +554,14 @@ class UsbDevice:
         # beside it, and the receiver then hands on a word for every one
         # read here. On a Pico that loop ended in a MemoryError (the board
         # page, December 13).
+        interrupt = getattr(self, "interrupt", None)
         words = []
         while len(words) < self.MOST and not self.host.rx_empty(self.DATA):
             words.append(self.host.get(self.DATA))
+            if interrupt is not None:
+                # Even the fastest reader must give SM3 time for the
+                # store lookup that sends the ACK for this very request.
+                self.host.bus.idle(2)
         self._pending = (getattr(self, "_pending", []) + words)[-self.MOST:]
         for kind, n in (("SETUP", 2), ("OUT", 0)):
             tok = token_word(kind, self.rx_addr)

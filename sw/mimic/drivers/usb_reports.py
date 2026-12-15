@@ -201,12 +201,16 @@ class InterruptIn:
             raise ValueError("report pending")
         data = bytes(data)
         bus = self._dev.host.bus
+        words = [95, SYNC | (PID[pid] << 8)]
+        words.extend(data[i] | data[i + 1] << 8 for i in range(0, 8, 2))
+        words.append(_crc16(data))
         bus.write(R.STORE_PTR, 1017)
-        bus.write(R.STORE_DATA, 95)
-        bus.write(R.STORE_DATA, SYNC | (PID[pid] << 8))
-        for i in range(0, 8, 2):
-            bus.write(R.STORE_DATA, data[i] | data[i + 1] << 8)
-        bus.write(R.STORE_DATA, _crc16(data))
+        for word in words:
+            # The host write and its read-ahead take two store clocks.
+            # Leave a slot for a control handshake between writes, even
+            # on a host bus much faster than SPI.
+            bus.idle(2)
+            bus.write(R.STORE_DATA, word)
         # Publish only after the complete packet and its CRC are in RAM.
         bus.write(R.IRQ_FORCE, 1 << 5)
         self._queued = True
