@@ -66,10 +66,10 @@ class I2CMaster:
         # Open drain: the pad drives low when the program's direction bit is 0
         # and floats when it is 1. On an RP2040 this is gpio_set_oeover(INVERT).
         host.sm_init(sm, c, initial_pc=self.entry)
-        # Clear both data latches before enabling either pad.
-        host.sm_set_pins(sm, 0, both)
+        host.sm_set_pins(sm, both, both)
         host.sm_set_pindirs(sm, both, both)
         self.bus.write(R.PAD_OE_INV, self.bus.read(R.PAD_OE_INV) | both)
+        host.sm_set_pins(sm, 0, both)
         self.bus.write(R.IRQ, 1 << sm)
         host.set_enabled(1 << sm)
 

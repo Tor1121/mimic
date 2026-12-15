@@ -2,6 +2,12 @@
 from dataclasses import dataclass
 
 
+# Expected I2C setup findings in the two replays. Keep these clocks in
+# Result.high so an extra, missing or shifted drive remains visible.
+I2C_TIMING_SETUP = dict.fromkeys(range(95, 100), (1 << 2) | (1 << 3))
+I2C_TARGET_SETUP = dict.fromkeys(range(344, 349), (1 << 4) | (1 << 5))
+
+
 def ranges(indices):
     """Inclusive runs, sorted in simulation order."""
     result = []
