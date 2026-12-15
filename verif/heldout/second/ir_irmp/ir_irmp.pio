@@ -1,0 +1,28 @@
+; One or two 16-bit store words per symbol, shifted right. OUT pin = receiver output.
+; Bit 0 selects phase (0 = burst first), bit 1 selects a single level.
+; Like ir_biphase in the first run, make the transition on the machine.
+; Counts exclude the instructions up to the next MOV, including the
+; last trip through JMP. End with a single high so PULL stalls dark.
+.program ir_symbol
+.wrap_target
+fetch:
+    pull block
+    out x, 1
+    out y, 1
+    jmp !y pair
+    mov pins, x
+    out y, 14
+hold:
+    jmp y-- hold
+    jmp fetch
+pair:
+    mov pins, x
+    out y, 14
+first:
+    jmp y-- first
+    pull block
+    mov pins, !x
+    out y, 16
+second:
+    jmp y-- second
+.wrap
