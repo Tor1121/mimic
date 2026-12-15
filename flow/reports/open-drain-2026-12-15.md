@@ -1,18 +1,18 @@
 | Program | Lines | Clocks checked | Clocks driving high | Clocks where data and enable change together |
 |---|---|---:|---:|---:|
-| i2c_watch, i2c_target, i2c_answer (`target.0`) | SDA 0, SCL 1 | 3697 | 0 | 0 |
-| i2c, set_scl_sda (same run) (`target.1`) | SDA 4, SCL 5 | 3697 | 5 | 0 |
+| i2c_watch, i2c_target, i2c_answer (`target.0`) | SDA 0, SCL 1 | 3689 | 0 | 0 |
+| i2c, set_scl_sda (same run) (`target.1`) | SDA 4, SCL 5 | 3689 | 0 | 0 |
 | i2c_watch, i2c_listen then i2c_watch, i2c_target, i2c_answer_wait (`clone.0`) | SDA 0, SCL 1 | 254496 | 0 | 0 |
 | i2c_watch, i2c_listen (`clone-fast.0`) | SDA 0, SCL 1 | 36656 | 0 | 0 |
 | i2c_watch, i2c_target, i2c_answer_wait (`clone-fast.1`) | SDA 0, SCL 1 | 60256 | 0 | 0 |
-| i2c, set_scl_sda (standard, 0 ns) (`standard-0`) | SDA 2, SCL 3 | 50006 | 5 | 0 |
-| i2c, set_scl_sda (standard, 100 ns) (`standard-100`) | SDA 2, SCL 3 | 50006 | 5 | 0 |
-| i2c, set_scl_sda (standard, 300 ns) (`standard-300`) | SDA 2, SCL 3 | 50006 | 5 | 0 |
-| i2c, set_scl_sda (standard, 1000 ns) (`standard-1000`) | SDA 2, SCL 3 | 51254 | 5 | 0 |
-| i2c, set_scl_sda (fast, 0 ns) (`fast-0`) | SDA 2, SCL 3 | 12227 | 5 | 0 |
-| i2c, set_scl_sda (fast, 100 ns) (`fast-100`) | SDA 2, SCL 3 | 12227 | 5 | 0 |
-| i2c, set_scl_sda (fast, 300 ns) (`fast-300`) | SDA 2, SCL 3 | 12827 | 5 | 0 |
-| i2c, set_scl_sda (fast, 1000 ns) (`fast-1000`) | SDA 2, SCL 3 | 13393 | 5 | 0 |
+| i2c, set_scl_sda (standard, 0 ns) (`standard-0`) | SDA 2, SCL 3 | 49993 | 0 | 0 |
+| i2c, set_scl_sda (standard, 100 ns) (`standard-100`) | SDA 2, SCL 3 | 49993 | 0 | 0 |
+| i2c, set_scl_sda (standard, 300 ns) (`standard-300`) | SDA 2, SCL 3 | 49993 | 0 | 0 |
+| i2c, set_scl_sda (standard, 1000 ns) (`standard-1000`) | SDA 2, SCL 3 | 51241 | 0 | 0 |
+| i2c, set_scl_sda (fast, 0 ns) (`fast-0`) | SDA 2, SCL 3 | 12221 | 0 | 0 |
+| i2c, set_scl_sda (fast, 100 ns) (`fast-100`) | SDA 2, SCL 3 | 12221 | 0 | 0 |
+| i2c, set_scl_sda (fast, 300 ns) (`fast-300`) | SDA 2, SCL 3 | 12821 | 0 | 0 |
+| i2c, set_scl_sda (fast, 1000 ns) (`fast-1000`) | SDA 2, SCL 3 | 8646 | 0 | 0 |
 | onewire_cmd, onewire_rom, onewire (`rom.0`) | DQ device 5, master 3 | 14779 | 0 | 0 |
 | onewire (`onewire.0`) | DQ 3 | 4901 | 0 | 0 |
 | search_cmd, onewire_search, onewire_rom (`search.0`) | DQ 3 | 60608 | 0 | 0 |
@@ -54,7 +54,7 @@
 
 ## How to read the measurements
 
-**The I²C controller drove both lines high for five clocks on every initialization.**
+**The I²C controller never drove either line high in the updated captures.**
 The target, listener, stand-in, 1-Wire, PS/2, humidity sensors, CEC, SWIM,
 SDQ and SLE44xx showed neither violation. The only simultaneous data and
 enable changes were on both Maple pads at clock 268.
@@ -116,15 +116,12 @@ PYTHON
 
 ## Findings and remedies
 
-* **I²C** — At clocks 95–99 in each timing run and 344–348 with the
-  target, both outputs are enabled with data 1. In
-  [I2CMaster initialization](../../sw/mimic/drivers/i2c.py#L69-L72)
-  the host writes ones, enables both pads, then inverts OE and clears
-  the latches. The five clocks are 125 ns at 40 MHz. A host setup change
-  suffices. Keep the reset data latches at zero while establishing
-  direction and OE inversion, with the final inverted directions set
-  for release. No PIO change is needed. A permanent data inversion would
-  make subsequent low bits high.
+* **I²C** — At `5ec9e49` the controller drove both lines high on clocks
+  95–99 in the timing bench and 344–348 with the target. The updated
+  [driver](../../sw/mimic/drivers/i2c.py#L68-L72) clears both latches
+  before setting direction. The pads now sink for those five clocks
+  (125 ns at 40 MHz), then OE inversion releases them. Both data latches
+  stay zero. The PIO programs and model are unchanged.
 * **SDA2506** — Only the controller sources D. The memory switches
   directions with data zero. The controller uses `out pins, 1` while
   enabled, including during programming. The report specifies an open
@@ -169,18 +166,31 @@ I opened and read [NXP UM10204, Rev. 7.0, 1 October 2021](https://www.nxp.com/do
 Table 10 on page 43 gives the I/O characteristics. The timing rows in
 this revision are in **Table 11 on page 44**. In ns the minima for
 tLOW, tHIGH and tSU;DAT are **4700, 4000, 250** for standard and
-**1300, 600, 100** for fast. Bold measurements fall short.
+**1300, 600, 100** for fast. The same table gives a **300 ns** maximum
+Fast-mode rise time for both SDA and SCL.
 
-| Mode | Release to threshold (ns) | Minimum SCL low (ns) | Minimum SCL high (ns) | Minimum SDA setup (ns) | Result |
-|---|---:|---:|---:|---:|---|
-| Standard | 0 | 4875 | 5200 | 2600 | Pass |
-| Standard | 100 | 4975 | 5100 | 2600 | Pass |
-| Standard | 300 | 5175 | 4900 | 2600 | Pass |
-| Standard | 1000 | 5875 | 4200 | 2600 | Pass |
-| Fast | 0 | **1150** | 1250 | 625 | Low short by 150 ns |
-| Fast | 100 | **1250** | 1150 | 625 | Low short by 50 ns |
-| Fast | 300 | 1450 | 950 | 625 | Pass |
-| Fast | 1000 | 2150 | **550** | 225 | High short by 50 ns, failed read |
+### Before and after controller setup changed
+
+I replayed the same bench with the driver at `5ec9e49` and with the updated
+driver. Times are minima in ns, ordered **SCL low / SCL high / SDA setup**.
+Transfers are **write status / combined read / separate read**, with data
+bytes in hex. A dash means the read returned `None`.
+
+| Mode | Delay (ns) | Times before | Times after | Transfers before | Transfers after |
+|---|---:|---|---|---|---|
+| Standard | 0 | 4875 / 5200 / 2600 | 4875 / 5200 / 2600 | 0 / AD BE / 00 | 0 / AD BE / 00 |
+| Standard | 100 | 4975 / 5100 / 2600 | 4975 / 5100 / 2600 | 0 / AD BE / 00 | 0 / AD BE / 00 |
+| Standard | 300 | 5175 / 4900 / 2600 | 5175 / 4900 / 2600 | 0 / AD BE / 00 | 0 / AD BE / 00 |
+| Standard | 1000 | 5875 / 4200 / 2600 | 5875 / 4200 / 2600 | 0 / AD BE / 00 | 0 / AD BE / 00 |
+| Fast | 0 | 1150 / 1250 / 625 | 1150 / 1250 / 625 | 0 / AD BE / 00 | 0 / AD BE / 00 |
+| Fast | 100 | 1250 / 1150 / 625 | 1250 / 1150 / 625 | 0 / AD BE / 00 | 0 / AD BE / 00 |
+| Fast | 300 | 1450 / 950 / 625 | 1450 / 950 / 625 | 0 / AD BE / 00 | 0 / AD BE / 00 |
+| Fast | 1000 | 2150 / 550 / 225 | 2175 / 550 / 225 | 0 / — / BE | -1 / — / 00 |
+
+All seven cases through the respective rise-time limits matched exactly.
+At 400 kbit/s the 0 and 100 ns cases still fall short of the low-time
+minimum by 150 and 50 ns respectively. The 1000 ns Fast-mode stress case
+still falls 50 ns short of the high-time minimum.
 
 [The timing bench](../../verif/pads/timing.py) runs the same controller
 and `set_scl_sda` sequence words at 40 MHz. Standard uses the driver's
@@ -200,69 +210,71 @@ at each SCL rise during transfers. START and STOP have separate high
 intervals in that helper. The timing window begins after initialization.
 Each column is an independent minimum.
 
-The short fast lows occur even with successful transfers. A slower
-divider or more low ticks in the program would increase the margin.
-At 1000 ns in fast mode SDA falls again while SCL is still below threshold.
-In the zero-based
-transfer window SDA falls at sample 8707 and SCL rises at 8716, nine
-clocks later. The target misses the repeated START and sees 0x50 as data. The combined
-read returns no result and the last read gives BE instead of 00. Those
-minima include the malformed transfer. The sequence needs more time
-with SCL high before START, or a faster pull-up. Static pad inversion
-cannot repair any timing deficit. The 1000 ns fast case is a stress test.
-A release-to-threshold delay differs from the specification's 30%–70%
-rise time. These digital comparisons use a single threshold and 25 ns
-resolution.
+### Why the 1000 ns Fast-mode run changed
+
+The first difference is **sample 0** of the transfer window, the first
+clock after initialization (clock 112 before, 104 after, counting from 1
+at reset). Both pads are released in both runs. Previously SCL and SDA
+were both high. Now both read low, with 37 of the 40 delay clocks left
+on each wire. The five setup clocks now pull the wires low and only
+three samples of the release delay elapse before the window starts.
+
+Previously SDA fell at sample 23 with SCL high, so the target saw START.
+Now the controller sinks SDA at sample 24, cancelling its pending rise.
+SCL rises at sample 37 with SDA already low. There is no START edge, so
+the target stays idle and the first address goes unacknowledged. The
+write returns -1 and never stores DE AD BE. In both runs the target
+also misses the repeated START and decodes 50 as data after 11. The
+combined read fails and the separate read at 0x12 now returns the initial
+00 instead of BE. The minima include the malformed traffic.
+
+This out-of-spec stress case uses a digital release-to-threshold delay.
+The bench samples one threshold every 25 ns and cannot measure the
+analog 30%–70% rise time specified in UM10204.
+
+### Fastest measured Fast-mode rate with immediate rise
+
+**362.401 kbit/s nominal** at divider **883/256 = 3.44921875** was the
+fastest setting that kept SCL low for at least 1300 ns on this bench.
+The bit rate is 40 MHz / (32 × divider). With zero delay on both wires,
+the three transfers succeeded and the shortest low was 52 chip clocks.
+
+| Divider | Nominal kbit/s | Minimum low (ns) | Minimum high (ns) | Minimum SDA setup (ns) |
+|---|---:|---:|---:|---:|
+| 882/256 | 362.812 | 1275 | 1375 | 675 |
+| 883/256 | 362.401 | 1300 | 1375 | 675 |
+| 884/256 | 361.991 | 1275 | 1375 | 675 |
+
+I tested every representable divider from 800/256 (400 kbit/s) through
+883/256. All 83 faster settings fell short. Fractional ticks span different
+numbers of chip clocks, so even the next slower setting can lose a clock
+in the shortest low. This maximum applies to the reset phase and traffic
+above. It does not guarantee the same minimum at every phase.
+
+To reproduce the sweep from the repository root with `PIO_EXAMPLES` set,
+vary only the divider passed to the bench at construction.
+
+```sh
+PYTHONPATH=sw:sw/tests:verif python - <<'PYTHON'
+from pads import timing
+
+class Sweep(timing.DelayedBus):
+    def __init__(self, mode, ns):
+        self.clock, self.data = timing.Wire(ns), timing.Wire(ns)
+        timing.bus.I2CBench.__init__(self, standard_mode=False, clkdiv=d / 256)
+
+timing.DelayedBus = Sweep
+for d in range(800, 885):
+    _, times, outcome = timing.measure("fast", 0)
+    assert outcome == (0, [0xad, 0xbe], [0])
+    print(d, 40_000_000 / (32 * d / 256), times)
+PYTHON
+```
 
 ## Every flagged clock
 
 Ranges are inclusive and keyed by the trace IDs above. Each line gives
 the predicate, pad number and clocks. All other samples passed both checks.
-
-**target.1**
-
-- high p4 — 344-348
-- high p5 — 344-348
-
-**standard-0**
-
-- high p2 — 95-99
-- high p3 — 95-99
-
-**standard-100**
-
-- high p2 — 95-99
-- high p3 — 95-99
-
-**standard-300**
-
-- high p2 — 95-99
-- high p3 — 95-99
-
-**standard-1000**
-
-- high p2 — 95-99
-- high p3 — 95-99
-
-**fast-0**
-
-- high p2 — 95-99
-- high p3 — 95-99
-
-**fast-100**
-
-- high p2 — 95-99
-- high p3 — 95-99
-
-**fast-300**
-
-- high p2 — 95-99
-- high p3 — 95-99
-
-**fast-1000**
-
-- high p2 — 95-99
-- high p3 — 95-99
 
 **sda2506.1**
 

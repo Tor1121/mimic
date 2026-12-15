@@ -17,11 +17,9 @@ class PadViolation(AssertionError):
 
 GPIB = "GPIB control outputs 8–15 need external open-collector drivers"
 CAN = "TXD drives recessive bits high into the CAN transceiver"
-I2C = "controller enables SDA and SCL high before setting PAD_OE_INV"
 # Trace index, expected high clocks and rationale. Unexpected counts,
 # co-transitions, import failures and protocol assertions still fail.
 KNOWN = {
-    ("target", 1): (5, I2C),
     ("gpib-link", 0): (266, GPIB),
     ("gpib-poll", 0): (866, GPIB),
     ("gpib-device", 0): (1763, GPIB),
@@ -85,14 +83,11 @@ def experiment(mode, delay):
 
 @pytest.mark.parametrize("mode", LIMITS)
 @pytest.mark.parametrize("delay", DELAYS)
-@pytest.mark.xfail(reason=I2C, strict=True, raises=PadViolation)
 def test_controller_pads(mode, delay):
     result, _, _ = experiment(mode, delay)
     report(f"{mode}-{delay}", result)
     assert not result.together
-    if result.high:
-        assert result.high == dict.fromkeys(range(95, 100), 12)
-        raise PadViolation(I2C)
+    assert not result.high
 
 
 @pytest.mark.parametrize("mode", LIMITS)
@@ -103,8 +98,10 @@ def test_bus_times(mode, delay):
     short = [key for key, t, limit in zip(("low", "high", "setup"), times, LIMITS[mode])
              if t < limit]
     if mode == "fast" and delay == 1000:
-        assert outcome == (0, None, [0xbe]) and short == ["high"]
-        pytest.xfail("SCL high below 600 ns and repeated START lost at 1000 ns")
+        # Outside specification: UM10204 Rev. 7.0, Table 11 limits Fast-mode
+        # SDA and SCL rise time to 300 ns. Here the first START is missed.
+        assert outcome == (-1, None, [0]) and short == ["high"]
+        pytest.xfail("Out of spec at 1000 ns: missed START and SCL high below 600 ns")
     assert outcome == (0, [0xad, 0xbe], [0])
     if mode == "fast" and delay in (0, 100):
         assert short == ["low"]
