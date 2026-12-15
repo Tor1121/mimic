@@ -224,3 +224,72 @@ async def pull_peek_over_spi(dut):
             assert [host.get(3) for _ in range(3)] == [word & 0xFFF, word, word]
             assert host.tx_level(3) == host.rx_level(3) == 0
     await bridge(body)()
+
+
+@cocotb.test()
+async def full_speed_usb_over_spi(dut):
+    """A host reads eight bytes on D+ and D− while SPI services the queue."""
+    from cocotb.clock import Clock
+    from test import SpiMaster, cycles, resume
+    from mimic import peers_usb as usb
+    from mimic.asm import assemble
+    from mimic.drivers.usb_device import UsbDevice
+    from mimic.host import Host
+    from mimic.spi import SpiBus
+
+    # 48 MHz to the nearest even number of picoseconds. Use the real
+    # direction bits and drive the next sample on the falling edge.
+    dp, dm, addr = 6, 5, 37
+    pair = (1 << dp) | (1 << dm)
+    dut.ena.value = 1
+    dut.rst_n.value = 0
+    dut.uio_in.value = 1 << dp
+    spi = SpiMaster(dut, clk_per_half=5)
+    cocotb.start_soon(Clock(dut.clk, 20834, unit="ps").start())
+    await ClockCycles(dut.clk, 6)
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 6)
+    wait = resume(cycles)
+    host = Host(SpiBus(resume(spi.xfer), lambda n: wait(dut, n)))
+    request = bytes([0xC0, 1, 0, 0, 0, 0, 8, 0])
+    answer = bytes([0xFF, 0xF8, 0, 0x7F, 0x01, 0xFE, 0xFF, 0xFF])
+    log = []
+    peer = usb.Host(usb.control_read(log, request, addr, max_in=100), 4 * 0.9995, 4)
+    programs = assemble((EXAMPLES / "usb_device.pio").read_text())
+    dev = await bridge(lambda: UsbDevice(host, programs, dp, 48_000_000, addr, full_speed=True))()
+
+    async def transfers():
+        for _ in range(60_000):
+            await FallingEdge(dut.clk)
+            oe = int(dut.uio_oe.value) & pair
+            assert oe in (0, pair)
+            out = int(dut.uio_out.value)
+            driven = (out >> dm & 1, out >> dp & 1) if oe else None
+            state = peer.clock(driven)
+            if oe:
+                assert state == (0, 1)
+            minus, plus = driven or state
+            dut.uio_in.value = (plus << dp) | (minus << dm)
+            if peer.done:
+                return
+        assert False, "USB transaction timed out"
+
+    wire = cocotb.start_soon(transfers())
+
+    def service():
+        for _ in range(80):
+            msg = dev.request()
+            if msg is not None:
+                assert msg == ("SETUP", request)
+                dev.queue("DATA1", answer)
+                return
+        assert False, "SETUP was not delivered"
+
+    await bridge(service)()
+    await wire
+    assert await bridge(dev.request)() == ("OUT", b"")
+    assert log[0] == ("setup", usb.handshake("ACK"))
+    assert log[-1] == ("status", usb.handshake("ACK"))
+    assert log[-2] == ("in", usb.data("DATA1", answer))
+    assert len(log) > 3 and all(a == ("in", usb.handshake("NAK")) for a in log[1:-2])
+    assert not peer.babble and 2 <= min(peer.turnaround) <= max(peer.turnaround) <= 7.5
