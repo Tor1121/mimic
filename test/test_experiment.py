@@ -293,3 +293,65 @@ async def full_speed_usb_over_spi(dut):
     assert log[-2] == ("in", usb.data("DATA1", answer))
     assert len(log) > 3 and all(a == ("in", usb.handshake("NAK")) for a in log[1:-2])
     assert not peer.babble and 2 <= min(peer.turnaround) <= max(peer.turnaround) <= 7.5
+
+
+@cocotb.test()
+async def cjtag_over_spi(dut):
+    """Set up the target over SPI and stop the scan clock in both phases."""
+    from mimic.drivers.cjtag import CjtagTarget
+
+    _, _, host = await start(dut)
+    code = 0x80A71CF1
+    dut.uio_in.value = 2
+    await bridge(lambda: CjtagTarget(host, tckc=0, tmsc=1, idcode=code))()
+    await FallingEdge(dut.clk)
+
+    async def hold(clk, value, ticks=10):
+        dut.uio_in.value = clk | value << 1
+        await ClockCycles(dut.clk, ticks)
+        await FallingEdge(dut.clk)
+        assert int(dut.uio_oe.value) == 0
+
+    async def drive(bit):
+        await hold(0, bit)
+        await hold(1, bit)
+
+    await hold(1, 1)
+    for i in range(10):
+        await hold(1, i & 1, 6)
+    for _ in range(24):
+        await drive(1)
+    await drive(0)
+    for i in range(7):
+        await hold(1, 1 - (i & 1), 6)
+    for bit in "001100010000":
+        await drive(int(bit))
+
+    async def scan(tms, value=0):
+        reply = 0
+        for i, mode in enumerate(tms):
+            await drive(1 ^ (value >> i & 1))
+            await drive(mode)
+            # Release TMSC and lower TCKC. Stop in the TDO slot.
+            dut.uio_in.value = mode << 1
+            await ClockCycles(dut.clk, 10 if i % 3 else 125)
+            await FallingEdge(dut.clk)
+            assert int(dut.uio_oe.value) == 2
+            bit = int(dut.uio_out.value[1])
+            reply |= bit << i
+            dut.uio_in.value = 1 | bit << 1
+            await ClockCycles(dut.clk, 3)
+            await FallingEdge(dut.clk)
+            assert int(dut.uio_oe.value) == 2 and int(dut.uio_out.value[1]) == bit
+            await ClockCycles(dut.clk, 1)
+            await FallingEdge(dut.clk)
+            assert int(dut.uio_oe.value) == 0
+            await hold(1, bit, 150 if i % 4 == 1 else 6)
+        return reply
+
+    await scan([1, 0, 0])
+    assert await scan([0] * 31 + [1]) == code
+    await scan([1, 0, 1, 1, 0, 0])
+    assert await scan([0, 1], 3) == 1
+    await scan([1, 0, 1, 0, 0])
+    assert await scan([0] * 7 + [1], 0x37) == 0x6e
