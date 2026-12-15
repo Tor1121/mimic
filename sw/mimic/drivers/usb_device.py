@@ -340,7 +340,7 @@ class UsbDevice:
         self.set_rx_address(addr)
         self.set_tx_address(addr)
 
-    def set_rx_address(self, addr):
+    def set_rx_address(self, addr, status=False):
         """The address at which machine 0 hears SETUP and OUT. It is stopped
         while its constants are replaced and starts again at its first
         instruction: it moves the two around at the end of every packet, and
@@ -350,7 +350,8 @@ class UsbDevice:
         stage: the host sends nothing but IN to the old address from then
         on, and no SETUP to the new one until the status stage is over. So
         the first SETUP at the new address is heard however slow this side
-        of SPI is."""
+        of SPI is. Pass status=True if this is a SET_ADDRESS and at
+        least one more IN token on endpoint zero will arrive."""
         bit = 1 << self.TOKEN
         on = self.host._enable & bit
         self.host.set_enabled(bit, False)
@@ -360,7 +361,10 @@ class UsbDevice:
         self._exec(self.TOKEN, isa.encode(isa.OP_JMP, 0, 0))                         # jmp start
         self.host.set_enabled(on)
         if self.interrupt is not None:
-            self.interrupt._listen(addr)
+            if status:
+                self.interrupt._readdress(addr)
+            else:
+                self.interrupt._listen(addr)
         self.rx_addr = addr
 
     def set_tx_address(self, addr):
@@ -450,6 +454,8 @@ class UsbDevice:
         `addr` is the address that packet's token word named."""
         gone = (self.host.tx_empty(self.IN)
                 and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) >= self._listening)
+        if self.interrupt is not None:
+            self.interrupt._finish_address()
         if gone and self._packet is not None:
             # The listener waits at most 44 clocks and takes 17 samples
             # at four clocks each. On SPI the reads alone take longer.
@@ -637,7 +643,7 @@ class Control:
             elif (kind, request) == (0x80, self.GET_CONFIGURATION):
                 self._tx = self._answer(bytes([self.configuration]), length)
             elif (kind, request) == (0x00, self.SET_ADDRESS):
-                dev.set_rx_address(value & 0x7F)        # SETUP and OUT: now; IN: the chip, when the status stage is over
+                dev.set_rx_address(value & 0x7F, status=True)  # SETUP and OUT: now; IN: the chip, when the status stage is over
                 self._tx = [("DATA1", b"", value & 0x7F)]
             elif (kind, request) == (0x00, self.SET_CONFIGURATION):
                 self._tx = [("DATA1", b"")]

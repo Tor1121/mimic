@@ -87,6 +87,7 @@ class InterruptIn:
     def __init__(self, device, endpoint):
         self._dev, self.endpoint = device, endpoint
         self.program = _program(device.dm)
+        self._target = None
         bus = device.host.bus
         bus.write(R.STORE_PTR, 0)
         for addr in range(64):
@@ -109,6 +110,8 @@ class InterruptIn:
         # the first bit of the next token at minimum packet spacing.
         c.set_coder().set_mov_status(False, 0).set_status_irq(5).set_watchdog_ticks(0, 12)
         host.sm_init(sm, c)
+        if self._target is not None:
+            self._restore()
         host.sm_set_pindirs(sm, 0, 3 << dm)
         dev._load(sm, "y", token_word("IN", addr, self.endpoint))
         host.sm_exec(sm, isa.encode_out(isa.OUT_NULL, 32))
@@ -118,6 +121,48 @@ class InterruptIn:
         host.set_enabled(on)
         self._queued = False
         self._next = "DATA0"
+
+    def _readdress(self, addr):
+        # While changing address we still owe a NAK for every control
+        # IN until the status packet is ready. Stopping SM3 to load Y
+        # over SPI takes hundreds of bit times. Instead borrow the seven
+        # instructions for a ready report. IRQ5 is down, so the report
+        # path cannot run. Change only one live branch, at 6, last.
+        dev = self._dev
+        host, sm = dev.host, dev.HS
+        if self._queued:
+            self.reset()
+            host.bus.idle(500)   # let any report in progress finish
+        self._target = token_word("IN", addr, self.endpoint)
+        host.bus.write(R.STORE_PTR, 1023)
+        host.bus.write(R.STORE_DATA, self._target >> 16)
+        # On an unmatched token (including the host's next IN 0),
+        # keep SYNC and PID from Y and fetch the new high half from
+        # word 1023. Fall through to the usual control handshake at 16.
+        host.load_program([
+            isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_INVERT, isa.SRC_NULL),
+            isa.encode_push(),
+            isa.encode_in(isa.SRC_Y, 16),
+            isa.encode_pull(),
+            isa.encode_in(isa.SRC_OSR, 16),
+            isa.encode_mov(isa.MOVD_Y, isa.MOV_OP_NONE, isa.SRC_ISR),
+            isa.encode_out(isa.OUT_NULL, 16),
+        ], sm, 9)
+        host.load_program([isa.encode_jmp(isa.JMP_X_NE_Y, 9)], sm, 6)
+
+    def _restore(self):
+        dev = self._dev
+        words = self.program.instructions
+        dev.host.load_program(words[6:7], dev.HS, 6)
+        dev.host.bus.idle(24)    # drain the last lookup before replacing it
+        dev.host.load_program(words[9:16], dev.HS, 9)
+        self._target = None
+
+    def _finish_address(self):
+        if self._target is not None:
+            dev = self._dev
+            if dev.host.bus.read(R.sm_reg(dev.HS, R.SM_DBG_Y)) == self._target:
+                self._restore()
 
     def reset(self):
         """Discard a pending report and reset the toggle on reconfiguration.
@@ -129,6 +174,10 @@ class InterruptIn:
 
     def sent(self):
         """True once the report has left the wire, or if nothing was queued."""
+        if self._target is not None:
+            self._finish_address()
+            if self._target is not None:
+                return False
         if not self._queued:
             return True
         host = self._dev.host

@@ -445,3 +445,48 @@ async def cjtag_over_spi(dut):
     assert await scan([0, 1], 3) == 1
     await scan([1, 0, 1, 0, 0])
     assert await scan([0] * 7 + [1], 0x37) == 0x6e
+
+
+@cocotb.test()
+async def usb_address_over_spi(dut):
+    """Answer every status IN while SPI changes the address for reports."""
+    from mimic import peers_usb as usb
+    from mimic.drivers.usb_device import Control
+
+    addr = 21
+    packet = b"keyboard"
+
+    def client(h):
+        yield from h.idle(32)
+        setup = [0, 5, addr, 0, 0, 0, 0, 0]
+        assert (yield from usb.control(h, 0, setup, gap=3, tries=150)) == b""
+        for old, expected in [(0, None), (addr, usb.handshake("NAK"))]:
+            yield from h.idle(5)
+            yield from h.send(usb.token("IN", old, 1))
+            assert (yield from h.receive()) == expected
+        for _ in range(70):
+            yield from h.idle(4)
+            yield from h.send(usb.token("IN", addr, 1))
+            got = yield from h.receive()
+            if got != usb.handshake("NAK"):
+                break
+        assert got == usb.data("DATA0", packet)
+        yield from h.idle(3)
+        yield from h.send(usb.handshake("ACK"))
+
+    peer = usb.Host(client, 4 * 1.0005, 4, jitter=0.16, seed=13)
+    dev, wire = await _start_usb(dut, 0, peer, interrupt_in=1)
+
+    def configure():
+        control = Control(dev, {})
+        for _ in range(10):
+            control.poll()
+            if dev.addr == addr:
+                dev.interrupt.queue(packet)
+                return
+        assert False, "new address never took effect"
+
+    await bridge(configure)()
+    await wire
+    assert await bridge(dev.interrupt.sent)()
+    assert not peer.babble and 2 <= min(peer.turnaround) <= max(peer.turnaround) <= 7.5
