@@ -226,12 +226,9 @@ async def pull_peek_over_spi(dut):
     await bridge(body)()
 
 
-@cocotb.test()
-async def full_speed_usb_over_spi(dut):
-    """A host reads eight bytes on D+ and D− while SPI services the queue."""
+async def _start_usb(dut, addr, peer, retry=False):
     from cocotb.clock import Clock
     from test import SpiMaster, cycles, resume
-    from mimic import peers_usb as usb
     from mimic.asm import assemble
     from mimic.drivers.usb_device import UsbDevice
     from mimic.host import Host
@@ -239,7 +236,7 @@ async def full_speed_usb_over_spi(dut):
 
     # 48 MHz to the nearest even number of picoseconds. Use the real
     # direction bits and drive the next sample on the falling edge.
-    dp, dm, addr = 6, 5, 37
+    dp, dm = 6, 5
     pair = (1 << dp) | (1 << dm)
     dut.ena.value = 1
     dut.rst_n.value = 0
@@ -251,12 +248,8 @@ async def full_speed_usb_over_spi(dut):
     await ClockCycles(dut.clk, 6)
     wait = resume(cycles)
     host = Host(SpiBus(resume(spi.xfer), lambda n: wait(dut, n)))
-    request = bytes([0xC0, 1, 0, 0, 0, 0, 8, 0])
-    answer = bytes([0xFF, 0xF8, 0, 0x7F, 0x01, 0xFE, 0xFF, 0xFF])
-    log = []
-    peer = usb.Host(usb.control_read(log, request, addr, max_in=100), 4 * 0.9995, 4)
     programs = assemble((EXAMPLES / "usb_device.pio").read_text())
-    dev = await bridge(lambda: UsbDevice(host, programs, dp, 48_000_000, addr, full_speed=True))()
+    dev = await bridge(lambda: UsbDevice(host, programs, dp, 48_000_000, addr, full_speed=True, retry=retry))()
 
     async def transfers():
         for _ in range(60_000):
@@ -274,7 +267,19 @@ async def full_speed_usb_over_spi(dut):
                 return
         assert False, "USB transaction timed out"
 
-    wire = cocotb.start_soon(transfers())
+    return dev, cocotb.start_soon(transfers())
+
+
+@cocotb.test()
+async def full_speed_usb_over_spi(dut):
+    """A host reads eight bytes on D+ and D− while SPI services the queue."""
+    from mimic import peers_usb as usb
+    addr = 37
+    request = bytes([0xC0, 1, 0, 0, 0, 0, 8, 0])
+    answer = bytes([0xFF, 0xF8, 0, 0x7F, 0x01, 0xFE, 0xFF, 0xFF])
+    log = []
+    peer = usb.Host(usb.control_read(log, request, addr, max_in=100), 4 * 0.9995, 4)
+    dev, wire = await _start_usb(dut, addr, peer)
 
     def service():
         for _ in range(80):
@@ -292,6 +297,47 @@ async def full_speed_usb_over_spi(dut):
     assert log[-1] == ("status", usb.handshake("ACK"))
     assert log[-2] == ("in", usb.data("DATA1", answer))
     assert len(log) > 3 and all(a == ("in", usb.handshake("NAK")) for a in log[1:-2])
+    assert not peer.babble and 2 <= min(peer.turnaround) <= max(peer.turnaround) <= 7.5
+
+
+@cocotb.test()
+async def usb_retry_over_spi(dut):
+    """Ignore a full-speed IN response. Accept it on the next attempt."""
+    from mimic import peers_usb as usb
+    addr = 57
+    payload = b"one more"
+    log = []
+
+    def client(h):
+        yield from h.idle(30)
+        for attempt in range(2):
+            for _ in range(100):
+                yield from h.send(usb.token("IN", addr, 0))
+                got = yield from h.receive()
+                log.append(got)
+                if got != usb.handshake("NAK"):
+                    break
+                yield from h.idle(12)
+            assert got == usb.data("DATA1", payload)
+            yield from h.idle(23 if attempt == 0 else 3)
+        yield from h.send(usb.handshake("ACK"))
+        yield from h.idle(64)
+        yield from h.send(usb.token("IN", addr, 0))
+        assert (yield from h.receive()) == usb.handshake("NAK")
+
+    peer = usb.Host(client, 4 * 1.0005, 4)
+    dev, wire = await _start_usb(dut, addr, peer, retry=True)
+
+    def service():
+        dev.queue("DATA1", payload)
+        for _ in range(45):
+            if dev.sent():
+                return
+        assert False, "ACK timeout"
+
+    await bridge(service)()
+    await wire
+    assert log.count(usb.handshake("NAK")) >= 2
     assert not peer.babble and 2 <= min(peer.turnaround) <= max(peer.turnaround) <= 7.5
 
 

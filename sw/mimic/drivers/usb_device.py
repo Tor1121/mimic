@@ -147,13 +147,78 @@ def _data_receiver():
     return Program("usb_data", words, -1, 20, 23, 4, True, False, {"start": 1, "watchdog": 24})
 
 
+def _track_acks(progs, dm):
+    """Let the handshake machine listen for one packet after each IN reply.
+
+    SM2 signals SM3 in the last two clocks of J. This costs two slots.
+    For the short IN token, synchronise once at the first edge and sample
+    in the middle of each bit instead of waiting for the second edge.
+    The capture loop and the transmitter stay at the same addresses.
+    """
+    from ..program import Program
+    from ..isa import (encode_irq, encode_wait, encode_mov, encode_set, encode_in, encode_jmp,
+                       encode_out, encode_peek, WAIT_PIN, WAIT_IRQ, MOVD_X, MOVD_ISR, MOVD_OSR,
+                       MOV_OP_NONE, MOV_OP_INVERT, SRC_NULL, SRC_PINS, SRC_STATUS, SRC_Y,
+                       SRC_ISR, SET_X, SET_PINS, SET_PINDIRS, OUT_NULL, OUT_PINS, OUT_X,
+                       JMP_ALWAYS, JMP_NOT_X, JMP_X_DEC, JMP_X_NE_Y, JMP_PIN)
+
+    p = progs["usb_in"]
+    words = p.instructions
+    if (p.public["start"] != 22 or words[19] != encode_set(SET_PINS, 2, 3)
+            or words[28] != encode_jmp(JMP_X_NE_Y, 22, 1)):
+        raise ValueError("expected usb_device.pio IN token loop")
+    words[19:25] = [encode_set(SET_PINS, 2, 1), encode_irq(False, False, 5),
+                    encode_irq(False, False, 0), words[20], words[21], encode_wait(1, WAIT_PIN, 0, 1)]
+    words[28] = encode_jmp(JMP_X_NE_Y, 24, 1)
+    p.wrap_target = p.public["start"] = 24
+
+    # WAIT for a response times out after 44 clocks. Either waiting
+    # instruction can restart at zero without disturbing a register.
+    # Seventeen samples must yield sixteen shifts. SE0 drops the last
+    # sample, leaving exactly sixteen ones below SYNC and ACK in ISR.
+    words = [
+        encode_wait(1, WAIT_IRQ, 0),
+        encode_mov(MOVD_X, MOV_OP_NONE, SRC_STATUS),            # IRQ5
+        encode_jmp(JMP_NOT_X, 13),
+        encode_irq(True, False, 5),
+        encode_mov(MOVD_ISR, MOV_OP_INVERT, SRC_NULL),
+        encode_wait(1, WAIT_PIN, 0),
+        encode_set(SET_X, 16),
+        encode_in(SRC_PINS, 1, 2),
+        encode_jmp(JMP_X_DEC, 7),
+        encode_mov(MOVD_X, MOV_OP_NONE, SRC_ISR),
+        encode_jmp(JMP_X_NE_Y, 0),
+        encode_irq(False, False, 2),                          # host ACK
+        encode_jmp(JMP_ALWAYS, 0),
+        encode_mov(MOVD_OSR, MOV_OP_NONE, SRC_PINS),           # 13 send a handshake
+        encode_out(OUT_NULL, R.VPIN_IRQ_LSB + 6 - dm),
+        encode_out(OUT_X, 1),                                 # STALL
+        encode_jmp(JMP_PIN, 28),                              # IRQ1 asks for ACK
+        encode_peek(),                                        # NAK, then STALL
+        encode_jmp(JMP_NOT_X, 20),
+        encode_out(OUT_NULL, 16),
+        encode_set(SET_X, 15),
+        encode_set(SET_PINDIRS, 3, 1),
+        encode_out(OUT_PINS, 1, 1),
+        encode_jmp(JMP_X_DEC, 22, 1),
+        encode_set(SET_PINS, 0, 7),
+        encode_set(SET_PINS, 2, 3),
+        encode_set(SET_PINDIRS, 0),
+        encode_irq(True, False, 1),                           # wrap to 0
+        encode_mov(MOVD_OSR, MOV_OP_NONE, SRC_Y),              # 28 ACK
+        encode_out(OUT_NULL, 16),
+        encode_jmp(JMP_ALWAYS, 20),
+    ]
+    progs["usb_hs"] = Program("usb_hs", words, wrap=27)
+
+
 class UsbDevice:
     TOKEN, DATA, IN, HS = 0, 1, 2, 3          # which machine runs which program
     HOLD, STALLED = 7, 6                      # IRQ flags: machine 0 raises HOLD and clears STALLED at every token for this device
     PACKET = 4                                # IRQ flag: machine 1 raises it whenever a packet has ended
     MOST = 16                                 # words of received packets taken at one look, and kept waiting for their token
 
-    def __init__(self, host, progs, dp, clk_hz=24e6, addr=0, full_speed=False):
+    def __init__(self, host, progs, dp, clk_hz=24e6, addr=0, full_speed=False, retry=False):
         """Use the programs from usb_device.pio. dp is the D+ pad.
 
         Low speed at 24 MHz uses D− on dp+1. For full speed use a precise
@@ -162,15 +227,25 @@ class UsbDevice:
         Both modes use eight-byte control packets. Full speed also needs
         PIN_MATCH and the exact tick watchdog. The digital tests exercise
         clock error and jitter. Use a stable clock and suitable external
-        line hardware. This is an endpoint zero experiment. It does not
-        implement retries on a missing ACK or qualify a USB transceiver.
+        line hardware. This is an endpoint zero experiment.
+
+        retry=True listens for the host's ACK after a full-speed IN.
+        If it is missing, sent() queues the same PID and bytes again.
+        Keep calling sent() or Control.poll() even for the final packet.
+        An early retry may get NAK until the next poll. This mode uses
+        two more IRQ flags, 2 and 5, and SM3's watchdog and TX FIFO.
         """
+        if retry and not full_speed:
+            raise ValueError("ACK tracking needs full speed")
+        self.retry, self._packet = retry, None
         if full_speed:
             if clk_hz != 48_000_000:
                 raise ValueError("full speed needs a 48 MHz clock")
             if not 1 <= dp < R.N_OE:
                 raise ValueError("D- and D+ need consecutive bidirectional pads")
             progs = _full_speed_programs(progs)
+            if retry:
+                _track_acks(progs, dp - 1)
         self.host, self.dp, self.addr, self.rx_addr = host, dp, None, None
         self.full_speed = full_speed
         self.dm = dp - 1 if full_speed else dp + 1
@@ -214,9 +289,19 @@ class UsbDevice:
         c.set_out_pins(base, 2).set_set_pins(base, 2).set_jmp_pin(R.VPIN_IRQ_LSB + 1)
         c.set_out_shift(True, False, 32).set_clkdiv_int_frac(self._bit // 4).set_coder()   # four ticks a bit
         c.set_mov_status(False, 0).set_status_irq(self.STALLED)  # its STATUS is that flag alone
+        if retry:
+            c.set_in_pins(base).set_in_shift(True, False, 32)
+            c.set_status_irq(5).set_tx_peek().set_watchdog_ticks(0, 44)
         host.sm_init(self.HS, c)
-        self._load(self.HS, "isr", SYNC | (PID["ACK"] << 8))
-        self._load(self.HS, "y", SYNC | (PID["NAK"] << 8) | (SYNC << 16) | (PID["STALL"] << 24))
+        ack = SYNC | (PID["ACK"] << 8)
+        nak_stall = SYNC | (PID["NAK"] << 8) | (SYNC << 16) | (PID["STALL"] << 24)
+        if retry:
+            self._load(self.HS, "y", (ack << 16) | 0xFFFF)
+            host.put(self.HS, nak_stall)
+            host.bus.write(R.IRQ, (1 << 2) | (1 << 5))
+        else:
+            self._load(self.HS, "isr", ack)
+            self._load(self.HS, "y", nak_stall)
         host.sm_set_pins(self.HS, 2 << base, 3 << base)          # idle J on both latches
 
         self.set_address(addr)
@@ -286,10 +371,10 @@ class UsbDevice:
         that ends a SET_ADDRESS names another. The change is made by the
         chip, two ticks after the packet: a computer may use the new address
         2 ms after the request, and this side of SPI cannot promise to have
-        seen the packet go by then. (What that costs: the chip does not
-        look at the computer's handshake, so if the computer did not get
-        that packet and asks for it again at the old address, nobody
-        answers. It then starts over with a bus reset.)
+        seen the packet go by then. By default, losing this handshake
+        requires a bus reset. With retry=True, sent() restores the old
+        IN address on a missing ACK and queues the same status packet.
+        An IN at the old address can go unanswered until that poll.
 
         The first word is the count and the first fifteen bits of sync and
         identifier; the sixteenth bit and the payload follow as a stream of
@@ -305,6 +390,12 @@ class UsbDevice:
         read the rest half a bit late, took the token for somebody else's
         and gave no answer. The program now drops the rest itself, as the
         last thing it does when it has sent."""
+        if self.retry:
+            if name not in ("DATA0", "DATA1") or len(payload) > 8:
+                raise ValueError("retry needs a data packet of at most eight bytes")
+            payload = bytes(payload)
+            self._packet = (name, payload, then_addr)
+            self.host.bus.write(R.IRQ, 1 << 2)
         head = SYNC | (PID[name] << 8)                           # sixteen bits, the first to go out lowest
         stream = (head >> 15) | (int.from_bytes(payload, "little") << 1)
         nbits = 1 + 8 * len(payload)
@@ -332,13 +423,26 @@ class UsbDevice:
         self.host.bus.write(execctrl, self._in_cfg.execctrl)
 
     def sent(self):
-        """True when the queued packet has gone out (or none was queued):
+        """True when the queued packet has gone out (and with retry=True,
+        was acknowledged), or none was queued:
         nothing in the FIFO and the machine back at listening. (Every packet
         has a second word, and the last word of a packet, the token, leaves
         the FIFO only when the machine has sent the packet.) From then on
         `addr` is the address that packet's token word named."""
         gone = (self.host.tx_empty(self.IN)
                 and self.host.bus.read(R.sm_reg(self.IN, R.SM_ADDR)) >= self._listening)
+        if gone and self._packet is not None:
+            # The listener waits at most 44 clocks and takes 17 samples
+            # at four clocks each. On SPI the reads alone take longer.
+            self.host.bus.idle(128)
+            flags = self.host.bus.read(R.IRQ)
+            if not (flags & (1 << 2)):
+                if not (flags & (1 << self.HOLD)):
+                    if self._next_addr != self.addr:
+                        self.set_tx_address(self.addr)
+                    self.queue(*self._packet)
+                return False
+            self._packet = None
         if gone and self._next_addr is not None:
             self.addr, self._next_addr = self._next_addr, None
         return gone
@@ -350,6 +454,7 @@ class UsbDevice:
         be listening to a token at this moment). Otherwise it is stopped for
         the moment; False if the packet is going out just then (it is cut up
         and no host will take it): call again."""
+        self._packet = None
         if self.sent():
             return True
         held = self.host.bus.read(R.IRQ) >> self.HOLD & 1
@@ -457,9 +562,8 @@ class Control:
     that brings data of its own (kind without bit 7, length above 0) is not
     passed on: this driver has no data stage towards the device.
 
-    A request it does not know is answered with STALL. What it does not
-    do: it does not look at the host's handshake, so a data packet the host
-    did not get is not sent again."""
+    A request it does not know is answered with STALL. For full-speed IN
+    retransmission, construct the underlying UsbDevice with retry=True."""
     GET_STATUS, SET_ADDRESS, GET_DESCRIPTOR, GET_CONFIGURATION, SET_CONFIGURATION = 0, 5, 6, 8, 9
 
     def __init__(self, dev, descriptors, packet=8, vendor=None):
