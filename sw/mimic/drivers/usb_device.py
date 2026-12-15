@@ -572,6 +572,8 @@ class Control:
     when the last one has gone. (The address after a SET_ADDRESS is changed
     by the chip: UsbDevice.queue().)
     descriptors: {(type, index): bytes}, as GET_DESCRIPTOR names them.
+    For a descriptor requested from an interface (0x81), use a third
+    key element giving the interface number.
 
     vendor: called for every request that is not a standard one (a vendor
     or class request: bits 5 and 6 of its first byte), as
@@ -627,6 +629,9 @@ class Control:
                     self._tx = [("DATA1", b"")]
             elif (kind, request) == (0x80, self.GET_DESCRIPTOR) and (value >> 8, value & 0xFF) in self.descriptors:
                 self._tx = self._answer(self.descriptors[value >> 8, value & 0xFF], length)
+            elif ((kind, request) == (0x81, self.GET_DESCRIPTOR)
+                  and (value >> 8, value & 0xFF, index) in self.descriptors):
+                self._tx = self._answer(self.descriptors[value >> 8, value & 0xFF, index], length)
             elif (kind, request) == (0x80, self.GET_STATUS):
                 self._tx = self._answer(b"\0\0", length)
             elif (kind, request) == (0x80, self.GET_CONFIGURATION):

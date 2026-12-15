@@ -119,6 +119,14 @@ class InterruptIn:
         self._queued = False
         self._next = "DATA0"
 
+    def reset(self):
+        """Discard a pending report and reset the toggle on reconfiguration.
+        Call during a bus reset or SETUP, with no report in flight.
+        """
+        self._dev.host.bus.write(R.IRQ, 1 << 5)
+        self._queued = False
+        self._next = "DATA0"
+
     def sent(self):
         """True once the report has left the wire, or if nothing was queued."""
         if not self._queued:
