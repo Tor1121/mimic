@@ -1,0 +1,112 @@
+"""Incremental electrical repair in the same LibreLane environment as the build.
+
+    python3 verif/layout/repair.py /build /build/repaired
+
+The first directory needs the original design files, checks, netlist and
+pre-fill routing database. The second must be new or empty. Keep the original run
+available for the tools to resolve the paths in its state files.
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from electrical import cells, explain
+
+
+def configuration(merged, nets):
+    config = json.loads(merged)
+    if not nets:
+        raise ValueError("No electrical violations to repair")
+    config["meta"]["substituting_steps"]["-OpenROAD.DetailedRouting"] = "Mimic.SplitLongNets"
+    config["MIMIC_REPAIR_NETS"] = nets
+    return config
+
+
+def verify_buffers(before, after, nets):
+    """Bypass the new buffers and compare every original instance and connection."""
+    old = {name: (cell, pins) for name, cell, pins in cells(before)}
+    new = {name: (cell, pins) for name, cell, pins in cells(after)}
+    buffers = {}
+    diode = "sg13cmos5l_antennanp"
+    for name in new.keys() - old.keys():
+        kind, pins = new[name]
+        if kind == diode:
+            continue
+        if kind != "sg13cmos5l_buf_4" or set(pins) != {"A", "X"}:
+            raise ValueError(f"Unexpected new instance {name}")
+        buffers[pins["X"]] = pins["A"]
+    if sorted(buffers.values()) != sorted(nets):
+        raise ValueError("Expected one new buffer per selected net")
+    loaded = set()
+    for name, (kind, pins) in old.items():
+        cell, links = new[name]
+        if kind != cell or pins != {p: buffers.get(n, n) for p, n in links.items()}:
+            raise ValueError(f"Connection changed at {name}")
+        if kind != diode:
+            loaded.update(buffers.keys() & links.values())
+    if loaded != buffers.keys():
+        raise ValueError("A new branch has no original logic load")
+    return len(old), len(buffers)
+
+
+def routed_netlist(run):
+    state, = run.glob("*-openroad-detailedrouting/state_out.json")
+    return Path(json.loads(state.read_text())["nl"]).read_text()
+
+
+def repair(build, output):
+    run = build / "runs/wokwi"
+    drt, = run.glob("*-openroad-detailedrouting")
+    state = drt / "state_out.json"
+    if not Path(json.loads(state.read_text())["odb"]).is_file():
+        raise FileNotFoundError("The routed, pre-fill database must still be present")
+    resolved = (run / "resolved.json").read_text()
+    flow = json.loads(resolved)
+    source = Path(flow["DESIGN_DIR"])
+    if flow["STD_CELL_LIBRARY"] != "sg13cmos5l_stdcell":
+        raise ValueError("The buffer and load policy is specific to sg13cmos5l")
+    nets = explain(build)
+    config = configuration((source / "config_merged.json").read_text(), nets)
+    output.mkdir(exist_ok=True)
+    if any(output.iterdir()):
+        raise FileExistsError(f"Output directory is not empty: {output}")
+    custom = output / "config.json"
+    custom.write_text(json.dumps(config, indent=2))
+    target = output / "runs/wokwi"
+    target.mkdir(parents=True)
+    scripts = Path(__file__).resolve().parents[2] / "src"
+    paths = [str(scripts), *filter(None, os.getenv("PYTHONPATH", "").split(os.pathsep))]
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(paths), PYTHONDONTWRITEBYTECODE="1")
+    cmd = [sys.executable, "-m", "librelane", "--manual-pdk", "--pdk-root", flow["PDK_ROOT"],
+           "--pdk", flow["PDK"], "--design-dir", str(source), "--run-tag", "wokwi",
+           "--force-run-dir", str(target), "--hide-progress-bar", "-j", "4",
+           "--from", "Mimic.SplitLongNets", "--with-initial-state", str(state),
+           "--to", "OpenROAD.STAPostPNR", str(custom)]
+    with (output / "flow.log").open("w") as log:
+        subprocess.run(cmd, cwd=source.parent, stdout=log, stderr=subprocess.STDOUT,
+                       env=env, check=True)
+    updated = json.loads((target / "resolved.json").read_text())
+    if updated != configuration(resolved, nets):
+        raise ValueError("Other flow settings changed during repair")
+    sta, = target.glob("*-openroad-stapostpnr/state_out.json")
+    metrics = json.loads(sta.read_text())["metrics"]
+    for key in ("route__drc_errors", "antenna__violating__nets", "antenna__violating__pins",
+                "design__critical_disconnected_pin__count", "route__antenna_violation__count"):
+        if metrics[key] != 0:
+            raise ValueError(f"Routed check failed for {key}")
+    original, added = verify_buffers(routed_netlist(run), routed_netlist(target), nets)
+    print(f"Checked {original:,} original cells and {added} new buffers")
+    if explain(output):
+        raise SystemExit("Electrical violations remain")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    repair(args.build.resolve(), args.output.resolve())

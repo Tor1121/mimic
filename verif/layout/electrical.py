@@ -38,15 +38,24 @@ def failures(text):
             yield kind, pin, float(limit), float(actual)
 
 
+def cells(netlist):
+    # OpenROAD emits a flattened netlist with named connections.
+    for cell, inst, ports in re.findall(
+            r"^\s*((?:sg13cmos5l|RM_IHPSG13)_\w+)\s+(\S+)\s*\((.*?)\);",
+            netlist, re.M | re.S):
+        pins = {pin: " ".join(signal.split()).lstrip("\\")
+                for pin, signal in re.findall(r"\.(\w+)\s*\(([^)]*)\)", ports)}
+        if len(pins) != ports.count("("):
+            raise ValueError(f"Unknown connection format for {inst}")
+        yield inst, cell, pins
+
+
 def connections(netlist):
-    # The flattened IHP netlist has named scalar port connections.
     pins, diodes = {}, Counter()
-    for cell, inst, ports in re.findall(r"^\s*sg13cmos5l_(\S+)\s+(\S+)\s*\((.*?)\);",
-                                        netlist, re.M | re.S):
-        for pin, signal in re.findall(r"\.(\w+)\(([^)]+)\)", ports):
-            net = signal.strip().lstrip("\\")
+    for inst, cell, ports in cells(netlist):
+        for pin, net in ports.items():
             pins[inst + "/" + pin] = net
-            if cell == "antennanp":
+            if cell == "sg13cmos5l_antennanp":
                 diodes[net] += 1
     return pins, diodes
 
@@ -60,7 +69,13 @@ def explain(build):
         lengths = {row["net"].replace("\\", ""): row["length_um"] for row in csv.DictReader(f)}
     pins, diodes = connections(report(nl))
     metrics = json.loads((stage / "state_out.json").read_text())["metrics"]
-    for corner in sorted(stage.glob("nom_*")):
+    # Handle the largest branches first, independently of report order.
+    priority = {"fanout": 0, "slew": 1, "cap": 2}
+    affected = {}
+    corners = sorted(stage.glob("nom_*"))
+    if len(corners) != 3:
+        raise ValueError("Expected the three extracted corners")
+    for corner in corners:
         nets = defaultdict(list)
         total = Counter()
         for kind, pin, limit, actual in failures(report(corner / "checks.rpt")):
@@ -74,11 +89,13 @@ def explain(build):
             print(f"  {total[kind]} {kind}", end="")
         print()
         for (kind, net), hits in sorted(nets.items()):
+            affected[net] = min(priority[kind], affected.get(net, 3))
             actual, limit, _ = max(hits, key=lambda x: x[0] - x[1])
             unit = {"slew": " ns", "cap": " pF", "fanout": ""}[kind]
             where = ", ".join(h[2] for h in hits)
             print(f"  {kind} {net}  {lengths.get(net, '?')}  "
                   f"{actual:g}/{limit:g}{unit}  {diodes[net]} diodes  {where}")
+    return sorted(affected, key=lambda name: (affected[name], name))
 
 
 if __name__ == "__main__":
