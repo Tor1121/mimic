@@ -696,6 +696,12 @@ same design have differed by more than that from one layout to the next
 ([the record](verification-log.md), December 12), so how much of the
 drop the four changes cause has not been measured.
 
+The build of record is now `gds` run 49392918203 of December 14. It is
+the layout of the right-hand column, with the same figures. What changed
+is the file from which the flow reads the memory block's outline: the
+foundry's own, as it comes ([store-study.md](store-study.md), "The
+foundry's outline throughout the build").
+
 The rest of this section is the chip before the store, which is where
 the experiments were made. Two complete builds of that Verilog are shown,
 because the tools changed between them: on December 8 Tiny Tapeout's build action moved

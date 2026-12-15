@@ -160,6 +160,10 @@ def test_each_note_has_the_text_that_started_the_task():
     for name in POOL:
         note = (RUNS / name / "ORGANISER.md").read_text()
         assert quoted(round3.task(name)) in note, name
+        if name == "swim":      # its writer asked the owner one thing, after its commit; the note says so
+            assert "## Messages after the start\n\nNone from the organising session." in note
+            assert "whether it might open its pull request" in note and "commit `0903c6b` at 06:19" in note
+            continue
         assert "## Messages after the start\n\nNone." in note, name
     for name, address in (("miller", "https://www.ti.com/lit/an/snla028/snla028.pdf"),
                           ("ir_rc6", "https://www.mikrocontroller.net/articles/IRMP_-_english")):

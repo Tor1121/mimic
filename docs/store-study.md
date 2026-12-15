@@ -792,6 +792,16 @@ of the stripes against the macro's real shapes stays too. The old
 trimmed LEF stays in `src/` for the test of the script that made it.
 The build no longer reads it.
 
+**`main`'s own build with the change** is `gds` run 49392918203 of
+December 14, and it passed every job. The 101 figures of the flow's
+summary that our report prints (timing at the three corners, area by
+kind of cell, wire, power, the counts of every kind of violation and of
+differences between layout and circuit) equal those of `main`'s build
+before the change, run 49277186236. The voltage-drop report says all shapes of
+both supplies are connected, and its log shows the memory block put on
+the copy for the check and back on the foundry's outline after it. All
+38 tests through the pins pass on the routed circuit.
+
 ## What is still open
 
 1. **Where a swapped machine continues.** The plan says address 0 of the
