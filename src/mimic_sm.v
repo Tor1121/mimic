@@ -385,7 +385,8 @@ module mimic_sm #(
     wire [31:0] res = raw_out ? out_data : other;
 
     // ------------------------------------------------ instruction execution
-    reg [31:0] x_n, y_n, isr_n, osr_e;
+    reg        load_x, load_y;
+    reg [31:0] isr_n, osr_e;
     reg [5:0]  isr_cnt_n, osr_cnt_e;
     reg        osr_written, stall, phase_n, wait_stall;
     reg        jump, exec_new, take, lvl;
@@ -402,7 +403,7 @@ module mimic_sm #(
     reg [2:0]  cod_rx_run_n, cod_tx_run_n;
 
     always @* begin
-        x_n = x;  y_n = y;  isr_n = isr;  isr_cnt_n = isr_cnt;
+        load_x = 1'b0;  load_y = 1'b0;  isr_n = isr;  isr_cnt_n = isr_cnt;
         osr_e = osr;  osr_cnt_e = osr_cnt;  osr_written = 1'b0;
         stall = 1'b0;  phase_n = 1'b0;  wait_stall = 1'b0;
         jump = 1'b0;  jump_addr = 5'd0;  take = 1'b0;  lvl = 1'b0;
@@ -422,9 +423,9 @@ module mimic_sm #(
                 case (hi)
                     3'd0: take = 1'b1;
                     3'd1: take = ~scr_nz;
-                    3'd2: begin take = scr_nz | jmp_hold; if (!jmp_hold) x_n = scr_dec; end
+                    3'd2: begin take = scr_nz | jmp_hold; if (!jmp_hold) load_x = 1'b1; end
                     3'd3: take = ~scr_nz;
-                    3'd4: begin take = scr_nz | jmp_hold; if (!jmp_hold) y_n = scr_dec; end
+                    3'd4: begin take = scr_nz | jmp_hold; if (!jmp_hold) load_y = 1'b1; end
                     3'd5: take = (x != y);
                     3'd6: take = pin_bit;
                     3'd7: take = (osr_cnt < pull_thresh);
@@ -493,8 +494,8 @@ module mimic_sm #(
                     end
                     case (hi)
                         3'd0: wp = 1'b1;
-                        3'd1: x_n = res;
-                        3'd2: y_n = res;
+                        3'd1: load_x = 1'b1;
+                        3'd2: load_y = 1'b1;
                         3'd3: ;
                         3'd4: wd = 1'b1;
                         3'd5: begin jump = 1'b1; jump_addr = res[4:0]; end
@@ -542,8 +543,8 @@ module mimic_sm #(
             OP_MOV: begin
                 case (hi)
                     3'd0: wp = 1'b1;
-                    3'd1: x_n = res;
-                    3'd2: y_n = res;
+                    3'd1: load_x = 1'b1;
+                    3'd2: load_y = 1'b1;
                     3'd3: wd = 1'b1;
                     3'd4: exec_new = 1'b1;
                     3'd5: begin jump = 1'b1; jump_addr = res[4:0]; end
@@ -574,8 +575,8 @@ module mimic_sm #(
                 w_setmap = 1'b1;
                 case (hi)
                     3'd0: wp = 1'b1;
-                    3'd1: x_n = res;
-                    3'd2: y_n = res;
+                    3'd1: load_x = 1'b1;
+                    3'd2: load_y = 1'b1;
                     3'd4: wd = 1'b1;
                     default: ;
                 endcase
@@ -666,6 +667,55 @@ module mimic_sm #(
     assign txstall = txstall_r;
     assign rxstall = rxstall_r;
 
+    // X and Y never change together. A decrement writes scr_dec
+    // and any other write uses res. Share the data bus and open
+    // just the addressed word, as for the FIFO.
+    wire [31:0] scratch = (op == OP_JMP) ? scr_dec : res;
+`ifdef MIMIC_IHP_CELLS
+    wire x_clk, y_clk;
+    sg13cmos5l_lgcp_1 u_x_gate (.CLK(clk), .GATE(load_x), .GCLK(x_clk));
+    sg13cmos5l_lgcp_1 u_y_gate (.CLK(clk), .GATE(load_y), .GCLK(y_clk));
+    wire x_en = 1'b1;
+    wire y_en = 1'b1;
+`else
+    wire x_clk = clk;
+    wire y_clk = clk;
+    wire x_en = load_x;
+    wire y_en = load_y;
+`endif
+    always @(posedge x_clk or negedge rst_n) begin
+        if (!rst_n) x <= 32'd0;
+        else if (x_en) x <= scratch;
+    end
+    always @(posedge y_clk or negedge rst_n) begin
+        if (!rst_n) y <= 32'd0;
+        else if (y_en) y <= scratch;
+    end
+`ifdef FORMAL_GATES
+    reg [31:0] f_x, f_y;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin f_x <= 32'd0; f_y <= 32'd0; end
+        else begin
+            if (load_x) f_x <= scratch;
+            if (load_y) f_y <= scratch;
+        end
+    end
+    // Stable inputs before each rising edge, as for a FIFO word.
+    always @($global_clock) begin
+        assert (!(load_x && load_y));
+        if ($initstate) assume (!clk && !rst_n);
+        else begin
+            assume (clk != $past(clk));
+            if (clk) assume ($stable({rst_n, en, restart, clkdiv_restart, pad_oe,
+                cod_nrzi, cod_stuff, cod_idle, cod_manch, cod_lvl, mrx_valid, mrx_bit,
+                force_valid, force_instr, cfg_clkdiv, cfg_execctrl, cfg_shiftctrl,
+                cfg_pinctrl, cfg_extctrl, mem_instr, pins, irq, tx_empty, tx_data,
+                tx_level, rx_full, rx_level, crc_send, crc_send_bit, cfg_wdt_limit, pages_en}));
+            assert (x == f_x && y == f_y);
+        end
+    end
+`endif
+
     // ------------------------------------------------------ stall watchdog
     // The counter counts completed waits. A limit of zero therefore
     // takes the vector on the first stalled tick. Lowering a live limit
@@ -694,7 +744,7 @@ module mimic_sm #(
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            pc <= 5'd0;  x <= 32'd0;  y <= 32'd0;  isr <= 32'd0;  osr <= 32'd0;
+            pc <= 5'd0;  isr <= 32'd0;  osr <= 32'd0;
             isr_cnt <= 6'd0;  osr_cnt <= 6'd32;  delay <= 5'd0;
             exec_valid <= 1'b0;  exec_instr <= 16'd0;  forced <= 1'b0;  phase <= 1'b0;
             wdt_cnt <= 24'd0;  div_cnt <= 16'd0;  div_frac <= 8'd0;  sync_prev <= 1'b0;
@@ -722,7 +772,7 @@ module mimic_sm #(
                 delay <= delay - 5'd1;
 
             if (evaluate) begin
-                x <= x_n;  y <= y_n;  isr <= isr_n;  isr_cnt <= isr_cnt_n;
+                isr <= isr_n;  isr_cnt <= isr_cnt_n;
                 cod_rx_level <= cod_rx_level_n;  cod_rx_run <= cod_rx_run_n;
                 cod_tx_level <= cod_tx_level_n;  cod_tx_run <= cod_tx_run_n;
                 cod_tx_flip <= cod_tx_flip_n;
