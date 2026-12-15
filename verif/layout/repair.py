@@ -1,12 +1,15 @@
 """Incremental electrical repair in the same LibreLane environment as the build.
 
-    python3 verif/layout/repair.py /build /build/repaired [--strengthen]
+    python3 verif/layout/repair.py /build /build/repaired [--strengthen] [--hold]
 
 The first directory needs the original design files, checks, netlist and
 pre-fill routing database. The second must be new or empty. Keep the original run
 available for the tools to resolve the paths in its state files. Use
 --strengthen to try larger cells on slow paths before routing. Check
 the final slacks, including hold, even if every electrical limit passes.
+Use --hold to delay register data on a build with short paths. The
+selection includes inputs with less than 20 ps of hold slack. One delay
+cell per affected net may cost setup slack or leave a hold violation.
 """
 
 import argparse
@@ -17,19 +20,23 @@ import subprocess
 import sys
 
 from electrical import cells, explain
+from minimum import DELAY, choose_delays
 
 
-def configuration(merged, nets, sizes=None):
+def configuration(merged, nets, sizes=None, delays=None):
     config = json.loads(merged)
     if not nets and not sizes:
         raise ValueError("No electrical violations to repair")
     config["meta"]["substituting_steps"]["-OpenROAD.DetailedRouting"] = "Mimic.SplitLongNets"
     config["MIMIC_REPAIR_NETS"] = nets
     config["MIMIC_REPAIR_SIZES"] = [s for inst, pair in (sizes or {}).items() for s in (inst, *pair)]
+    if not set(delays or {}).issubset(nets):
+        raise ValueError("Missing net for hold repair")
+    config["MIMIC_HOLD_PINS"] = [p for group in (delays or {}).values() for p in group]
     return config
 
 
-def verify_buffers(before, after, nets, sizes=None):
+def verify_buffers(before, after, nets, sizes=None, delays=None):
     """Bypass the new buffers and compare every original instance and connection."""
     old = {name: (cell, pins) for name, cell, pins in cells(before)}
     new = {name: (cell, pins) for name, cell, pins in cells(after)}
@@ -39,13 +46,16 @@ def verify_buffers(before, after, nets, sizes=None):
         if kind != weaker or stronger != f"{prefix}_{2*int(drive)}":
             raise ValueError(f"Invalid size change for {inst}")
         old[inst] = stronger, pins
+    delays = delays or {}
+    delayed = set()
     buffers = {}
     diode = "sg13cmos5l_antennanp"
     for name in new.keys() - old.keys():
         kind, pins = new[name]
         if kind == diode:
             continue
-        if kind != "sg13cmos5l_buf_4" or set(pins) != {"A", "X"}:
+        expected = DELAY if pins.get("A") in delays else "sg13cmos5l_buf_4"
+        if kind != expected or set(pins) != {"A", "X"}:
             raise ValueError(f"Unexpected new instance {name}")
         buffers[pins["X"]] = pins["A"]
     if sorted(buffers.values()) != sorted(nets):
@@ -57,8 +67,13 @@ def verify_buffers(before, after, nets, sizes=None):
             raise ValueError(f"Connection changed at {name}")
         if kind != diode:
             loaded.update(buffers.keys() & links.values())
+            for port, net in links.items():
+                if buffers.get(net) in delays:
+                    delayed.add(f"{name}/{port}")
     if loaded != buffers.keys():
         raise ValueError("A new branch has no original logic load")
+    if delayed != {pin for group in delays.values() for pin in group}:
+        raise ValueError("Unexpected load on a new delay cell")
     return len(old), len(buffers)
 
 
@@ -67,7 +82,7 @@ def routed_netlist(run):
     return Path(json.loads(state.read_text())["nl"]).read_text()
 
 
-def repair(build, output, strengthen=False):
+def repair(build, output, strengthen=False, hold=False):
     run = build / "runs/wokwi"
     drt, = run.glob("*-openroad-detailedrouting")
     state = drt / "state_out.json"
@@ -79,11 +94,15 @@ def repair(build, output, strengthen=False):
     if flow["STD_CELL_LIBRARY"] != "sg13cmos5l_stdcell":
         raise ValueError("The buffer and load policy is specific to sg13cmos5l")
     nets = explain(build)
+    delays = choose_delays(build) if hold else {}
+    if delays.keys() & set(nets):
+        raise ValueError("A single net would need two types of repair")
+    nets.extend(delays)
     sizes = {}
     if strengthen:
         from strength import choose
         sizes = choose(build)
-    config = configuration((source / "config_merged.json").read_text(), nets, sizes)
+    config = configuration((source / "config_merged.json").read_text(), nets, sizes, delays)
     output.mkdir(exist_ok=True)
     if any(output.iterdir()):
         raise FileExistsError(f"Output directory is not empty: {output}")
@@ -103,7 +122,7 @@ def repair(build, output, strengthen=False):
         subprocess.run(cmd, cwd=source.parent, stdout=log, stderr=subprocess.STDOUT,
                        env=env, check=True)
     updated = json.loads((target / "resolved.json").read_text())
-    if updated != configuration(resolved, nets, sizes):
+    if updated != configuration(resolved, nets, sizes, delays):
         raise ValueError("Other flow settings changed during repair")
     sta, = target.glob("*-openroad-stapostpnr/state_out.json")
     metrics = json.loads(sta.read_text())["metrics"]
@@ -111,8 +130,11 @@ def repair(build, output, strengthen=False):
                 "design__critical_disconnected_pin__count", "route__antenna_violation__count"):
         if metrics[key] != 0:
             raise ValueError(f"Routed check failed for {key}")
-    original, added = verify_buffers(routed_netlist(run), routed_netlist(target), nets, sizes)
-    print(f"Checked {original:,} original cells, {len(sizes)} resized and {added} new buffers")
+    original, added = verify_buffers(routed_netlist(run), routed_netlist(target), nets, sizes, delays)
+    print(f"Checked {original:,} original cells, {len(sizes)} resized, "
+          f"{added-len(delays)} new buffers and {len(delays)} new delay cells")
+    if hold and metrics["timing__hold_vio__count"]:
+        raise SystemExit("Hold violations remain")
     if explain(output):
         raise SystemExit("Electrical violations remain")
 
@@ -122,5 +144,6 @@ if __name__ == "__main__":
     parser.add_argument("build", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--strengthen", action="store_true", help="also size gates on slow paths")
+    parser.add_argument("--hold", action="store_true", help="delay short data paths")
     args = parser.parse_args()
-    repair(args.build.resolve(), args.output.resolve(), args.strengthen)
+    repair(args.build.resolve(), args.output.resolve(), args.strengthen, args.hold)

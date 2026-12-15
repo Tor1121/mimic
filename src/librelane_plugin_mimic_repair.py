@@ -12,6 +12,7 @@ class SplitLongNets(OpenROADStep):
     id = "Mimic.SplitLongNets"
     name = "Buffer nets over the library limits"
     config_vars = GlobalRouting.config_vars + [
+        Variable("MIMIC_HOLD_PINS", list[str], "Data inputs needing a delay cell."),
         Variable("MIMIC_REPAIR_NETS", list[str], "Signals to split after extraction."),
         Variable("MIMIC_REPAIR_SIZES", list[str], "Instances with old and new drive cells.")
     ]

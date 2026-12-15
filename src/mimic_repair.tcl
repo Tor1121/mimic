@@ -54,6 +54,27 @@ proc choose_branch {x y loads} {
     return [list $pins $bx $by]
 }
 
+# Share a delay cell among the selected data inputs of the same signal.
+# Place it near those loads. Other branches stay directly on the source.
+proc hold_branch {loads selected} {
+    set pins {}
+    set sx 0
+    set sy 0
+    foreach load $loads {
+        lassign $load pin u v diode
+        if {$pin in $selected} {
+            if {$diode || ![string match "*/D" $pin]} { error "not a register data input" }
+            lappend pins $pin
+            incr sx $u
+            incr sy $v
+        }
+    }
+    set n [llength $pins]
+    if {!$n} { return {} }
+    if {$n > 8 || [llength $loads]-$n+1 > 8} { error "delay branch would exceed fanout" }
+    return [list $pins [expr {$sx/double($n)}] [expr {$sy/double($n)}]]
+}
+
 proc split_signal {net} {
     set name [$net getName]
     if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
@@ -78,10 +99,17 @@ proc split_signal {net} {
     }
     if {[llength $drivers] != 1} { error "expected one driver on $name" }
     lassign [lindex $drivers 0] x y
-    lassign [choose_branch $x $y $loads] pins bx by
+    set delay [hold_branch $loads $::env(MIMIC_HOLD_PINS)]
+    set buffer sg13cmos5l_buf_4
+    if {[llength $delay]} {
+        lassign $delay pins bx by
+        set buffer sg13cmos5l_dlygate4sd3_1
+    } else {
+        lassign [choose_branch $x $y $loads] pins bx by
+    }
     set location [list [expr {$bx/$::dbu}] [expr {$by/$::dbu}]]
     puts "Splitting $name at $location for $pins"
-    insert_buffer -buffer_cell sg13cmos5l_buf_4 -load_pins $pins -location $location \
+    insert_buffer -buffer_cell $buffer -load_pins $pins -location $location \
         -buffer_name bridge -net_name split
 }
 
@@ -146,7 +174,7 @@ if {[llength [info commands read_db]]} {
     source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
     read_current_odb
     source $::env(SCRIPTS_DIR)/openroad/common/set_routing_layers.tcl
-    foreach key {MIMIC_REPAIR_NETS MIMIC_REPAIR_SIZES} {
+    foreach key {MIMIC_HOLD_PINS MIMIC_REPAIR_NETS MIMIC_REPAIR_SIZES} {
         if {![info exists ::env($key)]} { set ::env($key) {} }
     }
     repair_signals $::env(MIMIC_REPAIR_NETS) $::env(MIMIC_REPAIR_SIZES)
