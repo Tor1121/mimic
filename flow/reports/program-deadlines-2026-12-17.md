@@ -1,5 +1,7 @@
 # Program deadlines on the chip's Verilog · 17 December 2026
 
+> This trial records `1503570`. See the [corrected receiver and current checks](#follow-up-on-the-full-speed-receiver) for the follow-up.
+
 **Low-speed USB passed from a correctly captured prefix. Full-speed USB
 missed an ACK on a good packet.**
 The unmodified full-speed device left the pads released for 18 bit times.
@@ -352,3 +354,107 @@ resets during a command, presence width, ROM data, other machines sharing
 pins, host loading or the full core. No proof covers metastability,
 glitches, pad or pull-up delays, electrical thresholds, gate timing or
 hardware.
+
+## Follow-up on the full-speed receiver
+
+Commit `5c0f816` changes the programs loaded by the driver. The chip,
+clock, instruction memory size and three-stall watchdog are unchanged.
+The [original trial](program-deadlines-2026-12-17.md#usb-reply) and its
+reproduction instructions describe `1503570`. Running the same commands
+on this branch now requires both previously silent packets to get an ACK.
+
+### Why two samples were not enough
+
+At four clocks per bit SM1 spends three or four clocks sampling and
+checking transitions before its next WAIT at PC 23. A falling D− edge
+can skip a WAIT altogether. In the two traces below, the last WAIT
+saw SE0 for two clocks. The third stall needed to branch to the CRC
+check never came. SM2 also tested the line only once per four clocks
+and could step over three low samples at the end of IN.
+
+| Good SETUP DATA0, previous D− high | Starting PC | Original first K | Fixed first K |
+| --- | ---: | --- | ---: |
+| 7 low samples, last K one clock short | 21 | No drive in 18 bit times | 21 clocks |
+| 3 low samples, last K nominal | 19 | No drive in 18 bit times | 25 clocks |
+
+Count from the first raw J sample after SE0 to the first driven K.
+The [whole-core witnesses](../../verif/formal/programs/usb_replay.py)
+send a complete SETUP and GET_DESCRIPTOR data packet, check the
+starting PC and good CRC, and observe the direction and level of both
+lines. The original and corrected replays each agree with the model.
+
+[Earlier full-speed tests](../../sw/tests/test_usb_full_speed.py)
+changed the rate, jitter and initial phase. The [host](../../sw/mimic/peers_usb.py)
+leaves the final bit boundary and the end symbols out of its jitter
+loop. It sends two host bit times of SE0. Rounding that interval can
+vary the sample count, but does not independently sweep width and
+the receiver's position at the last edge. The nominal waveform test
+explicitly expects eight samples. Even a 160 ns transmitter pulse spans
+only 7.68 periods at 48 MHz.
+
+### What the loaded machines do
+
+* SM0 and SM2 test the line one and two clocks after each IN. The
+  longest gap between tests is three clocks. An IN taken during SE0
+  shifts nothing. The first K starts the four-clock token loop.
+* After handing off a matching SETUP or OUT, SM0 waits for the next
+  packet and watches its end every clock. Taking the first synchronized
+  SE0 sample as tick 0, SM0 holds IRQ1 high on ticks 2 through 7.
+  SM1 waits for IRQ1 low at PC 23. It reaches that wait during the
+  pulse on ticks 2 through 5, leaving at least three stalls. SM0 uses
+  22 of its 32 words, up from 17. SM1 and SM2 still use 32 each.
+* The pulse alone cannot start a handshake. SM1 first checks the CRC,
+  then raises IRQ0 at PC 28 and sets IRQ1 on the next clock. SM3 waits
+  for IRQ0 before reading the selector. The monitor checks IRQ1 at
+  the actual branch. Requesting the handshake one tick earlier keeps
+  the optional interrupt endpoint within its tested turnaround time.
+
+Reducing the watchdog to two stalls instead lost good SETUPs at some
+clock offsets. Removing a delay in the interrupt sender still missed its
+turnaround deadline. Neither change is in the driver.
+
+### Checks on the corrected programs
+
+The [bounded check](../../verif/formal/programs/usb.v) keeps the original
+8–26 clock deadline and depth 40. Width is free from 3 through 9 on
+both paths. For ACK it runs SM0 from its DATA end wait at PC 19,
+SM1 from any PC 19–23 with either previous D−, and SM3 waiting for a
+request. For IN it covers PCs 23–26 including the old 25 and 26,
+each with residual delay zero or one. The model enumerates the same
+choices independently.
+
+| First driven K | Full speed, 48 MHz | Low speed, 24 MHz |
+| --- | ---: | ---: |
+| ACK | 16–25 | 36–78 |
+| Queued DATA | 11–20 | 35–74 |
+| NAK | 16–25 | 52–94 |
+| STALL | 17–26 | 56–98 |
+
+Run `python3 verif/formal/programs/usb.py` from the repository root.
+The checks for all widths, each original witness and all covers must
+pass. Only the deliberately delayed copies should fail. The low-speed
+proof still uses the 16–36 sample receiver range and depth 142.
+
+The [regression](../../sw/tests/test_usb_eop.py) sends complete packets
+through the driver. It checks SETUP and OUT followed by DATA and checks
+IN with data ready, empty and stalled. Each full-speed width gets four
+start phases crossed with four final-edge positions. The tests compare
+every clock of the reply to the independent peer, including release.
+Another 28 damaged-CRC packets must stay unanswered. A separate run at
+160 ns used 25 equally spaced phases of one sample period and five
+transactions per phase. All 125 passed on the model and Verilog over
+121,250 clocks.
+
+At 24 MHz the tests send the same literal 3–9 sample widths at all 16
+start phases, plus 16, 32 and 36 samples. On these waveforms the first
+line test comes four clocks after SE0 starts. Widths 3 and 4 go
+unanswered, while 5–9 and the three in-range values get the expected
+reply. The 3–9 sample probes are outside the low-speed receiver range.
+
+These are digital results for endpoint zero. The bounded check begins
+with a correctly captured prefix, a good CRC for ACK, space in the FIFO
+and the token machine already waiting for DATA to end. It does not
+prove every prefix, missing DATA, concurrent driver operations, retries
+or interrupt IN. The optional retry loop still tests the end of IN once
+per bit and needs four samples for all phases. No electrical, pad,
+hardware interoperability or compliance test was made.
