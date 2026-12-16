@@ -66,7 +66,7 @@ set feature:             STALL
 set configuration:       done
 get configuration:       01
 the computer read the name 'Mimic'; address 0x2c, configuration 1
-answers began 2.9 to 4.2 bit times after the computer's packet (USB allows up to 6.5); the chip's host looked 168 times in 6841 bit times
+answers began 2.9 to 4.2 bit times after the computer's packet (USB allows up to 6.5); the chip's host looked 168 times in 6844 bit times
 ```
 
 A computer that finds a new USB device resets it, reads its *descriptors*
@@ -76,7 +76,7 @@ does, including two requests the device does not know (answered with
 STALL, as USB asks) and two transfers it abandons halfway ("first packet",
 "two packets").
 
-![The computer's SETUP token and request on the two USB wires, followed three bit times later by the chip's ACK](img/wave_usb.svg)
+![The computer's SETUP token and request on the two USB wires, followed 3.2 bit times later by the chip's ACK](img/wave_usb.svg)
 
 The hard part is the orange stretch. When the computer's packet ends, the
 device must begin its answer within 6.5 bit times, about 4 microseconds.
@@ -87,11 +87,17 @@ decide that in time; in this run it looked at the chip once every forty bit
 times. So the chip decides by itself: the CRC unit checks the checksum as
 the bits arrive, and the programs compare the address.
 
-Programs: `sw/examples/usb_device.pio`, four programs of 17, 26, 32 and 16
-instructions, one on each machine. Additions to the chip that this needs:
-the CRC unit, the line coder (USB's bit stuffing), and a clock divider that
-follows the edges of the incoming signal. [architecture.md](architecture.md),
-section 7, has why each exists and what it costs.
+The source file `sw/examples/usb_device.pio` contains four programs of
+17, 26, 32 and 16 instructions, one on each machine. For this low-speed
+demo the driver uses the token machine’s wrap to free a slot and adds
+five instructions to the data receiver. That machine uses 31 of its 32
+slots. IRQ flag 3 tells the host that a checked token is ready. IRQ
+flag 5 remembers a completed SETUP if the status packet also arrives
+before the host reads the FIFO.
+
+The chip handles the CRC, bit stuffing and clock recovery.
+[Section 7 of the architecture notes](architecture.md#7-extensions-for-usb-ethernet-and-can) explains how and
+what each costs.
 
 ## 3. CAN: one bit time to make up its mind
 
