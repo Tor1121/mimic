@@ -1,8 +1,9 @@
 # Digital full-speed USB reply to an IN token
 
-On endpoint zero with no data queued, **NAK starts at clock 18 and
-STALL at clock 19**. Count the first J sample after the host's two
-SE0 bit times as clock one. Look at the registered outputs after each
+On endpoint zero with no data queued, **NAK starts at clocks 17–23
+and STALL at 18–24** across all 128 matching addresses and all seven
+SE0 widths. With eight low samples they start at 18 and 19 respectively,
+as in the table below. Count the first J sample after the host's SE0 as clock one. Look at the registered outputs after each
 clock. This is a digital result at four 48 MHz clocks per bit.
 
 | Device state | Drives J from | First K | First SE0 | Back to J | Releases both pins |
@@ -10,11 +11,13 @@ clock. This is a digital result at four 48 MHz clocks per bit.
 | No data ready | 12 | 18 | 82 | 90 | 94 |
 | Stalled | 13 | 19 | 83 | 91 | 95 |
 
-The reply starts at the first K, **not** when the machine first enables
-the output drivers at J. The digital turnaround window used by the
-[full-speed tests](../../sw/tests/test_usb_full_speed.py) is 2 to 7.5
-bit times, or 8 to 30 clocks. Even allowing one clock for sampling
-phase, both replies fit. The monitor also checks every symbol of SYNC
+Count to the first driven K. The revised proof checks the tighter
+[8–26 clock window](program-deadlines-2026-12-17.md#usb-reply).
+For width `w`, the first J is at step `132 + w`. The first K stays
+at step 158 or 159, so add `8 − w` to every table entry. The
+[separate check from a captured prefix](program-deadlines-2026-12-17.md#follow-up-on-the-full-speed-receiver)
+allows more starting states and includes queued DATA and ACK.
+The monitor also checks every symbol of SYNC
 and the handshake PID, the two SE0 bit times, one J and the release.
 Both output enables must agree.
 
@@ -41,8 +44,8 @@ with no assumption about decoding, matching or the IRQ being raised.
 - The solver chooses any of 128 matching addresses and either value of
   the stalled flag. All requests are valid IN tokens for endpoint zero.
   Three addresses need a stuff bit. Shorter requests have one extra
-  idle bit before SYNC, aligning the ends. The host holds SE0 for eight
-  samples and releases to J. During transmission the chip reads back
+  idle bit before SYNC, aligning the ends. The solver also chooses the SE0
+  width from 3 through 9 samples before the return to J. During transmission the chip reads back
   its own drive.
 - In both cover traces SM2 listens, compares the token, sees no complete packet and raises
   IRQ 0 at clock five. SM3 takes the WAIT at six. The independent
@@ -51,7 +54,7 @@ with no assumption about decoding, matching or the IRQ being raised.
 - No other writer, FIFO traffic, host access, subsequent token, new
   reset, bypass or IRQ source intervenes. The CRC send input stays off.
   SM0 and SM1 have no role in this reply. A separate four-machine run
-  with the driver and model replays all 256 cases on the core Verilog.
+  with the driver and model replays the 256 nominal cases on the core Verilog.
 
 ## Reproduce
 
@@ -67,7 +70,7 @@ IRQ 0 clear, lines released and the synchronized inputs at J indefinitely.
 The finite transaction is entirely inside the base case. No periodic
 request or eventual response is assumed.
 
-The two BTOR covers use address 0 for NAK and 127 for a stuffed IN
+The two BTOR covers use eight low samples and address 0 for NAK and 127 for a stuffed IN
 followed by STALL. The checks below use depth 185. BTOR reports a
 property one step after the monitor sample.
 
@@ -91,13 +94,13 @@ make -C verif/replay
 PYTHONPATH=sw:verif/replay python3 -m pytest -q -p recorder verif/formal/programs/test_replies.py
 ```
 
-This compared 180,120 clocks for USB and 700 for SPI, with zero
+After the receiver fix this compared 183,960 clocks for USB and 700 for SPI, with zero
 differences. Two SPI cases deliberately reproduce a late output that
 the model and hardware agree on.
 
 ## Limits
 
-This proves one nominal, correctly addressed IN request after setup.
+This proves one correctly addressed IN request after setup at the nominal bit rate.
 It does not prove a data reply, ACK after OUT or SETUP, rejection of
 bad packets, arbitrary traffic history, retries, clock error, jitter,
 metastability, pad timing, electrical compliance or operation on hardware.

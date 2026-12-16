@@ -20,9 +20,17 @@ module usb_reply(input wire clk);
         else if (t < 240) t <= t + 1;
 
     // Align stuffed and ordinary requests at SE0. The 32-bit requests
-    // have one extra J before sync. The host releases the pair at t=140.
+    // have one extra J before sync. Only the two nominal covers and
+    // the delayed program copies use a fixed eight-clock SE0.
+`ifdef EXAMPLE
+    wire [3:0] width = 8;
+`else
+    (* anyconst *) reg [3:0] width;
+    initial assume(width >= 3 && width <= 9);
+`endif
+    wire [7:0] idle_at = 132 + width;
     wire dm = packet[t[7:2]];
-    wire [1:0] host = t < 132 ? {~dm,dm} : t < 140 ? 2'b00 : 2'b10;
+    wire [1:0] host = t < 132 ? {~dm,dm} : t < idle_at ? 2'b00 : 2'b10;
     reg [1:0] sync0 = 2, sync1 = 2, oe = 0, level = 2;
     reg [7:0] irq = 0;
     wire [31:0] pins = {4'b0, |sync1, 3'b0, irq, 14'd0, sync1};
@@ -75,8 +83,12 @@ module usb_reply(input wire clk);
     reg seen = 0;
     always @(posedge clk) if (run && t < 240) begin
         if (k) seen <= 1;
-        if (t <= 148) assert(!k);
-        if (t == 170) assert(seen || k);
+        if (t < idle_at + 8) assert(!k);
+`ifdef LIMIT_ONLY
+        if (t == idle_at + 30) assert(seen || k);
+`else
+        if (t == idle_at + 26) assert(seen || k);
+`endif
 `ifndef LIMIT_ONLY
         if (t < first-6 || t >= first+76) assert(oe == 0);
         else if (t < first) assert(oe == 3 && level == 2);
