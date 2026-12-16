@@ -11,6 +11,7 @@ from .. import regs as R
 from ..host import SMConfig
 
 SYNC = 0x80
+_RX_READY = 3     # IRQ flag, full speed only. The last word is a checked token.
 PID = {"OUT": 0xE1, "IN": 0x69, "SETUP": 0x2D, "DATA0": 0xC3, "DATA1": 0x4B, "ACK": 0xD2, "NAK": 0x5A, "STALL": 0x1E}
 
 
@@ -56,6 +57,17 @@ def _full_speed_programs(progs):
                                       isa.encode_in(isa.SRC_PINS, 1),
                                       isa.encode_wait(0, isa.WAIT_PIN, 0)]:
             raise ValueError("expected usb_device.pio sync sequence")
+        wrap = p.wrap
+        if name == "usb_token":
+            # Withdraw the previous completion on a SETUP or OUT for us,
+            # before its data can enter the FIFO. Wrap in place of the
+            # jump, keeping the two clocks of the old instruction. The
+            # second comparison, beyond the wrap, still jumps to 7.
+            if (p.wrap_target or words[9:11] != [isa.encode_irq(True, False, 6),
+                                                isa.encode_jmp(isa.JMP_ALWAYS, 0)]):
+                raise ValueError("expected usb_device.pio token loop")
+            wrap = 10
+            words[wrap] = isa.encode_irq(True, False, _RX_READY)
         if name == "usb_in":
             # The 32 slots are full. With three side-set bits a SET can
             # last only four clocks. Drop the tail of the last FIFO word
@@ -75,7 +87,7 @@ def _full_speed_programs(progs):
                 if 2 * delay + 1 > mask:
                     raise ValueError("full-speed delay does not fit")
                 words[i] = word + ((delay + 1) << 8)
-        result[name] = Program(p.name, words, p.origin, p.wrap_target, len(words) - 1,
+        result[name] = Program(p.name, words, p.origin, p.wrap_target, wrap,
                                p.sideset_size, p.sideset_opt, p.sideset_pindirs, p.public)
     return result
 
@@ -92,7 +104,7 @@ def _data_receiver():
     WAIT for an active line stalls on SE0. Three consecutive stalls go
     to address 24. X distinguishes idle and bad CRC from packet reception.
     Y distinguishes traffic for us from packets to skip. The loops end
-    with X = all ones. The successful PUSH at 31 wraps naturally to 0.
+    with X = all ones. Only the successful PUSH at 31 reaches 0.
     """
     from ..program import Program
     from ..isa import (encode_irq, encode_wait, encode_mov, encode_set, encode_in, encode_jmp, encode_push,
@@ -104,19 +116,21 @@ def _data_receiver():
     crc_off = 16
     crc_b = 16 | (5 << 1)
     words = [
-        encode_wait(0, WAIT_GPIO, R.VPIN_LINE),                 # 0  skip to SE0
+        encode_irq(False, False, _RX_READY),                    # 0  publish the token
+        encode_wait(0, WAIT_GPIO, R.VPIN_LINE),                 # 1  skip to SE0
         encode_mov(MOVD_X, MOV_OP_NONE, SRC_NULL),
         encode_irq(False, False, 4),
-        encode_wait(1, WAIT_PIN, 0),                            # 3  sync
+        encode_wait(1, WAIT_PIN, 0),                            # 4  sync
         # Clear ISR before the first sample. Even ignored packets
         # would otherwise accumulate bits and fill the receive FIFO.
         # A truncated data packet may have left it one bit from full.
         encode_mov(MOVD_ISR, MOV_OP_NONE, SRC_NULL, crc_off | 1),
-        encode_set(SET_X, 13, 1),
-        encode_in(SRC_PINS, 1, 1),
+        # Count one extra pair of clocks instead of sampling a discarded
+        # sync bit. This frees a slot without moving the PID loop.
+        encode_set(SET_X, 14, 1),
         encode_jmp(JMP_X_DEC, 7, 1),
         encode_mov(MOVD_Y, MOV_OP_INVERT, SRC_STATUS, 1),
-        encode_jmp(JMP_NOT_Y, 0, 1),
+        encode_jmp(JMP_NOT_Y, 1, 1),
         # In both DATA0 and DATA1 the first edge after SYNC falls at
         # bit 10. Sample bits 10..15 and discard the identifier. Keep
         # the token in OSR until the payload passes its CRC check.
@@ -136,8 +150,8 @@ def _data_receiver():
         encode_jmp(JMP_PIN, 19),                               # 21 D- at sample
         encode_jmp(JMP_PIN, 20),                               # 22 was low
         encode_wait(1, WAIT_GPIO, R.VPIN_LINE),                # 23 wrap
-        encode_jmp(JMP_NOT_X, 3),                              # 24 watchdog
-        encode_jmp(JMP_NOT_Y, 0),
+        encode_jmp(JMP_NOT_X, 4),                              # 24 watchdog
+        encode_jmp(JMP_NOT_Y, 1),
         encode_mov(MOVD_X, MOV_OP_NONE, SRC_NULL),
         encode_wait(1, WAIT_GPIO, R.VPIN_CRC_OK),
         encode_irq(False, False, 1),
@@ -145,7 +159,7 @@ def _data_receiver():
         encode_mov(MOVD_ISR, MOV_OP_NONE, SRC_OSR),
         encode_push(),
     ]
-    return Program("usb_data", words, -1, 20, 23, 4, True, False, {"start": 1, "watchdog": 24})
+    return Program("usb_data", words, -1, 20, 23, 4, True, False, {"start": 2, "watchdog": 24})
 
 
 def _track_acks(progs, dm):
@@ -226,8 +240,8 @@ class UsbDevice:
         48 MHz clock, D− on dp−1, and the pull-up on D+. Both pads must be
         bidirectional. The lower pad is low in idle (J) at either speed.
         Both modes use eight-byte control packets. Full speed also needs
-        PIN_MATCH and the exact tick watchdog. The digital tests exercise
-        clock error and jitter. Use a stable clock and suitable external
+        PIN_MATCH, IRQ flag 3 and the exact tick watchdog. The digital
+        tests exercise clock error and jitter. Use a stable clock and suitable external
         line hardware. This is an endpoint zero experiment.
 
         retry=True listens for the host's ACK after a full-speed IN.
@@ -542,7 +556,9 @@ class UsbDevice:
         request). Machine 1 passes on a packet's payload, then, if its CRC
         was right, the token it came after: two words and the token for a
         SETUP, the token alone for an OUT with an empty packet. Words of
-        packets whose CRC was wrong are dropped.
+        packets whose CRC was wrong are dropped. At full speed, flag 3
+        marks a completed transfer. If another SETUP arrives before the
+        host catches up, only the latest transfer is delivered.
 
         A token for this device ends whatever transfer came before it:
         machine 0 raises the HOLD flag when it sees one, and machine 2
@@ -564,11 +580,21 @@ class UsbDevice:
                 # store lookup that sends the ACK for this very request.
                 self.host.bus.idle(2)
         self._pending = (getattr(self, "_pending", []) + words)[-self.MOST:]
+        full = getattr(self, "full_speed", False)
+        if full:
+            # Even a bad packet can put an exact copy of a token in the
+            # FIFO. SM0 clears READY before data. SM1 sets it after the
+            # final PUSH, only when the CRC passed. Check for more words
+            # AFTER reading READY. The token can arrive between SPI reads.
+            if (not self._pending or not self.host.bus.read(R.IRQ) & (1 << _RX_READY)
+                    or not self.host.rx_empty(self.DATA)):
+                return None
         for kind, n in (("SETUP", 2), ("OUT", 0)):
             tok = token_word(kind, self.rx_addr)
-            where = [i for i, w in enumerate(self._pending) if w == tok and i >= n]    # a payload word may look like a token
-            if where:
-                i = where[0]
+            places = (len(self._pending) - 1,) if full else range(n, len(self._pending))
+            for i in places:
+                if i < n or self._pending[i] != tok:
+                    continue
                 data, self._pending = self._pending[i - n:i], self._pending[i + 1:]
                 raw = b"".join(bytes((w >> s) & 0xFF for s in (0, 8, 16, 24)) for w in data)
                 self.cancel()

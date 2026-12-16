@@ -490,3 +490,45 @@ async def usb_address_over_spi(dut):
     await wire
     assert await bridge(dev.interrupt.sent)()
     assert not peer.babble and 2 <= min(peer.turnaround) <= max(peer.turnaround) <= 7.5
+
+
+@cocotb.test()
+async def usb_completion_over_spi(dut):
+    """An OUT token inside a damaged SETUP cannot end a control transfer."""
+    import struct
+    from mimic import peers_usb as usb
+    from mimic.drivers.usb_device import token_word
+
+    addr = 44
+    payload = struct.pack("<BBHI", 0xc0, 0x41, 1, token_word("OUT", addr))
+
+    def client(h):
+        yield from h.idle(24)
+        for bad in (True, False):
+            yield from h.send(usb.token("SETUP", addr, 0))
+            yield from h.idle(3)
+            data = usb.data("DATA0", payload)
+            if bad:
+                data[-1] ^= 1
+            yield from h.send(data)
+            assert (yield from h.receive()) == (None if bad else usb.handshake("ACK"))
+            # Give the SPI host time to see the provisional payload words.
+            yield from h.idle(2500)
+
+    peer = usb.Host(client, 4, 4)
+    dev, wire = await _start_usb(dut, addr, peer)
+
+    def service():
+        events = []
+        for _ in range(150):
+            if peer.done:
+                return events
+            msg = dev.request()
+            if msg is not None:
+                events.append(msg)
+        assert False, "peer did not finish"
+
+    assert await bridge(service)() == [("SETUP", payload)]
+    await wire
+    assert len(peer.turnaround) == 1 and 2 <= peer.turnaround[0] <= 7.5
+    assert not peer.babble
