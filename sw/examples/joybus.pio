@@ -1,0 +1,43 @@
+; Chosen Joybus 0x01. 4 MHz, open drain. Controller wraps after
+; its stop. Console starts at poll and goes on to receive.
+.program joybus
+public device:
+    pull
+    set y, 7
+command:
+    wait 0 pin 0 [7]
+    in pins, 1
+    wait 1 pin 0
+    jmp y-- command
+    mov x, isr
+    mov isr, null
+    set y, 1
+    jmp x!=y device
+    wait 0 pin 0
+    wait 1 pin 0 [7]
+    set y, 31
+    jmp transmit
+public poll:
+    pull
+    set y, 7
+transmit:
+    set pindirs, 1 [1]
+    out x, 1
+    jmp !x zero_bit
+    set pindirs, 0 [9]
+    jmp finish_bit
+zero_bit:
+    nop [7]
+    set pindirs, 0 [2]
+finish_bit:
+    jmp y-- transmit
+    set pindirs, 1 [3]
+public release_line:
+    set pindirs, 0 [7]
+    set y, 31
+reply:
+    wait 0 pin 0 [7]
+    in pins, 1
+    wait 1 pin 0
+    jmp y-- reply
+    push

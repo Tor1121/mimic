@@ -1,0 +1,10 @@
+; Chosen S.BUS transmitter. Inverted 8E2 at eight ticks per bit.
+; Host supplies the complemented byte and parity, LSB first.
+.program sbus_tx
+.side_set 1 opt
+    pull          side 0 [7]
+    set x, 8      side 1 [7]
+bits:
+    out pins, 1
+    jmp x-- bits [6]
+    nop           side 0 [7]

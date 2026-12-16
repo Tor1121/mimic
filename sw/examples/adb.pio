@@ -1,0 +1,75 @@
+; Chosen ADB Talk 2, register 0. 1 MHz. Open collector.
+; Device starts here and wraps at the end of transmit.
+.program adb_device
+public device:
+    wait 0 pin 0               ; attention
+    wait 1 pin 0
+    set y, 7
+command:
+    wait 0 pin 0 [26]
+    nop [27]
+    in pins, 1
+    wait 1 pin 0
+    jmp y-- command
+    mov x, isr
+    mov isr, null
+    pull
+    out y, 8
+    jmp x!=y device
+    wait 0 pin 0               ; stop
+    wait 1 pin 0
+    set y, 5 [5]
+turn:
+    jmp y-- turn [31]
+    set y, 17
+    jmp transmit
+
+transmit:
+    set pindirs, 1 [31]
+    out x, 1 [1]
+    jmp !x zero_bit
+    set pindirs, 0 [31]
+    jmp finish_bit [31]
+zero_bit:
+    nop [29]
+    set pindirs, 0 [31]
+    nop [1]
+public finish_bit:
+    jmp y-- transmit
+
+; Chosen ADB controller. Send one command and sample the two-byte reply.
+.program adb_controller
+
+    pull
+    set pindirs, 1 [30]
+    set y, 23
+attention:
+    jmp y-- attention [31]
+    set pindirs, 0 [31]
+    set y, 8 [31]
+    jmp transmit
+transmit:
+    set pindirs, 1 [31]
+    out x, 1 [1]
+    jmp !x zero_bit
+    set pindirs, 0 [31]
+    jmp finish_bit [31]
+zero_bit:
+    nop [29]
+    set pindirs, 0 [31]
+    nop [1]
+public finish_bit:
+    jmp y-- transmit
+
+    wait 0 pin 0               ; reply start
+    wait 1 pin 0
+    set y, 15
+reply:
+    wait 0 pin 0 [26]
+    nop [27]
+    in pins, 1
+    wait 1 pin 0
+    jmp y-- reply
+    wait 0 pin 0               ; stop
+    wait 1 pin 0
+    push

@@ -25,6 +25,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | Page | What it is |
 | --- | --- |
 | [protocols.md](protocols.md) | Every protocol, the program that speaks it, and how far each was tested |
+| [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
 | [isa.md](isa.md) | The instruction set, precisely, and where it differs from the Pico's |
 | [registers.md](registers.md) | Every setting of the chip, with a worked example |
 | [logic-analyser.md](logic-analyser.md) | How the chip records its own pins with a one-instruction program |
