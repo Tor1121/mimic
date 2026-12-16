@@ -11,6 +11,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | 5 minutes | [demo.md](demo.md) | Six demonstrations on the model of the chip, each with its output and a picture of the wires |
 | 15 minutes | [tour.md](tour.md) | Each claim the project makes, with the evidence for it, and what has not been shown |
 | 20 minutes and one digital logic course | [start-here.md](start-here.md) | What the chip is for and how it works, from the beginning |
+| A Tiny Tapeout demo board and the chip | [first-day.md](first-day.md) | What to connect, run and measure, starting with the identity register |
 
 ## Learn how it works
 
