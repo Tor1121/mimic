@@ -1,0 +1,36 @@
+[tasks]
+usb       pair prove
+usb_cover pair witness
+usb_nop   pair mutant
+usb_late  pair mutant late
+
+[options]
+prove: mode prove
+witness: mode cover
+mutant: mode bmc
+mutant: expect fail
+usb: depth 250
+~prove: depth 185
+
+[engines]
+# Check all 250 steps together and use the full induction depth.
+prove: smtbmc yices -- -t 0:250:250
+witness: btor btormc
+mutant: btor btormc
+
+[script]
+read_verilog -formal mimic_sm.v
+~prove: verilog_defines -DEXAMPLE
+late: verilog_defines -DLIMIT_ONLY
+pair: read_verilog -formal -sv usb_reply.v
+pair: prep -top usb_reply -flatten
+async2sync
+
+[files]
+../../../src/mimic_sm.v
+../../../src/mimic_regs.vh
+usb_reply.v
+usb: image.vh build/usb.vh
+usb_cover: image.vh build/usb.vh
+usb_nop: image.vh build/usb_nop.vh
+usb_late: image.vh build/usb_late.vh
