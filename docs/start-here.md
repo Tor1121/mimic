@@ -81,8 +81,8 @@ instructions that add up to 8 ticks, and it stays low for exactly 8 ticks.
 *Timing is counting instructions.*
 
 A **tick** is one step of the state machine. Each machine has a **clock
-divider** that sets how long a tick is: with the chip's 40 MHz clock and a
-divider of 40, a tick is one microsecond.
+divider** that sets how long a tick is: with the chip's 48 MHz clock and a
+divider of 48, a tick is one microsecond.
 
 This design is not our invention. It is how the **PIO** ("programmable I/O")
 block of the Raspberry Pi Pico's RP2040 chip works, and PIO has been used for
@@ -116,7 +116,7 @@ Three things to know before reading it:
 - The program is set up so that one bit lasts 8 ticks. The clock divider is
   chosen so that 8 ticks are one bit time:
 
-  $$\text{divider} = \frac{f_\text{clk}}{8 \times \text{baud rate}} = \frac{40\,000\,000}{8 \times 115\,200} \approx 43.40$$
+  $$\text{divider} = \frac{f_\text{clk}}{8 \times \text{baud rate}} = \frac{48\,000\,000}{8 \times 115\,200} \approx 52.08$$
 
 Now the four lines:
 
@@ -208,7 +208,7 @@ host.load_program(prog, 0)           # 1. into machine 0
 cfg = SMConfig.for_program(prog)     # 2. settings ...
 cfg.set_out_shift(True, False, 32)                 # ... low bit first
 cfg.set_out_pins(12, 1).set_sideset_pins(12)       # ... pin 12 is TX
-cfg.set_clkdiv(40e6 / (8 * 115200))                # ... 8 ticks per bit
+cfg.set_clkdiv(48e6 / (8 * 115200))                # ... 8 ticks per bit
 host.sm_init(0, cfg)
 host.set_enabled(1)                  # 3. go
 host.put(0, ord("A"))                # 4. send an 'A'
@@ -298,7 +298,7 @@ before. The claim at each layer is written as a question.
 | Model vs. the real PIO | Does the model behave like PIO? | It is run side by side with `rp2040js`, an existing emulator of the real RP2040, on random programs and the official ones. Where the datasheet is silent, the question was put to a real Pico; one answer changed the chip |
 | Other people's decoders | Did we read the protocols right? | The waveforms go to sigrok's decoders, which nobody here wrote, and for Ethernet to the Linux kernel |
 | **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *the state of every machine, queue and shared unit is compared after every clock*. About 100,000 clocks in the main random test of every run, and directed tests besides |
-| Whole chip | Does it work through its actual pins? | Twenty-seven tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
+| Whole chip | Does it work through its actual pins? | Fifty-eight tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
 | **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same tests on the gate-level version of the design, including the exact one that would be manufactured |
 | **Formal proof** | Are the trickiest parts right for *every* input, not just the ones we tried? | A tool proves it mathematically for ten parts of the chip, including the SPI interface |
 | **Planted faults** | Would the tests notice a broken chip? | A tool breaks the Verilog one small change at a time, and each broken version goes through the layers above until one of them notices. Every such fault of the design of December 8 was tried, 1,343 of them; on December 13 the same was done to the chip as it is now, 1,817 of them. The 59 that no check noticed were read one by one: 52 change nothing the chip does, 5 were holes in the tests and each now has its check, 2 need SPI signals the rules do not allow |
@@ -356,13 +356,13 @@ manufacturing variation, so timing is checked at several **corners**: a slow
 one (hot, low voltage), a typical one and a fast one (cold, high voltage).
 Setup is hardest in the slow corner, hold in the fast one.
 
-Where Mimic stands (the build of December 14, `gds` run 49392918203):
+Where Mimic stands (the build of December 16, `gds` run 49768333984):
 
 | | |
 | --- | --- |
-| Cells | 53% of the available area, and the memory block 7% |
-| Slowest path, slow corner | 24.5 ns. The chip is built for a 40 MHz clock (a period of 25 ns), so 0.5 ns are to spare; the competition requires 25 MHz (a period of 40 ns) |
-| Hold slack, fast corner | 90 ps (a ps is a thousandth of a ns) |
+| Cells | 49.90% (602,818 µm²) of the available area, and the memory block 7% |
+| Slowest path, slow corner | 20.000 ns. The chip is built for a 48 MHz clock (a period of 20.833333 ns), so 0.833579 ns are to spare; the competition requires 25 MHz (a period of 40 ns) |
+| Hold slack, fast corner | 177.135 ps (a ps is a thousandth of a ns) |
 | DRC, LVS, precheck | pass, with one of the flow's two design-rule checks switched off for the memory block ([STATUS.md](../STATUS.md)) |
 
 The surprise of this project was that *area was never the problem; wires

@@ -31,7 +31,7 @@ python3 examples/demos.py
 | `uart` | The four-instruction program sends two letters | It is the easy one: timing is counting instructions |
 | `usb` | A modelled computer finds a low-speed USB device and reads its descriptors: twelve control transfers | Each answer must begin within 6.5 bit times and depends on a CRC; the host is asked once in forty bit times |
 | `can` | Another node's frame is acknowledged; a frame of ours is acknowledged by it | The acknowledgement is due one bit time after the CRC, 1 microsecond at this speed |
-| `ethernet` | A modelled computer asks for the chip's address and pings it three times | A bit lasts four clocks; a frame is a hundred bytes in one burst, with a CRC-32 |
+| `ethernet` | A modelled computer asks for the chip's address and pings it three times | A bit lasts four 40 MHz clocks; a frame is a hundred bytes in one burst, with a CRC-32 |
 | `bridge` | A stage-lighting signal (DMX512) in, an LED-strip signal out | The host does nothing while it runs; the script counts its register accesses: none |
 
 Each prints what the other end of the wire made of the chip's signals, and
@@ -82,9 +82,9 @@ tells how each came about and what it cost in area).
 | Layer | What it compares | Result |
 | --- | --- | --- |
 | Lockstep | Every register of the Verilog against the model, on every clock, under random programs and random host traffic; once with flip-flops and once with the real latch cell of the library | no mismatch; coverage items are required, not hoped for |
-| Whole chip | Twenty-seven scenarios through the pins and over SPI | pass on the Verilog, on a gate-level netlist, and on the netlist that came out of place and route (the newest, of December 11, on the first and the last of the three) |
+| Whole chip | Fifty-eight scenarios through the pins and over SPI | pass on the Verilog, on a gate-level netlist, and on the netlist that came out of place and route (the newest, of December 16, on the first and the last of the three) |
 | Formal | Ten blocks: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control, proven for all inputs their rules allow | proven; `verif/formal/` |
-| Planted faults | A tool changes one small thing in the Verilog at a time (an `&` for an `\|`, a constant, a condition) and runs the checks above on each result | every such fault the tool can make of the design of December 8 was tried, 1,343 in all: 1,270 of the 1,338 that build were caught by the first run; the tests and proofs it led to were added and the run repeated: 1,278 caught; the other 60 were read and change nothing. All 299 of the store's file followed on December 9 (285 caught, 14 read). On December 13 the run was made again on the chip as it is now: 1,817 faults: 5 do not build, 1,753 make a check fail, 59 were not noticed. All 59 were read one by one: 52 change nothing (nineteen proofs stand behind the reasons), 5 were holes in the tests and are caught now, 2 show only with SPI waveforms outside the rules |
+| Planted faults | A tool changes one small thing in the Verilog at a time (an `&` for an `\|`, a constant, a condition) and runs the checks above on each result | every such fault the tool can make of the design of December 8 was tried, 1,343 in all: 1,270 of the 1,338 that build were caught by the first run; the tests and proofs it led to were added and the run repeated: 1,278 caught; the other 60 were read and change nothing. All 299 of the store's file followed on December 9 (285 caught, 14 read). On December 13 the run was made again on the `hw/window` chip: 1,817 faults: 5 do not build, 1,753 make a check fail, 59 were not noticed. All 59 were read one by one: 52 change nothing (nineteen proofs stand behind the reasons), 5 were holes in the tests and are caught now, 2 show only with SPI waveforms outside the rules |
 | Decoders by other people | sigrok's protocol decoders read the waveforms of 24 protocol families | every one read back as sent |
 
 All of it is in [verification.md](verification.md); the dated record of
@@ -98,9 +98,9 @@ precheck, and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | run 49392918203 (December 14, of `main`), every job passed; one of the flow's own checks is switched off for the memory block ([STATUS.md](../STATUS.md)) |
-| Clock | built for 40 MHz in the slow corner (125 C, 1.08 V), where 25 MHz is required. The slowest path of this build takes 24.5 ns there, half a nanosecond inside the 25, and 19.2 ns in typical conditions (52 MHz) |
-| Area | cells fill 53% of the 8x4-tile block, the memory block 7% |
+| Complete build | run 49768333984 (December 16, of `exp/codex-design`), every job passed; one of the flow's own checks is switched off for the memory block ([STATUS.md](../STATUS.md)) |
+| Clock | built for 48 MHz in the slow corner (125 C, 1.08 V), where 25 MHz is required. The slowest path of this build takes 20.000 ns there, 0.833579 ns inside the 20.833333, and 15.727 ns in typical conditions (63.6 MHz) |
+| Area | cells fill 49.90% (602,818 µm²) of the 8x4-tile block, the memory block 7% |
 
 How it got there is the most instructive part of the project: the first
 design did not fit, and the route to one that does is section 6 of
@@ -116,7 +116,7 @@ build.
 | FIFO links | Data moves from one machine to the next without a host: bridges, and long frames |
 | CRC unit | A checksum must be checked before the answer is due; SPI is too slow for that |
 | Edge-following clock divider, line coder | The other end's clock is not ours (USB, CAN); NRZI, bit stuffing of both kinds, Manchester |
-| Manchester receiver | A bit of 10 Mbit Ethernet lasts four clocks, too short for a program to find its edge; a small fixed circuit finds the bits and a program takes them |
+| Manchester receiver | A bit of 10 Mbit Ethernet lasts four 40 MHz clocks, too short for a program to find its edge; a small fixed circuit finds the bits and a program takes them |
 | Loopback, pad inverts, readable state | The chip can be tested with nothing connected |
 
 ## 5. What has not been shown

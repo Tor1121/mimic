@@ -4,9 +4,9 @@
 > 20.833333 ns. Minimum slack across three placements is +0.6223 ns for
 > slow setup and +0.0291 ns for fast hold. Treat these measurements as
 > provisional until both replay and GDS pass on the same commit.
-> The build record below describes `main`.
+> The build record below describes `exp/codex-design`.
 
-Last updated: 2026-12-11.
+Last updated: 2026-12-16.
 
 Where the project stands today, what is next, and what is known to be
 missing. The dated record of every check is in
@@ -18,12 +18,13 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. Beside the machines, since December 10, a memory of 1,024 words ("the store", a macro from the process's library): it holds further 32-instruction pages that a machine can swap in by itself, and streams of data that the chip feeds to a machine's queue or collects from one ([docs/store-study.md](docs/store-study.md)). An SPI port is the only way in |
-| Can it be made? | Yes, as far as the tools can say, with one thing to know. The complete Tiny Tapeout build passes every job: `gds` run 49392918203 (December 14, of `main`; its timing, area and wire are those of run 49151044998 of December 13, the first build with the four changes of December 12), with LibreLane 3.1.0rc1 and Yosys 0.71. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **The one thing: one of the flow's own checks is switched off for the memory block.** Magic's design-rule check reports 115,231 boxes, every one inside the foundry's memory block, whose inner layout Magic's rules for ordinary cells do not fit. The check still runs; it no longer stops the build, and a check of our own requires that every box lies inside the block and none is on the one layer where the chip has shapes over it. The owner decided this on December 10 ([docs/store-study.md](docs/store-study.md), "The gate"). **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
-| Clock | Built for 40 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 24.49 ns there, so 0.51 ns of the 25 are to spare (the chip before the store had 2.81 ns, with the store 1.76, with the four data lines as well 1.49, the build of December 11 1.24; in typical conditions the path takes 19.2 ns). In the builds up to December 11 the slowest path was the one it had been since the CRC unit went in, from that unit's settings to the pads, with no part of the store on it; which path is the slowest in this build has not been traced. The margin moves from one layout to the next: by a few tenths of a nanosecond between complete builds, and by more than one between trial builds of nearly the same design (December 12), so the drop from 1.24 to 0.51 is not all the four changes' doing. Hold slack in the fast corner: 90 ps (250 ps in the build before). The first build of the store and the four lines together failed that check on one path by 1.6 ps; the margin by which the flow repairs hold was raised and the chip built again ([docs/verification-log.md](docs/verification-log.md), December 11). The margin moves with the tools: the same sources without the store had 0.36 ns with the flow of December 7 |
-| Size | Cells fill 53% of the 8x4-tile block and the memory block another 7%; 3.08 m of wire |
+| Can it be made? | Yes, as far as the tools can say, with one thing to know. The complete Tiny Tapeout build passes every job: `gds` run 49768333984 (December 16, of `exp/codex-design`; `main`’s timing, area and wire are those of run 49151044998 of December 13, the first build with the four changes of December 12), with LibreLane 3.1.0rc1 and Yosys 0.71. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **The one thing: one of the flow's own checks is switched off for the memory block.** Magic's design-rule check reports 115,239 boxes, every one inside the foundry's memory block, whose inner layout Magic's rules for ordinary cells do not fit. The check still runs; it no longer stops the build, and a check of our own requires that every box lies inside the block and none is on the one layer where the chip has shapes over it. The owner decided this on December 10 ([docs/store-study.md](docs/store-study.md), "The gate"). **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
+| Clock | Built for 48 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 20.000 ns there, so 0.833579 ns of the 20.833333 are to spare (the chip before the store had 2.81 ns, with the store 1.76, with the four data lines as well 1.49, the build of December 11 1.24; in typical conditions the path takes 15.727 ns). In the builds up to December 11 the slowest path was the one it had been since the CRC unit went in, from that unit's settings to the pads, with no part of the store on it; which path is the slowest in the December 13 build has not been traced. The margin moves from one layout to the next: by a few tenths of a nanosecond between complete builds, and by more than one between trial builds of nearly the same design (December 12), so the December 11–13 drop from 1.24 to 0.51 is not all the four changes' doing. Hold slack in the fast corner: 177.135 ps (250 ps in the December 11 build). The first build of the store and the four lines together failed that check on one path by 1.6 ps; the margin by which the flow repairs hold was raised and the chip built again ([docs/verification-log.md](docs/verification-log.md), December 11). The margin moves with the tools: the same sources without the store had 0.36 ns with the flow of December 7 |
+| Size | Cells fill 49.90% (602,818 µm²) of the 8x4-tile block and the memory block another 7%; 2.993470 m of wire |
+| Violations | Setup / hold 0 / 0, slew / capacitance / fanout 0 / 0 / 0, routing / antenna / LVS 0 / 0 / 0 |
 | Protocols | 35 protocol families tested against the protocol itself; 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. The emulator has that rule wrong still; it was reported to its authors on December 9 |
-| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; every test of the model also runs the Verilog beside it and compares pads and host answers on every clock, 69.0 million clocks of the software suite on the chip as it is now, and 58.0 million of the 16 held-out runs, replayed again on this chip on December 13 with the same table to the last clock, without a difference in any test whose model is the chip (`verif/replay`); 27 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the newest of them, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); ten parts of the chip are proven for every input their rules allow (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver, a machine's control); the store has seven more tests through the pins and the spike filter four, which also pass on the routed netlist: 38 in all |
+| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; every test of the model also runs the Verilog beside it and compares pads and host answers on every clock, 69.0 million clocks of the software suite on the `hw/window` chip, and 58.0 million of the 16 held-out runs, replayed again on this chip on December 13 with the same table to the last clock, without a difference in any test whose model is the chip (`verif/replay`); 27 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the December 11 test, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); ten parts of the chip are proven for every input their rules allow (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver, a machine's control); the store has fifteen more tests through the pins and the spike filter four (`test_experiment.py`, twelve), which also pass on the routed netlist: 58 in all |
 | Would the tests notice a fault? | Every small fault a tool can plant in the Verilog of December 8 was tried: 1,343. Five do not build; 1,278 make a check fail (after the tests and proofs that the first run led to); the other 60 were read one by one and change nothing a program or a host can do. The store came after that: all 299 faults of its file were planted on December 9, 285 caught, the 14 others read. On December 13 the run was made again on the chip as it is now: 1,817 faults: 5 do not build, 1,753 make a check fail, 59 were not noticed. All 59 were read one by one: 52 change nothing (nineteen proofs stand behind the reasons), 5 were holes in the tests and are caught now, 2 show only with SPI waveforms outside the rules |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 24 protocol families; the Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11 and 13). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the chip as it is now did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and its `ping` was answered 299 times of 300. On a real RP2040, 300 random programs came out as the model says |
@@ -60,13 +61,13 @@ design are in [docs/architecture.md](docs/architecture.md).
    the host silent ([docs/registers.md](docs/registers.md), "The store",
    writing at an address). Two flip-flops; model and Verilog compared on
    every clock; no complete build yet.
-   The first item on it, a faster way in for data than SPI at 5 Mbit/s,
+   The first item on it, a faster way in for data than SPI at 6 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
-   only writes may run at a sixth of the chip's clock, 6.7 Mbit/s, and at
-   a quarter, 10 Mbit/s, with the port's spike filter switched off, which
+   only writes may run at a sixth of the chip's clock, 8 Mbit/s, and at
+   a quarter, 12 Mbit/s, with the port's spike filter switched off, which
    is proven and tested but not yet measured on a board
    ([docs/registers.md](docs/registers.md), "SPI framing"). The second
-   answer is in the chip of this branch: FIFO data on four lines, 20
+   answer is in the chip of this branch: FIFO data on four lines, 24
    Mbit/s at the ordinary SPI clock. With it the audio stream that the
    round's session could feed at a third of its rate runs unbroken at the
    full rate, 8 channels of 32 bits at 48,000 frames a second, with that
@@ -105,7 +106,7 @@ design are in [docs/architecture.md](docs/architecture.md).
    network adapter on a laptop, and its `ping` answered, 299 of 300. Next:
    a logic analyser on the wires. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
-3. **A try at 48 MHz: made, and dropped** (December 10). Full-speed USB
+3. **A try at 48 MHz: made, and dropped** (December 10). Digital full-speed USB
    would need 48 MHz. Asking the tools for a faster clock does not get
    there: eight trial builds of December 8 stop at 21.3 ns or more, and
    48 MHz needs 20.8. The larger change is fetching each instruction a
@@ -114,7 +115,7 @@ design are in [docs/architecture.md](docs/architecture.md).
    the comparison with the model, and all three are slower than the chip
    without them (they miss 48 MHz by 4 to 7 ns, where it misses by 1.6):
    the extra registers and memory reads add 8 to 15 % of cells to a block
-   whose limit is wiring. The chip stays at 40 MHz
+   whose limit is wiring. The `main` chip stays at 40 MHz
    ([the record](docs/verification-log.md)).
 4. **Freeze** of the hardware in early January, then the final build and
    the write-up.
@@ -168,17 +169,17 @@ Hardware:
   December 8, for the same sources. The smaller figure is the one to plan
   with. Any change to the hardware needs its own complete build before it
   is trusted at this clock, and so does the final submission, with
-  whatever flow is current then. For the same reason the chip is not
+  whatever flow is current then. For the same reason the December 8 chip is not
   called a 45 MHz chip: one build's slowest path allows it, a trial build
   asked for 23 ns met it with 0.29 ns to spare, and one asked for 21 ns
   came out slower than the one asked for 25
   ([docs/eth-rx-notes.md](docs/eth-rx-notes.md#the-same-question-after-the-flow-changed)).
-- **The design has been built at one placement density** (40) since the
+- **The design has been built at three placement densities** (40, 47, 48) since the
   Ethernet receiver went in; at 42 and above the router stopped then. A
   change to the hardware may need the density tried again.
 - The timing analysis treats the latches as transparent and reports paths
   through them that are in fact still by then. They have not been
-  excluded. For the current build that changes no figure: its slowest
+  excluded. For the December 13 build that changes no figure: its slowest
   path runs from one flip-flop to another (out of the CRC unit, through
   the pin that says "CRC right", into a state machine) and has no latch
   on it.
