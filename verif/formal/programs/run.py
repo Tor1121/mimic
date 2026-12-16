@@ -206,7 +206,7 @@ if __name__ == "__main__":
             print(name, flush=True)
             with (BUILD / f"{name}.vh").open("w") as out:
                 usb_reply.prepare(out, image, extra)
-        check("usb", "usb")
-        check("usb_cover", "usb", covers=(165, 166))
-        check("usb_nop", "usb", failure=165)
-        check("usb_late", "usb", failure=177)
+        check("usb", "usb_reply")
+        check("usb_cover", "usb_reply", covers=(165, 166))
+        check("usb_nop", "usb_reply", failure=165)
+        check("usb_late", "usb_reply", failure=177)

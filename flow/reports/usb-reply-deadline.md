@@ -59,7 +59,7 @@ From the repository root run `python3 verif/formal/programs/run.py usb`
 with the [program proof tools](program-deadlines-2026-12-17.md#reproduce).
 Omit the last argument for all four program checks.
 
-[SBY](../../verif/formal/programs/usb.sby) checks the 250 base steps
+[SBY](../../verif/formal/programs/usb_reply.sby) checks the 250 base steps
 together with Yices and uses the full depth for induction. An independent
 shift register counts the six setup edges and 240 running edges. After
 that the proof requires both machines to stay at their idle waits,
