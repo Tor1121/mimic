@@ -11,7 +11,8 @@ from .. import regs as R
 from ..host import SMConfig
 
 SYNC = 0x80
-_RX_READY = 3     # IRQ flag, full speed only. The last word is a checked token.
+_RX_READY = 3     # The last word is a checked token.
+_LS_SETUP = 5     # A checked low-speed SETUP is waiting for the host.
 PID = {"OUT": 0xE1, "IN": 0x69, "SETUP": 0x2D, "DATA0": 0xC3, "DATA1": 0x4B, "ACK": 0xD2, "NAK": 0x5A, "STALL": 0x1E}
 
 
@@ -33,6 +34,45 @@ def token_word(name, addr, endp=0):
     in a state machine's ISR after 32 right shifts."""
     body = (addr & 0x7F) | ((endp & 0xF) << 7)
     return SYNC | (PID[name] << 8) | (body << 16) | (crc5(body) << 27)
+
+
+def _withdraw_completion(p, words):
+    # On a SETUP or OUT for us, clear READY before any data can arrive.
+    # Wrap instead of jumping to 0. The second comparison, beyond the
+    # wrap, can still jump back to 7. This costs no additional ticks.
+    if (p.wrap_target or words[9:11] != [isa.encode_irq(True, False, 6),
+                                        isa.encode_jmp(isa.JMP_ALWAYS, 0)]):
+        raise ValueError("expected usb_device.pio token loop")
+    words[10] = isa.encode_irq(True, False, _RX_READY)
+    return 10
+
+
+def _low_speed_programs(progs):
+    """Publish only after the token. Keep the caller's PIO programs intact."""
+    from ..program import Program
+
+    result = dict(progs)
+    for name in ("usb_token", "usb_data"):
+        p = progs[name]
+        words = list(p.instructions)
+        if name == "usb_token":
+            wrap = _withdraw_completion(p, words)
+        else:
+            if p.wrap != len(words) - 1 or len(words) > 27 or words[-1] != isa.encode_push():
+                raise ValueError("expected usb_device.pio data push")
+            # After PUSH the checked token is still in OSR. Bit 2 of
+            # its PID, after the eight sync bits, is 1 for SETUP (2D)
+            # and 0 for OUT (E1). Remember a SETUP even if a status OUT
+            # arrives before the host has read the four FIFO words.
+            words.extend([isa.encode_out(isa.OUT_NULL, 10),
+                          isa.encode_out(isa.OUT_X, 1),
+                          isa.encode_jmp(isa.JMP_NOT_X, len(words) + 4),
+                          isa.encode_irq(False, False, _LS_SETUP),
+                          isa.encode_irq(False, False, _RX_READY)])
+            wrap = len(words) - 1
+        result[name] = Program(p.name, words, p.origin, p.wrap_target, wrap,
+                               p.sideset_size, p.sideset_opt, p.sideset_pindirs, p.public)
+    return result
 
 
 def _full_speed_programs(progs):
@@ -59,15 +99,7 @@ def _full_speed_programs(progs):
             raise ValueError("expected usb_device.pio sync sequence")
         wrap = p.wrap
         if name == "usb_token":
-            # Withdraw the previous completion on a SETUP or OUT for us,
-            # before its data can enter the FIFO. Wrap in place of the
-            # jump, keeping the two clocks of the old instruction. The
-            # second comparison, beyond the wrap, still jumps to 7.
-            if (p.wrap_target or words[9:11] != [isa.encode_irq(True, False, 6),
-                                                isa.encode_jmp(isa.JMP_ALWAYS, 0)]):
-                raise ValueError("expected usb_device.pio token loop")
-            wrap = 10
-            words[wrap] = isa.encode_irq(True, False, _RX_READY)
+            wrap = _withdraw_completion(p, words)
         if name == "usb_in":
             # The 32 slots are full. With three side-set bits a SET can
             # last only four clocks. Drop the tail of the last FIFO word
@@ -239,8 +271,9 @@ class UsbDevice:
         Low speed at 24 MHz uses D− on dp+1. For full speed use a precise
         48 MHz clock, D− on dp−1, and the pull-up on D+. Both pads must be
         bidirectional. The lower pad is low in idle (J) at either speed.
-        Both modes use eight-byte control packets. Full speed also needs
-        PIN_MATCH, IRQ flag 3 and the exact tick watchdog. The digital
+        Both modes use eight-byte control packets and IRQ flag 3. Low
+        speed uses IRQ flag 5 for SETUP. Full speed needs PIN_MATCH
+        and the exact tick watchdog. The digital
         tests exercise clock error and jitter. Use a stable clock and suitable external
         line hardware. This is an endpoint zero experiment.
 
@@ -269,6 +302,8 @@ class UsbDevice:
             progs = _full_speed_programs(progs)
             if retry:
                 _track_acks(progs, dp - 1)
+        else:
+            progs = _low_speed_programs(progs)
         self.host, self.dp, self.addr, self.rx_addr = host, dp, None, None
         self.full_speed = full_speed
         self.dm = dp - 1 if full_speed else dp + 1
@@ -315,6 +350,8 @@ class UsbDevice:
         if self.interrupt is None:
             self._handshakes(base, progs["usb_hs"])
 
+        if not full_speed:
+            host.bus.write(R.IRQ, (1 << _LS_SETUP) | (1 << _RX_READY))
         self.set_address(addr)
         host.set_enabled(0b1111)
 
@@ -556,9 +593,10 @@ class UsbDevice:
         request). Machine 1 passes on a packet's payload, then, if its CRC
         was right, the token it came after: two words and the token for a
         SETUP, the token alone for an OUT with an empty packet. Words of
-        packets whose CRC was wrong are dropped. At full speed, flag 3
-        marks a completed transfer. If another SETUP arrives before the
-        host catches up, only the latest transfer is delivered.
+        packets whose CRC was wrong are dropped. Flag 3 marks a completed
+        transfer. Low speed can keep a SETUP and its empty status OUT
+        together. If a new SETUP overtakes an earlier request, only
+        the latest transfer is delivered.
 
         A token for this device ends whatever transfer came before it:
         machine 0 raises the HOLD flag when it sees one, and machine 2
@@ -580,26 +618,32 @@ class UsbDevice:
                 # store lookup that sends the ACK for this very request.
                 self.host.bus.idle(2)
         self._pending = (getattr(self, "_pending", []) + words)[-self.MOST:]
-        full = getattr(self, "full_speed", False)
-        if full:
-            # Even a bad packet can put an exact copy of a token in the
-            # FIFO. SM0 clears READY before data. SM1 sets it after the
-            # final PUSH, only when the CRC passed. Check for more words
-            # AFTER reading READY. The token can arrive between SPI reads.
-            if (not self._pending or not self.host.bus.read(R.IRQ) & (1 << _RX_READY)
-                    or not self.host.rx_empty(self.DATA)):
-                return None
+        # Even a bad packet can put an exact copy of a token in the
+        # FIFO. SM0 clears READY before data. SM1 sets it after the
+        # final PUSH, only when the CRC passed. Check for more words
+        # AFTER reading READY. The token can arrive between SPI reads.
+        if not self._pending or len(words) == self.MOST:
+            return None
+        flags = self.host.bus.read(R.IRQ)
+        if not flags & (1 << _RX_READY) or not self.host.rx_empty(self.DATA):
+            return None
+        i = len(self._pending) - 1
+        clear = 1 << self.HOLD
+        if not self.full_speed and flags & (1 << _LS_SETUP):
+            clear |= 1 << _LS_SETUP
+            # A complete pair just fits in the FIFO. With no SETUP
+            # flag the preceding word could be an unchecked payload.
+            if (i == 3 and self._pending[i] == token_word("OUT", self.rx_addr)
+                    and self._pending[i - 1] == token_word("SETUP", self.rx_addr)):
+                i -= 1
         for kind, n in (("SETUP", 2), ("OUT", 0)):
-            tok = token_word(kind, self.rx_addr)
-            places = (len(self._pending) - 1,) if full else range(n, len(self._pending))
-            for i in places:
-                if i < n or self._pending[i] != tok:
-                    continue
-                data, self._pending = self._pending[i - n:i], self._pending[i + 1:]
-                raw = b"".join(bytes((w >> s) & 0xFF for s in (0, 8, 16, 24)) for w in data)
-                self.cancel()
-                self.host.bus.write(R.IRQ, 1 << self.HOLD)
-                return kind, raw
+            if i < n or self._pending[i] != token_word(kind, self.rx_addr):
+                continue
+            data, self._pending = self._pending[i - n:i], self._pending[i + 1:]
+            raw = b"".join(bytes((w >> s) & 0xFF for s in (0, 8, 16, 24)) for w in data)
+            self.cancel()
+            self.host.bus.write(R.IRQ, clear)
+            return kind, raw
         return None
 
 
