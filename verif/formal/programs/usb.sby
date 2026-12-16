@@ -1,0 +1,55 @@
+[tasks]
+ls_ack low
+ls_in low
+ls_ack_cover low witness
+ls_in_cover low witness
+ls_late low late
+fs_ack full
+fs_in full
+fs_ack_cover full witness
+fs_in_cover full witness
+fs_late full late
+fs_all full raw
+fs_short full raw short
+fs_seven full raw seven
+
+[options]
+witness: mode cover
+~witness: mode bmc
+late: expect fail
+raw: expect fail
+low: depth 142
+full: depth 40
+
+[engines]
+btor btormc
+
+[script]
+read_verilog -formal mimic_sm.v
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:wdt_cnt mimic_sm/w:cod_tx_flip
+late: verilog_defines -DLATE -DSPEC_ONLY
+raw: verilog_defines -DSPEC_ONLY
+seven: verilog_defines -DSEVEN
+short: verilog_defines -DSHORT
+read_verilog -formal usb.v
+prep -top reply -flatten
+async2sync
+
+[files]
+../../../src/mimic_sm.v
+../../../src/mimic_regs.vh
+usb.v
+ls_ack: usb_image.vh build/ls_ack.vh
+ls_ack_cover: usb_image.vh build/ls_ack.vh
+ls_in: usb_image.vh build/ls_in.vh
+ls_in_cover: usb_image.vh build/ls_in.vh
+ls_late: usb_image.vh build/ls_late.vh
+fs_ack: usb_image.vh build/fs_ack.vh
+fs_ack_cover: usb_image.vh build/fs_ack.vh
+fs_in: usb_image.vh build/fs_in.vh
+fs_in_cover: usb_image.vh build/fs_in.vh
+fs_late: usb_image.vh build/fs_late.vh
+fs_short: usb_image.vh build/fs_short.vh
+fs_all: usb_image.vh build/fs_all.vh
+fs_seven: usb_image.vh build/fs_seven.vh

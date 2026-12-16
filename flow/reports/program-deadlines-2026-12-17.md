@@ -1,21 +1,30 @@
-# Two program deadlines on the chip's Verilog · 17 December 2026
+# Program deadlines on the chip's Verilog · 17 December 2026
 
-**Both proved by k-induction for every input satisfying the assumptions below.**
-The Python model found the same worst cases. One extra instruction in each
-program made the check fail.
+**Low-speed USB passed from a correctly captured prefix. Full-speed USB
+missed an ACK on a good packet.**
+The unmodified full-speed device left the pads released for 18 bit times.
+The solver produced a counterexample, the Python walk found the same
+failure and a whole-core Verilog replay reproduced it. I stopped there.
+The I²C and 1-Wire results stand.
 
-| Pin event and response | Proved, in chip clocks | Protocol window | SBY depth | Wall time |
-|---|---:|---:|---:|---:|
-| I²C, SCL falls after a matching address and R/W bit → target pulls SDA low | 12 for read, 15 for write | ≤21 whole clocks at 48 MHz | 34 | 10.62 s |
-| 1-Wire, master releases DQ after reset → device pulls DQ low for presence | 37–40 | 15–60 at 1 MHz | 16 | 1.46 s |
+| Pin event → response | Result in chip clocks | Protocol window | Method and depth | Wall time |
+|---|---|---|---|---|
+| I²C, SCL falls after a matching address and R/W bit → target pulls SDA low | Proved, 12 read or 15 write | ≤21 at 48 MHz | k-induction 34 | 10.62 s |
+| 1-Wire, master releases DQ after reset → device pulls DQ low for presence | Proved, 37–40 | 15–60 at 1 MHz | k-induction 16 | 1.46 s |
+| USB, host SE0 → J until first device-driven K | Low speed proved, 35–98 across four replies. Full speed failed, no ACK even by 30 | 32–104 at 24 MHz or 8–26 at 48 MHz | Bounded 142 low, 40 full | Low speed 99.79 s ACK and 240.89 s IN. Full speed 7.74 s |
+| CAN, dominant ACK in the slot of a correctly received frame | Stopped before CAN | — | — | — |
+| SPI target, output valid before the sampling edge at maximum rate | Stopped before SPI | — | — | — |
 
-Depth is the configured base and induction depth. Both base cases and
-induction steps passed with `smtbmc yices`. The results hold even if the
-trigger comes much later than that depth. The times include SBY and Yosys
-startup for each proof, excluding the Python walk, covers and mutations.
+Times are wall seconds per SBY task including startup and Yosys. Some
+tasks ran concurrently. The times exclude Python walks, covers and
+mutations. Each proof assumes the inputs and starting state given below.
 
-**Counting clocks.** Count the edge that first samples the changed raw pin
-as clock one. Observe the registered output after each edge. For example,
+For I²C and 1-Wire, depth is the configured base and induction depth.
+Both base cases and induction steps passed with `smtbmc yices`. The results
+hold even if the trigger comes much later than that depth.
+
+**Counting I²C and 1-Wire clocks.** Count the edge that first samples
+the changed raw pin as clock one. Observe the registered output after each edge. For example,
 a write ACK commits on edge 15, fourteen periods after the first low sample.
 The monitor sees it before the next update with `age == 15`. This budgets up
 to one period for sampling phase. The endpoint is output enable **and** a
@@ -97,7 +106,7 @@ clear at 0, and one for the inclusive count. The model finds **37, 38, 39
 and 40**. Even subtracting the sampling allowance, the earliest drive is
 36 µs after release.
 
-## How the check can fail
+## How the I²C and 1-Wire checks can fail
 
 The [runner](../../verif/formal/programs/run.py) inserts one NOP in memory
 before `jmp ours` or before the presence SET and reassembles the copy.
@@ -105,12 +114,12 @@ A plain NOP breaks the tight program bound but leaves protocol margin.
 A separate copy uses the delay field of that one instruction to exceed
 the specification. For those runs `LIMIT_ONLY` removes the tighter check.
 
-| Copy | Model response in clocks | Failed check, with output still disabled | BTOR bound | Wall time |
-|---|---:|---:|---:|---:|
-| I²C write, NOP | 16 | 15 | 421 | 1.28 s |
-| I²C write, NOP [7] | 23 | 21 | 427 | 1.23 s |
-| 1-Wire, NOP | 39–42 | 40 | 565 | 2.30 s |
-| 1-Wire, NOP [11] | 61–64 | 60 | 585 | 2.41 s |
+- I²C write with NOP took 16 clocks and failed at age 15 (BTOR step
+  421, 1.28 s). NOP [7] took 23 and failed at 21 (427, 1.23 s).
+- 1-Wire with NOP took 39–42 clocks and failed at age 40 (565, 2.30 s).
+  NOP [11] took 61–64 and failed at 60 (585, 2.41 s).
+
+The outputs were still disabled at all four failed checks.
 
 For covers and counterexamples only, I²C uses address `0x3A`, 16 clocks of
 START hold, 30 low and 18 high. SDA may change five clocks into low and
@@ -121,6 +130,157 @@ and 15 (bounds 418 and 421, 1.28 s together) and 40 (565, 2.19 s).
 I checked the traces at the listed ages. BTOR reports the failing or
 covered property one step after the monitor sample.
 
+## USB reply
+
+After an addressed IN token or the good DATA packet of a transfer for
+this device, count from the host's end-of-packet transition to idle
+(both wires low, SE0, becoming J). The device must start the first K of
+SYNC on **both enabled pads** between 2 and 6.5 bit times later. Enabling
+the drivers at J does not count. This covers a queued DATA response and
+the ACK, NAK and STALL handshakes.
+
+**Low speed passed. Full speed failed on the unchanged receiver.**
+At 24 MHz and 1.5 Mb/s, 16 clocks make one bit, so the window is 32–104
+clocks. At 48 MHz and 12 Mb/s it is 8–26 clocks. The counterexample also
+misses the more generous 7.5-bit deadline of 30 clocks.
+
+### Where the numbers come from
+
+I could not open the USB-IF specification download (HTTP 403). I used
+[the repository's USB 2.0 figures](../../docs/usb-notes.md#december-9-the-latest-answer-worked-out-from-the-programs)
+and [path tests](../../sw/tests/test_paths.py). The
+[full-speed tests](../../sw/tests/test_usb_full_speed.py) use 7.5.
+The distinction is cable type. USB 2.0 §§7.1.18.1 and 7.1.19.1 give
+the interpacket timing, with 6.5 for a detachable cable (TRSPIPD1) and
+7.5 for a captive cable (TRSPIPD2). I used 6.5 at both speeds.
+These clause references and the EOP widths below come from two secondary
+sources, a [USB 2.0 summary](https://github.com/CheeksTheGeek/carcilator/blob/8c2c97c6ac707907986809748c6079c8da6dd677/models/docs/ref/usb2/README.md#L63-L71)
+and [full-speed timing notes](https://github.com/mithro/evampire/blob/779a359d9d18710a538960d3ad455e2471907a9f/docs/usb-serial/timing.rst#L265-L326).
+
+USB 2.0 §§7.1.7.4.1 and 7.1.13.2.1 distinguish the SE0 a transmitter
+generates (1.25–1.50 µs low speed, 160–175 ns full speed) from what a
+receiver has to recognize (down to 670 ns TLEOPR and 82 ns TFEOPR).
+For the digital trial I took the receiver minimum through the transmitter
+maximum and rounded outwards for sample phase. That gives **16–36** and
+**3–9** low samples respectively. For example, an 82 ns pulse starting
+0.5 ns after a 48 MHz edge covers edges at 20.83, 41.67 and 62.50 ns
+and ends before 83.33 ns. A transmitter cannot originate an 82 ns EOP.
+Requiring eight low samples at the receiver would hide a failure. Even
+160 ns spans only 7.68 clocks.
+
+### Inputs and starting state
+
+The [monitor](../../verif/formal/programs/usb.v) starts when the first
+SE0 reaches the machines. The raw pins have already supplied two low
+samples to the two input registers. The counter starts at 2, subtracts
+the symbolic total low width and measures elapsed periods from the first
+raw J sample (age zero) to the first observed driven K. A registered
+pad write appears at the next observation. This convention matches the
+USB peer's edge indices. Sub-clock phase can add up to a period to the
+physical interval.
+
+- Use the [endpoint-zero driver](../../sw/mimic/drivers/usb_device.py)
+  and [shipped source](../../sw/examples/usb_device.pio), normal polarity,
+  no bypass, no retry or interrupt endpoint. Low speed puts D+ on pad 0
+  and D− on 1, full speed reverses them. In pad order 1,0 the host gives
+  00 for the remaining SE0, then 10 (J driven or pulled up) through the
+  response window. No other transmitter, reset, glitch or second packet
+  intervenes. The receiver sees its own outputs when enabled. Both pads
+  start released with J in the output latch. The check forbids partial
+  drive or an invalid pair up to the first K.
+- The proof assumes a correctly captured prefix. For ACK, SM1 has an
+  accepted token and a good data CRC. CRC_OK is supplied high, the FIFO
+  can accept data, and the stall counter and delay start at zero.
+  Low speed may be at PC 19 or 20. Full speed may be anywhere at PCs
+  19–23 with X and Y nonzero. The previous sampled D− is free, then
+  PIN_MATCH follows D− one clock late.
+- For IN, SM2 is at 25 or 26 with a matching token (ISR equals Y).
+  There is zero residual delay at low speed and zero or one at full
+  speed. The reply decision is stable. A complete queued DATA0 has two
+  words left in TX, zero OSR count and a zero first SYNC bit at bit 17.
+  Otherwise TX is empty and flag 6 chooses NAK or STALL. HOLD is clear.
+  The unused FIFO data bus reads zero. No later payload bit is needed.
+- SM3 is waiting at PC 0 without delay, with the driver's handshake words
+  in Y and ISR. IRQ 0 and 1 start clear and follow the registered writes
+  of the two participating machines. No other writer changes flags or
+  pads. Both machines run continuously with the driver's ROM, divider,
+  watchdog and pin settings, NRZI and stuffing after six ones. Every
+  divider phase is allowed, as is the previous edge detector sample.
+  There is no pending injected instruction, split instruction, coder
+  half-bit, host operation or restart. Other inputs are inactive.
+
+### What the solver and the walk found
+
+[SBY with BTORMC](../../verif/formal/programs/usb.sby) checks two unmodified
+`mimic_sm` instances, SM1 or SM2 paired with SM3. The harness implements
+the needed synchronizer, line sense, IRQ and pad logic from `mimic_core`.
+The [runner](../../verif/formal/programs/usb.py) checks the assembled
+words against the driver's actual model memories, including the generated
+full-speed receiver. Depth 142 covers even 36 + 104 clocks from the first
+low sample. Depth 40 covers 9 + 30. These are bounded proofs of one
+response from the stated entry states. The trigger cannot be postponed
+past the end of the run.
+
+**Low speed.** The RTL checked both the USB limit and the model's tighter
+ranges. ACK took 36–78 clocks (99.79 s). The IN task (240.89 s)
+checked DATA at 35–74, NAK at 52–94 and STALL at 56–98. Covers reached
+all four kinds, ACK at BTOR step 71 and the IN responses at 70, 87
+and 91 (39.02 and 142.19 s respectively).
+
+**Full speed.** With the entire width range free, `fs_all` failed at step
+28 in 7.74 s. The solver chose three low samples, PC 19 and previous
+D− high. The jump takes one clock. WAIT at 23 stalls twice, then sees J
+and wraps to 20. The watchdog needs **three consecutive stalls** to
+reach PC 24. No IRQ asks for the ACK. The pads remain released at age 26.
+Two additional checks pin down reachable examples against age 30.
+
+- `fs_short` follows the same path and fails at step 32 in 0.88 s.
+- `fs_seven` starts at PC 21 with previous D− high. PCs 21, 19, 20, 21
+  and 22 consume five of seven samples. WAIT again stalls only twice.
+  This fails at step 36 in 0.92 s.
+
+The [whole-core replay](../../verif/formal/programs/usb_replay.py) starts
+from driver setup and sends SETUP to address 0, endpoint 0, then DATA0
+with GET_DESCRIPTOR bytes `80 06 00 01 00 00 12 00`. For the second
+example the final K run ends one sample earlier. The model reaches the
+two stated PCs with good CRC. In both examples the Verilog and model
+leave both pads released for 18 bit times after SE0. Increasing the low
+width from 3 to 4 or from 7 to 8 restores the first K at age 21.
+These are sampled receiver stimuli. I did not model a cable or hub to
+produce them. All ten replays, including the controls, agreed on pad and
+host-bus behavior for 17,864 clocks.
+
+**Conditional diagnostics only.** Restricting full-speed ACK to 8–9
+samples gives 15–21 clocks (8.07 s). Restricting IN to 4–9 gives DATA
+12–20, NAK 17–25 and STALL 18–26 (7.01 s). Covers reached ACK at 23
+and the IN responses at 20, 25 and 26 (3.67 and 5.04 s). These restrictions
+exclude inputs a real receiver must tolerate. A 26-clock sampled result
+also leaves no margin for sampling phase or electrical delay.
+
+**Independent count.** `mimic.paths.span` walks the assembled programs.
+From PC 27 the IN machine needs 8 ticks to the first DATA OUT or 4 to
+IRQ 0 at low speed, 16 or 8 at full speed. The good-CRC path to IRQ 0
+takes 2 ticks from PC 21 at low speed or 5 from watchdog entry 24 at full
+speed. From the IRQ wait, SM3 has three paths of 12 or 13 ticks. One
+low-speed receiver tick is eight clocks and a handshake tick is four.
+Both tick every clock at full speed. The cycle model enumerates the
+entry PCs, delays, prior pin levels, divider phases, widths and response
+choices to resolve waits and include registered handoff and pad timing.
+It gives exactly the ranges checked above. Within 180 clocks it also
+finds missing replies for some initial states at widths 3–7 for ACK and
+3 for IN. Only the two ACK failures above were verified from a complete
+packet prefix. The other initial states may overapproximate real packets.
+
+**One extra instruction.** The runner inserts `nop [15]` at `go` in a
+copy of `usb_hs`. The assembler relocates the jumps. The extra 16 ticks
+cost 64 clocks at low speed and 16 at full speed. With PC 19, previous
+match high and a two-bit SE0, the model gives 112–126 and 33–36 clocks.
+Checking just the protocol window fails at step 135 (97.90 s) and
+33 (0.91 s), respectively. The low-speed counterexample already has
+both drivers enabled at age 104 but still drives J. In whole-core replays
+with nominal SE0 the extra instruction moves the first K from 49 to 113
+and from 17 to 33.
+
 ## Reproduce
 
 From the repository root, with Python 3, SBY, Yosys, Yices and Boolector
@@ -128,7 +288,25 @@ including `btormc` on PATH, run
 
 ```sh
 python3 verif/formal/programs/run.py
+python3 verif/formal/programs/usb.py
 ```
+
+For USB the runner expects PASS for the low-speed checks, the two
+restricted full-speed checks and all four cover tasks. It requires FAIL
+at the specified step for both delayed copies and all three full-speed
+counterexample tasks. The SBY files mark those failures as expected.
+The traces are under `verif/formal/programs/build/<task>/engine_0/`.
+To reproduce the independent packet-prefix checks with pytest, Verilator,
+Make and a C++ compiler, run
+
+```sh
+obj="$PWD/verif/formal/programs/build/replay"
+make -C verif/replay OBJ="$obj"
+PYTHONPATH=sw:verif/replay REPLAY_SIM="$obj/Vreplay_top" \
+  python3 -m pytest -q -p recorder verif/formal/programs/usb_replay.py
+```
+
+### I²C and 1-Wire run details
 
 Tested on base `60e8fc9` with SBY 0.65, Yosys 0.65+71, Yices 2.7.0 and
 BTORMC 3.2.4. The two proofs and two cover tasks must pass. The four
@@ -162,8 +340,15 @@ tools on PATH.
 
 ## What I did not check
 
-START detection by the watcher, repeated START, later bytes, stretching,
-ACK hold through the ninth high, resets during a command, presence width,
-ROM data, other machines sharing pins, host loading and the full core
-are outside these proofs. I did not check metastability, glitches, pad
-or pull-up delays, electrical thresholds, gate timing or hardware.
+I stopped at the full-speed USB counterexample. I did not test CAN bit
+timings or SPI setup time. The USB proofs start after packet capture.
+They do not prove token recognition, CRC computation, all reachable
+prefix states, later bits, retries, other endpoints or concurrent host
+updates. The whole-core replays cover specific packets only.
+
+For I²C and 1-Wire I did not check START detection by the watcher,
+repeated START, later bytes, stretching, ACK hold through the ninth high,
+resets during a command, presence width, ROM data, other machines sharing
+pins, host loading or the full core. No proof covers metastability,
+glitches, pad or pull-up delays, electrical thresholds, gate timing or
+hardware.
