@@ -1,0 +1,9 @@
+; Chosen S.BUS receiver. Capture data, parity and both stops for the host.
+.program sbus_rx
+    wait 1 pin 0
+    set x, 10 [4]
+bits:
+    nop [5]
+    in pins, 1
+    jmp x-- bits
+    push
