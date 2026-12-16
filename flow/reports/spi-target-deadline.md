@@ -66,6 +66,8 @@ watchdog return from three to four instructions. The model finds
 catches the late second bit at bound 45. The runner requires each
 expected failure at its specified bound.
 
+The [full-core replay](usb-reply-deadline.md#full-core-replay) checks all three rows.
+
 The proof does not cover deselection, a subsequent transaction, FIFO
 implementation, RX data, sharing pads, the chip's own controller, or
 electrical timing. The 14-clock rule is for the programmable SPI

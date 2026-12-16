@@ -81,6 +81,20 @@ These copies keep the loop target on OUT. The extra instruction runs
 once per response. The last check disables the exact waveform assertions
 to test the turnaround limit alone. No shipped program changes.
 
+### Full-core replay
+
+To replay all 256 replies and the [three SPI boundary cases](spi-target-deadline.md)
+against the Verilog with the normal driver and host accesses, run
+
+```sh
+make -C verif/replay
+PYTHONPATH=sw:verif/replay python3 -m pytest -q -p recorder verif/formal/programs/test_replies.py
+```
+
+This compared 180,120 clocks for USB and 700 for SPI, with zero
+differences. Two SPI cases deliberately reproduce a late output that
+the model and hardware agree on.
+
 ## Limits
 
 This proves one nominal, correctly addressed IN request after setup.
