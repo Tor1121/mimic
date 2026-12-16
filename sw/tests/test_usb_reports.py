@@ -2,11 +2,11 @@
 import random
 
 import pytest
-import sigrok
 
+import sigrok
 from mimic import peers_usb as usb
 from mimic.drivers.usb_device import Control, UsbDevice
-from test_usb_full_speed import ADDR, DESCRIPTORS, ENUMERATION, HZ, PROGRAMS, Pair, sof
+from test_usb_full_speed import ADDR, DESCRIPTORS, ENUMERATION, HZ, PROGRAMS, Pair, check_endings, sof
 
 
 def poll(h, addr, endpoint, expect, gap=4):
@@ -72,7 +72,7 @@ def test_control_address_change_and_enumeration(offset, every):
     assert wire.device.addr == ADDR and control.configuration == 1
 
 
-def test_independent_stall_and_report_toggle():
+def alternating_reports():
     key = bytes.fromhex("02 00 04 00 00 00 00 00")
     release = bytes(8)
     nak = usb.handshake("NAK")
@@ -103,8 +103,18 @@ def test_independent_stall_and_report_toggle():
 
     wire.run(Service(), every=25)
     assert not todo and report.sent()
+    return wire.wave
+
+
+def test_report_packet_endings():
+    check_endings(alternating_reports(), 12)
+
+
+@pytest.mark.skipif(not sigrok.HAVE, reason="sigrok-cli is not installed")
+def test_independent_stall_and_report_toggle():
+    wave = alternating_reports()
     spec = "usb_signalling:dp=0:dm=1:signalling=full-speed,usb_packet"
-    packets = sigrok.decode(wire.wave, HZ, spec, "usb_packet=packet", channels=2, idle=1, lead=80)
+    packets = sigrok.decode(wave, HZ, spec, "usb_packet=packet", channels=2, idle=1, lead=80)
     assert [p.split()[0] for p in packets] == ["IN", "STALL", "IN", "NAK", "IN", "DATA0", "ACK",
                                                "IN", "DATA1", "ACK", "IN", "NAK"]
     assert packets[5] == "DATA0 [ 02 00 04 00 00 00 00 00 ]"

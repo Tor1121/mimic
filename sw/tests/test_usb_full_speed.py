@@ -1,4 +1,6 @@
 """12 Mbit/s from four 48 MHz clocks a bit, including actual D+/D− polarity."""
+from itertools import groupby
+
 import pytest
 
 import sigrok
@@ -78,7 +80,13 @@ def sof(frame):
     return usb.lsb_first(0xA5, 8) + number + usb.crc(number, 5, 0x05)
 
 
-def test_full_speed_wire_and_stuffing():
+def check_endings(wave, count):
+    # At the nominal rate each packet ends with two bit times of SE0.
+    lengths = [len(list(samples)) for level, samples in groupby(wave) if level == 0]
+    assert lengths == [2 * BIT] * count
+
+
+def stuffed_frame():
     payload = bytes.fromhex("ff ff ff ff ff ff ff ff")
 
     def transactions(h):
@@ -108,9 +116,19 @@ def test_full_speed_wire_and_stuffing():
     wire = Pair(transactions, dp=1, addr=ADDR)
     wire.device.queue("DATA1", payload)
     wire.run()
+    return wire.wave
+
+
+def test_stuffed_frame_endings():
+    check_endings(stuffed_frame(), 7)
+
+
+@pytest.mark.skipif(not sigrok.HAVE, reason="sigrok-cli is not installed")
+def test_full_speed_wire_and_stuffing():
+    wave = stuffed_frame()
     spec = "usb_signalling:dp=0:dm=1:signalling=full-speed,usb_packet"
-    packets = sigrok.decode(wire.wave, HZ, spec, "usb_packet=packet", channels=2, idle=1, lead=80)
-    fields = sigrok.decode(wire.wave, HZ, spec, "usb_packet=fields", channels=2, idle=1, lead=80)
+    packets = sigrok.decode(wave, HZ, spec, "usb_packet=packet", channels=2, idle=1, lead=80)
+    fields = sigrok.decode(wave, HZ, spec, "usb_packet=fields", channels=2, idle=1, lead=80)
     assert [p.split()[0] for p in packets] == ["SOF", "IN", "DATA1", "ACK", "SOF", "IN", "NAK"]
     assert packets[2] == "DATA1 [ FF FF FF FF FF FF FF FF ]"
     assert not [s for s in fields if "error" in s.lower()]
