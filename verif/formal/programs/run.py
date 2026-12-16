@@ -1,4 +1,5 @@
 """Assemble the shipped sources, extract driver settings and run SBY here."""
+import argparse
 from copy import deepcopy
 from pathlib import Path
 import subprocess
@@ -45,14 +46,13 @@ def load(case, extra=0):
     return prog, model, sm
 
 
-def constants(name, model, sm):
+def image(out, model, sm, prefix=""):
     words = model.imem[sm.index]
-    with (BUILD / f"{name}.vh").open("w") as out:
-        print(f"localparam [4:0] ENTRY = {sm.pc};", file=out)
-        for reg in ("clkdiv", "execctrl", "shiftctrl", "pinctrl", "extctrl"):
-            print(f"localparam [31:0] {reg.upper()} = 32'h{getattr(sm, reg):08x};", file=out)
-        print("localparam [511:0] ROM = 512'h" +
-              "".join(f"{w:04x}" for w in reversed(words)) + ";", file=out)
+    print(f"localparam [4:0] {prefix}ENTRY = {sm.pc};", file=out)
+    for reg in ("clkdiv", "execctrl", "shiftctrl", "pinctrl", "extctrl"):
+        print(f"localparam [31:0] {prefix}{reg.upper()} = 32'h{getattr(sm, reg):08x};", file=out)
+    print(f"localparam [511:0] {prefix}ROM = 512'h" +
+          "".join(f"{w:04x}" for w in reversed(words)) + ";", file=out)
 
 
 def response(model, index, limit):
@@ -144,34 +144,57 @@ def presence_paths(prog, initial, sm, extra):
     print(f"  1-Wire span {walk.most} ticks, response {sorted(ages)} clocks")
 
 
-def check(task):
+def check(task, config="deadline", failure=None, covers=()):
     start = time.monotonic()
-    result = subprocess.run(["sby", "-f", "-d", f"build/{task}", "deadline.sby", task],
+    result = subprocess.run(["sby", "-f", "-d", f"build/{task}", f"{config}.sby", task],
                             cwd=HERE, stdout=subprocess.PIPE, text=True)
     if result.returncode:
         print(result.stdout)
         result.check_returncode()
     status = (BUILD / task / "status").read_text().split()[0]
     # Reject an unrelated earlier assertion failure on the witness waveform.
-    failures = {"i2c_nop": 421, "i2c_late": 427, "ow_nop": 565, "ow_late": 585}
-    if task in failures:
-        assert status == "FAIL" and f"reachable at bound k = {failures[task]} " in result.stdout
+    if failure is not None:
+        assert status == "FAIL" and f"reachable at bound k = {failure} " in result.stdout, task
     else:
-        assert status == "PASS"
+        assert status == "PASS", task
+        if covers:
+            for bound in covers:
+                assert f"reachable at bound k = {bound} " in result.stdout, task
+        else:
+            assert "successful proof by k-induction" in result.stdout, task
     print(f"  {task} {status} in {time.monotonic() - start:.2f} s", flush=True)
 
 
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run without -O so that model checks are enabled")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("case", nargs="?", choices=["i2c", "ow", "spi"])
+    only = parser.parse_args().case
     BUILD.mkdir(exist_ok=True)
+    failures = {"i2c_nop": 421, "i2c_late": 427, "ow_nop": 565, "ow_late": 585}
     for case, enumerate_paths, late in (("i2c", i2c_paths, 8), ("ow", presence_paths, 12)):
+        if only and case != only:
+            continue
         for suffix, extra in (("", 0), ("_nop", 1), ("_late", late)):
             name = case + suffix
             prog, model, sm = load(case, extra)
-            constants(name, model, sm)
+            with (BUILD / f"{name}.vh").open("w") as out:
+                image(out, model, sm)
             print(f"{name} ({len(prog.instructions)} words)", flush=True)
             enumerate_paths(prog, model, sm, extra)
-            check(name)
+            check(name, failure=failures.get(name))
             if not extra:
-                check(case + "_cover")
+                check(case + "_cover", covers=(418, 421) if case == "i2c" else (565,))
+
+    if only in (None, "spi"):
+        import spi_reply
+
+        for name, extra in (("spi", 0), ("spi_nop", 1)):
+            with (BUILD / f"{name}.vh").open("w") as out:
+                spi_reply.prepare(out, image, extra)
+        check("spi", "spi")
+        check("spi_cover", "spi", covers=(52, 136))
+        check("spi_nop", "spi", failure=45)
+        check("spi_fast", "spi", failure=135)
+        check("spi_short", "spi", failure=135)
