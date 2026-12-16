@@ -1,10 +1,15 @@
-"""A step for the optional post-route pass in verif/layout/repair.py."""
+"""Use this build's extracted delays to select repairs before the final route."""
 
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from librelane.config import Variable
-from librelane.steps import Step
+from librelane.state import DesignFormat
+from librelane.steps import Odb, OpenROAD, Step, StepError
 from librelane.steps.openroad import GlobalRouting, OpenROADStep
+
+from verif.layout.repair import plan, settings, verify_buffers
 
 
 @Step.factory.register()
@@ -19,3 +24,58 @@ class SplitLongNets(OpenROADStep):
 
     def get_script_path(self):
         return str(Path(__file__).with_name("mimic_repair.tcl"))
+
+
+# Run a provisional route with the same tools and corners as Classic. Its
+# reports are inputs to the repair. Only the outer flow supplies final views,
+# runs the checkers and produces GDS.
+_PROBE = (
+    OpenROAD.DetailedRouting, Odb.RemoveRoutingObstructions, OpenROAD.CheckAntennas,
+    Odb.ReportDisconnectedPins, Odb.ReportWireLength, OpenROAD.FillInsertion,
+    Odb.CellFrequencyTables, OpenROAD.RCX, OpenROAD.STAPostPNR,
+)
+
+
+@Step.factory.register()
+class RepairRouting(Step):
+    id = "Project.RepairRouting"
+    name = "Measure and repair routing before final extraction"
+    inputs = OpenROAD.DetailedRouting.inputs
+    outputs = SplitLongNets.outputs
+    # No external net, pin or cell lists are configuration variables here.
+    config_vars = list({v.name: v for cls in (*_PROBE, GlobalRouting) for v in cls.config_vars}.values())
+
+    def probe(self, state, build):
+        run = build / "runs" / "wokwi"
+        for i, cls in enumerate(_PROBE, 1):
+            step = cls(self.config, state)
+            directory = run / f"{i:02}-{step.id.lower().replace('.', '-')}"
+            state = step.start(toolbox=self.toolbox, step_dir=str(directory))
+            if cls is OpenROAD.DetailedRouting:
+                routed = state  # before removing obstructions, filling and extracting
+        state.save_snapshot(str(run / "final"))
+        # Retain the evidence for selection, separately from final metrics.
+        metrics = run / "final" / "metrics.json"
+        (Path(self.step_dir) / "trial-metrics.json").write_bytes(metrics.read_bytes())
+        return routed
+
+    def run(self, state_in, **kwargs):
+        if self.config["STD_CELL_LIBRARY"] != "sg13cmos5l_stdcell":
+            raise StepError("Expected the sg13cmos5l standard cell library")
+        output = Path(self.step_dir)
+        with TemporaryDirectory(dir=output) as scratch:
+            build = Path(scratch)
+            routed = self.probe(state_in, build)
+            nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True)
+            options = settings(nets, sizes, delays)
+            (output / "repairs.json").write_text(json.dumps(options, indent=2) + "\n")
+            if not nets and not sizes:
+                return {}, {}
+            split = SplitLongNets(self.config, routed, **options)
+            result = split.start(toolbox=self.toolbox, step_dir=str(output / "apply"))
+            before = Path(routed[DesignFormat.NETLIST]).read_text()
+            after = Path(result[DesignFormat.NETLIST]).read_text()
+            verify_buffers(before, after, nets, sizes, delays)
+            # Keep only the changes to the design. Detailed routing and STA
+            # in the outer flow will compute all the actual violation counts.
+            return {fmt: result[fmt] for fmt in self.outputs}, {}

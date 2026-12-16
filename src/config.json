@@ -190,11 +190,14 @@
   "//": "part. After their step, a step of this project (Mimic.CheckPowerGrid) runs OpenROAD's power-grid",
   "//": "check again, on the grid as it then is, so that the flow's own check can stay switched on.",
   "PDN_CFG": "dir::pdn_cfg.tcl",
+  "//": "Measure an initial route of this build and compute the electrical, setup and hold",
+  "//": "repairs in Project.RepairRouting. The regular detailed router and all checks follow.",
   "meta": {
     "flow": "Classic",
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
       "+Project.ExtendPowerStripes": "Mimic.SRAMCheckPowerGrid",
+      "-OpenROAD.DetailedRouting": "Project.RepairRouting",
       "OpenROAD.IRDropReport": "Mimic.OpenROAD.IRDropReport",
       "Magic.SpiceExtraction": "Mimic.Magic.SpiceExtraction"
     }

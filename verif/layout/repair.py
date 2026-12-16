@@ -22,8 +22,12 @@ from pathlib import Path
 import subprocess
 import sys
 
-from electrical import cells, explain
-from minimum import DELAY, choose_delays
+if __package__:
+    from .electrical import cells, explain
+    from .minimum import DELAY, choose_delays
+else:
+    from electrical import cells, explain
+    from minimum import DELAY, choose_delays
 
 
 def configuration(merged, nets, sizes=None, delays=None):
@@ -31,12 +35,19 @@ def configuration(merged, nets, sizes=None, delays=None):
     if not nets and not sizes:
         raise ValueError("No electrical violations to repair")
     config["meta"]["substituting_steps"]["-OpenROAD.DetailedRouting"] = "Mimic.SplitLongNets"
-    config["MIMIC_REPAIR_NETS"] = nets
-    config["MIMIC_REPAIR_SIZES"] = [s for inst, pair in (sizes or {}).items() for s in (inst, *pair)]
+    config.update(settings(nets, sizes, delays))
+    return config
+
+
+def settings(nets, sizes=None, delays=None):
+    """The three step inputs, computed entirely from the measured route."""
     if not set(delays or {}).issubset(nets):
         raise ValueError("Missing net for hold repair")
-    config["MIMIC_HOLD_PINS"] = [p for group in (delays or {}).values() for p in group]
-    return config
+    return {
+        "MIMIC_REPAIR_NETS": nets,
+        "MIMIC_REPAIR_SIZES": [s for inst, pair in (sizes or {}).items() for s in (inst, *pair)],
+        "MIMIC_HOLD_PINS": [pin for pins in (delays or {}).values() for pin in pins],
+    }
 
 
 def verify_buffers(before, after, nets, sizes=None, delays=None):
@@ -85,6 +96,22 @@ def routed_netlist(run):
     return Path(json.loads(state.read_text())["nl"]).read_text()
 
 
+def plan(build, strengthen, hold, follow):
+    nets = explain(build)
+    delays = choose_delays(build) if hold else {}
+    if delays.keys() & set(nets):
+        raise ValueError("A single net would need two types of repair")
+    nets.extend(delays)
+    sizes = {}
+    if strengthen or follow:
+        if __package__:
+            from .strength import choose
+        else:
+            from strength import choose
+        sizes = choose(build, follow=follow)
+    return nets, sizes, delays
+
+
 def repair(build, output, strengthen=False, hold=False, follow=False):
     run = build / "runs/wokwi"
     drt, = run.glob("*-openroad-detailedrouting")
@@ -96,15 +123,7 @@ def repair(build, output, strengthen=False, hold=False, follow=False):
     source = Path(flow["DESIGN_DIR"])
     if flow["STD_CELL_LIBRARY"] != "sg13cmos5l_stdcell":
         raise ValueError("The buffer and load policy is specific to sg13cmos5l")
-    nets = explain(build)
-    delays = choose_delays(build) if hold else {}
-    if delays.keys() & set(nets):
-        raise ValueError("A single net would need two types of repair")
-    nets.extend(delays)
-    sizes = {}
-    if strengthen or follow:
-        from strength import choose
-        sizes = choose(build, follow=follow)
+    nets, sizes, delays = plan(build, strengthen, hold, follow)
     config = configuration((source / "config_merged.json").read_text(), nets, sizes, delays)
     output.mkdir(exist_ok=True)
     if any(output.iterdir()):

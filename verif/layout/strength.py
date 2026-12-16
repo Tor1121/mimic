@@ -9,7 +9,10 @@ from pathlib import Path
 import re
 import subprocess
 
-from electrical import cells, report
+if __package__:
+    from .electrical import cells, report
+else:
+    from electrical import cells, report
 
 
 def candidates(paths):
@@ -111,6 +114,4 @@ proc consider {inst old new} {
     changes = {inst: (old, new) for inst, old, new in selected}
     if follow:
         changes.update(follow_changes(output, report(nl), changes))
-    if not changes:
-        raise ValueError("No valid drive changes found")
     return changes

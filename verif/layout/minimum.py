@@ -4,7 +4,10 @@ from collections import defaultdict
 import json
 import re
 
-from electrical import cells, report
+if __package__:
+    from .electrical import cells, report
+else:
+    from electrical import cells, report
 
 DELAY = "sg13cmos5l_dlygate4sd3_1"
 
