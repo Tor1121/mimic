@@ -30,9 +30,15 @@ has answered a real computer's ping over a real cable.
 A host (the RP2 on the demo board) loads programs and exchanges data through an
 SPI slave interface on `ui_in[2:0]` and `uo_out[3]`.
 
+The experimental build targets 48 MHz. Across three placements the
+minimum post-route slack was +0.6223 ns for slow setup and +0.0291 ns for
+fast hold. These figures are provisional until replay and the layout
+checks pass on the same commit. The full-speed USB tests cover digital
+logic only. They do not establish electrical performance of the pads.
+
 ## How to test
 
-1. Clock the design at up to 40 MHz and release reset.
+1. For this example, clock the design at 40 MHz and release reset.
 2. Over SPI (mode 0, SCK at most clk/8; clk/6 for transactions that only
    write), read register `0x0E`: it returns
    `0x4D494D43`.

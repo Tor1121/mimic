@@ -4,6 +4,14 @@
 [![test](https://github.com/Tor1121/mimic/actions/workflows/test.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/test.yaml)
 [![verify](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml)
 
+> **48 MHz experiment.** Across three routed placements, setup slack at the
+> slow corner was smallest at 47% requested density (+0.6223 ns). Hold slack
+> at the fast corner was smallest at 48% (+0.0291 ns). The build requests
+> 40% for its hold margin and selects repairs from its own routed wires.
+> Timing is provisional until replay and GDS checks pass on the same commit.
+> The [experiment notebook](docs/codex-experiment.md) covers the results
+> and digital full-speed USB tests. The 40 MHz figures below describe `main`.
+
 **A chip that learns protocols after it is made.** Mimic contains four tiny
 processors whose only job is to set pins, read pins and count time exactly.
 A protocol (UART, SPI, I2C, USB, CAN, Ethernet, ...) is a short program that

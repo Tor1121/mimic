@@ -1,5 +1,11 @@
 # Status
 
+> **48 MHz experiment.** The [candidate](docs/codex-experiment.md) targets
+> 20.833333 ns. Minimum slack across three placements is +0.6223 ns for
+> slow setup and +0.0291 ns for fast hold. Treat these measurements as
+> provisional until both replay and GDS pass on the same commit.
+> The build record below describes `main`.
+
 Last updated: 2026-12-11.
 
 Where the project stands today, what is next, and what is known to be
