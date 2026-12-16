@@ -681,7 +681,7 @@ December 12 on top (a host write that waits for the sequencer, the pin
 comparator, the spike filter in the host port, a program writing the
 store at an address), `gds` run 49151044998 of December 13:
 
-| | With the store, the four lines and the look-up (December 11) | With the four changes of December 12 (December 13) | `exp/codex-design` (December 16, `gds` run 49768333984) |
+| | With the store, the four lines and the look-up (December 11) | With the four changes of December 12 (December 13) | `exp/codex-design` (December 16, `gds` run 49873259871) |
 | --- | --- | --- | --- |
 | Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 602,818 um^2, 49.90%; 79,673.7 um^2, 7% |
 | Clock period | 25 ns | 25 ns | 20.833333 ns |

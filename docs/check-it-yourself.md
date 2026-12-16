@@ -168,7 +168,7 @@ for the other projects too, run this extra check.
 ### Routed circuit
 
 Get the netlist (a file listing cells and connections) from the
-[`gds` build for `exp/codex-design`](https://github.com/Tor1121/mimic/actions/runs/49768333984).
+[`gds` build for `exp/codex-design`](https://github.com/Tor1121/mimic/actions/runs/49873259871).
 Download the `GDS_logs` artifact (the files saved by the build). The
 automatic job uses `final/nl/*.nl.v` in that archive. The
 [reported run](https://github.com/Tor1121/mimic/actions/runs/49179121327)

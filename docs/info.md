@@ -30,7 +30,7 @@ has answered a real computer's ping over a real cable.
 A host (the RP2 on the demo board) loads programs and exchanges data through an
 SPI slave interface on `ui_in[2:0]` and `uo_out[3]`.
 
-The experimental build targets 48 MHz (20.833333 ns, `gds` run 49768333984). Across three placements the
+The experimental build targets 48 MHz (20.833333 ns, `gds` run 49873259871). Across three placements the
 minimum post-route slack was +0.6223 ns for slow setup and +0.0291 ns for
 fast hold. These figures are provisional until replay and the layout
 checks pass on the same commit. The full-speed USB tests cover digital

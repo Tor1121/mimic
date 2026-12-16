@@ -356,7 +356,7 @@ manufacturing variation, so timing is checked at several **corners**: a slow
 one (hot, low voltage), a typical one and a fast one (cold, high voltage).
 Setup is hardest in the slow corner, hold in the fast one.
 
-Where Mimic stands (the build of December 16, `gds` run 49768333984):
+Where Mimic stands (the build of December 16, `gds` run 49873259871):
 
 | | |
 | --- | --- |

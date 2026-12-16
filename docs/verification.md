@@ -445,7 +445,7 @@ ties those two together).
 `test/test.py` drives the pins only: a Python SPI master running the same
 host library that drives the model. `make gl` turns the chip into gates
 with Yosys and the foundry's cell models and runs the same tests on that;
-the `gds` workflow (run 49768333984) runs them a third time on the netlist that came out of
+the `gds` workflow (run 49873259871) runs them a third time on the netlist that came out of
 place and route.
 
 | Test (`test/test.py`, 27) | What goes through the pins |
