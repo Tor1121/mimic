@@ -79,7 +79,7 @@ def _full_speed_programs(progs):
     """At four clocks per bit, sample with waits and instruction delays.
 
     A divider of two can add a tick when an edge arrives one clock early.
-    Instead tick every clock, lock to the second sync edge with WAIT, then
+    Instead tick every clock, lock to the first sync edge with WAIT, then
     count clocks for the short tokens. The handshake already runs at four
     ticks per bit. Keep the supplied programs intact for other devices.
     """
@@ -99,8 +99,10 @@ def _full_speed_programs(progs):
             raise ValueError("expected usb_device.pio sync sequence")
         wrap = p.wrap
         if name == "usb_token":
-            wrap = _withdraw_completion(p, words)
-        if name == "usb_in":
+            _withdraw_completion(p, words)
+            if len(words) != 17 or words[6] != isa.encode_jmp(isa.JMP_X_NE_Y, 11):
+                raise ValueError("expected usb_device.pio second comparison")
+        else:
             # The 32 slots are full. With three side-set bits a SET can
             # last only four clocks. Drop the tail of the last FIFO word
             # during the second four clocks of SE0, before driving idle.
@@ -110,15 +112,37 @@ def _full_speed_programs(progs):
                 raise ValueError("expected usb_device.pio end of packet")
             words[first - 5:first - 1] = [isa.encode_set(isa.SET_PINS, 0, 1),
                                           isa.encode_out(isa.OUT_NULL, 32, 1), end[1], end[2]]
-        # Each two-tick instruction pair now occupies four clocks. Get
-        # to the second WAIT early enough even for a short first bit.
+        # Double the duration of each instruction outside the new loop.
         mask = 31 >> p.sideset_size
         for i, word in enumerate(words):
-            if i != first and i != first + 1:
+            if not first <= i < first + 5:
                 delay = (word >> 8) & mask
                 if 2 * delay + 1 > mask:
                     raise ValueError("full-speed delay does not fit")
                 words[i] = word + ((delay + 1) << 8)
+        # Test the line one and two clocks after each IN. Both exits lead to
+        # MOV X, ISR. The coder ignores any sample taken during SE0.
+        words[first:first + 5] = [
+            isa.encode_wait(1, isa.WAIT_PIN, 0, 1),
+            isa.encode_in(isa.SRC_PINS, 1),
+            isa.encode_jmp(isa.JMP_PIN, first + 4),
+            isa.encode_jmp(isa.JMP_ALWAYS, first + 5),
+            isa.encode_jmp(isa.JMP_PIN, first + 1, 1),
+        ]
+        if name == "usb_token":
+            # After handing over a token, watch the following DATA packet
+            # every clock. From the first synchronised SE0 (t=0), IRQ1
+            # is high at t=2..7. SM1 reaches WAIT at t=2..5, so even
+            # the last arrival sees three stalls. Only SM1 requests an
+            # ACK (IRQ0), after checking CRC, well after this pulse.
+            # Jump past the second comparison, now one slot higher.
+            words.insert(11, isa.encode_jmp(isa.JMP_ALWAYS, 18))
+            words[6] = isa.encode_jmp(isa.JMP_X_NE_Y, 12, 1)
+            words.extend([isa.encode_wait(1, isa.WAIT_PIN, 0),
+                          isa.encode_wait(0, isa.WAIT_GPIO, R.VPIN_LINE),
+                          isa.encode_irq(False, False, 1, 5),
+                          isa.encode_irq(True, False, 1)])
+            wrap = len(words) - 1
         result[name] = Program(p.name, words, p.origin, p.wrap_target, wrap,
                                p.sideset_size, p.sideset_opt, p.sideset_pindirs, p.public)
     return result
@@ -133,7 +157,7 @@ def _data_receiver():
     next sample is four clocks later. Neither path adds an IN for a
     stuff bit. The line coder removes stuffing before shifting and CRC.
 
-    WAIT for an active line stalls on SE0. Three consecutive stalls go
+    WAIT for IRQ1 low stalls on the stretched SE0. Three consecutive stalls go
     to address 24. X distinguishes idle and bad CRC from packet reception.
     Y distinguishes traffic for us from packets to skip. The loops end
     with X = all ones. Only the successful PUSH at 31 reaches 0.
@@ -181,13 +205,15 @@ def _data_receiver():
         encode_in(SRC_PINS, 1),                                # 20 sample
         encode_jmp(JMP_PIN, 19),                               # 21 D- at sample
         encode_jmp(JMP_PIN, 20),                               # 22 was low
-        encode_wait(1, WAIT_GPIO, R.VPIN_LINE),                # 23 wrap
+        encode_wait(0, isa.WAIT_IRQ, 1),                       # 23 wrap
         encode_jmp(JMP_NOT_X, 4),                              # 24 watchdog
         encode_jmp(JMP_NOT_Y, 1),
         encode_mov(MOVD_X, MOV_OP_NONE, SRC_NULL),
         encode_wait(1, WAIT_GPIO, R.VPIN_CRC_OK),
-        encode_irq(False, False, 1),
+        # Request first. SM3 consumes IRQ0 on the next clock and
+        # reads IRQ1 no earlier than the clock after that.
         encode_irq(False, False, 0),
+        encode_irq(False, False, 1),
         encode_mov(MOVD_ISR, MOV_OP_NONE, SRC_OSR),
         encode_push(),
     ]
@@ -198,9 +224,8 @@ def _track_acks(progs, dm):
     """Let the handshake machine listen for one packet after each IN reply.
 
     SM2 signals SM3 in the last two clocks of J. This costs two slots.
-    For the short IN token, synchronise once at the first edge and sample
-    in the middle of each bit instead of waiting for the second edge.
-    The capture loop and the transmitter stay at the same addresses.
+    Keep the original retry loop with one line test per bit. This
+    optional mode needs four SE0 samples for IN at all phases.
     """
     from ..program import Program
     from ..isa import (encode_irq, encode_wait, encode_mov, encode_set, encode_in, encode_jmp,
@@ -216,6 +241,7 @@ def _track_acks(progs, dm):
         raise ValueError("expected usb_device.pio IN token loop")
     words[19:25] = [encode_set(SET_PINS, 2, 1), encode_irq(False, False, 5),
                     encode_irq(False, False, 0), words[20], words[21], encode_wait(1, WAIT_PIN, 0, 1)]
+    words[25:27] = [encode_in(SRC_PINS, 1, 1), encode_jmp(JMP_PIN, 25, 1)]
     words[28] = encode_jmp(JMP_X_NE_Y, 24, 1)
     p.wrap_target = p.public["start"] = 24
 

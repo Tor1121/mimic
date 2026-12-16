@@ -17,7 +17,6 @@ fs_seven full raw seven
 witness: mode cover
 ~witness: mode bmc
 late: expect fail
-raw: expect fail
 low: depth 142
 full: depth 40
 
@@ -29,7 +28,6 @@ read_verilog -formal mimic_sm.v
 proc
 expose mimic_sm/w:div_cnt mimic_sm/w:wdt_cnt mimic_sm/w:cod_tx_flip
 late: verilog_defines -DLATE -DSPEC_ONLY
-raw: verilog_defines -DSPEC_ONLY
 seven: verilog_defines -DSEVEN
 short: verilog_defines -DSHORT
 read_verilog -formal usb.v

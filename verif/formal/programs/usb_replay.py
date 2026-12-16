@@ -20,9 +20,9 @@ REQUEST = bytes.fromhex("80 06 00 01 00 00 12 00")  # GET_DESCRIPTOR(device)
 @pytest.mark.parametrize("full,width,early,mutant,expected", [
     (False, 16, False, False, 65), (False, 32, False, False, 49),
     (False, 36, False, False, 45), (False, 32, False, True, 113),
-    (True, 8, False, False, 17), (True, 8, False, True, 33),
-    (True, 4, False, False, 21), (True, 3, False, False, None),
-    (True, 8, True, False, 21), (True, 7, True, False, None),
+    (True, 8, False, False, 20), (True, 8, False, True, 36),
+    (True, 4, False, False, 24), (True, 3, False, False, 25),
+    (True, 8, True, False, 20), (True, 7, True, False, 21),
 ])
 def test_setup(full, width, early, mutant, expected):
     source = SOURCE.replace("\ngo:\n", "\ngo:\n    nop [15]\n") if mutant else SOURCE
@@ -50,8 +50,6 @@ def test_setup(full, width, early, mutant, expected):
     first = None
     for age in range(18 * bit):
         assert m.pads_oe & 3 in (0, 3)
-        if expected is None:
-            assert not m.pads_oe & 3
         pair = m.pads_out & 3 if m.pads_oe & 3 else 2
         if pair == 1:
             first = age

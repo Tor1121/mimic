@@ -7,20 +7,21 @@ module reply(input wire clk, input wire [1:0] host);
     (* anyconst *) reg [5:0] se0;
     (* anyconst *) reg ready, stalled;
     reg [7:0] t = 2;
+    reg seen = 0, chose_ack = 0;
     reg [1:0] sync0 = 0, sync1 = 0;
     reg [1:0] oe = 0, pad = 2;
     reg match_q;
     reg [1:0] flags = 0;
     wire [7:0] irq = {1'b0, stalled, 4'd0, flags};
     wire [31:0] pins = {4'd0, |sync1, match_q, 1'b0, ACK, irq, 14'd0, sync1};
-    wire [31:0] pv[0:1], pm[0:1], dv[0:1], dm[0:1];
-    wire [7:0] set_irq[0:1], clr_irq[0:1];
-    wire [4:0] pc[0:1];
+    wire [31:0] pv[0:2], pm[0:2], dv[0:2], dm[0:2];
+    wire [7:0] set_irq[0:2], clr_irq[0:2];
+    wire [4:0] pc[0:2];
 
     genvar i;
-    for (i=0; i<2; i=i+1) begin : sm
-        localparam [511:0] ROM = i ? HS_ROM : RX_ROM;
-        localparam [31:0] DIV = i ? HS_CLKDIV : RX_CLKDIV;
+    for (i=0; i<2+(FS && ACK); i=i+1) begin : sm
+        localparam [511:0] ROM = i == 2 ? TOKEN_ROM : i ? HS_ROM : RX_ROM;
+        localparam [31:0] DIV = i == 2 ? TOKEN_CLKDIV : i ? HS_CLKDIV : RX_CLKDIV;
         wire [15:0] div_cnt;
         wire [23:0] wdt_cnt;
         wire [31:0] state, x, y, isr, osr;
@@ -32,11 +33,11 @@ module reply(input wire clk, input wire [1:0] host);
             .pad_oe({6'b0,oe}), .cod_nrzi(1'b1), .cod_stuff(3'd6), .cod_idle(1'b0),
             .cod_manch(1'b0), .cod_lvl(1'b0), .mrx_valid(1'b0), .mrx_bit(1'b0),
             .force_valid(1'b0), .force_instr(16'd0),
-            .cfg_clkdiv(DIV), .cfg_execctrl(i ? HS_EXECCTRL : RX_EXECCTRL),
-            .cfg_shiftctrl(i ? HS_SHIFTCTRL : RX_SHIFTCTRL),
-            .cfg_pinctrl(i ? HS_PINCTRL : RX_PINCTRL),
-            .cfg_extctrl(i ? HS_EXTCTRL : RX_EXTCTRL),
-            .cfg_wdt_limit(i ? HS_WDT_LIMIT : RX_WDT_LIMIT),
+            .cfg_clkdiv(DIV), .cfg_execctrl(i == 2 ? TOKEN_EXECCTRL : i ? HS_EXECCTRL : RX_EXECCTRL),
+            .cfg_shiftctrl(i == 2 ? TOKEN_SHIFTCTRL : i ? HS_SHIFTCTRL : RX_SHIFTCTRL),
+            .cfg_pinctrl(i == 2 ? TOKEN_PINCTRL : i ? HS_PINCTRL : RX_PINCTRL),
+            .cfg_extctrl(i == 2 ? TOKEN_EXTCTRL : i ? HS_EXTCTRL : RX_EXTCTRL),
+            .cfg_wdt_limit(i == 2 ? TOKEN_WDT_LIMIT : i ? HS_WDT_LIMIT : RX_WDT_LIMIT),
             .pc_o(pc[i]), .mem_instr(ROM[16*pc[i] +: 16]),
             .pins(pins), .irq(irq), .irq_set(set_irq[i]), .irq_clr(clr_irq[i]),
             .tx_empty(i || ACK || !ready), .tx_level(i || ACK || !ready ? 4'd0 : 4'd2),
@@ -49,7 +50,10 @@ module reply(input wire clk, input wire [1:0] host);
 
         initial begin
             assume(div_cnt < DIV[31:16] && state[27:25] == 0 && !flip);
-            if (i) begin
+            if (i == 2) begin
+                // SM0 handed over the token and is watching for DATA SE0.
+                assume(pc[i] == 19 && delay == 0);
+            end else if (i) begin
                 assume(pc[i] == 0 && delay == 0);
                 assume(y == HS_Y && isr == HS_ISR);
             end else if (ACK) begin
@@ -59,7 +63,7 @@ module reply(input wire clk, input wire [1:0] host);
                     assume(x != 0 && y != 0);
                 end else assume(pc[i] == 19 || pc[i] == 20);
             end else begin
-                assume(pc[i] == 25 || pc[i] == 26);
+                assume(pc[i] >= (FS ? 23 : 25) && pc[i] <= 26);
                 assume(delay <= FS && isr == y);
                 // Only the count and the first bit of SYNC are consumed.
                 if (ready) assume(state[13:8] == 0 && !osr[17]);
@@ -70,13 +74,19 @@ module reply(input wire clk, input wire [1:0] host);
     // mimic_core, including registered IRQ handoff and pad priority.
     wire [1:0] first_pad = (pad & ~pm[0][1:0]) | (pv[0][1:0] & pm[0][1:0]);
     wire [1:0] first_oe = (oe & ~dm[0][1:0]) | (dv[0][1:0] & dm[0][1:0]);
+    wire [1:0] token_set = FS && ACK ? set_irq[2][1:0] : 0;
+    wire [1:0] token_clr = FS && ACK ? clr_irq[2][1:0] : 0;
     always @(posedge clk) begin
+        if (FS && ACK && !seen) begin
+            assert(pm[2][1:0] == 0 && dm[2][1:0] == 0);
+            assert(!token_set[0]);
+        end
         t <= t + 1;
         sync0 <= (host & ~oe) | (pad & oe);
         sync1 <= sync0;
         match_q <= sync1[0];
-        flags <= (flags & ~(clr_irq[0][1:0] | clr_irq[1][1:0])) |
-                 set_irq[0][1:0] | set_irq[1][1:0];
+        flags <= (flags & ~(token_clr | clr_irq[0][1:0] | clr_irq[1][1:0])) |
+                 token_set | set_irq[0][1:0] | set_irq[1][1:0];
         pad <= (first_pad & ~pm[1][1:0]) | (pv[1][1:0] & pm[1][1:0]);
         oe <= (first_oe & ~dm[1][1:0]) | (dv[1][1:0] & dm[1][1:0]);
     end
@@ -93,22 +103,30 @@ module reply(input wire clk, input wire [1:0] host);
 `endif
     wire [7:0] age = t - se0;
     wire first_k = oe == 3 && pad == 1;
-    reg seen = 0;
     always @(posedge clk) begin
         assume(host == (t < se0 ? 0 : 2));
         if (!seen) begin
             assert(oe == 0 || (oe == 3 && (pad == 2 || pad == 1)));
+            // SM3 samples the reply selector at JMP PIN, after WAIT IRQ0.
+            if (pc[1] == 2) begin
+                assert(flags[1] == ACK);
+                chose_ack <= flags[1];
+            end
             if (first_k) begin
                 assert(t >= se0 && age >= MINIMUM);
 `ifndef SPEC_ONLY
                 // Check the independent model envelopes as well.
-                if (ACK) assert(age >= (FS ? 15 : 36) && age <= (FS ? 21 : 78));
-                else if (ready) assert(age >= (FS ? 12 : 35) && age <= (FS ? 20 : 74));
-                else if (stalled) assert(age >= (FS ? 18 : 56) && age <= (FS ? 26 : 98));
-                else assert(age >= (FS ? 17 : 52) && age <= (FS ? 25 : 94));
+                if (ACK) assert(age >= (FS ? 16 : 36) && age <= (FS ? 25 : 78));
+                else if (ready) assert(age >= (FS ? 11 : 35) && age <= (FS ? 20 : 74));
+                else if (stalled) assert(age >= (FS ? 17 : 56) && age <= (FS ? 26 : 98));
+                else assert(age >= (FS ? 16 : 52) && age <= (FS ? 25 : 94));
 `endif
                 seen <= 1;
-                if (ACK) cover(1);
+                if (ACK) begin
+                    // SM3 must actually have selected its ACK path.
+                    assert(chose_ack);
+                    cover(1);
+                end
                 else begin
                     cover(ready);
                     cover(!ready && !stalled);
