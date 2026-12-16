@@ -4,7 +4,7 @@ This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
 
-**Status: every step of this page has run on the board. Steps 1 to 3 on
+**Status: the five original steps have run on the board. Steps 1 to 3 on
 December 8, 2026: the self-test and both demonstrations pass, and a
 Windows laptop found the USB device and talked to it. Steps 4 and 5 on
 December 13: the chip sent Ethernet packets to a real network adapter
@@ -140,6 +140,33 @@ folder, such as `C:\work\mimic`, and open the project there.
 For Ethernet later, the chip needs a 20 MHz clock instead of 24: change the
 `CLOCK` parameter at the top of `de10_mimic.v` to `"20.000000 MHz"` and
 compile again.
+
+### 48 MHz bench revision
+
+For the [Pico W bench session](../../../docs/bench-session.md), select
+`de10_mimic_48` in Project > Revisions or run
+`quartus_sh --flow compile de10_mimic -c de10_mimic_48` here. Check the derived
+clock and timing (20.833 ns period, positive setup and hold slack) before
+using `output_files/de10_mimic_48.sof`. Check LEDR0 (lock) and LEDR2 after loading.
+Quartus is unavailable here. This revision has no placement or timing
+result. Even the historical 40 MHz fit below reported only 45.7 MHz.
+
+- The revision shares the original QSF and selects `MIMIC_48MHZ`.
+  Leave the low-speed slew suggestions commented. The wrapper requests
+  48 MHz from 50 MHz (ratio 24/25). The 600 MHz example above the
+  parameter cannot make 48 MHz by integer division. The SDC keeps
+  CLOCK_50 at 20 ns and derives the PLL clock and uncertainty. Its
+  GPIO false paths give no evidence of USB electrical timing.
+- LEDR1 is clock bit 24, now about 1.43 Hz. SPI reads allow at most
+  6 MHz (clock / 8). Use the actual clock for program dividers and
+  watchdog tick durations. Full speed needs four clocks per bit.
+  Keep the original revision for 24 MHz low speed (16 clocks per bit)
+  and the existing 20 and 40 MHz Ethernet settings.
+- In `sim/`, `altera_pll_sim.v` selects the half-period. The existing
+  `test_wrapper.py` assumes 24 MHz for its SPI half-period, USB peer,
+  waits and Ethernet edge scaling. The default make also runs
+  `make bench48` separately with 84 ns SPI half-periods and a four-clock
+  USB peer. Only the 1-Wire test accelerates microseconds to one clock.
 
 ## Step 2: the Pico and the self-test
 

@@ -17,8 +17,9 @@
 //   GPIO[2]   in   HOST_MOSI
 //   GPIO[3]   out  HOST_MISO
 //   GPIO[4]   out  chip GPIO10 out / HOST_IRQ
-//   GPIO[10+k]     chip GPIO k, k = 0..7 (bidirectional).  USB: GPIO[12] = D+,
-//                  GPIO[13] = D-.  Ethernet: GPIO[14] = TD+, GPIO[15] = TD-.
+//   GPIO[10+k]     chip GPIO k, k = 0..7 (bidirectional).  Low speed: GPIO[12] = D+,
+//                  GPIO[13] = D-. Full speed swaps D+ and D-.
+//                  Ethernet: GPIO[14] = TD+, GPIO[15] = TD-.
 //   GPIO[20..24] in   chip GPIO11..15 in
 //   GPIO[26], [27]    out  chip GPIO8, GPIO9 out
 //   GPIO[28..31] out  chip GPIO12..15 out
@@ -41,7 +42,13 @@ module de10_mimic #(
     // Ethernet both ways (the receiver takes eight samples of a bit, two a
     // clock).  All three come out of the same PLL setting: 50 MHz * 12 =
     // 600 MHz, / 25 = 24 MHz, / 30 = 20 MHz, / 15 = 40 MHz.
+    // The full-speed revision needs 48 MHz (12 Mbit/s, four clocks
+    // per bit). Let the PLL choose the ratios for 50 MHz * 24 / 25.
+`ifdef MIMIC_48MHZ
+    parameter CLOCK = "48.000000 MHz"
+`else
     parameter CLOCK = "24.000000 MHz"
+`endif
 ) (
     input  wire        CLOCK_50,
     input  wire [3:0]  KEY,
