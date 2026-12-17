@@ -1528,7 +1528,8 @@ list of what the AI got wrong with what caught each.
   and comparisons with other entries, which he commissioned and passed on;
   several of the checks that now carry the project came from them.
 - **The report upstream.** The fault his measurement found in the RP2040
-  emulator, reported to its authors under his name.
+  emulator. The fault was reported on December 9 and fixed in rp2040js
+  1.4.4.
 
 The AI wrote the Verilog, the model, the tests and the documents, and
 proposed most of the design. That division is stated on the first page of

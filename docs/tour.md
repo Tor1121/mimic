@@ -51,7 +51,7 @@ microcontroller next to the real chip will run (`sw/board/`).
 | All 34 programs of the official `pico-examples`, as the official assembler emits them, each with a test of what it does on the pins | `sw/tests/test_official_examples*.py` |
 | 22 programs by other people, among them the Debug Probe's SWD program and Pico-PIO-USB's full-speed USB transceiver | `sw/tests/test_third_party.py`, [verification.md](verification.md) |
 | The model compared instruction by instruction with an emulator of the real RP2040, on 100,000 random programs (11.8 million instructions): no unexplained difference | `make oracle`; [verification.md](verification.md), layer 3 |
-| Six questions the datasheet leaves open, asked of a real RP2040 on a Pico. Five answers agreed with the model. The sixth did not, and the emulator had the same mistake; the chip was changed to do what the silicon does | `verif/silicon/`, `sw/tests/test_silicon.py`; [verification.md](verification.md), "A real RP2040" |
+| Six questions the datasheet leaves open, asked of a real RP2040 on a Pico. Five answers agreed with the model. The sixth did not, and the emulator had the same mistake; the chip was changed to do what the silicon does. Release 1.4.4 of rp2040js fixed the emulator too | `verif/silicon/`, `sw/tests/test_silicon.py`; [verification.md](verification.md), "A real RP2040" |
 
 [protocols.md](protocols.md) lists every one of them, and the other
 protocols below, with its program and how far it was tested.

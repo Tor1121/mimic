@@ -33,7 +33,7 @@ work on real hardware, and brought in outside criticism.
 | Dec 8 | Demonstrations with pictures of the wires before more features; a check whether the USB device could be a keyboard (it cannot, as programs alone); every document read through for mistakes before anything else is added |
 | Dec 8 | Of three ways on for the USB device, the one that changes no hardware: a program on a computer reads a board's switches and sets its lights through it. And `info.yaml` to name the 40 MHz the build guarantees |
 | Dec 9 | A memory macro for the chip is studied, on branches outside `main`. When one of the flow's checks stopped that build on the macro itself, he was shown what it reported and decided how to go on: past it, with an exact check of our own in its place |
-| Dec 9 | The fault his measurement had found in the RP2040 emulator is reported to its authors, under his name |
+| Dec 9 | The measurement led to a report about the RP2040 emulator. Release 1.4.4 fixed it |
 
 **On hardware, the owner** put six questions to a real RP2040 on a
 Raspberry Pi Pico. One answer differed from the AI's model and from the
@@ -75,7 +75,7 @@ these was caught by the AI reading its own work again.
 
 | What was wrong | What caught it | Whose check |
 | --- | --- | --- |
-| Its rule for an IN that waits on a full FIFO. The emulator it was compared with had the same rule | A measurement on a real Pico (Dec 7). The emulator's authors now have a report: [rp2040js issue 165](https://github.com/wokwi/rp2040js/issues/165) | The owner's hardware |
+| Its rule for an IN that waits on a full FIFO. The emulator it was compared with had the same rule | A measurement on a real Pico (Dec 7). [Issue 165](https://github.com/wokwi/rp2040js/issues/165) was fixed in rp2040js 1.4.4 | The owner's hardware |
 | Its USB device answered at its old address for some milliseconds after being given a new one. The tests' driver made the change in no time, so no test showed it | A real laptop, on the first evening (Dec 8): the same four requests again and again | The owner's hardware |
 | Its board scripts had only ever been tried on a freshly reset chip. The second hung after the first, then crashed where it should have reported that | The real board | The owner's hardware |
 | Its first latch memory had a race when reset is released | The gate-level simulation, on the cells of the process | Simulation of the real cells |
