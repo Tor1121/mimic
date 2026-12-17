@@ -89,6 +89,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | UART | receive | `uart_rx` (9) | finds the start bit, samples mid-bit, checks the stop bit | yes | yes | yes |
 | SPI, mode 0 | controller | `spi_mode0` (2) | clock and data both ways | yes | | |
 | SPI, mode 0 | target | `spi_target` (19) | answers on MISO while taking MOSI; lets MISO go when not selected; the watchdog notices a transfer that was cut short, so the next one starts on a byte | yes: against a modelled controller with pauses and against the chip's own controller through the loopback (a sixteenth). [Proved MISO timing](../flow/reports/spi-target-deadline.md) with arbitrary pauses needs 12 clocks per bit inside a byte and 14 across bytes | yes | |
+| I2C | single controller at 48 MHz | `i2c_48` (19), `i2c_48_states` (4) | [I2C48](program-limits.md) clocks data and ACK at 400 or 100 kbit/s, drives only low from reset and needs pull-ups. Host waits can extend low time | [Writes, reads, repeated START and timing](../sw/tests/test_lift_limits.py) with delayed rises | | |
 | I2C | target | `i2c_watch` (8), `i2c_target` (28), `i2c_answer` (13), on three machines | START and STOP seen at any moment; its address acknowledged in the ninth clock; bytes taken and acknowledged; bytes sent; a repeated START | yes: the controller is Raspberry Pi's own `i2c` program on the fourth machine, and a decoder checks the wires | yes | |
 | I2C | a listener, and then a stand-in for a device it heard | `i2c_listen` (10) with `i2c_watch`; then `i2c_answer_wait` (13) with `i2c_watch` and `i2c_target` | listening: every byte on the wires with its acknowledgement, whoever sent it, while driving nothing; the chip notes if the host fetched too slowly. Standing in: the device's address acknowledged, and for each byte read from it the clock held low until the host has given that byte, so no answer is late | yes: a modelled controller and a modelled device; the chip's report equals a decoder's reading of the wires at 100 and 400 kHz; with the device removed the controller gets the same bytes and the wires carry the same START, bytes, acknowledgements and STOP | | |
 | MIDI | send and receive | `uart_tx`, `uart_rx` at 31,250 baud | a MIDI stream is UART bytes | yes: note and controller messages sent, read by sigrok's MIDI decoder, and received | | |
@@ -103,7 +104,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | MDIO (IEEE 802.3 Clause 22) | station controller | `mdio` (25) | clocks register writes and reads at 1 MHz, releases MDIO for the PHY and samples its turnaround bit and data | yes, clock and data timing against the LAN8720A limits, a modelled PHY with up to 300 ns output delay, and a missing PHY | | |
 | AM2302 (DHT22) | temperature and humidity sensor | `am2302` (32) | waits for a controller's start pulse, then answers on the same wire with a queued reading and checksum | yes, a modelled controller, a short start, every pulse width, positive and negative temperatures and the datasheet example | | |
 | EM4100 | tag, Manchester modulation control | `em4100` (18) | repeats a 64-bit frame without host refills, at 32 or 64 field periods per bit | yes, every half bit across two frames, row and column parity, 100 to 150 kHz nominal field rates. No RF front end | | |
-| Wiegand (card readers) | reader and controller | `wiegand_tx` (9), `wiegand_rx` (11) | a pulse on one of two lines for each bit; the controller's side assembles a 26-bit card | yes: pulse widths, and reader to controller on one chip; cards read by sigrok's Wiegand decoder | | |
+| Wiegand (card readers) | reader and controller | `wiegand_tx` (9), `wiegand_rx` (11) | one low pulse per bit, assembled into a 26-bit card. [Open-drain mode](program-limits.md) releases both wires between pulses and needs pull-ups. The default drives high | yes: pulse widths, and reader to controller on one chip; cards read by sigrok's Wiegand decoder | | |
 | JTAG | controller | `jtag` (2) | TCK, TMS, TDI out and TDO in; a driver walks the TAP | yes, against a TAP model | yes | |
 | JTAG | target | `tap` (32), `tap_route` (31), `tap_registers` (32) | walks the TAP, selects IDCODE on reset, shifts a two-bit instruction register, a 32-bit user register and one-bit BYPASS, releases TDO outside Shift | yes, every state transition against an IEEE 1149.1 controller model and scans by `jtag` on machine 3 | | |
 | PS/2 | receive (the computer's side) | `ps2_rx` (8) | a frame on the keyboard's clock; the watchdog drops a half frame | yes | | |
@@ -258,6 +259,11 @@ Notes, so that nothing here is read as more than it is:
 | One machine feeding the next without a host? | Yes, through FIFO links: the DMX512-to-LED bridge, and the frame queues of Ethernet |
 
 ## What is missing
+
+[Which limits can a program change?](program-limits.md) includes the
+[Maple transmitter](../sw/examples/maple_tx.pio) from the follow-up to
+the second held-out round. It sets both data latches high before enabling
+the pads. It still actively drives high during packets.
 
 - **Real hardware.** Four kinds of program on this page have met a real
   device on the FPGA board: USB a laptop, UART and I2C a Pico's own
