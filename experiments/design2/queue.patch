@@ -409,6 +409,56 @@ index 0000000000000000000000000000000000000000..15edadc70f8e78772910fd096518ce36
 +    assert b.bus.read(R.PACK_RX) == 15
 +    b.host.clear()
 +    assert b.bus.read(R.PACK_RX) == 0
+diff --git a/test/packed_rx_pins.py b/test/packed_rx_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2c8142d6734f0e912a76c87f0c8063ef4b94d53
+--- /dev/null
++++ b/test/packed_rx_pins.py
+@@ -0,0 +1,44 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Capture an uninterrupted burst with the host idle until the eighth sample."""
++import cocotb
++
++import test as chip
++from mimic import regs as R
++from mimic.asm import assemble_one
++from mimic.host import SMConfig
++
++
++@cocotb.test()
++async def capture_eight_bytes(dut):
++    _, bus, host = await chip.start(dut)
++
++    def setup():
++        host.pack_rx(4)
++        prog = assemble_one(".program listen\n wait 1 gpio 0\n in pins, 1\n wait 0 gpio 0")
++        cfg = SMConfig.for_program(prog).set_in_pins(1).set_in_shift(False, True, 8)
++        host.load_program(prog, 2)
++        host.sm_init(2, cfg)
++        for word in range(4):
++            host.put(2, word)
++        host.enable_in_sync(4)
++
++    await chip.bridge(setup)()
++    payload = bytes.fromhex("09 ed 11 7f 80 42 a5 00")
++    for byte in payload:
++        for bit in range(7, -1, -1):
++            data = (byte >> bit & 1) << 1
++            dut.uio_in.value = data
++            await chip.cycles(dut, 5)
++            dut.uio_in.value = data | 1
++            await chip.cycles(dut, 5)
++    dut.uio_in.value = 0
++    await chip.cycles(dut, 10)
++
++    def drain():
++        assert host.tx_level(2) == 4
++        assert host.rx_level(2) == 8
++        assert not bus.read(R.FDEBUG) & (4 << R.FDEBUG_RXSTALL_LSB)
++        assert bytes(host.get(2) & 255 for _ in range(8)) == payload
++        assert host.rx_empty(2)
++
++    await chip.bridge(drain)()
 diff --git a/verif/formal/packed_rx.sby b/verif/formal/packed_rx.sby
 new file mode 100644
 index 0000000000000000000000000000000000000000..998edb7db59fbe5c0da208c06630a33dafb372f9

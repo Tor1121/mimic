@@ -7,7 +7,8 @@
   "queue": {
     "source": "814966e38ecbf6a92aa3c2046b92a2b2b8c9e0f3",
     "test": "packed_rx",
-    "staged_tree": "7eb613cce912506baaf0403feb472a0653ddbfaf"
+    "staged_tree": "606e8eddb068168931d5f0bb67083391f4bc8bd4",
+    "pins": "packed_rx_pins"
   },
   "fifth": {
     "source": "12160bd2a66a9fa6d038f591f042f4ce87bb045d",
