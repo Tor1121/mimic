@@ -6,8 +6,8 @@ Pico programs. Three more families have only been compared with a Pico
 emulator, so they are outside the 42. A family counts once even when
 we test both ends of the wire.
 
-The chip also speaks **15 device protocols** over I2C and SPI. We chose
-[these transactions](#device-protocols-on-existing-buses) here, unlike the held-out rounds.
+The [device table](#device-roles-and-replies) covers **19 distinct device protocols**
+over I2C and SPI. We chose them here, unlike the held-out rounds.
 
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
@@ -46,6 +46,78 @@ The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
 entry says more about the chip than its name suggests.
 
+## Device roles and replies
+
+The first batch covered **15 device protocols**. In the [follow-up](../flow/reports/protocol-targets-2026-12-17.md)
+the chip answers an outside controller in 15 trials. These cover 11 existing
+protocols and 4 new ones. The new rows are PCF8563, EDID, AVR ISP and
+MRF24J40.
+Count each row below once. **Both** means we have evidence for controller
+and device. For LM75A the chip runs both ends at once. See the
+[first batch](#device-protocols-on-existing-buses) for controller details.
+
+| Protocol | Bus | Chip side | Pinned decoder | Reply or controller-only operation |
+| --- | --- | --- | --- | --- |
+| M24C02 | I2C | Both | `eeprom24xx` | Sequential random read at AD, bytes 65 00 C3 through the end of the page |
+| DS1307 | I2C | Both | `ds1307` | From 00, Thursday 17 December 2026 at 21:58:37 |
+| PCF8563 | I2C | Device | `rtc8564` | From 02, 17.12.26 at 21:58:37 |
+| TCA6408A | I2C | Both | `tca6408a` | Output latch 59 |
+| MCP23017 | I2C | Both | `mcp230xx` | OLATA 35, OLATB A6 |
+| EDID | I2C | Device | `edid` | Base block 1.4, product 1234, 1600 × 1200 at 162 MHz, valid checksum |
+| LM75A | I2C | Both | `lm75` | 23.5 °C in the first batch |
+| PCA9571 | I2C | Controller | `pca9571` | Set outputs to A6 |
+| W25Q80DV | SPI | Both | `spiflash` | Read 63 00 C5 at 0000AD after write enable and page program |
+| AVR ISP | SPI | Device | `avr_isp` | Program memory word 12 on page zero, low 6D then high A3 |
+| MRF24J40 | SPI | Device | `mrf24j40` | Short registers PANIDL 6B and PANIDH 92 |
+| ADXL345 | SPI | Both | `adxl345` | DATA_FORMAT, full resolution and ±16 g |
+| CC1101 | SPI | Both | `cc1101` | PKTLEN 2B |
+| nRF24L01+ | SPI | Both | `nrf24l01` | RF_CH 47, or 2471 MHz |
+| nRF905 | SPI | Both | `nrf905` | TX_PW 17 bytes decimal |
+| ENC28J60 | SPI | Both | `enc28j60` | EWRPTL 7B after selecting bank zero |
+| ST25R3916 | SPI | Both | `st25r39xx_spi` | MSKRXTIM 65 |
+| MAX7219 | SPI | Controller | `max72xx` | Display three digits |
+| WS2801 | SPI | Controller | `rgb_led_spi` | Send two RGB words |
+
+Register and memory bytes and addresses are hexadecimal. The new
+[device drivers](../sw/mimic/drivers/register_targets.py) use the store.
+For 14 writable targets, an [outside controller](../sw/tests/target_pins.py)
+writes data, then asks for the same location in a separate operation.
+EDID supplies a read-only example. The controller writes the offset
+and reads all 128 bytes. The PCF8563 uses a different register map
+from the DS1307, with the day before the weekday, a voltage flag and
+a century bit. The RTC-8564 decoder reads those compatible fields.
+
+* At 8 MHz the [I2C memory program](../sw/mimic/drivers/i2c_memory.py)
+  handles a nominal 100 kHz controller without host service. The controller
+  waits 5 ms after the EEPROM page write and uses repeated START for reads.
+* One SPI machine shifts the bits. The host reads its FIFO, interprets
+  commands and accesses the store through the model's timed 1 MHz SPI
+  port. The outside controller gives it 300 µs between bytes, with 6 µs
+  half-cycles within each byte. The flash test allows 4 ms after programming.
+  A separate check programs two locations around a third. A write to
+  the middle location without a fresh write enable leaves it erased.
+  AVR ISP holds RESET low across six instructions, with a 20 ms initial
+  wait and 4.5 ms after the page write.
+
+The [tests](../sw/tests/test_register_targets.py) check bus timing, pad
+ownership, addresses and the returned fields. Flipping one bit of the
+reply keeps the request and framing intact. The field check rejects it
+and the pinned decoder loses the expected reading even if the earlier
+write printed the same value. The [replay log](../verif/replay/targets-2026-12-17.tsv)
+records 2,590,474 clocks across both runs of each trial.
+
+On the ENC28J60 the decoder warns about the unknown bank on the first
+write to ECON1, which exists in every bank. It then identifies EWRPTL
+on both the write and the read. Status bytes use fixed ready or idle
+values. The radio FIFOs do not run.
+
+These are digital transactions in simulation. The tests cover selected
+registers and page zero for the two SPI memories. They do not establish
+nonvolatile retention, busy behaviour, clock progression, RF or sensing,
+protection against writes outside the windows, shared-bus turnaround
+limits or real host service latency. The SPI port model accounts for
+transfer time. Replay compares the core, store, host accesses and pads.
+
 ## Device protocols on existing buses
 
 We chose these protocols here for the [December 17 plan](../flow/reports/protocol-candidates-2026-12-17.md),
@@ -71,23 +143,23 @@ with Verilog every clock. The [replay record](../verif/replay/devices-2026-12-17
 covers 96,676 clocks across the two runs per row. Register values and
 payloads below are hexadecimal unless labelled otherwise.
 
-| Device | Bus | Operation checked at the pins | Pinned decoder | Independent reading |
+| Device | Bus | Chip side and operation checked at the pins | Pinned decoder | Independent reading |
 | --- | --- | --- | --- | --- |
-| DS1307 | I2C | Clock running, 24-hour mode, BCD time and date from register 0 | `ds1307` | Thursday 17 December 2026 at 19:42:53 |
-| LM75A | I2C | Temperature register after reset, MSB first, nine signed bits and seven zeros | `lm75` | 23.5 °C from the chip as target |
-| M24C02 | I2C | Page write ending at the last byte of a 16-byte page | `eeprom24xx` | 13 00 BA at addresses 9D to 9F in hex |
-| PCA9571 | I2C | Direct output without a register pointer, pins 1, 2, 5 and 7 high | `pca9571` | Output A6 |
-| TCA6408A | I2C | Load the output latch before enabling P0 through P5 | `tca6408a` | Output 25, configuration C0 |
-| MCP23017 | I2C | Sequential writes to ports A and B with BANK clear | `mcp230xx` | OLATA/B 03 A5, IODIRA/B F0 00 |
-| MAX7219 | SPI | Latch 16 bits at a time, Code B, scan three digits, leave shutdown | `max72xx` | Digits 7, 4, 2 in register order, intensity 9 |
-| ADXL345 | SPI | Mode 3, full resolution and range before enabling measurement | `adxl345` | DATA_FORMAT ±16 g and POWER_CTL measurement mode |
-| CC1101 | SPI | Burst from SYNC1 through the packet length register | `cc1101` | SYNC1 burst AB 35 30 |
-| nRF24L01+ | SPI | 2476 MHz channel and five retries with a 1 ms delay | `nrf24l01` | RF_CH 4C and SETUP_RETR 35 |
-| nRF905 | SPI | Set payload width, then load address and payload | `nrf905` | Width 3, address E7 91 52 24 and data 53 FE 10 |
-| ENC28J60 | SPI | Clear bank bits, set the buffer write pointer, load three bytes | `enc28j60` | EWRPTL 7C, EWRPTH 12, buffer 00 A5 5A |
-| ST25R3916 | SPI | Mode 1, load two bytes into an empty FIFO | `st25r39xx_spi` | FIFO write 93 20 |
-| W25Q80DV | SPI | Separate write enable and page program with a 24-bit address | `spiflash` | WREN, then 00 51 FE at 0x0789AB |
-| WS2801 | SPI | Two 24-bit RGB words between clock-low gaps over 500 µs | `rgb_led_spi` | Colours #123456 and #ab00ff |
+| DS1307 | I2C | **Controller** · Clock running, 24-hour mode, BCD time and date from register 0 | `ds1307` | Thursday 17 December 2026 at 19:42:53 |
+| LM75A | I2C | **Both** · Temperature register after reset, MSB first, nine signed bits and seven zeros | `lm75` | 23.5 °C from the chip as target |
+| M24C02 | I2C | **Controller** · Page write ending at the last byte of a 16-byte page | `eeprom24xx` | 13 00 BA at addresses 9D to 9F in hex |
+| PCA9571 | I2C | **Controller** · Direct output without a register pointer, pins 1, 2, 5 and 7 high | `pca9571` | Output A6 |
+| TCA6408A | I2C | **Controller** · Load the output latch before enabling P0 through P5 | `tca6408a` | Output 25, configuration C0 |
+| MCP23017 | I2C | **Controller** · Sequential writes to ports A and B with BANK clear | `mcp230xx` | OLATA/B 03 A5, IODIRA/B F0 00 |
+| MAX7219 | SPI | **Controller** · Latch 16 bits at a time, Code B, scan three digits, leave shutdown | `max72xx` | Digits 7, 4, 2 in register order, intensity 9 |
+| ADXL345 | SPI | **Controller** · Mode 3, full resolution and range before enabling measurement | `adxl345` | DATA_FORMAT ±16 g and POWER_CTL measurement mode |
+| CC1101 | SPI | **Controller** · Burst from SYNC1 through the packet length register | `cc1101` | SYNC1 burst AB 35 30 |
+| nRF24L01+ | SPI | **Controller** · 2476 MHz channel and five retries with a 1 ms delay | `nrf24l01` | RF_CH 4C and SETUP_RETR 35 |
+| nRF905 | SPI | **Controller** · Set payload width, then load address and payload | `nrf905` | Width 3, address E7 91 52 24 and data 53 FE 10 |
+| ENC28J60 | SPI | **Controller** · Clear bank bits, set the buffer write pointer, load three bytes | `enc28j60` | EWRPTL 7C, EWRPTH 12, buffer 00 A5 5A |
+| ST25R3916 | SPI | **Controller** · Mode 1, load two bytes into an empty FIFO | `st25r39xx_spi` | FIFO write 93 20 |
+| W25Q80DV | SPI | **Controller** · Separate write enable and page program with a 24-bit address | `spiflash` | WREN, then 00 51 FE at 0x0789AB |
+| WS2801 | SPI | **Controller** · Two 24-bit RGB words between clock-low gaps over 500 µs | `rgb_led_spi` | Colours #123456 and #ab00ff |
 
 These are **simulation results for the transactions shown**. I2C write
 targets supply ACKs. SPI input stays low, including the ready level for
@@ -116,13 +188,16 @@ tools/setup_device_decoders.sh "$prefix"
 cd sw
 PATH="$prefix/bin:$PATH" LD_LIBRARY_PATH="$prefix/lib:${LD_LIBRARY_PATH:-}" \
   MIMIC_DECODERS="$prefix/libsigrokdecode/decoders" PYTHONPATH=../verif/replay:. \
-  python3 -m pytest -q -rs -p recorder tests/test_device_protocols.py
+  python3 -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py
 ```
 
 Check for zero skips. Without `MIMIC_DECODERS` the independent checks skip.
-The [candidate list](../flow/reports/protocol-candidates-2026-12-17.md)
-leaves 9 wire and 43 device candidates to assess, including some without
-a pinned decoder or an accessible specification.
+The [first batch](../flow/reports/protocol-candidates-2026-12-17.md)
+leaves 9 wire and 43 device candidates. The
+[wire review](../flow/reports/protocol-targets-2026-12-17.md) explains
+each deferral. None has a dedicated decoder at the pinned revision.
+After the device trials, **39 device candidates remain untried** and
+**9 wire candidates are deferred**. No new wire family qualified.
 
 ## Seven families added on December 15
 

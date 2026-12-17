@@ -64,7 +64,7 @@ tools ([isa.md](isa.md), "Some words cannot be names").
 > its pins is read by something that knows the *protocol* and not the
 > program: a UART decoder, an I2C device, a USB host. All 34 of Raspberry
 > Pi's example programs run unchanged. Independent sigrok decoders also read
-> 24 wire families and [15 device protocols](protocols.md#device-protocols-on-existing-buses).
+> 24 wire families and [19 distinct device protocols](protocols.md#device-roles-and-replies).
 > For Ethernet the other end is the Linux kernel.
 
 `sw/mimic/model.py` is a cycle-accurate model of the whole core, written
