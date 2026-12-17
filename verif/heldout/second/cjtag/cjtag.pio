@@ -1,0 +1,44 @@
+; Non-blind second attempt. Use the round's Probe driver and scripted target.
+; Read TMSC back on the same pad. Five clocks between inversions leave
+; time for the input synchroniser. SELECT_LAST is the count minus one.
+.program cjtag
+.define SELECT_LAST 6
+.side_set 1 opt
+    set x, 9          side 1 [4]
+escape_reset:
+    mov pins, !pins          [3]
+    jmp x-- escape_reset
+    set x, 23
+dummy:
+    nop               side 0 [4]
+    jmp x-- dummy     side 1 [4]
+    set pins, 0       side 0 [4]
+    set x, SELECT_LAST side 1 [4]
+escape_select:
+    mov pins, !pins          [3]
+    jmp x-- escape_select
+    pull block
+    set x, 11
+activate:
+    out pins, 1       side 0 [4]
+    jmp x-- activate  side 1 [4]
+    jmp fetch
+
+; Same OScan1 burst as the round, six nTDI/TMS pairs per full TX word.
+more:
+    nop                      [2]
+.wrap_target
+    out y, 1          side 0
+    mov pins, !y
+    set pindirs, 1           [2]
+    nop               side 1 [4]
+    out pins, 1       side 0 [4]
+    nop               side 1 [4]
+    set pindirs, 0    side 0 [4]
+    in pins, 1        side 1
+    jmp x-- more
+    push block
+fetch:
+    pull block
+    out x, 4
+.wrap

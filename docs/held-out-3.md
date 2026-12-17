@@ -539,3 +539,23 @@ have a part that does not: the Z80's bus has more lines than the chip
 has pads, and LFAST's high speed is eight times the clock. The two rows
 without a result are both the organising session's: a document that
 would not open and a document for another format.
+
+## Second attempts with knowledge of the first results
+
+Every row below is a **non-blind second attempt**, excluded from the
+three rounds' totals. The chip stayed frozen. The [reports and replay
+record](../verif/heldout/second/README.md) use the original tests and
+sigrok `71f4514`. A passing test can confirm a decoder failure. The four
+skipped documents returned HTTP 403 at their registered addresses.
+
+| Round | Protocol | Second attempt | Tests passed | What the decoder read or which document was unavailable |
+| --- | --- | --- | --- | --- |
+| 1 | `aud` | Skipped | — | SH7058 F-ZTAT Hardware Manual, Rev. 3.00, AUD section |
+| 1 | `ir_irmp` | Speaks part of it | 51 | 30 of 49 codes, including the original 12. This reruns the existing second attempt. |
+| 1 | `lpc` | Skipped | — | Low Pin Count Interface Specification 1.1, 251289-001. A 33 MHz bus clock needs at least 66 MHz on this chip. |
+| 1 | `xy2-100` | Skipped | — | ScannerMAX Mach-DSP User's Manual, pages 12–14 |
+| 2 | `z80` | Skipped | — | Z80 Family CPU User Manual, UM008005-0205. The full bus needs 29 driven lines and the chip has 16. |
+| 3 | `caliper` | Not done | 10 | The decoder reads the converted positions in mm and inches, but still misreads the original scale. |
+| 3 | `cjtag` | Speaks part of it | 4 | All three OScan1 exchanges decode after six selection changes. The article requires seven and the decoder still fails there. |
+| 3 | `lfast` | Speaks part of it | 15 | At 5 Mbit/s the judge reads three payloads each of 4, 8, 12 and 36 bytes. The headers are inferred and one additional payload loses sync. At 320 Mbit/s the pad would need eight changes per chip clock. |
+| 3 | `seven_segment` | Speaks part of it | 9 | All ten digits decode with a closed 9. The tutorial's open 9 still reads as q. |
