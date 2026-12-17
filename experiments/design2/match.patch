@@ -66,10 +66,27 @@ index 48635f1838deb4cbf361756e0d56f69466315dbc..a03998caed08780a136a23d76471fde9
 +localparam integer VPIN_MATCH_B = 30;
  localparam integer VPIN_MATCH = 26;
 diff --git a/sw/mimic/host.py b/sw/mimic/host.py
-index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..4660759a1d36420ac8123b6ef2c24b69dc9f76fb 100644
+index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..0033ea7da437580c1ebdc02ec4eee40a3e09ed3b 100644
 --- a/sw/mimic/host.py
 +++ b/sw/mimic/host.py
-@@ -304,17 +304,17 @@ class Host:
+@@ -164,6 +164,7 @@ class Host:
+         self.bus = bus
+         self.n_sm = n_sm
+         self._enable = 0
++        self._second_match = False
+ 
+     # ---- programs ---------------------------------------------------------
+     def load_program(self, prog, sm=None, offset=0):
+@@ -223,6 +224,8 @@ class Host:
+         uses them until a script has loaded its own."""
+         every = (1 << self.n_sm) - 1
+         self.set_enabled(every, False)
++        if self._second_match:    # keep the old sequence of bus clocks until first use
++            self.pin_match(second=True)
+         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
+             self.bus.write(reg, 0)
+@@ -304,17 +307,19 @@ class Host:
      def rx_empty(self, sm):
          return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
  
@@ -88,6 +105,8 @@ index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..4660759a1d36420ac8123b6ef2c24b69
              value |= (1 if level else 0) << pad
 -        self.bus.write(R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
 +        self.bus.write(R.PIN_MATCH_B if second else R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
++        if second:
++            self._second_match = bool(mask)
  
      def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False, init=None):
          """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a
@@ -189,10 +208,10 @@ index 8cb4d4950a83e40a6a5912ce836421caf5b42493..a278db15377d5ee236a03523c39f09dd
  
 diff --git a/sw/tests/test_two_matches.py b/sw/tests/test_two_matches.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..74c9dd4a64c745e4856795440eecdec0535aa42a
+index 0000000000000000000000000000000000000000..634fc9c1329e22d0c1fe68f8b919b41e8dae61ed
 --- /dev/null
 +++ b/sw/tests/test_two_matches.py
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,67 @@
 +"""Two address decoders can watch the same bus or two buses simultaneously."""
 +from itertools import product
 +
@@ -248,6 +267,18 @@ index 0000000000000000000000000000000000000000..74c9dd4a64c745e4856795440eecdec0
 +    assert b.bus.read(R.PIN_MATCH_B) == 0
 +    assert b.bus.read(R.PIN_MATCH) == 0x80008000
 +    assert b.bus.read(R.PINS) >> 30 == 0
++
++
++def test_clear_releases_both_address_decoders():
++    b = Bench()
++    b.host.pin_match({0: 0})
++    b.host.pin_match({1: 0}, second=True)
++    b.run(8)
++    flags = (1 << R.VPIN_MATCH) | (1 << R.VPIN_MATCH_B)
++    assert b.bus.read(R.PINS) & flags == flags
++    b.host.clear()
++    assert b.bus.read(R.PIN_MATCH_B) == 0
++    assert b.bus.read(R.PINS) & flags == 0
 diff --git a/verif/lockstep/two_matches.py b/verif/lockstep/two_matches.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..b8b4454a790796fb54a710016317e5cabf9200d0
