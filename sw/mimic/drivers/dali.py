@@ -119,9 +119,14 @@ class DaliLamp:
 
     def __init__(self, host, progs, rx_pin, tx_pin, div, address=0, rx_sm=0, tx_sm=1):
         self.address, self.level, self.min_level = address, 254, 1
+        self.commissioning = None
         self.tx = DaliTx(host, tx_sm, progs["dali_tx"], tx_pin, div)
         # the receiver only now: until the line above, our own pin held the bus low
         self.rx = DaliRx(host, rx_sm, progs["dali_rx"], rx_pin, div)
+
+    def enable_search(self, clock_ms, random24):
+        """Enable short-address commissioning. Call before INITIALISE."""
+        self.commissioning = Commissioning(self, clock_ms, random24)
 
     def poll(self):
         """Commands meant for this lamp since the last call, as (select,
@@ -131,6 +136,8 @@ class DaliLamp:
             if bits != 16:
                 continue                                   # an answer of another lamp, or noise
             first, data = value >> 8, value & 0xFF
+            if self.commissioning is not None:
+                self.commissioning.accept(first, data)
             if first >> 1 not in (self.address, BROADCAST):
                 continue
             select = first & 1
@@ -192,6 +199,65 @@ class DaliController:
         lets time pass there). TimeoutError if our question has not come
         back after `tries` looks: the bus is not working."""
         self.command(address, data)
+        return self._answer(wait, tries)
+
+    def special(self, first, data=0, wait=None, tries=100000):
+        """A commissioning command with its raw first byte. Wait for a
+        backward frame or a quiet bus, including after a write."""
+        if not 0 <= data <= 255 or first not in (0xa1, 0xa5, 0xa7, 0xa9, 0xab, 0xb1,
+                                                 0xb3, 0xb5, 0xb7, 0xb9, 0xbb):
+            raise ValueError("invalid search command")
+        self.sent.append((first << 8 | data, 16))
+        self.tx.send(first, data, rest=4)
+        return self._answer(wait, tries)
+
+    def commission_one(self, address, delay_ms, wait=None):
+        """Find an unaddressed lamp by its 24-bit random address. Return
+        that value after assigning and verifying the requested free short
+        address, or None on no response. Use on an otherwise quiet bus.
+        delay_ms must allow the lamp to keep running.
+        """
+        if not 0 <= address < 64:
+            raise ValueError("short address must be in 0..63")
+
+        def send(cmd, data=0):
+            answer = self.special(cmd, data, wait)
+            if answer is not None:
+                delay_ms(10)
+            return answer
+
+        def compare(value):
+            send(0xb1, value >> 16)
+            send(0xb3, value >> 8 & 255)
+            send(0xb5, value & 255)
+            return send(0xa9) == YES
+
+        try:
+            for cmd, data in ((0xa5, 255), (0xa7, 0)):
+                send(cmd, data)
+                send(cmd, data)
+            delay_ms(100)
+            low, high = 0, 0xffffff
+            if not compare(high):
+                return None
+            while low < high:
+                mid = (low + high) // 2
+                if compare(mid):
+                    high = mid
+                else:
+                    low = mid + 1
+            if not compare(low):
+                raise RuntimeError("lamp no longer responds")
+            encoded = address * 2 + 1
+            send(0xb7, encoded)
+            if send(0xb9, encoded) != YES:
+                raise RuntimeError("short address not verified")
+            send(0xab)
+            return low
+        finally:
+            send(0xa1)
+
+    def _answer(self, wait, tries):
         quiet = 0
         for _ in range(tries):
             for value, bits in self.heard():
@@ -206,3 +272,64 @@ class DaliController:
             if wait is not None:
                 wait()
         raise TimeoutError("our own question did not come back from the bus")
+
+
+class Commissioning:
+    """DALI short-address search for one lamp. The host supplies monotonic
+    milliseconds (without wrap during the session) and fresh 24-bit draws.
+    The short address lives in RAM. Write it to persistent storage on the
+    host if it must survive power loss.
+    """
+
+    def __init__(self, lamp, clock_ms, random24):
+        self.lamp = lamp
+        self.clock_ms, self.random24 = clock_ms, random24
+        self.until = 0
+        self.random = None
+        self.search = 0xffffff
+        self.withdrawn = False
+        self.previous = None
+
+    def accept(self, cmd, data):
+        now = self.clock_ms()
+        previous, self.previous = self.previous, None
+        if cmd == 0xa1:                        # TERMINATE
+            self.until = 0
+            return
+        if cmd in (0xa5, 0xa7):                # INITIALISE, RANDOMISE
+            if not previous or previous[:2] != (cmd, data) or now - previous[2] > 100:
+                self.previous = (cmd, data, now)
+                return
+            if cmd == 0xa5:
+                address = self.lamp.address
+                selected = 255 if address is None else 2 * address + 1
+                if data in (0, selected):
+                    self.until = now + 15 * 60 * 1000
+                    self.withdrawn = False
+            elif now < self.until:
+                value = self.random24()
+                if not 0 <= value <= 0xffffff:
+                    raise ValueError("need a 24-bit random address")
+                self.random = value
+            return
+        if now >= self.until or self.withdrawn or self.random is None:
+            return
+        if cmd in (0xb1, 0xb3, 0xb5):            # SEARCHADDR H, M, L
+            shift = (0xb5 - cmd) * 4
+            self.search = (self.search & ~(255 << shift)) | (data << shift)
+        elif cmd == 0xa9:                        # COMPARE
+            if self.random <= self.search:
+                self.lamp.tx.answer(YES)
+        elif self.random == self.search:
+            if cmd == 0xab:                      # WITHDRAW
+                self.withdrawn = True
+            elif cmd == 0xb7:                    # PROGRAM SHORT ADDRESS
+                if data == 255:
+                    self.lamp.address = None
+                elif data & 1 and data < 128:
+                    self.lamp.address = data >> 1
+            elif cmd == 0xbb:                    # QUERY SHORT ADDRESS
+                addr = self.lamp.address
+                self.lamp.tx.answer(255 if addr is None else 2 * addr + 1)
+        if cmd == 0xb9 and self.lamp.address is not None and data == 2 * self.lamp.address + 1:
+            self.lamp.tx.answer(YES)             # VERIFY SHORT ADDRESS

@@ -64,17 +64,21 @@ class CanTx:
         host.set_enabled((1 << sm) | (1 << arb_sm))
 
     @staticmethod
-    def words(ident, data=b"", rtr=False, extended=False):
+    def words(ident, data=b"", rtr=False, extended=False, dlc=None):
         """A frame as the transmitter wants it: the count, then the bits
         from the identifier to the end of the CRC, in words of 32."""
         assert 0 <= ident < (1 << (29 if extended else 11)) and len(data) <= 8
+        if dlc is None:
+            dlc = len(data)
+        elif not 0 <= dlc <= 15 or len(data) != (0 if rtr else min(8, dlc)):
+            raise ValueError("DLC does not match the payload")
         if extended:
             bits = [(ident >> k) & 1 for k in range(28, 17, -1)] + [1, 1]  # SRR, IDE
             bits += [(ident >> k) & 1 for k in range(17, -1, -1)]
         else:
             bits = [(ident >> k) & 1 for k in range(10, -1, -1)]
         bits += [int(rtr), 0, 0]
-        bits += [(len(data) >> (3 - k)) & 1 for k in range(4)]
+        bits += [(dlc >> (3 - k)) & 1 for k in range(4)]
         if not rtr:
             bits += [(byte >> (7 - k)) & 1 for byte in data for k in range(8)]
         crc = crc15(bits)                                 # the start bit, a 0, leaves a CRC from zero as it is
@@ -83,9 +87,9 @@ class CanTx:
         bits += [0] * (-len(bits) % 32)
         return [sum(b << (31 - k) for k, b in enumerate(bits[i:i + 32])) for i in range(0, len(bits), 32)]
 
-    def send(self, ident, data=b"", rtr=False, extended=False):
+    def send(self, ident, data=b"", rtr=False, extended=False, dlc=None):
         """Queue one frame (up to eight bytes; with `rtr`, a remote request)."""
-        self._queue.append(self.words(ident, data, rtr, extended))
+        self._queue.append(self.words(ident, data, rtr, extended, dlc))
 
     def poll(self):
         host = self.host
@@ -116,17 +120,22 @@ class CanRx:
     """The receiver: follows every frame on the bus and acknowledges the
     good ones that are not our own. frames() gives what has come in."""
 
-    def __init__(self, host, sm, prog, txd, rxd, clk_hz=24e6, bitrate=500e3, mixed=None):
+    def __init__(self, host, sm, prog, txd, rxd, clk_hz=24e6, bitrate=500e3, mixed=None, dlc=None):
         """With the two programs from can_mixed.programs() as mixed, use
         machine sm-1 as well. This mode reports the IDE bit with each
-        frame. Even the longest frames fit the four-word FIFO."""
+        frame. Pass the programs of can_dlc.pio as dlc instead for
+        standard frames with any four-bit DLC, reported as field four.
+        Both options use IRQ 3 and fit a frame in four words."""
+        if mixed is not None and dlc is not None:
+            raise ValueError("choose mixed or standard DLC mode")
         self.mixed = mixed is not None
-        if self.mixed:
+        self.dlc = dlc is not None
+        if self.mixed or self.dlc:
             if not 0 <= txd < R.N_OE:
                 raise ValueError("TXD needs a bidirectional pad for ACK")
             if sm < 1:
-                raise ValueError("a mixed receiver needs the machine before it")
-            prog = mixed["can_mixed_rx"]
+                raise ValueError("the receiver needs the machine before it")
+            prog = mixed["can_mixed_rx"] if self.mixed else dlc["can_dlc_rx"]
         self.host, self.sm = host, sm
         self.bad, self.own = 0, 0                         # frames that were not good; our own, read back good
         self._words = []
@@ -138,17 +147,17 @@ class CanRx:
         c.set_in_shift(False, True, 32).set_out_shift(True, False, 32)
         c.set_mov_status(False, 0).set_status_irq(OURS)   # STATUS: the frame on the bus is our transmitter's
         c.set_clkdiv(clk_hz / (8 * bitrate)).set_edgesync().set_coder().set_crc()
-        if self.mixed:
-            f = mixed["can_format"]
+        if self.mixed or self.dlc:
+            f = mixed["can_format"] if self.mixed else dlc["can_length"]
             host.load_program(f, sm - 1)
             cfg = SMConfig.for_program(f).set_in_pins(rxd).set_in_shift(False, False, 32)
             cfg.set_out_shift(True, False, 32).set_clkdiv(clk_hz / (8 * bitrate))
             cfg.set_edgesync().set_coder().set_watchdog(f.public["idle"], 6)
             host.sm_init(sm - 1, cfg)
-            # A count for the header loop and one instruction for OUT EXEC.
-            # IDE selects one of these two words on the chip for each frame.
-            host.put(sm - 1, (isa.NOP << 16) | 23)
-            host.put(sm - 1, (isa.encode_push() << 16) | 3)
+            if self.mixed:
+                # IDE selects a count and an instruction for OUT EXEC.
+                host.put(sm - 1, (isa.NOP << 16) | 23)
+                host.put(sm - 1, (isa.encode_push() << 16) | 3)
             host.bus.write(R.IRQ, 1 << 3)
             c.set_tx_link()
         else:
@@ -156,7 +165,7 @@ class CanRx:
         host.sm_init(sm, c)
         host.sm_set_pins(sm, 0, 1 << txd, dirs=True)
         host.sm_set_pins(sm, 0, 1 << txd)                 # a 0 in TXD's latch, for the ACK
-        if self.mixed:
+        if self.mixed or self.dlc:
             host.enable_in_sync(3 << (sm - 1))
         else:
             host.set_enabled(1 << sm)
@@ -164,7 +173,7 @@ class CanRx:
     def frames(self):
         """The good frames from other nodes since the last call, in order:
         (identifier, data, remote request), with a fourth field (extended)
-        for the mixed receiver."""
+        for the mixed receiver or raw DLC for the full-DLC receiver."""
         while not self.host.rx_empty(self.sm):
             self._words.append(self.host.get(self.sm))
         if self.mixed:
@@ -173,13 +182,15 @@ class CanRx:
         out = []
         while self._words:
             head = self._words[0]
-            length = head & 15
+            remote = bool((head >> 6) & 1)
+            dlc = length = head & 15
+            if self.dlc:
+                length = 0 if remote else min(8, dlc)
             nbits = 8 * length + 16                       # data, CRC and its delimiter
             n = nbits // 32 + 1
             if len(self._words) < 1 + n:
                 break                                     # the rest is still to come
             body, self._words = self._words[1:1 + n], self._words[1 + n:]
-            remote = bool((head >> 6) & 1)
             if body[-1] == 2:
                 self.own += 1
             elif body[-1] >> 24 or (head >> 4) & 3 or length > 8 or (remote and length):
@@ -189,7 +200,8 @@ class CanRx:
                 for w in body[:-1]:
                     stream = (stream << 32) | w
                 stream = (stream << (nbits % 32)) | body[-1]
-                out.append(((head >> 7) & 0x7FF, (stream >> 16).to_bytes(length, "big"), remote))
+                item = ((head >> 7) & 0x7FF, (stream >> 16).to_bytes(length, "big"), remote)
+                out.append(item + (dlc,) if self.dlc else item)
         return out
 
 
@@ -198,27 +210,36 @@ class CanNode:
     addition to the resources of the standard node. Each frame fits the
     RX FIFO. Poll regularly to make room for the next one. Both modes
     support classical data frames up to eight bytes and remote requests
-    with DLC zero. Neither sends error frames."""
+    with DLC zero. For all DLC values, merge can_dlc.pio with can.pio
+    and choose full_dlc=True (11-bit identifiers only, four machines,
+    IRQ 3, fourth field is the raw DLC). No error frames."""
 
-    def __init__(self, host, progs, txd, rxd, clk_hz=24e6, bitrate=500e3, sms=None, mixed=False):
+    def __init__(self, host, progs, txd, rxd, clk_hz=24e6, bitrate=500e3, sms=None, mixed=False,
+                 full_dlc=False):
+        if mixed and full_dlc:
+            raise ValueError("full DLC needs the 11-bit profile")
         if sms is None:
-            sms = (0, 2, 3) if mixed else (0, 1, 2)
+            sms = (0, 2, 3) if mixed or full_dlc else (0, 1, 2)
         extra = None
-        if mixed:
+        if mixed or full_dlc:
             if len(sms) != 3 or (set(sms) | {sms[1] - 1}) != {0, 1, 2, 3}:
                 raise ValueError("the machine before the receiver must be free")
+        if mixed:
             if "can_format" in progs:
                 extra = progs
             else:
                 from .can_mixed import programs
                 extra = programs()
-        self.rx = CanRx(host, sms[1], progs["can_rx"], txd, rxd, clk_hz, bitrate, extra)
+        self.rx = CanRx(host, sms[1], progs["can_rx"], txd, rxd, clk_hz, bitrate, extra,
+                        dlc=progs if full_dlc else None)
         self.tx = CanTx(host, sms[0], sms[2], progs, txd, rxd, clk_hz, bitrate)
 
-    def send(self, ident, data=b"", rtr=False, extended=False):
+    def send(self, ident, data=b"", rtr=False, extended=False, dlc=None):
         if extended and not self.rx.mixed:
             raise ValueError("use mixed=True to listen to 29-bit frames")
-        self.tx.send(ident, data, rtr, extended)
+        if dlc is not None and not self.rx.dlc:
+            raise ValueError("use full_dlc=True for explicit DLC")
+        self.tx.send(ident, data, rtr, extended, dlc)
 
     def poll(self):
         """Keep the transmitter going; the frames received since the last call."""

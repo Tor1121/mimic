@@ -30,8 +30,8 @@
 ; Fast-mode, divider 5. Low = 5 + 8 ticks, high = 4 + 3 + 4.
 ; After ACK, the jump plus four dispatch instructions replace the five
 ; ticks on the falling edge. Wait for the actual SCL before sampling.
-; Standard-mode, divider 20. The driver moves one tick from each OUT
-; to the high time, giving 12 + 12. Public labels identify the delays.
+; At 40 MHz the driver uses the public delay labels to retime the
+; same program for 25 ticks. At 48 MHz use i2c_std48 for 100 kbit/s.
 .program i2c_48
 .side_set 1 opt pindirs
 do_nack:
@@ -72,3 +72,38 @@ escape:
     set pindirs, 0 side 1 [7]
     set pindirs, 1 side 0 [7]
     set pindirs, 0 side 0 [7]
+
+; Standard mode at 48 MHz, divider 12. Extra low delay instructions
+; allow 19 ticks low (5 + 8 + 6) and 21 high (7 + 7 + 7). The first
+; five ticks following an ACK are the same dispatch path as above.
+.program i2c_std48
+.side_set 1 opt pindirs
+do_nack:
+    jmp y-- entry_point
+public error:
+    irq wait 0 rel
+do_byte:
+    set x, 7
+bitloop:
+    out pindirs, 1         [7]
+    nop                    [5]
+    nop             side 0 [6]
+    wait 1 pin, 1          [6]
+    in pins, 1             [6]
+    jmp x-- bitloop side 1 [4]
+    out pindirs, 1         [7]
+    nop                    [5]
+    nop             side 0 [6]
+    wait 1 pin, 1          [6]
+    nop                    [6]
+    jmp pin do_nack side 1
+public entry_point:
+.wrap_target
+    out x, 6
+    out y, 1
+    jmp !x do_byte
+    out null, 32
+escape:
+    out exec, 16
+    jmp x-- escape
+.wrap

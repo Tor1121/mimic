@@ -1,5 +1,5 @@
 """I2C master: host driver for pico-examples' i2c.pio, run unmodified.
-I2C48 below uses a different program for exact 100 and 400 kHz.
+I2C48 and I2C40 use local programs for exact 100 and 400 kHz.
 
 The original path follows pio_i2c.c from pico-examples (BSD-3-Clause,
 Raspberry Pi Ltd) and adds a stall watchdog. On an RP2040
@@ -231,6 +231,9 @@ class I2C48(I2CMaster):
     otherwise 400 kHz. The host can extend low time between bytes.
     """
 
+    _fast_div, _standard_div = 5, 12
+    _standard_program = "i2c_std48"
+    _standard_states = (2, 3)
     _sink_bits = 0x1ff  # complement just SDA and ACK, leaving control fields alone
 
     def __init__(self, host, sm, progs, pin_sda, standard_mode=False, watchdog_log2=None):
@@ -238,22 +241,22 @@ class I2C48(I2CMaster):
             raise ValueError("I2C needs two adjacent bidirectional pads")
         both = 3 << pin_sda
         if (host.bus.read(R.PAD_OUT_INV) | host.bus.read(R.PAD_OE_INV)) & both:
-            raise ValueError("I2C48 needs uninverted pads")
-        super().__init__(host, sm, progs["i2c_48"], progs["i2c_48_states"], pin_sda,
-                         20 if standard_mode else 5, watchdog_log2, standard_mode)
+            raise ValueError("I2C needs uninverted pads")
+        name = self._standard_program if standard_mode else "i2c_48"
+        super().__init__(host, sm, progs[name], progs["i2c_48_states"], pin_sda,
+                         self._standard_div if standard_mode else self._fast_div,
+                         watchdog_log2, standard_mode)
 
-    def _words(self, prog):
-        words = list(prog.instructions)
-        if self.standard:
-            # Move one delay tick from OUT to WAIT. Checking SCL four
-            # ticks after release accommodates a 1 us rise at 48 MHz.
-            for label, delay in (("bitloop", 2), ("ack", 3)):
-                i = prog.public[label]
-                if (words[i] != isa.encode_out(isa.OUT_PINDIRS, 1, ds=7)
-                        or words[i + 2] != isa.encode_wait(1, isa.WAIT_PIN, 1, ds=delay)):
-                    raise ValueError("expected the i2c_48 data and ACK loops")
-                words[i] = isa.encode_out(isa.OUT_PINDIRS, 1, ds=6)
-                words[i + 2] = isa.encode_wait(1, isa.WAIT_PIN, 1, ds=delay + 1)
+    def _states(self, *states):
+        if not self.standard:
+            return super()._states(*states)
+        # At 48 MHz each SET takes ten 250 ns ticks including loop overhead.
+        # Allow two SETs for low and three for a released clock before
+        # START or STOP, including up to one microsecond of rise time.
+        words = []
+        for state in states:
+            level, long = state if isinstance(state, tuple) else (state, False)
+            words.extend([self.seq[level]] * self._standard_states[long])
         return words
 
     def start(self):
@@ -273,3 +276,28 @@ class I2C48(I2CMaster):
     def stop(self):
         # Allow for SDA rise time before counting the bus-free interval.
         self._exec(self._states(SC0_SD0, (SC1_SD0, True), SC1_SD1, SC1_SD1))
+
+
+class I2C40(I2C48):
+    """Same programs and wiring at 40 MHz. One more WAIT delay tick
+    gives 25 ticks per bit. Fast is 13 low, 12 high. Standard is 12
+    low, 13 high. The shortest Fast low has no extra clock.
+    """
+
+    _fast_div, _standard_div = 4, 16
+    _standard_program = "i2c_48"
+    _standard_states = (1, 2)
+
+    def _words(self, prog):
+        words = list(prog.instructions)
+        # Add one tick to high. For Standard mode also move a tick
+        # from OUT to WAIT. Leave the caller's program table unchanged.
+        for label, delay in (("bitloop", 2), ("ack", 3)):
+            i = prog.public[label]
+            if (words[i] != isa.encode_out(isa.OUT_PINDIRS, 1, ds=7)
+                    or words[i + 2] != isa.encode_wait(1, isa.WAIT_PIN, 1, ds=delay)):
+                raise ValueError("expected the i2c_48 data and ACK loops")
+            if self.standard:
+                words[i] = isa.encode_out(isa.OUT_PINDIRS, 1, ds=6)
+            words[i + 2] = isa.encode_wait(1, isa.WAIT_PIN, 1, ds=delay + 1 + self.standard)
+        return words

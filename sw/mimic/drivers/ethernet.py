@@ -88,7 +88,10 @@ class Ethernet:
         eth.sent()                      True when it has gone, all of it
     """
     GO, NEXT = 4, 5                      # IRQ flags: "a frame is queued" (machine 3), "the next frame, please" (machine 0)
+    TX_PROGRAM = "ethernet_tx"
+    HOST_FCS = False
     RX_PROGRAM = "ethernet_rx"
+    PUSH_BITS = 32
     STORE_RX = False
     ROOM = 26 * 32                       # bits of a frame the queue holds (`set x, 26` in ethernet_rx.pio)
     RX_MAX = ROOM // 8 - 4               # so the longest frame received, without its CRC, in bytes
@@ -101,11 +104,11 @@ class Ethernet:
         pulse_log2: a link pulse after
         2**pulse_log2 ticks of machine 3 (50 ns each) without a frame."""
         self.host = host
-        rx, relay, tx = rx_progs[self.RX_PROGRAM], tx_progs["relay"], tx_progs["ethernet_tx"]
+        rx, relay, tx = rx_progs[self.RX_PROGRAM], tx_progs["relay"], tx_progs[self.TX_PROGRAM]
         host.load_program(rx, 0)
         c = SMConfig.for_program(rx)
         c.set_jmp_pin(R.VPIN_LINE).set_set_pins(R.VPIN_CRC_LSB, 1).set_in_pins(R.VPIN_CRC_OK)
-        c.set_in_shift(True, True, 16 if self.STORE_RX else 32).set_out_shift(False, False, 32).set_fifo_join("rx")
+        c.set_in_shift(True, True, self.PUSH_BITS).set_out_shift(False, False, 32).set_fifo_join("rx")
         if self.STORE_RX:
             c.set_host_width(16, rx_top=True)
         c.set_mov_status(False, 0).set_status_irq(self.NEXT)         # STATUS: all ones while flag 5 is up
@@ -123,7 +126,7 @@ class Ethernet:
         c = SMConfig.for_program(tx)
         c.set_out_pins(td, 2).set_set_pins(td, 2).set_sideset_pins(R.VPIN_CRC_LSB)
         c.set_out_shift(True, True, 32).set_fifo_join("tx").set_clkdiv_int_frac(2)   # a tick is 50 ns
-        c.set_coder().set_crc()
+        c.set_coder().set_crc(not self.HOST_FCS)
         if pulse_log2 is not None:
             c.set_watchdog(tx.public["beat"], pulse_log2)
         host.sm_init(3, c)
@@ -199,11 +202,14 @@ class Ethernet:
             raise ValueError("a frame of %d bytes does not fit the queue (%d)" % (len(frame), self.TX_MAX))
         while not self.sent():
             pass
-        self.stop_listening()
+        if not self.HOST_FCS:
+            self.stop_listening()
+        raw = frame + _fcs(frame) if self.HOST_FCS else frame
         bus.write(R.sm_reg(3, R.SM_EXTCTRL), self._tx_cfg.extctrl | (1 << R.EXTCTRL_TXLINK_LSB))
-        for w in frame_words(frame):
+        for w in frame_words(raw):
             while host.tx_full(1):
-                pass
+                if self.HOST_FCS:
+                    bus.idle(1)
             host.put(1, w)
         bus.write(R.IRQ_FORCE, 1 << self.GO)
         # Machine 3 must leave the queue before a frame can arrive, or it
@@ -211,6 +217,9 @@ class Ethernet:
         # machines 1 and 2 are empty: twice, a few clocks apart, because a
         # word on its way through a relay is in neither of its FIFOs.
         while True:
+            # Uninterrupted register reads would starve STREAM_RX.
+            if self.HOST_FCS:
+                bus.idle(1)
             if not bus.read(R.FLEVEL) & self._QUEUE:
                 bus.idle(16)
                 if not bus.read(R.FLEVEL) & self._QUEUE:
@@ -237,6 +246,7 @@ class StoreEthernet(Ethernet):
     """
     RX_PROGRAM = "ethernet_store_rx"
     STORE_RX = True
+    PUSH_BITS = 16
     ROOM = 1518 * 8
     RX_MAX = ROOM // 8 - 4
     WORDS = ROOM // 16 + 2       # full words, one tail push, one CRC verdict
@@ -283,3 +293,69 @@ class StoreEthernet(Ethernet):
             return None
         raw, good = result
         return raw[:-4], good
+
+
+def _fcs(frame):
+    # Reflected Ethernet CRC-32, including the zero padding. Works on
+    # hosts without zlib. Only short replies use this path.
+    reg = 0xffffffff
+    for byte in frame:
+        reg ^= byte
+        for _ in range(8):
+            reg = (reg >> 1) ^ (0xedb88320 if reg & 1 else 0)
+    return (reg ^ 0xffffffff).to_bytes(4, "little")
+
+
+class DuplexEthernet(StoreEthernet):
+    """40 MHz full-duplex point-to-point. Include ethernet_duplex.pio
+    with ethernet_tx.pio. Call listen() before send(). The receiver
+    stays armed through queue filling and transmission, including FCS.
+    TX is at most 100 bytes before FCS. RX keeps its 1518-byte limit
+    including FCS. Rearm after poll_raw() returns a frame.
+    """
+    TX_PROGRAM = "ethernet_fcs_tx"
+    HOST_FCS = True
+    TX_MAX = 100
+
+    def sent(self):
+        self.host.bus.idle(1)
+        return super().sent()
+
+
+class BurstEthernet(DuplexEthernet):
+    """Use ethernet_burst_rx for a finite capture without host rearming.
+    One word per byte including FCS plus four per frame. Stop and rearm
+    to recycle the store. A full stream never wraps over the first frame.
+    """
+    RX_PROGRAM = "ethernet_burst_rx"
+    PUSH_BITS = 8
+    WORDS = 1023
+    RX_MAX = WORDS - 8
+    ROOM = (RX_MAX + 4) * 8
+
+    def listen(self):
+        if not self.listening:
+            self._read = 0
+            self._pending = []
+            super().listen()
+
+    def poll_raw(self):
+        if not self.listening:
+            return None
+        self.host.bus.idle(1)
+        left, running = self.host.stream_left(rx=True)
+        total = self.WORDS - left
+        if total > self._read:
+            self._pending.extend(self.host.store_read(self._read, total - self._read))
+            self._read = total
+        words = self._pending
+        if 0xffff in words:
+            end = words.index(0xffff)
+            if end + 2 < len(words):
+                data = bytes(w >> 8 for w in words[:end - 1])
+                bits, status = words[end + 1:end + 3]
+                del words[:end + 3]
+                return data, bool(status & 0x4000 and bits == 8 * len(data) and len(data) >= 64)
+        if not running:
+            raise OverflowError("capture full, stop and rearm")
+        return None
