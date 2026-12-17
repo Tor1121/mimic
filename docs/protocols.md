@@ -1,13 +1,10 @@
 # Protocols: what runs on the chip, and how far each was tested
 
-Wire protocols span **42 protocol families**. Each has a pin check.
-Of these, 29 use programs written for this project and 13 use existing
-Pico programs. Three more families have only been compared with a Pico
-emulator, so they are outside the 42. A family counts once even when
-we test both ends of the wire.
-
-The [device table](#device-roles-and-replies) covers **19 distinct device protocols**
-over I2C and SPI. We chose them here, unlike the held-out rounds.
+We have pin checks for **49 wire families**. Sigrok reads **24** of them.
+On those buses, sigrok also reads **34** device protocols.
+We count each family or device once across roles. We chose the
+[latest wire](#wire-trials-on-december-17) and [device](#further-device-trials)
+trials here, unlike the held-out rounds.
 
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
@@ -46,7 +43,93 @@ The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
 entry says more about the chip than its name suggests.
 
+## Wire trials on December 17
+
+We chose these trials here, unlike the held-out rounds. We used the
+[specifications in the review](../flow/reports/protocol-wire-review-2026-12-17.md)
+and the December 15 standard. The [pin checks](../sw/tests/test_wire_trials.py)
+read the pad levels and, for receivers, compare the received word too.
+Each rejects a separate damaged capture. The [Verilog replay](../verif/replay/wires-2026-12-17.tsv)
+matched for **33,500 clocks**. None was read by an outside decoder.
+
+| Wire family | Chip role and pin evidence | Deliberate damage | Outside decoder |
+| --- | --- | --- | --- |
+| DShot | DShot300 transmitter, throttle 1046 with telemetry request, pulse widths and nibble checksum | Invert one checksum bit using a legal width | No |
+| NMRA DCC | Logic output before the track bridge, preamble, address 55, forward step 6 of 28, XOR and end bit | Lengthen a preamble half-cycle | No |
+| TLC5940 | Send 16 grayscale values, latch while blanked, count 4096 grayscale clocks | Drop last clock | No |
+| PDM microphone | Drive 2 MHz clock, receive 32 bits from a running MP34DT06J model on the high phase | Shorten a high phase | No |
+| Parallel load shift chain | Drive load, inhibit and clock for an SN74HC165, read 9D before successive shifts | Assert inhibit during shifting | No |
+| I3C SDR | Pure bus controller, broadcast 7E write header, release for ACK, drive RSTDAA with odd parity, STOP | Clear parity bit | No |
+| BiSS C | Encoder at 1 MHz, ACK, start, 18-bit position 29631 hex, status, inverted CRC6 and timeout | Invert a CRC bit | No |
+
+Two wire candidates remain deferred. We could not reach the **MIPI D-PHY
+specification** for MIPI DSI D-PHY. The chip also lacks its high-speed
+differential interface. For PSRAM HyperBus, the S27KL0641 interface needs
+eight bidirectional data lines plus RWDS. The chip has only eight
+bidirectional pads. Neither contributes to the count.
+
+## Further device trials
+
+The [same review](../flow/reports/protocol-wire-review-2026-12-17.md)
+lists the data sheets and independent implementations used to check the
+fields. These rows extend the [earlier device table](#device-roles-and-replies).
+Each adds one protocol on an existing bus. Device means the chip answers
+an outside controller. The three controller rows have input-only command
+interfaces with no decoded data reply.
+
+| Protocol | Bus | Chip side | Pinned decoder | Operation checked at the pins |
+| --- | --- | --- | --- | --- |
+| DS28EA00 | 1-Wire | Device | `ds28ea00` | Write alarms 34 F6 and configuration 7F, read scratchpad with CRC8 EF |
+| DS2408 | 1-Wire | Device | `ds2408` | Write conditional search mask and polarity at 008B, read 43 21 back as PIO registers |
+| DS2433 | 1-Wire | Device | `ds243x` | Write eight scratchpad bytes at 0118, read address, ending offset 1F and all eight bytes |
+| ADE7758 | SPI | Device | `ade77xx` | Write SAGLVL at 1E and read back 65 |
+| ADNS-5020 | SPI | Device | `adns5020` | Write Mouse_Control at 0D and read 01 on the same SDIO line after turnaround |
+| X2444 | SPI | Device | `x2444m` | Active-high select, WREN, RAM write and read at word 5, wire bytes 65 93 |
+| RFM12 | SPI | Device | `rfm12` | Two FIFO reads return successive bytes 43 and 9E |
+| NES pad | SPI | Device | `nes_gamepad` | Latch and eight active-low buttons, A, Start and Right pressed |
+| Nunchuk | I2C | Device | `nunchuk` | Poll an initialized device, read six bytes, stick 85/179, acceleration 541/401/458, Z pressed |
+| ATSHA204A | I2C | Device | `atsha204a` | Awake device, DevRev response 00 02 00 08 with CRC16 bytes 63 A8 |
+| STM32 JTAG-DP | JTAG | Device | `jtag_stm32` | Boundary TAP in BYPASS, debug port IDCODE 3BA00477 |
+| EJTAG | JTAG | Device | `jtag_ejtag` | Set PROBEN in CONTROL, read it back while clearing it, then verify cleared |
+| ADF4351 | SPI | Controller | `adf435x` | Update register zero on an initialized synthesizer, INT 237 and FRAC 21 |
+| AD5626 | SPI | Controller | `ad5626` | Shift 12-bit code B75 and pulse LDAC |
+| LTC2607 | I2C | Controller | `ltc26x7` | Write and update DAC B with code 9999 |
+
+The [tests](../sw/tests/test_peripheral_trials.py) change a bit driven by
+the chip. The pin checker must reject it and the pinned upper decoder
+must change its reading of that field. This distinguishes a readback
+from the controller's original write. The [replay](../verif/replay/peripherals-2026-12-17.tsv)
+matched for **619,354 clocks** across both runs per row.
+The Nunchuk decoder treats every write as initialization and warns that
+the one-byte poll is short. We check that diagnostic and the decoded
+report. The EJTAG decoder reports a scan at the next register update,
+so the third scan lets it judge the second reply.
+
+The [1-Wire targets](../sw/mimic/drivers/onewire_memory.py) retain writes
+in the store across reset and a second Match ROM. The [serial targets](../sw/mimic/drivers/peripheral_frames.py)
+use it for registers, FIFO contents and synthetic reports. The
+[scan targets](../sw/mimic/drivers/scan_registers.py) use it for the
+ID and control bit. The host services the model's register bus between
+bytes, during command pauses or on each TCK. Replay checks this schedule.
+We have no measurement of whether a physical host could keep up.
+
+Only the listed digital operations were exercised. We did not test
+nonvolatile programming, sensor conversion, analog or radio behavior,
+processor access, physical line drivers or board timing.
+There are **24 untried device candidates** left in the original pool.
+
 ## Device roles and replies
+
+### Through the second batch
+
+Wire protocols span **42 protocol families**. Each has a pin check.
+Of these, 29 use programs written for this project and 13 use existing
+Pico programs. Three more families have only been compared with a Pico
+emulator, so they are outside the 42. A family counts once even when
+we test both ends of the wire.
+
+The first two batches cover **19 distinct device protocols**
+over I2C and SPI. We chose them here, unlike the held-out rounds.
 
 The first batch covered **15 device protocols**. In the [follow-up](../flow/reports/protocol-targets-2026-12-17.md)
 the chip answers an outside controller in 15 trials. These cover 11 existing
@@ -188,7 +271,8 @@ tools/setup_device_decoders.sh "$prefix"
 cd sw
 PATH="$prefix/bin:$PATH" LD_LIBRARY_PATH="$prefix/lib:${LD_LIBRARY_PATH:-}" \
   MIMIC_DECODERS="$prefix/libsigrokdecode/decoders" PYTHONPATH=../verif/replay:. \
-  python3 -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py
+  python3 -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py \
+  tests/test_peripheral_trials.py tests/test_wire_trials.py
 ```
 
 Check for zero skips. Without `MIMIC_DECODERS` the independent checks skip.
@@ -196,8 +280,8 @@ The [first batch](../flow/reports/protocol-candidates-2026-12-17.md)
 leaves 9 wire and 43 device candidates. The
 [wire review](../flow/reports/protocol-targets-2026-12-17.md) explains
 each deferral. None has a dedicated decoder at the pinned revision.
-After the device trials, **39 device candidates remain untried** and
-**9 wire candidates are deferred**. No new wire family qualified.
+At the end of the second batch, **39 device candidates remain untried** and
+**9 wire candidates are deferred**. The [next review](#wire-trials-on-december-17) uses the December 15 wire criteria.
 
 ## Seven families added on December 15
 

@@ -1,0 +1,30 @@
+tests/test_peripheral_trials.py::test_peripheral_pins[DS28EA00]	1	46547	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[DS2408]	1	41427	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[DS2433]	1	58067	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[ADE7758]	1	4455	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[ADNS-5020]	1	9175	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[X2444]	1	7311	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[RFM12]	1	4461	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[NES pad]	1	1104	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[Nunchuk]	1	55409	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[ATSHA204A]	1	61241	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[STM32 JTAG-DP]	1	5111	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[EJTAG]	1	10631	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[ADF4351]	1	432	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[AD5626]	1	275	identical
+tests/test_peripheral_trials.py::test_peripheral_pins[LTC2607]	1	4031	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[DS28EA00]	1	46547	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[DS2408]	1	41427	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[DS2433]	1	58067	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[ADE7758]	1	4455	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[ADNS-5020]	1	9175	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[X2444]	1	7311	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[RFM12]	1	4461	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[NES pad]	1	1104	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[Nunchuk]	1	55409	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[ATSHA204A]	1	61241	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[STM32 JTAG-DP]	1	5111	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[EJTAG]	1	10631	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[ADF4351]	1	432	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[AD5626]	1	275	identical
+tests/test_peripheral_trials.py::test_peripheral_sigrok[LTC2607]	1	4031	identical

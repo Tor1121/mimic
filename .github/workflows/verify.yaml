@@ -206,7 +206,7 @@ jobs:
           export MIMIC_DECODERS="$prefix/libsigrokdecode/decoders"
           cd sw
           set -o pipefail
-          PYTHONPATH=../verif/replay:. python -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py | tee "$prefix/result"
+          PYTHONPATH=../verif/replay:. python -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py tests/test_peripheral_trials.py tests/test_wire_trials.py | tee "$prefix/result"
           ! grep -q "skipped" "$prefix/result"
 
   formal:

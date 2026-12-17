@@ -21,7 +21,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 
 | | |
 | --- | --- |
-| Protocols | Wire protocols span **42 protocol families**. The chip speaks **19 distinct device protocols** over I2C and SPI, up from **15 device protocols** in the first batch. We [chose the device protocols here](docs/protocols.md#device-roles-and-replies), unlike the held-out rounds. [Seven additions](docs/protocols.md#seven-families-added-on-december-15) join the 35 protocol families tested against the protocol itself by December 14 |
+| Protocols | **49 wire families**, **24** read by sigrok, and **34** device protocols, all read by sigrok. We chose the latest [wire trials](docs/protocols.md#wire-trials-on-december-17) and [device trials](docs/protocols.md#further-device-trials) here, unlike the held-out rounds. |
 | Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
 | At once | four protocols, or one long one spread over the machines |
 | Clock | built for 48 MHz in the worst case, where 25 MHz is required; the current build meets it with 0.833579 ns to spare |
@@ -30,6 +30,17 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
 | Protocols nobody here chose | 39 in three rounds, programs written blind: sixteen drawn by a public random number, then all 23 that were left. First round: four speak it, three in part, one row void ([the round](docs/held-out.md)). Second, on the chip with its memory: seven speak it, one in part ([the second](docs/held-out-2.md)). Third, written by a second AI tool: nineteen speak it, three in part, one not done ([the third](docs/held-out-3.md)) |
 | Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
+
+<details>
+<summary>Protocol counts through the second batch</summary>
+
+Wire protocols span **42 protocol families** at this milestone. The
+35 protocol families tested against the protocol itself by December 14
+grew by [seven on December 15](docs/protocols.md#seven-families-added-on-december-15).
+The first batch covered **15 device protocols** and the second brought
+the count to **19 distinct device protocols**.
+
+</details>
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
 
@@ -113,7 +124,7 @@ the outside witnesses:
 | An emulator of the real RP2040 (rp2040js) | The model, on 100,000 random programs | no unexplained difference |
 | A real RP2040 | Six questions the datasheet leaves open, asked of a Pico; then 300 small random programs | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon. All 300 programs then came out as the model says. Release 1.4.4 of rp2040js fixed the emulator too |
 | A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI; a Windows laptop finds its USB device; it sends Ethernet packets to a real network adapter and answers its `ping`, 299 of 300. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
-| sigrok's protocol decoders | The waveforms of 24 wire families and [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) | every one read back as sent |
+| sigrok's protocol decoders | All device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#further-device-trials), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote) | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
 | A tool that plants faults in the Verilog | Would the checks notice a broken chip? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 42 of those. The other 30 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
 | A solver (SymbiYosys) | Ten parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control (program counter, jumps, delays, waits, the corners of its FIFOs) | proven |
@@ -135,7 +146,7 @@ The left column is the competition's own wording
 | The competition asks | The answer in one line | Where to look |
 | --- | --- | --- |
 | "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people. Each machine has its own 32, so one can be given another program while the other three go on without missing a clock (`sw/tests/test_reprogram.py`) | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
-| Which protocols are demonstrated | Wire protocols span **42 protocol families**. The chip speaks **19 distinct device protocols** over I2C and SPI, up from **15 device protocols** in the first batch. The 35 protocol families tested against the protocol itself by December 14 were joined by S.BUS, servo PPM sum, SENT, ISO 7816 T=0, ADB, N64 Joybus and HD44780. Independent sigrok decoders read 24 wire families and all the device transactions. The Linux kernel pings the modelled chip | [docs/protocols.md](docs/protocols.md) |
+| Which protocols are demonstrated | **49 wire families**, **24** read by sigrok, and **34** device protocols, all read by sigrok. The Linux kernel pings the modelled chip | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | From the assembler to the routed chip, including how pin tests exposed faults the other checks missed | [docs/verification.md](docs/verification.md) |
@@ -146,6 +157,17 @@ The left column is the competition's own wording
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong with what caught each mistake, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
 | What has not been shown | No silicon. An FPGA version runs on its board: it passes its self-test and its demonstrations there, a Windows laptop found its USB device and talked to it, and the laptop's network adapter got its Ethernet packets over a real cable and had its `ping` answered. That is one board, one laptop, one short cable, and nothing there has been looked at with a logic analyser | [docs/tour.md](docs/tour.md), section 5 |
+
+<details>
+<summary>Earlier evidence for the protocol comparison</summary>
+
+The first 35 protocol families tested against the protocol itself by December 14
+include both custom and existing programs. Wire protocols span **42 protocol families**
+in the December 15 tables. The first two device tables show **15 device protocols**
+in the initial selection and **19 distinct device protocols** after adding
+the first group of replies from the store.
+
+</details>
 
 ## Try it
 
