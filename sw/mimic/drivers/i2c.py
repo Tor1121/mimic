@@ -1,7 +1,8 @@
 """I2C master: host driver for pico-examples' i2c.pio, run unmodified.
+I2C48 below uses a different program for exact 100 and 400 kHz.
 
-This is pio_i2c.c from pico-examples (BSD-3-Clause, Raspberry Pi Ltd) ported
-line for line, plus one thing the chip adds: the stall watchdog. On an RP2040
+The original path follows pio_i2c.c from pico-examples (BSD-3-Clause,
+Raspberry Pi Ltd) and adds a stall watchdog. On an RP2040
 a slave that holds SCL low forever hangs the state machine until the CPU
 notices. Here the watchdog vectors the machine to the program's own error
 instruction (`irq wait 0 rel`), so a dead bus looks to the driver exactly like
@@ -30,6 +31,8 @@ STANDARD_TICK_NS = 4700 / 15           # so the shortest low of 15 ticks is long
 
 
 class I2CMaster:
+    _sink_bits = 0
+
     def __init__(self, host, sm, i2c_prog, set_scl_sda_prog, pin_sda, clkdiv=1,
                  watchdog_log2=None, standard_mode=False):
         """`i2c_prog` and `set_scl_sda_prog` are the two programs of i2c.pio,
@@ -51,7 +54,7 @@ class I2CMaster:
         pin_scl = pin_sda + 1
         both = (1 << pin_sda) | (1 << pin_scl)
 
-        host.load_program(i2c_prog, sm)
+        host.load_program(self._words(i2c_prog), sm)
         c = SMConfig.for_program(i2c_prog)
         c.set_out_pins(pin_sda, 1).set_set_pins(pin_sda, 1).set_in_pins(pin_sda)
         c.set_sideset_pins(pin_scl).set_jmp_pin(pin_sda)
@@ -60,18 +63,29 @@ class I2CMaster:
         c.set_host_width(16)                       # the driver writes 16-bit words
         if watchdog_log2 is not None:
             # address 1 of the program is `irq wait 0 rel`, its error exit
-            c.set_watchdog(i2c_prog.labels["do_nack"] + 1, watchdog_log2)
+            vector = i2c_prog.public.get("error")
+            if vector is None:
+                vector = i2c_prog.labels["do_nack"] + 1
+            c.set_watchdog(vector, watchdog_log2)
         self.shiftctrl = c.shiftctrl
 
-        # Open drain: the pad drives low when the program's direction bit is 0
-        # and floats when it is 1. On an RP2040 this is gpio_set_oeover(INVERT).
         host.sm_init(sm, c, initial_pc=self.entry)
-        host.sm_set_pins(sm, both, both)
-        host.sm_set_pindirs(sm, both, both)
-        self.bus.write(R.PAD_OE_INV, self.bus.read(R.PAD_OE_INV) | both)
+        if self._sink_bits:
+            host.sm_set_pindirs(sm, 0, both)
+        else:
+            # The official program needs inverted enables.
+            host.sm_set_pins(sm, both, both)
+            host.sm_set_pindirs(sm, both, both)
+            self.bus.write(R.PAD_OE_INV, self.bus.read(R.PAD_OE_INV) | both)
         host.sm_set_pins(sm, 0, both)
         self.bus.write(R.IRQ, 1 << sm)
         host.set_enabled(1 << sm)
+
+    def _words(self, prog):
+        return prog.instructions
+
+    def _byte(self, data, nak=True, final=False):
+        return ((int(final) << FINAL_LSB) | (data << DATA_LSB) | (int(nak) << NAK_LSB)) ^ self._sink_bits
 
     # ---- pio_i2c.c ---------------------------------------------------------
     def check_error(self):
@@ -163,11 +177,11 @@ class I2CMaster:
         data = list(data)
         self.start()
         self.rx_enable(False)
-        self.put16((addr << 2) | 1)
+        self.put16(self._byte(addr << 1))
         while data and not self.check_error():
             if not self.host.tx_full(self.sm):
                 byte = data.pop(0)
-                self.put_or_err((byte << DATA_LSB) | ((not data) << FINAL_LSB) | 1)
+                self.put_or_err(self._byte(byte, final=not data))
         return self._finish()
 
     def write_read_blocking(self, addr, data, count):
@@ -177,10 +191,10 @@ class I2CMaster:
         data = list(data)
         self.start()
         self.rx_enable(False)
-        self.put16((addr << 2) | 1)
+        self.put16(self._byte(addr << 1))
         while data and not self.check_error():
             if not self.host.tx_full(self.sm):
-                self.put_or_err((data.pop(0) << DATA_LSB) | 1)
+                self.put_or_err(self._byte(data.pop(0)))
         if self.check_error():
             self._finish()
             return None
@@ -196,12 +210,12 @@ class I2CMaster:
         self.rx_enable(True)
         while not self.host.rx_empty(self.sm):
             self.get()
-        self.put16((addr << 2) | 3)
+        self.put16(self._byte(addr << 1 | 1))
         tx_remain, first = count, True
         while (tx_remain or len(out) < count) and not self.check_error():
             if tx_remain and not self.host.tx_full(self.sm):
                 tx_remain -= 1
-                self.put16((0xFF << 1) | (0 if tx_remain else (1 << FINAL_LSB) | (1 << NAK_LSB)))
+                self.put16(self._byte(0xFF, nak=not tx_remain, final=not tx_remain))
             if not self.host.rx_empty(self.sm):
                 if first:
                     self.get()                     # the address byte, read back
@@ -209,3 +223,53 @@ class I2CMaster:
                 else:
                     out.append(self.get())
         return out if self._finish() == 0 else None
+
+
+class I2C48(I2CMaster):
+    """Use the assembled i2c_48.pio programs on a 48 MHz chip, from reset.
+    Single controller, external pull-ups. Standard mode selects 100 kHz,
+    otherwise 400 kHz. The host can extend low time between bytes.
+    """
+
+    _sink_bits = 0x1ff  # complement just SDA and ACK, leaving control fields alone
+
+    def __init__(self, host, sm, progs, pin_sda, standard_mode=False, watchdog_log2=None):
+        if not 0 <= pin_sda < R.N_OE - 1:
+            raise ValueError("I2C needs two adjacent bidirectional pads")
+        both = 3 << pin_sda
+        if (host.bus.read(R.PAD_OUT_INV) | host.bus.read(R.PAD_OE_INV)) & both:
+            raise ValueError("I2C48 needs uninverted pads")
+        super().__init__(host, sm, progs["i2c_48"], progs["i2c_48_states"], pin_sda,
+                         20 if standard_mode else 5, watchdog_log2, standard_mode)
+
+    def _words(self, prog):
+        words = list(prog.instructions)
+        if self.standard:
+            # Move one delay tick from OUT to WAIT. Checking SCL four
+            # ticks after release accommodates a 1 us rise at 48 MHz.
+            for label, delay in (("bitloop", 2), ("ack", 3)):
+                i = prog.public[label]
+                if (words[i] != isa.encode_out(isa.OUT_PINDIRS, 1, ds=7)
+                        or words[i + 2] != isa.encode_wait(1, isa.WAIT_PIN, 1, ds=delay)):
+                    raise ValueError("expected the i2c_48 data and ACK loops")
+                words[i] = isa.encode_out(isa.OUT_PINDIRS, 1, ds=6)
+                words[i + 2] = isa.encode_wait(1, isa.WAIT_PIN, 1, ds=delay + 1)
+        return words
+
+    def start(self):
+        self._start([])
+
+    def repstart(self):
+        self._start(self._states(SC0_SD1, (SC1_SD1, True)))
+
+    def _start(self, prefix):
+        # Clear ISR while SCL is still high. End the escape with a
+        # jump that pulls SCL down, so the address follows the same
+        # five-tick path as the first bit after an ACK.
+        clear = isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_NONE, isa.SRC_NULL)
+        fall = isa.encode_jmp(isa.JMP_ALWAYS, self.entry, ds=0b11000)
+        self._exec(prefix + self._states((SC1_SD0, True)) + [clear, fall])
+
+    def stop(self):
+        # Allow for SDA rise time before counting the bus-free interval.
+        self._exec(self._states(SC0_SD0, (SC1_SD0, True), SC1_SD1, SC1_SD1))

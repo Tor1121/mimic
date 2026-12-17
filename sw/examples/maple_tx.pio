@@ -1,0 +1,47 @@
+; Drop-in TX for verif/heldout/runs2/maple_bus/driver.py, derived from
+; that run's maple_bus.pio. Keep its RX and packet format. Side-set on
+; WAIT preloads both data latches with the pads released, even when B
+; stays low. Taking ownership now changes only directions. Push-pull
+; while enabled. One phase = two ticks, starting with A as the clock.
+.program maple_tx
+.side_set 2 opt
+public idle:
+.wrap_target
+    set pindirs, 0
+    out y, 16                         ; bit pairs minus one, zero for reset
+    wait 1 pin 1        side 0b11
+    set pindirs, 3                [1]
+    out x, 16           side 0b10 [1] ; A low
+spulse:
+    nop                 side 0b00 [3]
+    jmp x-- spulse      side 0b10 [3]
+    jmp !y idle         side 0b11     ; reset ends here
+    out x, 1
+    jmp afirst
+abit:
+    out x, 1            side 0b01
+afirst:
+    jmp !x azero
+    nop                 side 0b11 [1]
+    jmp bbit            side 0b10 [1]
+azero:
+    nop                 side 0b01 [1]
+    nop                 side 0b00 [1]
+bbit:
+    out x, 1            side 0b10
+    jmp !x bzero
+    nop                 side 0b11 [1]
+    jmp pair            side 0b01
+bzero:
+    nop                 side 0b10 [1]
+    nop                 side 0b00
+pair:
+    jmp y-- abit
+    nop                 side 0b01 [1] ; end pattern
+    nop                 side 0b11 [3]
+    set x, 1            side 0b01 [3]
+epulse:
+    nop                 side 0b00 [3]
+    jmp x-- epulse      side 0b01 [3]
+    out null, 8         side 0b11 [3] ; discard padding after checksum
+.wrap
