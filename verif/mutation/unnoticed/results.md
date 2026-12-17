@@ -44,6 +44,17 @@ in the window table and 14 without. M covered the machines, SPI and the
 top level. D covered the store, including six additional faults. Retry
 covered the remaining 36 timeout locations.
 
+**Build failures take priority.** Thirteen edits made loops run
+forever. On a local repeat, Slang rejected all thirteen. For four
+generate loops it reported a step limit, which the tool labelled as
+an error because it expected the words “unroll limit”.
+
+The remaining edit, `mimic_spi.v:141:13`, reversed the reset condition.
+Yosys could no longer build the circuit for the SPI proof because the
+reset value of `bus_we` depended on data. The new pin test also caught
+this edit in simulation. It stays in the build failures so it counts
+only once.
+
 The current count is **1,800 + 13 + 1 = 1,814**. The last catch is
 the inverted output below. A pin test saw the wrong value even though
 the earlier check ran out of time. No timeout counts as evidence.
