@@ -695,7 +695,7 @@ in that one point.
 **Decided.** Shown the table above and what is given up, the owner chose
 their step on December 10.
 
-**The build of record** is `gds` run 48686703391 of December 11, with
+**The build for this study** was `gds` run 48686703391 of December 11, with
 `main` of that day merged in: every job passes, the figures are the second
 trial's, and all 24 tests through the pins pass on the routed netlist.
 The chip has since been built with the four data lines of the host port

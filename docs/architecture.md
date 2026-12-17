@@ -672,16 +672,15 @@ configuration code written for a Pico carries over almost line for line.
 
 ### Where the design stands
 
-The design as it is today, with Ethernet both ways and a 48 MHz clock.
-The `hw/window` chip, with the store (a memory block of 1,024 words
-beside the machines; [store-study.md](store-study.md) is its whole
-story), the four data lines of the host port and the store's look-up,
-`gds` run 48813873266 of December 11; and with the four changes of
-December 12 on top (a host write that waits for the sequencer, the pin
-comparator, the spike filter in the host port, a program writing the
-store at an address), `gds` run 49151044998 of December 13:
+**The 48 MHz design passed the complete Tiny Tapeout build.** The last
+column shows the build of this source before the merge
+(`gds` run 49873259871, commit `60e8fc9`). The first two columns show
+earlier designs. The December 11 build included the [store](store-study.md),
+four data lines and memory look-up. The December 13 build added a host
+write that waits for the sequencer, the pin comparator, the SPI spike
+filter and writes to the store at an address chosen by a program.
 
-| | With the store, the four lines and the look-up (December 11) | With the four changes of December 12 (December 13) | `exp/codex-design` (December 16, `gds` run 49873259871) |
+| | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 16) |
 | --- | --- | --- | --- |
 | Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 602,818 um^2, 49.90%; 79,673.7 um^2, 7% |
 | Clock period | 25 ns | 25 ns | 20.833333 ns |
@@ -700,9 +699,9 @@ same design have differed by more than that from one layout to the next
 ([the record](verification-log.md), December 12), so how much of the
 drop the four changes cause has not been measured.
 
-The `main` build of record is now `gds` run 49392918203 of December 14. It is
-the layout of the December 13 column, with the same figures. What changed
-is the file from which the flow reads the memory block's outline: the
+An earlier build on `main`, `gds` run 49392918203 of December 14,
+reproduced the December 13 layout and figures. What changed
+was the file from which the flow reads the memory block's outline: the
 foundry's own, as it comes ([store-study.md](store-study.md), "The
 foundry's outline throughout the build").
 

@@ -1,11 +1,5 @@
 # Status
 
-> **48 MHz experiment.** The [candidate](docs/codex-experiment.md) targets
-> 20.833333 ns. Minimum slack across three placements is +0.6223 ns for
-> slow setup and +0.0291 ns for fast hold. Treat these measurements as
-> provisional until both replay and GDS pass on the same commit.
-> The build record below describes `exp/codex-design`.
-
 Last updated: 2026-12-17.
 
 Where the project stands today, what is next, and what is known to be
@@ -18,7 +12,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. Beside the machines, since December 10, a memory of 1,024 words ("the store", a macro from the process's library): it holds further 32-instruction pages that a machine can swap in by itself, and streams of data that the chip feeds to a machine's queue or collects from one ([docs/store-study.md](docs/store-study.md)). An SPI port is the only way in |
-| Can it be made? | Yes, as far as the tools can say, with one thing to know. The complete Tiny Tapeout build passes every job: `gds` run 49873259871 (December 16, of `exp/codex-design`; `main`’s timing, area and wire are those of run 49151044998 of December 13, the first build with the four changes of December 12), with LibreLane 3.1.0rc1 and Yosys 0.71. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **The one thing: one of the flow's own checks is switched off for the memory block.** Magic's design-rule check reports 115,239 boxes, every one inside the foundry's memory block, whose inner layout Magic's rules for ordinary cells do not fit. The check still runs; it no longer stops the build, and a check of our own requires that every box lies inside the block and none is on the one layer where the chip has shapes over it. The owner decided this on December 10 ([docs/store-study.md](docs/store-study.md), "The gate"). **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
+| Can it be made? | The build of this source before the merge passed on December 16 (`gds` run 49873259871, commit `60e8fc9`). The build used LibreLane 3.1.0rc1 and Yosys 0.71. Verilog replay also passed on that commit. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **The one thing: one of the flow's own checks is switched off for the memory block.** Magic's design-rule check reports 115,239 boxes, every one inside the foundry's memory block, whose inner layout Magic's rules for ordinary cells do not fit. The check still runs; it no longer stops the build, and a check of our own requires that every box lies inside the block and none is on the one layer where the chip has shapes over it. The owner decided this on December 10 ([docs/store-study.md](docs/store-study.md), "The gate"). **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
 | Clock | Built for 48 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 20.000 ns there, so 0.833579 ns of the 20.833333 are to spare (the chip before the store had 2.81 ns, with the store 1.76, with the four data lines as well 1.49, the build of December 11 1.24; in typical conditions the path takes 15.727 ns). In the builds up to December 11 the slowest path was the one it had been since the CRC unit went in, from that unit's settings to the pads, with no part of the store on it; which path is the slowest in the December 13 build has not been traced. The margin moves from one layout to the next: by a few tenths of a nanosecond between complete builds, and by more than one between trial builds of nearly the same design (December 12), so the December 11–13 drop from 1.24 to 0.51 is not all the four changes' doing. Hold slack in the fast corner: 177.135 ps (250 ps in the December 11 build). The first build of the store and the four lines together failed that check on one path by 1.6 ps; the margin by which the flow repairs hold was raised and the chip built again ([docs/verification-log.md](docs/verification-log.md), December 11). The margin moves with the tools: the same sources without the store had 0.36 ns with the flow of December 7 |
 | Size | Cells fill 49.90% (602,818 µm²) of the 8x4-tile block and the memory block another 7%; 2.993470 m of wire |
 | Violations | Setup / hold 0 / 0, slew / capacitance / fanout 0 / 0 / 0, routing / antenna / LVS 0 / 0 / 0 |
@@ -54,21 +48,20 @@ design are in [docs/architecture.md](docs/architecture.md).
    cannot write the store at an address (three sessions), and a machine
    can wait for one pin only (three):
    [docs/held-out-2.md](docs/held-out-2.md), "Results".
-   The first of those is answered in the chip of this branch: a word a
+   A program can now write to the store. A word a
    program pushes with bit 26 set is written to the store at the address
    it names, two clocks later, and `sw/examples/store_ram.pio` is a
    memory of 16 words that whoever is at the pins reads and writes with
    the host silent ([docs/registers.md](docs/registers.md), "The store",
-   writing at an address). Two flip-flops; model and Verilog compared on
-   every clock; no complete build yet.
+   writing at an address). The complete build includes the two new flip-flops.
+   The model and Verilog agree on every clock tested.
    The first item on it, a faster way in for data than SPI at 6 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
    only writes may run at a sixth of the chip's clock, 8 Mbit/s, and at
    a quarter, 12 Mbit/s, with the port's spike filter switched off, which
    is proven and tested but not yet measured on a board
-   ([docs/registers.md](docs/registers.md), "SPI framing"). The second
-   answer is in the chip of this branch: FIFO data on four lines, 24
-   Mbit/s at the ordinary SPI clock. With it the audio stream that the
+   ([docs/registers.md](docs/registers.md), "SPI framing"). The chip also moves
+   FIFO data on four lines at 24 Mbit/s at the ordinary SPI clock. With it the audio stream that the
    round's session could feed at a third of its rate runs unbroken at the
    full rate, 8 channels of 32 bits at 48,000 frames a second, with that
    session's program unchanged and sigrok's decoder reading every sample
@@ -158,8 +151,8 @@ Hardware:
   store went in:** while a machine swapped pages, a host write to a
   configuration register or a program memory could be dropped without a
   sign (15 of 30 through the pins, with one machine swapping without
-  pause). A review by a second AI tool found it on December 12. In the
-  chip of this branch such a write waits a clock or two and is made:
+  pause). A review by a second AI tool found it on December 12. The host
+  write now waits a clock or two and goes through.
   [docs/verification.md](docs/verification.md), layer 5, has the fault,
   why every check had missed it, and what checks the cure. The complete
   48 MHz build includes this fix.
@@ -188,24 +181,23 @@ Hardware:
 - Metastability and pad delay on the SPI pins are not covered by
   simulation or proof; the inputs go through two flip-flops (three for the
   SPI clock).
-- **The host port's spike filter is new and has not been on a board.**
+- **The SPI filter needs a board test with noisy wires.**
   Without a filter, one look at the SPI clock or at chip select that
   differs from the look before counts as a change. On the FPGA board,
   with those two wires lying side by side, that made about one program
   read in three wrong until the wires were moved apart
   ([the board page](flow/fpga/de10_standard/README.md), "On the board").
-  The chip of this branch asks for two looks alike on both wires
+  The chip now requires two matching samples on both wires
   ([docs/registers.md](docs/registers.md), "SPI framing"; why and at what
   cost: [docs/architecture.md](docs/architecture.md), section 5). What
   says it works: the proof of the port with spikes allowed on every wire,
   30 planted faults that the proofs catch, and a whole-chip test with
   78,840 spikes that fails with the filter switched off
-  ([docs/verification.md](docs/verification.md), layers 5 and 6). It has
-  a complete build of its own with every job green (`gds` run
-  49012409936: 1.76 ns of setup slack in the slow corner, 105 ps of hold
-  in the fast one), and its tests pass on that routed netlist, 33 of 33.
-  What is missing: the filter seen at work on the board. This chip was
-  on the board on December 13 and no value was wrong with the filter on,
+  ([docs/verification.md](docs/verification.md), layers 5 and 6). The earlier
+  [filter build](https://github.com/Tor1121/mimic/actions/runs/49012409936)
+  passed all 33 tests on its routed netlist. It had 1.76 ns of setup
+  margin in the slow corner and 105 ps of hold margin in the fast one.
+  The FPGA board gave no wrong values with the filter on December 13,
   but the wires were quiet that day: with it off, four values were wrong
   in 1,800 once and none in 18,000 after. An earlier
   build with a filter of the same kind was on the board on December 11:

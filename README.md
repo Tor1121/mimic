@@ -4,14 +4,6 @@
 [![test](https://github.com/Tor1121/mimic/actions/workflows/test.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/test.yaml)
 [![verify](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml)
 
-> **48 MHz experiment.** Across three routed placements, setup slack at the
-> slow corner was smallest at 47% requested density (+0.6223 ns). Hold slack
-> at the fast corner was smallest at 48% (+0.0291 ns). The build requests
-> 40% for its hold margin and selects repairs from its own routed wires.
-> Timing is provisional until replay and GDS checks pass on the same commit.
-> The [experiment notebook](docs/codex-experiment.md) covers the results
-> and digital full-speed USB tests. The 48 MHz figures below describe `exp/codex-design`.
-
 **A chip that learns protocols after it is made.** Mimic contains four tiny
 processors whose only job is to set pins, read pins and count time exactly.
 A protocol (UART, SPI, I2C, USB, CAN, Ethernet, ...) is a short program that
@@ -147,7 +139,7 @@ The left column is the competition's own wording
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | From the assembler to the routed chip, including how pin tests exposed faults the other checks missed | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 49873259871 (December 16, of `exp/codex-design`): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | The build of this source before the merge passed on December 16 (`gds` run 49873259871, commit `60e8fc9`). One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
 | Gate-level simulation ("strongly recommended") | The 58 whole-chip pin tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -240,6 +232,13 @@ of a decision, not an oversight.
   The [current design](docs/codex-experiment.md) shortened the path
   to the pins and shares more logic. The build also measures the routed
   wires and adds buffers or strengthens gates where needed.
+
+  Across three placements, the smallest margin for a late signal was
+  +0.6223 ns (slow setup at 47% requested density). For an early signal
+  it was +0.0291 ns (fast hold at 48%). The build requests 40% because
+  it gave the most hold margin. The [design record](docs/codex-experiment.md)
+  gives all three results and the digital full-speed USB tests. These
+  tests do not establish whether the pads meet USB electrical limits.
 - **49.90% (602,818 µm²) of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.

@@ -13,7 +13,7 @@ the [glossary](glossary.md) defines the terms.*
 | Time | What you need | Do this |
 | --- | --- | --- |
 | None | A browser that can reach the page | Open the [page that runs the chip's model in your browser](https://tor1121.github.io/mimic/play/), pick an example and press Run. Nothing is installed and nothing is sent anywhere |
-| A minute | Python 3.9 or later and `pytest` | `git clone -b exp/codex-design https://github.com/Tor1121/mimic && cd mimic && python3 check.py quick` ([step by step](#quick-check)) |
+| A minute | Python 3.9 or later and `pytest` | `git clone https://github.com/Tor1121/mimic && cd mimic && python3 check.py quick` ([step by step](#quick-check)) |
 | Several hours | An x86-64 Linux machine, 3.2 GB and a few packages | `tools/setup_env.sh`, then `source ~/mimic-tools/env.sh` and `python3 check.py` ([step by step](#more-checks)) |
 
 `python3 check.py --list` says what each check needs and about how long it
@@ -57,7 +57,7 @@ Get the full history. A shallow copy can leave out a commit that the
 [board tests](../sw/tests/test_witness.py) need to check saved results.
 
 ```sh
-git clone -b exp/codex-design https://github.com/Tor1121/mimic
+git clone https://github.com/Tor1121/mimic
 cd mimic
 ```
 
@@ -167,8 +167,12 @@ for the other projects too, run this extra check.
 
 ### Routed circuit
 
-Get the netlist (a file listing cells and connections) from the
-[`gds` build for `exp/codex-design`](https://github.com/Tor1121/mimic/actions/runs/49873259871).
+The build of this source before the merge passed on December 16
+([`gds` run 49873259871, commit `60e8fc9`](https://github.com/Tor1121/mimic/actions/runs/49873259871)).
+To check your copy, run `git rev-parse HEAD:src`. The source tree used
+for this build is `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb`.
+
+Get the netlist, the file listing the cells and their connections.
 Download the `GDS_logs` artifact (the files saved by the build). The
 automatic job uses `final/nl/*.nl.v` in that archive. The
 [reported run](https://github.com/Tor1121/mimic/actions/runs/49179121327)
