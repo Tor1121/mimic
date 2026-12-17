@@ -191,10 +191,27 @@ index 48635f1838deb4cbf361756e0d56f69466315dbc..357d104e7adfd40d7ce28e511dfd5409
  localparam [6:0]  A_IMEM_WORDS = 7'h20;
  localparam integer IMEM_PTR_ADDR_LSB = 0;
 diff --git a/sw/mimic/host.py b/sw/mimic/host.py
-index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..446ea311023d5e5f6ddd874f394f9dc685c6d330 100644
+index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..9821ca2a110e9f62bbd9692be32b280c1e13b28d 100644
 --- a/sw/mimic/host.py
 +++ b/sw/mimic/host.py
-@@ -359,6 +359,12 @@ class Host:
+@@ -164,6 +164,7 @@ class Host:
+         self.bus = bus
+         self.n_sm = n_sm
+         self._enable = 0
++        self._packed_rx = False
+ 
+     # ---- programs ---------------------------------------------------------
+     def load_program(self, prog, sm=None, offset=0):
+@@ -223,6 +224,8 @@ class Host:
+         uses them until a script has loaded its own."""
+         every = (1 << self.n_sm) - 1
+         self.set_enabled(every, False)
++        if self._packed_rx:    # keep the old sequence of bus clocks until first use
++            self.pack_rx(0)
+         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
+             self.bus.write(reg, 0)
+@@ -359,6 +362,13 @@ class Host:
          """The CRC register, as a `width`-bit number."""
          return self.bus.read(R.CRC_REG) >> (32 - width)
  
@@ -203,6 +220,7 @@ index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..446ea311023d5e5f6ddd874f394f9dc6
 +        if not 0 <= mask < (1 << self.n_sm):
 +            raise ValueError("invalid RX packing mask")
 +        self.bus.write(R.PACK_RX, mask)
++        self._packed_rx = bool(mask)
 +
      def tx_level(self, sm):
          return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF
@@ -308,10 +326,10 @@ index 8cb4d4950a83e40a6a5912ce836421caf5b42493..83ae127ef693e6ef55d4673a91a57316
  
 diff --git a/sw/tests/test_packed_rx.py b/sw/tests/test_packed_rx.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..e43f81dde20d33824b6ee17b5a5beef290da1bea
+index 0000000000000000000000000000000000000000..15edadc70f8e78772910fd096518ce361206b623
 --- /dev/null
 +++ b/sw/tests/test_packed_rx.py
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,79 @@
 +"""Use the same four receive words as eight samples without giving up TX."""
 +import random
 +from collections import deque
@@ -383,6 +401,14 @@ index 0000000000000000000000000000000000000000..e43f81dde20d33824b6ee17b5a5beef2
 +    assert b.bus.read(R.PACK_RX) == 0
 +    with pytest.raises(ValueError):
 +        b.host.pack_rx(16)
++
++
++def test_clear_restores_word_queues_after_using_the_helper():
++    b = Bench()
++    b.host.pack_rx(15)
++    assert b.bus.read(R.PACK_RX) == 15
++    b.host.clear()
++    assert b.bus.read(R.PACK_RX) == 0
 diff --git a/verif/formal/packed_rx.sby b/verif/formal/packed_rx.sby
 new file mode 100644
 index 0000000000000000000000000000000000000000..998edb7db59fbe5c0da208c06630a33dafb372f9
