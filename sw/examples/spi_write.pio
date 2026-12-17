@@ -1,0 +1,46 @@
+; One chip select per packet. Side-set bit 0 is SCK, bit 1 is CS#.
+; Pull byte count minus one, then one left-justified word per byte.
+; Only stall with SCK idle. Return a completion token after deselect.
+; Four ticks per bit plus four ticks between bytes. MSB first.
+
+.program spi_write0
+.side_set 2
+    pull block          side 2
+    out y, 32           side 2
+next_byte:
+    pull block          side 0
+    set x, 7            side 0
+next_bit:
+    out pins, 1         side 0 [1]
+    jmp x-- next_bit    side 1 [1]
+    nop                 side 0
+    jmp y-- next_byte   side 0
+    push block          side 2
+
+.program spi_write1
+.side_set 2
+    pull block          side 2
+    out y, 32           side 2
+next_byte:
+    pull block          side 0
+    set x, 7            side 0
+next_bit:
+    out pins, 1         side 1 [1]
+    jmp x-- next_bit    side 0 [1]
+    nop                 side 0
+    jmp y-- next_byte   side 0
+    push block          side 2
+
+.program spi_write3
+.side_set 2
+    pull block          side 3
+    out y, 32           side 3
+next_byte:
+    pull block          side 1
+    set x, 7            side 1
+next_bit:
+    out pins, 1         side 0 [1]
+    jmp x-- next_bit    side 1 [1]
+    nop                 side 1
+    jmp y-- next_byte   side 1
+    push block          side 3

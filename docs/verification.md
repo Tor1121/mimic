@@ -63,9 +63,9 @@ tools ([isa.md](isa.md), "Some words cannot be names").
 > **In short.** The model is run on real programs, and what comes out of
 > its pins is read by something that knows the *protocol* and not the
 > program: a UART decoder, an I2C device, a USB host. All 34 of Raspberry
-> Pi's example programs run unchanged. For 24 protocol families the
-> waveforms also go to sigrok's decoders, which nobody here wrote, and for
-> Ethernet the other end is the Linux kernel.
+> Pi's example programs run unchanged. Independent sigrok decoders also read
+> 24 wire families and [15 device protocols](protocols.md#device-protocols-on-existing-buses).
+> For Ethernet the other end is the Linux kernel.
 
 `sw/mimic/model.py` is a cycle-accurate model of the whole core, written
 before the RTL. `test_model_programs.py` runs complete programs: UART transmit

@@ -1,10 +1,13 @@
 # Protocols: what runs on the chip, and how far each was tested
 
-**42 protocol families have tests that check the signals on the pins.**
+Wire protocols span **42 protocol families**. Each has a pin check.
 Of these, 29 use programs written for this project and 13 use existing
 Pico programs. Three more families have only been compared with a Pico
 emulator, so they are outside the 42. A family counts once even when
 we test both ends of the wire.
+
+The chip also speaks **15 device protocols** over I2C and SPI. We chose
+[these transactions](#device-protocols-on-existing-buses) here, unlike the held-out rounds.
 
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
@@ -43,6 +46,84 @@ The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
 entry says more about the chip than its name suggests.
 
+## Device protocols on existing buses
+
+We chose these protocols here for the [December 17 plan](../flow/reports/protocol-candidates-2026-12-17.md),
+unlike the [held-out rounds](held-out-3.md). All 15 selected candidates passed.
+Each row counts one device command set on an existing bus. It adds no
+wire protocol. We retain the original wire catalogue's family boundaries,
+including its earlier entries for serial formats such as MIDI and S.BUS.
+We count neither those entries nor the held-out results again here.
+
+The [host operations](../sw/mimic/drivers/devices.py) supply fields to
+the unmodified Pico I2C controller or the [SPI writer](../sw/examples/spi_write.pio).
+The chip clocks the bits and frames each transfer. For LM75A it also
+drives the reply with the [I2C target](../sw/examples/i2c_target.pio).
+The test clock is 8 MHz. SPI runs at 1 MHz within each byte.
+The [bus checks](../sw/tests/device_pins.py) read the pad captures,
+including I2C acknowledgements and SPI select boundaries. For each row
+the [device test](../sw/tests/test_device_protocols.py) checks the fields
+and requires the named decoder to read the chip's output. It flips one
+payload bit on a copy of the capture, confirms the bus still carries
+a valid transfer with just that bit changed, then requires the device
+check to reject it. The replay compares pad levels, enables and host reads
+with Verilog every clock. The [replay record](../verif/replay/devices-2026-12-17.tsv)
+covers 96,676 clocks across the two runs per row. Register values and
+payloads below are hexadecimal unless labelled otherwise.
+
+| Device | Bus | Operation checked at the pins | Pinned decoder | Independent reading |
+| --- | --- | --- | --- | --- |
+| DS1307 | I2C | Clock running, 24-hour mode, BCD time and date from register 0 | `ds1307` | Thursday 17 December 2026 at 19:42:53 |
+| LM75A | I2C | Temperature register after reset, MSB first, nine signed bits and seven zeros | `lm75` | 23.5 °C from the chip as target |
+| M24C02 | I2C | Page write ending at the last byte of a 16-byte page | `eeprom24xx` | 13 00 BA at addresses 9D to 9F in hex |
+| PCA9571 | I2C | Direct output without a register pointer, pins 1, 2, 5 and 7 high | `pca9571` | Output A6 |
+| TCA6408A | I2C | Load the output latch before enabling P0 through P5 | `tca6408a` | Output 25, configuration C0 |
+| MCP23017 | I2C | Sequential writes to ports A and B with BANK clear | `mcp230xx` | OLATA/B 03 A5, IODIRA/B F0 00 |
+| MAX7219 | SPI | Latch 16 bits at a time, Code B, scan three digits, leave shutdown | `max72xx` | Digits 7, 4, 2 in register order, intensity 9 |
+| ADXL345 | SPI | Mode 3, full resolution and range before enabling measurement | `adxl345` | DATA_FORMAT ±16 g and POWER_CTL measurement mode |
+| CC1101 | SPI | Burst from SYNC1 through the packet length register | `cc1101` | SYNC1 burst AB 35 30 |
+| nRF24L01+ | SPI | 2476 MHz channel and five retries with a 1 ms delay | `nrf24l01` | RF_CH 4C and SETUP_RETR 35 |
+| nRF905 | SPI | Set payload width, then load address and payload | `nrf905` | Width 3, address E7 91 52 24 and data 53 FE 10 |
+| ENC28J60 | SPI | Clear bank bits, set the buffer write pointer, load three bytes | `enc28j60` | EWRPTL 7C, EWRPTH 12, buffer 00 A5 5A |
+| ST25R3916 | SPI | Mode 1, load two bytes into an empty FIFO | `st25r39xx_spi` | FIFO write 93 20 |
+| W25Q80DV | SPI | Separate write enable and page program with a 24-bit address | `spiflash` | WREN, then 00 51 FE at 0x0789AB |
+| WS2801 | SPI | Two 24-bit RGB words between clock-low gaps over 500 µs | `rgb_led_spi` | Colours #123456 and #ab00ff |
+
+These are **simulation results for the transactions shown**. I2C write
+targets supply ACKs. SPI input stays low, including the ready level for
+an active CC1101. For ENC28J60 the decoder warns that the initial bank
+is unknown. The first command clears the bank bits in ECON1, common to
+all banks. The decoder then names both pointer registers and reads the
+buffer data. For WS2801 the project checks the latch gap and sigrok
+checks the colours. No real peripherals, electrical limits, radio links,
+flash completion, full device emulation or whole-chip SPI tests here.
+
+### Repeat the device tests
+
+Use the [software prerequisites](check-it-yourself.md) with `PIO_EXAMPLES`
+set and Verilator installed. The packaged libsigrokdecode 0.5.3 lacks
+the logic-output API needed by the PCA9571 and TCA6408A decoders.
+[Build the pinned library and compatible CLI](../tools/setup_device_decoders.sh)
+in a new directory. The replay job uses the same setup. On Ubuntu install
+`autoconf automake libtool pkg-config libglib2.0-dev libsigrok-dev python3-dev`
+alongside the compiler and Git.
+
+```sh
+make -C verif/replay
+prefix="$PWD/flow/local/device-judge"
+mkdir -p flow/local
+tools/setup_device_decoders.sh "$prefix"
+cd sw
+PATH="$prefix/bin:$PATH" LD_LIBRARY_PATH="$prefix/lib:${LD_LIBRARY_PATH:-}" \
+  MIMIC_DECODERS="$prefix/libsigrokdecode/decoders" PYTHONPATH=../verif/replay:. \
+  python3 -m pytest -q -rs -p recorder tests/test_device_protocols.py
+```
+
+Check for zero skips. Without `MIMIC_DECODERS` the independent checks skip.
+The [candidate list](../flow/reports/protocol-candidates-2026-12-17.md)
+leaves 9 wire and 43 device candidates to assess, including some without
+a pinned decoder or an accessible specification.
+
 ## Seven families added on December 15
 
 All seven meet the same standard as the earlier families. A checker reads
@@ -65,7 +146,7 @@ or on a board.
 
 The S.BUS and T=0 tests also use sigrok's UART decoder to read the
 bytes. The project tests check the meaning of each frame. The count
-of families read by a protocol decoder in sigrok stays at 24.
+of wire families read by a protocol decoder in sigrok stays at 24.
 
 ## The first 35 families through December 14
 

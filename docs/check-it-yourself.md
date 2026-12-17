@@ -124,8 +124,9 @@ build's scripts needs `tclsh`, and the replay test needs the
 number it skipped. To see the reason for each skip in `software`, run
 `(cd sw && python3 -m pytest -q -rs tests)`. The automatic runs install
 all of these, and the software job fails if a test of `test_sigrok.py`
-is skipped. Other files use decoders too, and that guard does not cover
-them.
+is skipped. The replay job separately runs the [device checks](protocols.md#repeat-the-device-tests)
+with `MIMIC_DECODERS` set and rejects skips there. Other files also use
+decoders outside these two checks.
 
 ## Each claim, what shows it, and how to run it again
 
@@ -143,14 +144,14 @@ not try the same amount, the row says so.
 | Ten blocks are right for every sequence of inputs their rules allow, not only the simulated ones | `verify`, job formal | `formal`. It also proves deliberately broken copies wrong, so lines with `FATAL` are printed on a successful run too: read the final result |
 | The Verilog has nothing Verilator's lint objects to | `verify`, job formal | `lint` |
 | The whole chip works through its pins and its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
-| **42 protocol families** have checks against decoders or device models, 24 of them also read by sigrok's decoders. Try the original 35 [protocol families](protocols.md) and the [seven added on December 15](protocols.md#seven-families-added-on-december-15). | `verify`, job software (the tests of `test_sigrok.py` may not be skipped there) | `software` |
+| Wire protocols span **42 protocol families**, 24 of them also read by sigrok's decoders. The chip also speaks **15 device protocols** over I2C and SPI. We [chose the device protocols here](protocols.md#device-protocols-on-existing-buses), unlike the held-out rounds. Try the original 35 [protocol families](protocols.md) and the [seven added on December 15](protocols.md#seven-families-added-on-december-15). | `verify`, jobs software and replay | `software` and [the pinned decoder run](protocols.md#repeat-the-device-tests) |
 | The Linux kernel pings the model of the chip over Ethernet | `verify`, job linux | `linux` |
 | The chip can be manufactured as designed: layout rules, layout against circuit, timing at every corner, Tiny Tapeout's precheck. (One of the flow's two layout-rule checks, Magic's, is switched off for the memory block; [STATUS.md](../STATUS.md) says why and what stands in for it) | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
 | The placed and routed chip passes the 58 whole-chip pin tests, cell by cell, and every latch opens only when it should | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
 | The netlist that is laid out is the circuit of the Verilog, for every input and every state; and the comparison fails when one gate is changed | `gds`, job equiv | [three commands](#routed-circuit) on the routed netlist of a build |
 | The FPGA version is the same chip and passes the board's own scripts in simulation | `verify`, job fpga | `fpga` |
 | The six demonstrations print what [demo.md](demo.md) shows, and their pictures are drawn from those runs | `verify`, job software | `demos`, `docs` |
-| The numbers in the documents are the repository's: links inside the repository, files named, program sizes, counts of tests and of protocol families ([test_docs.py](../sw/tests/test_docs.py), [test_protocol_count.py](../sw/tests/test_protocol_count.py) and [test_protocol_totals.py](../sw/tests/test_protocol_totals.py) give the checks. Links to other sites are not followed) | `verify`, job software | `docs` |
+| The numbers in the documents are the repository's: links inside the repository, files named, program sizes, counts of tests and of protocol families ([test_docs.py](../sw/tests/test_docs.py), [test_protocol_count.py](../sw/tests/test_protocol_count.py), [test_protocol_totals.py](../sw/tests/test_protocol_totals.py) and [test_device_counts.py](../sw/tests/test_device_counts.py) give the checks. Links to other sites are not followed) | `verify`, job software | `docs` |
 | The page in the browser runs every example it offers | `gds`, job play | [four commands](#web-examples) |
 
 ### Pico programs
