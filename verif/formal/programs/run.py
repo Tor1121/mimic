@@ -169,7 +169,7 @@ if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run without -O so that model checks are enabled")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", nargs="?", choices=["i2c", "ow", "spi", "usb"])
+    parser.add_argument("case", nargs="?", choices=["i2c", "ow", "spi", "usb", "can"])
     only = parser.parse_args().case
     BUILD.mkdir(exist_ok=True)
     failures = {"i2c_nop": 421, "i2c_late": 427, "ow_nop": 565, "ow_late": 585}
@@ -210,3 +210,15 @@ if __name__ == "__main__":
         check("usb_cover", "usb_reply", covers=(165, 166))
         check("usb_nop", "usb_reply", failure=165)
         check("usb_late", "usb_reply", failure=177)
+
+    if only in (None, "can"):
+        import can_ack
+
+        for name, late in (("can", False), ("can_late", True)):
+            with (BUILD / f"{name}.vh").open("w") as out:
+                can_ack.prepare(out, image, late)
+        check("can", "can_ack")
+        can_ack.check_slot()
+        check("can_cover", "can_ack", covers=(32,))
+        check("can_early", "can_ack", failure=26)
+        check("can_late", "can_ack", failure=21)
