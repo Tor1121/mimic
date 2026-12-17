@@ -1,0 +1,60 @@
+; Non-blind second attempt. LAD[3:0], LCLK, LFRAME# on pads 0..5.
+; SM0 counts the address nibbles. LAD2 selects I/O or memory.
+.program address
+    wait 0 pin 5
+    wait 1 pin 5
+    irq set 1
+    wait 0 pin 4
+    wait 1 pin 4
+    set x, 7
+    jmp pin nibble
+    set x, 3
+nibble:
+    wait 0 pin 4
+    wait 1 pin 4
+    in pins, 4
+    jmp x-- nibble
+    irq set 0
+    push
+
+; SM1 takes the type and write data, drives the reply. LAD1 is DIR.
+.program reply
+more:
+    wait 0 pin 4
+    out pins, 4
+    jmp sent
+.wrap_target
+    wait 1 irq 1
+    wait 0 pin 4
+    wait 1 pin 4
+    in pins, 4
+    jmp pin write
+    pull
+    wait 1 irq 0
+    jmp turn
+write:
+    set x, 1
+    wait 1 irq 0
+data:
+    wait 0 pin 4
+    wait 1 pin 4
+    in pins, 4
+    jmp x-- data
+turn:
+    push
+    wait 0 pin 4
+    wait 1 pin 4
+    wait 0 pin 4
+    wait 1 pin 4
+    wait 0 pin 4
+    set pindirs, 15         ; SYNC ready
+sent:
+    wait 1 pin 4
+    jmp !osre more
+    wait 0 pin 4
+    set pins, 15            ; TAR
+    wait 1 pin 4
+    wait 0 pin 4
+    set pindirs, 0
+    set pins, 0
+.wrap
