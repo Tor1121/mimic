@@ -1,5 +1,7 @@
 # Ten reported faults at ac074b8
 
+See the [complete hardware verdict table](results.md) for the follow-up, including the longer rerun.
+
 For the four-machine chip, eight changes are equivalent (a), one changes
 a documented transaction (b), and one is observable only with startup
 outside mode 0 (b*). As in [window](../window/README.md), the last one
