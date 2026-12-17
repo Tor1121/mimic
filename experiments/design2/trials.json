@@ -14,7 +14,8 @@
   "fifth": {
     "source": "12160bd2a66a9fa6d038f591f042f4ce87bb045d",
     "test": "fifth",
-    "staged_tree": "829b6e605ccda5ee13ecb8cc41890dccbf17fab7"
+    "staged_tree": "3405814fbed5990d26d23c1d62ae9f5d3e0138b9",
+    "pins": "fifth_pins"
   },
   "match": {
     "source": "c0b40bc52d2ee62102e7f2319040bf3409597948",

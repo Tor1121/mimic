@@ -833,6 +833,57 @@ index 0000000000000000000000000000000000000000..b0377f0563388412bdd458a0f3ccff5a
 +        b.host.sm_init(i, SMConfig())
 +        flags &= ~((1 << (8 + i)) | (1 << (16 + i)))
 +        assert b.bus.read(R.FDEBUG) == flags
+diff --git a/test/fifth_pins.py b/test/fifth_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c38f0c45d20cba1a28dfccdaa587aa9cc4348215
+--- /dev/null
++++ b/test/fifth_pins.py
+@@ -0,0 +1,45 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Five UARTs share a start edge but send different data over five pads."""
++import cocotb
++from cocotb.triggers import FallingEdge
++
++import test as chip
++from mimic.host import SMConfig
++
++
++@cocotb.test()
++async def five_uart_outputs(dut):
++    _, _, host = await chip.start(dut)
++    messages = [[0x55 ^ (1 << i), 0xF0 + i] for i in range(5)]
++    tx = chip.example("uart_tx")
++
++    def setup():
++        host.attach_fifth()
++        for i, data in enumerate(messages):
++            host.load_program(tx, i)
++            cfg = SMConfig.for_program(tx).set_out_shift(True, False, 32)
++            cfg.set_out_pins(i, 1).set_sideset_pins(i).set_clkdiv_int_frac(2)
++            host.sm_init(i, cfg)
++            host.sm_set_pins(i, 1 << i, 1 << i)
++            host.sm_set_pindirs(i, 1 << i, 1 << i)
++            for byte in data:
++                host.put(i, byte)
++
++    await chip.bridge(setup)()
++    traces = [[] for _ in messages]
++
++    async def sample():
++        while True:
++            await FallingEdge(dut.clk)
++            assert int(dut.uio_oe.value) == 31
++            bits = int(dut.uio_out.value)
++            for i, trace in enumerate(traces):
++                trace.append(bits >> i & 1)
++
++    task = cocotb.start_soon(sample())
++    await chip.bridge(lambda: host.enable_in_sync(31))()
++    await chip.cycles(dut, 370)
++    task.cancel()
++    assert len({trace.index(0) for trace in traces}) == 1
++    for data, trace in zip(messages, traces):
++        assert chip.decode_uart(trace, 16) == data
 diff --git a/verif/lockstep/fifth.py b/verif/lockstep/fifth.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..d94ae4fabb6839c8d608ce874238ae6a411a7da9
