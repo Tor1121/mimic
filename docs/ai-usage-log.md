@@ -23,6 +23,7 @@ italics (*Since then:*) says so.
 | [December 8](#december-8-the-fpga-board-and-a-real-computer-on-the-usb-pins) | The owner's sessions on the FPGA board and with a real computer |
 | [December 9](#december-9-the-emulators-authors-get-a-report-a-memory-macro-is-studied) | The report to the emulator's authors; a memory macro; faults planted in programs |
 | [December 10](#december-10-i2c-by-the-letter-of-the-standard) | I2C in standard mode |
+| [December 17](#december-17-planted-faults-and-the-48-mhz-build) | What time limits hid and how the chip reached 48 MHz |
 
 ## December 1: the first two sessions
 
@@ -1481,6 +1482,25 @@ is taken into the chip.
   offered: two tests merged that afternoon need a program (`tclsh`)
   that the page's list of packages does not bring. The AI's own machine
   lacked it, which is how it was found; the page now names it.
+
+## December 17. Planted faults and the 48 MHz build
+
+**The owner** asked for the fault study to be merged, for the pages to
+give the results for this chip and for a test to keep the figures in
+step with the evidence. The failed December 10 attempt was to stay in
+the record.
+
+**Codex** merged `verify/unnoticed-faults-2`. The review listed the
+edits that got through. To count all the edits, Codex matched the
+hardware list to the five sets of job logs and counted retries once.
+It added the totals to the [report](../verif/mutation/unnoticed/results.md)
+and checked the pages against the counts and individual verdicts.
+
+The old tool counted a time limit as a catch. That hid nine of the ten
+faults that changed documented behaviour. The other one passed every
+old check even though it selected the wrong page. Pin tests now catch
+all ten. Codex also separated the 48 MHz build from the older trials
+and checked why the Ethernet receiver still needs a 40 MHz clock.
 
 ## What does not rest on the AI
 

@@ -89,7 +89,7 @@ by itself:
 | Turns one protocol into another with no host taking part | A PIO's machines can only hand data to the processor | A stage-lighting signal (DMX512) in, an LED-strip signal out, through a FIFO link |
 | Sends an Ethernet frame of 144 bytes in one burst, with its checksum | A machine's queue holds 16 bytes, which last 13 microseconds on the wire; the processor has to keep refilling it | The machines' queues linked into one; the CRC unit appends CRC-32 |
 | Gets a program off a bus that has gone dead | A stuck program waits for ever; the processor has to notice and restart it | The stall watchdog; it also drops a half-received PS/2 frame, times Ethernet's link pulses, and finds the end of a frame for Modbus, LIN and DALI, whose frames end with silence |
-| Answers a `ping` over 10 Mbit Ethernet | Each bit lasts four 40 MHz clocks, too short for a program to find its edge; and the frame's checksum and length again need a processor | A small fixed receiver finds the bits, a program takes them; the Linux kernel pings the modelled chip in the automatic tests |
+| Answers a `ping` over 10 Mbit Ethernet | A bit lasts 100 ns, or 4.8 clock periods at 48 MHz. That is too short for a program to find the edge. The receiver uses a 40 MHz clock so it gets exactly four periods per bit. The frame checksum and length still need a processor | A small fixed receiver finds the bits, a program takes them; the Linux kernel pings the modelled chip in the automatic tests |
 | Checks a frame's CRC as the frame arrives, and stuffs bits, for protocols it was not built for | A PIO has no CRC and no bit stuffing; its processor computes them, too late to act within the frame | Two small units, written for USB, also carry CAN, Ethernet, Modbus and HDLC without change |
 | Runs a program longer than 32 instructions, and sends a full-size Ethernet frame (1,518 bytes) from one machine | A PIO program is at most 32 instructions and a queue 8 words; the processor reloads the one and refills the other | The store: 1,024 words from which the chip itself swaps a machine's program in 2.0833 microseconds, or feeds and empties a queue at the machine's pace ([docs/store-study.md](docs/store-study.md)) |
 | Records its own pins like a logic analyser | Nothing was built for this: it is a one-instruction program and the FIFO links | [docs/logic-analyser.md](docs/logic-analyser.md) |
@@ -235,17 +235,11 @@ of a decision, not an oversight.
 - **The clock.** The chip is built for 48 MHz in the worst case (125 C,
   1.08 V). In the current build (December 16) the slowest path takes
   20.000 ns there, 0.833579 ns inside the 20.833333, and 15.727 ns under
-  ordinary conditions (63.6 MHz). The December 11 build, without the four
-  changes of December 12, had 1.2 ns to spare; its slowest path ran from
-  the CRC unit's settings to the pads. Asking the tools for more
-  does not get past it: eight trial builds (the chip before the store, and with
-  one slow piece of logic reshaped), asked for clocks of 20.8 to 25 ns,
-  ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. The larger
-  change, fetching each instruction a clock ahead so that no program can
-  notice, was built on a branch in three versions and made the chip
-  slower each time: its registers and extra reads cost more in wiring
-  than the fetch they take off the path
-  ([the record](docs/verification-log.md), December 10). So 48 MHz it is.
+  ordinary conditions (63.6 MHz). The [December 10 attempt](docs/verification-log.md)
+  to reach 48 MHz by fetching instructions early made the chip slower.
+  The [current design](docs/codex-experiment.md) shortened the path
+  to the pins and shares more logic. The build also measures the routed
+  wires and adds buffers or strengthens gates where needed.
 - **49.90% (602,818 µm²) of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.

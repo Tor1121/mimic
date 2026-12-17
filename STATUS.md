@@ -6,7 +6,7 @@
 > provisional until both replay and GDS pass on the same commit.
 > The build record below describes `exp/codex-design`.
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-17.
 
 Where the project stands today, what is next, and what is known to be
 missing. The dated record of every check is in
@@ -27,7 +27,7 @@ design are in [docs/architecture.md](docs/architecture.md).
 | Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; every test of the model also runs the Verilog beside it and compares pads and host answers on every clock, 69.0 million clocks of the software suite on the `hw/window` chip, and 58.0 million of the 16 held-out runs, replayed again on this chip on December 13 with the same table to the last clock, without a difference in any test whose model is the chip (`verif/replay`); 27 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the December 11 test, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); ten parts of the chip are proven for every input their rules allow (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver, a machine's control); the store has fifteen more tests through the pins and the spike filter four (`test_experiment.py`, twelve), which also pass on the routed netlist: 58 in all |
 | Would the tests notice a fault? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 42 of those. The other 30 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
 | Witnesses nobody here wrote | sigrok's decoders read the waveforms of 24 protocol families; the Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11 and 13). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the chip as it is now did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and its `ping` was answered 299 times of 300. On a real RP2040, 300 random programs came out as the model says |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11 and 13). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and its `ping` was answered 299 times of 300. On a real RP2040, 300 random programs came out as the model says |
 
 ## What is next
 
@@ -42,7 +42,7 @@ design are in [docs/architecture.md](docs/architecture.md).
    a specification that could not be opened. None was shown not to fit.
    What the sessions missed in the chip is listed there, and is the next
    list of work. [docs/held-out.md](docs/held-out.md), "Results".
-   **A second round was run on December 11** on the chip as it is now,
+   **A second round was run on December 11** on the design of that day,
    with eight other protocols drawn from the 32 the first round left
    (a Siemens memory chip, radio tags, the Dreamcast's controller bus,
    GPIB, FlexRay, the German time signal, the Z80's bus, Atmel's
@@ -106,17 +106,21 @@ design are in [docs/architecture.md](docs/architecture.md).
    network adapter on a laptop, and its `ping` answered, 299 of 300. Next:
    a logic analyser on the wires. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
-3. **A try at 48 MHz: made, and dropped** (December 10). Digital full-speed USB
-   would need 48 MHz. Asking the tools for a faster clock does not get
-   there: eight trial builds of December 8 stop at 21.3 ns or more, and
-   48 MHz needs 20.8. The larger change is fetching each instruction a
-   clock ahead of executing it, which programs must not be able to
-   notice. Three versions of it were built on a branch. All three pass
-   the comparison with the model, and all three are slower than the chip
-   without them (they miss 48 MHz by 4 to 7 ns, where it misses by 1.6):
-   the extra registers and memory reads add 8 to 15 % of cells to a block
-   whose limit is wiring. The `main` chip stays at 40 MHz
-   ([the record](docs/verification-log.md)).
+3. **The current design meets 48 MHz.** Each clock period lasts
+   20.833333 ns. The [design changes](docs/codex-experiment.md) let the
+   chip share logic for writing the queues and reading the X and Y
+   registers. It now lines up outgoing bits while routing them to the
+   pins. The build measures the wires and adds buffers or uses stronger
+   gates where needed. This speed supports digital full-speed USB tests.
+   Those tests cannot tell us whether the pads meet USB electrical limits.
+
+   **The December 10 attempt failed.** Eight trial builds on December 8
+   took at least 21.3 ns. On December 10 we tried fetching each
+   instruction one clock early. All three versions matched the model
+   clock for clock. The extra registers and reads added 8 to 15% more
+   cells and more wiring. The three versions missed the deadline by 4
+   to 7 ns, compared with 1.6 ns before the change. We dropped that idea
+   and kept the chip at 40 MHz [at the time](docs/verification-log.md).
 4. **Freeze** of the hardware in early January, then the final build and
    the write-up.
    **A third round was run on December 14**: every protocol the two
@@ -135,20 +139,18 @@ Hardware:
   the table above says: Magic's design-rule check. Three others that had
   been off while the store was a trial are back on and pass. Tiny
   Tapeout's precheck, which decides whether a design is accepted, passes.
-- **The pin comparator is newer still** (December 12: `PIN_MATCH` and
-  input pin 26, so that a program can wait for a combination of pads;
-  [registers.md](docs/registers.md), "A combination of pads"). It is one
+- **The 48 MHz build includes the pin comparator.** Since December 12,
+  a program can wait for a combination of pads using `PIN_MATCH` and
+  input pin 26 ([registers.md](docs/registers.md)). It is one
   register, one comparison and one flip-flop. The Verilog is compared
   with the model on every clock with random programs aimed at it, its
   tests run on the model and on the Verilog, three faults planted in it
-  are noticed, and one whole-chip test uses it through the pins. A
-  trial layout routed clean with 0.33 ns to spare at 40 MHz. **The
-  complete build named in the table above is of the chip without it**
-  until this change has a complete build of its own.
-- **The store is the youngest part but one** (December 9 and 10). It
+  are noticed, and one whole-chip test uses it through the pins. The
+  earlier 40 MHz trial layout had 0.33 ns to spare.
+- **The store was added on December 9 and 10.** It
   is compared with its model on every clock, proven in six properties,
-  and 285 of the 299 faults a tool can plant in it are caught (the other
-  14 change nothing the chip does). On the FPGA board its memory, its
+  and tested by planting faults. The December 9 study caught 285 of
+  299 edits to the store and judged the other 14 harmless. On the FPGA board its memory, its
   streams, looking up and pages ran correct on December 11; the memory
   there is the FPGA's own, so the IHP block itself has only been
   simulated and checked in the layout.
@@ -159,24 +161,24 @@ Hardware:
   pause). A review by a second AI tool found it on December 12. In the
   chip of this branch such a write waits a clock or two and is made:
   [docs/verification.md](docs/verification.md), layer 5, has the fault,
-  why every check had missed it, and what checks the cure. No complete
-  build of the cure yet.
+  why every check had missed it, and what checks the cure. The complete
+  48 MHz build includes this fix.
   **The held-out round of December 10 was run on the chip as it was
   before the store**: its frozen sources are the ones named on
   [that page](docs/held-out.md).
-- **The timing margin at 40 MHz moves with the tools**: 0.36 ns in the
-  worst case with the flow of December 7, 2.81 ns with the flow of
-  December 8, for the same sources. The smaller figure is the one to plan
-  with. Any change to the hardware needs its own complete build before it
-  is trusted at this clock, and so does the final submission, with
-  whatever flow is current then. For the same reason the December 8 chip is not
-  called a 45 MHz chip: one build's slowest path allows it, a trial build
-  asked for 23 ns met it with 0.29 ns to spare, and one asked for 21 ns
-  came out slower than the one asked for 25
-  ([docs/eth-rx-notes.md](docs/eth-rx-notes.md#the-same-question-after-the-flow-changed)).
-- **The design has been built at three placement densities** (40, 47, 48) since the
-  Ethernet receiver went in; at 42 and above the router stopped then. A
-  change to the hardware may need the density tried again.
+- **The timing margin changes with placement and tools.** At 48 MHz,
+  [three layouts](docs/codex-experiment.md) requested 40%, 47% and 48%
+  placement density. The smallest margin for a signal arriving late
+  was +0.6223 ns (setup at 47%). For a signal arriving early it was
+  +0.0291 ns (hold at 48%). The build uses 40% because it gave the
+  largest hold margin. A hardware change may need a different density.
+  Repeat the complete build after each change and for final submission.
+
+  The [earlier 40 MHz chip](docs/eth-rx-notes.md#the-same-question-after-the-flow-changed)
+  shows why. The same sources gave 0.36 ns to spare on December 7 and
+  2.81 ns on December 8. One trial met 23 ns with 0.29 ns to spare,
+  yet asking for 21 ns gave a slower result than asking for 25 ns.
+  Back then the router stopped at densities of 42% and above.
 - The timing analysis treats the latches as transparent and reports paths
   through them that are in fact still by then. They have not been
   excluded. For the December 13 build that changes no figure: its slowest
