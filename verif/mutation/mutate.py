@@ -8,6 +8,8 @@ of an `if` forced true or false, the right-hand side of an `assign`
 inverted. Each mutant is built and run against the checks, in this order,
 stopping at the first that fails:
 
+  compile    Icarus, plus Yosys with Slang for loop edits if MUTATE_YOSYS
+             names that executable (also run on the unmodified design)
   lockstep   the Verilog against the Python model on every clock, random
              programs and host traffic (verif/lockstep): the run every change
              to the design has to pass, 20 seeds of 5,000 clocks
@@ -16,8 +18,9 @@ stopping at the first that fails:
              models; skipped without it). The plain run stores that state in
              flip-flops, which hides faults in what opens the latches
   formal     for the blocks that have a proof (the SPI port, the FIFO pair,
-             the write sequencer, the store's engine, in the state machine the stall watchdog and scratch gates,
-             in the top level the reset synchroniser): the proof (verif/formal; needs
+             the write sequencer, the store's engine, the stall watchdog and
+             scratch gates of the state machine, the reset synchroniser at
+             the top level): the proof (verif/formal; needs
              SymbiYosys on the path or named by MUTATE_SBY, skipped without it)
   macro      for the store: its tests through the pins with the process's
              own model of the memory macro in the array's place (needs
@@ -32,11 +35,15 @@ the checks or a change that makes no difference to what the chip does (an
 
     python3 verif/mutation/mutate.py list
     python3 verif/mutation/mutate.py run --n 400 --seed 1 [--shard 0/8] [--jobs 2] [--chip] --out out.json
-    python3 verif/mutation/mutate.py one mimic_sm.v:204:17      (run one, by its place)
+    python3 verif/mutation/mutate.py one mimic_sm.v:484:65      (run one, by its place)
     python3 verif/mutation/mutate.py report out*.json
 
-Not mutated: comments; what is inside `ifdef FORMAL` or `ifdef FORMAL_GATES` (properties, not the
-chip) and `ifdef MIMIC_IHP_CELLS` (the latch cell's instance, which the
+Each run replaces its JSON file at the start and after every verdict.
+Use report on the snapshots at any time. --timeout overrides the limits
+per check in seconds. A timeout leaves the fault undecided.
+
+Not mutated: comments, proof branches (FORMAL and FORMAL_GATES),
+`ifdef MIMIC_IHP_CELLS` (the latch cell's instance, which the
 plain lockstep run does not build), and in mimic_cfg.v the stand-in for
 that cell, which nothing is built from; the `_unused` sinks of the lint
 tool; declarations' ranges and part selects
@@ -77,6 +84,7 @@ PROOFS = {
     "mimic_store.v": [("store.sby",)],
     "tt_um_tor1121_mimic.v": [("reset.sby", "prove")],
 }
+YOSYS = os.environ.get("MUTATE_YOSYS")
 SBY = os.environ.get("MUTATE_SBY") or shutil.which("sby")
 
 SWAP = {"&&": "||", "||": "&&", "&": "|", "|": "&", "^": "&", "==": "!=", "!=": "==",
@@ -223,7 +231,7 @@ class TimedOut(Exception):
     """A deadline expired without a verdict from the check."""
 
 
-def run(cmd, cwd, env=None, timeout=1500):
+def run(cmd, cwd, env, timeout):
     # Kill the simulator/solver too, not only its make/sby parent.
     with subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, start_new_session=True, preexec_fn=_limit) as proc:
@@ -272,9 +280,10 @@ def macro_stage(src, tmp, run_check, tests=None):
     # SIM_ARGS=-n: the model stops the simulation itself if it is wired up in a
     # way it forbids ($stop); without -n the simulator would then wait for
     # somebody to type a command.
-    code, out = run_check("macro", ["make", "-C", str(ROOT / "test"), "SRC_DIR=%s" % src, "SIM_BUILD=%s/macro" % tmp,
-                     "COCOTB_TEST_MODULES=test_store_chip", "MACRO_ARGS=%s" % args, "SIM_ARGS=-n",
-                     "COCOTB_RESULTS_FILE=%s" % res], tmp, env, timeout=2700)
+    cmd = ["make", "-C", str(ROOT / "test"), "SRC_DIR=%s" % src, "SIM_BUILD=%s/macro" % tmp,
+           "COCOTB_TEST_MODULES=test_store_chip", "MACRO_ARGS=%s" % args, "SIM_ARGS=-n",
+           "COCOTB_RESULTS_FILE=%s" % res]
+    _, out = run_check("macro", cmd, tmp, env, timeout=2700)
     if re.search(r"u_sram\S* ERROR: ", out):     # refused by the model's own check of its pins
         return True
     said = re.search(r"TESTS=(\d+) PASS=(\d+) FAIL=(\d+)", out)
@@ -298,13 +307,21 @@ def check(mutant, chip, seeds, cycles, limit=None):
 
     try:
         record["result"] = check_(mutant, chip, seeds, cycles, run_check)
-        if record["result"] == "formal":
+        if record["result"] != "survived":
             record["stage"] = next(reversed(record["seconds"]))
     except TimedOut:
         record["result"] = "timeout"
     except (Harness, OSError, ET.ParseError) as e:
-        record["result"] = "error: %s" % e
+        stage = next(reversed(record["seconds"]), "setup")
+        record["result"] = "error: %s: %s" % (stage, e)
     return record
+
+
+def loop_edit(mutant):
+    """Is the edit in a for-loop header? All such headers here are simple."""
+    name, at, *_ = mutant
+    text = (SRC / name).read_text()
+    return any(m.start() <= at < m.end() for m in re.finditer(r"\bfor\s*\([^)]*\)", text))
 
 
 def check_(mutant, chip, seeds, cycles, run_check):
@@ -312,10 +329,18 @@ def check_(mutant, chip, seeds, cycles, run_check):
     name = mutant[0]
     with tempfile.TemporaryDirectory(prefix="mut_") as tmp:
         src = planted(mutant, tmp)
-        files = [str(src / f) for f in CORE + SHELL]
-        code, out = run_check("compile", ["iverilog", "-g2005", "-I", str(src), "-o", os.devnull, "-s", "tt_um_tor1121_mimic"] + files, tmp,
-                        timeout=300)
-        if code != 0:                           # also: out of memory from an endless loop while building
+        # Icarus accepts a decreasing integer in a loop testing i < N.
+        # Slang rejects these at elaboration, before simulation can hang.
+        if YOSYS and (mutant is NONE or loop_edit(mutant)):
+            script = "read_slang --top tt_um_tor1121_mimic -I. " + " ".join(CORE + SHELL)
+            code, out = run_check("Yosys elaboration", [YOSYS, "-q", "-m", "slang", "-p", script], src, timeout=300)
+            if code:
+                if "unroll limit" in out:
+                    return "invalid"
+                raise Harness(out[-500:])
+        cmd = ["iverilog", "-g2005", "-I", str(src), "-o", os.devnull, "-s", "tt_um_tor1121_mimic"]
+        code, _ = run_check("compile", cmd + [str(src / f) for f in CORE + SHELL], tmp, timeout=300)
+        if code:
             return "invalid"
         env = dict(os.environ, SEEDS=str(seeds), CYCLES=str(cycles))
         if name in CORE:
@@ -324,8 +349,9 @@ def check_(mutant, chip, seeds, cycles, run_check):
                 stages.append(("latch", ["STORAGE=latch"]))
             for stage, extra in stages:
                 res = os.path.join(tmp, stage + ".xml")
-                code, out = run_check(stage, ["make", "-C", str(ROOT / "verif/lockstep"), "SRC=%s" % src, "SIM_BUILD=%s/%s" % (tmp, stage),
-                                 "COCOTB_RESULTS_FILE=%s" % res] + extra, tmp, env)
+                cmd = ["make", "-C", str(ROOT / "verif/lockstep"), "SRC=%s" % src,
+                       "SIM_BUILD=%s/%s" % (tmp, stage), "COCOTB_RESULTS_FILE=%s" % res]
+                run_check(stage, cmd + extra, tmp, env)
                 if failed(res, 3):
                     return stage
         proofs = ([p for block in PROOFS.values() for p in block] if mutant is NONE
@@ -362,8 +388,9 @@ def check_(mutant, chip, seeds, cycles, run_check):
                 # the "|" escaped for the shell.
                 env = dict(os.environ, COCOTB_TEST_FILTER="\\|".join(tests))
                 stage = "chip remaining" if group else "chip quick"
-                code, out = run_check(stage, ["make", "-C", str(ROOT / "test"), "SRC_DIR=%s" % src, "SIM_BUILD=%s/chip%d" % (tmp, group),
-                                 "COCOTB_RESULTS_FILE=%s" % res], tmp, env, timeout=2700 if group else 900)
+                cmd = ["make", "-C", str(ROOT / "test"), "SRC_DIR=%s" % src,
+                       "SIM_BUILD=%s/chip%d" % (tmp, group), "COCOTB_RESULTS_FILE=%s" % res]
+                run_check(stage, cmd, tmp, env, timeout=2700 if group else 900)
                 if failed(res, len(tests)):
                     return "chip"
         return "survived"
@@ -382,6 +409,8 @@ def describe(record):
     result = record["result"]
     if result == "timeout":
         return "timeout (%s, limit %ss)" % (record.get("stage", "unknown"), record.get("limit", "?"))
+    if result == "invalid" and "stage" in record:
+        return "invalid (%s)" % record["stage"]
     return record.get("stage", result)
 
 
@@ -443,7 +472,7 @@ def summary(results, planned):
           % (caught, ", ".join("%d by %s" % (count[k], k) for k in checks if k in count) or "none",
              count.get("survived", 0)))
     for r in results:
-        if r["result"] in ("survived", "timeout"):
+        if r["result"] in ("survived", "timeout", "invalid"):
             print("  %s: %s" % (describe(r), r["where"]))
     for r in errors:
         print("  CHECK DID NOT RUN (%s): %s" % (r["result"], r["where"]))
@@ -453,6 +482,7 @@ def summary(results, planned):
 def cmd_report(args):
     results = []
     planned = 0
+    totals = set()
     for f in args.files:
         with open(f) as stream:
             data = json.load(stream)
@@ -460,6 +490,12 @@ def cmd_report(args):
         # Old files were written only at completion. 'n' may be a
         # campaign request, not the number assigned to this shard.
         planned += data.get("planned", len(data["results"]))
+        if "total" in data:
+            totals.add(data["total"])
+    if args.all_shards:
+        if len(totals) != 1:
+            sys.exit("Expected shards from a single campaign with a known total")
+        planned = totals.pop()
     sys.exit(summary(sorted(results, key=lambda r: r["where"]), planned))
 
 
@@ -476,7 +512,7 @@ def main():
     r.add_argument("--shell", action="store_true", help="also mutate the SPI port and the top level (chip tests only)")
     r.add_argument("--seeds", type=int, default=20)
     r.add_argument("--cycles", type=int, default=5000)
-    r.add_argument("--places", help="file:line:column;... instead of a random choice")
+    r.add_argument("--places", help="semicolon-separated locations or exact edits from the log")
     r.add_argument("--out", default="mutation.json")
     r.set_defaults(fn=cmd_run)
     o = sub.add_parser("one")
@@ -489,8 +525,11 @@ def main():
         parser.add_argument("--timeout", type=int, help="override each check's time limit in seconds")
     p = sub.add_parser("report")
     p.add_argument("files", nargs="+")
+    p.add_argument("--all-shards", action="store_true", help="include missing shards of this campaign as not reached")
     p.set_defaults(fn=cmd_report)
     args = ap.parse_args()
+    if args.cmd in ("one", "run") and args.timeout is not None and args.timeout <= 0:
+        ap.error("--timeout must be positive")
     args.fn(args)
 
 

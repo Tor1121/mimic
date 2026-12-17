@@ -44,6 +44,7 @@ jobs:
       - name: SymbiYosys for the proofs, beside the path (the simulations keep the iverilog installed above)
         run: |
           curl -fsSL https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-06-01/oss-cad-suite-linux-x64-20260601.tgz | tar xz -C "$RUNNER_TEMP"
+          echo "MUTATE_YOSYS=$RUNNER_TEMP/oss-cad-suite/bin/yosys" >> "$GITHUB_ENV"
           echo "MUTATE_SBY=$RUNNER_TEMP/oss-cad-suite/bin/sby" >> "$GITHUB_ENV"
       - name: The latch cell's model, at the PDK version the Tiny Tapeout flow builds with
         run: |
@@ -94,4 +95,4 @@ jobs:
         with:
           merge-multiple: true
       - name: All shards together
-        run: python3 verif/mutation/mutate.py report mutation-*.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 verif/mutation/mutate.py report --all-shards mutation-*.json | tee -a "$GITHUB_STEP_SUMMARY"
