@@ -10,6 +10,7 @@ stopping at the first that fails:
 
   compile    Icarus, plus Yosys with Slang for loop edits if MUTATE_YOSYS
              names that executable (also run on the unmodified design)
+  pins       short SPI regressions on the planted chip (--chip or a shell edit)
   lockstep   the Verilog against the Python model on every clock, random
              programs and host traffic (verif/lockstep): the run every change
              to the design has to pass, 20 seeds of 5,000 clocks
@@ -35,7 +36,7 @@ the checks or a change that makes no difference to what the chip does (an
 
     python3 verif/mutation/mutate.py list
     python3 verif/mutation/mutate.py run --n 400 --seed 1 [--shard 0/8] [--jobs 2] [--chip] --out out.json
-    python3 verif/mutation/mutate.py one mimic_sm.v:484:65      (run one, by its place)
+    python3 verif/mutation/mutate.py one mimic_sm.v:484:65 --chip (run one, by its place)
     python3 verif/mutation/mutate.py report out*.json
 
 Each run replaces its JSON file at the start and after every verdict.
@@ -292,6 +293,27 @@ def macro_stage(src, tmp, run_check, tests=None):
     return failed(res, len(tests))
 
 
+def pins(src, tmp, run_check):
+    """Run just the benches. Their host.py drivers plant their own faults."""
+    binary = os.path.join(tmp, "host")
+    for bench, passed in (("unnoticed/host.sv", "PASS startup SCK"),
+                          ("window/host.sv", "PASS host"),
+                          ("unnoticed/more.sv", "PASS widths")):
+        stage = "pins " + bench
+        source = ROOT / "verif/mutation" / bench
+        cmd = ["iverilog", "-g2012", "-I", str(src), "-s", "host", "-o", binary,
+               str(source), *(str(src / f) for f in CORE + SHELL)]
+        code, out = run_check(stage + " compile", cmd, tmp)
+        if code:
+            raise Harness(out[-500:])
+        code, out = run_check(stage, ["vvp", binary], tmp)
+        if code and f"FATAL: {source}:" in out:
+            return True
+        if code or passed not in out:
+            raise Harness("missing pass: " + out[-500:])
+    return False
+
+
 def check(mutant, chip, seeds, cycles, limit=None):
     record = {"where": mutant[4], "seconds": {}}
 
@@ -342,6 +364,8 @@ def check_(mutant, chip, seeds, cycles, run_check):
         code, _ = run_check("compile", cmd + [str(src / f) for f in CORE + SHELL], tmp, timeout=300)
         if code:
             return "invalid"
+        if (chip or name in SHELL) and pins(src, tmp, run_check):
+            return "pins"
         env = dict(os.environ, SEEDS=str(seeds), CYCLES=str(cycles))
         if name in CORE:
             stages = [("lockstep", [])]
@@ -462,7 +486,7 @@ def summary(results, planned):
     count = {}
     for r in results:
         count[r["result"]] = count.get(r["result"], 0) + 1
-    checks = ("lockstep", "latch", "formal", "macro", "chip")
+    checks = ("pins", "lockstep", "latch", "formal", "macro", "chip")
     caught = sum(count.get(k, 0) for k in checks)
     errors = [r for r in results if r["result"].startswith("error")]
     print("\n%d of %d judged, %d not reached, %d do not build, %d errors, %d timeouts"
