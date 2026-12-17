@@ -1,0 +1,51 @@
+"""Stage one independent hardware experiment in a fresh detached worktree."""
+import argparse
+from pathlib import Path
+import subprocess
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+SOURCE = "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb"
+
+
+def git(repo, *args):
+    return subprocess.check_output(["git", "-C", repo, *args], text=True).strip()
+
+
+def check_changes(repo):
+    """A variant may add tests. No existing test or program may change."""
+    allowed = ("src/", "sw/mimic/", "librelane_plugin_", "flow/trim_macro_lef.py",
+               "verif/layout/macro_supply.py", "info.yaml")
+    changes = git(repo, "diff", "--cached", "--no-renames", "--name-status")
+    for line in changes.splitlines():
+        status, path = line.split("\t")
+        if status == "A":
+            continue
+        if status != "M" or not path.startswith(allowed) or Path(path).name.startswith("test_"):
+            raise ValueError(f"Unexpected change to {path}")
+    git(repo, "diff", "--cached", "--check")
+    return git(repo, "write-tree", "--prefix=src/")
+
+
+def prepare(case, dest):
+    dest = dest.resolve()
+    if dest.exists() or dest.is_relative_to(REPO):
+        raise ValueError("Use a new directory outside the checkout")
+    if git(REPO, "rev-parse", "HEAD:src") != SOURCE:
+        raise ValueError("Start on the frozen design")
+    patch = HERE / (case + ".patch")
+    if not patch.is_file() or patch.parent != HERE:
+        raise ValueError("Unknown experiment")
+    git(REPO, "worktree", "add", "--quiet", "--detach", dest, "HEAD")
+    git(dest, "apply", "--whitespace=error", "--index", patch)
+    return check_changes(dest)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("feature", choices=sorted(p.stem for p in HERE.glob("*.patch")))
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    tree = prepare(args.feature, args.directory)
+    print(f"{args.feature} staged in {args.directory.resolve()}")
+    print(f"Experimental src/ tree {tree}")
