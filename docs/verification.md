@@ -9,12 +9,9 @@
 > emulator of the real chip, a real Pico, sigrok's decoders, the Linux
 > kernel, a mathematical solver. Layer 8 turns the question round: a tool
 > plants small faults in the Verilog, one at a time, to see whether the
-> other layers notice: all 1,343 it could make of the design of December
-> 8, all 299 of the store's file a day later, and on December 13 all
-> 1,817 it can make of the chip as it is now. Every one that changes
-> anything is caught: the third run found five that were not, and each
-> now has a check of its own. Layer 9 closes the last gap between all of that and the chip:
-> the netlist that is laid out is proved to be the circuit of the Verilog.
+> other layers notice. Pin tests now catch errors the old checks missed
+> when they ran out of time. Layer 9 checks what reaches the chip.
+> The netlist that is laid out is proved to be the circuit of the Verilog.
 
 How to read this page: the table below is the whole story in nine rows.
 Each layer then has its own section, which starts with a short summary
@@ -41,11 +38,11 @@ Three words used throughout:
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
 | 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 69.0 million clocks of the software suite on the chip as it is now, and 58.0 million of the held-out rounds on the chip of December 12 (not yet repeated on this one), pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 27 tests: RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 58 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py`): RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Ten proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
-| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,726 latches pass on the netlist of the current build and of the one before it; three planted faults caught; runs on the final netlist in the `gds` workflow |
-| 8. Faults planted in the Verilog | Would the checks notice a fault? | Yes in method: the faults are made by a tool, not chosen | Every one of the 1,343 mutants the tool could make of the design of December 8 (it makes 1,817 of the chip as it is now; that run, of December 13, is at the end of this section): 5 do not build, 1,270 of the other 1,338 caught by the first run. Its 68 survivors were read: four were holes in the tests, now closed; three were real but out of any simulation's reach, and two proofs were written for them. The run repeated with those (December 8): 1,278 caught; the 60 that survive make no difference, each with its reason. An earlier run of 400 found eight holes, also closed |
-| 9. The routed netlist against the Verilog | Is the chip that will be made, after synthesis, placement and routing have had their way, still the circuit of the Verilog? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 17,478 outputs over 5,061 inputs; all 2,726 latches and all 2,317 registers accounted for; a netlist with one gate changed fails |
+| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,931 latches pass on the netlist of the current build and of run 49671923461; three planted faults caught; runs on the final netlist in the `gds` workflow |
+| 8. Faults planted in the Verilog | Would the checks notice a fault? | A tool picks each small change to the circuit | New pin tests catch wrong page selections and missing stuffing bits that the earlier checks missed. [Results](../verif/mutation/unnoticed/results.md) |
+| 9. The routed netlist against the Verilog | Is the chip that will be made, after synthesis, placement and routing have had their way, still the circuit of the Verilog? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 19,265 outputs over 5,572 inputs; all 2,931 latches and all 2,559 registers accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
 
@@ -313,12 +310,13 @@ and is run again each tick. The model and the Verilog were changed to
 that ([isa.md](isa.md), rule 1), and `sw/tests/test_silicon.py` replays
 the Pico's six words for each of the four cases on the model.
 
-The emulator still gives the earlier level. That was reported to its
-authors on December 9 with a script of twenty lines that shows it:
-[wokwi/rp2040js issue 165](https://github.com/wokwi/rp2040js/issues/165).
-(`make oracle` does not meet the case: it empties every RX FIFO as it
-goes, which is why the comparison with the emulator never showed it and
-the Pico had to.)
+**Release 1.4.4 of rp2040js fixed the same error** reported on
+December 9 in [issue 165](https://github.com/wokwi/rp2040js/issues/165).
+For example, if a pin goes low while the receive queue is full, version
+1.4.3 keeps the old high level. Version 1.4.4 reads the low level when
+space opens, just as the Pico does. The project now uses 1.4.4.
+The usual `make oracle` comparison empties the queue after each step,
+so it never makes an IN wait for space.
 
 Six questions are few. `verif/silicon/pico_random.py` therefore holds 300
 small random programs, each with what the model says the chip will hold
@@ -428,7 +426,7 @@ test fails or if fewer than forty million clocks were replayed). The second row 
 those rounds' decoders.
 
 **Is the checker alive?** `make -C verif/replay check` makes the watchdog
-count by two in a copy of the Verilog; 24 of the SPI target's 25 tests
+count by two in a copy of the Verilog; 34 of the SPI target's 35 tests
 then differ.
 
 Honest limits: outputs only, and the Verilog, not the layout (layer 9
@@ -436,7 +434,7 @@ ties those two together).
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
-> **In short.** Layer 4 checks the core from the inside. These 27 tests
+> **In short.** Layer 4 checks the core from the inside. These 58 tests
 > use nothing but the chip's pins, the way a board will: programs go in
 > over SPI and the protocol comes out of the pads. The same tests then run
 > on the chip as gates, including the netlist that came out of place and
@@ -444,11 +442,12 @@ ties those two together).
 
 `test/test.py` drives the pins only: a Python SPI master running the same
 host library that drives the model. `make gl` turns the chip into gates
-with Yosys and the foundry's cell models and runs the same tests on that;
-the `gds` workflow runs them a third time on the netlist that came out of
-place and route.
+with Yosys and the foundry's cell models and runs the same tests on that
+circuit. The build of this source before the merge passed on December 16
+(`gds` run 49873259871, commit `60e8fc9`). It ran the tests a third time
+on the routed netlist.
 
-| Test | What goes through the pins |
+| Test (`test/test.py`, 27) | What goes through the pins |
 | --- | --- |
 | `identity_and_reset_values` | The chip says who it is, and every register reads its reset value |
 | `reset_held_releases_the_pads` | A machine drives pads; `rst_n` then goes low between two clock edges and stays low for six clocks. Every pad must be released at once and stay released. (A planted fault showed that no test looked at the chip *while* reset is held) |
@@ -912,7 +911,7 @@ The chip is as it was; [registers.md](registers.md) now says both.
 > **In short.** Most of the chip's settings are stored in latches, which
 > are smaller than flip-flops but unforgiving: a glitch on a latch's
 > enable corrupts it. A script reads the finished netlist and checks, for
-> every one of the 2,726 latches, that its enable cannot glitch.
+> every one of the 2,931 latches, that its enable cannot glitch.
 
 Host-written state is in latches (`docs/architecture.md`), and a latch is
 only as safe as its enable. `verif/netlist/check_latches.py` reads a flat
@@ -940,23 +939,32 @@ with the cell model says the chip then behaves like the model.
 
 ### 8. Faults planted in the Verilog (`verif/mutation`)
 
-> **In short.** Passing tests prove little if the tests would also pass
-> on a broken chip. So a tool breaks the chip on purpose, one small
-> change at a time, and each broken chip goes through the checks until
-> one notices. On December 8 that was done for every change the tool
-> could make, 1,343 of them.
-> 1,270 were caught outright. The 68 that got through were each read: 4
-> showed holes in the tests (closed) and 3 were real faults no simulation
-> could reach (now caught by two proofs). With those the whole run was
-> repeated: 1,278 caught, and the 60 left change nothing.
+> **10 planted faults changed documented behaviour and went unnoticed until
+> we added pin tests.** Time limits hid 9 of them. The old tool counted a
+> timeout as a catch. The last fault passed every old check. Of 1,900
+> hardware faults, 14 do not build. Standing checks now catch 1,814. The
+> other 72 cannot change behaviour. Machine-checked proofs cover 42 of
+> those. The other 30 rely on reading the code.
+
+A standing check runs automatically on each change. A time limit only
+tells us the check stopped. To count a catch we need evidence, such as a
+wrong value read through the pins. In one test a program selects page 9
+with four pins, then updates just three of them. The fourth bit should
+stay set. One planted fault cleared it and selected page 1 instead.
+
+The [results for this design](../verif/mutation/unnoticed/results.md)
+show how the counts fit together. Some faults changed the result only when SPI signals broke
+the timing or startup rules. The pin tests detect those too. They also caught an
+inverted output whose earlier test never finished.
+
+**Earlier designs, starting on December 8.**
 
 All the layers above ask "is the design right?". This one asks "would the
 checks notice if it were wrong?". `verif/mutation/mutate.py` makes a
 *mutant*: the chip's Verilog with one small thing changed, such as `&`
 for `|`, `==` for `!=`, a constant with its lowest bit flipped, a `~`
-removed, or an `if` forced true. There are about 1,350 such changes. Each
-mutant is run against the checks in this order, stopping at the first that
-fails:
+removed, or an `if` forced true. In the first trials each mutant went through
+these checks until one failed.
 
 1. lockstep against the model, 20 seeds of 5,000 clocks (layer 4);
 2. the same with the host-written state in the process's latch cell;
@@ -1234,11 +1242,13 @@ new programs to be wrong at one timing each (the 1-Wire device that can
 be searched for, and the CAN node with error frames); both are corrected,
 and each has a sweep of the timing around the fault as its test.
 
-**The chip as it is now** (December 13: with the store's look-up, the
-four data lines, and the four changes of December 12; `mutation` runs
-49052959386, 49113960401 and 49113967595 on branch `hw/window`). The
-tool makes 1,817 faults of this Verilog. The first run did not finish:
-seven of its twelve machines reached the time limit of the build
+**The earlier `hw/window` chip (December 13).** It had the store's
+look-up, the four data lines and the four changes of December 12
+(`mutation` runs 49052959386, 49113960401 and 49113967595).
+The old count below included 41 timeouts as catches. This is why it
+cannot tell us how many faults the checks actually detected.
+The tool made 1,817 faults in that design. The first run did not finish.
+Seven of its twelve machines reached the time limit of the build
 machines, because a fault in the store's lines needs the slow tests
 through the pins. What they had finished was read from their logs and
 the rest was run again in two smaller runs.

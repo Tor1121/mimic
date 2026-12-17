@@ -46,6 +46,7 @@ def rtl_snapshot(dut, model):
          "fdebug": u(dut.v_fdebug), "sm_enable": u(dut.v_sm_enable),
          "imem_ptr": u(dut.v_imem_ptr),
          "crc": u(dut.v_crc_now), "crc_reg": u(dut.v_crc_reg),
+         "crc_seed": (u(dut.v_seed_a), u(dut.v_seed_b)), "crc_ctrl": u(dut.v_crc_ctrl),
          "crc_was_en": (u(dut.v_crc_ctl) >> 3) & 1, "vpin_out": u(dut.v_crc_ctl) & 7,
          "crc_owner": u(dut.v_crc_ctl) >> 4,
          "irq_pin_en": u(dut.irq_pin_en),     # (an output of the core: which signal the top level puts on uo_out[2])
@@ -62,6 +63,7 @@ def rtl_snapshot(dut, model):
                   "pg": (pg >> 31, (pg >> 29) & 3, (pg >> 24) & 31, (pg >> 18) & 63, (pg >> 17) & 1, pg & 0xFFFF,
                          (pg >> 16) & 1),
                   "tx": stream(tx), "rx": stream(rx),
+                  "wide": (u(dut.v_st_wide) >> 16, u(dut.v_st_wide) & 0xFFFF),
                   "look": (u(dut.v_st_look) >> 2, (u(dut.v_st_look) >> 1) & 1, u(dut.v_st_look) & 1, u(dut.v_st_ans)),
                   "writes": (u(dut.v_st_writes) >> 1, u(dut.v_st_writes) & 1)}
     m = u(dut.v_mrx)                        # (prev, st, q, seen, alt, last, n1, valid, bit)
@@ -72,6 +74,7 @@ def rtl_snapshot(dut, model):
               "isr_cnt": (dut.v_isr_cnt, 6), "osr_cnt": (dut.v_osr_cnt, 6),
               "delay": (dut.v_delay, 5), "exec_instr": (dut.v_exec_instr, 16),
               "wdt_cnt": (dut.v_wdt_cnt, 24), "div_cnt": (dut.v_div_cnt, 16),
+              "wdt_limit": (dut.v_wdt_limit, 24),
               "div_frac": (dut.v_div_frac, 8), "sync_prev": (dut.v_sync_prev, 1),
               "exec_valid": (dut.v_exec_valid, 1),
               "forced": (dut.v_forced, 1), "phase": (dut.v_phase, 1)}
@@ -298,6 +301,146 @@ async def reset_state(dut):
     ls = await start(dut)
     for addr in range(128):
         await ls.step(0, None, peek=addr)
+
+
+@cocotb.test()
+async def crc_start_words(dut):
+    """Back-to-back writes, and a new start word on the edge that enables the unit."""
+    ls = await start(dut)
+    instr = R.sm_reg(0, R.SM_INSTR)
+    for addr, word in [(R.sm_reg(0, R.SM_PINCTRL), (24 << R.PINCTRL_SET_BASE_LSB) | (3 << R.PINCTRL_SET_COUNT_LSB)),
+                       (R.sm_reg(0, R.SM_EXTCTRL), 1 << R.EXTCTRL_CRC_LSB),
+                       (R.CRC_CTRL, 0xFFFFFFFF)]:
+        await ls.write(addr, word)
+        await ls.step()
+        await ls.step()
+    assert await ls.read(R.CRC_CTRL) == 0x707
+    await ls.write(R.CRC_INIT_A, 0xFEDCBA00)
+    await ls.write(R.CRC_INIT_B, 0xDEADBEEF)  # busy after a host write, ignored
+    await ls.step()
+    assert ls.model.crc_seed == [0xFEDCBA00, 0]
+    await ls.write(R.CRC_INIT_B, 0xABCDEF00)
+    await ls.step()
+    await ls.step()
+    for bank, seed in [(0, 0xFEDCBA00), (1, 0xABCDEF00)]:
+        await ls.write(instr, 0xE001 | (bank << 2))
+        await ls.step()
+        await ls.step()
+        assert await ls.read(R.CRC_REG) == seed
+        await ls.write(instr, 0xE000)
+        await ls.step()
+    # SET takes effect on the same edge as the sequenced write. The first
+    # OUT (left shift) uses the new value. SEND_INV inverts only the pin.
+    await ls.write(R.CRC_INIT_A, 0x91428375)
+    await ls.write(instr, 0xE003)
+    await ls.write(instr, 0x6001)
+    await ls.step()
+    assert await ls.read(R.CRC_REG) == 0x228506EA
+    await ls.reset()
+
+
+@cocotb.test()
+async def wide_tx_interrupted_between_halves(dut):
+    """Wrap between halves, lose the port twice, then wait for FIFO space."""
+    from mimic.isa import encode_pull
+    ls = await start(dut)
+    await ls.write(R.STORE_PTR, 1023)
+    await ls.write(R.STORE_DATA, 0x5678)
+    await ls.write(R.STORE_DATA, 0x1234)
+    for i in range(4):
+        await ls.write(R.sm_reg(2, R.SM_TXF), i)
+    stream = (1 << 31) | (2 << 28) | (1 << R.STREAM_WIDE_LSB) | (1 << 16)
+    await ls.write(R.STREAM_TX, stream | 1023)
+    await ls.step()                         # read the low half
+    await ls.write(R.STORE_DATA, 0xBAD0)    # another client of the macro
+    await ls.step()                         # host read-ahead
+    assert await ls.read(R.STREAM_TX) == stream
+    assert ls.model.tx.have
+    await ls.write(R.STORE_PTR, 1)
+    await ls.step()
+    assert await ls.read(R.STORE_DATA) == 0xBAD0
+    assert await ls.read(R.STREAM_TX) == stream
+    await ls.write(R.sm_reg(2, R.SM_INSTR), encode_pull())
+    await ls.step()
+    await ls.step()
+    assert await ls.read(R.STREAM_TX) == (stream & 0x7FFFFFFF) | 1
+    assert list(ls.model.fifo[2].tx) == [1, 2, 3, 0x12345678]
+    # Equal pointers start a full traversal only in wide mode with RUN.
+    await ls.write(R.STREAM_TX, stream | 1)
+    await ls.step()
+    await ls.step()
+    assert await ls.read(R.STREAM_TX) == stream | 2
+    assert ls.model.tx.have
+    await ls.write(R.STREAM_TX, (stream & 0x7FFFFFFF) | 1)
+    assert not ls.model.tx.run and not ls.model.tx.have
+
+
+@cocotb.test()
+async def exact_watchdogs(dut):
+    """Each machine has its own threshold. Lower one in a live WAIT."""
+    from mimic.isa import encode_wait, WAIT_PIN
+    ls = await start(dut)
+    wait = encode_wait(1, WAIT_PIN, 0)
+    for sm, ticks in enumerate([1, 7, 999, 1 << 24]):
+        vector = 12 + sm
+        cfg = (1 << R.EXTCTRL_WDT_EXACT_LSB) | (1 << R.EXTCTRL_WDT_EN_LSB) | (vector << R.EXTCTRL_WDT_VEC_LSB)
+        limit = R.sm_reg(sm, R.SM_WDT_LIMIT)
+        for reg, word in [(limit, ticks - 1), (R.sm_reg(sm, R.SM_EXTCTRL), cfg)]:
+            await ls.write(reg, word)
+            await ls.step()
+            await ls.step()
+        await ls.write(R.sm_reg(sm, R.SM_INSTR), wait)
+        if ticks == 1 << 24:
+            for _ in range(10):
+                await ls.step()
+            await ls.write(limit, 2)
+            await ls.step()
+        else:
+            for _ in range(ticks - 1):
+                await ls.step()
+        assert not ls.model.sm[sm].pc
+        await ls.step()
+        assert ls.model.sm[sm].pc == vector
+        assert await ls.read(R.FDEBUG) & (1 << (R.FDEBUG_WDT_LSB + sm))
+
+
+@cocotb.test()
+async def pull_peek_stalled_and_refilled(dut):
+    """No fall-through on a simultaneous push, even with a forced PEEK."""
+    from mimic import isa
+    ls = await start(dut)
+    for i in range(4):
+        instr, ctrl, tx = [R.sm_reg(i, k) for k in (R.SM_INSTR, R.SM_EXTCTRL, R.SM_TXF)]
+        f, sm = ls.model.fifo[i], ls.model.sm[i]
+        await ls.write(instr, isa.encode_peek())
+        await ls.step()
+        assert not sm.forced                           # disabled: a reserved word
+        await ls.write(ctrl, 1 << R.EXTCTRL_TX_PEEK_LSB)
+        await ls.step()
+        await ls.step()
+        await ls.write(instr, isa.encode_peek())
+        await ls.step()
+        assert sm.forced and (await ls.read(R.FDEBUG)) & (1 << (R.FDEBUG_TXSTALL_LSB + i))
+        a, b = 0xAF2C35E0 + i, 0xED177410 + i
+        await ls.write(tx, a)
+        assert sm.forced and list(f.tx) == [a]
+        await ls.write(tx, b)
+        assert not sm.forced and sm.osr == a and list(f.tx) == [a, b]
+        await ls.write(instr, isa.encode_out(isa.OUT_X, 12))
+        await ls.write(instr, isa.encode_peek())
+        assert sm.osr_cnt == 12
+        await ls.write(instr, isa.encode_pull())
+        assert sm.osr == a and sm.osr_cnt == 0 and list(f.tx) == [a, b]
+        await ls.step()
+        assert sm.osr == a and list(f.tx) == [b]
+        await ls.write(R.sm_reg(i, R.SM_SHIFTCTRL), 1 << R.SHIFTCTRL_AUTOPULL_LSB)
+        await ls.step()
+        await ls.step()
+        await ls.write(instr, isa.encode_pull())
+        await ls.write(instr, isa.encode_peek())
+        assert sm.osr == a and list(f.tx) == [b]     # normal PULL barrier
+        await ls.step()
+        assert sm.osr == b and list(f.tx) == [b]     # PEEK always reloads
 
 
 @cocotb.test()

@@ -1,22 +1,35 @@
-# mimic_fifo: proof by k-induction, plus reachability of the interesting states.
+# mimic_fifo: FIFO properties with ordinary enables, then the IHP word
+# clocks and the scratch registers against ordinary enables.
 #   sby -f fifo.sby
 [tasks]
-prove
-cover
+prove logical
+cover logical
+gates gated
+scratch gated
 
 [options]
 prove: mode prove
 prove: depth 12
 cover: mode cover
 cover: depth 24
+gated: mode prove
+gated: depth 6
+gated: multiclock on
 
 [engines]
 smtbmc yices
 
 [script]
-read_verilog -formal -DFORMAL mimic_fifo.v
-prep -top mimic_fifo
-async2sync
+logical: read_verilog -formal -DFORMAL mimic_fifo.v
+logical: prep -top mimic_fifo
+logical: async2sync
+gates: read_verilog -formal -DFORMAL_GATES -DMIMIC_IHP_CELLS fifo_gate.v mimic_fifo.v
+gates: prep -top mimic_fifo -flatten
+scratch: read_verilog -formal -DFORMAL_GATES -DMIMIC_IHP_CELLS -I. fifo_gate.v mimic_sm.v
+scratch: prep -top mimic_sm -flatten
 
 [files]
+../../src/mimic_sm.v
+../../src/mimic_regs.vh
 ../../src/mimic_fifo.v
+fifo_gate.v

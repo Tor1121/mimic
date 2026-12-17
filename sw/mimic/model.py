@@ -88,6 +88,7 @@ class SM:
     shiftctrl: int = R.SHIFTCTRL_RESET
     pinctrl: int = R.PINCTRL_RESET
     extctrl: int = R.EXTCTRL_RESET
+    wdt_limit: int = 0
 
     # ---- decoded configuration ------------------------------------------
     status_n = property(lambda s: _bits(s.execctrl, 0, 4))
@@ -120,6 +121,7 @@ class SM:
     wdt_en = property(lambda s: _bits(s.extctrl, 16, 1))
     wdt_vec = property(lambda s: _bits(s.extctrl, 17, 5))
     wdt_log2 = property(lambda s: min(_bits(s.extctrl, 24, 5), 23))
+    wdt_exact = property(lambda s: _bits(s.extctrl, R.EXTCTRL_WDT_EXACT_LSB, 1))
     div_int = property(lambda s: _bits(s.clkdiv, 16, 16))
     div_fracval = property(lambda s: _bits(s.clkdiv, 8, 8))
 
@@ -245,6 +247,7 @@ class Mimic:
         self.crc_was_en = 0         #   whether it was enabled in the clock before,
         self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
         self.crc_res = [0, 0]       #   the residue to compare with,
+        self.crc_seed = [0, 0]      #   the optional start word,
         self.crc_ctrl = 0           #   and the start value / send inversion bits
         self.pad_oe = 0             # 8 output enables (bidirectional pads only)
         self.sync0 = 0
@@ -322,11 +325,14 @@ class Mimic:
 
     @property
     def crc_init(self):
-        """Start value of the selected set: zero, or ones across the CRC's
+        """Start word of the selected set, or zero or ones across the CRC's
         width. The width is where the polynomial's lowest term is: a W-bit
         polynomial is written in the top W bits, and its constant term is 1."""
         k = self.crc_set
-        if not (self.crc_ctrl >> (8 * k)) & 1 or not self.crc_poly[k]:
+        flags = self.crc_ctrl >> (8 * k)
+        if flags & 4:
+            return self.crc_seed[k]
+        if not flags & 1 or not self.crc_poly[k]:
             return 0
         low = self.crc_poly[k] & -self.crc_poly[k]          # lowest set bit
         return MASK32 & ~(low - 1)
@@ -421,6 +427,7 @@ class Mimic:
         for k in (0, 1):
             self.crc_poly[k] = host.get(("crc_poly", k), self.crc_poly[k])
             self.crc_res[k] = host.get(("crc_res", k), self.crc_res[k])
+            self.crc_seed[k] = host.get(("crc_seed", k), self.crc_seed[k])
         self.crc_ctrl = host.get("crc_ctrl", self.crc_ctrl)
         self.cod_ctrl = host.get("cod_ctrl", self.cod_ctrl)
 
@@ -543,7 +550,7 @@ class Mimic:
                 sm.phase = False
                 sm.delay = 0
                 sm.wdt_cnt = 0
-            for name in ("clkdiv", "execctrl", "pinctrl", "extctrl"):
+            for name in ("clkdiv", "execctrl", "pinctrl", "extctrl", "wdt_limit"):
                 w = host.get((name, i))
                 if w is not None:
                     setattr(sm, name, w)
@@ -856,11 +863,12 @@ class Mimic:
                     exec_new = data & 0xFFFF
 
         elif op == isa.OP_PUSHPULL:
-            if idx:
+            peek = arg == isa.PULL_PEEK and _bits(sm.extctrl, R.EXTCTRL_TX_PEEK_LSB, 1)
+            if idx and not peek:
                 pass                                   # reserved encoding: no-op
             elif arg & 0x80:                           # PULL
                 ifempty, block = arg & 0x40, arg & 0x20
-                if (ifempty and osr_cnt < sm.pull_thresh) or (sm.autopull and osr_cnt == 0):
+                if (ifempty and osr_cnt < sm.pull_thresh) or (sm.autopull and osr_cnt == 0 and not peek):
                     pass                               # not empty / autopull barrier
                 elif fifo.tx_empty:
                     e.txstall = True
@@ -870,7 +878,7 @@ class Mimic:
                         osr, osr_cnt, osr_written = x, 0, True
                 else:
                     osr, osr_cnt, osr_written = fifo.tx[0], 0, True
-                    e.pop = True
+                    e.pop = not peek
             else:                                      # PUSH
                 iffull, block = arg & 0x40, arg & 0x20
                 if iffull and isr_cnt < sm.push_thresh:
@@ -994,7 +1002,8 @@ class Mimic:
                 # stuffing on levels: the receiving side of the coder starts
                 # afresh while the machine waits (for the line, or for a flag)
                 nxt["cod_rx_level"], nxt["cod_rx_run"] = self.cod_idle, 0
-            if wait_stall and sm.wdt_en and (sm.wdt_cnt >> sm.wdt_log2) & 1:
+            due = sm.wdt_cnt >= sm.wdt_limit if sm.wdt_exact else (sm.wdt_cnt >> sm.wdt_log2) & 1
+            if wait_stall and sm.wdt_en and due:
                 # stall watchdog: abandon the instruction and take the vector
                 e.wdt_fire = True
                 nxt.update(pc=sm.wdt_vec, phase=False, exec_valid=False,
@@ -1172,6 +1181,8 @@ class Mimic:
                     host["tx_push"] = (i, data)
             elif off == R.SM_EXTCTRL:
                 host[("extctrl", i)] = data & R.EXTCTRL_WMASK
+            elif off == R.SM_WDT_LIMIT:
+                host[("wdt_limit", i)] = data & 0xFFFFFF
             return
         mask = _mask(self.n_sm)
         if addr == R.CTRL:
@@ -1198,6 +1209,8 @@ class Mimic:
             host[("crc_poly", int(addr == R.CRC_POLY_B))] = data
         elif addr in (R.CRC_RES_A, R.CRC_RES_B):
             host[("crc_res", int(addr == R.CRC_RES_B))] = data
+        elif addr in (R.CRC_INIT_A, R.CRC_INIT_B):
+            host[("crc_seed", int(addr == R.CRC_INIT_B))] = data
         elif addr == R.CRC_CTRL:
             host["crc_ctrl"] = data & R.CRC_CTRL_WMASK
         elif addr == R.CODER_CTRL:
@@ -1228,6 +1241,7 @@ class Mimic:
              "fdebug": self.fdebug, "sm_enable": self.sm_enable,
              "imem_ptr": self.imem_ptr | (self.imem_mask << R.IMEM_PTR_MASK_LSB),
              "crc": self.crc, "crc_reg": self.crc_reg, "crc_was_en": int(self.crc_was_en),
+             "crc_seed": tuple(self.crc_seed), "crc_ctrl": self.crc_ctrl,
              "vpin_out": self.vpin_out, "crc_owner": self.crc_owner,
              "mrx": self.mrx + (self.mrx_n1, self.mrx_valid, self.mrx_bit),
              "irq_pin_en": (self.syscfg >> R.SYSCFG_IRQ_PIN_EN_LSB) & 1,
@@ -1236,7 +1250,7 @@ class Mimic:
             i = sm.index
             f = self.fifo[i]
             for k in ("pc", "x", "y", "isr", "osr", "isr_cnt", "osr_cnt", "delay",
-                      "exec_instr", "wdt_cnt", "div_cnt", "div_frac", "sync_prev",
+                      "exec_instr", "wdt_cnt", "wdt_limit", "div_cnt", "div_frac", "sync_prev",
                       "cod_rx_level", "cod_rx_run", "cod_tx_level", "cod_tx_run", "cod_tx_flip"):
                 d[f"sm{i}.{k}"] = getattr(sm, k)
             for k in ("exec_valid", "forced", "phase"):

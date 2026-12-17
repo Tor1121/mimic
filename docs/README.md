@@ -11,6 +11,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | 5 minutes | [demo.md](demo.md) | Six demonstrations on the model of the chip, each with its output and a picture of the wires |
 | 15 minutes | [tour.md](tour.md) | Each claim the project makes, with the evidence for it, and what has not been shown |
 | 20 minutes and one digital logic course | [start-here.md](start-here.md) | What the chip is for and how it works, from the beginning |
+| A Tiny Tapeout demo board and the chip | [first-day.md](first-day.md) | What to connect, run and measure, starting with the identity register |
 
 ## Learn how it works
 
@@ -26,6 +27,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | --- | --- |
 | [protocols.md](protocols.md) | Every protocol, the program that speaks it, and how far each was tested |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
+| [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
 | [isa.md](isa.md) | The instruction set, precisely, and where it differs from the Pico's |
 | [registers.md](registers.md) | Every setting of the chip, with a worked example |
 | [logic-analyser.md](logic-analyser.md) | How the chip records its own pins with a one-instruction program |
@@ -36,7 +38,9 @@ page is [../README.md](../README.md); where the project stands today is in
 | Page | What it is |
 | --- | --- |
 | [check-it-yourself.md](check-it-yourself.md) | Each claim with the command that checks it on your machine and the automatic run that checks it on every change; one script runs them all |
+| [codex-experiment.md](codex-experiment.md) | Design trials on the window branch, with timing, area, wire length and checks for each change |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
+| Program deadlines | [I²C and 1-Wire](../flow/reports/program-deadlines-2026-12-17.md), [digital full-speed USB](../flow/reports/usb-reply-deadline.md) and [SPI target](../flow/reports/spi-target-deadline.md) timing proofs and counterexamples |
 | [program-faults.md](program-faults.md) | Faults planted in eleven protocol programs, the tests that caught them and the timing fixes |
 | [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Run on December 10: four speak it, three in part, one row void |
 | [held-out-2.md](held-out-2.md) | The same test a second time, on the chip with its memory, with eight other protocols. Run on December 11: seven speak it, one in part; and what the chip would have needed this time |

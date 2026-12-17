@@ -1,0 +1,3 @@
+# Full-speed USB bench. Share the device, RTL, pin assignments and SDC.
+source de10_mimic.qsf
+set_global_assignment -name VERILOG_MACRO "MIMIC_48MHZ=1"

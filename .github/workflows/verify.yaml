@@ -66,6 +66,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r test/requirements.txt
+      - name: SPI pin regressions on the clean chip and individual planted faults
+        run: |
+          python verif/mutation/unnoticed/host.py
+          python verif/mutation/window/host.py
+          python verif/mutation/unnoticed/more.py
       - name: RTL vs model, every register, every clock
         run: |
           make lockstep SEEDS=20 CYCLES=5000

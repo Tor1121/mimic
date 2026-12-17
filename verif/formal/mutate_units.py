@@ -27,7 +27,7 @@ FAULTS = {
     "sm": [
         ("wrap", "? wrap_bottom : pc +", "? 5'd0 : pc +"),
         ("delay", "delay - 5'd1", "delay - 5'd2"),
-        ("decrement", "if (!jmp_hold) x_n = scr_dec;", "if (!jmp_hold && scr_nz) x_n = scr_dec;"),
+        ("decrement", "if (!jmp_hold) load_x = 1'b1;", "if (!jmp_hold && scr_nz) load_x = 1'b1;"),
     ],
 }
 

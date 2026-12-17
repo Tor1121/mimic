@@ -19,6 +19,7 @@ class SMConfig:
         self.shiftctrl = R.SHIFTCTRL_RESET
         self.pinctrl = R.PINCTRL_RESET & ~(7 << R.PINCTRL_SET_COUNT_LSB)
         self.extctrl = R.EXTCTRL_RESET
+        self.wdt_limit = 0
 
     @classmethod
     def for_program(cls, prog):
@@ -105,6 +106,12 @@ class SMConfig:
         self._field("extctrl", R.EXTCTRL_HOSTRX_TOP_LSB, 1, int(rx_top))
         return self._field("extctrl", R.EXTCTRL_HOSTW_LSB, 2, {32: 0, 8: 1, 16: 2}[bits])
 
+    def set_tx_peek(self, on=True):
+        """Enable PULL PEEK. It waits for a TX word and copies it to the
+        OSR without consuming it. Use with autopull off to keep that word
+        in the FIFO until an ordinary PULL."""
+        return self._field("extctrl", R.EXTCTRL_TX_PEEK_LSB, 1, int(on))
+
     def set_tx_link(self, on=True):
         """Feed this machine's TX FIFO from the RX FIFO of the machine before
         it, a word a clock, with no host in between. The machines form a
@@ -140,9 +147,16 @@ class SMConfig:
 
     def set_watchdog(self, vector, log2_ticks):
         """Jump to `vector` after 2**log2_ticks ticks stalled on a WAIT or IRQ wait."""
+        self._field("extctrl", R.EXTCTRL_WDT_EXACT_LSB, 1, 0)
         self._field("extctrl", R.EXTCTRL_WDT_EN_LSB, 1, 1)
         self._field("extctrl", R.EXTCTRL_WDT_VEC_LSB, 5, vector)
         return self._field("extctrl", R.EXTCTRL_WDT_LOG2_LSB, 5, log2_ticks)
+
+    def set_watchdog_ticks(self, vector, ticks):
+        """Jump to `vector` on stalled tick `ticks` (1 to 2**24 inclusive)."""
+        self._field("wdt_limit", 0, 24, ticks - 1)
+        self.set_watchdog(vector, 0)
+        return self._field("extctrl", R.EXTCTRL_WDT_EXACT_LSB, 1, 1)
 
 
 class Host:
@@ -183,6 +197,8 @@ class Host:
         self.bus.write(R.sm_reg(sm, R.SM_EXECCTRL), cfg.execctrl)
         self.bus.write(R.sm_reg(sm, R.SM_SHIFTCTRL), cfg.shiftctrl)
         self.bus.write(R.sm_reg(sm, R.SM_PINCTRL), cfg.pinctrl)
+        if cfg.extctrl & (1 << R.EXTCTRL_WDT_EXACT_LSB):
+            self.bus.write(R.sm_reg(sm, R.SM_WDT_LIMIT), cfg.wdt_limit)
         self.bus.write(R.sm_reg(sm, R.SM_EXTCTRL), cfg.extctrl)
 
     def sm_init(self, sm, cfg, initial_pc=0):
@@ -210,6 +226,7 @@ class Host:
         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
             self.bus.write(reg, 0)
+        self._crc_ctrl = 0
         for sm in range(self.n_sm):
             self.sm_init(sm, SMConfig())
         self.sm_set_pindirs(0, 0, 0xFF)                 # the pads' latches belong to no machine: any one can clear them
@@ -299,19 +316,25 @@ class Host:
             value |= (1 if level else 0) << pad
         self.bus.write(R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
 
-    def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False):
+    def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False, init=None):
         """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a
         CRC of `width` bits with polynomial `poly` (as usually written, without
         its top term: 0x8005 for CRC-16). `residue` is what the register holds
         after a good message including its CRC; CRC_OK compares with it.
+        Supply a width-bit `init` for a particular start value. Otherwise
+        the register starts at zero, or all ones with `init_ones`.
         Call for both sets before using either: they share CRC_CTRL."""
         if not 1 <= width <= 32 or not poly & 1:
             raise ValueError("width must be 1..32 and the polynomial must have its constant term")
+        if init is not None and (init_ones or not 0 <= init < (1 << width)):
+            raise ValueError("init must fit the width and cannot be combined with init_ones")
         shift = 32 - width
         self.bus.write(R.CRC_POLY_B if which else R.CRC_POLY_A, (poly << shift) & 0xFFFFFFFF)
         self.bus.write(R.CRC_RES_B if which else R.CRC_RES_A, (residue << shift) & 0xFFFFFFFF)
-        self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(0x3 << (8 * which))
-                          | (int(init_ones) | int(send_inverted) << 1) << (8 * which))
+        if init is not None:
+            self.bus.write(R.CRC_INIT_B if which else R.CRC_INIT_A, init << shift)
+        flags = int(init_ones) | (int(send_inverted) << 1) | (int(init is not None) << 2)
+        self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(7 << (8 * which))) | (flags << (8 * which))
         self.bus.write(R.CRC_CTRL, self._crc_ctrl)
 
     def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None, manchester=False, levels=False):

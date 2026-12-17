@@ -75,7 +75,7 @@ if __name__ == "__main__":
     compare("spi", "142:40 142:75 143:22 143:53 144:23 144:59 144:72 145:55 146:25 146:42 146:59 146:79")
     compare("store", "85:90")
     try:
-        compare("store", "255:17")  # a real fault: the same comparison must fail
+        compare("store", "263:17")  # a real fault: the same comparison must fail
     except subprocess.CalledProcessError:
         pass
     else:

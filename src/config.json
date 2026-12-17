@@ -60,7 +60,15 @@
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
   "//": "Mimic, Dec 7: 25 ns (40 MHz), which Ethernet receiving needs. Met in the slow corner only with",
   "//": "timing-driven placement (below); without it the best of fourteen other settings missed by 0.8 ns.",
-  "CLOCK_PERIOD": 25,
+  "//": "On this branch, build for 48 MHz. Request 40% density for the largest fast-corner",
+  "//": "hold margin in the three trials. See docs/codex-experiment.md for the routed results.",
+  "CLOCK_PERIOD": 20.833333,
+  "//": "Use the same number of OpenROAD threads as in the measured build on any runner.",
+  "OPENROAD_THREADS": 5,
+  "//": "At 48 MHz stop at routing iteration 60. In the initial route, iteration 61",
+  "//": "took over 100 minutes to remove one short. Repair the layout while it still",
+  "//": "has that short. The final route must pass all the usual checks.",
+  "DRT_OPT_ITERS": 60,
 
   "//": "Timing-driven placement (flow default: off). The placer weighs the nets of slow paths and keeps",
   "//": "their cells together. At 25 ns: +0.77 ns slack in the slow corner where every other setting",
@@ -190,11 +198,14 @@
   "//": "part. After their step, a step of this project (Mimic.CheckPowerGrid) runs OpenROAD's power-grid",
   "//": "check again, on the grid as it then is, so that the flow's own check can stay switched on.",
   "PDN_CFG": "dir::pdn_cfg.tcl",
+  "//": "Measure an initial route of this build and compute the electrical, setup and hold",
+  "//": "repairs in Project.RepairRouting. The regular detailed router and all checks follow.",
   "meta": {
     "flow": "Classic",
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
       "+Project.ExtendPowerStripes": "Mimic.SRAMCheckPowerGrid",
+      "-OpenROAD.DetailedRouting": "Project.RepairRouting",
       "OpenROAD.IRDropReport": "Mimic.OpenROAD.IRDropReport",
       "Magic.SpiceExtraction": "Mimic.Magic.SpiceExtraction"
     }

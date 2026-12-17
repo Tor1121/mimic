@@ -1,0 +1,42 @@
+[tasks]
+can proof
+can_cover witness
+can_late mutant
+can_early strict
+
+[options]
+proof: mode prove
+proof: depth 2
+witness: mode cover
+mutant: mode bmc
+strict: mode bmc
+mutant: expect fail
+strict: expect fail
+~proof: depth 136
+
+[engines]
+proof: smtbmc yices
+~proof: btor btormc
+
+[script]
+read_verilog -formal mimic_cfg.v mimic_crc.v mimic_sm.v
+chparam -set LATCH 0 mimic_crc
+chparam -set SM_ID 1 mimic_sm
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:div_frac mimic_sm/w:sync_prev mimic_sm/w:cod_rx_run mimic_sm/w:cod_tx_flip
+expose mimic_crc/w:owner mimic_crc/w:was_en mimic_crc/w:poly_a mimic_crc/w:res_a
+proof: verilog_defines -DINDUCT
+strict: verilog_defines -DEARLY
+mutant: verilog_defines -DLATE
+read_verilog -formal can_ack.v
+prep -top can_ack -flatten
+async2sync
+
+[files]
+../../../src/mimic_regs.vh
+../../../src/mimic_sm.v
+../../../src/mimic_cfg.v
+../../../src/mimic_crc.v
+can_ack.v
+mutant: image.vh build/can_late.vh
+~mutant: image.vh build/can.vh

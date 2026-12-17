@@ -11,6 +11,9 @@ the presence pulse and READ ROM (0x33) with the code, by the two machines
 
 For SEARCH ROM as well, pass the merged programs of onewire_device.pio
 and onewire_search.pio. The latter adds a third machine and IRQ 5.
+Alternatively, search=True loads three 1 us programs including the
+READ ROM path. The host can supply the optional program table from
+onewire_search.programs() or assemble it on demand.
 """
 from .. import isa
 from .. import regs as R
@@ -42,14 +45,23 @@ def rom_code(family, serial):
 
 
 class OneWireDevice:
-    def __init__(self, host, sm, progs, pin, clk_hz, rom):
+    def __init__(self, host, sm, progs, pin, clk_hz, rom, search=False):
         """progs: the two programs of onewire_device.pio by name. rom: eight
         bytes, as rom_code() gives them. clk_hz: 1 MHz or more."""
+        if search and not 0 <= pin < R.N_OE:
+            raise ValueError("SEARCH ROM needs a bidirectional pad")
+        if search and not 0 <= sm <= host.n_sm - 3:
+            raise ValueError("SEARCH ROM needs three consecutive machines")
         if len(rom) != 8:
             raise ValueError("a ROM code is eight bytes")
         self.host, self.cmd, self.rom_sm, self.rom = host, sm, sm + 1, bytes(rom)
         host.sm_set_pins(sm, 0, 1 << pin)                 # a 0 in the latch: the pad pulls low when it drives
         host.sm_set_pindirs(sm, 0, 1 << pin)
+
+        if search:
+            from .onewire_search import configure
+            configure(self, host, sm, progs, pin, clk_hz)
+            return
 
         search = "onewire_search" in progs
         p = progs["search_cmd" if search else "onewire_cmd"]

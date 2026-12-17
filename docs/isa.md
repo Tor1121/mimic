@@ -192,7 +192,8 @@ reference model (`sw/mimic/model.py`) is the precise statement.
    our reading of the datasheet but a measurement on an RP2040
    (`verif/silicon/pio_in_stall.py`, replayed on the model by
    `sw/tests/test_silicon.py`). Until December 7 the model sampled once,
-   when the IN first ran, as the rp2040js emulator does.
+   when the IN first ran. The rp2040js emulator made the same mistake
+   until release 1.4.4.
 2. **OUT with autopull, OSR empty.** The OUT stalls for at least one tick while
    the refill happens, as in the datasheet's pseudocode.
 3. **PULL with autopull enabled** is a no-op while the OSR is full (nothing

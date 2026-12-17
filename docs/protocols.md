@@ -1,6 +1,11 @@
 # Protocols: what runs on the chip, and how far each was tested
 
-One page with every protocol, the program that speaks it, and the evidence.
+**42 protocol families have tests that check the signals on the pins.**
+Of these, 29 use programs written for this project and 13 use existing
+Pico programs. Three more families have only been compared with a Pico
+emulator, so they are outside the 42. A family counts once even when
+we test both ends of the wire.
+
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
 the chip ran UART, SPI (controller and target), DMX512 (both ways), DALI
@@ -15,14 +20,15 @@ laptop's network adapter over a real cable, sending and answering `ping`
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 
-> **In short.** 35 protocol families have a test that checks the protocol
-> itself: 22 of them with programs written for this project, the rest with
-> programs written by Raspberry Pi and others for the Pico, running here
-> unchanged. Three more families run as other people's programs and are
-> compared, instruction by instruction, with an emulator of the real Pico.
-> For 24 of the families the waveforms were also given to **sigrok**, the
-> open-source logic analyser software, whose decoders nobody here wrote:
-> it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
+**Set the board clock for the protocol.** The board must clock the whole
+chip at **40 MHz for 10 Mbit Ethernet reception** and **48 MHz for
+digital full-speed USB**. These programs cannot run together at one
+clock setting. An Ethernet bit takes 100 ns. At 40 MHz the receiver
+samples both edges of four clocks, giving eight samples per bit. The
+full-speed USB program uses four clocks per bit at 12 Mbit/s.
+The [USB tests](../sw/tests/test_usb_full_speed.py) check digital
+signals. They do not establish whether the pads meet USB electrical
+limits.
 
 ## How to read the evidence columns
 
@@ -37,6 +43,41 @@ The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
 entry says more about the chip than its name suggests.
 
+## Seven families added on December 15
+
+All seven meet the same standard as the earlier families. A checker reads
+the signals from the pins and compares them with the protocol rules.
+It also rejects a deliberately damaged transmission for each family.
+The numbers beside the program names give their sizes in instructions.
+These are model tests with Verilog replay. The last two columns are
+empty because these tests do not run through the whole chip over SPI
+or on a board.
+
+| Protocol | Role | Program (size) | What the chip does by itself | Model | Chip | Board |
+| --- | --- | --- | --- | --- | --- | --- |
+| S.BUS | send and receive | `sbus_tx` (5), `sbus_rx` (6) | sends or samples inverted serial characters for a 25-byte frame. The host sets the frame rate | [Checks](../sw/tests/test_sbus.py) parity, stop bits, 16 channels of 11 bits each, flags and a zero footer | | |
+| Servo PPM sum | send and receive | `pulse_pair` (7), `fall_period` (9) | marks eight channel intervals on one wire and measures the time between falling edges | [Checks](../sw/tests/test_chosen_pulses.py) the eight intervals, 400 µs low pulses and the gap between frames | | |
+| SENT | send and receive | `pulse_pair` (7), `fall_period` (9) | generates and measures pulses for a header, one data byte and a checksum | [Checks](../sw/tests/test_chosen_pulses.py) the calibration pulse, each four-bit value and the CRC by polynomial division | | |
+| ISO 7816 T=0 | card and terminal | `t0` (16) | exchanges bytes on one wire for reset and a four-byte GET CHALLENGE reply. No speed negotiation or parity retries | [Checks](../sw/tests/test_t0.py) the reset response, command, data, status, parity and time between characters | | |
+| ADB | controller and device | `adb_controller` (27), `adb_device` (28) | requests register 0 from address 2 and returns two bytes on the same wire | [Checks](../sw/tests/test_chosen_buses.py) the attention pulse, command, delay before the reply, data and release of the wire | | |
+| N64 Joybus | console and controller | `joybus` (32) | polls the controller and sends a preloaded 32-bit reply | [Checks](../sw/tests/test_chosen_buses.py) pulse widths, bit order, command, reply and which end drives the wire | | |
+| HD44780 | display controller and status reply | `lcd_host` (14), `lcd_status` (9) | starts a display, writes bytes four bits at a time and reads status. A second program can return status | [Checks](../sw/tests/test_hd44780.py) the startup sequence, data, delays, status and pin direction at each strobe | | |
+
+The S.BUS and T=0 tests also use sigrok's UART decoder to read the
+bytes. The project tests check the meaning of each frame. The count
+of families read by a protocol decoder in sigrok stays at 24.
+
+## The first 35 families through December 14
+
+> **In short.** 35 protocol families have a test that checks the protocol
+> itself: 22 of them with programs written for this project, the rest with
+> programs written by Raspberry Pi and others for the Pico, running here
+> unchanged. Three more families run as other people's programs and are
+> compared, instruction by instruction, with an emulator of the real Pico.
+> For 24 of the families the waveforms were also given to **sigrok**, the
+> open-source logic analyser software, whose decoders nobody here wrote:
+> it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
+
 ## Written for this project
 
 Programs are in `sw/examples/`; "size" is in instructions (a machine holds
@@ -47,7 +88,7 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | UART | send | `uart_tx` (4) | start bit, eight bits, stop bit | yes | yes | yes |
 | UART | receive | `uart_rx` (9) | finds the start bit, samples mid-bit, checks the stop bit | yes | yes | yes |
 | SPI, mode 0 | controller | `spi_mode0` (2) | clock and data both ways | yes | | |
-| SPI, mode 0 | target | `spi_target` (19) | answers on MISO while taking MOSI; lets MISO go when not selected; the watchdog notices a transfer that was cut short, so the next one starts on a byte | yes: against a modelled controller at many clock rates and with pauses of every length, at up to a twelfth of the chip's clock, and against the chip's own controller through the loopback (a sixteenth) | yes | |
+| SPI, mode 0 | target | `spi_target` (19) | answers on MISO while taking MOSI; lets MISO go when not selected; the watchdog notices a transfer that was cut short, so the next one starts on a byte | yes: against a modelled controller with pauses and against the chip's own controller through the loopback (a sixteenth). [Proved MISO timing](../flow/reports/spi-target-deadline.md) with arbitrary pauses needs 12 clocks per bit inside a byte and 14 across bytes | yes | |
 | I2C | target | `i2c_watch` (8), `i2c_target` (28), `i2c_answer` (13), on three machines | START and STOP seen at any moment; its address acknowledged in the ninth clock; bytes taken and acknowledged; bytes sent; a repeated START | yes: the controller is Raspberry Pi's own `i2c` program on the fourth machine, and a decoder checks the wires | yes | |
 | I2C | a listener, and then a stand-in for a device it heard | `i2c_listen` (10) with `i2c_watch`; then `i2c_answer_wait` (13) with `i2c_watch` and `i2c_target` | listening: every byte on the wires with its acknowledgement, whoever sent it, while driving nothing; the chip notes if the host fetched too slowly. Standing in: the device's address acknowledged, and for each byte read from it the clock held low until the host has given that byte, so no answer is late | yes: a modelled controller and a modelled device; the chip's report equals a decoder's reading of the wires at 100 and 400 kHz; with the device removed the controller gets the same bytes and the wires carry the same START, bytes, acknowledgements and STOP | | |
 | MIDI | send and receive | `uart_tx`, `uart_rx` at 31,250 baud | a MIDI stream is UART bytes | yes: note and controller messages sent, read by sigrok's MIDI decoder, and received | | |
@@ -222,15 +263,18 @@ Notes, so that nothing here is read as more than it is:
   device on the FPGA board: USB a laptop, UART and I2C a Pico's own
   controllers, Ethernet a laptop's network adapter. The others have met
   only the chip's own other end, there or in simulation.
-- **SWD** has no target. The **JTAG target** implements a serial TAP
+- **SWD** has a [test target](../sw/tests/test_swd_target.py) with an ID
+  and two writable words. It cannot access a processor or its memory. The **JTAG target** implements a serial TAP
   subset, with no boundary-scan cells or TRST. TCK is pad 3. Allow at
   least 24 chip clocks per half cycle and keep TDI and TMS stable
   through TCK high. The target uses three machines, leaving one for
   the controller.
-- **The logic analyser** holds 38 words and keeps nothing from before the
-  trigger.
-- **The I2C target** takes four bytes between two visits of the host (its
-  FIFO); a fifth is acknowledged and lost. It does not stretch the clock.
+- **The logic analyser** keeps up to 38 words after the trigger in the
+  queues. The [store version](../sw/tests/test_store_analyser.py) keeps
+  up to 1,024 samples of 16 bits each, including samples before the trigger.
+- **The I2C target** queues four bytes. In the default mode a fifth
+  byte is acknowledged and lost if the host has yet to read the queue.
+  With `stretch=True` the target holds the clock low until there is room.
 - **The I2C stand-in** replays and models nothing: it answers what the
   device was heard to answer after the same bytes were written, and 0xFF
   to anything else. What is written to it changes none of its answers. It
@@ -242,10 +286,12 @@ Notes, so that nothing here is read as more than it is:
   READ ROM only. Add the programs in `onewire_search.pio` for search
   (tested at 70 microseconds per slot with a 6 microsecond read pulse).
   No overdrive or conditional search.
-- **USB**: one low-speed device with one endpoint, so not a keyboard
-  ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit) has why). It answers two requests of
-  its own instead, by which a program on a computer reads five switches
-  and sets five lights. No host.
+- **USB devices only.** The [low-speed version](usb-notes.md#december-8-why-a-keyboard-does-not-fit)
+  uses one control endpoint. A computer can read five switches and
+  set five lights through it. At full speed, choose either retries
+  after a missing acknowledgement or a separate interrupt IN endpoint
+  for [keyboard reports](../sw/tests/test_usb_keyboard.py). The two
+  options share hardware and cannot run together. No USB host.
 - **Classical CAN** supports data frames up to eight bytes and remote
   frames with DLC zero. No CAN FD. For error signalling use `ErrorNode`
   (48 clocks per bit in tests). It folds arbitration into TX to free

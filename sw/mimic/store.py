@@ -1,5 +1,4 @@
-"""The store: a memory macro beside the chip, as planned in
-docs/store-study.md. A STUDY: nothing of this is in the chip.
+"""The 1,024 by 16-bit store, its streaming engine and its host interface.
 
 `MimicStore` is the reference model with the store around it. It is a
 wrapper and changes nothing in `model.py`: every clock it gives the model
@@ -12,7 +11,7 @@ done over SPI:
     a stream out    writes of a machine's TXF while it has room
     a stream in     reads of a machine's RXF while it holds a word
 
-The registers (the five addresses the chip has free):
+The five store registers are
 
     STORE_PTR   0x1B  [9:0] word address of the next host access
     STORE_DATA  0x1C  write: the word goes there; read: the word there;
@@ -21,8 +20,20 @@ The registers (the five addresses the chip has free):
                       to that page. read: [3:0] machines waiting for a
                       swap or in one
     STREAM_TX   0x1E  [9:0] next address, [25:16] end (the first address not
-                      sent), [29:28] machine, [31] running
-    STREAM_RX   0x1F  the same, into the store
+                      sent), [27] wide, [29:28] machine, [31] running
+    STREAM_RX   0x1F  into the store, with the same address, machine and
+                      running fields. Bit 27 selects byte lookups.
+
+In wide TX mode two consecutive 16-bit store words make one 32-bit
+FIFO entry, low half first. Start and end still count store words.
+A pair can wrap around the end of memory. Start and end must have
+the same parity or the stream stays stopped. With RUN set, equal
+addresses send the entire store (512 pairs). RUN stays set until
+the last pair reaches the FIFO.
+
+In ordinary TX mode a single word fills both halves of a FIFO entry.
+Equal addresses send nothing. RUN clears on the final fetch, so a
+last entry can still be waiting to reach the FIFO.
 
 Looking up: bit 30 of STREAM_RX, LOOK. With it the words the machine pushes are not kept one after another:
 each is an address, and the store answers with the word it has there, into
@@ -85,11 +96,14 @@ STREAM_WRITES_LSB, LOOK_WRITE_LSB = R.STREAM_WRITES_LSB, R.LOOK_WRITE_LSB
 
 
 class _Stream:
-    def __init__(self, can_look=False, can_write=False):
+    def __init__(self, can_look=False, can_write=False, can_widen=False):
         self.addr = self.end = self.sm = 0
         self.run = False
         self.word = 0
         self.have = False
+        self.can_widen = can_widen
+        self.wide = False
+        self.low = 0
         self.can_look = can_look        # (the incoming stream only)
         self.can_write = can_write
         self.look = self.bytes = False
@@ -101,18 +115,27 @@ class _Stream:
     def value(self):
         return self.addr | (self.end << 16) | (self.sm << 28) | (int(self.run) << 31) \
             | (int(self.look) << STREAM_LOOK_LSB) | (int(self.bytes) << STREAM_BYTES_LSB) \
-            | (int(self.writes) << STREAM_WRITES_LSB)
+            | (int(self.writes) << STREAM_WRITES_LSB) | (int(self.wide) << R.STREAM_WIDE_LSB)
 
     def load(self, data):
         self.addr, self.end = data & (WORDS - 1), (data >> 16) & (WORDS - 1)
         self.sm = (data >> 28) & 3
+        self.wide = self.can_widen and bool(data >> R.STREAM_WIDE_LSB & 1)
         self.look = self.can_look and bool(data >> STREAM_LOOK_LSB & 1)
         self.bytes = self.look and bool(data >> STREAM_BYTES_LSB & 1)
         self.writes = self.can_write and self.look and not self.bytes and bool(data >> STREAM_WRITES_LSB & 1)
         self.wr = False
-        # nothing to move: it does not start. Looking up has no end: it runs until the host stops it
-        self.run = bool(data >> 31 & 1) and (self.look or self.addr != self.end)
+        # RUN with equal addresses means all 512 pairs in wide mode.
+        # A look-up keeps running until the host stops it.
+        self.run = bool(data >> 31 & 1) and (self.look or self.wide or self.addr != self.end)
+        if self.wide and (self.end - self.addr) % 2:
+            self.run = False
         self.have = self.ans_have = False
+
+    def advance(self):
+        self.addr = (self.addr + 1) % WORDS
+        if self.addr == self.end:
+            self.run = False
 
 
 class MimicStore:
@@ -147,7 +170,8 @@ class MimicStore:
         self.pg_have = False
         self.pg_data = 0
         self.pg_jump = 0                # 1: the jump has been written and runs in the next clock
-        self.tx, self.rx = _Stream(), _Stream(can_look=self.lookup, can_write=self.writes)
+        self.tx = _Stream(can_widen=True)
+        self.rx = _Stream(can_look=self.lookup, can_write=self.writes)
         self.wait = None                # (address, data) of a host write the sequencer refused, waiting to be made again
         self.ew = 0                     # clocks for which the sequencer is still busy with a page word of the engine's
         self.swaps = 0                  # swaps completed (for tests and the page)
@@ -214,7 +238,7 @@ class MimicStore:
         if port_free and self.rx.have and self.rx.look and not self.rx.wr and not self.rx.ans_have:
             where = self.rx.word & (2 * WORDS - 1) if self.rx.bytes else (self.rx.word & (WORDS - 1)) << 1
             fetch, port_free = ("look", where), False       # (a byte address: the low bit picks the half)
-        if port_free and self.tx.run and not self.tx.have and self.tx.addr != self.tx.end:
+        if port_free and self.tx.run and not self.tx.have and (self.tx.wide or self.tx.addr != self.tx.end):
             fetch, port_free = ("tx", self.tx.addr), False
 
         # 3. the bus: the host's access, or one of the engine's
@@ -229,7 +253,8 @@ class MimicStore:
                 core_bus = ("w", R.sm_reg(self.pg_sm, R.SM_INSTR), JMP_0)
             elif self.tx.have and not core.fifo[self.tx.sm].tx_full:
                 engine = "tx"
-                core_bus = ("w", R.sm_reg(self.tx.sm, R.SM_TXF), self.tx.word | (self.tx.word << 16))
+                low = self.tx.low if self.tx.wide else self.tx.word
+                core_bus = ("w", R.sm_reg(self.tx.sm, R.SM_TXF), low | (self.tx.word << 16))
             elif self.rx.ans_have and not core.fifo[self.rx.sm].tx_full:
                 engine = "look_tx"
                 core_bus = ("w", R.sm_reg(self.rx.sm, R.SM_TXF), self.rx.ans)
@@ -270,6 +295,7 @@ class MimicStore:
                              self.pg_data, self.pg_jump),
                       "wait": (int(self.wait is not None), self.ew),
                       "tx": (self.tx.addr, self.tx.end, self.tx.sm, int(self.tx.run), int(self.tx.have), self.tx.word),
+                      "wide": (int(self.tx.wide), self.tx.low),
                       "rx": (self.rx.addr, self.rx.end, self.rx.sm, int(self.rx.run), int(self.rx.have), self.rx.word),
                       "look": (int(self.rx.look), int(self.rx.bytes), int(self.rx.ans_have),
                                self.rx.ans if self.rx.ans_have else 0),
@@ -361,6 +387,8 @@ class MimicStore:
             self.pg_jump = 1
         elif engine == "tx":
             self.tx.have = False
+            if self.tx.wide:
+                self.tx.advance()                 # high half acknowledged by the FIFO
         elif engine == "look_tx":
             self.rx.ans_have = False
         if self.pg_busy and self.pg_jump == 1 and engine != "page_jump":
@@ -390,10 +418,12 @@ class MimicStore:
                     self.rx.ans = word | (word << 16)       # as a stream out gives it
                 self.rx.ans_have, self.rx.have = True, False
             elif what == "tx":
-                self.tx.word, self.tx.have = self.mem[addr], True
-                self.tx.addr = (self.tx.addr + 1) % WORDS
-                if self.tx.addr == self.tx.end:
-                    self.tx.run = False
+                if self.tx.wide and (self.tx.end - addr) % 2:
+                    self.tx.low, self.tx.have = self.tx.word, True
+                else:
+                    self.tx.have = not self.tx.wide
+                    self.tx.advance()
+                self.tx.word = self.mem[addr]
             elif self.rx.wr:                                # a write at an address: no next address, no end
                 self.mem[addr] = self.rx.word
                 self.rx.have = self.rx.wr = False
@@ -508,13 +538,19 @@ class StoreBus(ModelBus):
 class StoreHost(Host):
     """`Host` with the store's registers."""
 
-    def store_write(self, addr, words):
+    def store_write(self, addr, words, wide=False):
+        """At 16-bit address `addr`, store 16-bit words or 32-bit pairs, low half first."""
         self.bus.write(STORE_PTR, addr)
         for w in words:
-            self.bus.write(STORE_DATA, w)
+            self.bus.write(STORE_DATA, w & 0xFFFF if wide else w)
+            if wide:
+                self.bus.write(STORE_DATA, (w >> 16) & 0xFFFF)
 
-    def store_read(self, addr, count):
+    def store_read(self, addr, count, wide=False):
+        """Read 16-bit words or 32-bit pairs in store_write order."""
         self.bus.write(STORE_PTR, addr)
+        if wide:
+            return [self.bus.read(STORE_DATA) | (self.bus.read(STORE_DATA) << 16) for _ in range(count)]
         return [self.bus.read(STORE_DATA) for _ in range(count)]
 
     def store_page(self, page, prog):
@@ -528,8 +564,19 @@ class StoreHost(Host):
     def page_busy(self):
         return self.bus.read(PAGE_LOAD)
 
-    def stream_tx(self, sm, addr, count):
-        self.bus.write(STREAM_TX, addr | (((addr + count) % WORDS) << 16) | (sm << 28) | (1 << 31))
+    def stream_tx(self, sm, addr, count, wide=False):
+        """Send `count` FIFO entries from 16-bit address `addr`. With wide=True
+        each takes two addresses, as in store_write(..., wide=True).
+        Count 512 uses the whole store. A zero count stops the stream."""
+        run = 1 << 31
+        if wide:
+            if not 0 <= count <= WORDS // 2:
+                raise ValueError("a wide stream holds at most 512 entries")
+            if not count:
+                run = 0
+            count *= 2
+        self.bus.write(STREAM_TX, addr | (((addr + count) % WORDS) << 16) | (sm << 28)
+                       | (int(wide) << R.STREAM_WIDE_LSB) | run)
 
     def stream_rx(self, sm, addr, count):
         self.bus.write(STREAM_RX, addr | (((addr + count) % WORDS) << 16) | (sm << 28) | (1 << 31))
@@ -545,4 +592,7 @@ class StoreHost(Host):
     def stream_left(self, rx=False):
         """Words the stream has still to move, and whether it is running."""
         v = self.bus.read(STREAM_RX if rx else STREAM_TX)
-        return ((v >> 16) - v) % WORDS, bool(v >> 31)
+        left = ((v >> 16) - v) % WORDS
+        if not rx and v & (1 << R.STREAM_WIDE_LSB):
+            left = ((left or WORDS) + 1) // 2 if v >> 31 else 0
+        return left, bool(v >> 31)

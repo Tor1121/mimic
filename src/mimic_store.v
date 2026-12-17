@@ -99,6 +99,12 @@ module mimic_store #(
     reg [9:0]        tx_addr, tx_end, rx_addr, rx_end;
     reg [1:0]        tx_sm, rx_sm;
     reg              tx_run, tx_have, rx_run, rx_have;
+    // A wide TX entry uses two consecutive store addresses, low half
+    // first. Both endpoints have the same parity, even across wrap.
+    // Hold the pointer at the upper half until the FIFO takes the pair.
+    reg              tx_wide;
+    reg [15:0]       tx_low;
+    wire             tx_high = tx_wide && (tx_addr[0] != tx_end[0]);
     // Looking up (STREAM_RX bit 30): the words machine rx_sm pushes are not
     // kept one after another. Each is an address, and what the store has
     // there goes to the same machine's TX queue. With bit 27 the address
@@ -127,13 +133,15 @@ module mimic_store #(
     wire again = waiting && seq_idle;         // the waiting write is made again in this clock
     wire h_bus = ((h_we | h_re) && !own) || waiting;
     wire h_mem_wr = own && h_we && (h_addr == A_STORE_DATA);
+    wire load_tx = own && h_we && (h_addr == A_STREAM_TX);
 
     // the memory's port: the host's write, its read-ahead, then the engine
     wire f_ahead = !h_mem_wr && refill;
     wire f_page  = !h_mem_wr && !f_ahead && pg_busy && !pg_have && (pg_word < 6'd32);
     wire f_rx    = !h_mem_wr && !f_ahead && !f_page && rx_have && (!rx_look || rx_wr);
     wire f_look  = !h_mem_wr && !f_ahead && !f_page && rx_have && rx_look && !rx_wr && !ans_have;
-    wire f_tx    = !h_mem_wr && !f_ahead && !f_page && !f_rx && !f_look && tx_run && !tx_have && (tx_addr != tx_end);
+    wire f_tx    = !h_mem_wr && !f_ahead && !f_page && !f_rx && !f_look && tx_run && !tx_have
+                    && (tx_wide || tx_addr != tx_end);
 
     wire [9:0] rx_left = rx_end - rx_addr;
     wire rx_can = rx_run && (rx_look ? !rx_have                       // one question at a time
@@ -160,7 +168,7 @@ module mimic_store #(
         case (eng)
             E_WORD: begin c_addr = A_IMEM_DATA;  c_we = 1'b1;  c_wdata = {16'd0, pg_data}; end
             E_JUMP: begin c_addr = a_pg_instr;   c_we = 1'b1;  c_wdata = 32'd0; end
-            E_TX:   begin c_addr = a_tx_txf;     c_we = 1'b1;  c_wdata = {tx_word, tx_word}; end
+            E_TX:   begin c_addr = a_tx_txf;     c_we = 1'b1;  c_wdata = {tx_word, tx_wide ? tx_low : tx_word}; end
             E_RX:   begin c_addr = a_rx_rxf;     c_re = 1'b1; end
             E_LOOK: begin c_addr = a_rx_txf;     c_we = 1'b1;
                           c_wdata = rx_bytes ? {24'd0, ans_odd ? ans[15:8] : ans[7:0]} : {ans, ans}; end
@@ -180,7 +188,7 @@ module mimic_store #(
                 A_STORE_PTR:  h_rdata = {22'd0, ptr};
                 A_STORE_DATA: h_rdata = {16'd0, ahead};
                 A_PAGE_LOAD:  h_rdata = {{(32-N_SM){1'b0}}, pend | hold};
-                A_STREAM_TX:  h_rdata = {tx_run, 1'b0, tx_sm, 2'd0, tx_end, 6'd0, tx_addr};
+                A_STREAM_TX:  h_rdata = {tx_run, 1'b0, tx_sm, tx_wide, 1'b0, tx_end, 6'd0, tx_addr};
                 default:      h_rdata = {rx_run, rx_look, rx_sm, rx_bytes, rx_poke, rx_end, 6'd0, rx_addr};
             endcase
         end
@@ -267,8 +275,9 @@ module mimic_store #(
             end
         end
         if (f_page) n_pg_have = 1'b1;
-        if (f_tx) begin
-            n_tx_have = 1'b1;  n_tx_addr = tx_addr + 10'd1;
+        if (f_tx) n_tx_have = !tx_wide || tx_high;
+        if ((f_tx && !tx_high) || (eng == E_TX && tx_wide)) begin
+            n_tx_addr = tx_addr + 10'd1;
             if (tx_addr + 10'd1 == tx_end) n_tx_run = 1'b0;
         end
         // a machine's word goes to the address the host's pointer is at: the
@@ -298,9 +307,12 @@ module mimic_store #(
         // the host's writes to the store's registers
         if (own && h_addr == A_STORE_PTR && h_we) begin n_ptr = h_wdata[9:0];  n_refill = 1'b1; end
         if (own && h_addr == A_STORE_DATA)        begin n_ptr = ptr + 10'd1;   n_refill = 1'b1; end
-        if (own && h_we && h_addr == A_STREAM_TX) begin
+        if (load_tx) begin
             n_tx_addr = h_wdata[9:0];  n_tx_end = h_wdata[25:16];  n_tx_sm = h_wdata[29:28];
-            n_tx_run = h_wdata[31] && (h_wdata[9:0] != h_wdata[25:16]);      // nothing to move: it does not start
+            // In wide mode RUN with equal addresses means one full
+            // traversal. A mismatched parity would split a pair.
+            n_tx_run = h_wdata[31] && (h_wdata[STREAM_WIDE_LSB]
+                       ? h_wdata[0] == h_wdata[16] : h_wdata[9:0] != h_wdata[25:16]);
             n_tx_have = 1'b0;
         end
         if (own && h_we && h_addr == A_STREAM_RX) begin
@@ -323,6 +335,7 @@ module mimic_store #(
             pg_busy <= 1'b0;  pg_have <= 1'b0;  pg_jump <= 1'b0;  pg_sm <= 2'd0;  pg_page <= 5'd0;  pg_word <= 6'd0;
             tx_addr <= 10'd0;  tx_end <= 10'd0;  rx_addr <= 10'd0;  rx_end <= 10'd0;  tx_sm <= 2'd0;  rx_sm <= 2'd0;
             tx_run <= 1'b0;  tx_have <= 1'b0;  rx_run <= 1'b0;  rx_have <= 1'b0;
+            tx_wide <= 1'b0;  tx_low <= 16'd0;
             ans_q <= 16'd0;  rx_look <= 1'b0;  rx_bytes <= 1'b0;  ans_have <= 1'b0;  ans_odd <= 1'b0;
             rx_poke <= 1'b0;  rx_wr <= 1'b0;
         end else begin
@@ -330,6 +343,10 @@ module mimic_store #(
             ew     <= {ew[0], eng == E_WORD};
             ptr <= n_ptr;  refill <= n_refill;
             ahead_q <= ahead;  pg_data_q <= pg_data;  tx_word_q <= tx_word;  rx_word <= n_rx_word;
+            if (load_tx) tx_wide <= h_wdata[STREAM_WIDE_LSB];
+            // While asking for the high half, save the low half from
+            // the memory output or, after an interruption, tx_word_q.
+            if (f_tx && tx_high) tx_low <= tx_word;
             ans_q <= ans;
             last_rd <= f_ahead ? F_AHEAD : f_page ? F_PAGE : f_tx ? F_TX : f_look ? F_LOOK : F_NONE;
             rx_look <= n_rx_look;  rx_bytes <= n_rx_bytes;  ans_have <= n_ans_have;  ans_odd <= n_ans_odd;
@@ -393,7 +410,21 @@ module mimic_store #(
             assert ({1'b0, h_mem_wr} + f_ahead + f_page + f_rx + f_tx + f_look <= 3'd1);
             // 6. A stream runs only while it has something left to move, and one
             //    into the store writes at its own address, inside what it was given.
-            assert (!tx_run || tx_addr != tx_end);
+            assert (!tx_run || tx_wide || tx_addr != tx_end);
+            if (f_tx) assert (m_ren && m_addr == tx_addr && tx_run && !tx_have);
+            if (tx_wide && tx_have) assert (tx_run && tx_high);
+            if (eng == E_TX) assert (c_we && c_addr == a_tx_txf && c_wdata[31:16] == tx_word
+                                     && c_wdata[15:0] == (tx_wide ? tx_low : tx_word));
+            if ($past(rst_n && tx_wide && !load_tx)) begin
+                if ($past(f_tx && !tx_high))
+                    assert (tx_high && tx_run && !tx_have && tx_addr == $past(tx_addr) + 10'd1);
+                if ($past(f_tx && tx_high))
+                    assert (tx_have && $stable(tx_addr) && tx_low == $past(tx_word));
+                if ($past(tx_have && eng != E_TX))
+                    assert (tx_have && $stable(tx_addr) && $stable(tx_low) && $stable(tx_word));
+                if ($past(eng == E_TX))
+                    assert (!tx_have && tx_addr == $past(tx_addr) + 10'd1 && tx_run == (tx_addr != tx_end));
+            end
             assert (!rx_run || rx_look || rx_addr != rx_end);
             assert (!rx_have || rx_run);
             if (f_rx) assert (m_addr == rx_addr && rx_run && (rx_wr || rx_addr != rx_end));
@@ -422,6 +453,9 @@ module mimic_store #(
         cover (f_past && rst_n && eng == E_LOOK && rx_bytes && ans_odd);
         cover (f_past && rst_n && f_rx && rx_wr);                      // a write at an address reaches the memory
         cover (f_past && rst_n && rx_wr && h_mem_wr);                  // ... and waits a clock for the host's
+        cover (f_past && rst_n && tx_wide && f_tx && tx_addr == tx_end);
+        cover (f_past && rst_n && tx_wide && eng == E_TX && tx_addr == 0 && tx_end == 1);
+        cover (f_past && rst_n && tx_wide && tx_have && tx_full[tx_sm]);
     end
 `endif
 endmodule

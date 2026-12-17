@@ -1,6 +1,6 @@
 """A CAN bus for the tests: frames as bits, a line for a transmitter to be
 checked against, and a node that listens and acknowledges or sends. Written
-from the CAN 2.0 specification (part A, 11-bit identifiers), separately
+from the CAN 2.0 specification (11 or 29 identifier bits), separately
 from the programs it tests.
 
 On the bus a 0 is *dominant* and a 1 is *recessive*: any node that sends a 0
@@ -81,23 +81,25 @@ def frame_bad_crc(ident, data):
     return stuff(body + crc) + [1, 1, 1] + [1] * 7
 
 
-def frame29(ident, data):
-    """A data frame with a 29-bit identifier (CAN 2.0 part B), for a
-    receiver that does not know them to stumble over."""
+def frame29(ident, data, rtr=False):
+    """A frame with a 29-bit identifier (CAN 2.0 part B)."""
     assert 0 <= ident < (1 << 29) and len(data) <= 8
-    body = [0] + msb_first(ident >> 18, 11) + [1, 1] + msb_first(ident & 0x3FFFF, 18) + [0, 0, 0]
+    body = [0] + msb_first(ident >> 18, 11) + [1, 1] + msb_first(ident & 0x3FFFF, 18) + [int(rtr), 0, 0]
     body += msb_first(len(data), 4)
-    for byte in data:
-        body += msb_first(byte, 8)
+    if not rtr:
+        for byte in data:
+            body += msb_first(byte, 8)
     return stuff(body + msb_first(crc15(body), 15)) + [1, 1, 1] + [1] * 7
 
 
-def parse(levels):
+def parse(levels, mixed=False):
     """What a listener makes of the levels of one frame, from its start bit:
     (identifier, data, RTR, where the ACK slot is), or a string saying what
     is wrong with it. `levels` may run on after the frame."""
     got, run, last, skip, i = [], 0, None, False, 0
-    need = 19
+    need = header = 19
+    extended = False
+    rtr = 12
     while len(got) < need:
         if i >= len(levels):
             return "the frame is cut short"
@@ -112,18 +114,24 @@ def parse(levels):
         run = run + 1 if b == last else 1
         last = b
         skip = run == 5
-        if len(got) == 19:
-            n = int("".join(map(str, got[15:19])), 2)
+        if mixed and len(got) == 14 and got[13]:
+            extended = True
+            need = header = 39
+            rtr = 32
+        if len(got) == header:
+            n = int("".join(map(str, got[header - 4:header])), 2)
             if n > 8:
                 return "a data length of %d" % n
-            need = 19 + (0 if got[12] else 8 * n) + 15
+            need = header + (0 if got[rtr] else 8 * n) + 15
     if skip:                                     # a stuff bit after the last bit of the CRC
         if i >= len(levels):
             return "the frame is cut short"
         if levels[i] == last:
             return "six equal bits at the end of the CRC"
         i += 1
-    if got[0] != 0 or got[13] or got[14]:
+    if extended and (got[0] or not got[12] or got[33] or got[34]):
+        return "not an extended frame"
+    if not extended and (got[0] != 0 or got[13] or got[14]):
         return "not a frame with an 11-bit identifier"
     if crc15(got) != 0:
         return "the CRC is wrong"
@@ -132,8 +140,10 @@ def parse(levels):
     if levels[i] != 1:
         return "no CRC delimiter"
     ident = int("".join(map(str, got[1:12])), 2)
-    data = bytes(int("".join(map(str, got[19 + 8 * k:27 + 8 * k])), 2) for k in range((len(got) - 34) // 8))
-    return ident, data, bool(got[12]), i + 1
+    if extended:
+        ident = (ident << 18) | int("".join(map(str, got[14:32])), 2)
+    data = bytes(int("".join(map(str, got[k:k + 8])), 2) for k in range(header, len(got) - 15, 8))
+    return ident, data, bool(got[rtr]), i + 1
 
 
 class Node:
@@ -153,7 +163,8 @@ class Node:
     rest, and tries again later (`lost` counts these). `acked` says for
     each frame that went out whole whether somebody acknowledged it."""
 
-    def __init__(self, clocks=16, ack=True, sample=0.75):
+    def __init__(self, clocks=16, ack=True, sample=0.75, mixed=False):
+        self.mixed = mixed
         self.n, self.ack, self.s = clocks, ack, sample
         self.heard, self.errors, self.acked, self.lost = [], [], [], 0
         self._queue = []                          # frames to send
@@ -206,7 +217,7 @@ class Node:
             t0, levels = self._rx
             if (self._t - t0) / self.n >= len(levels) + self.s:
                 levels.append(level)
-                p = parse(levels)
+                p = parse(levels, mixed=self.mixed)
                 if isinstance(p, tuple):          # complete and good: the next bit time is the ACK slot
                     ident, data, rtr, _ = p
                     self.heard.append((ident, data, rtr))

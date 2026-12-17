@@ -21,12 +21,12 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 
 | | |
 | --- | --- |
-| Protocols | 35 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet that answers a `ping` |
+| Protocols | **42 protocol families**. [Seven additions](docs/protocols.md#seven-families-added-on-december-15) join the 35 protocol families tested against the protocol itself by December 14 |
 | Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
 | At once | four protocols, or one long one spread over the machines |
-| Clock | built for 40 MHz in the worst case, where 25 MHz is required; the current build meets it with half a nanosecond to spare |
+| Clock | built for 48 MHz in the worst case, where 25 MHz is required; the current build meets it with 0.833579 ns to spare |
 | Memory | 1,024 words beside the machines: a program goes on in another 32-instruction page by itself, and one machine sends a full-size Ethernet frame |
-| Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 53% of the 8x4-tile block, the memory 7% |
+| Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 49.90% (602,818 µm²) of the 8x4-tile block, the memory 7% |
 | Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
 | Protocols nobody here chose | 39 in three rounds, programs written blind: sixteen drawn by a public random number, then all 23 that were left. First round: four speak it, three in part, one row void ([the round](docs/held-out.md)). Second, on the chip with its memory: seven speak it, one in part ([the second](docs/held-out-2.md)). Third, written by a second AI tool: nineteen speak it, three in part, one not done ([the third](docs/held-out-3.md)) |
 | Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
@@ -81,9 +81,9 @@ by itself:
 | Turns one protocol into another with no host taking part | A PIO's machines can only hand data to the processor | A stage-lighting signal (DMX512) in, an LED-strip signal out, through a FIFO link |
 | Sends an Ethernet frame of 144 bytes in one burst, with its checksum | A machine's queue holds 16 bytes, which last 13 microseconds on the wire; the processor has to keep refilling it | The machines' queues linked into one; the CRC unit appends CRC-32 |
 | Gets a program off a bus that has gone dead | A stuck program waits for ever; the processor has to notice and restart it | The stall watchdog; it also drops a half-received PS/2 frame, times Ethernet's link pulses, and finds the end of a frame for Modbus, LIN and DALI, whose frames end with silence |
-| Answers a `ping` over 10 Mbit Ethernet | Each bit lasts four clocks, too short for a program to find its edge; and the frame's checksum and length again need a processor | A small fixed receiver finds the bits, a program takes them; the Linux kernel pings the modelled chip in the automatic tests |
+| Answers a `ping` over 10 Mbit Ethernet | The board must clock the whole chip at **40 MHz for Ethernet reception** and **48 MHz for digital full-speed USB**. An Ethernet bit lasts 100 ns. At 40 MHz that gives exactly four clocks per bit, too few for a program to find the edge. The chip also has to check the frame | A fixed receiver samples both clock edges, a program takes the bits and the CRC unit checks the frame. The Linux kernel pings the modelled chip in the automatic tests |
 | Checks a frame's CRC as the frame arrives, and stuffs bits, for protocols it was not built for | A PIO has no CRC and no bit stuffing; its processor computes them, too late to act within the frame | Two small units, written for USB, also carry CAN, Ethernet, Modbus and HDLC without change |
-| Runs a program longer than 32 instructions, and sends a full-size Ethernet frame (1,518 bytes) from one machine | A PIO program is at most 32 instructions and a queue 8 words; the processor reloads the one and refills the other | The store: 1,024 words from which the chip itself swaps a machine's program in 2.5 microseconds, or feeds and empties a queue at the machine's pace ([docs/store-study.md](docs/store-study.md)) |
+| Runs a program longer than 32 instructions, and sends a full-size Ethernet frame (1,518 bytes) from one machine | A PIO program is at most 32 instructions and a queue 8 words; the processor reloads the one and refills the other | The store: 1,024 words from which the chip itself swaps a machine's program in 2.0833 microseconds, or feeds and empties a queue at the machine's pace ([docs/store-study.md](docs/store-study.md)) |
 | Records its own pins like a logic analyser | Nothing was built for this: it is a one-instruction program and the FIFO links | [docs/logic-analyser.md](docs/logic-analyser.md) |
 
 [docs/tour.md](docs/tour.md), section 4, has the list of additions;
@@ -92,9 +92,9 @@ the cost of each.
 
 The link to the host is the other half of that sentence, and it is faster
 than it looks. A transaction that only writes may run at a sixth of the
-chip's clock, 6.7 Mbit/s, and at a quarter, 10 Mbit/s, with the port's
+chip's clock, 8 Mbit/s, and at a quarter, 12 Mbit/s, with the port's
 spike filter switched off. And the data of a FIFO can travel on four
-lines, 20 Mbit/s read or written and up to 40 written at the faster
+lines, 24 Mbit/s read or written and up to 48 written at the faster
 clocks, if the host is lent three input pins and three output pins while
 it does so. That is
 what lets an 8-channel audio stream at 48 kHz, which one of the blind
@@ -111,11 +111,11 @@ the outside witnesses:
 | --- | --- | --- |
 | Raspberry Pi's assembler | Every program is encoded as the official tool encodes it | identical, for every example program |
 | An emulator of the real RP2040 (rp2040js) | The model, on 100,000 random programs | no unexplained difference |
-| A real RP2040 | Six questions the datasheet leaves open, asked of a Pico; then 300 small random programs | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon. All 300 programs then came out as the model says |
+| A real RP2040 | Six questions the datasheet leaves open, asked of a Pico; then 300 small random programs | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon. All 300 programs then came out as the model says. Release 1.4.4 of rp2040js fixed the emulator too |
 | A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI; a Windows laptop finds its USB device; it sends Ethernet packets to a real network adapter and answers its `ping`, 299 of 300. The first hour also found what no simulation had: a spike on the SPI clock wire counts as a clock |
 | sigrok's protocol decoders | The waveforms of 24 protocol families | every one read back as sent |
 | The Linux kernel | Ethernet: it asks for the chip's address and pings it | every ping answered |
-| A tool that plants faults in the Verilog | Whether the tests would notice a wrong chip | Every one of the 1,343 faults the tool could make of the design of December 8 was planted. Of the 1,338 that build, 1,270 were caught by the first run. It showed 4 holes in the tests and 3 real faults beyond any simulation's reach; tests and two proofs were added, and the run was repeated: 1,278 caught. The other 60 were read one by one and change nothing a program or a host can do. The run was made again on December 13 on the chip as it is now, 1,817 faults: 1,753 caught, 5 that do not build, 59 not noticed. All 59 were read one by one: 52 change nothing, 5 were holes in the tests (closed, each with a check of its own), 2 show only with SPI waveforms outside the rules |
+| A tool that plants faults in the Verilog | Would the checks notice a broken chip? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 42 of those. The other 30 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
 | A solver (SymbiYosys) | Ten parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control (program counter, jumps, delays, waits, the corners of its FIFOs) | proven |
 | Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | every job passes |
 
@@ -135,12 +135,12 @@ The left column is the competition's own wording
 | The competition asks | The answer in one line | Where to look |
 | --- | --- | --- |
 | "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people. Each machine has its own 32, so one can be given another program while the other three go on without missing a clock (`sw/tests/test_reprogram.py`) | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
-| Which protocols are demonstrated | 35 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways. For 24 of them the waveforms are also read by sigrok's decoders, which nobody here wrote; and the kernel of a Linux machine pings the modelled chip over Ethernet in the automatic tests | [docs/protocols.md](docs/protocols.md) |
+| Which protocols are demonstrated | **42 protocol families** including USB, CAN and 10 Mbit Ethernet. The 35 protocol families tested against the protocol itself by December 14 were joined by S.BUS, servo PPM sum, SENT, ISO 7816 T=0, ADB, N64 Joybus and HD44780. Independent sigrok decoders read 24 families. The Linux kernel pings the modelled chip | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
-| How it was verified | Layers from the official assembler's output to proofs, each run recorded with its date. Then the checks themselves were tested: every small fault a tool could plant in the Verilog of December 8 was tried, 1,343 of them, and every one that changes anything the chip does is caught. On December 13 the run was repeated on the chip as it is now (1,817 faults): the 59 it did not notice were read one by one, and the 5 that were holes in the tests are closed | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | Run 49392918203 (December 14, of `main`): every job passed. One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
-| Gate-level simulation ("strongly recommended") | The whole-chip tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
+| How it was verified | From the assembler to the routed chip, including how pin tests exposed faults the other checks missed | [docs/verification.md](docs/verification.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | The build of this source before the merge passed on December 16 (`gds` run 49873259871, commit `60e8fc9`). One of the flow's own checks is switched off for the memory block | [STATUS.md](STATUS.md) |
+| Gate-level simulation ("strongly recommended") | The 58 whole-chip pin tests pass on the netlist that came out of place and route | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
 | Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
@@ -189,13 +189,13 @@ host.load_program(prog, 0)      # 1. load: into machine 0's program memory
 cfg = SMConfig.for_program(prog)                             # 2. configure:
 cfg.set_out_shift(True, False, 32)                           #    send the low bit first
 cfg.set_out_pins(12, 1).set_sideset_pins(12)                 #    pin 12 is the TX line
-cfg.set_clkdiv(40e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud, from a 40 MHz clock
+cfg.set_clkdiv(48e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud, from a 48 MHz clock
 host.sm_init(0, cfg)
 host.set_enabled(1)             # 3. enable machine 0
 host.put(0, ord("A"))           # 4. put a byte in its queue
 
 sim.run(6000)                   # let 6,000 clocks pass
-sim.write_vcd("uart.vcd", names={12: "tx"})
+sim.write_vcd("uart.vcd", names={12: "tx"}, clk_hz=48e6)
 ```
 
 Open `uart.vcd` in a waveform viewer ([GTKWave](https://gtkwave.sourceforge.net),
@@ -220,25 +220,26 @@ of a decision, not an oversight.
   memory would put a clock between the two. A memory macro does stand
   beside them (the store): it holds 32 further pages, and a machine can
   swap its program for one of them in 100 clocks. That lengthens a
-  program wherever it has 2.5 microseconds to spare. It does not give a
+  program wherever it has 2.0833 microseconds to spare. It does not give a
   machine more than 32 instructions at one moment, and the USB device
   and the CAN node, written before the store, still take four machines
   and three.
-- **The clock.** The chip is built for 40 MHz in the worst case (125 C,
-  1.08 V). In the current build (December 13) the slowest path takes
-  24.5 ns there, half a nanosecond inside the 25, and 19.2 ns under
-  ordinary conditions (52 MHz). The build before it, without the four
-  changes of December 12, had 1.2 ns to spare; its slowest path ran from
-  the CRC unit's settings to the pads. Asking the tools for more
-  does not get past it: eight trial builds (the chip before the store, and with
-  one slow piece of logic reshaped), asked for clocks of 20.8 to 25 ns,
-  ended between 21.3 and 24.2 ns, and 48 MHz needs 20.8. The larger
-  change, fetching each instruction a clock ahead so that no program can
-  notice, was built on a branch in three versions and made the chip
-  slower each time: its registers and extra reads cost more in wiring
-  than the fetch they take off the path
-  ([the record](docs/verification-log.md), December 10). So 40 MHz it is.
-- **53% of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
+- **The clock.** The chip is built for 48 MHz in the worst case (125 C,
+  1.08 V). In the current build (December 16) the slowest path takes
+  20.000 ns there, 0.833579 ns inside the 20.833333, and 15.727 ns under
+  ordinary conditions (63.6 MHz). The [December 10 attempt](docs/verification-log.md)
+  to reach 48 MHz by fetching instructions early made the chip slower.
+  The [current design](docs/codex-experiment.md) shortened the path
+  to the pins and shares more logic. The build also measures the routed
+  wires and adds buffers or strengthens gates where needed.
+
+  Across three placements, the smallest margin for a late signal was
+  +0.6223 ns (slow setup at 47% requested density). For an early signal
+  it was +0.0291 ns (fast hold at 48%). The build requests 40% because
+  it gave the most hold margin. The [design record](docs/codex-experiment.md)
+  gives all three results and the digital full-speed USB tests. These
+  tests do not establish whether the pads meet USB electrical limits.
+- **49.90% (602,818 µm²) of the block is cells, and the memory another 7%.** The limit is wiring, not ideas: the
   process gives this block one metal layer for horizontal wires, and the
   first design needed more horizontal wire than exists.
   [docs/architecture.md](docs/architecture.md), section 6, has the

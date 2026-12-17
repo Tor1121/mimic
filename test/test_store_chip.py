@@ -20,6 +20,27 @@ SECOND = assemble_one(".program second\n.wrap_target\n mov pins, !null [2]\n mov
 
 
 @cocotb.test()
+async def wide_stream_through_the_pins(dut):
+    """Read the pairs back through a machine and both four-entry FIFOs."""
+    _, bus, _ = await chip.start(dut)
+    host = StoreHost(bus)
+    words = [0x0011FFEE, 0xABCD1234, 0x00008001, 0x80000000, 0xFFFFFFFF]
+
+    def body():
+        prog = assemble_one(".program echo\n pull\n mov isr, osr\n push\n")
+        host.load_program(prog, 1)
+        host.sm_init(1, SMConfig.for_program(prog))
+        host.store_write(1021, words, wide=True)
+        host.stream_tx(1, 1021, len(words), wide=True)
+        assert host.stream_left() == (1, True)  # fifth entry waiting for room
+        host.set_enabled(2)
+        assert [host.get_blocking(1, timeout=50) for _ in words] == words
+        assert host.stream_left() == (0, False)
+        assert bus.read(R.FDEBUG) & (1 << (R.FDEBUG_TXOVER_LSB + 1)) == 0
+    await chip.bridge(body)()
+
+
+@cocotb.test()
 async def store_through_the_pins(dut):
     """Words written and read back over SPI; a UART that sends twelve bytes
     out of the store; a program that goes on in another page by itself."""
@@ -454,3 +475,206 @@ async def a_write_of_stream_rx_drops_a_word_in_transit(dut):
         if word != 12:
             lost.append((phase, word))
     assert len(lost) == 1 and lost[0][1] == 3, lost
+
+
+@cocotb.test()
+async def store_analyser_over_spi(dut):
+    """A level combination triggers sampling of the same pins as the IN."""
+    from mimic.drivers.logic_analyser import StoreAnalyser
+    _, bus, host = await chip.start(dut)
+    scope = StoreAnalyser(host, 2)
+    dut.uio_in.value = 0x3F
+    await chip.bridge(lambda: scope.arm({6: 1, 3: 0}, after=3))()
+    await ClockCycles(dut.clk, 50)
+    dut.uio_in.value = 0x77
+    await ClockCycles(dut.clk, 10)
+    dut.uio_in.value = 0x08
+    await ClockCycles(dut.clk, 30)
+    samples, trigger = await chip.bridge(scope.read)()
+    # SPI also uses some of the high byte while configuring the chip.
+    assert 9 <= trigger < 30
+    assert [word & 255 for word in samples] == [0x3F] * trigger + [0x77] * 2 + [0x08] * 2
+
+
+@cocotb.test()
+async def jtag_target_over_spi(dut):
+    """Set up the TAP once via SPI. No host access during the scans."""
+    from mimic.drivers.jtag_store import JtagStoreTarget
+    _, _, host = await chip.start(dut)
+    code = 0xD02907B5
+    await chip.bridge(lambda: JtagStoreTarget(host, 1, 0, 2, 3, code))()
+
+    async def bits(tms, data=0, shift=False):
+        got = 0
+        for i, mode in enumerate(tms):
+            levels = mode * 2 | (data >> i & 1)
+            dut.uio_in.value = levels
+            await ClockCycles(dut.clk, 25)
+            assert int(dut.uio_oe.value) == (4 if shift else 0)
+            got |= (int(dut.uio_out.value) >> 2 & 1) << i
+            dut.uio_in.value = levels | 8
+            await ClockCycles(dut.clk, 25)
+        return got
+
+    await bits([1] * 5 + [0, 1, 0, 0])
+    assert await bits([0] * 31 + [1], shift=True) == code
+    await bits([1, 0, 1, 1, 0, 0])
+    assert await bits([0, 1], 3, True) == 1
+    await bits([1, 0, 1, 0, 0])
+    assert await bits([0] * 7 + [1], 0x59, True) == 0xB2
+    await bits([1, 0])
+
+
+@cocotb.test()
+async def i2c_memory_over_spi(dut):
+    """A remote writer changes a later read while the SPI host sleeps."""
+    from mimic.drivers.i2c_memory import I2CMemory
+    _, _, host = await chip.start(dut)
+    wire = chip.I2CWires(dut, half=50)
+    cocotb.start_soon(wire.run())
+    await chip.bridge(lambda: I2CMemory(host, 0, 0x50))()
+    await ClockCycles(dut.clk, 100)
+    await wire.begin()
+    data = bytes([13, 0, 255, 140, 7, 4])
+    for byte in bytes([0xA0, 254]) + data:
+        assert await wire.write(byte)
+    await wire.end()
+    await wire.begin()
+    assert await wire.write(0xA0)
+    assert await wire.write(254)
+    await wire.end()
+    await wire.begin()
+    assert await wire.write(0xA1)
+    assert bytes([await wire.read(i < 5) for i in range(6)]) == data
+    await wire.end()
+
+
+@cocotb.test()
+async def z80_ram_on_the_shared_input_pads(dut):
+    """A write, fetch and refresh with /MREQ also connected to SPI CS."""
+    from mimic.drivers.z80_ram import Z80Ram
+    spi, bus, host = await chip.start(dut)
+    target = await chip.bridge(lambda: Z80Ram(host, bytes(32), sm=1))()
+
+    async def pads(control, clocks):
+        dut.ui_in.value = (31 << 3) | control
+        await ClockCycles(dut.clk, clocks)
+
+    await pads(7, 12)
+    dut.uio_in.value = 0xB6
+    await pads(6, 8)
+    await pads(2, 8)
+    await pads(7, 8)
+    assert int(dut.uio_oe.value) == 0
+    dut.uio_in.value = 0
+    await pads(4, 10)
+    assert int(dut.uio_oe.value) == 255
+    assert int(dut.uio_out.value) == 0xB6
+    await pads(4, 2)
+    await pads(7, 4)
+    await pads(6, 8)
+    assert int(dut.uio_oe.value) == 0
+    await pads(7, 8)
+    dut.ui_in.value = spi.ui
+    await ClockCycles(dut.clk, 8)
+    await chip.bridge(target.stop)()
+    assert int(dut.uio_oe.value) == 0
+    bus_write = chip.bridge(bus.write)
+    await bus_write(R.STORE_PTR, 31)
+    assert await chip.bridge(bus.read)(R.STORE_DATA) & 255 == 0xB6
+
+
+@cocotb.test()
+async def sda2506_program_in_two_pages(dut):
+    """Use two page swaps per programming pulse, with no host service."""
+    from mimic.drivers.sda2506 import SDA2506
+    _, _, host = await chip.start(dut)
+    dut.uio_in.value = 5                     # pulled up D and CE, PHI low
+    await chip.bridge(lambda: SDA2506(host, bytes(128)))()
+
+    async def drive(pads, clocks):
+        dut.uio_in.value = pads
+        await ClockCycles(dut.clk, clocks)
+
+    async def enter(word, bits, level):
+        for i in range(bits):
+            data = 4 | ((word >> i) & 1)
+            await drive(data, 100)
+            await drive(data | 2, 100)
+            await drive(data, 100)
+        await drive(4 | level, 200)
+        await drive(level, 200)
+
+    # Erase and write with a single control word, then program more zeros.
+    for word, bits, level in [(0xFDBC, 16, 1), (0, 0, 0), (0xFD5A, 16, 0)]:
+        await enter(word, bits, level)
+        await drive(2 | level, 100)
+        await drive(level, 400)
+        await drive(4 | level, 200)
+        assert int(dut.uio_oe.value) == 0
+    await enter(125, 8, 1)
+    value = 0
+    for i in range(8):
+        await drive(3, 100)
+        await drive(1, 200)
+        oe = int(dut.uio_oe.value)
+        assert oe in (0, 1) and not (int(dut.uio_out.value) & oe)
+        value |= (1 - oe) << i
+    await drive(5, 100)
+    assert int(dut.uio_oe.value) == 0
+    assert value == (0xBC & 0x5A)
+
+
+@cocotb.test()
+async def dcf77_midnight(dut):
+    """Clock across leap day without an SPI transaction after setup."""
+    from mimic.drivers.dcf77 import Dcf77Clock
+    _, _, host = await chip.start(dut)
+    wire = []
+    cocotb.start_soon(chip.record(dut, 4, wire))
+    clock = await chip.bridge(lambda: Dcf77Clock(host, 12, 2024, 2, 28, 3, 23, 59, clk_hz=640))()
+    await ClockCycles(dut.clk, 640 * 120 + 200)
+    start = wire.index(1)
+    for i, fields in enumerate([(0x59, 0x23, 0x28, 3), (0, 0, 0x29, 4)]):
+        a = start + i * 60 * 640
+        lengths = [sum(wire[k:k + 640]) for k in range(a, a + 60 * 640, 640)]
+        assert lengths[59] == 0 and all(n in (64, 128) for n in lengths[:59])
+        bits = [n // 64 - 1 for n in lengths[:59]]
+        assert not any(sum(bits[l:h]) % 2 for l, h in [(21, 29), (29, 36), (36, 59)])
+        assert tuple(sum(b << k for k, b in enumerate(bits[l:h]))
+                     for l, h in [(21, 28), (29, 35), (36, 42), (42, 45)]) == fields
+    await chip.bridge(clock.stop)()
+
+
+@cocotb.test()
+async def pdi_ram_on_pads(dut):
+    """Store and fetch a byte at 4 MHz. The programmer samples on rises."""
+    from mimic.drivers.pdi_ram import PdiRam
+    _, _, host = await chip.start(dut)
+    dut.uio_in.value = 3
+    target = await chip.bridge(lambda: PdiRam(host, bytes(8)))()
+
+    async def bit(level):
+        dut.uio_in.value = level
+        await ClockCycles(dut.clk, 5)
+        oe = int(dut.uio_oe.value)
+        value = int(dut.uio_out.value) & 1 if oe else level
+        dut.uio_in.value = 2 | value
+        await ClockCycles(dut.clk, 5)
+        return value, oe
+
+    for _ in range(20):
+        await bit(1)
+    for b in (0x44, 7, 0, 0xA7, 0x04, 7, 0):
+        data = [(b >> i) & 1 for i in range(8)]
+        for level in [0] + data + [sum(data) & 1, 1, 1]:
+            assert await bit(level) == (level, 0)
+    received = []
+    for i in range(22):
+        value, oe = await bit(1)
+        if oe:
+            assert oe == 1 and i >= 2
+            received.append(value)
+    assert received == [0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 1, 1]
+    assert int(dut.uio_oe.value) == 0
+    await chip.bridge(target.stop)()

@@ -143,14 +143,14 @@ not try the same amount, the row says so.
 | Ten blocks are right for every sequence of inputs their rules allow, not only the simulated ones | `verify`, job formal | `formal`. It also proves deliberately broken copies wrong, so lines with `FATAL` are printed on a successful run too: read the final result |
 | The Verilog has nothing Verilator's lint objects to | `verify`, job formal | `lint` |
 | The whole chip works through its pins and its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
-| Every protocol counted on the front page speaks its protocol: 35 [protocol families](protocols.md) against decoders and device models written from the specifications, 24 of them also read by sigrok's decoders, which nobody here wrote | `verify`, job software (the tests of `test_sigrok.py` may not be skipped there) | `software` |
+| **42 protocol families** have checks against decoders or device models, 24 of them also read by sigrok's decoders. Try the original 35 [protocol families](protocols.md) and the [seven added on December 15](protocols.md#seven-families-added-on-december-15). | `verify`, job software (the tests of `test_sigrok.py` may not be skipped there) | `software` |
 | The Linux kernel pings the model of the chip over Ethernet | `verify`, job linux | `linux` |
 | The chip can be manufactured as designed: layout rules, layout against circuit, timing at every corner, Tiny Tapeout's precheck. (One of the flow's two layout-rule checks, Magic's, is switched off for the memory block; [STATUS.md](../STATUS.md) says why and what stands in for it) | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
-| The placed and routed chip passes the whole-chip tests, cell by cell, and every latch opens only when it should | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
+| The placed and routed chip passes the 58 whole-chip pin tests, cell by cell, and every latch opens only when it should | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
 | The netlist that is laid out is the circuit of the Verilog, for every input and every state; and the comparison fails when one gate is changed | `gds`, job equiv | [three commands](#routed-circuit) on the routed netlist of a build |
 | The FPGA version is the same chip and passes the board's own scripts in simulation | `verify`, job fpga | `fpga` |
 | The six demonstrations print what [demo.md](demo.md) shows, and their pictures are drawn from those runs | `verify`, job software | `demos`, `docs` |
-| The numbers in the documents are the repository's: links inside the repository, files named, program sizes, counts of tests and of protocol families ([test_docs.py](../sw/tests/test_docs.py) and [test_protocol_count.py](../sw/tests/test_protocol_count.py) say exactly which; links to other sites are not followed) | `verify`, job software | `docs` |
+| The numbers in the documents are the repository's: links inside the repository, files named, program sizes, counts of tests and of protocol families ([test_docs.py](../sw/tests/test_docs.py), [test_protocol_count.py](../sw/tests/test_protocol_count.py) and [test_protocol_totals.py](../sw/tests/test_protocol_totals.py) give the checks. Links to other sites are not followed) | `verify`, job software | `docs` |
 | The page in the browser runs every example it offers | `gds`, job play | [four commands](#web-examples) |
 
 ### Pico programs
@@ -167,8 +167,12 @@ for the other projects too, run this extra check.
 
 ### Routed circuit
 
-Get the netlist (a file listing cells and connections) from the
-[`gds` build for your commit](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml).
+The build of this source before the merge passed on December 16
+([`gds` run 49873259871, commit `60e8fc9`](https://github.com/Tor1121/mimic/actions/runs/49873259871)).
+To check your copy, run `git rev-parse HEAD:src`. The source tree used
+for this build is `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb`.
+
+Get the netlist, the file listing the cells and their connections.
 Download the `GDS_logs` artifact (the files saved by the build). The
 automatic job uses `final/nl/*.nl.v` in that archive. The
 [reported run](https://github.com/Tor1121/mimic/actions/runs/49179121327)
@@ -203,7 +207,7 @@ node web/check.mjs "$work/site"
 
 | Claim | Why not | What there is instead |
 | --- | --- | --- |
-| The tests would notice a wrong chip: all 1,343 small faults a tool could make in the Verilog of December 8 were planted, and every one that changes what the chip does is caught. (The run was made again on December 13 on the chip as it is now, 1,817 faults; [verification.md](verification.md), layer 8, has what it found) | Hours on twelve machines | The `mutation` workflow, started by hand (`gh workflow run mutation.yaml -f n=2000` plants every one there is); its recorded runs and every survivor read one by one are in [verification.md](verification.md), layer 8. One fault can be tried here, for example a constant in the FIFO changed from 0 to 1: `python3 verif/mutation/mutate.py one mimic_fifo.v:61:53` |
+| Would the tests notice a wrong chip? [Compare the planted faults with the results](../verif/mutation/unnoticed/results.md) | Hours on twelve machines | The `mutation` workflow, started by hand (`gh workflow run mutation.yaml -f n=2000` plants every one there is); its recorded runs and every survivor read one by one are in [verification.md](verification.md), layer 8. One fault can be tried here, for example a constant in the FIFO changed from 0 to 1: `python3 verif/mutation/mutate.py one mimic_fifo.v:61:53` |
 | A real RP2040 agrees with the model where the datasheet is silent | It needs a Pico | `verif/silicon/pio_corner_cases.py` runs on one under MicroPython; what ours printed is in [verification.md](verification.md), layer 3 |
 | The chip's Verilog works on a real FPGA board; a Windows computer found it as a USB device, and got its Ethernet packets and answers to `ping` | It needs the board | The scripts are in `sw/board/`; what the board and the computer printed is kept in `flow/fpga/de10_standard/witness/` and checked against the scripts by `sw/tests/test_witness.py` (part of `software`) |
 | The chip speaks protocols nobody here chose | The round is run once, by rules fixed beforehand | [held-out.md](held-out.md): the rules, the draw and every result |

@@ -1,0 +1,43 @@
+[tasks]
+spi prove
+spi_cover witness
+spi_nop mutant
+spi_fast mutant fast
+spi_short mutant short
+
+[options]
+prove: mode prove
+prove: depth 34
+witness: mode cover
+mutant: mode bmc
+mutant: expect fail
+~prove: depth 160
+
+[engines]
+prove: smtbmc yices
+witness: btor btormc
+mutant: btor btormc
+
+[script]
+read_verilog -formal mimic_sm.v
+chparam -set MRX 1 mimic_sm
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:wdt_cnt
+prove: verilog_defines -DINDUCT
+~prove: verilog_defines -DEXAMPLE
+fast: verilog_defines -DFAST
+short: verilog_defines -DSHORT
+spi_nop: verilog_defines -DMUTATE
+read_verilog -formal spi_reply.v
+prep -top spi_reply -flatten
+async2sync
+
+[files]
+../../../src/mimic_sm.v
+../../../src/mimic_regs.vh
+spi_reply.v
+spi: image.vh build/spi.vh
+spi_cover: image.vh build/spi.vh
+spi_nop: image.vh build/spi_nop.vh
+spi_fast: image.vh build/spi.vh
+spi_short: image.vh build/spi.vh

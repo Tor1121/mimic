@@ -1,0 +1,55 @@
+[tasks]
+i2c       ack prove
+i2c_cover ack witness
+i2c_nop   ack mutant
+i2c_late  ack mutant late
+ow        presence prove
+ow_cover  presence witness
+ow_nop    presence mutant
+ow_late   presence mutant late
+
+[options]
+prove: mode prove
+witness: mode cover
+mutant: mode bmc
+mutant: expect fail
+i2c: depth 34
+ow: depth 16
+~prove:
+ack: depth 440
+presence: depth 600
+--
+
+[engines]
+prove: smtbmc yices
+witness: btor btormc
+mutant: btor btormc
+
+[script]
+read_verilog -formal mimic_sm.v
+ack: chparam -set SM_ID 1 mimic_sm
+presence: chparam -set MRX 1 mimic_sm
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:wdt_cnt
+prove: verilog_defines -DINDUCT
+ack: verilog_defines -DI2C
+~prove: verilog_defines -DEXAMPLE
+late: verilog_defines -DLIMIT_ONLY
+read_verilog -formal deadline.v
+prep -top deadline -flatten
+async2sync
+
+[files]
+../../../src/mimic_sm.v
+../../../src/mimic_regs.vh
+deadline.v
+i2c: image.vh build/i2c.vh
+i2c_cover: image.vh build/i2c.vh
+i2c_nop: image.vh build/i2c_nop.vh
+i2c_late: image.vh build/i2c_late.vh
+ow: image.vh build/ow.vh
+ow_cover: image.vh build/ow.vh
+ow_nop: image.vh build/ow_nop.vh
+ow_late: image.vh build/ow_late.vh
+i2c.vh
+onewire.vh

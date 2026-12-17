@@ -21,12 +21,16 @@ The pins it can watch are the ones a program can read: pads 0 to 15, the
 IRQ flags (16 to 23) and the CRC unit and line coder (24 to 27). With
 `SYSCFG.LOOPBACK` set, a pad reads what the chip itself drives.
 
-Limits. There is no memory but the FIFOs: 8 words with no relay, 18, 28 or
+Limits of LogicAnalyser. It uses just the FIFOs: 8 words with no relay, 18, 28 or
 38 words with one, two or three (1,216 samples of one pin; 38 samples of all
 32). A relay passes a word every two clocks, so with relays a word may be
 filled every two clocks at the fastest: sixteen pins or fewer at every
 clock, more pins at every second clock. Nothing before the trigger is kept.
 The machines used are busy until the words have been read.
+
+StoreAnalyser below uses one machine and the store to keep up to 1,024
+samples, including those before the trigger, at one sample every five
+clocks.
 """
 from .. import isa
 from .. import regs as R
@@ -149,6 +153,117 @@ class LogicAnalyser:
         """Give the machines back without reading."""
         self.host.set_enabled(sum(1 << m for m in range(self.sm, self.last + 1)), False)
         self.armed = False
+
+
+def _capture_program(after):
+    # X counts down, so after stopping we can read consecutive locations
+    # from the last sample back to the first. The high ones supply the
+    # store's write flag (bit 26). Left-shifting IN autopushes at 26 bits.
+    ones = isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_INVERT, isa.SRC_NULL)
+    sample = isa.encode_in(isa.SRC_PINS, 16)
+    return Program("store_analyser", [
+        isa.encode_pull(),
+        isa.encode_out(isa.OUT_X, 10),                  # 1023, the first address
+        isa.encode_out(isa.OUT_Y, 22),                  # after - 1, leaving OSR zero
+        ones,                                           # 3
+        isa.encode_in(isa.SRC_X, 10),
+        sample,                                         # 5
+        isa.encode_jmp(isa.JMP_PIN, 10 if after else 15),  # match for the sample just taken
+        isa.encode_jmp(isa.JMP_X_DEC, 3),
+        # Zero decremented to all ones. Spend the same two ticks setting
+        # a sticky full flag and taking the write bit from X itself.
+        isa.encode_mov(isa.MOVD_OSR, isa.MOV_OP_INVERT, isa.SRC_NULL),
+        isa.encode_in(isa.SRC_X, 11),                   # wraps to 5
+        isa.encode_jmp(isa.JMP_X_DEC, 11),              # 10, decrement even at zero
+        ones,
+        isa.encode_in(isa.SRC_X, 10),
+        sample,
+        isa.encode_jmp(isa.JMP_Y_DEC, 10),
+        isa.encode_jmp(isa.JMP_ALWAYS, 15),
+    ], wrap_target=5, wrap=9, public={"done": 15})
+
+
+class StoreAnalyser:
+    """Record the last 1,024 samples of all 16 pads, one every five clocks.
+
+        scope = StoreAnalyser(host, sm=0)
+        scope.arm({0: 0, 1: 1}, after=32)
+        ...
+        if scope.done():
+            samples, trigger_index = scope.read()
+
+    Triggers on the first sample with all the requested levels. Keeps
+    `after` further samples and as much history as fits. Only sampled
+    levels count, so pulses shorter than five clocks may be missed.
+
+    Requires exclusive use of the store (overwrites its contents), the
+    chosen machine, its FIFOs and PIN_MATCH. Keep other machines from
+    feeding or draining these FIFOs. A host that monopolises the core
+    bus can stall sampling. read() reports a gap in that case.
+    """
+    def __init__(self, host, sm=0):
+        if not 0 <= sm < host.n_sm:
+            raise ValueError("no such machine")
+        self.host, self.sm = host, sm
+        self.armed = False
+
+    def arm(self, levels, after=0):
+        if not levels:
+            raise ValueError("name at least one pad to match")
+        if not 0 <= after < 1024:
+            raise ValueError("after must be 0 to 1023")
+        if self.armed:
+            self.stop()
+        h, sm = self.host, self.sm
+        p = _capture_program(after)
+        c = SMConfig.for_program(p).set_in_shift(False, True, 26)
+        c.set_out_shift(True, False, 32).set_jmp_pin(R.VPIN_MATCH)
+        h.pin_match(levels)
+        h.set_enabled(1 << sm, False)
+        h.load_program(p, sm)
+        h.sm_init(sm, c)
+        h.put(sm, 1023 | (max(0, after - 1) << 10))
+        h.bus.write(R.STREAM_RX, (1 << 31) | (sm << 28) | (1 << R.STREAM_LOOK_LSB)
+                    | (1 << R.STREAM_WRITES_LSB))
+        self.after, self._done = after, p.public["done"]
+        self.armed = True
+        h.set_enabled(1 << sm)
+
+    def done(self):
+        if not self.armed:
+            return False
+        # Leave room for the store even if the host polls every clock.
+        self.host.bus.idle(2)
+        return self.host.bus.read(R.sm_reg(self.sm, R.SM_ADDR)) & 31 == self._done
+
+    def stop(self):
+        if self.armed:
+            self.host.set_enabled(1 << self.sm, False)
+            # A word in progress and up to four queued writes, including
+            # one possible refresh of the host's read-ahead word.
+            self.host.bus.idle(16)
+            self.host.bus.write(R.STREAM_RX, 0)
+            self.host.pin_match()
+            self.armed = False
+
+    def read(self):
+        """Return (samples oldest first, index of the matching sample)."""
+        if not self.done():
+            raise RuntimeError("capture has not finished")
+        self.stop()
+        bus = self.host.bus
+        if bus.read(R.FDEBUG) & (1 << (R.FDEBUG_RXSTALL_LSB + self.sm)):
+            raise RuntimeError("sampling stalled")
+        x = bus.read(R.sm_reg(self.sm, R.SM_DBG_X))
+        full = bus.read(R.sm_reg(self.sm, R.SM_DBG_OSR))
+        # A first wrap during the post-trigger tail underflows X without
+        # setting the flag. A first wrap before the trigger sets it for
+        # good, even if the machine runs for over 2**32 samples.
+        count = 1024 if full or x >= 1024 else 1024 - x
+        bus.write(R.STORE_PTR, x & 1023)
+        samples = [bus.read(R.STORE_DATA) & 0xFFFF for _ in range(count)]
+        samples.reverse()
+        return samples, count - self.after - 1
 
 
 def to_vcd(samples, pins=1, period_ns=20, names=None, first_pin=0):

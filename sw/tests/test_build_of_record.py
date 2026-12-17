@@ -2,10 +2,14 @@
 memory block's outline file what the build's settings say."""
 import json
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RUN = "49392918203"
+BUILD_RUN = "49873259871"
+BUILD_COMMIT = "60e8fc9"
+SOURCE_TREE = "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb"
+DECEMBER_14_RUN = "49392918203"
 
 
 def read(path):
@@ -13,14 +17,28 @@ def read(path):
 
 
 def test_the_front_pages_name_one_build():
-    for path, lead in (("README.md", "Run "), ("STATUS.md", "`gds` run "), ("docs/start-here.md", "`gds` run "),
-                       ("docs/tour.md", "| Complete build | run ")):
-        assert lead + RUN + " (December 14, of `main`" in read(path) or lead + RUN + "):" in read(path), path
+    reference = f"`gds` run {BUILD_RUN}, commit `{BUILD_COMMIT}`"
+    for path in ("README.md", "STATUS.md", "docs/start-here.md", "docs/tour.md",
+                 "docs/info.md", "docs/verification.md", "docs/architecture.md",
+                 "docs/check-it-yourself.md"):
+        page = " ".join(read(path).split())
+        assert reference in page and "build of this source before the merge" in page, path
+        assert "exp/codex-design" not in page, path
+        if path in ("README.md", "STATUS.md", "docs/start-here.md", "docs/tour.md"):
+            assert set(re.findall(r"[Rr]un (\d{11})", page)) == {BUILD_RUN}, path
+    guide = read("docs/check-it-yourself.md")
+    assert f"/actions/runs/{BUILD_RUN})" in guide
+    assert SOURCE_TREE in guide
+    # A shallow checkout has HEAD's trees even without the original build commit.
+    if (ROOT / ".git").exists():
+        tree = subprocess.check_output(["git", "rev-parse", "HEAD:src"], cwd=ROOT, text=True)
+        assert tree.strip() == SOURCE_TREE, "record a complete build of the new src/ tree"
+
+    architecture = read("docs/architecture.md")
     for path in ("docs/architecture.md", "docs/store-study.md", "docs/verification-log.md"):
-        assert "`gds` run " + RUN in read(path), path
-    # and no front page still gives an older run as the complete build
-    for path in ("README.md", "docs/start-here.md", "docs/tour.md"):
-        assert set(re.findall(r"[Rr]un (\d{11})", read(path))) == {RUN}, path
+        assert "`gds` run " + DECEMBER_14_RUN in read(path), path
+    for figure in ("602,818", "2.993470 m", "0.833579", "177.135 ps", "115,239", "58 / 58"):
+        assert figure in architecture, figure
 
 
 def test_the_build_reads_the_foundrys_outline_and_only_three_checks_a_copy():
@@ -38,7 +56,7 @@ def test_the_build_reads_the_foundrys_outline_and_only_three_checks_a_copy():
     assert "## The foundry's outline throughout the build (December 14)" in read("docs/store-study.md")
     # the figures the record gives for this build are those the study gives for both builds
     log = read("docs/verification-log.md")
-    row = next(line for line in log.splitlines() if "`gds` run " + RUN + " on b1e8192" in line)
+    row = next(line for line in log.splitlines() if "`gds` run " + DECEMBER_14_RUN + " on b1e8192" in line)
     study = read("docs/store-study.md")
     for figure in ("0.505757", "5.849217", "6.520692", "0.089787", "638,712", "3,083,934", "115,231"):
         assert figure in row and figure in study, figure

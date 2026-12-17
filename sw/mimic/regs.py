@@ -32,7 +32,7 @@ CRC_POLY_A = 0x14         # CRC unit, set A: polynomial, left-aligned (write onl
 CRC_RES_A = 0x15          #   residue CRC_OK compares with, left-aligned (write only)
 CRC_POLY_B = 0x16         # set B
 CRC_RES_B = 0x17
-CRC_CTRL = 0x18           # [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read also [18:16] virtual pins 26..24
+CRC_CTRL = 0x18           # [0] INIT_ONES [1] SEND_INV [2] USE_INIT for A, [10:8] likewise for B. Read also [18:16] virtual pins 26..24
 CRC_REG = 0x19          # [31:0] the CRC register (read only)
 CODER_CTRL = 0x1A         # line coder: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS
 STORE_PTR = 0x1B          # the store: [9:0] word address of the host's next access
@@ -40,12 +40,15 @@ STORE_DATA = 0x1C         #   write: the word goes there; read: the word there; 
 PAGE_LOAD = 0x1D          #   write: [4:0] page [9:8] machine: swap that machine to that page; read: [3:0] machines waiting for a swap or in one
 STREAM_TX = 0x1E          #   [9:0] next address [25:16] end (first address not sent) [29:28] machine [31] running
 STREAM_RX = 0x1F          #   the same, from a machine's RX queue into the store
+STREAM_WIDE_LSB = 27      #   STREAM_TX pairs, low half first. RUN with start == end takes all 512 pairs
 STREAM_LOOK_LSB = 30      #   STREAM_RX only: looking up. Each word the machine pushes is an address; the store's word there goes to that machine's TX queue
 STREAM_BYTES_LSB = 27     #   with LOOK: the address counts bytes (eleven bits), and the answer is the byte
 STREAM_WRITES_LSB = 26    #   with LOOK and without BYTES: a pushed word with its bit 26 set is no question but a write
 LOOK_WRITE_LSB = 26       #   in such a word: [26] write, [25:16] address, [15:0] the word to store there
 PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads 1 when every pad that counts had its level a clock ago; with no pad counting it reads 0
 PIN_MATCH_MASK_LSB = 16
+CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
+CRC_INIT_B = 0x62
 
 ID_VALUE = 0x4D494D43
 
@@ -71,6 +74,7 @@ SM_DBG_Y = 0xA
 SM_DBG_ISR = 0xB
 SM_DBG_OSR = 0xC
 SM_DBG_STATE = 0xD        # [27] FORCED [26] PHASE [25] EXEC_VALID [20:16] DELAY [13:8] OSR_CNT [5:0] ISR_CNT
+SM_WDT_LIMIT = 0xE        # [23:0] stalled ticks minus one for WDT_EXACT (write only)
 
 
 def sm_reg(sm, offset):
@@ -146,8 +150,10 @@ EXTCTRL_WDT_VEC_LSB = 17           # [21:17] program counter loaded on timeout
 EXTCTRL_STATIRQ_SEL_LSB = 22       # [23:22] ... which one: flag 4 + this
 EXTCTRL_WDT_LOG2_LSB = 24          # [28:24] timeout = 2**N consecutive stalled ticks (N <= 23)
 EXTCTRL_PAGES_LSB = 29             # the machine may ask for a page of the store by writing pins 27..31 (the bit is kept by the store's engine, not in this register's latches)
+EXTCTRL_WDT_EXACT_LSB = 30         # use SM_WDT_LIMIT in place of WDT_LOG2
+EXTCTRL_TX_PEEK_LSB = 31           # enable PULL PEEK, arg 0xA1
 EXTCTRL_RESET = 0x00000000
-EXTCTRL_WMASK = 0x1FFFFF00
+EXTCTRL_WMASK = 0xDFFFFF00
 
 SYSCFG_LOOPBACK_LSB = 0
 SYSCFG_IRQ_PIN_EN_LSB = 1          # drive the host interrupt on uo_out[2] instead of pin 10
@@ -169,9 +175,10 @@ def is_sequenced(addr, n_sm=4):
     if addr >= SM_BASE:
         i, off = divmod(addr - SM_BASE, SM_STRIDE)
         if i < n_sm:
-            return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL)
+            return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL, SM_WDT_LIMIT)
     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
-                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_CTRL, CODER_CTRL, PIN_MATCH)
+                    IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_INIT_A, CRC_INIT_B,
+                    CRC_CTRL, CODER_CTRL, PIN_MATCH)
 
 
 # Number of bytes the host interface transfers per access (default 4).
@@ -190,7 +197,7 @@ VPIN_CRC_SEND = 25     # out: a one-bit OUT sends the register's top bit and shi
 VPIN_CRC_SET = 26      # out: parameter set, 0 = A, 1 = B
 VPIN_CRC_OK = 24       # in: the register equals the selected set's residue
 VPIN_CRC_BIT = 25      # in: the bit CRC_SEND sends next
-CRC_CTRL_WMASK = 0x0303
+CRC_CTRL_WMASK = 0x0707
 CODER_CTRL_WMASK = 0x0FFF
 CODER_NRZI_LSB = 0                 # a 0 is a change of level, a 1 is none
 CODER_STUFF_LSB = 1                # [3:1] a stuff bit after this many ones in a row; 0: no stuffing

@@ -47,6 +47,9 @@ module tb_core;
                        4'd0, dut.dbg_rxunder, 4'd0, dut.dbg_rxstall};
 
     wire [31:0]  v_crc_reg   = dut.u_crc.crc;
+    wire [31:0]  v_seed_a    = dut.u_crc.seed_a;
+    wire [31:0]  v_seed_b    = dut.u_crc.seed_b;
+    wire [10:0]  v_crc_ctrl  = dut.u_crc.ctrl;
     wire [31:0]  v_crc_now   = dut.u_crc.now;
     wire [5:0]   v_crc_ctl   = {dut.u_crc.owner, dut.u_crc.was_en, dut.u_crc.vpin};
 
@@ -66,6 +69,7 @@ module tb_core;
     wire [N*5-1:0] v_st_pend_page = dut.u_store.pend_page;
     wire [31:0]  v_st_pg = {dut.u_store.pg_busy, dut.u_store.pg_sm, dut.u_store.pg_page, dut.u_store.pg_word,
                             dut.u_store.pg_have, dut.u_store.pg_jump, dut.u_store.pg_data};
+    wire [16:0]  v_st_wide = {dut.u_store.tx_wide, dut.u_store.tx_low};
     wire [39:0]  v_st_tx = {dut.u_store.tx_addr, dut.u_store.tx_end, dut.u_store.tx_sm, dut.u_store.tx_run,
                             dut.u_store.tx_have, dut.u_store.tx_word};
     wire [39:0]  v_st_rx = {dut.u_store.rx_addr, dut.u_store.rx_end, dut.u_store.rx_sm, dut.u_store.rx_run,
@@ -81,6 +85,7 @@ module tb_core;
     wire [N*6-1:0]   v_isr_cnt, v_osr_cnt;
     wire [N*16-1:0]  v_exec_instr, v_div_cnt;
     wire [N*24-1:0]  v_wdt_cnt;
+    wire [N*24-1:0]  v_wdt_limit;
     wire [N*8-1:0]   v_div_frac;
     wire [N-1:0]     v_sync_prev;
     wire [N*9-1:0]   v_cod;
@@ -108,6 +113,7 @@ module tb_core;
                                                dut.g_sm[g].u_sm.cod_tx_run, dut.g_sm[g].u_sm.cod_tx_level,
                                                dut.g_sm[g].u_sm.cod_rx_run, dut.g_sm[g].u_sm.cod_rx_level};
             assign v_wdt_cnt[24*g +: 24]    = dut.g_sm[g].u_sm.wdt_cnt;
+            assign v_wdt_limit[24*g +: 24]  = dut.g_sm[g].r_wdt_limit;
             assign v_exec_valid[g]          = dut.g_sm[g].u_sm.exec_valid;
             assign v_forced[g]              = dut.g_sm[g].u_sm.forced;
             assign v_phase[g]               = dut.g_sm[g].u_sm.phase;

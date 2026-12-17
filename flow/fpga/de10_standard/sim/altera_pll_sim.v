@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // A stand-in for Intel's altera_pll, for simulating the wrapper without
-// Quartus: a 24 MHz clock from nowhere, and "locked" after half a
+// Quartus: a clock from the requested setting, and "locked" after half a
 // microsecond. It has the ports and parameters de10_mimic.v uses and
-// nothing else. (For the 20 MHz setting, change the two delays.)
+// nothing else.
 `timescale 1ns/1ps
 `default_nettype none
 
@@ -30,6 +30,9 @@ module altera_pll #(
         locked = 1'b0;
         #500 locked = 1'b1;
     end
-    always #20.833 outclk = ~outclk;
+    localparam real HALF_NS = output_clock_frequency0 == "48.000000 MHz" ? 10.417 :
+                              output_clock_frequency0 == "40.000000 MHz" ? 12.500 :
+                              output_clock_frequency0 == "20.000000 MHz" ? 25.000 : 20.833;
+    always #HALF_NS outclk = ~outclk;
     assign fboutclk = 1'b0;
 endmodule

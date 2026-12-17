@@ -4,14 +4,14 @@
 //
 // What the watchdog promises (docs/registers.md, SMx_EXTCTRL): a machine
 // that stalls in a WAIT is counted, one for every tick it waits; when the
-// count reaches 2^LOG2 the machine goes to the vector instead. The count is
+// count reaches 2^LOG2 or the selected literal limit it takes the vector. The count is
 // kept while the watchdog is off, and stops at its top (16,777,215) instead
 // of going round.
 //
 // This file keeps a count of its own, from that description, and the proof
 // says the machine's counter is always equal to it. It also says when the
 // watchdog fires, where the machine then goes, and the bound that programs
-// rely on: with the watchdog on, no wait lasts more than 2^LOG2 + 1 ticks.
+// rely on: with a fixed setting no wait lasts beyond the limit plus one.
 //
 // Nothing here is in src/. The script (wdt.sby) makes five signals of the
 // machine visible to this checker with the proof tool's `expose` command:
@@ -35,6 +35,7 @@ module wdt_check (
     input wire        force_valid,
     input wire [15:0] force_instr,
     input wire [31:0] cfg_clkdiv, cfg_execctrl, cfg_shiftctrl, cfg_pinctrl, cfg_extctrl,
+    input wire [23:0] cfg_wdt_limit,
     input wire [15:0] mem_instr,
     input wire [31:0] pins,
     input wire [7:0]  irq,
@@ -55,7 +56,7 @@ module wdt_check (
         .cod_manch(cod_manch), .cod_lvl(cod_lvl), .mrx_valid(mrx_valid), .mrx_bit(mrx_bit),
         .force_valid(force_valid), .force_instr(force_instr),
         .cfg_clkdiv(cfg_clkdiv), .cfg_execctrl(cfg_execctrl), .cfg_shiftctrl(cfg_shiftctrl),
-        .cfg_pinctrl(cfg_pinctrl), .cfg_extctrl(cfg_extctrl),
+        .cfg_pinctrl(cfg_pinctrl), .cfg_extctrl(cfg_extctrl), .cfg_wdt_limit(cfg_wdt_limit),
         .mem_instr(mem_instr), .pins(pins), .irq(irq),
         .tx_empty(tx_empty), .tx_data(tx_data), .tx_level(tx_level),
         .rx_full(rx_full), .rx_level(rx_level),
@@ -69,6 +70,8 @@ module wdt_check (
     wire        on   = cfg_extctrl[16];
     wire [4:0]  vec  = cfg_extctrl[21:17];
     wire [4:0]  log2 = (cfg_extctrl[28:24] > 5'd23) ? 5'd23 : cfg_extctrl[28:24];
+    wire        exact = cfg_extctrl[30];
+    wire [23:0] limit = exact ? cfg_wdt_limit : (24'd1 << log2);
 
     // "this clock the machine waited": an instruction was evaluated, it
     // stalled, and what it stalled on is a wait
@@ -92,13 +95,13 @@ module wdt_check (
 
     // ---- "the watchdog was on, with one setting, for the whole of this wait"
     reg       steady;
-    reg [4:0] log2_then;
+    reg [23:0] limit_then;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            steady <= 1'b0;  log2_then <= 5'd0;
+            steady <= 1'b0;  limit_then <= 24'd0;
         end else if (n == 24'd0 || restart || force_valid || (evaluate && (!waited || wdt_fire))) begin
-            steady <= on;  log2_then <= log2;  // a wait may begin at the next clock: note the setting
-        end else if (!on || log2 != log2_then)
+            steady <= on;  limit_then <= limit;
+        end else if (!on || limit != limit_then)
             steady <= 1'b0;
     end
 
@@ -117,14 +120,13 @@ module wdt_check (
         if (rst_n) begin
             // 1. The machine's counter is the number of ticks waited.
             assert (wdt_cnt == n);
-            // 2. The watchdog fires on a tick of waiting, when it is on and
-            //    the count has reached 2^LOG2, and at no other time.
-            assert (wdt_fire == (waited && on && n[log2]));
-            // 4. The bound: with the watchdog on from the start of a wait,
-            //    the count never passes 2^LOG2, so the wait is over after
-            //    2^LOG2 + 1 ticks at most.
-            if (steady && on && log2 == log2_then)
-                assert (n <= (24'd1 << log2));
+            // 2. Include changes during a wait. The original bit test
+            //    still applies in LOG2 mode, even above the threshold.
+            if (exact) assert (wdt_fire == (waited && on && n >= cfg_wdt_limit));
+            else       assert (wdt_fire == (waited && on && n[log2]));
+            // 4. With an unchanged limit, the count never passes it.
+            if (steady && on && limit == limit_then)
+                assert (n <= limit);
         end
         // 3. Having fired, the machine is at the vector.
         if (live && rst_n && fired)
@@ -132,6 +134,7 @@ module wdt_check (
 
         // Reachable: a wait that the watchdog ends, and a count at its top.
         cover (live && rst_n && fired);
-        cover (live && rst_n && waited && log2 == 5'd2 && wdt_fire);
+        cover (live && rst_n && waited && !exact && log2 == 5'd2 && wdt_fire);
+        cover (live && rst_n && steady && exact && n == 24'd6 && limit == 24'd6 && wdt_fire);
     end
 endmodule

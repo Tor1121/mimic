@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       n:
-        description: 'How many mutants (of about 1,360 possible)'
+        description: 'How many mutants (capped at the available candidates)'
         default: '400'
       seed:
         description: 'Which ones: the seed of the choice'
@@ -15,13 +15,16 @@ on:
       ref:
         description: 'Branch or commit to test (default: this one)'
         default: ''
+      timeout:
+        description: 'Time limit per check in seconds'
+        default: '7200'
       places:
         description: 'Only these mutants: file:line:column;file:line:column;... (default: a random choice)'
         default: ''
 jobs:
   shard:
     runs-on: ubuntu-24.04
-    timeout-minutes: 340
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
@@ -41,6 +44,7 @@ jobs:
       - name: SymbiYosys for the proofs, beside the path (the simulations keep the iverilog installed above)
         run: |
           curl -fsSL https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-06-01/oss-cad-suite-linux-x64-20260601.tgz | tar xz -C "$RUNNER_TEMP"
+          echo "MUTATE_YOSYS=$RUNNER_TEMP/oss-cad-suite/bin/yosys" >> "$GITHUB_ENV"
           echo "MUTATE_SBY=$RUNNER_TEMP/oss-cad-suite/bin/sby" >> "$GITHUB_ENV"
       - name: The latch cell's model, at the PDK version the Tiny Tapeout flow builds with
         run: |
@@ -58,14 +62,22 @@ jobs:
             curl -fsSL -o sram/$f $PDK/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/$f
           done
           echo "PDK_SRAM=$PWD/sram" >> "$GITHUB_ENV"
-      - name: The design as it is must pass (shard 0 only)
-        if: matrix.shard == 0
-        run: python verif/mutation/mutate.py one none --chip
+      # Bound both runs together, leaving time for setup and upload even on shard 0.
       - name: Mutants
+        timeout-minutes: 330
+        env:
+          N: ${{ inputs.n }}
+          SEED: ${{ inputs.seed }}
+          PLACES: ${{ inputs.places }}
+          LIMIT: ${{ inputs.timeout }}
+          SHARD: ${{ matrix.shard }}
+          FST: -none
         run: |
-          python verif/mutation/mutate.py run --n ${{ inputs.n }} --seed ${{ inputs.seed }} \
-              --places "${{ inputs.places }}" \
-              --shard ${{ matrix.shard }}/12 --jobs 3 --chip --shell --out mutation-${{ matrix.shard }}.json
+          if [ "$SHARD" = 0 ]; then
+            python verif/mutation/mutate.py one none --chip --timeout "$LIMIT"
+          fi
+          python verif/mutation/mutate.py run --n "$N" --seed "$SEED" --places "$PLACES" \
+              --timeout "$LIMIT" --shard "$SHARD/12" --jobs 4 --chip --shell --out "mutation-$SHARD.json"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -83,4 +95,4 @@ jobs:
         with:
           merge-multiple: true
       - name: All shards together
-        run: python3 verif/mutation/mutate.py report mutation-*.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 verif/mutation/mutate.py report --all-shards mutation-*.json | tee -a "$GITHUB_STEP_SUMMARY"

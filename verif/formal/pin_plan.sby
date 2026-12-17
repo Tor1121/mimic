@@ -1,0 +1,33 @@
+# sby -f pin_plan.sby
+[tasks]
+sm0
+sm1
+sm2
+sm3
+
+[options]
+mode prove
+depth 3
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -I. mimic_sm.v
+sm0: chparam -set SM_ID 0 -set MRX 1 mimic_sm
+sm1: chparam -set SM_ID 1 mimic_sm
+sm2: chparam -set SM_ID 2 mimic_sm
+sm3: chparam -set SM_ID 3 mimic_sm
+hierarchy -check -top mimic_sm
+proc
+opt_clean
+expose mimic_sm/w:cod_tx_flip
+read_verilog -formal pin_plan.v
+prep -top pin_plan -flatten
+async2sync
+opt
+
+[files]
+../../src/mimic_regs.vh
+../../src/mimic_sm.v
+pin_plan.v

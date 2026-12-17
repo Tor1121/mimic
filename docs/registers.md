@@ -70,15 +70,17 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x15 | `CRC_RES_A` | Set A: the value `CRC_OK` compares the register with, left-aligned (write only) |
 | 0x16 | `CRC_POLY_B` | Set B |
 | 0x17 | `CRC_RES_B` | Set B |
-| 0x18 | `CRC_CTRL` | [0] INIT_ONES_A [1] SEND_INV_A [8] INIT_ONES_B [9] SEND_INV_B; read only: [18:16] the control pins 26..24 |
+| 0x18 | `CRC_CTRL` | [0] INIT_ONES_A [1] SEND_INV_A [2] USE_INIT_A [8] INIT_ONES_B [9] SEND_INV_B [10] USE_INIT_B; read only: [18:16] the control pins 26..24 |
 | 0x19 | `CRC_REG` | [31:0] the CRC register as stored: the result of the last run stays readable after the unit is switched off (read only) |
 | 0x1A | `CODER_CTRL` | Line coder settings, shared by all machines: [0] NRZI [3:1] STUFF [4] IDLE [5] PAIR_EN [9:6] PAIR [10] MANCH [11] LEVELS |
 | 0x1B | `STORE_PTR` | [The store](#the-store): [9:0] the word address the host's next access goes to |
 | 0x1C | `STORE_DATA` | [15:0] write: the word goes to that address; read: the word at that address. Either way the address then goes up by one, wrapping at 1,024 |
 | 0x1D | `PAGE_LOAD` | Write: [4:0] page, [9:8] machine: swap that machine to that page. Read: [3:0] one bit a machine, 1 while it waits for a swap or is in one |
-| 0x1E | `STREAM_TX` | The stream out of the store: [9:0] the next address, [25:16] the end (the first address that is not sent), [29:28] the machine whose TX FIFO it feeds, [31] running |
-| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same fields. [30] `LOOK`: the machine's words are looked up instead; [27] `BYTES`: by the byte; [26] `WRITES`: a pushed word with its bit 26 set is written at the address it names ([Looking up](#the-store), below) |
+| 0x1E | `STREAM_TX` | The stream out of the store: [9:0] the next address, [25:16] the end (the first address that is not sent), [27] `WIDE` pairs two words, [29:28] the machine whose TX FIFO it feeds, [31] running |
+| 0x1F | `STREAM_RX` | The stream into the store, from a machine's RX FIFO: the same addresses, machine and run bit. [30] `LOOK`: the machine's words are looked up instead; [27] `BYTES`: by the byte; [26] `WRITES`: a pushed word with its bit 26 set is written at the address it names ([Looking up](#the-store), below) |
 | 0x60 | `PIN_MATCH` | [31:16] which pads count, [15:0] the level each must have. Input pin 26 then reads 1 when every pad that counts had its level a clock ago ([A combination of pads](#a-combination-of-pads), below) |
+| 0x61 | `CRC_INIT_A` | [31:0] Set A start value, left-aligned (write only) |
+| 0x62 | `CRC_INIT_B` | [31:0] Set B start value, left-aligned (write only) |
 
 ## Per state machine
 
@@ -96,6 +98,7 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | 0x7 | `SM_RXF` | read: pop RX FIFO |
 | 0x8 | `SM_EXTCTRL` | extensions, see below |
 | 0xD | `SM_DBG_STATE` | [27] FORCED [26] PHASE [25] EXEC_VALID [20:16] DELAY [13:8] OSR_CNT [5:0] ISR_CNT |
+| 0xE | `SM_WDT_LIMIT` | [23:0] Consecutive stalled ticks minus one for `WDT_EXACT` (write only) |
 
 `SM_DBG_X`, `SM_DBG_Y`, `SM_DBG_ISR`, `SM_DBG_OSR` read the scratch and shift registers.
 
@@ -129,6 +132,13 @@ Everything Mimic adds to a state machine is switched on here. All bits are
 | 23:22 | `STATIRQ_SEL` | Which IRQ flag `STATIRQ` looks at: flag 4 + this value |
 | 28:24 | `WDT_LOG2` | The watchdog fires after 2^N ticks of waiting (N up to 23) |
 | 29 | `PAGES` | The machine may ask for a page of [the store](#the-store) itself, by writing pins 27 to 31. Write only: it reads back 0 |
+| 30 | `WDT_EXACT` | With `WDT_EN`, use `SM_WDT_LIMIT` instead of `WDT_LOG2` |
+| 31 | `TX_PEEK` | Enable `pull peek` (0x80A1 before delay and side-set) |
+
+**`TX_PEEK`.** With bit 31 set, `pull peek` waits for a TX word, copies it
+into the OSR and resets the output shift count. The word stays at the head
+of the FIFO. A later pull or autopull can consume it. With bit 31 clear
+the encoding stays reserved.
 
 **`HOSTW`: narrow words.** A byte-oriented protocol wastes three of every
 four bytes on SPI if each FIFO word is 32 bits. With `HOSTW` the host
@@ -166,7 +176,9 @@ because the program has room for one test.)
 
 **The watchdog.** A machine that stalls in a `WAIT`, in an `IRQ` wait, or
 in a coded `IN` waiting for a bit from the Manchester receiver is counted,
-one for every tick it waits. When the count reaches 2^`WDT_LOG2` the
+one for every tick it waits. The limit is 2^`WDT_LOG2` ticks by default.
+With `WDT_EXACT` set it is `SM_WDT_LIMIT` + 1, from 1 to 16,777,216 ticks.
+A condition met on the last tick succeeds. When the count reaches the limit the
 machine goes to `WDT_VEC` instead and the count starts again. The count
 goes back to zero whenever the machine does anything but wait. This is
 what gets a program off a bus that has gone dead, and it is also a timer:
@@ -255,7 +267,10 @@ pin`, `in pins`, `mov x, pins`). Both read 0 while `CRC_EN` is 0.
 | 24 | `CRC_OK` | The register equals `CRC_RES` of the selected set |
 | 25 | `CRC_BIT` | The bit `CRC_SEND` would send next |
 
-**Start value.** All zeros, or with `INIT_ONES` ones across the CRC's width.
+**Start value.** With `USE_INIT_A` or `USE_INIT_B` set, the corresponding
+`CRC_INIT_A` or `CRC_INIT_B` overrides `INIT_ONES`. Write the start value
+in the top W bits with zeros below. With `USE_INIT` clear the start value
+is zero, or with `INIT_ONES` ones across the CRC's width.
 The width is not a setting: it is taken from the lowest set bit of `POLY`
 (the constant term of a W-bit polynomial, at bit 32 - W). While `CRC_EN` is 0
 and during the first clock in which it is 1, the register reads as the start
@@ -425,11 +440,16 @@ the one loaded.
 **Streams.** There are two, one in each direction, each with a start
 address, an end address and a machine.
 
-- *Out of the store* (`STREAM_TX`): while the stream runs and the
+- *Out of the store* (`STREAM_TX` with `WIDE` clear): while the stream runs and the
   machine's TX FIFO has room, the next word is written to it, as a host
   write of that value: the 16 bits twice, to fill the 32-bit word, as a
   two-byte host write does. One word in two clocks at most. The program
   sees nothing new: an empty FIFO when the data has run out.
+- *Paired words* (`STREAM_TX` with `WIDE` set): the first 16-bit word
+  becomes the low half of a FIFO entry and the next word the high half.
+  Both addresses count 16-bit words and wrap at 1,024. The start and
+  exclusive end must have the same parity or the stream will not start.
+  The pointer waits at the high half until the FIFO takes the entry.
 - *Into the store* (`STREAM_RX`): while the machine's RX FIFO holds a word
   and the stream has room, the word is read from the FIFO and its low 16
   bits go into the store (its top 16 with `HOSTRX_TOP`). One word a clock
@@ -438,7 +458,9 @@ address, an end address and a machine.
 
 Write the register with bit 31 set to start a stream; it stops by itself at
 the end address and bit 31 then reads 0. Writing it with bit 31 clear stops
-it. A stream whose start and end are the same address does not start.
+it. Equal start and end addresses with bit 31 set send all 512 pairs in
+wide TX mode. They do not start a narrow TX stream or a normal RX stream.
+RX look-up ignores the end address and runs until stopped.
 Reading the register while it runs shows how far it has come.
 
 **Looking up.** With bit 30 of `STREAM_RX` (`LOOK`) set as well as bit 31,
@@ -607,8 +629,8 @@ at the program counter. `Host.read_program()` does this.
 ### Sequenced writes
 
 The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
-`SMx_PINCTRL`, `SMx_EXTCTRL`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
-`PAD_*_INV`, `PIN_MATCH`, `CODER_CTRL`, the `CRC_POLY`, `CRC_RES` and
+`SMx_PINCTRL`, `SMx_EXTCTRL`, `SMx_WDT_LIMIT`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
+`PAD_*_INV`, `PIN_MATCH`, `CODER_CTRL`, the `CRC_POLY`, `CRC_RES`, `CRC_INIT` and
 `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
 sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
 after the bus write instead of one. The sequencer takes one write at a time

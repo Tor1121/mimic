@@ -25,7 +25,8 @@
 // Both read 0 while EN is 0, and only attached machines drive the controls,
 // so with EXTCTRL = 0 everywhere the pin map is what it was without the unit.
 //
-// The start value is zero or ones across the CRC's width. The width is not
+// With USE_INIT the start value is the selected bank's CRC_INIT word.
+// Otherwise it is zero or ones across the CRC's width. The width is not
 // stored: a W-bit polynomial written left-aligned has its constant term (always
 // 1) at bit 32 - W, so "ones from the lowest set bit of POLY upward" is the
 // start value. The register takes the start value of the set selected *now*
@@ -75,8 +76,8 @@ module mimic_crc #(
 `include "mimic_regs.vh"
 
     // ------------------------------------------------------- configuration
-    wire [31:0] poly_a, poly_b, res_a, res_b;
-    wire [9:0]  ctrl;
+    wire [31:0] poly_a, poly_b, res_a, res_b, seed_a, seed_b;
+    wire [10:0] ctrl;
     mimic_cfg #(.LATCH(LATCH)) u_poly_a (
         .clk(clk), .rst_n(rst_n), .d(sw_data), .q(poly_a),
         .setup(sw_setup & (sw_addr == A_CRC_POLY_A)), .go(sw_go & (sw_addr == A_CRC_POLY_A)));
@@ -89,8 +90,14 @@ module mimic_crc #(
     mimic_cfg #(.LATCH(LATCH)) u_res_b (
         .clk(clk), .rst_n(rst_n), .d(sw_data), .q(res_b),
         .setup(sw_setup & (sw_addr == A_CRC_RES_B)), .go(sw_go & (sw_addr == A_CRC_RES_B)));
-    mimic_cfg #(.W(10), .MASK(CRC_CTRL_WMASK[9:0]), .LATCH(LATCH)) u_ctrl (
-        .clk(clk), .rst_n(rst_n), .d(sw_data[9:0]), .q(ctrl),
+    mimic_cfg #(.LATCH(LATCH)) u_seed_a (
+        .clk(clk), .rst_n(rst_n), .d(sw_data), .q(seed_a),
+        .setup(sw_setup & (sw_addr == A_CRC_INIT_A)), .go(sw_go & (sw_addr == A_CRC_INIT_A)));
+    mimic_cfg #(.LATCH(LATCH)) u_seed_b (
+        .clk(clk), .rst_n(rst_n), .d(sw_data), .q(seed_b),
+        .setup(sw_setup & (sw_addr == A_CRC_INIT_B)), .go(sw_go & (sw_addr == A_CRC_INIT_B)));
+    mimic_cfg #(.W(11), .MASK(CRC_CTRL_WMASK[10:0]), .LATCH(LATCH)) u_ctrl (
+        .clk(clk), .rst_n(rst_n), .d(sw_data[10:0]), .q(ctrl),
         .setup(sw_setup & (sw_addr == A_CRC_CTRL)), .go(sw_go & (sw_addr == A_CRC_CTRL)));
 
     // ----------------------------------------------------------- controls
@@ -130,7 +137,9 @@ module mimic_crc #(
         for (i = 1; i < 32; i = i + 1)
             span[i] = span[i-1] | poly[i];
     end
-    wire [31:0] init = init_ones ? span : 32'd0;
+    wire        use_init = setb ? ctrl[10] : ctrl[2];
+    wire [31:0] init = use_init ? (setb ? seed_b : seed_a)
+                                : init_ones ? span : 32'd0;
 
     // ----------------------------------------------------------- register
     reg [31:0] crc;
@@ -164,7 +173,7 @@ module mimic_crc #(
     // the host reads the stored register: what a run left there stays
     // readable after EN falls, until the next run begins
     assign value    = crc;
-    assign ctrl_rd  = {13'd0, vpin, 6'd0, ctrl};
+    assign ctrl_rd  = {13'd0, vpin, 5'd0, ctrl};
 endmodule
 
 `default_nettype wire
