@@ -129,4 +129,5 @@ python3 verif/layout/macro_supply.py map --verify \
 
 The original gate-level Makefile includes only 16-bit-wide memory
 models by default. For the store trial pass
-`EXTRA_ARGS="$sram/verilog/$macro.v"` when building the gate simulation.
+`VERILOG_SOURCES="$sram/verilog/$macro.v"` in the environment before running
+`make GATES=yes` in `test`.

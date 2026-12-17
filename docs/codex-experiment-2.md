@@ -53,3 +53,117 @@ supply shapes. It does not excuse an error elsewhere.
 
 **What I did not check.** I reused the existing placements and routes for
 the control. I did not repeat their synthesis or run new silicon tests.
+
+## Two live CRCs
+
+The same serial link can check an incoming frame while generating the
+check bits of an outgoing one. In [`crc`](../experiments/design2/crc.patch)
+(`97ba783`) both machines run the shipped CRC program. They transfer the
+bytes of `123456789` and the CRC-16/USB check bytes `C8 B4`. The receiver
+accepts the clean frame and rejects each of four single-bit errors.
+CRC-16/USB names the calculation here. This is a digital test.
+
+Write a machine mask to `CRC_ROUTE` at `0x63`. A set bit assigns that
+machine's control writes on virtual pins 24–26 to the second unit. At
+reset the mask is zero. Both units must be idle and no machine may
+write the enable pin on that clock. Each unit has its own owner,
+accumulator and choice between the two programmed profiles. Programming
+a profile changes it for both. The original result pins are 24 and 25,
+the new ones 28 and 29. Read the second unit's three controls in
+`CRC_ROUTE[18:16]` and its saved result in `CRC_AUX` at `0x64`.
+
+**What I did not check.** The frame test does not check a USB transceiver
+or simultaneous traffic on two physical links.
+
+## Eight narrow receives
+
+The SPI target takes eight bytes before the host reads one. On the same
+transfer the original queue stalls after four. [`queue`](../experiments/design2/queue.patch)
+(`1ebb44a`) keeps all four 32-bit TX slots. The cost is giving up half
+of each received word and controlling the writes to each half separately.
+
+Write the four-machine mask to `PACK_RX` at `0x65`, with all other bits
+zero. Changing a bit clears **both** queues of that machine. With neither
+queue joined, a set bit gives eight 16-bit RX slots. A right shift saves
+the upper half and a left shift saves the lower half. Reading repeats
+the saved half twice. Joined queues keep their usual widths and depths.
+Reset selects ordinary queues.
+
+The new proof compares an eight-slot queue with a shift register.
+It leaves pushes, pops, flushes, TX traffic and the choice of half free.
+One proof with a variable bit index ran for over 400 CPU seconds without
+finishing. Proving each of the 16 bit positions separately finished.
+Both full-queue and drain witnesses were reached.
+
+**What I did not check.** The new proof fixes the receive format. The
+lockstep test exercises changes of format. No extra full-width slots
+were added.
+
+## A fifth machine
+
+Five instances of the shipped UART transmitter start on the same clock
+and send five different messages. [`fifth`](../experiments/design2/fifth.patch)
+(`94d768c`) adds a complete machine, 32 resident instructions and its
+own pair of queues. The tests drive it both by direct bus access and
+through the SPI host.
+
+Write exactly 1 to `FIFTH` at `0x68` to expose machine 4 until reset.
+It starts stopped. Bit 0 reads back the selection and bits 11–8 and
+15–12 give the TX and RX levels. Its registers at `0x70–0x7F` use the
+usual offsets. `CTRL` bits 12, 13 and 14 enable it, restart it and
+restart its divider. `IMEM_PTR` bit 12 selects its instruction memory.
+`DBG_CFGINFO` then reports five machines. Each group in `FSTAT` gains
+a fifth bit. `FDEBUG` bits 4, 12, 20, 5 and 6 report RX stall, RX
+underflow, TX overflow, TX stall and watchdog respectively.
+
+The fifth machine can take a link from machine 3 and wins a simultaneous
+pad write. Relative IRQ numbers still wrap modulo four. The store,
+interrupt summary and short SPI status retain their four-machine
+interfaces. Use full-width host words for machine 4. Only machine 0 has
+the Manchester receiver.
+
+**What I did not check.** The UART demonstration does not show that
+two complete USB or CAN programs can share the remaining resources.
+
+## A second address comparison
+
+Two copies of the address decoder can each recognize a different
+strobed address on one bus. They can also watch two buses. The
+[program survey](../experiments/design2/README.md#scope) lists multiple
+independent comparators as needing hardware. [`match`](../experiments/design2/match.patch)
+(`7fb936d`) duplicates the masked comparison and its one-clock result.
+
+The new `PIN_MATCH_B` at `0x67` takes desired pad levels in bits 15–0
+and a mask in bits 31–16. Write it through the usual sequencer. Read
+the result on virtual input 30. Reset leaves the mask empty and the
+result zero. The original comparison on pin 26 is independent.
+
+**What I did not check.** These are equality tests. The trial does not
+provide arbitrary logic on the pins or capture pulses between clocks.
+
+## Two frame buffers
+
+Two maximum Ethernet frames fit at once. The test receives a 1,518-byte
+frame, rearms the shipped receiver and reads the first 32 words over
+SPI while a second frame arrives. It recovers both frames and checks
+both CRC verdicts. The receiver still needs the whole chip clocked
+at 40 MHz for this demonstration.
+
+[`store`](../experiments/design2/store.patch) (`6aed61d`) replaces the
+1,024 × 16 memory with one 1,024 × 32 memory. Each row holds one word
+from each bank. The macro grows from 236.80 to 416.64 µm wide at the
+same height of 336.46 µm. It still has one port. Reads and writes from
+different users take turns. The supply map comes from the new LEF
+and GDS. The three checks that open the gaps in the Metal4 obstruction
+now find 32 gaps instead of 16.
+
+Write `STORE_BANK` at `0x66` with bits 0–3 selecting the host, TX,
+RX including look-ups, and program pages respectively. Leave the higher
+bits zero. A busy engine keeps its selection. Read back the register to
+see which bits changed. Give the host one clock to refill after a
+change. Addresses still wrap at 1,024. Reset selects bank zero for all
+four users and preserves both banks.
+
+**What I did not check.** The receiver has time to rearm between frames.
+This does not establish reception at the minimum gap or continuous
+capture above the host's read rate.
