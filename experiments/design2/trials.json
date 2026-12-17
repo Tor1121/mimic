@@ -17,7 +17,8 @@
   "match": {
     "source": "c0b40bc52d2ee62102e7f2319040bf3409597948",
     "test": "two_matches",
-    "staged_tree": "94997c9884a8bef7f94ad5ec370e69432de275f6"
+    "staged_tree": "a17abb7a8a07915da63c1274a2350c0bb8ef7b68",
+    "pins": "match_pins"
   },
   "store": {
     "source": "76b6d84f9bb04407fbc3be82cf693927604bf485",
