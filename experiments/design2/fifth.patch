@@ -377,10 +377,25 @@ index 48635f1838deb4cbf361756e0d56f69466315dbc..a5bebba40903fc3c61f64ecb57a4d7fa
  localparam [6:0]  A_IMEM_WORDS = 7'h20;
  localparam integer IMEM_PTR_ADDR_LSB = 0;
 diff --git a/sw/mimic/host.py b/sw/mimic/host.py
-index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..f6db7dacf50e281f9a29211fe147d70694ab4be4 100644
+index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..9da553f376aa11ad5907f2fd9bcef03807fa8bcc 100644
 --- a/sw/mimic/host.py
 +++ b/sw/mimic/host.py
-@@ -241,20 +241,33 @@ class Host:
+@@ -206,7 +206,13 @@ class Host:
+         self.set_enabled(1 << sm, False)
+         self.sm_set_config(sm, cfg)
+         self.sm_clear_fifos(sm, cfg.shiftctrl)
+-        self.bus.write(R.FDEBUG, 0x11111111 << sm)
++        # The legacy mask also writes four reserved bits, some of which
++        # now belong to a different machine. Keep old bus words until opt-in.
++        debug = 0x11111111 << sm
++        if self.n_sm == 5:
++            debug = (0x11010101 << sm) if sm < 4 else (
++                (1 << 4) | (1 << 12) | (1 << 20) | (1 << R.FIFTH_TXSTALL_LSB) | (1 << R.FIFTH_WDT_LSB))
++        self.bus.write(R.FDEBUG, debug)
+         self.sm_restart(1 << sm)
+         self.clkdiv_restart(1 << sm)
+         self.sm_exec(sm, isa.encode_jmp(isa.JMP_ALWAYS, initial_pc))
+@@ -241,20 +247,33 @@ class Host:
          self.bus.write(addr, shiftctrl ^ (1 << R.SHIFTCTRL_FJOIN_RX_LSB))
          self.bus.write(addr, shiftctrl)
  
@@ -418,7 +433,7 @@ index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..f6db7dacf50e281f9a29211fe147d706
  
      def sm_exec(self, sm, instr):
          self.bus.write(R.sm_reg(sm, R.SM_INSTR), instr)
-@@ -360,9 +373,13 @@ class Host:
+@@ -360,9 +379,13 @@ class Host:
          return self.bus.read(R.CRC_REG) >> (32 - width)
  
      def tx_level(self, sm):
@@ -432,7 +447,7 @@ index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..f6db7dacf50e281f9a29211fe147d706
          return (self.bus.read(R.FLEVEL) >> (8 * sm + 4)) & 0xF
  
      def put_blocking(self, sm, word, timeout=1_000_000):
-@@ -419,7 +436,7 @@ class ModelBus:
+@@ -419,7 +442,7 @@ class ModelBus:
              data = int.from_bytes((data & ((1 << 8 * n) - 1)).to_bytes(n, "little") * (4 // n),
                                    "little")
          self._step(("w", addr, data))
@@ -710,10 +725,10 @@ index 3ddba8588360349445ff84c9c388dae15e59db10..681812a8d4807c7e4dda138548301f3a
                  self._step(None)        # the sequencer was busy with a page word: the write waits, a clock or two
 diff --git a/sw/tests/test_fifth.py b/sw/tests/test_fifth.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..3a2a18ec90bf1b74a0a2aae72602c456bc77e293
+index 0000000000000000000000000000000000000000..b0377f0563388412bdd458a0f3ccff5a3afba7d0
 --- /dev/null
 +++ b/sw/tests/test_fifth.py
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,104 @@
 +"""A fifth machine runs concurrently while the four ordinary ports stay live."""
 +import pytest
 +
@@ -800,6 +815,24 @@ index 0000000000000000000000000000000000000000..3a2a18ec90bf1b74a0a2aae72602c456
 +    assert b.bus.read(R.IRQ) == 15
 +    b.host.set_enabled(16, False)
 +    assert b.bus.read(R.CTRL) == 15
++
++
++@pytest.mark.parametrize("spi", [False, True])
++def test_reinitializing_one_machine_preserves_every_other_fault(spi):
++    from mimic.host import SMConfig
++
++    b = Bench(spi=spi)
++    b.host.attach_fifth()
++    for i in range(5):
++        b.host.get(i)   # RX underflow
++        for word in range(5):
++            b.host.put(i, word)  # TX overflow on the fifth write
++    flags = 0x1F << 8 | 0x1F << 16
++    assert b.bus.read(R.FDEBUG) == flags
++    for i in (0, 4, 2, 3, 1):
++        b.host.sm_init(i, SMConfig())
++        flags &= ~((1 << (8 + i)) | (1 << (16 + i)))
++        assert b.bus.read(R.FDEBUG) == flags
 diff --git a/verif/lockstep/fifth.py b/verif/lockstep/fifth.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..d94ae4fabb6839c8d608ce874238ae6a411a7da9
