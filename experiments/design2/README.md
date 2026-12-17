@@ -134,22 +134,24 @@ metrics. It records the hashes of the final netlist and DEF when present.
 
 ## Trial names
 
-Each row names one argument to `prepare.py` and a new test pair. The
+Each row names one argument to `prepare.py` and three new tests. The
 module name goes in both `MODULE` and `COCOTB_TEST_MODULES` in the
-lockstep commands above.
+lockstep commands above. The last column runs through the physical SPI
+interface of the Verilog top level. For example, use
+`make -C test COCOTB_TEST_MODULES=dual_crc_pins` for the CRC trial.
 
-| Argument | Software test under `sw/tests/` | Lockstep module |
-| --- | --- | --- |
-| `crc` | `test_dual_crc.py` | `dual_crc` |
-| `queue` | `test_packed_rx.py` | `packed_rx` |
-| `fifth` | `test_fifth.py` | `fifth` |
-| `match` | `test_two_matches.py` | `two_matches` |
-| `store` | `test_store_banks.py` | `store_banks` |
+| Argument | Software test under `sw/tests/` | Lockstep module | Pin test module |
+| --- | --- | --- | --- |
+| `crc` | `test_dual_crc.py` | `dual_crc` | `dual_crc_pins` |
+| `queue` | `test_packed_rx.py` | `packed_rx` | `packed_rx_pins` |
+| `fifth` | `test_fifth.py` | `fifth` | `fifth_pins` |
+| `match` | `test_two_matches.py` | `two_matches` | `match_pins` |
+| `store` | `test_store_banks.py` | `store_banks` | `store_banks` |
 
-Run `python3 experiments/design2/test_trials.py` to apply each change in
+Run `python3 "$lab/test_trials.py"` to apply each change in
 a private Git index. This checks the exact experimental source tree IDs
 in [trials.json](trials.json), requires the new tests and rejects edits to
-old tests. `python3 experiments/design2/test_notebook.py` checks the
+old tests. `python3 "$lab/test_notebook.py"` checks the
 printed rows against the records under `results/`.
 
 For the packed receiver, also run
@@ -170,7 +172,33 @@ python3 verif/layout/macro_supply.py map --verify \
     MACRO_ARGS="-DMIMIC_SRAM_MACRO -DFUNCTIONAL $sram/verilog/RM_IHPSG13_1P_core_behavioral_bm_bist.v $sram/verilog/$macro.v")
 ```
 
-The original gate-level Makefile includes only 16-bit-wide memory
-models by default. For the store trial pass
-`VERILOG_SOURCES="$sram/verilog/$macro.v"` in the environment before running
-`make GATES=yes` in `test`.
+For the layout, check the actual supply shapes, every Magic box and every
+overlap entry with the same commands as the project's GDS workflow.
+Use the trial's own `verif/layout/*.supply.json` files. Check that both
+rails are connected in the IR report.
+
+```sh
+run=runs/wokwi
+check=verif/layout/macro_supply.py
+python3 "$check" check "$run"/final/def/*.def verif/layout/*.supply.json
+python3 "$check" drc "$run"/final/def/*.def "$run"/*-magic-drc/reports/drc.magic.rpt verif/layout/*.supply.json
+python3 "$check" overlaps "$run"/final/def/*.def "$run"/*-magic-spiceextraction/feedback.txt verif/layout/*.supply.json
+nl=$(realpath "$run"/final/nl/*.nl.v)
+python3 verif/netlist/check_latches.py "$nl"
+lib="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
+for fill in zero one
+do
+    FILL=$fill bash verif/equiv/run.sh "$nl" "$lib" "$(mktemp -d)"
+done
+cp "$nl" test/gate_level_netlist.v
+# The store trial also needs the 32-bit macro above.
+if grep -q '1024x32_c2_bm_bist' "$nl"
+then
+    export VERILOG_SOURCES="$sram/verilog/$macro.v"
+fi
+(cd test && make GATES=yes WAVES=0 SIM_BUILD=sim_build/gate)
+```
+
+For another pin test, include the module name from the last column in
+`COCOTB_TEST_MODULES` on the gate-level command line. The original gate-level
+Makefile includes only 16-bit-wide memory models by default.

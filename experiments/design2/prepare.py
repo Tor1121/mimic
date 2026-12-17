@@ -20,7 +20,8 @@ def check_changes(repo, case):
     allowed = ("src/", "sw/mimic/", "info.yaml")
     changes = git(repo, "diff", "--cached", "--no-renames", "--name-status", BASE)
     module = TRIALS[case]["test"]
-    for expected in (f"sw/tests/test_{module}.py", f"verif/lockstep/{module}.py"):
+    pins = TRIALS[case]["pins"]
+    for expected in (f"sw/tests/test_{module}.py", f"verif/lockstep/{module}.py", f"test/{pins}.py"):
         if f"A\t{expected}" not in changes.splitlines():
             raise ValueError(f"Missing new test {expected}")
     for line in changes.splitlines():

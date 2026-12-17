@@ -26,6 +26,7 @@
   "store": {
     "source": "76b6d84f9bb04407fbc3be82cf693927604bf485",
     "test": "store_banks",
-    "staged_tree": "40afa1ee20e00af6169d7e3928319ba11863abf4"
+    "staged_tree": "40afa1ee20e00af6169d7e3928319ba11863abf4",
+    "pins": "store_banks"
   }
 }
