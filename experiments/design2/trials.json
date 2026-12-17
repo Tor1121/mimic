@@ -2,7 +2,8 @@
   "crc": {
     "source": "7ad64d9f865e94eca606d7a9c9d4e34c4e00dc72",
     "test": "dual_crc",
-    "staged_tree": "66aae102dd3ab4ea541e23532ea1e5370a72204f"
+    "staged_tree": "62a3f55ae2652716d59fdfac8016d9e94bf7d3bf",
+    "pins": "dual_crc_pins"
   },
   "queue": {
     "source": "814966e38ecbf6a92aa3c2046b92a2b2b8c9e0f3",
