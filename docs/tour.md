@@ -116,7 +116,7 @@ build.
 | FIFO links | Data moves from one machine to the next without a host: bridges, and long frames |
 | CRC unit | A checksum must be checked before the answer is due; SPI is too slow for that |
 | Edge-following clock divider, line coder | The other end's clock is not ours (USB, CAN); NRZI, bit stuffing of both kinds, Manchester |
-| Manchester receiver | A bit of 10 Mbit Ethernet lasts four 40 MHz clocks, too short for a program to find its edge; a small fixed circuit finds the bits and a program takes them |
+| Manchester receiver | For reception the board clocks the whole chip at 40 MHz. Each bit lasts four clocks. A fixed circuit finds the edges and a program takes the bits |
 | Loopback, pad inverts, readable state | The chip can be tested with nothing connected |
 
 ## 5. What has not been shown
@@ -132,8 +132,12 @@ build.
   its lights. That is one computer and one hub. The Ethernet programs
   sent packets to that laptop's network adapter over a real cable and
   answered its `ping`, 299 times of 300: one adapter, one short cable.
-- **USB beyond one low-speed device** with one endpoint. **CAN error
-  frames** and 29-bit identifiers.
+- **Full-speed USB on a board.** At 48 MHz the digital tests cover
+  enumeration and [keyboard reports](../sw/tests/test_usb_keyboard.py).
+  The laptop used low speed. USB pad performance remains untested.
+- **Full CAN error handling.** The programs handle 29-bit identifiers
+  and some errors. [The limits](protocols.md#what-is-missing) include
+  overlapping error flags and overload frames.
 - **Analogue reality.** The modelled lines are digital: no slow edges, no
   reflections.
 

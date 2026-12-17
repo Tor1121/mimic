@@ -250,19 +250,22 @@ What the chip does not do:
   finds the three short ones when standard mode is off.
 - A long protocol takes several machines (the USB device all four, the CAN
   node three), so fewer things run at once.
-- Ethernet: frames of up to 100 bytes in and 144 out (104 out while the
-  chip also listens); a slow host loses the first `ping` after the address
-  has been asked for.
-  [docs/eth-rx-notes.md](docs/eth-rx-notes.md) has the list.
-- USB: one low-speed device with one endpoint, so not a keyboard or a
-  mouse; a second endpoint does not fit in the four machines as they are
-  ([docs/usb-notes.md](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)). What it does instead: a
-  program on a computer reads a board's switches and sets its lights
-  through requests on the one endpoint. It has met one real computer (a
-  Windows laptop, through a hub, on two days). CAN: no error
-  frames, no 29-bit identifiers. DALI: a lamp with three queries and five
-  commands, no addressing by search. 1-Wire device: READ ROM only, no
-  search.
+- **Ethernet reception needs a 40 MHz board clock.** The linked queues
+  hold up to 100 bytes in and 144 out (104 out while listening).
+  A slow host can lose the first `ping` after an address request
+  ([timing notes](docs/eth-rx-notes.md)). The store can hold one
+  [1,518-byte frame](sw/tests/test_ethernet_store_rx.py) including its
+  checksum. The host must rearm reception for the next frame.
+- **USB.** The [low-speed device](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)
+  uses one endpoint to read switches and set lights. It worked through
+  a hub on one laptop on two days. The full-speed device needs a 48 MHz
+  board clock. Its [keyboard tests](sw/tests/test_usb_keyboard.py) are
+  digital. They do not measure the pads.
+- **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. Error
+  handling is [partial](docs/protocols.md#what-is-missing). No CAN FD.
+- **DALI.** The lamp handles three queries and five commands. No
+  addressing by search. **1-Wire** supports READ ROM and SEARCH ROM,
+  with no overdrive or conditional search.
 
 What has not been checked:
 

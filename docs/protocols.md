@@ -24,6 +24,16 @@ chip is.*
 > open-source logic analyser software, whose decoders nobody here wrote:
 > it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
 
+**Set the board clock for the protocol.** The board must clock the whole
+chip at **40 MHz for 10 Mbit Ethernet reception** and **48 MHz for
+digital full-speed USB**. These programs cannot run together at one
+clock setting. An Ethernet bit takes 100 ns. At 40 MHz the receiver
+samples both edges of four clocks, giving eight samples per bit. The
+full-speed USB program uses four clocks per bit at 12 Mbit/s.
+The [USB tests](../sw/tests/test_usb_full_speed.py) check digital
+signals. They do not establish whether the pads meet USB electrical
+limits.
+
 ## How to read the evidence columns
 
 | Column | What it means |
@@ -222,15 +232,18 @@ Notes, so that nothing here is read as more than it is:
   device on the FPGA board: USB a laptop, UART and I2C a Pico's own
   controllers, Ethernet a laptop's network adapter. The others have met
   only the chip's own other end, there or in simulation.
-- **SWD** has no target. The **JTAG target** implements a serial TAP
+- **SWD** has a [test target](../sw/tests/test_swd_target.py) with an ID
+  and two writable words. It cannot access a processor or its memory. The **JTAG target** implements a serial TAP
   subset, with no boundary-scan cells or TRST. TCK is pad 3. Allow at
   least 24 chip clocks per half cycle and keep TDI and TMS stable
   through TCK high. The target uses three machines, leaving one for
   the controller.
-- **The logic analyser** holds 38 words and keeps nothing from before the
-  trigger.
-- **The I2C target** takes four bytes between two visits of the host (its
-  FIFO); a fifth is acknowledged and lost. It does not stretch the clock.
+- **The logic analyser** keeps up to 38 words after the trigger in the
+  queues. The [store version](../sw/tests/test_store_analyser.py) keeps
+  up to 1,024 samples of 16 bits each, including samples before the trigger.
+- **The I2C target** queues four bytes. In the default mode a fifth
+  byte is acknowledged and lost if the host has yet to read the queue.
+  With `stretch=True` the target holds the clock low until there is room.
 - **The I2C stand-in** replays and models nothing: it answers what the
   device was heard to answer after the same bytes were written, and 0xFF
   to anything else. What is written to it changes none of its answers. It
@@ -242,10 +255,12 @@ Notes, so that nothing here is read as more than it is:
   READ ROM only. Add the programs in `onewire_search.pio` for search
   (tested at 70 microseconds per slot with a 6 microsecond read pulse).
   No overdrive or conditional search.
-- **USB**: one low-speed device with one endpoint, so not a keyboard
-  ([usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit) has why). It answers two requests of
-  its own instead, by which a program on a computer reads five switches
-  and sets five lights. No host.
+- **USB devices only.** The [low-speed version](usb-notes.md#december-8-why-a-keyboard-does-not-fit)
+  uses one control endpoint. A computer can read five switches and
+  set five lights through it. At full speed, choose either retries
+  after a missing acknowledgement or a separate interrupt IN endpoint
+  for [keyboard reports](../sw/tests/test_usb_keyboard.py). The two
+  options share hardware and cannot run together. No USB host.
 - **Classical CAN** supports data frames up to eight bytes and remote
   frames with DLC zero. No CAN FD. For error signalling use `ErrorNode`
   (48 clocks per bit in tests). It folds arbitration into TX to free
