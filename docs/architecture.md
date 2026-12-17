@@ -2304,7 +2304,10 @@ RP2040", has the measurement.
 - **Ethernet.** With the linked queues, the limits are 100 bytes in and
   144 out (104 out while listening). The store can hold a full frame
   for [transmission](../sw/tests/test_store.py) or
-  [reception](../sw/tests/test_ethernet_store_rx.py). The FPGA trial
+  [reception](../sw/tests/test_ethernet_store_rx.py). With a host-supplied
+  FCS, [store RX can stay armed during a reply](program-limits.md#ten-more-limits-in-priority-order)
+  of up to 100 bytes before FCS. Burst mode instead budgets one word
+  per received byte plus four per frame. The FPGA trial
   used a real cable. The manufactured chip's pads remain untested.
 
 ### Considered and postponed

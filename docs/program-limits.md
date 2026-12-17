@@ -1,7 +1,7 @@
 # Which limits can a program change?
 
 At 48 MHz one machine can clock I2C at **400 kbit/s** with 65 clocks low
-and 55 high, or **100 kbit/s** with 240 of each. Both lines stay
+and 55 high, or **100 kbit/s** with 228 low and 252 high. Both lines stay
 released during setup. The replacement Maple sender separates data
 from enable. The Wiegand reader can now release both wires between pulses.
 
@@ -9,7 +9,9 @@ This review starts from `e8f5b9d`. It groups repeated claims from
 [STATUS](../STATUS.md), [protocols](protocols.md#what-is-missing), the
 other pages and [flow reports](../flow/reports) by the limit a user
 would encounter. Dated experiments can describe an older chip.
-Each row has one verdict.
+Each row has one verdict. Of **101 entries**, **15 are lifted here**,
+**57 could be lifted by a program** and **29 need hardware**. See
+[the ten new changes in priority order](#ten-more-limits-in-priority-order).
 
 - **Lifted here** means the same check failed on the old path and
   passed on the new one with the frozen Verilog.
@@ -20,12 +22,12 @@ Each row has one verdict.
   resource or needs an external circuit or clock. A slower or narrower
   substitute may still be useful.
 
-## Five changes and their evidence
+## The first five changes and their evidence
 
 | Limit on the old path | Verdict | What to load and what remains |
 | --- | --- | --- |
 | Fast-mode low of 1,150 ns at 40 MHz. The [sweep](../flow/reports/open-drain-2026-12-15.md) reached 360.767 kbit/s with high setup and 362.401 with low setup | Lifted here | `I2C48` at 48 MHz, divider 5, 24 ticks per bit. One controller, no arbitration. Clock stretching or a late host can slow a transfer. |
-| Standard-mode low of 15/32 of 10 µs, 4,687.5 ns instead of 4,700 ns. The old driver uses 96.2 kbit/s at 40 MHz | Lifted here | `standard_mode=True` on `I2C48` selects divider 20 and moves one tick from low to high on both data and ACK. The Pico program keeps its original timing. |
+| Standard-mode low of 15/32 of 10 µs, 4,687.5 ns instead of 4,700 ns. The old driver uses 96.2 kbit/s at 40 MHz | Lifted here | `standard_mode=True` on `I2C48` selects `i2c_std48` at divider 12, giving 19 low ticks and 21 high on data and ACK. The Pico program keeps its original timing. |
 | Five clocks of high drive during controller setup, or a low pulse with the opposite setup order | Lifted here | From reset the new controller leaves the output latches at zero and shifts sink enables. No enable inversion or setup pulse. Requires uninverted bidirectional pads and external pull-ups. |
 | Both Maple pads change data and enable at clock 268 | Lifted here | [Replacement TX](../sw/examples/maple_tx.pio) sets data high during WAIT on B while both pads float. Clock 268 changes only enables. The sender still drives highs and does not add light-gun support. |
 | Wiegand TX drives both idle wires high | Lifted here | [WiegandReader](../sw/mimic/drivers/wiegand.py) with `open_drain=True` changes the three SETs to sink enables. From reset, use adjacent bidirectional pads with pull-ups. The default still drives high. Level conversion is still needed above 3.3 V. |
@@ -63,23 +65,26 @@ to the nearest ns. Assertions use the unrounded times.
 
 | Timing | Fast required | Fast observed | Standard required | Standard observed |
 | --- | ---: | ---: | ---: | ---: |
-| SCL low, minimum | 1300 | 1354 | 4700 | 5000 |
-| SCL high, minimum | 600 | 833 | 4000 | 4000 |
-| START hold, minimum | 600 | 1354 | 4000 | 9583 |
-| Repeated START setup, minimum | 600 | 729 | 4700 | 7333 |
-| STOP setup, minimum | 600 | 729 | 4000 | 7333 |
-| Bus free, minimum | 1300 | 2500 | 4700 | 9833 |
-| SDA setup, minimum | 100 | 521 | 250 | 1917 |
+| SCL low, minimum | 1300 | 1354 | 4700 | 4750 |
+| SCL high, minimum | 600 | 833 | 4000 | 4250 |
+| START hold, minimum | 600 | 1354 | 4000 | 8250 |
+| Repeated START setup, minimum | 600 | 729 | 4700 | 6500 |
+| STOP setup, minimum | 600 | 729 | 4000 | 6500 |
+| Bus free, minimum | 1300 | 2500 | 4700 | 10500 |
+| SDA setup, minimum | 100 | 521 | 250 | 2500 |
 | Data hold on the bus, minimum | 0 | 21 | 0 | 21 |
-| Data or ACK valid, maximum | 900 | 833 | 3450 | 3083 |
+| Data or ACK valid, maximum | 900 | 833 | 3450 | 2250 |
 
 The peer can change SDA one clock after SCL falls. The controller's own
 hold is checked separately against 300 ns. Both wires start high and
 fall immediately. The five cases per mode use zero delay, five clocks on both,
 and the upper delay on SCL alone, SDA alone or both. At 48 MHz the
 100, 300 and 1,000 ns cases round up to 5, 15 and 48 clocks.
-These are digital delays to one threshold. The Standard-mode worst high
-has **no spare clock**. No measurement here establishes analogue rise
+These are digital delays to one threshold. The earlier 240/240 schedule had no
+spare high clock. The new 228/252 split gives 204 clocks high after
+the slowest modelled rise, **12 clocks (250 ns) to spare**. The
+shortest low has 50 ns to spare. Reassemble the file for the new
+Standard-mode program. No measurement here establishes analogue rise
 or fall time, spike suppression, pad delay, bus capacitance or compliance.
 The 1,000 ns Fast-mode case in the original report is outside the
 300 ns rise limit.
@@ -100,12 +105,92 @@ in [the check guide](check-it-yourself.md). The first test commit
 `b2b9137` exercises the old paths. All 13 cases failed there, with
 the model and Verilog agreeing for 431,089 clocks. With the replacements
 and added recovery, pad, SPI and comparison checks, all 21 tests passed.
-Replay compared 19 chip instances for 522,038 clocks without a difference.
+Replay compared 19 chip instances for 520,193 clocks without a difference.
 
 ```sh
 make -C verif/replay
 cd sw
 PYTHONPATH=../verif/replay:. python3 -m pytest -q -s -p recorder tests/test_lift_limits.py
+```
+
+## Ten more limits, in priority order
+
+The [front page](../README.md) and [status](../STATUS.md#what-the-chip-does-not-do)
+come first. I ranked loss of a valid frame or device ahead of setup
+convenience. Next come failed parts of the third round with a reproducible
+decoder check, then faults a bench user can hit with ordinary timing
+or wiring. The ranking uses the 67 program entries at `4dafa92`. A row
+can cover several related observations. Its verdict covers the named
+change in the last column. The same column keeps the remaining restrictions
+visible. Improving the 48 MHz high time refines an existing result and
+does not count again.
+
+| Rank and old limit | Verdict | What changed and what still applies |
+| --- | --- | --- |
+| 1. Ethernet loses an arrival while replying. The queue and CRC are shared. This can lose the first ping on the board | Lifted here | [DuplexEthernet](../sw/mimic/drivers/ethernet.py) at 40 MHz keeps store RX running during TX, with the host appending the outgoing FCS. A full-duplex link and an armed receiver are required. TX accepts 100 bytes before FCS, RX one frame up to 1,518 including FCS. The linked-queue driver still drops the arrival. |
+| 2. The host has to read and rearm between two frames, even at the minimum Ethernet gap | Lifted here | [BurstEthernet](../sw/examples/ethernet_duplex.pio) restarts reception without host service. At a 96-bit gap it kept 15 consecutive 64-byte frames, including FCS. It reserves 1,023 store words and spends one per byte plus four per frame. Drain complete records, then stop and rearm to reuse the space. No indefinite stream or pair of full-size captures. |
+| 3. The DALI lamp has three queries and five commands but no short-address search | Lifted here | [Commissioning](../sw/mimic/drivers/dali.py) finds an unaddressed lamp by binary search on 24 bits, assigns its short address and verifies it. The host supplies time and randomness. Addresses are volatile. Ordinary lighting commands remain a subset. No duplicate-random-address resolution. |
+| 4. The 1-Wire device cannot join a conditional search | Lifted here | [Discovery](../sw/examples/onewire_discovery.pio) with three machines answers EC only when the host enables the alarm. F0 still works with the alarm off. Two machines alone answer READ ROM. Device-specific function commands and overdrive remain absent. |
+| 5. A nonzero remote DLC or a data DLC above eight can lose the following CAN frame | Lifted here | [Full DLC mode](../sw/examples/can_dlc.pio) handles all 16 codes for 11-bit Classical CAN. Remote requests carry no data. Codes 8 through 15 on data frames carry eight bytes. Four machines and IRQ 3 are needed. The mixed-ID and error profiles retain their limits. No CAN FD. |
+| 6. At 40 MHz the original I2C controller falls short at the nominal rates, including control timings without the driver extension | Lifted here | [I2C40](../sw/mimic/drivers/i2c.py) uses 25 ticks. At 400 kbit/s, 52 clocks low and 48 high leave **zero spare low clocks**. At 100 kbit/s, 192 low and 208 high leave eight spare high clocks after a 1 µs rise. Same single-controller and host limits as I2C48. |
+| 7. The I2C stand-in answers only known prefixes. Writes never change answers | Lifted here | [Register mode](../sw/mimic/drivers/i2c_clone.py) seeds a 256-byte image from learned one-byte keys. Writes and reads advance the pointer through FF back to 00. The host can change the image. Unknown bytes start at FF. No automatic sensor behaviour or busy cycle. The four-byte queue and service requirement remain. |
+| 8. Third-round caliper distances disagreed and the display decoder read 9 as q | Lifted here | [Alternate readouts](../sw/mimic/drivers/heldout_formats.py) produce signed distances and all ten digits for the pinned decoders. The caliper sends separate sign-magnitude words, rounded to 0.01 mm or 0.0005 inch. The display can close the bottom of 9. The original formats and scores stand. The unrelated LFAST header source and six-versus-seven cJTAG disagreement in this grouped entry remain unresolved. |
+| 9. The two-machine 1-Wire command loop needs 2 µs of recovery after zero | Lifted here | [Fast recovery](../sw/mimic/drivers/onewire_device.py) accepts a 1 µs high followed by a 1 µs low, including the first read after the command. The original two-microsecond tick path remains available. Timing assumes a digital pull-up. |
+| 10. The FIFO analyser needs adjacent pins and a single trigger input | Lifted here | [PadAnalyser](../sw/mimic/drivers/logic_analyser.py) returns selected pads in caller order and waits for a masked pattern on pads 0–15. It reserves PIN_MATCH. At one sample per clock the first sample follows the match by two clocks. Depth depends on the full span. No pretrigger history in this mode. |
+
+### Loading and checking the new paths
+
+- For Ethernet merge `ethernet_duplex.pio` into the TX program table
+  alongside `ethernet_tx.pio`. Supply `ethernet_store_rx.pio` for single
+  capture or the duplex file for bursts. Call `listen()` before `send()`.
+  `poll_raw()` returns bytes including FCS and a validity flag. A full
+  burst buffer raises `OverflowError` after complete records have been
+  read. The machine checks RX CRC. Polling must leave bus slots for
+  the stream even while TX drains.
+- On the DALI gear call `lamp.enable_search(clock_ms, random24)` and
+  keep polling. Start unaddressed with `address=None`. On the controller
+  call `commission_one(free_address, delay_ms)` on a quiet bus. INITIALISE
+  and RANDOMISE each need two copies within 100 ms. The search window
+  expires after 15 minutes. Host reply timing still matters.
+- For 1-Wire supply `onewire_discovery.pio` and the table from
+  `onewire_search.programs()` to `OneWireDevice` with `fast_recovery=True`.
+  Add `search=True` for search. Call `set_alarm(True)` or
+  `set_alarm(False)` only between transactions. Presence starts after
+  32 ticks from the detected rise and lasts 64 µs.
+- For CAN combine `can.pio` and `can_dlc.pio`, select
+  `CanNode(..., full_dlc=True)` and request e.g.
+  `node.send(0x123, rtr=True, dlc=8)`. Poll returns tuples of identifier,
+  data, remote flag and raw DLC. The node still needs room for the next
+  frame in its four-word receive queue.
+- For I2C use the same table as above with `I2C40` on a 40 MHz board.
+  Both modes were checked over 108 data and ACK slots with immediate
+  rises and with the respective upper delay on either or both wires.
+  Use `I2CClone(..., registers=True)` for a writable image. The default
+  still replays the learned exchanges.
+- For the [third-round variants](held-out-3.md) assemble
+  [readouts.pio](../sw/examples/readouts.pio). `start_display` uses
+  32 store entries. `CaliperTx.send` takes counts of 1/20,480 inch.
+  The receiver must sample on the rising clock. This changes both
+  format and edge from the archived scale. These checks leave the
+  round's evidence intact.
+- For sparse capture, `la = PadAnalyser(host, [11, 0, 4])` puts pad 11
+  in bit zero. `la.arm({9: 1, 7: 1})` waits for both inputs high.
+  Read after `la.done()` or call `la.stop()` to free the match unit.
+
+[The second batch](../sw/tests/test_board_limits.py) first ran on the
+old drivers in `4a127f0`. All 15 cases failed, with agreement over
+247,846 clocks. [The separate margin test](../sw/tests/test_i2c_margin.py)
+first failed in `914c47b` at exactly 4,000 ns, with 58,868 clocks
+identical. With the replacements, all **65 tests** across those two
+files passed. Model and Verilog agreed on 65 chip instances over
+**1,532,217 clocks**. The checks cover pads, decoded results, bad
+checksums, counterexamples to the old timings and recovery. With
+`sigrok-cli` installed, set `SIGROKDECODE_DIR` to the decoders directory
+of libsigrokdecode `71f451443029322d57376214c330b518efd84f88` for the
+additional third-round checks. Run from `sw/` after building replay.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_board_limits.py tests/test_i2c_margin.py
 ```
 
 ## Remaining protocol limits
@@ -118,16 +203,11 @@ See [protocols](protocols.md), [program faults](program-faults.md),
 
 | Stated limit | Verdict | What it would take |
 | --- | --- | --- |
-| Old controller at 40 MHz, including its short START, repeated START and STOP with unmodified timings | Could be lifted by a program | Recount both byte paths for 100 clocks per Fast-mode bit or 400 per Standard-mode bit. The existing standard option repeats the short states. The new timings above assume 48 MHz. |
 | Last write byte NACK ignored. Timed START and STOP states assume no intervening stretch. No multi-controller arbitration | Could be lifted by a program | Check the final write ACK separately from the expected NACK on the last read. Wait for SCL during the control sequence, sample SDA on transmitted ones and release both lines on loss. |
 | Default target loses a fifth write and sends FF on empty reads | Could be lifted by a program | Already selectable with `stretch=True`. Service the queue while SCL is low. Add a watchdog and release both wires on abandoned transfers. A controller that ignores stretching needs prebuffered data. |
 | Listener overrun, stand-in needs service between writes, about 20 bit times, stretches reads only | Could be lifted by a program | Stream the passive capture to the store. For active emulation use the stretching receive loop and mark transaction boundaries in the buffered data. |
-| Stand-in only replays known write prefixes, returns FF on misses or excess reads, writes never change answers and values never age | Could be lifted by a program | Keep a register pointer and writable image, update it from writes and the host clock. The separate I2C memory example already handles 256 volatile bytes and wraps. Simulate busy time with a timer and address NACKs. |
 | Nonvolatile contents across power loss | Needs hardware | The store is SRAM. A host can reload a saved image if it has persistent storage. |
-| 1-Wire command needs 2 µs recovery after zero instead of 1 µs | Could be lifted by a program | Tick the command loop at 1 µs, retime presence, sampling and watchdog, then test both release phases and the first read. The search triplet fix alone does not change this loop. |
-| Two-machine device only answers READ ROM, no conditional search or device commands | Could be lifted by a program | SEARCH ROM already uses a third machine. Gate its launch on alarm state for conditional search. Dispatch function commands to pages after selection. |
 | No 1-Wire overdrive | Could be lifted by a program | Use a faster tick and shorter reset, presence and slot paths. Switch at the overdrive command and budget synchronizer delay against the read strobe at 48 MHz. |
-| DALI lamp implements three queries and five commands, no search addressing | Could be lifted by a program | Extend the host command table and lamp state. Implement random address, comparison, withdrawal and short-address assignment. Preload frequent replies in a lookup table to reduce dependence on host service within 3.5 ms. |
 | Modbus device handles function 3 and 6 only, RS-485 direction separate | Could be lifted by a program | Dispatch more functions in the host. Side-set a spare pin for transmit enable through the last stop bit, allowing for the transceiver turnaround time. |
 | ST7920 write-only, fixed waits | Could be lifted by a program | With R/W connected to a spare output and DB4–7 on bidirectional pads, release data before reading the busy flag and RAM in two nibbles. A board with R/W tied low needs rewiring. |
 | Wiegand reader sends at most 32 bits, card helper expects 26 | Could be lifted by a program | Keep a frame counter across pulls, push receive chunks and check parity for the selected format in the driver. |
@@ -148,8 +228,6 @@ buffering another whole frame are separate requirements.
 | --- | --- | --- |
 | 40 MHz RX and 48 MHz full-speed USB cannot share this clock | Needs hardware | RX takes eight half-clock samples per bit. Changing a machine divider does not retime that sampler. Independent clocks or a different receiver are needed for those two exact programs together. |
 | 100 bytes in before FCS, 144 out or 104 out while listening | Could be lifted by a program | Use the store for RX or TX. Store RX already captures 1,518 bytes including FCS. Keep the small queue for the other direction and budget shared resources. |
-| One frame until rearmed, host reading leaves a gap and a slow host can miss the first ping | Could be lifted by a program | Partition shorter captures into slots, record boundaries and restart the receive loop locally. Prebuild replies and rearm before doing host processing. The three-register restart in the notes takes 2–6 µs with a fast host. |
-| Linked queue loses a frame during TX, RX and TX share the checksum unit | Could be lifted by a program | Separate RX storage from the TX queue, precompute the outgoing FCS and reserve the CRC unit for input. Keep link pulses alive and test overlapping starts and the 9.6 µs gap. The stock queue test still expects loss. |
 | No address filtering or collision handling | Could be lifted by a program | Reject unwanted destinations during header capture. For half duplex monitor receive activity while driving, abort, jam and schedule randomized retries. The interface must expose collision information. |
 | Empty TX queue mid-frame corrupts the frame and leaves drive asserted | Could be lifted by a program | The driver already prequeues. Add a bounded stall exit that releases the pins and restores link pulses. |
 | Two full 1,518-byte captures resident together, or indefinite reception above host bandwidth | Needs hardware | Two frames exceed the 2,048-byte store. A ring only absorbs finite bursts. A deeper buffer or faster drain is needed. |
@@ -183,7 +261,6 @@ and [the ACK timing report](../flow/reports/program-deadlines-2026-12-17.md#can-
 | Stated limit | Verdict | What it would take |
 | --- | --- | --- |
 | Original 11-bit node rejects extended identifiers, can miss the next frame, stays silent on errors | Could be lifted by a program | Mixed and extended receivers already handle 29-bit IDs. Select the error profile for autonomous flags. Its counters and recovery still use the host. |
-| Eight data bytes, remote requests require DLC zero, larger DLC can confuse framing | Could be lifted by a program | Keep the remote DLC for the host but count zero payload bytes. For Classical data map DLC above eight to eight bytes. Longer application messages need segmentation or a different frame format. |
 | No CAN FD | Could be lifted by a program | Explore a reduced-rate profile with a separate FD parser, larger store-backed payloads, switched bit timing, stuff count, fixed stuffing and CRC-17/21. There is no demonstrated fit or full-rate claim. |
 | Physical FD rates beyond the clock budget, slow transceiver or long bus beyond the early arbitration sample | Needs hardware | No program recovers a signal before it propagates. Use suitable transceivers and a shorter bus, or reduce the rate. The original arbiter budgets three eighths of a bit. |
 | No receive filtering, four RX words, one long frame or two short, loss during host delay | Could be lifted by a program | Compare identifiers before committing payloads, keep acknowledging valid traffic and stream accepted frames to a bounded queue. |
@@ -208,7 +285,6 @@ and [the analyser](logic-analyser.md#what-it-cannot-do).
 | Serial JTAG TAP subset, three machines, fixed TCK pad 3, 24 clocks per half, TMS and TDI stable through high, no TRST | Could be lifted by a program | Relocate WAIT and pin windows, sample on the edge and add a reset watcher on a spare pad. The store TAP already trades breadth for one machine and an idle host. Add instructions and virtual scan registers through its action table. |
 | Actual boundary-scan cells and asynchronous hardware reset | Needs hardware | Software can shift an image but cannot insert cells or an asynchronous reset path into the frozen design. |
 | cJTAG fixed reply playback in the round. Later target needs ten clocks per half, keeper, idle host, no multidrop, reconnect or debug port | Could be lifted by a program | The later WAIT and direction side-set follow pauses. Extend the selection state table, rearm on escape and add addressed register service. Budget store use and TDO setup. |
-| FIFO analyser needs contiguous input bits and a single level or edge trigger | Could be lifted by a program | Capture a wider window and unpack in the driver. Use the shared match pin or an IRQ from a trigger program to select a pattern. |
 | FIFO analyser keeps 38 words after trigger, first sample one clock later, no history. Machines occupied until read | Could be lifted by a program | The store analyser already keeps history and 1,024 samples of 16 bits at 8 MS/s at 40 MHz. Use a circular buffer, freeze at the trigger offset and free machines after transfer. Stalls leave gaps. |
 | Above 16 pins, relay needs two clocks per sample, leaving eight words at full speed | Could be lifted by a program | Split pin windows across synchronized samplers or interleave alternate clocks and reassemble on the host. This spends machines and only extends finite depth. |
 | Unbounded or millions of arbitrary full-rate samples, sub-clock pulses, or zero-latency synchronized external inputs | Needs hardware | Relay and SRAM capacity, sampling rate and two synchronizer stages are fixed. Bypass only for appropriately timed inputs. Use external capture or memory for the stronger requirement. |
@@ -268,7 +344,6 @@ apply to the remaining task on today's chip. They do not revise the rounds.
 | Active highs on LIN, DALI and CAN transceiver inputs | Could be lifted by a program | Where compatible pull-ups are present, recode logic-side lows as enables, including the LIN node UART. Retain the physical transceivers. A recessive high at TXD is expected. |
 | CEC, PJDL and VPW fill one program, VPW host swaps roles | Could be lifted by a program | Keep time-critical loops resident, page at interframe gaps, or split arbitration, retries and answer handling across machines. |
 | EM4305 predetermined read, Microwire lacks erase and bulk commands, SLE 4432 subset without 4442 verification, SWIM target no entry or local image | Could be lifted by a program | Dispatch command pages to a store image, walk ranges for erase, check the card code and counter before writes, and detect the SWIM entry sequence before enabling local service. |
-| LFAST header fitted to the decoder, incompatible caliper formats, six versus seven cJTAG changes, seven-segment 9 read as q | Could be lifted by a program | Select the documented variant explicitly, keep the seven-change activation for that probe, and change the segment table for the alternative glyph. Missing specifications and incompatible judges still require independent references. |
 | Logic pads alone cannot supply differential signalling, isolation, field modulation, infrared, analogue power or higher voltages | Needs hardware | Use the [external parts](external-parts.md) for each interface, including coils, LEDs, pull-ups, drivers and conversion. Digital programs only time their logic inputs. |
 
 ## Where the evidence stops
@@ -304,4 +379,4 @@ These are the boundaries of the claims above.
   targets 48 MHz. No program raises that timing guarantee.
 - The [board evidence](tour.md#5-what-has-not-been-shown) covers selected
   FPGA scenarios. No new board, cable, gate-delay or silicon measurements
-  were made for these five changes.
+  were made for these changes.

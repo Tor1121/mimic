@@ -233,11 +233,13 @@ of the loaded programs from those of the hardware.
 
 - `OUT_STICKY` and `INLINE_OUT_EN`, two rarely used PIO settings, are not
   implemented.
-- One CRC unit: a protocol that needs a CRC sends or receives, not both at
-  once.
+- There is one live CRC calculation. For Ethernet a host can prepare
+  the outgoing FCS and leave the CRC unit checking the incoming frame.
 - **I2C depends on the loaded program.** At 48 MHz the
   [I2C48 controller](sw/mimic/drivers/i2c.py) clocks data and ACK at
-  400 kbit/s (65 clocks low, 55 high) or 100 kbit/s (240 each).
+  400 kbit/s (65 clocks low, 55 high) or 100 kbit/s (228 low, 252 high).
+  After a modelled 1 µs rise there are 12 spare high clocks at 100 kbit/s.
+  At 40 MHz `I2C40` gives both rates, with no spare low time at 400 kbit/s.
   Both lines float during setup. The [wire tests](sw/tests/test_lift_limits.py)
   cover one controller with pull-ups and a modelled target. Host stalls
   can lengthen a transfer. The unchanged Pico program still drives high
@@ -250,17 +252,27 @@ of the loaded programs from those of the hardware.
   A slow host can lose the first `ping` after an address request
   ([timing notes](docs/eth-rx-notes.md)). The store can hold one
   [1,518-byte frame](sw/tests/test_ethernet_store_rx.py) including its
-  checksum. The host must rearm reception for the next frame.
+  checksum. [DuplexEthernet](docs/program-limits.md#ten-more-limits-in-priority-order)
+  keeps that receiver armed during replies up to 100 bytes before FCS.
+  Rearm between arrivals, or use `BurstEthernet` for short bursts. It
+  kept 15 minimum frames without host service. The buffer is finite.
 - **USB.** The [low-speed device](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)
   uses one endpoint to read switches and set lights. It worked through
   a hub on one laptop on two days. The full-speed device needs a 48 MHz
   board clock. Its [keyboard tests](sw/tests/test_usb_keyboard.py) are
   digital. They do not measure the pads.
-- **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. Error
-  handling is [partial](docs/protocols.md#what-is-missing). No CAN FD.
-- **DALI.** The lamp handles three queries and five commands. No
-  addressing by search. **1-Wire** supports READ ROM and SEARCH ROM,
-  with no overdrive or conditional search.
+- **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. With
+  `full_dlc=True` the four-machine 11-bit node supports all remote
+  DLCs and caps data at eight bytes. The mixed-ID node still expects
+  remote DLC zero. Error handling is [partial](docs/protocols.md#what-is-missing).
+  No CAN FD.
+- **DALI.** The lamp retains three ordinary queries and five commands.
+  The [host can commission an unaddressed lamp](sw/mimic/drivers/dali.py)
+  by search. The address is volatile.
+- **1-Wire.** READ ROM with `fast_recovery=True` allows a 1 µs recovery
+  on two machines. With three, the [discovery program](sw/examples/onewire_discovery.pio)
+  supports SEARCH ROM and conditional search using a host-set alarm.
+  No overdrive or device-specific commands.
 
 What has not been checked:
 

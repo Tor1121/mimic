@@ -403,6 +403,15 @@ change to the architecture.
 
 ## What it does not do
 
+These are limits of the linked queues in this experiment. The
+[later store drivers](program-limits.md#ten-more-limits-in-priority-order)
+let an armed receiver keep a 1,518-byte frame including FCS while
+transmitting a reply of up to 100 bytes before FCS, or keep 15 minimum
+frames at the minimum gap before host service. The host computes
+the reply FCS. The new modes assume full duplex and finite storage.
+Neither handles collisions or makes slow host service lossless.
+
+
 - **It has met one cable.** The modelled line is digital. A real one
   arrives through a transformer as a signal of a few volts either way, and
   something has to turn that into a logic level; what the chip then sees
