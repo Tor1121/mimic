@@ -1,6 +1,10 @@
 # Protocols: what runs on the chip, and how far each was tested
 
-One page with every protocol, the program that speaks it, and the evidence.
+**42 protocol families have tests that check the signals on the pins.**
+Of these, 29 use programs written for this project and 13 use existing
+Pico programs. Three more families have only been compared with a Pico
+emulator, so they are outside the 42. A family counts once even when
+we test both ends of the wire.
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
 the chip ran UART, SPI (controller and target), DMX512 (both ways), DALI
@@ -14,15 +18,6 @@ laptop's network adapter over a real cable, sending and answering `ping`
 
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
-
-> **In short.** 35 protocol families have a test that checks the protocol
-> itself: 22 of them with programs written for this project, the rest with
-> programs written by Raspberry Pi and others for the Pico, running here
-> unchanged. Three more families run as other people's programs and are
-> compared, instruction by instruction, with an emulator of the real Pico.
-> For 24 of the families the waveforms were also given to **sigrok**, the
-> open-source logic analyser software, whose decoders nobody here wrote:
-> it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
 
 **Set the board clock for the protocol.** The board must clock the whole
 chip at **40 MHz for 10 Mbit Ethernet reception** and **48 MHz for
@@ -46,6 +41,40 @@ limits.
 The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
 entry says more about the chip than its name suggests.
+
+## Seven families added on December 15
+
+All seven passed the same test as the earlier families. A checker reads
+the signals from the pins and compares them with the protocol rules.
+It also rejects a deliberately damaged transmission for each family.
+These are model tests with Verilog replay. The last two columns are
+empty because these tests do not run through the whole chip over SPI
+or on a board.
+
+| Protocol | Role | Program (size) | What the chip does by itself | Model | Chip | Board |
+| --- | --- | --- | --- | --- | --- | --- |
+| S.BUS | send and receive | `sbus_tx` (5), `sbus_rx` (6) | sends or samples inverted serial characters for a 25-byte frame. The host sets the frame rate | [Checks](../sw/tests/test_sbus.py) parity, stop bits, 16 channels of 11 bits each, flags and a zero footer | | |
+| Servo PPM sum | send and receive | `pulse_pair` (7), `fall_period` (9) | marks eight channel intervals on one wire and measures the time between falling edges | [Checks](../sw/tests/test_chosen_pulses.py) the eight intervals, 400 µs low pulses and the gap between frames | | |
+| SENT | send and receive | `pulse_pair` (7), `fall_period` (9) | generates and measures pulses for a header, one data byte and a checksum | [Checks](../sw/tests/test_chosen_pulses.py) the calibration pulse, each four-bit value and the CRC by polynomial division | | |
+| ISO 7816 T=0 | card and terminal | `t0` (16) | exchanges bytes on one wire for reset and a four-byte GET CHALLENGE reply. No speed negotiation or parity retries | [Checks](../sw/tests/test_t0.py) the reset response, command, data, status, parity and time between characters | | |
+| ADB | controller and device | `adb_controller` (27), `adb_device` (28) | requests register 0 from address 2 and returns two bytes on the same wire | [Checks](../sw/tests/test_chosen_buses.py) the attention pulse, command, delay before the reply, data and release of the wire | | |
+| N64 Joybus | console and controller | `joybus` (32) | polls the controller and sends a preloaded 32-bit reply | [Checks](../sw/tests/test_chosen_buses.py) pulse widths, bit order, command, reply and which end drives the wire | | |
+| HD44780 | display controller and status reply | `lcd_host` (14), `lcd_status` (9) | starts a display, writes bytes four bits at a time and reads status. A second program can return status | [Checks](../sw/tests/test_hd44780.py) the startup sequence, data, delays, status and pin direction at each strobe | | |
+
+The S.BUS and T=0 tests also use sigrok's UART decoder to read the
+bytes. The project tests check the meaning of each frame. The count
+of families read by a protocol decoder in sigrok stays at 24.
+
+## The first 35 families through December 14
+
+> **In short.** 35 protocol families have a test that checks the protocol
+> itself: 22 of them with programs written for this project, the rest with
+> programs written by Raspberry Pi and others for the Pico, running here
+> unchanged. Three more families run as other people's programs and are
+> compared, instruction by instruction, with an emulator of the real Pico.
+> For 24 of the families the waveforms were also given to **sigrok**, the
+> open-source logic analyser software, whose decoders nobody here wrote:
+> it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
 
 ## Written for this project
 

@@ -21,7 +21,7 @@ designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
 
 | | |
 | --- | --- |
-| Protocols | 35 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet that answers a `ping` |
+| Protocols | **42 protocol families**. [Seven additions](docs/protocols.md#seven-families-added-on-december-15) join the 35 protocol families tested against the protocol itself by December 14 |
 | Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
 | At once | four protocols, or one long one spread over the machines |
 | Clock | built for 48 MHz in the worst case, where 25 MHz is required; the current build meets it with 0.833579 ns to spare |
@@ -135,7 +135,7 @@ The left column is the competition's own wording
 | The competition asks | The answer in one line | Where to look |
 | --- | --- | --- |
 | "Can the chip be reprogrammed to support protocols it wasn't designed for?" | A protocol is a program of at most 32 instructions, loaded over SPI. The instruction set is the Pico's, so programs that already exist for it run unchanged: 34 from Raspberry Pi's examples, 22 by other people. Each machine has its own 32, so one can be given another program while the other three go on without missing a clock (`sw/tests/test_reprogram.py`) | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
-| Which protocols are demonstrated | 35 protocol families tested against the protocol itself, among them a USB device, a CAN node and 10 Mbit Ethernet both ways. For 24 of them the waveforms are also read by sigrok's decoders, which nobody here wrote; and the kernel of a Linux machine pings the modelled chip over Ethernet in the automatic tests | [docs/protocols.md](docs/protocols.md) |
+| Which protocols are demonstrated | **42 protocol families** including USB, CAN and 10 Mbit Ethernet. The 35 protocol families tested against the protocol itself by December 14 were joined by S.BUS, servo PPM sum, SENT, ISO 7816 T=0, ADB, N64 Joybus and HD44780. Independent sigrok decoders read 24 families. The Linux kernel pings the modelled chip | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser that is a one-instruction program, with no hardware of its own | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Each decision with its reason and its cost, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | From the assembler to the routed chip, including how pin tests exposed faults the other checks missed | [docs/verification.md](docs/verification.md) |
