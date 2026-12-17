@@ -1,8 +1,18 @@
 # Hardware faults that the checks missed
 
-Of **85 hardware survivors**, 72 are equivalent, 10 change documented
-behavior and three are observable only with out-of-spec SPI signals.
-All 13 observable edits now fail a standing pin check.
+**Of 1,900 planted hardware faults, 14 do not build, standing checks
+now catch 1,814 and 72 cannot change behaviour.** Machine-checked
+proofs support 42 of the 72. The other 30 rely on reading the code.
+
+The old checks finished without noticing **85 hardware survivors**.
+Of these, 72 are equivalent, 10 change documented behaviour and three
+show up only with SPI signals outside the specification. Pin tests now
+catch all 13 observable changes.
+
+Time limits hid **9 of the 10** changes to documented behaviour.
+The old tool counted a timeout as a catch. Two of these edits timed out
+in I and seven in M. The exception was `mimic_sm.v:648:55` in M.
+It selected page 1 instead of page 9 and all the old checks passed.
 
 This review uses the four-machine chip with four words per FIFO.
 The source trees at `ac074b8` and `d93a33d` are identical. Each row
@@ -15,13 +25,28 @@ a proof run only on the older design.
 
 ## Campaigns
 
-| Run key | Actions run | Hardware survivors | Scope |
-|---|---|---:|---|
-| I | 49861877561 | 2 | Completed results in the interrupted run's shard logs |
-| R | 49951843994 | 33 | First retry, including 19 matches in the window table and 14 without a match |
-| M | 49946668435 | 10 | Machine, SPI and top-level batch |
-| D | 49946690506 | 10 | Store batch, including the six additional faults |
-| Retry | 50014166926 | 30 | Remaining 36 timeout locations, before the new pin stage |
+Count each hardware edit in `python3 verif/mutation/mutate.py list`
+once. Match the file, line, column and change in the job logs, keeping
+the last result in the order below. The columns show the outcome before
+the new pin tests. A survivor finished all checks. A timeout did not.
+
+| Run key | Actions run | Hardware faults | Do not build | Caught | Survivors | Timed out |
+|---|---|---:|---:|---:|---:|---:|
+| I | 49861877561 | 1,035 | 3 | 1,030 | 2 | 0 |
+| R | 49951843994 | 42 | 5 | 4 | 33 | 0 |
+| M | 49946668435 | 400 | 2 | 388 | 10 | 0 |
+| D | 49946690506 | 385 | 0 | 375 | 10 | 0 |
+| Retry | 50014166926 | 38 | 4 | 3 | 30 | 1 |
+| Total | | 1,900 | 14 | 1,800 | 85 | 1 |
+
+I was interrupted. R retried edits including 19 survivors with matches
+in the window table and 14 without. M covered the machines, SPI and the
+top level. D covered the store, including six additional faults. Retry
+covered the remaining 36 timeout locations.
+
+The current count is **1,800 + 13 + 1 = 1,814**. The last catch is
+the inverted output below. A pin test saw the wrong value even though
+the earlier check ran out of time. No timeout counts as evidence.
 
 The older tool also changed four lines inside `FORMAL_GATES` in
 `mimic_sm.v` (699:13, 700:13, 705:17 and 714:30). These edit a reference
