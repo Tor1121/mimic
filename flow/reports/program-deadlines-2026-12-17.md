@@ -1,23 +1,23 @@
 # Program deadlines on the chip's Verilog · 17 December 2026
 
-> This trial records `1503570`. See the [corrected receiver and current checks](#follow-up-on-the-full-speed-receiver) for the follow-up.
+**[CAN drives a dominant ACK in the slot](#can-ack-slot) for every
+programmable divider.** The falling edge can precede the sender's
+slot by three clocks at 250 kbit/s. The sample-point guarantee depends
+on the receiver's phase.
 
-**Low-speed USB passed from a correctly captured prefix. Full-speed USB
-missed an ACK on a good packet.**
-The unmodified full-speed device left the pads released for 18 bit times.
-The solver produced a counterexample, the Python walk found the same
-failure and a whole-core Verilog replay reproduced it. I stopped there.
-The I²C and 1-Wire results stand.
+The original trial at `1503570` stopped at a full-speed USB miss.
+The [receiver correction](#follow-up-on-the-full-speed-receiver)
+covers widths 3–9. The original USB timings below are historical.
 
 | Pin event → response | Result in chip clocks | Protocol window | Method and depth | Wall time |
 |---|---|---|---|---|
 | I²C, SCL falls after a matching address and R/W bit → target pulls SDA low | Proved, 12 read or 15 write | ≤21 at 48 MHz | k-induction 34 | 10.62 s |
 | 1-Wire, master releases DQ after reset → device pulls DQ low for presence | Proved, 37–40 | 15–60 at 1 MHz | k-induction 16 | 1.46 s |
-| USB, host SE0 → J until first device-driven K | Low speed proved, 35–98 across four replies. Full speed failed, no ACK even by 30 | 32–104 at 24 MHz or 8–26 at 48 MHz | Bounded 142 low, 40 full | Low speed 99.79 s ACK and 240.89 s IN. Full speed 7.74 s |
-| CAN, dominant ACK in the slot of a correctly received frame | Stopped before CAN | — | — | — |
-| SPI target, output valid before the sampling edge at maximum rate | Stopped before SPI | — | — | — |
+| USB, host SE0 → J until first device-driven K | Low speed proved, 35–98 across four replies. Full speed originally missed ACK. [Corrected](#follow-up-on-the-full-speed-receiver) 11–26 | 32–104 at 24 MHz or 8–26 at 48 MHz | Bounded 142 low, 40 full | Low speed 99.79 s ACK and 240.89 s IN. Original full-speed miss 7.74 s |
+| CAN, CRC delimiter sample → [dominant TXD](#can-ack-slot) | Proved overlap at every divider. At 24 MHz and 1 Mbit/s drive at 8–10, release at 32–34 | ACK slot, sample phase conditions below | k-induction 2 and exact arithmetic over 10 ticks | 1.07 s and 14.26 s |
+| SPI target, [MISO before the sampling rise](spi-target-deadline.md) | 12 clocks inside a byte, 14 across bytes | Mode 0, 6 minimum per half-cycle | k-induction 34 | — |
 
-Times are wall seconds per SBY task including startup and Yosys. Some
+Times are wall seconds per task, including startup and Yosys for SBY. Some
 tasks ran concurrently. The times exclude Python walks, covers and
 mutations. Each proof assumes the inputs and starting state given below.
 
@@ -340,10 +340,9 @@ three existing test files for the I²C target, 1-Wire device and path walker
 passed 100 cases. The skipped sigrok case passed separately with the board
 tools on PATH.
 
-## What I did not check
+## Limits of the original trial
 
-I stopped at the full-speed USB counterexample. I did not test CAN bit
-timings or SPI setup time. The USB proofs start after packet capture.
+The original USB proofs start after packet capture.
 They do not prove token recognition, CRC computation, all reachable
 prefix states, later bits, retries, other endpoints or concurrent host
 updates. The whole-core replays cover specific packets only.
@@ -458,3 +457,178 @@ prove every prefix, missing DATA, concurrent driver operations, retries
 or interrupt IN. The optional retry loop still tests the end of IN once
 per bit and needs four samples for all phases. No electrical, pad,
 hardware interoperability or compliance test was made.
+
+## CAN ACK slot
+
+When another node sends a good classical CAN frame, **does this receiver
+drive TXD low during the sender's ACK slot?** Yes, for every divider the
+driver accepts, under the digital timing assumptions below. With the
+delimiter sampled in the last 2½ receiver ticks before the slot, TXD
+is dominant throughout the 75%–87.5% sample window and released at the
+neighboring delimiter samples. The stronger claim that the falling edge
+always lands inside the slot **failed**. At 250 kbit/s the unmodified
+node can start three clocks early.
+
+I checked [Bosch CAN Specification 2.0, September 1991](https://github.com/ivito/OpenSpec/blob/a8f19536a8dbb2ae3564be45945ce41e71082c70/CAN/can2spec.pdf),
+Part A §3.1.1, pages 14–15 (ACK field), and §8, pages 27–28 (sample
+point). The sender transmits recessive for the CRC delimiter, the ACK
+slot and the ACK delimiter. A receiver with matching CRC overwrites
+the slot with a dominant bit. The sample point is at the end of
+PHASE_SEG1. The percentages above are common settings from the
+[repository's CAN peer](../../sw/mimic/peers_can.py). The specification
+does not fix those percentages.
+
+### What the clocks measure
+
+Use the [standard node](../../sw/mimic/drivers/can.py) with
+[`can_rx`](../../sw/examples/can.pio) on SM1. The driver rounds
+`chip clock / (8 × bit rate)` to the nearest 1/256 clock. Let `d` be
+that many clocks per receiver tick. The proof includes **1 through
+65536 in steps of 1/256**, including the zero integer encoding for
+65536. There are eight ticks per nominal bit. Divider settings alone
+do not guarantee the rest of the node can run at a given rate.
+
+Clock zero is the raw recessive RXD sample that the delimiter IN
+consumes at clock 2. It need not be an edge. The last CRC bit can
+already be recessive. Observe the registered TXD latch and output enable
+before each clock update. The sender's slot starts at clock `S`.
+Write `B = floor(8d)`.
+
+- For **any** `1 ≤ S ≤ ceil(8d)`, TXD is enabled and low at
+  `max(S, B)`. The proof checks that this clock is in `[S, S+B)`.
+  This is a guarantee of overlap even without a tighter phase bound.
+- For `S ≤ ceil(3d)` TXD is low at `S + floor(6d)` (75%).
+  For `S ≤ floor(2.5d)` it is low from there through
+  `S + floor(7d)` inclusive. It has not yet driven low at
+  `S − ceil(d)` and has released by `S + floor(14d)`. Those two
+  limits bracket the latest preceding and earliest following delimiter
+  sample for the same settings. A sample before the proof starts relies
+  on the receiver being released during the prefix.
+- These are digital pin times. They use a sender slot of at least `B`
+  clocks and the stated sample positions. The receiver aims for tick
+  six of eight. The phase bounds allow it to be early by up to half a
+  tick for the wider sample window. **CRC success alone does not imply
+  those bounds.** A real bus need not keep the same phase through clock
+  error, resynchronization and propagation. Check the available margin
+  against the transceiver and cable before inferring what reaches the
+  sender. Exact edge alignment would be an unrealistic requirement.
+
+### Inputs and entry state
+
+- The prefix is already received for another node's standard 11-bit
+  frame. This covers data lengths 0–8 or a remote request with DLC zero.
+  The machine is on the tick executing PC 19, with no delay, forced
+  instruction, pending EXEC, split operation or coder half-bit. All
+  256 fractional accumulator values are free. The coder uses LEVELS,
+  idle zero, stuffing after five equal bits, with no stuff bit still
+  owed. Any final stuff bit has already been consumed.
+- SM1 owns the enabled CRC unit in receive mode on bank A, with the
+  driver's CRC-15 polynomial and residue 0x4599. The register after
+  the CRC sequence is zero. The proof checks the delimiter shift and
+  the actual CRC_OK result. It does not assume the verdict.
+- RXD on pad 1 supplies the recessive sample and was also high one
+  clock before it. Through the release instruction the synchronized
+  input can fall at any time or stay high. Once low it stays low through
+  that instruction. This admits delayed feedback and other receivers
+  acknowledging sooner. It excludes glitches and separated low pulses.
+  TXD on pad 0 starts released with a zero latch. No other machine
+  writes it. A low RXD from a peer cannot satisfy the assertion.
+- Normal polarity, two synchronizer stages, continuous enable, stable
+  configuration, no reset, injection, divider restart or host access.
+  RX has room even if the delimiter completes a word. TX is empty,
+  IRQs including OURS are clear and unused inputs are inactive.
+
+### Proof and independent walk
+
+On base `6e45718`, the [SBY task](../../verif/formal/programs/can_ack.sby)
+passed **k-induction at depth 2 in 1.07 s** with Yices. The
+[harness](../../verif/formal/programs/can_ack.v) runs the unmodified
+`mimic_sm` and `mimic_crc` with the assembled driver image, the
+flip-flop configuration option and the core's registered pin writes.
+It proves the path through IN 19, JMP 20, enable 23 and release 24.
+The pad drives low after tick 2 and releases after tick 10, counting
+the IN as tick zero. It also proves the divider recurrence at every
+clock, including on a tick coinciding with an RXD edge.
+
+The [clock check](../../verif/formal/programs/can_slot.smt2) took
+**14.26 s** with Z3 4.15.5. It first found a feasible schedule, then
+found no counterexample across ten tick intervals. The link to the
+induction is the countdown in 1/256 clocks. It loses 256 each clock
+and gains `256d` on a tick. A fall instead sets the next tick
+`h = ceil(floor(d)/2)` clocks from the edge with zero fraction.
+Between ticks this countdown strictly decreases. There can be at most
+one retiming, so a stalled schedule cannot evade the deadline.
+
+The [Python walk](../../verif/formal/programs/can_ack.py) uses
+`mimic.paths.span` on the loaded words. It finds one good path of two
+ticks to enable and one path of eight ticks to release, agreeing with
+the [CAN notes](../../docs/can-notes.md#the-nodes-timing-worked-out-from-the-programs).
+For either pad change at tick `n` (2 or 10), the two checks agree on
+these bounds in chip clocks from the raw sample.
+
+- Earliest = `3 + h + min(floor(jd) + floor((n−1−j)d))` for
+  `1 ≤ j < n`.
+- Latest = `2 + h + ceil(nd)`.
+
+Without retiming the observation is at `3 + floor(nd + f/256)` for
+initial fraction `f`. The walk also tries each possible gap for the
+fall, including a fall on a tick. Inside a gap moving the edge one
+clock moves the result one clock, so both endpoints suffice. It walks
+all fractional settings and accumulator phases for integer parts 1,
+2, 3, 6 and 12. Adding two to the integer part adds `2n` clocks
+with no edge and `2n−1` to each retimed endpoint. Divider one has a
+potentially empty first gap. The symbolic proof uses the full range.
+
+At 24 MHz the resulting drive and release windows are **8–10 and
+32–34** clocks at 1 Mbit/s, **12–17 and 60–65** at 500 kbit/s, and
+**21–32 and 117–128** at 250 kbit/s. The two windows are correlated.
+Eight ticks of drive can differ from eight times the nominal divider
+because RXD is a separate input and the ACK itself can retime it.
+
+### Counterexamples and reproduction
+
+BTORMC depth 136 covers release at step 32 (0.91 s). It reports a
+failed assertion one step after the monitor sample. The two negative
+checks fix the fractional accumulator at zero and feed TXD back on
+RXD one clock later.
+
+- **Shipped edge check.** With `d=12` and `S=30`, TXD goes low at
+  clock 27. Requiring release up to the slot fails at step 26
+  (0.94 s). Relative to the sender's 96-clock slot the low interval
+  is `[−3, 91)`. Both sample points still see the ACK.
+- **Changed copy.** Insert one `nop [7]` at `ack` in memory and
+  reassemble. The walk now takes ten ticks to enable. With `d=3`
+  and `S=4`, the 75% check fails at step 21 (0.93 s). The low
+  interval moves from `[5, 29)` to `[29, 53)` relative to a 24-clock
+  slot, missing it entirely.
+
+The [whole-core replay](../../verif/formal/programs/test_can_ack.py)
+sends identifier 0x123 with bytes 01 02 from the independent peer.
+It checks the received frame, pad times and both counterexamples
+from normal driver setup. It also exercises a fractional divider
+of 3.125. For the early case it idles 14 bit times plus ten clocks.
+The model and Verilator agreed over 28 runs and 146,843 clocks.
+The existing `sw/tests/test_can.py` passed all 72 cases.
+
+Run from the repository root with the tools above, Z3, pytest and
+Verilator available.
+
+```sh
+python3 verif/formal/programs/run.py can
+obj="$PWD/verif/formal/programs/build/can_replay"
+make -C verif/replay OBJ="$obj"
+PYTHONPATH=sw:verif/replay REPLAY_SIM="$obj/Vreplay_top" \
+  python3 -m pytest -q -p recorder verif/formal/programs/test_can_ack.py
+```
+
+The runner requires PASS for induction and cover, a satisfiable clock
+model with an unsatisfiable violation query, and FAIL at the expected
+steps for `can_early` and `can_late`.
+
+### What I did not check for CAN
+
+I did not prove prefix acquisition, stuffing or CRC computation over
+all frames, the resulting sample phase from start of frame, FIFO
+service, arbitration, self-transmission, malformed frames, error
+signalling, mixed or extended programs, CAN FD, or analog timing and
+interoperability on a physical bus.
