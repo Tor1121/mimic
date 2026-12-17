@@ -18,10 +18,13 @@ a new directory outside it. The last line shows the exact changes ready
 to review. No branch moves.
 
 ```sh
-python3 experiments/design2/prepare.py crc ../trial
+lab="$PWD/experiments/design2"
+python3 "$lab/prepare.py" crc ../trial
 git -C ../trial diff --cached
 ```
 
+The worktree starts at `e8f5b9d`. This keeps the original document tests
+and their input pages the same, even as the notebook grows.
 The printed tree ID is the **staged** source used for this trial.
 `HEAD:src` still names the complete build of the reference chip. The
 unchanged build-of-record test checks that fact. It cannot certify a
@@ -38,6 +41,7 @@ make lockstep
 make lockstep STORAGE=latch
 make formal
 make chip
+python3 verif/formal/programs/run.py
 make -C verif/replay
 (cd sw && PYTHONPATH=../verif/replay:. REPLAY_LOG=../replay.tsv python3 -m pytest -q -rs -p recorder tests)
 make -C verif/replay heldout heldout3
@@ -50,6 +54,45 @@ the CRC trial use both storage choices.
 make -C verif/lockstep COCOTB_TEST_MODULES=dual_crc MODULE=dual_crc
 make -C verif/lockstep COCOTB_TEST_MODULES=dual_crc MODULE=dual_crc STORAGE=latch
 ```
+
+## Checking compatibility
+
+Run the software and held-out tests on the trial as above. Then test the
+**original** model with both the original and the trial simulators.
+This catches a change made the same way in both the model and the Verilog.
+From the top of this branch, with the trial in `../trial`, use two new
+directories. The simulator reads exactly the clocks the model generated
+and stops on any difference in outputs, enables or register replies.
+
+```sh
+set -e
+git worktree add --detach ../control e8f5b9d
+git worktree add --detach ../cross e8f5b9d
+for tree in ../control ../cross
+do
+    (
+        cd "$tree"
+        make -C verif/replay
+        if [ "$tree" = ../cross ]
+        then
+            export REPLAY_SIM="$PWD/../trial/verif/replay/obj_dir/Vreplay_top"
+        else
+            unset REPLAY_SIM
+        fi
+        (cd sw && PYTHONPATH=../verif/replay:. REPLAY_LOG=../replay.tsv python3 -m pytest -q -rs -p recorder tests)
+        make -C verif/replay heldout heldout3
+    )
+done
+python3 "$lab/compare_replay.py" ../control ../trial --feature crc
+python3 "$lab/compare_replay.py" ../control ../cross
+```
+
+The last two commands check the name, chip count, clock count and replay
+verdict for every original test. A changed clock count fails even if a
+second test makes up the difference. Only the trial's own test file may
+add cases. The test list digest ignores order. These checks complement
+the simulator's clock comparisons. Tests that deliberately use a model
+different from the chip have the same exclusions as on the control.
 
 ## Layout
 
@@ -78,7 +121,7 @@ PY
 mkdir -p runs/wokwi
 python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk ihp-sg13cmos5l \
   --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar -j 4 src/config_merged.json
-python3 experiments/design2/measure.py runs/wokwi
+python3 "$lab/measure.py" runs/wokwi
 ```
 
 The smaller timing and power sweeps stop at
