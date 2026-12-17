@@ -5,6 +5,7 @@ Of these, 29 use programs written for this project and 13 use existing
 Pico programs. Three more families have only been compared with a Pico
 emulator, so they are outside the 42. A family counts once even when
 we test both ends of the wire.
+
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
 the chip ran UART, SPI (controller and target), DMX512 (both ways), DALI
@@ -44,9 +45,10 @@ entry says more about the chip than its name suggests.
 
 ## Seven families added on December 15
 
-All seven passed the same test as the earlier families. A checker reads
+All seven meet the same standard as the earlier families. A checker reads
 the signals from the pins and compares them with the protocol rules.
 It also rejects a deliberately damaged transmission for each family.
+The numbers beside the program names give their sizes in instructions.
 These are model tests with Verilog replay. The last two columns are
 empty because these tests do not run through the whole chip over SPI
 or on a board.

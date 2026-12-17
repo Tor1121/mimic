@@ -709,9 +709,9 @@ The rest of this section is the chip before the store, which is where
 the experiments were made. Two complete builds of that Verilog are shown,
 because the tools changed between them: on December 8 Tiny Tapeout's build action moved
 from LibreLane 3.1.0.dev8 with Yosys 0.70 to LibreLane 3.1.0rc1 with
-Yosys 0.71. The left column is what the flow makes now.
+Yosys 0.71. The left column shows the result on December 8.
 
-| | Current flow (`gds` run 48195595475, commit 9ae2a66) | The flow before (`gds` run 47966528228, commit b164134) |
+| | December 8 flow (`gds` run 48195595475, commit 9ae2a66) | The flow before (`gds` run 47966528228, commit b164134) |
 | --- | --- | --- |
 | Cells after place and route (the tools add buffers) | 554,900 um^2, 46% of the block | 556,500 um^2, 46% |
 | Clock | 25 ns (40 MHz); the requirement is 40 ns (25 MHz) | the same |
@@ -722,15 +722,14 @@ Yosys 0.71. The left column is what the flow makes now.
 | DRC, LVS, antenna, precheck | all pass | all pass |
 | Whole-chip tests on the manufactured circuit's netlist | 21 of 21, in the build itself | 21 of 21 (17 in the build itself; all 21, four of them written since, in a repeat on its netlist: `gl_retest` run 48022732705) |
 
-The worst case moved by 2.4 ns with nothing changed but the version of
-the tools, while the typical case hardly moved. So the 45 MHz of the left
-column is a property of that layout, not a promise: the chip is described
-as a 40 MHz chip, and what counts in the end is the build made for the
-final submission.
+Changing tools moved the worst case by 2.4 ns while the typical case
+hardly moved. The left column suggested 45 MHz for that layout alone,
+so the December 8 design kept its 40 MHz rating. The
+[current design](codex-experiment.md) meets 48 MHz.
 
-Two settings made 40 MHz possible: density 40 (the Ethernet receiver
-routes there and not at 42) and *timing-driven placement*, which the flow
-leaves off. Fourteen other settings were tried first and none met 25 ns;
+Two settings made 40 MHz possible then. The Ethernet receiver routed at
+40% density and failed at 42%. We also turned on timing-driven placement.
+Fourteen other settings were tried first and none met 25 ns;
 [eth-rx-notes.md](eth-rx-notes.md), "Towards 40 MHz", has the table. The
 design at a 40 ns clock before that (with the receiver, `gds` run
 47836804872, commit 4079130): 566,400 um^2, slowest path in the slow
@@ -1321,9 +1320,10 @@ program, in time, whether the packet it just received was good**, and **let
 the FIFO hold plain data** (twice as much per word, and no checksum to
 compute anywhere).
 
-We target *low-speed* USB, the variant keyboards and mice use. Full speed
-is eight times faster and would need the chip to run at 48 to 96 MHz, well
-above what it is signed off for.
+We started with low-speed USB. Full speed is eight times faster.
+The current design gives the [full-speed device](../sw/tests/test_usb_full_speed.py)
+four clocks per bit at 48 MHz. That result covers the digital logic.
+The electrical behaviour of the pads remains untested.
 
 The budget shaped everything that follows: four machines of 32
 instructions each, for finding the bits, the line coding, the checksum,
@@ -2213,8 +2213,8 @@ acknowledges, and a ten-instruction "arbiter" takes the sender off the bus
 the moment another node wins it (CAN's rule for two nodes that start at
 once: whoever sends a 1 and sees a 0 has lost). The node has its own page,
 [can-notes.md](can-notes.md), with the programs, the six things that went
-wrong on the way, and what it does not do (error frames, 29-bit
-identifiers).
+wrong on the way and the limits of the original programs. Later programs
+added [29-bit identifiers and error signalling](protocols.md#what-is-missing).
 
 Two of those six are worth knowing even if you never touch CAN, because
 they are about the coder and not about the bus: where a stuff bit may fall
@@ -2287,26 +2287,25 @@ evidence: two independent implementations agreed with each other and were
 both wrong, and only the silicon could say so. [verification.md](verification.md), "A real
 RP2040", has the measurement.
 
-### Not done
+### What remains untested or limited
 
-For USB:
-
-- Data sent *to* the device whose length is not a multiple of four bytes.
-- Sending a packet again when the computer's ACK did not arrive.
-- A second endpoint (a second channel of data, as a keyboard would need).
-  All four machines are used by the one we have, and the one that answers
-  is full; [usb-notes.md](usb-notes.md#december-8-why-a-keyboard-does-not-fit) has what was tried
-  and what a second endpoint would take. What the one endpoint is used
-  for instead (a computer reads a board's switches and sets its lights)
-  is in the section after it.
-- **It has met one real computer** (a Windows laptop, through a hub, on
-  the FPGA board; December 8). Other computers, other hubs and a direct
-  port have not been tried, nor has anything been measured on the wires.
-
-For CAN: error frames and 29-bit identifiers
-([can-notes.md](can-notes.md)). For Ethernet: the electrical side, and
-frames longer than 100 bytes in or 144 out (104 out while it also
-listens).
+- **USB.** The original [low-speed device](usb-notes.md#december-8-why-a-keyboard-does-not-fit)
+  used one endpoint for the switches and lights. At full speed the
+  programs can [retry a packet](../sw/tests/test_usb_retry.py) after
+  a missing ACK or use [a second endpoint](../sw/tests/test_usb_reports.py)
+  for reports. They cannot do both together. The control driver does
+  not handle a data stage from the computer to the device.
+- **USB on a board.** Only the low-speed version has met a real
+  computer, a Windows laptop through a hub on the FPGA board. Other
+  computers, other hubs and a direct port remain untested. There are
+  no measurements of the signals on the wires.
+- **CAN.** The [error tests](../sw/tests/test_can_errors.py) cover
+  only part of fault handling. The node does not handle overload frames.
+- **Ethernet.** With the linked queues, the limits are 100 bytes in and
+  144 out (104 out while listening). The store can hold a full frame
+  for [transmission](../sw/tests/test_store.py) or
+  [reception](../sw/tests/test_ethernet_store_rx.py). The FPGA trial
+  used a real cable. The manufactured chip's pads remain untested.
 
 ### Considered and postponed
 
