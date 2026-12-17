@@ -88,3 +88,45 @@ after the final route. The temporary route used by the repair is excluded.
 The extractor takes the count and area of standard cells, routed wire
 length, worst slack at each named corner, violation counts and the IR
 metrics. It records the hashes of the final netlist and DEF when present.
+
+## Trial names
+
+Each row names one argument to `prepare.py` and a new test pair. The
+module name goes in both `MODULE` and `COCOTB_TEST_MODULES` in the
+lockstep commands above.
+
+| Argument | Software test under `sw/tests/` | Lockstep module |
+| --- | --- | --- |
+| `crc` | `test_dual_crc.py` | `dual_crc` |
+| `queue` | `test_packed_rx.py` | `packed_rx` |
+| `fifth` | `test_fifth.py` | `fifth` |
+| `match` | `test_two_matches.py` | `two_matches` |
+| `store` | `test_store_banks.py` | `store_banks` |
+
+Run `python3 experiments/design2/test_trials.py` to apply each change in
+a private Git index. This checks the exact experimental source tree IDs
+in [trials.json](trials.json), requires the new tests and rejects edits to
+old tests. `python3 experiments/design2/test_notebook.py` checks the
+printed rows against the records under `results/`.
+
+For the packed receiver, also run
+`(cd verif/formal && sby -f -j 1 packed_rx.sby)`. It proves one bit at a
+time against an eight-place shift queue and checks that the FIFO can
+fill and drain.
+
+For the wider store, use the 32-bit model from the same PDK as the
+layout. This includes the old pin tests and a new check that writing one
+half of a row leaves every bit of the other half alone.
+
+```sh
+sram="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram"
+macro=RM_IHPSG13_1P_1024x32_c2_bm_bist
+python3 verif/layout/macro_supply.py map --verify \
+    "$sram/lef/$macro.lef" "$sram/gds/$macro.gds" "verif/layout/$macro.supply.json"
+(cd test && make SIM_BUILD=sim_build/macro COCOTB_TEST_MODULES=test_store_chip,store_banks \
+    MACRO_ARGS="-DMIMIC_SRAM_MACRO -DFUNCTIONAL $sram/verilog/RM_IHPSG13_1P_core_behavioral_bm_bist.v $sram/verilog/$macro.v")
+```
+
+The original gate-level Makefile includes only 16-bit-wide memory
+models by default. For the store trial pass
+`EXTRA_ARGS="$sram/verilog/$macro.v"` when building the gate simulation.

@@ -1,10 +1,12 @@
 """Stage one independent hardware experiment in a fresh detached worktree."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+TRIALS = json.loads((HERE / "trials.json").read_text())
 SOURCE = "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb"
 
 
@@ -12,11 +14,14 @@ def git(repo, *args):
     return subprocess.check_output(["git", "-C", repo, *args], text=True).strip()
 
 
-def check_changes(repo):
+def check_changes(repo, case):
     """A variant may add tests. No existing test or program may change."""
-    allowed = ("src/", "sw/mimic/", "librelane_plugin_", "flow/trim_macro_lef.py",
-               "verif/layout/macro_supply.py", "info.yaml")
+    allowed = ("src/", "sw/mimic/", "info.yaml")
     changes = git(repo, "diff", "--cached", "--no-renames", "--name-status")
+    module = TRIALS[case]["test"]
+    for expected in (f"sw/tests/test_{module}.py", f"verif/lockstep/{module}.py"):
+        if f"A\t{expected}" not in changes.splitlines():
+            raise ValueError(f"Missing new test {expected}")
     for line in changes.splitlines():
         status, path = line.split("\t")
         if status == "A":
@@ -24,7 +29,10 @@ def check_changes(repo):
         if status != "M" or not path.startswith(allowed) or Path(path).name.startswith("test_"):
             raise ValueError(f"Unexpected change to {path}")
     git(repo, "diff", "--cached", "--check")
-    return git(repo, "write-tree", "--prefix=src/")
+    tree = git(repo, "write-tree", "--prefix=src/")
+    if tree != TRIALS[case]["source"]:
+        raise ValueError(f"Unexpected source for {case} ({tree})")
+    return tree
 
 
 def prepare(case, dest):
@@ -38,12 +46,12 @@ def prepare(case, dest):
         raise ValueError("Unknown experiment")
     git(REPO, "worktree", "add", "--quiet", "--detach", dest, "HEAD")
     git(dest, "apply", "--whitespace=error", "--index", patch)
-    return check_changes(dest)
+    return check_changes(dest, case)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("feature", choices=sorted(p.stem for p in HERE.glob("*.patch")))
+    parser.add_argument("feature", choices=sorted(TRIALS))
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
     tree = prepare(args.feature, args.directory)
