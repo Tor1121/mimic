@@ -1,10 +1,10 @@
 # Protocols: what runs on the chip, and how far each was tested
 
-**42 protocol families have tests that check the signals on the pins.**
-Of these, 29 use programs written for this project and 13 use existing
-Pico programs. Three more families have only been compared with a Pico
-emulator, so they are outside the 42. A family counts once even when
-we test both ends of the wire.
+We have pin checks for **49 wire families**. Sigrok reads **24** of them.
+On those buses, sigrok also reads **34** device protocols.
+We count each family or device once across roles. We chose the
+[latest wire](#wire-trials-on-december-17) and [device](#further-device-trials)
+trials here, unlike the held-out rounds.
 
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
@@ -43,6 +43,246 @@ The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
 entry says more about the chip than its name suggests.
 
+## Wire trials on December 17
+
+We chose these trials here, unlike the held-out rounds. We used the
+[specifications in the review](../flow/reports/protocol-wire-review-2026-12-17.md)
+and the December 15 standard. The [pin checks](../sw/tests/test_wire_trials.py)
+read the pad levels and, for receivers, compare the received word too.
+Each rejects a separate damaged capture. The [Verilog replay](../verif/replay/wires-2026-12-17.tsv)
+matched for **33,500 clocks**. None was read by an outside decoder.
+
+| Wire family | Chip role and pin evidence | Deliberate damage | Outside decoder |
+| --- | --- | --- | --- |
+| DShot | DShot300 transmitter, throttle 1046 with telemetry request, pulse widths and nibble checksum | Invert one checksum bit using a legal width | No |
+| NMRA DCC | Logic output before the track bridge, preamble, address 55, forward step 6 of 28, XOR and end bit | Lengthen a preamble half-cycle | No |
+| TLC5940 | Send 16 grayscale values, latch while blanked, count 4096 grayscale clocks | Drop last clock | No |
+| PDM microphone | Drive 2 MHz clock, receive 32 bits from a running MP34DT06J model on the high phase | Shorten a high phase | No |
+| Parallel load shift chain | Drive load, inhibit and clock for an SN74HC165, read 9D before successive shifts | Assert inhibit during shifting | No |
+| I3C SDR | Pure bus controller, broadcast 7E write header, release for ACK, drive RSTDAA with odd parity, STOP | Clear parity bit | No |
+| BiSS C | Encoder at 1 MHz, ACK, start, 18-bit position 29631 hex, status, inverted CRC6 and timeout | Invert a CRC bit | No |
+
+Two wire candidates remain deferred. We could not reach the **MIPI D-PHY
+specification** for MIPI DSI D-PHY. The chip also lacks its high-speed
+differential interface. For PSRAM HyperBus, the S27KL0641 interface needs
+eight bidirectional data lines plus RWDS. The chip has only eight
+bidirectional pads. Neither contributes to the count.
+
+## Further device trials
+
+The [same review](../flow/reports/protocol-wire-review-2026-12-17.md)
+lists the data sheets and independent implementations used to check the
+fields. These rows extend the [earlier device table](#device-roles-and-replies).
+Each adds one protocol on an existing bus. Device means the chip answers
+an outside controller. The three controller rows have input-only command
+interfaces with no decoded data reply.
+
+| Protocol | Bus | Chip side | Pinned decoder | Operation checked at the pins |
+| --- | --- | --- | --- | --- |
+| DS28EA00 | 1-Wire | Device | `ds28ea00` | Write alarms 34 F6 and configuration 7F, read scratchpad with CRC8 EF |
+| DS2408 | 1-Wire | Device | `ds2408` | Write conditional search mask and polarity at 008B, read 43 21 back as PIO registers |
+| DS2433 | 1-Wire | Device | `ds243x` | Write eight scratchpad bytes at 0118, read address, ending offset 1F and all eight bytes |
+| ADE7758 | SPI | Device | `ade77xx` | Write SAGLVL at 1E and read back 65 |
+| ADNS-5020 | SPI | Device | `adns5020` | Write Mouse_Control at 0D and read 01 on the same SDIO line after turnaround |
+| X2444 | SPI | Device | `x2444m` | Active-high select, WREN, RAM write and read at word 5, wire bytes 65 93 |
+| RFM12 | SPI | Device | `rfm12` | Two FIFO reads return successive bytes 43 and 9E |
+| NES pad | SPI | Device | `nes_gamepad` | Latch and eight active-low buttons, A, Start and Right pressed |
+| Nunchuk | I2C | Device | `nunchuk` | Poll an initialized device, read six bytes, stick 85/179, acceleration 541/401/458, Z pressed |
+| ATSHA204A | I2C | Device | `atsha204a` | Awake device, DevRev response 00 02 00 08 with CRC16 bytes 63 A8 |
+| STM32 JTAG-DP | JTAG | Device | `jtag_stm32` | Boundary TAP in BYPASS, debug port IDCODE 3BA00477 |
+| EJTAG | JTAG | Device | `jtag_ejtag` | Set PROBEN in CONTROL, read it back while clearing it, then verify cleared |
+| ADF4351 | SPI | Controller | `adf435x` | Update register zero on an initialized synthesizer, INT 237 and FRAC 21 |
+| AD5626 | SPI | Controller | `ad5626` | Shift 12-bit code B75 and pulse LDAC |
+| LTC2607 | I2C | Controller | `ltc26x7` | Write and update DAC B with code 9999 |
+
+The [tests](../sw/tests/test_peripheral_trials.py) change a bit driven by
+the chip. The pin checker must reject it and the pinned upper decoder
+must change its reading of that field. This distinguishes a readback
+from the controller's original write. The [replay](../verif/replay/peripherals-2026-12-17.tsv)
+matched for **619,354 clocks** across both runs per row.
+The Nunchuk decoder treats every write as initialization and warns that
+the one-byte poll is short. We check that diagnostic and the decoded
+report. The EJTAG decoder reports a scan at the next register update,
+so the third scan lets it judge the second reply.
+
+The [1-Wire targets](../sw/mimic/drivers/onewire_memory.py) retain writes
+in the store across reset and a second Match ROM. The [serial targets](../sw/mimic/drivers/peripheral_frames.py)
+use it for registers, FIFO contents and synthetic reports. The
+[scan targets](../sw/mimic/drivers/scan_registers.py) use it for the
+ID and control bit. The host services the model's register bus between
+bytes, during command pauses or on each TCK. Replay checks this schedule.
+We have no measurement of whether a physical host could keep up.
+
+Only the listed digital operations were exercised. We did not test
+nonvolatile programming, sensor conversion, analog or radio behavior,
+processor access, physical line drivers or board timing.
+There are **24 untried device candidates** left in the original pool.
+
+## Device roles and replies
+
+### Through the second batch
+
+Wire protocols span **42 protocol families**. Each has a pin check.
+Of these, 29 use programs written for this project and 13 use existing
+Pico programs. Three more families have only been compared with a Pico
+emulator, so they are outside the 42. A family counts once even when
+we test both ends of the wire.
+
+The first two batches cover **19 distinct device protocols**
+over I2C and SPI. We chose them here, unlike the held-out rounds.
+
+The first batch covered **15 device protocols**. In the [follow-up](../flow/reports/protocol-targets-2026-12-17.md)
+the chip answers an outside controller in 15 trials. These cover 11 existing
+protocols and 4 new ones. The new rows are PCF8563, EDID, AVR ISP and
+MRF24J40.
+Count each row below once. **Both** means we have evidence for controller
+and device. For LM75A the chip runs both ends at once. See the
+[first batch](#device-protocols-on-existing-buses) for controller details.
+
+| Protocol | Bus | Chip side | Pinned decoder | Reply or controller-only operation |
+| --- | --- | --- | --- | --- |
+| M24C02 | I2C | Both | `eeprom24xx` | Sequential random read at AD, bytes 65 00 C3 through the end of the page |
+| DS1307 | I2C | Both | `ds1307` | From 00, Thursday 17 December 2026 at 21:58:37 |
+| PCF8563 | I2C | Device | `rtc8564` | From 02, 17.12.26 at 21:58:37 |
+| TCA6408A | I2C | Both | `tca6408a` | Output latch 59 |
+| MCP23017 | I2C | Both | `mcp230xx` | OLATA 35, OLATB A6 |
+| EDID | I2C | Device | `edid` | Base block 1.4, product 1234, 1600 × 1200 at 162 MHz, valid checksum |
+| LM75A | I2C | Both | `lm75` | 23.5 °C in the first batch |
+| PCA9571 | I2C | Controller | `pca9571` | Set outputs to A6 |
+| W25Q80DV | SPI | Both | `spiflash` | Read 63 00 C5 at 0000AD after write enable and page program |
+| AVR ISP | SPI | Device | `avr_isp` | Program memory word 12 on page zero, low 6D then high A3 |
+| MRF24J40 | SPI | Device | `mrf24j40` | Short registers PANIDL 6B and PANIDH 92 |
+| ADXL345 | SPI | Both | `adxl345` | DATA_FORMAT, full resolution and ±16 g |
+| CC1101 | SPI | Both | `cc1101` | PKTLEN 2B |
+| nRF24L01+ | SPI | Both | `nrf24l01` | RF_CH 47, or 2471 MHz |
+| nRF905 | SPI | Both | `nrf905` | TX_PW 17 bytes decimal |
+| ENC28J60 | SPI | Both | `enc28j60` | EWRPTL 7B after selecting bank zero |
+| ST25R3916 | SPI | Both | `st25r39xx_spi` | MSKRXTIM 65 |
+| MAX7219 | SPI | Controller | `max72xx` | Display three digits |
+| WS2801 | SPI | Controller | `rgb_led_spi` | Send two RGB words |
+
+Register and memory bytes and addresses are hexadecimal. The new
+[device drivers](../sw/mimic/drivers/register_targets.py) use the store.
+For 14 writable targets, an [outside controller](../sw/tests/target_pins.py)
+writes data, then asks for the same location in a separate operation.
+EDID supplies a read-only example. The controller writes the offset
+and reads all 128 bytes. The PCF8563 uses a different register map
+from the DS1307, with the day before the weekday, a voltage flag and
+a century bit. The RTC-8564 decoder reads those compatible fields.
+
+* At 8 MHz the [I2C memory program](../sw/mimic/drivers/i2c_memory.py)
+  handles a nominal 100 kHz controller without host service. The controller
+  waits 5 ms after the EEPROM page write and uses repeated START for reads.
+* One SPI machine shifts the bits. The host reads its FIFO, interprets
+  commands and accesses the store through the model's timed 1 MHz SPI
+  port. The outside controller gives it 300 µs between bytes, with 6 µs
+  half-cycles within each byte. The flash test allows 4 ms after programming.
+  A separate check programs two locations around a third. A write to
+  the middle location without a fresh write enable leaves it erased.
+  AVR ISP holds RESET low across six instructions, with a 20 ms initial
+  wait and 4.5 ms after the page write.
+
+The [tests](../sw/tests/test_register_targets.py) check bus timing, pad
+ownership, addresses and the returned fields. Flipping one bit of the
+reply keeps the request and framing intact. The field check rejects it
+and the pinned decoder loses the expected reading even if the earlier
+write printed the same value. The [replay log](../verif/replay/targets-2026-12-17.tsv)
+records 2,590,474 clocks across both runs of each trial.
+
+On the ENC28J60 the decoder warns about the unknown bank on the first
+write to ECON1, which exists in every bank. It then identifies EWRPTL
+on both the write and the read. Status bytes use fixed ready or idle
+values. The radio FIFOs do not run.
+
+These are digital transactions in simulation. The tests cover selected
+registers and page zero for the two SPI memories. They do not establish
+nonvolatile retention, busy behaviour, clock progression, RF or sensing,
+protection against writes outside the windows, shared-bus turnaround
+limits or real host service latency. The SPI port model accounts for
+transfer time. Replay compares the core, store, host accesses and pads.
+
+## Device protocols on existing buses
+
+We chose these protocols here for the [December 17 plan](../flow/reports/protocol-candidates-2026-12-17.md),
+unlike the [held-out rounds](held-out-3.md). All 15 selected candidates passed.
+Each row counts one device command set on an existing bus. It adds no
+wire protocol. We retain the original wire catalogue's family boundaries,
+including its earlier entries for serial formats such as MIDI and S.BUS.
+We count neither those entries nor the held-out results again here.
+
+The [host operations](../sw/mimic/drivers/devices.py) supply fields to
+the unmodified Pico I2C controller or the [SPI writer](../sw/examples/spi_write.pio).
+The chip clocks the bits and frames each transfer. For LM75A it also
+drives the reply with the [I2C target](../sw/examples/i2c_target.pio).
+The test clock is 8 MHz. SPI runs at 1 MHz within each byte.
+The [bus checks](../sw/tests/device_pins.py) read the pad captures,
+including I2C acknowledgements and SPI select boundaries. For each row
+the [device test](../sw/tests/test_device_protocols.py) checks the fields
+and requires the named decoder to read the chip's output. It flips one
+payload bit on a copy of the capture, confirms the bus still carries
+a valid transfer with just that bit changed, then requires the device
+check to reject it. The replay compares pad levels, enables and host reads
+with Verilog every clock. The [replay record](../verif/replay/devices-2026-12-17.tsv)
+covers 96,676 clocks across the two runs per row. Register values and
+payloads below are hexadecimal unless labelled otherwise.
+
+| Device | Bus | Chip side and operation checked at the pins | Pinned decoder | Independent reading |
+| --- | --- | --- | --- | --- |
+| DS1307 | I2C | **Controller** · Clock running, 24-hour mode, BCD time and date from register 0 | `ds1307` | Thursday 17 December 2026 at 19:42:53 |
+| LM75A | I2C | **Both** · Temperature register after reset, MSB first, nine signed bits and seven zeros | `lm75` | 23.5 °C from the chip as target |
+| M24C02 | I2C | **Controller** · Page write ending at the last byte of a 16-byte page | `eeprom24xx` | 13 00 BA at addresses 9D to 9F in hex |
+| PCA9571 | I2C | **Controller** · Direct output without a register pointer, pins 1, 2, 5 and 7 high | `pca9571` | Output A6 |
+| TCA6408A | I2C | **Controller** · Load the output latch before enabling P0 through P5 | `tca6408a` | Output 25, configuration C0 |
+| MCP23017 | I2C | **Controller** · Sequential writes to ports A and B with BANK clear | `mcp230xx` | OLATA/B 03 A5, IODIRA/B F0 00 |
+| MAX7219 | SPI | **Controller** · Latch 16 bits at a time, Code B, scan three digits, leave shutdown | `max72xx` | Digits 7, 4, 2 in register order, intensity 9 |
+| ADXL345 | SPI | **Controller** · Mode 3, full resolution and range before enabling measurement | `adxl345` | DATA_FORMAT ±16 g and POWER_CTL measurement mode |
+| CC1101 | SPI | **Controller** · Burst from SYNC1 through the packet length register | `cc1101` | SYNC1 burst AB 35 30 |
+| nRF24L01+ | SPI | **Controller** · 2476 MHz channel and five retries with a 1 ms delay | `nrf24l01` | RF_CH 4C and SETUP_RETR 35 |
+| nRF905 | SPI | **Controller** · Set payload width, then load address and payload | `nrf905` | Width 3, address E7 91 52 24 and data 53 FE 10 |
+| ENC28J60 | SPI | **Controller** · Clear bank bits, set the buffer write pointer, load three bytes | `enc28j60` | EWRPTL 7C, EWRPTH 12, buffer 00 A5 5A |
+| ST25R3916 | SPI | **Controller** · Mode 1, load two bytes into an empty FIFO | `st25r39xx_spi` | FIFO write 93 20 |
+| W25Q80DV | SPI | **Controller** · Separate write enable and page program with a 24-bit address | `spiflash` | WREN, then 00 51 FE at 0x0789AB |
+| WS2801 | SPI | **Controller** · Two 24-bit RGB words between clock-low gaps over 500 µs | `rgb_led_spi` | Colours #123456 and #ab00ff |
+
+These are **simulation results for the transactions shown**. I2C write
+targets supply ACKs. SPI input stays low, including the ready level for
+an active CC1101. For ENC28J60 the decoder warns that the initial bank
+is unknown. The first command clears the bank bits in ECON1, common to
+all banks. The decoder then names both pointer registers and reads the
+buffer data. For WS2801 the project checks the latch gap and sigrok
+checks the colours. No real peripherals, electrical limits, radio links,
+flash completion, full device emulation or whole-chip SPI tests here.
+
+### Repeat the device tests
+
+Use the [software prerequisites](check-it-yourself.md) with `PIO_EXAMPLES`
+set and Verilator installed. The packaged libsigrokdecode 0.5.3 lacks
+the logic-output API needed by the PCA9571 and TCA6408A decoders.
+[Build the pinned library and compatible CLI](../tools/setup_device_decoders.sh)
+in a new directory. The replay job uses the same setup. On Ubuntu install
+`autoconf automake libtool pkg-config libglib2.0-dev libsigrok-dev python3-dev`
+alongside the compiler and Git.
+
+```sh
+make -C verif/replay
+prefix="$PWD/flow/local/device-judge"
+mkdir -p flow/local
+tools/setup_device_decoders.sh "$prefix"
+cd sw
+PATH="$prefix/bin:$PATH" LD_LIBRARY_PATH="$prefix/lib:${LD_LIBRARY_PATH:-}" \
+  MIMIC_DECODERS="$prefix/libsigrokdecode/decoders" PYTHONPATH=../verif/replay:. \
+  python3 -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py \
+  tests/test_peripheral_trials.py tests/test_wire_trials.py
+```
+
+Check for zero skips. Without `MIMIC_DECODERS` the independent checks skip.
+The [first batch](../flow/reports/protocol-candidates-2026-12-17.md)
+leaves 9 wire and 43 device candidates. The
+[wire review](../flow/reports/protocol-targets-2026-12-17.md) explains
+each deferral. None has a dedicated decoder at the pinned revision.
+At the end of the second batch, **39 device candidates remain untried** and
+**9 wire candidates are deferred**. The [next review](#wire-trials-on-december-17) uses the December 15 wire criteria.
+
 ## Seven families added on December 15
 
 All seven meet the same standard as the earlier families. A checker reads
@@ -65,7 +305,7 @@ or on a board.
 
 The S.BUS and T=0 tests also use sigrok's UART decoder to read the
 bytes. The project tests check the meaning of each frame. The count
-of families read by a protocol decoder in sigrok stays at 24.
+of wire families read by a protocol decoder in sigrok stays at 24.
 
 ## The first 35 families through December 14
 
@@ -293,8 +533,9 @@ the pads. It still actively drives high during packets.
   original two-machine program. The [discovery program](../sw/examples/onewire_discovery.pio)
   and `fast_recovery=True` take 1 µs, including before a 1 µs read
   strobe. A third machine with `search=True` enables SEARCH ROM and,
-  with a host-set alarm, conditional search. No overdrive or
-  device-specific function commands.
+  with a host-set alarm, conditional search. Discovery has no overdrive
+  or device-specific function commands. The [separate device programs](#further-device-trials)
+  handle selected DS28EA00, DS2408 and DS2433 commands at standard speed.
 - **USB devices only.** The [low-speed version](usb-notes.md#december-8-why-a-keyboard-does-not-fit)
   uses one control endpoint. A computer can read five switches and
   set five lights through it. At full speed, choose either retries

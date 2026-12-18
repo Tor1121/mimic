@@ -62,6 +62,8 @@ def optional_missing(name):
         return need(env=["PIO_THIRD_PARTY"])()
     if name == "software":
         missing = need("sigrok-cli", "micropython", "tclsh", env=["PIOASM", "PIO_EXAMPLES", "PIO_THIRD_PARTY"])()
+        if not os.environ.get("MIMIC_DECODERS"):
+            missing.append("MIMIC_DECODERS (see docs/protocols.md)")
         if not os.path.exists(os.path.join(ROOT, "verif/replay/obj_dir/Vreplay_top")):
             missing.append("make -C verif/replay")
         return missing
@@ -75,7 +77,8 @@ CHECKS = [
      [PY, "examples/demos.py"], need(), "45 s", True),
     ("docs", "Document checks include links, program sizes and protocol family counts", "sw",
      [PY, "-m", "pytest", "-q", "tests/test_docs.py", "tests/test_protocol_count.py",
-      "tests/test_protocol_totals.py", "tests/test_readme.py", "tests/test_demos.py"],
+      "tests/test_protocol_totals.py", "tests/test_device_counts.py", "tests/test_target_counts.py",
+      "tests/test_batch_counts.py", "tests/test_readme.py", "tests/test_demos.py"],
      need(mods=["pytest"]), "102 s", True),
     ("pico", "Raspberry Pi's own programs run unmodified, and assemble to the same words as with its assembler", "sw",
      [PY, "-m", "pytest", "-q", "tests/test_official_examples.py", "tests/test_official_examples_more.py",
