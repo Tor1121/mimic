@@ -22,6 +22,8 @@ The placement columns give the requested density and the density OpenROAD
 used at the start. It can raise a request that is too low. The cell count
 and area exclude the memory macro. Wire is the length after detailed
 routing. Setup is at 1.08 V and 125 °C, hold at 1.32 V and −40 °C.
+The PDK supplies the SRAM's fast timing model at −55 °C. Both
+memory sizes use that model in the −40 °C check.
 The grid column counts power-grid errors after the stripes have been
 connected to the memory. The last two columns give the largest estimated
 voltage drops on power and ground at 1.20 V and 25 °C. The flow uses its
@@ -43,8 +45,9 @@ I checked the archived builds against every file in the frozen source
 directory. I restored the inputs to the IR step by SHA-256 and reran that
 step on all three routes. The 40% result reproduced the original report.
 Both nets are connected on each route. The independent geometry check
-found 22 supply stripes on the columns of the SRAM on every route. All three have zero routing
-errors, antenna violations, critical disconnected pins and violations
+found 22 supply stripes on the columns of the SRAM on every route.
+All three have zero routing errors, antenna violations, critical
+disconnected pins and violations
 of slew, capacitance or fanout. The unused enable input is still open.
 
 The [original complete build](codex-experiment.md) at 40% passed

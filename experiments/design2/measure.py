@@ -18,7 +18,9 @@ KEYS = {
     "wire_um": "route__wirelength",
     "drc": "route__drc_errors",
     "antenna": "antenna__violating__nets",
+    "antenna_pins": "antenna__violating__pins",
     "open": "design__critical_disconnected_pin__count",
+    "disconnected": "design__disconnected_pin__count",
     "slew": "design__max_slew_violation__count",
     "cap": "design__max_cap_violation__count",
     "fanout": "design__max_fanout_violation__count",
@@ -40,22 +42,40 @@ def step(run, name):
     return folder
 
 
-def measurements(run, ir_run=None):
+def settings(run):
     config = json.loads(read(run / "resolved.json"))
     if abs(config["CLOCK_PERIOD"] - 1e9 / 48e6) > 1e-6:
         raise ValueError("Expected a 48 MHz build")
-    place = step(run, "openroad-globalplacement")
+    for key, expected in {"OPENROAD_THREADS": 5, "DRT_OPT_ITERS": 60}.items():
+        if config[key] != expected:
+            raise ValueError(f"Unexpected {key} setting in {run}")
+    return config
+
+
+def measurements(run, ir_run=None, placement_run=None):
+    config = settings(run)
+    for companion in (ir_run, placement_run):
+        if companion is None:
+            continue
+        other = settings(companion)
+        for key in ("DESIGN_NAME", "PL_TARGET_DENSITY_PCT", "CLOCK_PERIOD"):
+            if other[key] != config[key]:
+                raise ValueError(f"Different {key} in {run} and {companion}")
+    place = step(placement_run or run, "openroad-globalplacement")
     log = read(place / "openroad-globalplacement.log").decode()
     initial = re.search(r"Placement target density:\s+([\d.]+)", log)
     best = re.search(r"Target density at minimum routing congestion:\s+([\d.]+)", log)
     row = dict(request=config["PL_TARGET_DENSITY_PCT"], initial=round(float(initial[1]) * 100, 2),
                least_congested=round(float(best[1]) * 100, 2) if best else None)
     sta = step(run, "openroad-stapostpnr")
-    data = json.loads(read(sta / "state_out.json"))["metrics"]
+    timing_state = json.loads(read(sta / "state_out.json"))
+    data = timing_state["metrics"]
     for field, key in KEYS.items():
         row[field] = data[key]
 
     ir = step(ir_run or run, "mimic-openroad-irdropreport")
+    if ir_run is None and json.loads(read(ir / "state_in.json")) != timing_state:
+        raise ValueError("The IR step did not start from the timing step's output")
     power = json.loads(read(ir / "state_out.json"))["metrics"]
     if any(power[key] != data[key] for key in KEYS.values()):
         raise ValueError("IR and timing results refer to different routes")
@@ -83,5 +103,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="runs/wokwi directory")
     parser.add_argument("--ir-run", type=Path, help="IR step resumed from the very same route")
+    parser.add_argument("--placement-run", type=Path, help="Original placement if routing was resumed")
     args = parser.parse_args()
-    print(json.dumps(measurements(args.run, args.ir_run), indent=2))
+    print(json.dumps(measurements(args.run, args.ir_run, args.placement_run), indent=2))
