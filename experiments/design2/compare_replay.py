@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from prepare import TRIALS
+from prepare import REPO, TRIALS
 
 
 def load(path):
@@ -43,11 +43,29 @@ def compare(before, after, added=None):
     return summary(extra)
 
 
+def check_rounds(control):
+    """Check the control as well. Two runs could both omit the same test."""
+    published = REPO / "verif/replay"
+    for key, record in (("heldout.tsv", "heldout-2026-12-13.tsv"),
+                        ("heldout3.tsv", "heldout3-2026-12-14.tsv")):
+        original = load(published / record)
+        if key == "heldout.tsv":
+            # The first experiment also ran five slow cases left out of
+            # the December 13 log. These are its clock counts for those cases.
+            prefix = "verif/heldout/runs/ir_irmp/test_ir_irmp.py::test_at_40_mhz"
+            for case, clocks in (("NEC-False", 3576068), ("SIRCS-False", 1624057),
+                                 ("RC5-False", 1769147), ("NEC-True", 3584292),
+                                 ("SAMSUNG48-True", 4271076)):
+                original[f"{prefix}[{case}]", 1, clocks] += 1
+        compare(original, load(control / key))
+
+
 def check(case, control, trial):
     # Run the software suite with REPLAY_LOG=<checkout>/replay.tsv.
     before, after = (load(root / "replay.tsv") for root in (control, trial))
     added = compare(before, after, TRIALS[case]["test"] if case else None)
     held = []
+    check_rounds(control / "verif/replay")
     for name in ("heldout.tsv", "heldout3.tsv"):
         old, new = (load(root / "verif/replay" / name) for root in (control, trial))
         compare(old, new)

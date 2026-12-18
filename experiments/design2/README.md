@@ -34,8 +34,21 @@ protocol program is replaced.
 
 Use the project's [tool environment](../../docs/check-it-yourself.md).
 With that environment active, run the following in the new directory.
+For the three held-out rounds use the decoder checkout at
+`71f451443029322d57376214c330b518efd84f88` and its built library.
+Set `JUDGE_DECODERS` to that checkout's `decoders` directory and
+`JUDGE_LIB` to the directory containing the library. The system package
+here lacked the infrared decoder. Enable all five slow 40 MHz cases.
 
 ```sh
+export PYTEST_ADDOPTS='-p no:cacheprovider'
+rounds() (
+    export SIGROKDECODE_DIR="${JUDGE_DECODERS:?}"
+    export LD_LIBRARY_PATH="${JUDGE_LIB:?}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export IR_IRMP_40MHZ=1
+    sigrok-cli -P ir_irmp --show || exit 1
+    make -C verif/replay heldout heldout3
+)
 make lint
 make lockstep
 make lockstep STORAGE=latch
@@ -44,7 +57,7 @@ make chip
 python3 verif/formal/programs/run.py
 make -C verif/replay
 (cd sw && PYTHONPATH=../verif/replay:. REPLAY_LOG=../replay.tsv python3 -m pytest -q -rs -p recorder tests)
-make -C verif/replay heldout heldout3
+rounds
 ```
 
 Also run the new lockstep module given for that trial. For example, for
@@ -133,7 +146,7 @@ do
             unset REPLAY_SIM
         fi
         (cd sw && PYTHONPATH=../verif/replay:. REPLAY_LOG=../replay.tsv python3 -m pytest -q -rs -p recorder tests)
-        make -C verif/replay heldout heldout3
+        rounds
     )
 done
 python3 "$lab/compare_replay.py" ../control ../trial --feature crc
@@ -143,7 +156,9 @@ python3 "$lab/compare_replay.py" ../control ../cross
 The last two commands check the name, chip count, clock count and replay
 verdict for every original test. A changed clock count fails even if a
 second test makes up the difference. Only the trial's own test file may
-add cases. The test list digest ignores order. These checks complement
+add cases. The control must also reproduce the two published logs and
+the five extra infrared cases in the first experiment. The test list
+digest ignores order. These checks complement
 the simulator's clock comparisons. Tests that deliberately use a model
 different from the chip have the same exclusions as on the control.
 
