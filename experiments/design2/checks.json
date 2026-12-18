@@ -1,0 +1,299 @@
+{
+  "crc": {
+    "src": "7ad64d9f865e94eca606d7a9c9d4e34c4e00dc72",
+    "watchdog_mutation": {
+      "clean": 35,
+      "fault_found": 34
+    },
+    "chip": 58,
+    "feature_pins": [
+      "dual_crc_pins.simultaneous_words"
+    ],
+    "extra_pins": {
+      "window_pins": 4,
+      "wait_bursts": 2,
+      "test_ethernet_store_chip": 1
+    },
+    "lockstep_ff": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "lockstep_latch": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "make_formal": "pass",
+    "additional_fault_proofs": 19,
+    "program_proofs_and_covers": 11,
+    "program_negative_controls": 11,
+    "fpga_wrapper": {
+      "24MHz": 6,
+      "48MHz": 3
+    },
+    "layout_tools": 24,
+    "pico": {
+      "cases": 16400,
+      "instructions": 2303768,
+      "extra_assembler_tests": 63
+    },
+    "linux": {
+      "direct": 5,
+      "with_ipv6": 5,
+      "spi": 4,
+      "udp": 5
+    },
+    "formal_tasks": {
+      "pass": 46,
+      "expected_counterexamples": 3
+    },
+    "legacy_proof": {
+      "shared": 5380,
+      "added": 240,
+      "at_reset": 7,
+      "zero": true,
+      "one": true
+    }
+  },
+  "queue": {
+    "src": "814966e38ecbf6a92aa3c2046b92a2b2b8c9e0f3",
+    "watchdog_mutation": {
+      "clean": 35,
+      "fault_found": 34
+    },
+    "chip": 58,
+    "feature_pins": [
+      "packed_rx_pins.capture_eight_bytes"
+    ],
+    "extra_pins": {
+      "window_pins": 4,
+      "wait_bursts": 2,
+      "test_ethernet_store_chip": 1
+    },
+    "lockstep_ff": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "lockstep_latch": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "make_formal": "pass",
+    "packed_receive_formal": 17,
+    "additional_fault_proofs": 19,
+    "program_proofs_and_covers": 11,
+    "program_negative_controls": 11,
+    "fpga_wrapper": {
+      "24MHz": 6,
+      "48MHz": 3
+    },
+    "layout_tools": 24,
+    "pico": {
+      "cases": 16400,
+      "instructions": 2303768,
+      "extra_assembler_tests": 63
+    },
+    "linux": {
+      "direct": 5,
+      "with_ipv6": 5,
+      "spi": 4,
+      "udp": 5
+    },
+    "formal_tasks": {
+      "pass": 46,
+      "expected_counterexamples": 3
+    },
+    "legacy_proof": {
+      "shared": 5380,
+      "added": 4,
+      "at_reset": 4,
+      "zero": true,
+      "one": true
+    }
+  },
+  "fifth": {
+    "src": "12160bd2a66a9fa6d038f591f042f4ce87bb045d",
+    "watchdog_mutation": {
+      "clean": 35,
+      "fault_found": 34
+    },
+    "chip": 58,
+    "feature_pins": [
+      "fifth_pins.five_uart_outputs"
+    ],
+    "extra_pins": {
+      "window_pins": 4,
+      "wait_bursts": 2,
+      "test_ethernet_store_chip": 1
+    },
+    "lockstep_ff": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "lockstep_latch": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "make_formal": "pass",
+    "additional_fault_proofs": 19,
+    "program_proofs_and_covers": 11,
+    "program_negative_controls": 11,
+    "fpga_wrapper": {
+      "24MHz": 6,
+      "48MHz": 3
+    },
+    "layout_tools": 24,
+    "pico": {
+      "cases": 16400,
+      "instructions": 2303768,
+      "extra_assembler_tests": 63
+    },
+    "linux": {
+      "direct": 5,
+      "with_ipv6": 5,
+      "spi": 4,
+      "udp": 5
+    },
+    "formal_tasks": {
+      "pass": 46,
+      "expected_counterexamples": 3
+    },
+    "legacy_proof": {
+      "shared": 5380,
+      "added": 1163,
+      "at_reset": 33,
+      "zero": true,
+      "one": true
+    }
+  },
+  "match": {
+    "src": "c0b40bc52d2ee62102e7f2319040bf3409597948",
+    "watchdog_mutation": {
+      "clean": 35,
+      "fault_found": 34
+    },
+    "chip": 58,
+    "feature_pins": [
+      "match_pins.shared_address"
+    ],
+    "extra_pins": {
+      "window_pins": 4,
+      "wait_bursts": 2,
+      "test_ethernet_store_chip": 1
+    },
+    "lockstep_ff": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "lockstep_latch": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "make_formal": "pass",
+    "additional_fault_proofs": 19,
+    "program_proofs_and_covers": 11,
+    "program_negative_controls": 11,
+    "fpga_wrapper": {
+      "24MHz": 6,
+      "48MHz": 3
+    },
+    "layout_tools": 24,
+    "pico": {
+      "cases": 16400,
+      "instructions": 2303768,
+      "extra_assembler_tests": 63
+    },
+    "linux": {
+      "direct": 5,
+      "with_ipv6": 5,
+      "spi": 4,
+      "udp": 5
+    },
+    "formal_tasks": {
+      "pass": 46,
+      "expected_counterexamples": 3
+    },
+    "legacy_proof": {
+      "shared": 5380,
+      "added": 33,
+      "at_reset": 33,
+      "zero": true,
+      "one": true
+    }
+  },
+  "store": {
+    "src": "0da6370e2063b02ad07fa53022f3ef4f09a2c311",
+    "watchdog_mutation": {
+      "clean": 35,
+      "fault_found": 34
+    },
+    "chip": 58,
+    "feature_pins": [
+      "store_banks.both_halves"
+    ],
+    "extra_pins": {
+      "window_pins": 4,
+      "wait_bursts": 2,
+      "test_ethernet_store_chip": 1
+    },
+    "pdk_memory": 16,
+    "lockstep_ff": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "lockstep_latch": {
+      "new": 1,
+      "existing": 15,
+      "random_clocks": 109379,
+      "extra": 36
+    },
+    "make_formal": "pass",
+    "additional_fault_proofs": 19,
+    "program_proofs_and_covers": 11,
+    "program_negative_controls": 11,
+    "fpga_wrapper": {
+      "24MHz": 6,
+      "48MHz": 3
+    },
+    "layout_tools": 24,
+    "pico": {
+      "cases": 16400,
+      "instructions": 2303768,
+      "extra_assembler_tests": 63
+    },
+    "linux": {
+      "direct": 5,
+      "with_ipv6": 5,
+      "spi": 4,
+      "udp": 5
+    },
+    "formal_tasks": {
+      "pass": 46,
+      "expected_counterexamples": 3
+    },
+    "legacy_proof": {
+      "shared": 5380,
+      "added": 5,
+      "at_reset": 5,
+      "zero": true,
+      "one": true
+    }
+  }
+}

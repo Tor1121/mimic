@@ -174,6 +174,28 @@ remain. The decoder reads a different caliper format in three cases
 and stays in four-wire mode for three compact JTAG cases. I did not
 connect physical peers.
 
+## Whole-chip tests
+
+**All five trials passed the 58 original tests through the pins.**
+Each passed its new pin test as well. Seven more checks on each chip
+covered simultaneous traffic, waits and a full Ethernet frame.
+The [test counts](../experiments/design2/checks.json) identify the
+source tree and the new test for each trial.
+
+The wider store also passed 16 pin tests with the PDK's 32-bit SRAM
+model. These include the check that writing one bank leaves the same
+address in the other bank alone.
+
+For each trial I ran the FPGA board wrapper in simulation.
+All six tests at 24 MHz and all three at 48 MHz passed.
+I also checked how well replay detects a fault. With the
+watchdog counting by two, 34 of the 35 SPI target tests caught the
+error on each trial. All 35 passed on each unmodified trial.
+
+**What I did not check.** These are simulations of the Verilog.
+I did not program an FPGA or measure a physical SRAM. The layout
+results below give separate checks of routed netlists.
+
 ## Registers and clocks
 
 The model and Verilog agreed on every trial with both flip-flops and
