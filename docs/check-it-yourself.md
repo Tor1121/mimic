@@ -179,8 +179,8 @@ for the other projects too, run this extra check.
 
 ### Routed circuit
 
-The build of this source before the merge passed on December 16
-([`gds` run 49873259871, commit `60e8fc9`](https://github.com/Tor1121/mimic/actions/runs/49873259871)).
+`main`'s build of this source passed on December 17
+([`gds` run 50136308829, commit `e8f5b9d`](https://github.com/Tor1121/mimic/actions/runs/50136308829)).
 To check your copy, run `git rev-parse HEAD:src`. The source tree used
 for this build is `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb`.
 

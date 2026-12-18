@@ -450,8 +450,8 @@ ties those two together).
 `test/test.py` drives the pins only: a Python SPI master running the same
 host library that drives the model. `make gl` turns the chip into gates
 with Yosys and the foundry's cell models and runs the same tests on that
-circuit. The build of this source before the merge passed on December 16
-(`gds` run 49873259871, commit `60e8fc9`). It ran the tests a third time
+circuit. `main`'s build of this source passed on December 17
+(`gds` run 50136308829, commit `e8f5b9d`). It ran the tests a third time
 on the routed netlist.
 
 | Test (`test/test.py`, 27) | What goes through the pins |

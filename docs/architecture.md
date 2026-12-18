@@ -673,8 +673,8 @@ configuration code written for a Pico carries over almost line for line.
 ### Where the design stands
 
 **The 48 MHz design passed the complete Tiny Tapeout build.** The last
-column shows the build of this source before the merge
-(`gds` run 49873259871, commit `60e8fc9`). The first two columns show
+column shows `main`'s build of this source
+(`gds` run 50136308829, commit `e8f5b9d`). The first two columns show
 earlier designs. The December 11 build included the [store](store-study.md),
 four data lines and memory look-up. The December 13 build added a host
 write that waits for the sequencer, the pin comparator, the SPI spike
