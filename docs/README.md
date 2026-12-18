@@ -46,6 +46,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Run on December 10: four speak it, three in part, one row void |
 | [held-out-2.md](held-out-2.md) | The same test a second time, on the chip with its memory, with eight other protocols. Run on December 11: seven speak it, one in part; and what the chip would have needed this time |
 | [held-out-3.md](held-out-3.md) | The same test a third time: every protocol the first two left over, 23 of them, each written by a second AI tool in one task. Run on December 14: nineteen speak it, three in part, one not done |
+| [held-out-4.md](held-out-4.md) | Registration for a fourth round. A future public draw selects four infrared codes from an external catalogue |
 | [verification-log.md](verification-log.md) | The record of every run, with its date and result |
 | [ai-usage.md](ai-usage.md) | What the AI did, what the owner decided, and why the result does not rest on the AI's word |
 | [ai-usage-log.md](ai-usage-log.md) | The same, day by day, with what went wrong |
