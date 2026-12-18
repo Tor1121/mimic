@@ -55,6 +55,43 @@ make -C verif/lockstep COCOTB_TEST_MODULES=dual_crc MODULE=dual_crc
 make -C verif/lockstep COCOTB_TEST_MODULES=dual_crc MODULE=dual_crc STORAGE=latch
 ```
 
+### Mutation proofs
+
+The extra proof scripts open a fixed filename for the 16-bit macro.
+For the wider trial give them the **32-bit PDK wrapper** under that
+filename in a temporary directory. The module name inside the file
+is still the 32-bit name used by the store. Both the wrapper and the
+common memory model come from the PDK. The original tests stay intact.
+
+```sh
+sram="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/verilog"
+export PDK_SRAM="$sram"
+small=RM_IHPSG13_1P_1024x16_c2_bm_bist.v
+large=RM_IHPSG13_1P_1024x32_c2_bm_bist.v
+if grep -q "1024x32_c2_bm_bist" src/mimic_store.v
+then
+    PDK_SRAM=$(mktemp -d)
+    ln -s "$sram/RM_IHPSG13_1P_core_behavioral_bm_bist.v" "$PDK_SRAM/"
+    ln -s "$sram/$large" "$PDK_SRAM/$small"
+    cmp "$sram/$large" "$PDK_SRAM/$small"
+fi
+python3 -m unittest discover -s verif/mutation
+python3 verif/mutation/unnoticed/prove.py
+python3 verif/mutation/unnoticed/review.py
+```
+
+### Pico compatibility
+
+Use the two source collections from the verification workflow. The
+Pico emulator is pinned at version 1.4.4 in `verif/oracle`.
+
+```sh
+make oracle CASES=10000 SEED=1
+(cd verif/oracle && python3 differential.py --examples "$PIO_EXAMPLES" --cases 3400)
+(cd verif/oracle && python3 differential.py --examples "$PIO_THIRD_PARTY" --cases 3000)
+(cd sw && PIO_EXAMPLES="$PIO_THIRD_PARTY" python3 -m pytest -q -rs tests/test_asm_vs_pioasm.py)
+```
+
 ## Checking compatibility
 
 Run the software and held-out tests on the trial as above. Then test the

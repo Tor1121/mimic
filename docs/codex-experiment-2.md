@@ -55,6 +55,19 @@ supply shapes. It does not excuse an error elsewhere.
 **What I did not check.** I reused the existing placements and routes for
 the control. I did not repeat their synthesis or run new silicon tests.
 
+## What the programs see
+
+Every model agreed with the Pico emulator (rp2040js 1.4.4) on 10,000
+random cases, 3,400 cases from the official examples and 3,000 from the
+other collection. Each trial compared 2,303,768 instructions in all.
+All 63 extra assembler tests passed for each trial. This comparison
+covers the Pico instructions shared by both systems. The new features
+have separate tests against the Verilog.
+
+**What I did not check.** The Pico emulator has no model of these new
+registers. The comparison uses the project's existing exclusions and
+emulator corrections.
+
 ## Two live CRCs
 
 The same serial link can check an incoming frame while generating the
@@ -192,6 +205,12 @@ same operations or bit patterns, including the deliberately wrong
 comparison on line 263. The two tied-off data and write mask inputs
 are now 32 bits wide. The seven new software tests had identical
 replay counts before and after this correction (670,745 clocks).
+
+Both extra fault reviews passed, including the seven proofs about the
+memory's test inputs. The unchanged scripts open a fixed filename for
+the 16-bit wrapper. A [temporary link](../experiments/design2/README.md#mutation-proofs)
+gave them the PDK's 32-bit wrapper under that name. I checked the two
+paths byte for byte.
 
 **What I did not check.** The receiver has time to rearm between frames.
 This does not establish reception at the minimum gap or continuous
