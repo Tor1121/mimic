@@ -1,0 +1,32 @@
+tests/test_reserve_devices.py::test_reserve_pins[MXC6225XU]	1	5555	identical
+tests/test_reserve_devices.py::test_reserve_pins[XFP]	1	8661	identical
+tests/test_reserve_devices.py::test_reserve_pins[MLX90614]	1	6458	identical
+tests/test_reserve_devices.py::test_reserve_pins[ADS1115]	1	9564	identical
+tests/test_reserve_devices.py::test_reserve_pins[PCA9685]	1	7748	identical
+tests/test_reserve_devices.py::test_reserve_pins[INA219]	1	9564	identical
+tests/test_reserve_devices.py::test_reserve_pins[TMP117]	1	9564	identical
+tests/test_reserve_devices.py::test_reserve_pins[PCA9548A]	1	4846	identical
+tests/test_reserve_devices.py::test_reserve_pins[LPS22HB]	1	9572	identical
+tests/test_reserve_devices.py::test_reserve_pins[HDC1080]	1	9564	identical
+tests/test_reserve_devices.py::test_reserve_pins[DAC7571]	1	3560	identical
+tests/test_reserve_devices.py::test_reserve_pins[LP5012]	1	7748	identical
+tests/test_reserve_devices.py::test_reserve_pins[MFRC522]	1	5634	identical
+tests/test_reserve_devices.py::test_reserve_pins[LIS3DH]	1	5634	identical
+tests/test_reserve_devices.py::test_reserve_pins[LSM6DSL]	1	5634	identical
+tests/test_reserve_devices.py::test_reserve_pins[ADS1299]	1	7938	identical
+tests/test_reserve_devices.py::test_reserve_pins[ADS7846]	1	4046	identical
+tests/test_reserve_devices.py::test_reserve_pins[AD7908]	1	5640	identical
+tests/test_reserve_devices.py::test_reserve_pins[LTC2422 diagnostic]	1	4046	identical
+tests/test_reserve_devices.py::test_reserve_pins[DAC8562]	1	469	identical
+tests/test_reserve_devices.py::test_reserve_pins[PAN1321]	1	5357	identical
+tests/test_reserve_devices.py::test_reserve_pins[Amulet ASCII]	1	7119	identical
+tests/test_reserve_devices.py::test_reserve_pins[TMP107]	1	7893	identical
+tests/test_reserve_devices.py::test_reserve_pins[CFP]	1	31030	identical
+tests/test_reserve_devices.py::test_reserve_sigrok[MXC6225XU]	1	5555	identical
+tests/test_reserve_devices.py::test_reserve_sigrok[XFP]	1	8661	identical
+tests/test_reserve_devices.py::test_reserve_sigrok[PAN1321]	1	5357	identical
+tests/test_reserve_devices.py::test_reserve_sigrok[Amulet ASCII]	1	7119	identical
+tests/test_reserve_devices.py::test_reserve_sigrok[CFP]	1	31030	identical
+tests/test_reserve_devices.py::test_reserve_sigrok[MLX90614]	1	6458	identical
+tests/test_reserve_devices.py::test_reserve_sigrok[AD7908]	1	5640	identical
+tests/test_reserve_devices.py::test_reserve_sigrok[LTC2422 diagnostic]	1	4046	identical
