@@ -32,6 +32,14 @@ variant. A selected variant will need its own build of record before
 adoption. The patches contain their own new tests. No old test or
 protocol program is replaced.
 
+For the CRC timing trial add `--timing delay` to the first Python
+command. This applies [a second patch](timing/delay.patch). It changes
+the physical repair step and adds four tests. The source tree ID changes
+because the Tcl script lives in `src/`. The Verilog and the software stay
+byte for byte the same. Use `python3 -m unittest discover -s verif/layout`
+in the new worktree to check the selection of pins and the checks on the
+repaired circuit. Run the layout as below with the chip's usual settings.
+
 Use the project's [tool environment](../../docs/check-it-yourself.md).
 With that environment active, run the following in the new directory.
 For the three held-out rounds use the decoder checkout at

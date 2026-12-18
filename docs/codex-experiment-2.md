@@ -300,6 +300,24 @@ Host cleanup now releases both owners (`acb6965`).
 precheck, LVS or full routed pin suite. I did not test a USB transceiver
 or simultaneous traffic on two physical links.
 
+### Trying to fix the short CRC paths
+
+The [delay trial](../experiments/design2/timing/delay.patch) lets the
+repair finish selecting wires. For a short path to the memory it looks
+for a delay cell that drives just that one address or data input. It
+adds delay at the cell's input. The memory and its pin connections stay
+the same. For a late clock on a FIFO word, the repair can delay the
+signal that enables a write. It cannot select the clock itself.
+
+I tried the four new tests on the old repair first. All four caught
+the missing cases. All 28 layout tests passed with the change. On the
+first CRC route the tool found all 12 failing endpoints and seven others
+with less than 20 ps to spare. They use 15 wires. At 48% it found all
+285 failures and 71 other short paths on 146 wires.
+
+**What I did not check.** These counts test the choice of inputs.
+They do not tell us the timing after adding and routing the delays.
+
 ## Eight narrow receives
 
 The SPI target takes eight bytes before the host reads one. On the same

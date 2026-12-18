@@ -3,7 +3,13 @@
     "source": "7ad64d9f865e94eca606d7a9c9d4e34c4e00dc72",
     "test": "dual_crc",
     "staged_tree": "62a3f55ae2652716d59fdfac8016d9e94bf7d3bf",
-    "pins": "dual_crc_pins"
+    "pins": "dual_crc_pins",
+    "timing": {
+      "delay": {
+        "source": "5bbec260410d3ba4994ae8b07cf858e524962328",
+        "staged_tree": "506bf3c5921f7ef58ac897b96982e9fcddee8896"
+      }
+    }
   },
   "queue": {
     "source": "814966e38ecbf6a92aa3c2046b92a2b2b8c9e0f3",

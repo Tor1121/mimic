@@ -1,0 +1,203 @@
+diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
+index a2493e74146811f48553d336cf8193b5fea07089..168bf0e5c3b202e8c4e39f61782e44acc95ec6e1 100644
+--- a/src/mimic_repair.tcl
++++ b/src/mimic_repair.tcl
+@@ -62,8 +62,13 @@ proc hold_branch {loads selected} {
+     set sy 0
+     foreach load $loads {
+         lassign $load pin u v diode
+-        if {$pin in $selected} {
+-            if {$diode || ![string match "*/D" $pin]} { error "not a register data input" }
++        # Reports omit Verilog escapes. Keep the original OpenDB pin
++        # name for insert_buffer and compare only the normalized spelling.
++        set label [string map [list "\\" ""] $pin]
++        if {$label in $selected} {
++            if {$diode || ![regexp {(/D|/GATE|^hold[0-9]+/A)$} $label]} {
++                error "not a data or enable input"
++            }
+             lappend pins $pin
+             incr sx $u
+             incr sy $v
+diff --git a/verif/layout/minimum.py b/verif/layout/minimum.py
+index fe1705da33ee16dd4047d4095115e56435a2eb86..3c6d9e04855378f4510707cb994e9a2e81acdf0e 100644
+--- a/verif/layout/minimum.py
++++ b/verif/layout/minimum.py
+@@ -1,4 +1,4 @@
+-"""Select register D pins needing a delay cell from extracted hold reports."""
++"""Select data and enable pins needing a delay cell from extracted hold reports."""
+ 
+ from collections import defaultdict
+ import json
+@@ -12,19 +12,51 @@ else:
+ DELAY = "sg13cmos5l_dlygate4sd3_1"
+ 
+ 
++GATE = "sg13cmos5l_lgcp_1"
++
++
++def target(body):
++    """Return the pin for a delay. Leave clocks and macro pins untouched."""
++    end = re.search(r"^Endpoint: (\S+)\s+\(([^)]*)\)", body, re.M)
++    rows = body.splitlines()[:-1]  # the last line is the arrival time
++    pin = re.search(r"(\S+)/(\S+) \((\w+)\)$", rows[-1]) if rows else None
++    if not end or not pin or pin[1] != end[1]:
++        return
++    if end[2].startswith("rising clock gating-check end-point "):
++        if pin[2] == "GATE" and pin[3] == GATE:
++            return pin[1] + "/GATE"
++        return
++    if not end[2].startswith("rising edge-triggered flip-flop "):
++        return
++    if pin[2] == "D" and pin[3] == "sg13cmos5l_dfrbpq_1" and re.fullmatch(r"_\d+_", pin[1]):
++        return pin[1] + "/D"
++
++    # The last delay cell must feed just this one memory input. Split
++    # its input instead, so the wire to the SRAM stays exactly as drawn.
++    ram = re.fullmatch(r"RM_IHPSG13_1P_1024x(16|32)_c2_bm_bist", pin[3])
++    port = re.fullmatch(r"A_(ADDR|DIN)\[(\d+)\]", pin[2])
++    if not ram or not port or int(port[2]) >= (10 if port[1] == "ADDR" else int(ram[1])):
++        return
++    if len(rows) < 4 or not rows[-2].endswith(" (net)"):
++        return
++    driver = re.fullmatch(rf"\s*1\s+.*\s(hold\d+)/X \({DELAY}\)", rows[-3])
++    if driver and rows[-4].endswith(f" {driver[1]}/A ({DELAY})"):
++        return driver[1] + "/A"
++
++
+ def short_paths(checks):
+-    """Yield slacks and D pins, including paths with less than 20 ps to spare."""
++    """Yield pins and failure flags, including paths with less than 20 ps to spare."""
+     for path in checks.split("Startpoint: ")[1:]:
+         result = re.search(r"^\s*([-+.\d]+)\s+slack \((MET|VIOLATED)\)", path, re.M)
+         if not result or float(result[1]) >= .020:
+             continue
+         body = path.partition("data arrival time")[0]
+-        endpoint = re.search(r"^Endpoint: (_\d+_) \(rising edge-triggered flip-flop ", body, re.M)
+-        if not endpoint or not re.search(rf" {endpoint[1]}/D \(sg13cmos5l_dfrbpq_1\)\s*$", body, re.M):
++        selected = target(body)
++        if not selected:
+             if result[2] == "VIOLATED":
+-                raise ValueError("Expected a register D pin on the short path")
++                raise ValueError("Expected a register D pin, enable or delayed SRAM input")
+             continue
+-        yield endpoint[1] + "/D", result[2] == "VIOLATED"
++        yield selected, result[2] == "VIOLATED"
+ 
+ 
+ def group_receivers(netlist, pins):
+@@ -32,12 +64,14 @@ def group_receivers(netlist, pins):
+     groups = defaultdict(list)
+     todo = set(pins)
+     for name, kind, ports in cells(netlist):
+-        pin = name + "/D"
+-        if pin in todo:
+-            if kind != "sg13cmos5l_dfrbpq_1" or not ports.get("D"):
+-                raise ValueError(f"Not a register data input at {pin}")
+-            groups[ports["D"]].append(pin)
+-            todo.remove(pin)
++        inst = name.removeprefix("\\")
++        for port, required in (("D", "sg13cmos5l_dfrbpq_1"), ("GATE", GATE), ("A", DELAY)):
++            pin = inst + "/" + port
++            if pin in todo:
++                if kind != required or not ports.get(port):
++                    raise ValueError(f"Not a supported delay input at {pin}")
++                groups[ports[port]].append(pin)
++                todo.remove(pin)
+     if todo:
+         raise ValueError(f"Missing data pins: {sorted(todo)}")
+     return dict(sorted(groups.items()))
+diff --git a/verif/layout/repair.py b/verif/layout/repair.py
+index 4392521b02db64a940d320251df552560254419b..522a3a7b7450851005c8a30598c1d681a78af6e9 100644
+--- a/verif/layout/repair.py
++++ b/verif/layout/repair.py
+@@ -83,7 +83,7 @@ def verify_buffers(before, after, nets, sizes=None, delays=None):
+             loaded.update(buffers.keys() & links.values())
+             for port, net in links.items():
+                 if buffers.get(net) in delays:
+-                    delayed.add(f"{name}/{port}")
++                    delayed.add(name.removeprefix("\\") + "/" + port)
+     if loaded != buffers.keys():
+         raise ValueError("A new branch has no original logic load")
+     if delayed != {pin for group in delays.values() for pin in group}:
+diff --git a/verif/layout/test_short_inputs.py b/verif/layout/test_short_inputs.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..06aa88a025a8b6b010afc4ea64f8d6332488b29f
+--- /dev/null
++++ b/verif/layout/test_short_inputs.py
+@@ -0,0 +1,76 @@
++"""Add a hold delay to a data path, never to its clock or to the SRAM."""
++from pathlib import Path
++import subprocess
++import unittest
++
++from minimum import DELAY, group_receivers, short_paths
++from repair import verify_buffers
++
++
++SRAM = """Startpoint: _15_ (rising edge-triggered flip-flop clocked by clk)
++Endpoint: mem (rising edge-triggered flip-flop clocked by clk)
++   0.03 0.01 1.01 ^ hold25/A (sg13cmos5l_dlygate4sd3_1)
++ 1 0.01 0.05 0.21 1.22 ^ hold25/X (sg13cmos5l_dlygate4sd3_1)
++   n (net)
++   0.07 0.01 1.23 ^ mem/A_ADDR[3] (RM_IHPSG13_1P_1024x16_c2_bm_bist)
++   1.23 data arrival time
++  -0.058 slack (VIOLATED)
++"""
++ENABLE = """Startpoint: _23_ (rising edge-triggered flip-flop clocked by clk)
++Endpoint: mem[1].gate
++          (rising clock gating-check end-point clocked by clk)
++  0.01 0.02 1.23 v mem[1].gate/GATE (sg13cmos5l_lgcp_1)
++  1.23 data arrival time
++ -0.108 slack (VIOLATED)
++"""
++BEFORE = r"""
++sg13cmos5l_dlygate4sd3_1 hold25 (.A(addr), .X(n));
++sg13cmos5l_lgcp_1 \mem[1].gate (.GATE(en), .CLK(clk), .GCLK(out));
++"""
++
++
++class ShortInputs(unittest.TestCase):
++    def test_only_delay_single_load_memory_data_and_address_paths(self):
++        for pin in ("A_ADDR[3]", "A_DIN[11]"):
++            self.assertEqual(list(short_paths(SRAM.replace("A_ADDR[3]", pin))), [("hold25/A", True)])
++        for bad in (SRAM.replace("A_ADDR[3]", "A_CLK"), SRAM.replace(" 1 0.01", " 2 0.01"),
++                    SRAM.replace("hold25/X", "hold27/X"), SRAM.replace("mem/A_", "other/A_"),
++                    SRAM.replace("A_ADDR[3]", "A_ADDR[10]"),
++                    SRAM.replace("A_ADDR[3]", "A_DIN[16]")):
++            with self.subTest(bad=bad), self.assertRaises(ValueError):
++                list(short_paths(bad))
++
++    def test_gate_enable_only(self):
++        self.assertEqual(list(short_paths(ENABLE)), [("mem[1].gate/GATE", True)])
++        for bad in (ENABLE.replace("/GATE", "/CLK"), ENABLE.replace("lgcp", "dfrbpq"),
++                    ENABLE.replace("gating-check", "recovery")):
++            with self.assertRaises(ValueError):
++                list(short_paths(bad))
++
++    def test_recheck_pin_types_and_all_connections(self):
++        pins = [p for p, _ in short_paths(SRAM + ENABLE)]
++        groups = group_receivers(BEFORE, pins)
++        self.assertEqual(groups, {"addr": ["hold25/A"], "en": ["mem[1].gate/GATE"]})
++        for bad in (BEFORE.replace(DELAY, "sg13cmos5l_inv_1"),
++                    BEFORE.replace("lgcp", "nand2")):
++            with self.assertRaises(ValueError):
++                group_receivers(bad, pins)
++        after = BEFORE.replace(".A(addr)", ".A(a1)").replace(".GATE(en)", ".GATE(e1)")
++        after += f"{DELAY} d1 (.A(addr), .X(a1));\n{DELAY} d2 (.A(en), .X(e1));"
++        self.assertEqual(verify_buffers(BEFORE, after, list(groups), delays=groups), (2, 2))
++        with self.assertRaises(ValueError):
++            verify_buffers(BEFORE, after.replace(".CLK(clk)", ".CLK(e1)"), list(groups), delays=groups)
++
++    def test_gate_escape_and_reject_clock_in_tcl(self):
++        script = r"""
++source src/mimic_repair.tcl
++set loads {{mem\[1\].gate/GATE 20 10 0} {hold25/A 60 20 0} {gate/CLK 20 10 0}}
++puts [lrange [hold_branch $loads {{mem[1].gate/GATE}}] 1 end]
++puts [lrange [hold_branch $loads {hold25/A}] 1 end]
++puts [catch {hold_branch $loads {gate/CLK}}]
++puts [catch {hold_branch {{other/A 20 10 0}} {other/A}}]
++"""
++        run = subprocess.run(["tclsh"], input=script, text=True, capture_output=True,
++                             check=True, cwd=Path(__file__).resolve().parents[2])
++        self.assertEqual(run.stderr, "")
++        self.assertEqual(run.stdout.splitlines(), ["20.0 10.0", "60.0 20.0", "1", "1"])

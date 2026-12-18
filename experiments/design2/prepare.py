@@ -41,7 +41,34 @@ def check_changes(repo, case):
     return tree
 
 
-def prepare(case, dest):
+def apply_timing(repo, case, choice, *, cached=True):
+    """Use the same chip and change only its physical repair step."""
+    check_changes(repo, case)
+    info = TRIALS[case]
+    target = info["timing"][choice]
+    patch = HERE / "timing" / (choice + ".patch")
+    git(repo, "apply", "--cached" if cached else "--index", "--whitespace=error", patch)
+    base = info["staged_tree"]
+    git(repo, "diff", "--cached", "--check", base)
+    changes = git(repo, "diff", "--cached", "--no-renames", "--name-status", base)
+    for line in changes.splitlines():
+        status, path = line.split("\t")
+        if status == "A" and path.startswith("verif/layout/test_"):
+            continue
+        if status != "M" or path not in {
+            "src/mimic_repair.tcl", "verif/layout/minimum.py", "verif/layout/repair.py",
+            "verif/layout/electrical.py", "verif/layout/strength.py", "verif/layout/follow.tcl",
+        }:
+            raise ValueError(f"Unexpected change in timing patch to {path}")
+    tree = git(repo, "write-tree", "--prefix=src/")
+    if tree != target["source"] or git(repo, "write-tree") != target["staged_tree"]:
+        raise ValueError(f"Unexpected timing patch for {case}")
+    return tree
+
+
+def prepare(case, dest, timing=None):
+    if timing and timing not in TRIALS[case].get("timing", {}):
+        raise ValueError(f"No {timing} repair for {case}")
     dest = dest.resolve()
     if dest.exists() or dest.is_relative_to(REPO):
         raise ValueError("Use a new directory outside the checkout")
@@ -52,6 +79,8 @@ def prepare(case, dest):
         raise ValueError("Unknown experiment")
     git(REPO, "worktree", "add", "--quiet", "--detach", dest, BASE)
     git(dest, "apply", "--whitespace=error", "--index", patch)
+    if timing:
+        return apply_timing(dest, case, timing, cached=False)
     return check_changes(dest, case)
 
 
@@ -59,7 +88,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feature", choices=sorted(TRIALS))
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--timing", help="Also stage one physical repair from timing/")
     args = parser.parse_args()
-    tree = prepare(args.feature, args.directory)
+    tree = prepare(args.feature, args.directory, args.timing)
     print(f"{args.feature} staged in {args.directory.resolve()}")
     print(f"Experimental src/ tree {tree}")
