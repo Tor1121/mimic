@@ -1,0 +1,26 @@
+; 10BASE-T at 40 MHz, machine 3 at divide by two. The host queues
+; (bit count - 1), preamble, frame and FCS on machines 1..3. Machine 0
+; keeps the CRC unit and streams the receive pair into the store.
+.program ethernet_tx_fcs
+.wrap_target
+    wait 1 irq 4
+    out x, 32
+    set pindirs, 3
+bits:
+    out pins, 1
+    jmp x-- bits
+    set pins, 1 [5]     ; high for three bit times
+    set pins, 0
+    set pindirs, 0
+    mov osr, null       ; discard any unused bytes in the last word
+    out null, 32
+    set y, 23
+gap:
+    jmp y-- gap [7]     ; at least 96 bit times before another preamble
+.wrap
+public beat:
+    set pins, 1
+    set pindirs, 3 [1]
+    set pindirs, 0
+    set pins, 0
+    jmp 0

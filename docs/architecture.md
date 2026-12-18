@@ -1437,8 +1437,8 @@ with the model on every clock.
 
 **Limit.** There is one register, so one CRC can be in progress at a time.
 That suits any bus where only one side talks at once (USB, 1-Wire, CAN, SD
-card commands). Two machines needing CRCs at the same moment would need a
-second unit.
+card commands). Ethernet ping keeps the unit on receive and has
+the host compute the outgoing CRC before transmission.
 
 ### Staying in step with the sender (`EXTCTRL.EDGESYNC`)
 
@@ -2187,11 +2187,18 @@ model on every clock; frames both ways through the chip's pins
 simulation; and the Linux kernel pinging the modelled chip in the
 automatic tests ([verification.md](verification.md), layer 2).
 
-**Its limit.** The chip's host composes the reply. For a moment after each
-frame of its own the chip is deaf, until the host has told it to listen
-again; a computer that pings the instant it has learnt the chip's address
-loses that first ping when the host is slow. `ping` repeats, and the
-second is answered.
+**Receiving during a reply.** The FIFO version above can lose a request
+while sending. The board and Linux ping paths now run `ethernet_store_rx`
+on machine 0. It uses the CRC unit and streams into store words 0–760.
+The host reads that frame and rearms the receiver before composing the
+reply. Machines 1 and 2 relay the outgoing words to machine 3 running
+[`ethernet_tx_fcs`](../sw/examples/ethernet_tx_fcs.pio). The host supplies
+the last four bytes, so machine 3 never takes the CRC unit.
+
+**Its limit.** There is room for one unread frame, even during transmission.
+If a third request arrives before the second is read and reception rearmed,
+it passes by. The [timing tests](../sw/tests/test_ping_store.py) compare
+the same burst with and without a host read in the gap.
 
 ### CAN: a third protocol from the same parts
 
@@ -2301,11 +2308,12 @@ RP2040", has the measurement.
   no measurements of the signals on the wires.
 - **CAN.** The [error tests](../sw/tests/test_can_errors.py) cover
   only part of fault handling. The node does not handle overload frames.
-- **Ethernet.** With the linked queues, the limits are 100 bytes in and
-  144 out (104 out while listening). The store can hold a full frame
-  for [transmission](../sw/tests/test_store.py) or
-  [reception](../sw/tests/test_ethernet_store_rx.py). The FPGA trial
-  used a real cable. The manufactured chip's pads remain untested.
+- **Ethernet.** The ping path receives one frame of up to 1,518 bytes
+  including FCS and sends up to 100 bytes before FCS. Linked FIFOs alone
+  hold 100 in and 104 out, or 144 out for send-only use, before FCS.
+  The store also supports separate full-frame [transmission](../sw/tests/test_store.py)
+  and [reception](../sw/tests/test_ethernet_store_rx.py). The FPGA cable
+  trial used the FIFO ping path. The manufactured chip's pads remain untested.
 
 ### Considered and postponed
 
