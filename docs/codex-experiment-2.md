@@ -42,7 +42,8 @@ The memory is one 1,024 × 16 SRAM of 79,673.7 µm².
 I checked the archived builds against every file in the frozen source
 directory. I restored the inputs to the IR step by SHA-256 and reran that
 step on all three routes. The 40% result reproduced the original report.
-Both nets are connected on each route. All three have zero routing
+Both nets are connected on each route. The independent geometry check
+found 22 supply stripes on the columns of the SRAM on every route. All three have zero routing
 errors, antenna violations, critical disconnected pins and violations
 of slew, capacitance or fanout. The unused enable input is still open.
 
@@ -72,6 +73,11 @@ a profile changes it for both. The original result pins are 24 and 25,
 the new ones 28 and 29. Read the second unit's three controls in
 `CRC_ROUTE[18:16]` and its saved result in `CRC_AUX` at `0x64`.
 
+The pin test (`54b8b6f`) loads two different 32-bit words over SPI.
+The two outputs start together. The test samples the bits and compares
+each remainder with a separate calculation, using seeds 0 and 65,535.
+Host cleanup now releases both owners (`acb6965`).
+
 **What I did not check.** The frame test does not check a USB transceiver
 or simultaneous traffic on two physical links.
 
@@ -94,6 +100,10 @@ It leaves pushes, pops, flushes, TX traffic and the choice of half free.
 One proof with a variable bit index ran for over 400 CPU seconds without
 finishing. Proving each of the 16 bit positions separately finished.
 Both full-queue and drain witnesses were reached.
+
+The pin test (`8a8ab2f`) clocks in eight serial bytes with all four
+transmit slots full, then reads them over SPI. Clearing a script after
+using the host helper restores word queues (`300a4a2`).
 
 **What I did not check.** The new proof fixes the receive format. The
 lockstep test exercises changes of format. No extra full-width slots
@@ -122,6 +132,12 @@ interrupt summary and short SPI status retain their four-machine
 interfaces. Use full-width host words for machine 4. Only machine 0 has
 the Manchester receiver.
 
+The pin test (`6d2a274`) decodes five UART signals on the same clocks.
+The first host driver cleared another machine's fault flags when
+initializing one machine. The old write mask included bits that used to
+be spare. The driver now writes just the intended flags after the fifth
+machine has been enabled (`5a2bb96`).
+
 **What I did not check.** The UART demonstration does not show that
 two complete USB or CAN programs can share the remaining resources.
 
@@ -137,6 +153,11 @@ The new `PIN_MATCH_B` at `0x67` takes desired pad levels in bits 15–0
 and a mask in bits 31–16. Write it through the usual sequencer. Read
 the result on virtual input 30. Reset leaves the mask empty and the
 result zero. The original comparison on pin 26 is independent.
+
+The pin test (`01e9a84`) presents all 16 addresses with both strobe
+levels and checks both output enables and answers. Clearing a script
+also clears the second comparison after using the host helper
+(`c88cc49`).
 
 **What I did not check.** These are equality tests. The trial does not
 provide arbitrary logic on the pins or capture pulses between clocks.
@@ -163,6 +184,14 @@ bits zero. A busy engine keeps its selection. Read back the register to
 see which bits changed. Give the host one clock to refill after a
 change. Addresses still wrap at 1,024. Reset selects bank zero for all
 four users and preserves both banks.
+
+Some proofs plant faults at fixed lines and columns. The first edit
+moved the sites in the store. I moved the new bank selection logic
+out of their way (`96acdfc`). The same eleven edits still select the
+same operations or bit patterns, including the deliberately wrong
+comparison on line 263. The two tied-off data and write mask inputs
+are now 32 bits wide. The seven new software tests had identical
+replay counts before and after this correction (670,745 clocks).
 
 **What I did not check.** The receiver has time to rearm between frames.
 This does not establish reception at the minimum gap or continuous
