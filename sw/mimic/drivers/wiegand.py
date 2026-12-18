@@ -10,6 +10,7 @@ drivers for sw/examples/wiegand.pio.
 
 D1 is the pad after D0.
 """
+from .. import isa, regs as R
 from ..host import SMConfig
 
 
@@ -23,18 +24,37 @@ def card26(facility, card):
 
 
 class WiegandReader:
-    def __init__(self, host, sm, prog, d0, clk_hz, tick_us=25):
+    def __init__(self, host, sm, prog, d0, clk_hz, tick_us=25, open_drain=False):
         """A pulse is two ticks and a bit forty: 50 microseconds and a
-        millisecond with the usual tick."""
+        millisecond with the usual tick. With open_drain=True use external
+        pull-ups on two bidirectional pads, starting from reset."""
         self.host, self.sm = host, sm
+        if open_drain and not 0 <= d0 < R.N_OE - 1:
+            raise ValueError("open drain needs two adjacent bidirectional pads")
         both = 3 << d0
-        host.load_program(prog, sm)
+        words = prog
+        if open_drain:
+            if (host.bus.read(R.PAD_OUT_INV) | host.bus.read(R.PAD_OE_INV)) & both:
+                raise ValueError("open drain needs uninverted pads")
+            # Each SET now sinks just the lines that used to be driven
+            # low. Keep the delay, including the long gap between bits.
+            words = list(prog.instructions)
+            for level, delay in ((1, 0), (2, 1), (3, 31)):
+                original = isa.encode_set(isa.SET_PINS, level, delay)
+                if words.count(original) != 1:
+                    raise ValueError("open drain needs the stock wiegand_tx program")
+                words[words.index(original)] = isa.encode_set(isa.SET_PINDIRS, level ^ 3, delay)
+        host.load_program(words, sm)
         c = SMConfig.for_program(prog)
         c.set_set_pins(d0, 2).set_out_shift(False, True, 32)
         c.set_clkdiv(clk_hz * tick_us / 1e6)
         host.sm_init(sm, c)
-        host.sm_set_pins(sm, both, both)                  # both lines rest high
-        host.sm_set_pindirs(sm, both, both)
+        if open_drain:
+            host.sm_set_pindirs(sm, 0, both)
+            host.sm_set_pins(sm, 0, both)
+        else:
+            host.sm_set_pins(sm, both, both)
+            host.sm_set_pindirs(sm, both, both)
         host.set_enabled(1 << sm)
 
     def send(self, bits):

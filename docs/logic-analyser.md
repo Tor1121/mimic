@@ -77,6 +77,15 @@ machine can record what another sends with no wire between them.
 
 ## What it cannot do
 
+For nonadjacent pads, use [PadAnalyser](../sw/mimic/drivers/logic_analyser.py).
+For example, `PadAnalyser(host, [11, 0, 4])` returns three bits per
+sample in that order, using the space for a 12-bit window. Calling
+`arm({9: 1, 7: 1})` reserves the shared match unit and waits for
+both pads high. At one sample per clock the first sample is two clocks
+after the pattern. A single-pin WAIT still takes one. The FIFO depth
+and lack of pretrigger history below still apply.
+
+
 - **It is short.** 38 words is enough for a few UART bytes or an I2C
   address and a byte. A bench instrument holds millions of samples. A slower
   rate stretches the time covered, not the number of samples.

@@ -45,11 +45,22 @@ def rom_code(family, serial):
 
 
 class OneWireDevice:
-    def __init__(self, host, sm, progs, pin, clk_hz, rom, search=False):
+    def __init__(self, host, sm, progs, pin, clk_hz, rom, search=False, fast_recovery=False, alarm=False):
         """progs: the two programs of onewire_device.pio by name. rom: eight
-        bytes, as rom_code() gives them. clk_hz: 1 MHz or more."""
-        if search and not 0 <= pin < R.N_OE:
-            raise ValueError("SEARCH ROM needs a bidirectional pad")
+        bytes, as rom_code() gives them. clk_hz: 1 MHz or more.
+
+        With fast_recovery=True supply onewire_discovery.pio. The two
+        machines use one-microsecond ticks. Add search=True for the
+        third machine and set_alarm(). For a board merge the programs
+        from onewire_search.programs() into the table on the host."""
+        if alarm and not search:
+            raise ValueError("alarm participation needs search=True")
+        if (fast_recovery or alarm) and "rom_discovery" not in progs:
+            raise ValueError("include onewire_discovery.pio")
+        if fast_recovery and not 0 <= sm <= host.n_sm - 2:
+            raise ValueError("READ ROM needs two consecutive machines")
+        if (search or fast_recovery) and not 0 <= pin < R.N_OE:
+            raise ValueError("1-Wire needs a bidirectional pad")
         if search and not 0 <= sm <= host.n_sm - 3:
             raise ValueError("SEARCH ROM needs three consecutive machines")
         if len(rom) != 8:
@@ -58,9 +69,9 @@ class OneWireDevice:
         host.sm_set_pins(sm, 0, 1 << pin)                 # a 0 in the latch: the pad pulls low when it drives
         host.sm_set_pindirs(sm, 0, 1 << pin)
 
-        if search:
+        if search or fast_recovery:
             from .onewire_search import configure
-            configure(self, host, sm, progs, pin, clk_hz)
+            configure(self, host, sm, progs, pin, clk_hz, search, alarm)
             return
 
         search = "onewire_search" in progs
@@ -100,6 +111,15 @@ class OneWireDevice:
             self._load(sm + 2, "isr", raw >> 32)
         host.bus.write(R.IRQ, (3 if search else 1) << GO)
         host.set_enabled((7 if search else 3) << sm)
+
+    def set_alarm(self, active):
+        """Change participation in EC between transactions, while idle.
+        Requires search=True and the discovery command program.
+        """
+        if not hasattr(self, "_alarm"):
+            raise ValueError("enable search with the discovery program")
+        pc, launch = self._alarm
+        self.host.load_program([launch if active else isa.NOP], self.cmd, offset=pc)
 
     def _load(self, sm, reg, value):
         """A 32-bit constant into a register, through the TX FIFO."""

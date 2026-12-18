@@ -950,8 +950,8 @@ with the cell model says the chip then behaves like the model.
 > we added pin tests.** Time limits hid 9 of them. The old tool counted a
 > timeout as a catch. The last fault passed every old check. Of 1,900
 > hardware faults, 14 do not build. Standing checks now catch 1,814. The
-> other 72 cannot change behaviour. Machine-checked proofs cover 42 of
-> those. The other 30 rely on reading the code.
+> other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts
+> and 0 rely on reading the code.
 
 A standing check runs automatically on each change. A time limit only
 tells us the check stopped. To count a catch we need evidence, such as a

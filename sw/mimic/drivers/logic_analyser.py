@@ -155,6 +155,49 @@ class LogicAnalyser:
         self.armed = False
 
 
+class PadAnalyser(LogicAnalyser):
+    """Capture a list of distinct physical pads, first one in bit zero.
+    Depth is set by the span, including skipped pads. A trigger dictionary
+    reserves PIN_MATCH until read or stop. At div=1 the registered match
+    and WAIT put the first sample two clocks after a matching pattern.
+    """
+
+    def __init__(self, host, pads, sm=0, relays=None, div=1):
+        pads = tuple(pads)
+        if not pads or len(set(pads)) != len(pads) or min(pads) < 0 or max(pads) >= R.N_PADS:
+            raise ValueError("choose distinct pads in 0..15")
+        self.offsets = [p - min(pads) for p in pads]
+        self._match = False
+        super().__init__(host, min(pads), max(pads) - min(pads) + 1, sm, relays, div)
+
+    def arm(self, trigger=None, trigger_pin=0):
+        if self.armed:
+            raise RuntimeError("stop or read before rearming")
+        if isinstance(trigger, dict):
+            if not trigger or any(v not in (0, 1) for v in trigger.values()):
+                raise ValueError("give at least one pad and a binary level")
+            if self.host.bus.read(R.PIN_MATCH):
+                raise RuntimeError("PIN_MATCH already in use")
+            self.host.pin_match(trigger)
+            self._match = True
+            trigger, trigger_pin = "high", R.VPIN_MATCH
+        super().arm(trigger, trigger_pin)
+
+    def _release(self):
+        if self._match:
+            self.host.pin_match()
+            self._match = False
+
+    def stop(self):
+        super().stop()
+        self._release()
+
+    def read(self):
+        raw = super().read()
+        self._release()
+        return [sum(((v >> bit) & 1) << i for i, bit in enumerate(self.offsets)) for v in raw]
+
+
 def _capture_program(after):
     # X counts down, so after stopping we can read consecutive locations
     # from the last sample back to the first. The high ones supply the

@@ -15,7 +15,7 @@ reference model of the chip:
                  and what the chip drives on its pair is decoded back
                                                       |  pad levels, 80 a microsecond
     the model of the chip at 40 MHz, running ethernet_store_rx.pio and
-    ethernet_tx_fcs.pio, with sw/board/eth_ping.py as its host over the bus
+    ethernet_tx.pio, with sw/board/eth_ping.py as its host over the bus
 
 Nothing on the Linux side is ours: the kernel asks who has 169.254.77.77
 (ARP), believes the chip's answer, sends echo requests and checks the
