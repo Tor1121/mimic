@@ -238,6 +238,36 @@ The extractor takes the count and area of standard cells, routed wire
 length, worst slack at each named corner, violation counts and the IR
 metrics. It records the hashes of the final netlist and DEF when present.
 
+### How many placements are different?
+
+OpenROAD can raise the requested density to make room for the cells.
+Equal starting percentages alone do not tell us whether the placements
+match. Compare the SHA-256 hashes of the five inputs to
+`Project.RepairRouting`. They cover the layout database, DEF, the two
+netlists and the clock constraints. Run this in each build directory
+while the original files still exist.
+
+```sh
+python3 - runs/wokwi/*-project-repairrouting/state_in.json <<'PYTHON'
+import hashlib, json, sys
+from pathlib import Path
+state = json.loads(Path(sys.argv[1]).read_text())
+for key in ("odb", "def", "nl", "pnl", "sdc"):
+    with open(state[key], "rb") as f:
+        print(key, hashlib.file_digest(f, "sha256").hexdigest())
+PYTHON
+```
+
+Use `state_out.json` in the same step to check the inputs to the final
+route. A run split just before repair has its first five files in
+`*-openroad-stamidpnr-3/state_out.json`. A repeated placement can share
+a repair only when all five files match and the source and settings
+agree apart from the density request. A shared repair counts once.
+The records mark any reuse. On this branch,
+`python3 experiments/design2/test_route_records.py` checks the hashes
+across requests and compares each diagnostic row with the saved
+measurements from the failed step.
+
 ### When the repair stops
 
 The flow routes the design once to decide what to repair. If it cannot
