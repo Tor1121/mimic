@@ -61,9 +61,9 @@ to Russian; the record of the ping gives its lines in English as well.
 - **The files on the Pico on December 11 were this repository's.** Every
   digest printed that evening is the SHA-256 of that file at the commit
   the record names, with the line endings a Windows checkout gives it
-  (the files went to the Pico from a Windows computer). This one needs
-  the repository's history; the automatic runs fetch only the newest
-  commit and skip it, so it is run by hand.
+  (the files went to the Pico from a Windows computer). The `software`
+  job fetches the full Git history to check both December 11 and
+  December 13 against the original commits.
 - **The records of December 11 say what the pages say they do**: wrong
   reads at all three speeds before two wires were moved and none after;
   every line of the UART, I2C, store and four-line runs ending as it

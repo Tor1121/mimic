@@ -122,10 +122,10 @@ needs `sigrok-cli`, the board scripts need `micropython`, a test of the
 build's scripts needs `tclsh`, and the replay test needs the
 `make -C verif/replay` line above. pytest prints the
 number it skipped. To see the reason for each skip in `software`, run
-`(cd sw && python3 -m pytest -q -rs tests)`. The automatic runs install
-all of these, and the software job fails if a test of `test_sigrok.py`
-is skipped. Other files use decoders too, and that guard does not cover
-them.
+`(cd sw && python3 -m pytest -q -rs tests)`. The `software` job fetches the
+full history and third-party programs and builds the replay simulator
+before running the suite. It fails if pytest reports any skipped test,
+including decoder tests outside `test_sigrok.py`.
 
 ## Each claim, what shows it, and how to run it again
 

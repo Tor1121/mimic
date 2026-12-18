@@ -38,9 +38,11 @@ git status --short | tee "$E/changes.txt"
 ```
 
 Expect an empty `changes.txt`. Resolve any mismatch before mixing builds
-and scripts. Save the named files under `$E`. In `runs.txt` give each run a
-date, commit, image, measured or requested clocks, wiring, peer, tool versions,
-result and first discrepancy. Keep raw output including every `sha256` line,
+and scripts. The commands below create logs and build outputs under `$E`.
+Save captures, photos and terminal transcripts there too. In a new
+`runs.txt`, record each run's date, commit, image, measured or requested
+clocks, wiring, peer, tool versions, result and first discrepancy.
+Keep raw output including every `sha256` line,
 as in the [witness records](../flow/fpga/de10_standard/witness/README.md).
 Use a new suffix such as `-retry1` for repeats. Mark missing equipment,
 unrun checks and missing measurements **OPEN**. Keep examples out of the records.
@@ -52,16 +54,19 @@ unrun checks and missing measurements **OPEN**. Keep examples out of the records
 No wiring. With [the simulation tools](check-it-yourself.md) active, run
 
 ```sh
-touch "$E/chip-start"
 python3 check.py chip 2>&1 | tee "$E/chip.log"
-if [ test/results.xml -nt "$E/chip-start" ]; then cp test/results.xml "$E/chip.xml"; fi
 ```
+
+The simulator writes an XML results report and an FST waveform in the
+[test directory](../test). Copy the fresh report to `$E/chip.xml` and
+keep the waveform as `$E/chip.fst` if produced. Check the timestamps
+against this run so an old file cannot stand in for a missing result.
 
 **Pass** requires a fresh RTL run through the SPI pins with 58 passes,
 zero failures and zero skips (27 core, 15 store, 4 filter, 12 experiment),
 and `chip pass` in the summary. **LEFT OUT** means install the missing
-tools and rerun. On failure keep the first test name and traceback, copy
-`test/tb.fst` if present as `chip.fst`, and reproduce before blaming wires.
+tools and rerun. On failure keep the first test name and traceback in
+`chip.log` and inspect the corresponding waveform before blaming wires.
 This checks [RTL](verification.md), independently of any FPGA load.
 
 **Optional wrapper simulation** (another 40 min unattended, no wires).
@@ -75,7 +80,9 @@ a stand-in PLL. Its ping test exercises the earlier FIFO path.
 
 No wiring. Use Quartus Prime Lite with Cyclone V support. Build the
 [48 MHz revision](../flow/fpga/de10_standard/README.md#48-mhz-bench-revision)
-first. Separate copies keep the equally named lower-speed images apart.
+first. Quartus generates the programming image, fit report and timing
+report in each build's output directory. The commands copy them to
+separate frequency folders so equally named images stay apart.
 Run once per frequency, even if another build failed.
 
 ```sh
@@ -401,8 +408,8 @@ session images intact. Only this copy drives GPIO[35] (40) as a reference.
 )
 ```
 
-Apply 2's timing check to the probe build, then 3 with its own
-`output_files/de10_mimic.sof`. Repeat the square block. Probe 40 and
+Apply 2's timing check to the probe build, then repeat 3 with the SOF
+that Quartus generated for this copy. Repeat the square block. Probe 40 and
 13 together. Save `clk-pad.png` with the 100 ns reference period and
 signed offset from the corresponding rising clock to pad 0. Require
 repeatable transitions ten cycles apart. This includes both output routes.
