@@ -1,10 +1,9 @@
 # Protocols: what runs on the chip, and how far each was tested
 
 We have pin checks for **49 wire families**. Sigrok reads **24** of them.
-On those buses, sigrok also reads **34** device protocols.
-We count each family or device once across roles. We chose the
-[latest wire](#wire-trials-on-december-17) and [device](#further-device-trials)
-trials here, unlike the held-out rounds.
+On those buses, sigrok also reads **39** [device protocols](#device-trials-on-december-18).
+We count each family or device once across roles. We chose these devices
+and the [latest wire trials](#wire-trials-on-december-17) here, unlike the held-out rounds.
 
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
@@ -42,6 +41,75 @@ limits.
 The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
 entry says more about the chip than its name suggests.
+
+## Device trials on December 18
+
+We screened the last 24 names in the [plan](../flow/reports/protocol-reserves-2026-12-18.md).
+Five extend the [December 17 tables](#further-device-trials). In all five
+the chip answers an outside controller. The last column shows what the
+pinned device decoder read before and after we damaged the reply.
+
+| Protocol | Bus | Chip side | Pinned decoder | Operation and changed reading |
+| --- | --- | --- | --- | --- |
+| MXC6225XU | I2C | Device | `mxc6225xu` | Select register 00, read X = 37 and Y = 54. Y changes to 55 |
+| XFP | I2C | Device | `xfp` | Write 02 at 01, read from 00. XFP identifier then signal conditioner control 02, changed to 03 |
+| PAN1321 | UART | Device | `pan1321` | Accept AT+JAAC=1. The module's OK becomes an unknown OJ reply |
+| Amulet ASCII | UART | Device | `amulet_ascii` | Write string Z43 to 9F, acknowledge and fetch 9F. The display returns Z43, changed to Z42 |
+| CFP | MDIO | Device | `cfp` | Clause 45, port 0, device 1. Write 2032 to A010 and read it back. The ID at 8000 changes from CFP to CXP (TBD) |
+
+The [I2C](../sw/tests/reserve_i2c_pins.py), [serial and MDIO](../sw/tests/reserve_serial_pins.py)
+and [SPI](../sw/tests/reserve_spi_pins.py) checks reconstruct transactions
+from the pins. They check which side drives the reply and reject a damaged
+capture even when the bus framing survives. The [decoder tests](../sw/tests/test_reserve_devices.py)
+also require the changed device field. For Amulet the decoder sees just
+the display wire. For CFP it judges the ID while the pin checker compares
+the control write and read. Clause 45 stays in the MDIO family.
+
+The [I2C](../sw/mimic/drivers/reserve_i2c.py), [serial](../sw/mimic/drivers/reserve_serial.py)
+and [SPI](../sw/mimic/drivers/reserve_spi.py) drivers use the store for
+registers, strings and synthetic samples. Reads follow writes to the same
+locations where the interface permits. The host separately checks
+the stored words. PAN1321 and DAC7571 return only
+acknowledgements for these commands. DAC8562 has no serial reply,
+so the chip sends the command.
+
+## Device candidates left out of the counts
+
+**19 candidates remain unqualified**. The first three rows show why a
+decoder name alone is insufficient. The other sixteen have no device
+decoder in the [pinned inventory](../verif/heldout/decoders-71f4514.tsv).
+A dash in this table means no such decoder. Register addresses and data
+below are hexadecimal unless units are shown.
+
+| Candidate | Bus | Chip side | Decoder tried | Pin trial and limitation |
+| --- | --- | --- | --- | --- |
+| MLX90614 | I2C | Device | `mlx90614` | SMBus read 07 returns D2 3A with PEC 30. Decoder waits for writes and returns nothing |
+| AD7908 | SPI | Device | `ad79x0` | Select channel 3, receive C3 next frame. AD7910/20 decoder includes channel bits and reports 5.643956 V with a 1.5 V reference |
+| LTC2420 | SPI | Device | `ltc242x` | No accessible LTC2420 sheet. Only a related LTC2422 channel-zero diagnostic ran. The decoder covers LTC2421/22 |
+| ADS1115 | I2C | Device | – | Write and read low threshold E800 at 02 |
+| PCA9685 | I2C | Device | – | Write and read LED0 off count low byte B4 at 08 |
+| MFRC522 | SPI | Device | – | Write and read WaterLevel 27 at 0B |
+| DAC8562 | SPI | Controller | – | Write and update B with A37E, LDAC low |
+| INA219 | I2C | Device | – | Write and read calibration 1002 at 05 |
+| TMP117 | I2C | Device | – | Write and read high limit 41.5 °C at 02 |
+| ADS7846 | SPI | Device | – | Return synthetic 12-bit X sample A53 after D0 |
+| PCA9548A | I2C | Device | – | Latch switch mask 42 at STOP and read it back |
+| LIS3DH | SPI | Device | – | Write and read CTRL_REG1 value 57 at 20 |
+| LPS22HB | I2C | Device | – | Write and read threshold bytes 6C 01 at 0C and 0D |
+| TMP107 | UART | Device | – | Single shared line, address 1. Write and read limit 25.5 °C at 02 |
+| HDC1080 | I2C | Device | – | Write and read configuration 0500 at 02 |
+| DAC7571 | I2C | Device | – | Accept code A35, damage the final ACK |
+| LP5012 | I2C | Device | – | Write and read bank A color 96 at 04 |
+| LSM6DSL | SPI | Device | – | Write and read CTRL1_XL value 48 at 10 |
+| ADS1299 | SPI | Device | – | Continuous output disabled. Write and read CH1SET value 50 at 05 |
+
+The [replay](../verif/replay/reserves-2026-12-18.tsv) matched for
+**256,710 clocks** including diagnostics and repeated captures for
+sigrok. That leaves **0 unscreened device candidates**. LTC2420 still
+lacks a part-specific trial. Two [wire candidates](#wire-trials-on-december-17)
+remain deferred. These trials assume a host polling the register bus in
+time. They do not establish board timing, electrical compliance, sensor
+accuracy, optical or radio operation, or retention after power loss.
 
 ## Wire trials on December 17
 
@@ -116,7 +184,8 @@ We have no measurement of whether a physical host could keep up.
 Only the listed digital operations were exercised. We did not test
 nonvolatile programming, sensor conversion, analog or radio behavior,
 processor access, physical line drivers or board timing.
-There are **24 untried device candidates** left in the original pool.
+On December 17 the tables covered **34** device protocols and left
+**24 untried device candidates** for the [next review](#device-trials-on-december-18).
 
 ## Device roles and replies
 
@@ -272,7 +341,7 @@ cd sw
 PATH="$prefix/bin:$PATH" LD_LIBRARY_PATH="$prefix/lib:${LD_LIBRARY_PATH:-}" \
   MIMIC_DECODERS="$prefix/libsigrokdecode/decoders" PYTHONPATH=../verif/replay:. \
   python3 -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py \
-  tests/test_peripheral_trials.py tests/test_wire_trials.py
+  tests/test_peripheral_trials.py tests/test_wire_trials.py tests/test_reserve_devices.py
 ```
 
 Check for zero skips. Without `MIMIC_DECODERS` the independent checks skip.
@@ -534,7 +603,7 @@ the pads. It still actively drives high during packets.
   and `fast_recovery=True` take 1 µs, including before a 1 µs read
   strobe. A third machine with `search=True` enables SEARCH ROM and,
   with a host-set alarm, conditional search. Discovery has no overdrive
-  or device-specific function commands. The [separate device programs](#further-device-trials)
+  or device-specific function commands. The [separate device programs](#device-trials-on-december-18)
   handle selected DS28EA00, DS2408 and DS2433 commands at standard speed.
 - **USB devices only.** The [low-speed version](usb-notes.md#december-8-why-a-keyboard-does-not-fit)
   uses one control endpoint. A computer can read five switches and

@@ -1,10 +1,10 @@
 # Remaining device candidates, December 18, 2026
 
 Started from `f7b50c5`. These are our choices, unlike the held-out rounds.
-The [original pool](https://github.com/Tor1121/mimic/blob/ee867e8596b506b6eee7a2c6d592260b53623994/flow/reports/protocol-candidates-2026-12-17.md)
-has 43 reserves. Subtract four [new targets](https://github.com/Tor1121/mimic/blob/ee867e8596b506b6eee7a2c6d592260b53623994/flow/reports/protocol-targets-2026-12-17.md)
-and fifteen [later trials](https://github.com/Tor1121/mimic/blob/ee867e8596b506b6eee7a2c6d592260b53623994/flow/reports/protocol-wire-review-2026-12-17.md).
-This checkout does not yet contain those branches. Count only evidence
+The [original pool](protocol-candidates-2026-12-17.md)
+has 43 reserves. Subtract four [new targets](protocol-targets-2026-12-17.md)
+and fifteen [later trials](protocol-wire-review-2026-12-17.md).
+The starting checkout lacked those tables. Count only evidence
 present in the merged catalogue. No changes to the chip or existing tests.
 
 Use an outside controller where possible, the store for state, and a
@@ -45,3 +45,52 @@ use only the subset evidenced by an independent implementation or capture.
 | LP5012 | I2C | – | [LP5012 data sheet](https://www.ti.com/lit/ds/symlink/lp5012.pdf) | LED bank color |
 | LSM6DSL | SPI | – | [LSM6DSL data sheet](https://www.st.com/resource/en/datasheet/lsm6dsl.pdf) | Accelerometer control |
 | ADS1299 | SPI | – | [ADS1299 data sheet](https://www.ti.com/lit/ds/symlink/ads1299.pdf) | Read and write configuration with continuous output disabled |
+
+## Results after merging the December 17 tables
+
+The [catalogue](../../docs/protocols.md#device-trials-on-december-18)
+records five additions. The [other nineteen](../../docs/protocols.md#device-candidates-left-out-of-the-counts)
+include sixteen without device decoders, two unsuitable decoders and one
+unverified part. All 24 have a disposition. There were 23 part-specific
+trials. The extra SPI diagnostic is labelled LTC2422 throughout the
+[replay](../../verif/replay/reserves-2026-12-18.tsv).
+
+The pin rules below come from the references above and independent
+controller or hardware records. We used the pinned decoders separately
+on the model's output. Where a manual was inaccessible, the evidence is
+limited to the operation in those records.
+
+- MXC6225XU specifies register selection, repeated START and an increment
+  after each byte. We took the sheet's 2A as the address byte for a write.
+  The example's bus scan found seven-bit address 15 hex. Read two positive
+  axis values starting at 00.
+- XFP uses the INF-8077i offsets in the linked header. Bit 1 of lower
+  memory byte 01 selects line-side loopback. We read from 00 to get
+  both the module identifier 06 and the byte we just wrote. No loopback
+  traffic or page change was tested.
+- The [PAN1321 initialization log](https://raw.githubusercontent.com/sigrokproject/sigrok-dumps/0ad13477abc959d37fc9a5acbd23901c371c9c76/uart/panasonic_pan1321/README)
+  records AT+JAAC=1 followed by OK, each terminated by CR LF at 115200
+  baud, 8N1. We checked the flag from the host after the acknowledgement.
+  No query command or hardware flow control was exercised.
+- We sampled the Amulet boot capture directly at the centers of the eight
+  UART data bits after each falling start edge, 10 MHz divided by 115200,
+  least significant bit first. Probe 0 carries D7, two ASCII hex digits,
+  text and NUL. Probe 1 acknowledges with F0. Near the end, D2 and the
+  digits 9F elicit E2, 9F, the text `1.23 ` and NUL. The controller
+  acknowledges with F0. Our test writes a different value to 9F and
+  checks that the same slot supplies the reply.
+- We read the [Clause 45 capture](https://raw.githubusercontent.com/sigrokproject/sigrok-dumps/0ad13477abc959d37fc9a5acbd23901c371c9c76/mdio/misc/clause45_pluggable_transceiver.sr)
+  at rising MDC edges. After 32 ones and start 00, take two opcode bits,
+  five each for port and device, two for turnaround and sixteen for data,
+  MSB first. The first eight frames include A010 read as 0032, A010
+  written with 2032 and 8000 read as 000E, all at port 0, device 1.
+  We inserted another address and read to verify the volatile write
+  on the chip. The decoder reports the register region and the module
+  identifier. It does not confirm the written value.
+
+For the DAC7571 we improved on the plan by receiving the write, returning
+the ACKs and checking the store from the host. DAC8562 is the sole
+controller trial. The latter's input-only interface has no data reply.
+The other writable register trials compare a fresh read against the
+preceding write. Only the selected addresses, bus speeds and host polling
+schedule were exercised. The store stands in for volatile device state.
