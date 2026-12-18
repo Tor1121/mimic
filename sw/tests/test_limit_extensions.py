@@ -62,7 +62,7 @@ def test_short_press_behind_an_unread_report():
 def test_can_retry_after_missing_ack():
     peer = can.can.Node(can.BIT, ack=False)
     bus, node = can.node(peer)
-    node.send(0x123, b"again")
+    node.send(0x123, b"again", retries=1)
     for _ in range(250):
         bus.sim.run(100)
         node.poll()
@@ -91,12 +91,15 @@ def test_z80_never_drives_previous_data():
 
 
 def test_target_beyond_four_bytes():
-    b = target.Wires(clkdiv=3)
+    b = clone.Bus(spi=True)
+    dev = target.I2CTarget(b.host, target.PROGS, clone.SDA, target.ADDR)
     data = bytes(range(24))
-    b.target.queue(data[::-1])
-    assert b.master.write_blocking(target.ADDR, data) == 0
-    assert b.target.received() == data
-    assert bytes(b.master.read_blocking(target.ADDR, len(data))) == data[::-1]
+    dev.queue(data[::-1])
+    ctl = b.go([("w", target.ADDR, data), ("r", target.ADDR, len(data))], 50)
+    while not ctl.done:
+        b.run(1000)
+    assert dev.received() == data
+    assert ctl.results == [len(data), data[::-1]]
 
 
 def test_listener_without_host_visits():

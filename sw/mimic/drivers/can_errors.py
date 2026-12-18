@@ -5,7 +5,7 @@ during traffic. After a stuff flag, leave eight idle bits for resync
 following service. The machines meet the flag deadline without a host.
 The host accounts for the event,
 discards partial words and arms the next frame. One send at a time,
-explicit retry. See docs/protocols.md for the limits of this profile.
+optionally retrying a missing ACK while error-active. See docs/protocols.md for the limits of this profile.
 """
 from .. import isa, regs as R
 from ..host import SMConfig
@@ -68,12 +68,22 @@ class ErrorNode(ExtendedNode):
         self.host.sm_exec(2, isa.encode_set(isa.SET_Y, level))
         self.host.sm_exec(2, isa.encode_mov(isa.MOVD_ISR, 0, isa.SRC_Y))
 
-    def send(self, ident, data=b"", rtr=False, extended=False):
+    def send(self, ident, data=b"", rtr=False, extended=False, retries=0):
+        """Retry up to retries times on an active missing ACK via poll().
+        Arbitration loss and other errors still return control to the caller.
+        """
+        if not isinstance(retries, int) or retries < 0:
+            raise ValueError("expected a nonnegative retry count")
         if self.state == "bus-off" or self.busy:
             raise RuntimeError("CAN transmitter unavailable")
         if rtr and data:
             raise ValueError("only DLC zero remote frames are supported")
-        for word in CanTx.words(ident, data, rtr, extended):
+        self._frame = CanTx.words(ident, data, rtr, extended)
+        self._retries = retries
+        self._transmit()
+
+    def _transmit(self):
+        for word in self._frame:
             self.host.put(0, word)
         self.host.bus.write(R.IRQ_FORCE, 1 << 7)
         self.busy = True
@@ -115,6 +125,9 @@ class ErrorNode(ExtendedNode):
             self.host.set_enabled(4)
         elif self.state != before:
             self._direction()
+        elif ours and error == "ack" and self.state == "active" and self._retries:
+            self._retries -= 1
+            self._transmit()
 
     def poll(self):
         host = self.host

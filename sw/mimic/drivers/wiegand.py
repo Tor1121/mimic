@@ -23,6 +23,15 @@ def card26(facility, card):
     return [sum(bits[:12]) & 1] + bits + [1 - (sum(bits[12:]) & 1)]
 
 
+def card34(facility, card):
+    """16-bit facility and card, even parity on the first half, odd on the second."""
+    if not (0 <= facility <= 0xffff and 0 <= card <= 0xffff):
+        raise ValueError("expected two 16-bit fields")
+    data = (facility << 16) | card
+    bits = [(data >> k) & 1 for k in range(31, -1, -1)]
+    return [sum(bits[:16]) & 1] + bits + [1 - (sum(bits[16:]) & 1)]
+
+
 class WiegandReader:
     def __init__(self, host, sm, prog, d0, clk_hz, tick_us=25, open_drain=False):
         """A pulse is two ticks and a bit forty: 50 microseconds and a
@@ -58,12 +67,14 @@ class WiegandReader:
         host.set_enabled(1 << sm)
 
     def send(self, bits):
-        """Up to 32 bits, the first one first."""
+        """Up to 32 bits or a 34-bit card, the first bit first."""
         bits = list(bits)
-        if not 1 <= len(bits) <= 32:
-            raise ValueError("1 to 32 bits")
+        if not 1 <= len(bits) <= 32 and len(bits) != 34:
+            raise ValueError("1 to 32 bits or 34 bits")
         self.host.put_blocking(self.sm, len(bits) - 1)
-        self.host.put_blocking(self.sm, sum(bit << (31 - k) for k, bit in enumerate(bits)))
+        for start in range(0, len(bits), 32):
+            chunk = bits[start:start + 32]
+            self.host.put_blocking(self.sm, sum(bit << (31 - k) for k, bit in enumerate(chunk)))
 
     def send_card(self, facility, card):
         self.send(card26(facility, card))
@@ -71,12 +82,15 @@ class WiegandReader:
 
 class WiegandController:
     def __init__(self, host, sm, prog, d0, clk_hz, bits=26, tick_us=5):
-        """bits: the length of a card; a word in the RX FIFO is one card.
+        """bits: the length of a card; 34-bit cards use two 17-bit pushes.
         The tick has only to be short against a pulse (50 microseconds)."""
+        if not 1 <= bits <= 32 and bits != 34:
+            raise ValueError("1 to 32 bits or 34 bits")
         self.host, self.sm, self.bits = host, sm, bits
+        self._first = None
         host.load_program(prog, sm)
         c = SMConfig.for_program(prog)
-        c.set_in_pins(d0).set_jmp_pin(d0).set_in_shift(False, True, bits)
+        c.set_in_pins(d0).set_jmp_pin(d0).set_in_shift(False, True, 17 if bits == 34 else bits)
         c.set_clkdiv(clk_hz * tick_us / 1e6)
         host.sm_init(sm, c)
         host.set_enabled(1 << sm)
@@ -86,15 +100,22 @@ class WiegandController:
         out = []
         while not self.host.rx_empty(self.sm):
             word = self.host.get(self.sm)
+            if self.bits == 34:
+                if self._first is None:
+                    self._first = word
+                    continue
+                word = self._first << 17 | word
+                self._first = None
             out.append([(word >> (self.bits - 1 - k)) & 1 for k in range(self.bits)])
         return out
 
     def cards(self):
-        """For 26-bit cards: (facility, card) each, or None where a parity
+        """For 26- or 34-bit cards: (facility, card) each, or None where a parity
         bit is wrong."""
         out = []
+        encode = {26: card26, 34: card34}[self.bits]
         for bits in self.read():
-            data = int("".join(map(str, bits[1:25])), 2)
-            good = bits == card26(data >> 16, data & 0xFFFF)
+            data = int("".join(map(str, bits[1:-1])), 2)
+            good = bits == encode(data >> 16, data & 0xFFFF)
             out.append((data >> 16, data & 0xFFFF) if good else None)
         return out
