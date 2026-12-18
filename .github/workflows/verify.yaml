@@ -32,6 +32,10 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y micropython sigrok-cli tcl verilator
           make -C verif/replay
+      - name: Build the pinned sigrok decoders for device tests
+        run: |
+          sudo apt-get install -y autoconf automake libtool pkg-config libglib2.0-dev libsigrok-dev python3-dev
+          tools/setup_device_decoders.sh "$RUNNER_TEMP/device-judge"
       - name: Fetch pinned third-party PIO programs for the full suite
         run: |
           tools/fetch_third_party.sh "$HOME/third"
@@ -40,7 +44,15 @@ jobs:
         run: |
           set -o pipefail
           cd sw
-          python -m pytest -v -rs --color=no tests | tee "$RUNNER_TEMP/software.log"
+          # Keep each sigrok CLI with its matching decoders. Run every file once.
+          device_tests=(tests/test_device_protocols.py tests/test_register_targets.py tests/test_peripheral_trials.py)
+          python -m pytest -v -rs --color=no tests "${device_tests[@]/#/--ignore=}" | tee "$RUNNER_TEMP/software.log"
+
+          prefix="$RUNNER_TEMP/device-judge"
+          export PATH="$prefix/bin:$PATH"
+          export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export MIMIC_DECODERS="$prefix/libsigrokdecode/decoders"
+          python -m pytest -v -rs --color=no "${device_tests[@]}" | tee -a "$RUNNER_TEMP/software.log"
           if grep -q '^SKIPPED ' "$RUNNER_TEMP/software.log"; then
             echo "::error::The software suite must run without skips."
             exit 1
@@ -205,6 +217,20 @@ jobs:
           clocks=$(echo "$out" | sed -n 's/^replayed on the Verilog: .* chips, \([0-9]*\) clocks.*/\1/p')
           echo "clocks replayed: $clocks"
           test "$clocks" -ge 40000000
+
+      - name: Device commands on the pins with pinned sigrok and Verilog replay
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config libglib2.0-dev libsigrok-dev python3-dev
+          prefix="$RUNNER_TEMP/device-judge"
+          tools/setup_device_decoders.sh "$prefix"
+          export PATH="$prefix/bin:$PATH"
+          export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export MIMIC_DECODERS="$prefix/libsigrokdecode/decoders"
+          cd sw
+          set -o pipefail
+          PYTHONPATH=../verif/replay:. python -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py tests/test_peripheral_trials.py tests/test_wire_trials.py | tee "$prefix/result"
+          ! grep -q "skipped" "$prefix/result"
 
   formal:
     runs-on: ubuntu-24.04

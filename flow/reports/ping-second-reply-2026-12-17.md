@@ -87,7 +87,7 @@ The board default and the Linux ping check now use
    the reply. It pads short replies to 60 bytes, then appends the reflected
    Ethernet CRC-32, low byte first.
 3. Machines 1–3 stay linked for sending. Their 29 words hold a count,
-   two preamble words and 104 bytes including FCS. [Machine 3](../../sw/examples/ethernet_tx_fcs.pio)
+   two preamble words and 104 bytes including FCS. [Machine 3](../../sw/examples/ethernet_tx.pio)
    sends all the bits as data without touching the CRC unit. This costs
    four bytes of reply space. A default ping fits (98 of 100 bytes before
    FCS). The host skips answers over 100 bytes even if the request fits

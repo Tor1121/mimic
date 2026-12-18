@@ -393,6 +393,13 @@ node among them, on the netlist that came out of place and route.
 
 ## What it does not do
 
+The list below describes the original three-machine node. The later
+[11-bit receiver](../sw/examples/can_dlc.pio) uses a helper to keep the
+raw DLC and count the actual payload. All 16 codes work on data and
+remote frames with `CanNode(..., full_dlc=True)`. This mode needs
+four machines and does not handle 29-bit identifiers or error frames.
+
+
 - **Error frames.** A real node that sees a broken frame says so by
   sending six dominant bits. Ours stays silent and does not acknowledge.
 - **29-bit identifiers**, a length field above 8, and remote frames with a

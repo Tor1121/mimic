@@ -2192,13 +2192,21 @@ while sending. The board and Linux ping paths now run `ethernet_store_rx`
 on machine 0. It uses the CRC unit and streams into store words 0–760.
 The host reads that frame and rearms the receiver before composing the
 reply. Machines 1 and 2 relay the outgoing words to machine 3 running
-[`ethernet_tx_fcs`](../sw/examples/ethernet_tx_fcs.pio). The host supplies
+[`ethernet_tx_fcs`](../sw/examples/ethernet_tx.pio). The host supplies
 the last four bytes, so machine 3 never takes the CRC unit.
 
 **Its limit.** There is room for one unread frame, even during transmission.
 If a third request arrives before the second is read and reception rearmed,
 it passes by. The [timing tests](../sw/tests/test_ping_store.py) compare
 the same burst with and without a host read in the gap.
+
+**Short bursts.** [BurstEthernet](program-limits.md#ten-more-limits-in-priority-order)
+keeps the same transmitter and replaces only machine 0's program with
+[`ethernet_burst_rx`](../sw/examples/ethernet_duplex.pio). The receiver
+starts looking for the next preamble after each frame. Its 1,023 store
+words hold one word per byte including FCS plus four words per frame.
+That fits 15 minimum frames at the minimum gap or a single frame of
+1,019 bytes including FCS. Stop and rearm to reclaim space.
 
 ### CAN: a third protocol from the same parts
 

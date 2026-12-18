@@ -63,9 +63,10 @@ tools ([isa.md](isa.md), "Some words cannot be names").
 > **In short.** The model is run on real programs, and what comes out of
 > its pins is read by something that knows the *protocol* and not the
 > program: a UART decoder, an I2C device, a USB host. All 34 of Raspberry
-> Pi's example programs run unchanged. For 24 protocol families the
-> waveforms also go to sigrok's decoders, which nobody here wrote, and for
-> Ethernet the other end is the Linux kernel.
+> Pi's example programs run unchanged. We check **49 wire families**.
+> Sigrok reads **24** of those and all **34** device protocols,
+> from the first [19 distinct device protocols](protocols.md#device-roles-and-replies) through the latest [device trials](protocols.md#further-device-trials).
+> For Ethernet the other end is the Linux kernel.
 
 `sw/mimic/model.py` is a cycle-accurate model of the whole core, written
 before the RTL. `test_model_programs.py` runs complete programs: UART transmit
@@ -949,8 +950,8 @@ with the cell model says the chip then behaves like the model.
 > we added pin tests.** Time limits hid 9 of them. The old tool counted a
 > timeout as a catch. The last fault passed every old check. Of 1,900
 > hardware faults, 14 do not build. Standing checks now catch 1,814. The
-> other 72 cannot change behaviour. Machine-checked proofs cover 42 of
-> those. The other 30 rely on reading the code.
+> other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts
+> and 0 rely on reading the code.
 
 A standing check runs automatically on each change. A time limit only
 tells us the check stopped. To count a catch we need evidence, such as a

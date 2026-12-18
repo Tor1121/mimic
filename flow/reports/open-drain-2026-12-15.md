@@ -1,3 +1,14 @@
+**Follow-up on the frozen chip.** The rows and sweep below retain the
+original programs. [The new runs](../../docs/program-limits.md) use
+`I2C48` at 48 MHz. Both pads stay released during setup. The 400 kbit/s
+clock is low for 65 clocks and high for 55 before rise delay, and the
+100 kbit/s clock uses 228 low and 252 high, with 12 high clocks to
+spare after a 1 µs digital rise. At 40 MHz `I2C40` meets both rates,
+with exactly 1,300 ns low at 400 kbit/s before rise delay. The new Maple sender preloads the
+latches before clock 268, with **zero** simultaneous changes and the
+same 7,020 driven-high clocks. Wiegand's optional open-drain reader
+releases highs. The original reader still drives them.
+
 | Program | Lines | Clocks checked | Clocks driving high | Clocks where data and enable change together |
 |---|---|---:|---:|---:|
 | i2c_watch, i2c_target, i2c_answer (`target.0`) | SDA 0, SCL 1 | 3697 | 0 | 0 |

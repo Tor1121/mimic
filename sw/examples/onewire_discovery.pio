@@ -1,0 +1,46 @@
+; One tick per microsecond. Use rom_read and (optionally) rom_search
+; from onewire_search.py. The driver substitutes NOP for unused launches.
+.program rom_discovery
+public reset:
+    irq clear 4
+    wait 1 pin 0
+    mov isr, null [30]
+    set pindirs, 1 [31]    ; presence after 32 us, low for 64 us
+    nop [31]
+    set pindirs, 0
+    set x, 7
+bit:
+    wait 1 pin 0
+slot:
+    jmp pin slot           ; immediately after the rising edge
+    nop [25]
+    in pins, 1
+    jmp x-- bit
+    mov x, isr
+    mov y, osr             ; 33 in the top byte
+    jmp x!=y other
+    irq set 4
+    jmp report
+other:
+    set y, 15
+    mov y, ::y             ; F0
+    jmp x!=y conditional
+public search:
+    irq set 5
+    jmp report
+conditional:
+    set y, 27
+    mov isr, ::y           ; D8
+    in y, 1                ; shift right with a one entering, giving EC
+    mov y, isr
+    mov isr, x             ; report the actual command even if unknown
+    jmp x!=y report
+public alarm:
+    irq set 5
+report:
+    push noblock
+.wrap_target
+public watch:
+    jmp pin watch
+    wait 1 pin 0
+.wrap

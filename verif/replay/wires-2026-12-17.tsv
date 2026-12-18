@@ -1,0 +1,7 @@
+tests/test_wire_trials.py::test_pulses[DShot]	1	1678	identical
+tests/test_wire_trials.py::test_pulses[NMRA DCC]	1	13938	identical
+tests/test_wire_trials.py::test_grayscale	1	14712	identical
+tests/test_wire_trials.py::test_microphone	1	581	identical
+tests/test_wire_trials.py::test_parallel	1	175	identical
+tests/test_wire_trials.py::test_i3c	1	548	identical
+tests/test_wire_trials.py::test_biss	1	1868	identical

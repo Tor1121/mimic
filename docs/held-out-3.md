@@ -190,6 +190,16 @@ requests shows both times.
 
 ## Results
 
+**After the round.** [Two new formats](../sw/examples/readouts.pio)
+address the 9 read as q and the incompatible caliper encoding. The
+[follow-up tests](../sw/tests/test_board_limits.py) drive all ten digits
+at both polarities and send the original six positions as separate
+sign-magnitude measurements. The pinned decoders read 9 with the bottom
+bar and the distances rounded to 0.0005 inch. The alternate caliper
+uses a rising sampling edge. It cannot make the two-word scale format
+agree with that decoder. The archived tests and scores below are unchanged.
+
+
 ### How it came out
 
 The round was run on December 14, 2026. The tasks that delivered were
