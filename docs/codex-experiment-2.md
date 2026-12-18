@@ -461,3 +461,43 @@ paths byte for byte.
 **What I did not check.** The receiver has time to rearm between frames.
 This does not establish reception at the minimum gap or continuous
 capture above the host's read rate.
+
+## Receiving 10BASE-T at the USB clock rate
+
+The unchanged Ethernet receive program can read a 10 Mbit/s digital
+signal with the board clock at 48 MHz in the
+[`rxfast` trial](../experiments/design2/extension/rxfast.patch).
+With the same 60 bytes and the same clock, the old setting misses the
+frame. The new setting returns the bytes and a good CRC.
+
+an idea seen in another public entry in this competition
+
+The old receiver expects eight samples per bit at 40 MHz. At 48 MHz
+it gets 9.6 on average. It has to tell the transition in the middle
+of every bit from an extra one between equal bits. It now counts half
+clocks from the last midpoint. An edge in the first six samples is too
+early. An edge in samples seven through twelve gives the next bit and
+starts the count again. If none comes, the frame ends.
+
+Set the board clock separately. Before enabling the receiver, call
+`host.manchester_rx_clock(48)`. This writes bit 0 of `MRX_CLOCK` at
+`0x69`. Reset or writing zero selects the original 40 MHz setting.
+Writes while the receiver is enabled have no effect. The counter reuses
+the receiver's four state bits. The selector needs one new flip-flop.
+
+All 22 new software tests passed with Verilog replay. They include a
+1,518-byte frame with its check bytes, a damaged checksum followed by
+a good packet and 50 combinations of sample phase and sender clock
+offset. The compatibility proof checked the 5,380 shared bits with
+both choices of initial values for uninitialized storage. A separate
+proof checked both samples and the transfer of each decoded bit.
+Both storage choices passed the new lockstep test, with 6,500 waveform clocks
+in each run. The whole-chip test drove the line on pad 6
+and read the 60 bytes and CRC verdict through SPI.
+
+**What I did not check.** Layout and the full regression are pending.
+This is digital reception only. Use
+`pulse_log2=None`. The transmit program and its link pulses still need
+40 MHz. A common clock rate alone does not give Ethernet and full-speed
+USB enough machines, buffers or CRC units to run together. I did not
+test simultaneous operation, a transceiver, a cable or the pads.

@@ -1,0 +1,8 @@
+{
+  "rxfast": {
+    "source": "32f2baff713ec5ba15f8f4daed057de86386742a",
+    "test": "mrx48",
+    "pins": "mrx48_pins",
+    "staged_tree": "4a6080afa2b1cedb5d5829a5df1281e957c1f0c8"
+  }
+}

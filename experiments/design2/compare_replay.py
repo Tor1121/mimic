@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from prepare import REPO, TRIALS
+from prepare import REPO, CASES
 
 
 def load(path):
@@ -63,7 +63,7 @@ def check_rounds(control):
 def check(case, control, trial):
     # Run the software suite with REPLAY_LOG=<checkout>/replay.tsv.
     before, after = (load(root / "replay.tsv") for root in (control, trial))
-    added = compare(before, after, TRIALS[case]["test"] if case else None)
+    added = compare(before, after, CASES[case]["test"] if case else None)
     held = []
     check_rounds(control / "verif/replay")
     for name in ("heldout.tsv", "heldout3.tsv"):
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("control", type=Path)
     parser.add_argument("trial", type=Path)
-    parser.add_argument("--feature", choices=sorted(TRIALS),
+    parser.add_argument("--feature", choices=sorted(CASES),
                         help="Omit for a second run of the frozen tests on a new simulator")
     args = parser.parse_args()
     print(json.dumps(check(args.feature, args.control, args.trial), indent=2))

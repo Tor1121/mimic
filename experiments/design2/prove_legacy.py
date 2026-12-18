@@ -9,9 +9,9 @@ import sys
 import tempfile
 from unittest.mock import patch
 
-from prepare import BASE, HERE, REPO, SOURCE, check_changes, git
+from prepare import BASE, HERE, REPO, SOURCE, check_changes, feature_patch, git
 
-ENABLE = {"crc": 0x63, "queue": 0x65, "store": 0x66, "match": 0x67, "fifth": 0x68}
+ENABLE = {"crc": 0x63, "queue": 0x65, "store": 0x66, "match": 0x67, "fifth": 0x68, "rxfast": 0x69}
 
 
 def cut(path):
@@ -235,7 +235,7 @@ def extract(work, name, tree):
 def prove(case, work):
     with patch.dict(os.environ, GIT_INDEX_FILE=str(work / "index")):
         git(REPO, "read-tree", BASE)
-        git(REPO, "apply", "--cached", "--whitespace=error", HERE / (case + ".patch"))
+        git(REPO, "apply", "--cached", "--whitespace=error", feature_patch(case))
         tree = check_changes(REPO, case)
         extract(work, case, tree)
     make_proof(case, work)

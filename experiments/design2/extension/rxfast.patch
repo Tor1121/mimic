@@ -1,0 +1,597 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 41dc94c5e4f66556135d464574e0d31a776b24ee..f37fe4f4ecb536a5f86c81976d47eb30a4a2fa98 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -434,9 +434,18 @@ module mimic_core #(
+         .setup(sw_glob_setup & (sw_addr == A_CODER_CTRL)), .go(sw_glob_go & (sw_addr == A_CODER_CTRL)));
+ 
+     // --------------------------------------------------- Manchester receiver
+-    mimic_mrx u_mrx (
++    wire mrx_on = cod_manch & cod_ctrl[CODER_PAIR_EN_LSB];
++    reg  mrx_clock;
++    always @(posedge clk or negedge rst_n) begin
++        if (!rst_n)
++            mrx_clock <= 1'b0;
++        else if (wr_glob && bus_addr == A_MRX_CLOCK && !mrx_on)
++            mrx_clock <= bus_wdata[0];
++    end
++
++    mimic_mrx #(.SUPPORT_48(1)) u_mrx (
+         .clk(clk), .rst_n(rst_n),
+-        .on(cod_manch & cod_ctrl[CODER_PAIR_EN_LSB]),
++        .on(mrx_on), .rate48(mrx_clock),
+         .line(raw_in[cod_pair[3:0]]), .line_s(sync1[cod_pair[3:0]]),
+         .take(mrx_take[0]),
+         .valid(mrx_valid), .bit_o(mrx_bit), .frame(mrx_frame));
+@@ -543,6 +552,7 @@ module mimic_core #(
+                 A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
+                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
+                 A_PIN_MATCH:         bus_rdata = pin_match;
++                A_MRX_CLOCK:         bus_rdata = {31'd0, mrx_clock};
+                 A_PINS:              bus_rdata = pins;
+                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                 A_CRC_REG:           bus_rdata = crc_value;
+diff --git a/src/mimic_mrx.v b/src/mimic_mrx.v
+index d4e7196479d4a7c5539c77dec7865e359a8dfdd1..6d78f5e32e5477d1a49b7df969e19f4b0e94d702 100644
+--- a/src/mimic_mrx.v
++++ b/src/mimic_mrx.v
+@@ -22,11 +22,19 @@
+ // between two bits. A bit with no edge in its middle is the end of the frame.
+ // A frame starts with a 1 after a 1 that follow six or more alternating bits
+ // (the preamble is 62 of them).
++//
++// At 48 MHz a bit lasts 9.6 samples. In this mode {seen, q} counts half
++// clocks from the last midpoint. An edge after only four or five samples
++// is between bits. Take an edge seven to twelve samples later as the next
++// midpoint. Each accepted edge starts a fresh count.
+ 
+ `default_nettype none
+ 
+-module mimic_mrx (
++module mimic_mrx #(
++    parameter SUPPORT_48 = 0
++) (
+     input  wire clk,
++    input  wire rate48,     // selects the receive window, never the clock itself
+     input  wire rst_n,
+     input  wire on,         // CODER_CTRL: MANCH and PAIR_EN
+     input  wire line,       // the receive pad, as it is
+@@ -44,12 +52,14 @@ module mimic_mrx (
+     reg  [2:0] q, alt;
+ 
+     // one sample: {a frame starts, a bit, then the state: prev st q seen alt last}
+-    function [12:0] sample(input [10:0] s, input x);
++    function [12:0] sample(input [10:0] s, input x, input fast);
++        reg [3:0] age;
+         reg       s_prev, s_seen, s_last, edg, mid, start, got;
+         reg [1:0] s_st;
+         reg [2:0] s_q, s_alt;
+         begin
+             {s_prev, s_st, s_q, s_seen, s_alt, s_last} = s;
++            age   = {s_seen, s_q};
+             edg   = x ^ s_prev;
+             mid   = 1'b0;
+             start = 1'b0;
+@@ -57,18 +67,26 @@ module mimic_mrx (
+             if (s_st == IDLE) begin
+                 if (edg) begin
+                     // the first edge after quiet is taken for the middle of a bit
+-                    s_st = PRE;  s_q = 3'd1;  s_seen = 1'b1;  s_alt = 3'd0;  s_last = x;
++                    s_st = PRE;  s_q = 3'd1;  s_seen = ~fast;  s_alt = 3'd0;  s_last = x;
+                 end
+             end else begin
+-                mid = edg & ~s_seen & (s_q == 3'd7 || s_q <= 3'd2);
+-                if (s_q == 3'd3) begin
+-                    // the window for this bit's edge is over
+-                    if (!s_seen)
++                if (fast) begin
++                    mid = edg && age >= 4'd7 && age <= 4'd12;
++                    if (!mid && age >= 4'd12)
+                         s_st = IDLE;
+-                    s_seen = 1'b0;
++                    {s_seen, s_q} = mid ? 4'd1 : age + 4'd1;
++                end else begin
++                    mid = edg & ~s_seen & (s_q == 3'd7 || s_q <= 3'd2);
++                    if (s_q == 3'd3) begin
++                        if (!s_seen)
++                            s_st = IDLE;
++                        s_seen = 1'b0;
++                    end
++                    if (mid)
++                        s_seen = 1'b1;
++                    s_q = s_q + ((mid && s_q == 3'd2) ? 3'd0 : (mid && s_q == 3'd7) ? 3'd2 : 3'd1);
+                 end
+                 if (mid) begin
+-                    s_seen = 1'b1;
+                     if (s_st == DATA)
+                         got = 1'b1;
+                     else if (x != s_last)
+@@ -79,14 +97,14 @@ module mimic_mrx (
+                         s_st = IDLE;
+                     s_last = x;
+                 end
+-                s_q = s_q + ((mid && s_q == 3'd2) ? 3'd0 : (mid && s_q == 3'd7) ? 3'd2 : 3'd1);
+             end
+             sample = {start, got, x, s_st, s_q, s_seen, s_alt, s_last};
+         end
+     endfunction
+ 
+-    wire [12:0] a = sample({prev, st, q, seen, alt, last}, line_s);
+-    wire [12:0] b = sample(a[10:0], n1);
++    wire        fast_window = (SUPPORT_48 != 0) && rate48;
++    wire [12:0] a = sample({prev, st, q, seen, alt, last}, line_s, fast_window);
++    wire [12:0] b = sample(a[10:0], n1, fast_window);
+     wire        start = a[12] | b[12];
+     wire        got   = a[11] | b[11];
+ 
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 48635f1838deb4cbf361756e0d56f69466315dbc..960f21fa6d4fa1fff9ae89d88994081a337c0889 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -42,6 +42,7 @@ localparam [6:0]  A_PIN_MATCH = 7'h60;
+ localparam integer PIN_MATCH_MASK_LSB = 16;
+ localparam [6:0]  A_CRC_INIT_A = 7'h61;
+ localparam [6:0]  A_CRC_INIT_B = 7'h62;
++localparam [6:0]  A_MRX_CLOCK = 7'h69;
+ localparam [31:0] ID_VALUE = 32'h4D494D43;
+ localparam [6:0]  A_IMEM_WORDS = 7'h20;
+ localparam integer IMEM_PTR_ADDR_LSB = 0;
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..56492c82deea86f77ded81eb9d650f3f16a9d9b4 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -164,6 +164,7 @@ class Host:
+         self.bus = bus
+         self.n_sm = n_sm
+         self._enable = 0
++        self._rx48 = False
+ 
+     # ---- programs ---------------------------------------------------------
+     def load_program(self, prog, sm=None, offset=0):
+@@ -226,6 +227,8 @@ class Host:
+         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
+             self.bus.write(reg, 0)
++        if self._rx48:
++            self.manchester_rx_clock(40)
+         self._crc_ctrl = 0
+         for sm in range(self.n_sm):
+             self.sm_init(sm, SMConfig())
+@@ -337,6 +340,16 @@ class Host:
+         self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(7 << (8 * which))) | (flags << (8 * which))
+         self.bus.write(R.CRC_CTRL, self._crc_ctrl)
+ 
++    def manchester_rx_clock(self, mhz):
++        """Select the 10BASE-T receive window. Set the board clock separately."""
++        if mhz not in (40, 48):
++            raise ValueError("the receive clock must be 40 or 48 MHz")
++        flag = int(mhz == 48)
++        self.bus.write(R.MRX_CLOCK, flag)
++        if self.bus.read(R.MRX_CLOCK) != flag:
++            raise RuntimeError("disable the receiver before changing its clock setting")
++        self._rx48 = bool(flag)
++
+     def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None, manchester=False, levels=False):
+         """Settings of the machines' line coders: NRZI or plain levels, a
+         stuff bit after `stuff` ones (0: none), the level of the first line
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index ae085ee23511aa1677a8a786d69c134bf9695c95..b6dea274488e7eb6b2d15ad43b7b03dadf019ce9 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -159,15 +159,15 @@ class _Effects:
+ MRX_IDLE, MRX_PRE, MRX_DATA = 0, 1, 2
+ 
+ 
+-def mrx_sample(state, x):
+-    """The Manchester receiver, one sample of the line (eight to a bit).
++def mrx_sample(state, x, clock48=False):
++    """The Manchester receiver, one half-clock sample of the line.
+ 
+     state: (prev, st, q, seen, alt, last). Returns the next state, what the
+     sample brought: None, "start" (the start of a frame has been seen: what
+     follows is its bits), ("bit", value), or "end"; and which way q was moved
+     to follow the sender: "early", "late" or None.
+ 
+-    q counts the samples of a bit; the edge in the middle of a bit belongs at
++    At 40 MHz q counts the samples of a bit; the edge in the middle of a bit belongs at
+     q = 0 or 1. An edge seen there, or one sample to either side (q = 7, 2),
+     is that edge, and gives the bit: the level after it. One sample to either
+     side also moves q a sample towards the edge, which is how the receiver
+@@ -175,14 +175,20 @@ def mrx_sample(state, x):
+     edge between two bits. A bit with no edge in its middle ends the frame.
+     A frame starts with a 1 after a 1 at the end of at least six bits that
+     alternate (IEEE 802.3: 62 of them, then 1 1)."""
++    # At 48 MHz measure half clocks from one midpoint to the next.
++    # The pair (seen, q) holds the four-bit age in this mode.
+     prev, st, q, seen, alt, last = state
+     edge, what = x != prev, None
+     if st == MRX_IDLE:
+         if edge:
+-            st, q, seen, alt, last = MRX_PRE, 1, 1, 0, x
++            st, q, seen, alt, last = MRX_PRE, 1, int(not clock48), 0, x
+         return (x, st, q, seen, alt, last), None, None
+-    take = edge and not seen and q in (7, 0, 1, 2)
+-    if q == 3:
++    age = (seen << 3) | q
++    take = edge and (7 <= age <= 12 if clock48 else not seen and q in (7, 0, 1, 2))
++    if clock48:
++        if not take and age >= 12:
++            what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
++    elif q == 3:
+         if not seen:
+             what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
+         seen = 0
+@@ -197,6 +203,9 @@ def mrx_sample(state, x):
+         else:
+             st = MRX_IDLE
+         last = x
++    if clock48:
++        age = 1 if take else (age + 1) & 15
++        return (x, st, age & 7, age >> 3, alt, last), what, None
+     moved = None if not take else "late" if q == 2 else "early" if q == 7 else None
+     q = (q + (0 if moved == "late" else 2 if moved == "early" else 1)) & 7
+     return (x, st, q, seen, alt, last), what, moved
+@@ -255,6 +264,7 @@ class Mimic:
+         # Manchester receiver: the line sampled on the falling edge of the
+         # clock too, the decoder's state (mrx_sample), and the bit it holds
+         # for a machine's coded IN
++        self.mrx_clock = 0
+         self.mrx_n1 = 0
+         self.mrx = (0, MRX_IDLE, 0, 0, 0, 0)
+         self.mrx_valid = self.mrx_bit = 0
+@@ -601,7 +611,7 @@ class Mimic:
+         st, did = self.mrx, []
+         got = None
+         for x in ((self.sync1 >> mrx_pair) & 1, self.mrx_n1):
+-            st, what, moved = mrx_sample(st, x)
++            st, what, moved = mrx_sample(st, x, self.mrx_clock)
+             did.append(moved)
+             if what:
+                 did.append(what if isinstance(what, str) else "bit")
+@@ -615,6 +625,8 @@ class Mimic:
+             st, self.mrx_valid = (st[0], MRX_IDLE) + st[2:], 0
+         self.mrx, self.mrx_did = st, [d for d in did if d]
+         self.mrx_n1 = (raw_mid >> mrx_pair) & 1
++        if "mrx_clock" in host and not mrx_on:
++            self.mrx_clock = host["mrx_clock"]
+ 
+         # input synchronisers
+         self.sync1 = self.sync0
+@@ -1149,6 +1161,8 @@ class Mimic:
+             return self.cod_ctrl
+         if addr == R.PAD_IN_INV:
+             return self.in_inv
++        if addr == R.MRX_CLOCK:
++            return self.mrx_clock
+         if addr == R.PIN_MATCH:
+             return self.pin_match
+         if addr == R.PINS:
+@@ -1217,6 +1231,8 @@ class Mimic:
+             host["cod_ctrl"] = data & R.CODER_CTRL_WMASK
+         elif addr == R.PAD_IN_INV:
+             host["in_inv"] = data & 0xFFFF
++        elif addr == R.MRX_CLOCK:
++            host["mrx_clock"] = data & 1
+         elif addr == R.PIN_MATCH:
+             host["pin_match"] = data & MASK32
+         elif addr == R.IMEM_PTR:
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index 8cb4d4950a83e40a6a5912ce836421caf5b42493..714cb8df2ca4d8ece973f7a5798a9cb778f33e7f 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -49,6 +49,7 @@ PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads
+ PIN_MATCH_MASK_LSB = 16
+ CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
+ CRC_INIT_B = 0x62
++MRX_CLOCK = 0x69         # bit 0 selects the 48 MHz receive window while the receiver is off
+ 
+ ID_VALUE = 0x4D494D43
+ 
+diff --git a/sw/tests/test_mrx48.py b/sw/tests/test_mrx48.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3f9b4853f997e7159234f5455def03baea9daafd
+--- /dev/null
++++ b/sw/tests/test_mrx48.py
+@@ -0,0 +1,98 @@
++"""A digital 10BASE-T line at a 48 MHz board clock. Receive only."""
++import zlib
++
++import pytest
++
++from mimic import regs as R
++from mimic.drivers.ethernet import Ethernet, StoreEthernet
++from mimic.model import MRX_DATA, MRX_IDLE, mrx_sample
++from mimic.peers_eth import Cable
++from test_ethernet_rx import RD, RX, TD, TX, frame_of, receive
++from test_ethernet_store_rx import RX as STORE_RX
++from util import Bench
++
++HALF = 1000 / 96   # ns
++
++
++def listener(setting=True, store=False, seed=3):
++    cable = Cable(sample_ns=HALF, seed=seed)
++    b = Bench(pads=lambda: cable.sample() << RD, mid=lambda: cable.sample() << RD)
++    if setting:
++        b.host.manchester_rx_clock(48)
++    driver, program = (StoreEthernet, STORE_RX) if store else (Ethernet, RX)
++    rx = driver(b.host, TX, program, TD, RD, pulse_log2=None)
++    rx.listen()
++    return b, cable, rx
++
++
++def test_clock_change_is_explicit_and_only_when_off():
++    b = Bench(spi=True)
++    assert b.bus.read(R.MRX_CLOCK) == 0
++    with pytest.raises(ValueError):
++        b.host.manchester_rx_clock(50)
++    b.bus.write(R.MRX_CLOCK, 0xFFFFFFFF)
++    assert b.bus.read(R.MRX_CLOCK) == 1
++    b.host.manchester_rx_clock(40)
++    b.host.manchester_rx_clock(48)
++    b.host.coder_config(pair=RD, manchester=True)
++    with pytest.raises(RuntimeError, match="disable"):
++        b.host.manchester_rx_clock(40)
++    assert b.bus.read(R.MRX_CLOCK) == 1
++    b.host.clear()
++    assert b.bus.read(R.MRX_CLOCK) == 0
++
++
++def test_same_input_and_program_two_receive_settings():
++    frame = frame_of(60)
++    for setting in (False, True):
++        b, cable, rx = listener(setting)
++        cable.send(frame)
++        assert receive(b, rx) == ((frame, True) if setting else None)
++
++
++@pytest.mark.parametrize("spacing", range(1, 13))
++def test_transition_age_in_half_clocks(spacing):
++    st = (1, MRX_DATA, 1, 0, 7, 1)   # just took a rising midpoint
++    for _ in range(1, spacing):
++        st, event, _ = mrx_sample(st, 1, True)
++        assert event is None
++    st, event, _ = mrx_sample(st, 0, True)
++    if spacing >= 7:
++        assert event == ("bit", 0) and st[2:4] == (1, 0)
++    else:
++        assert event is None
++        for _ in range(spacing, 12):
++            st, event, _ = mrx_sample(st, 0, True)
++        assert event == "end" and st[1] == MRX_IDLE
++
++
++@pytest.mark.parametrize("ppm", [-1000, -100, 0, 100, 1000])
++def test_independent_sender_and_sample_phase(ppm):
++    for phase in range(10):
++        b, cable, rx = listener(seed=100 + phase)
++        frame = frame_of(60 if phase % 2 else Ethernet.RX_MAX, phase)
++        # Move the first edge, not the origin of both clocks together.
++        cable.send(frame, gap=9600 + 2 * HALF * phase / 10,
++                   bit_ns=100 * (1 + ppm / 1e6), jitter=4, distortion=(-1)**phase * 4)
++        assert receive(b, rx) == (frame, True), phase
++
++
++def test_bad_fcs_then_another_frame():
++    b, cable, rx = listener()
++    frame = b"\xff\x00" * 30
++    cable.pulse()
++    cable.send(frame, crc=(zlib.crc32(frame) ^ 1).to_bytes(4, "little"))
++    assert receive(b, rx) == (frame, False)
++    rx.listen()
++    cable.send(frame)
++    assert receive(b, rx) == (frame, True)
++
++
++@pytest.mark.parametrize("ppm", [-100, 100])
++def test_maximum_frame_held_until_the_host_reads_it(ppm):
++    b, cable, rx = listener(store=True)
++    frame = frame_of(1514)
++    end = cable.send(frame, bit_ns=100 * (1 + ppm / 1e6), jitter=3.5)
++    b.run(int((end - cable.t) / (2 * HALF)) + 500)
++    assert b.host.rx_empty(0)
++    assert rx.poll() == (frame, True)
+diff --git a/test/mrx48_pins.py b/test/mrx48_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b3bfaac686b991709df7bcb6b5838b2996a24f84
+--- /dev/null
++++ b/test/mrx48_pins.py
+@@ -0,0 +1,40 @@
++"""10BASE-T receive on uio[6], with 4.8 bench clocks per bit."""
++import zlib
++
++import cocotb
++from cocotb.triggers import Timer
++
++import test as chip
++from mimic.asm import assemble
++from mimic.drivers.ethernet import Ethernet
++
++
++@cocotb.test()
++async def receive_at_48_mhz(dut):
++    _, _, host = await chip.start(dut)
++    tx = assemble((chip.EXAMPLES / "ethernet_tx.pio").read_text())
++    rx = assemble((chip.EXAMPLES / "ethernet_rx.pio").read_text())
++
++    def listen():
++        host.manchester_rx_clock(48)
++        port = Ethernet(host, tx, rx, td=4, rd=6, pulse_log2=None)
++        port.listen()
++        return port
++
++    port = await chip.bridge(listen)()
++    payload = bytes(range(60))
++    fcs = zlib.crc32(payload).to_bytes(4, "little")
++    # A sender that drives both half bits, independently of the input clock.
++    half = chip.CLK_NS * 2400   # ps, 2.4 clocks
++    await Timer(half // 7, unit="ps")
++    for byte in b"\x55" * 7 + b"\xd5" + payload + fcs:
++        for bit in range(8):
++            level = (byte >> bit) & 1
++            for value in (1 - level, level):
++                dut.uio_in.value = value << 6
++                await Timer(half, unit="ps")
++    dut.uio_in.value = 1 << 6
++    await Timer(6 * half, unit="ps")
++    dut.uio_in.value = 0
++    await chip.cycles(dut, 80)
++    assert await chip.bridge(port.poll)() == (payload, True)
+diff --git a/verif/formal/mrx48.sby b/verif/formal/mrx48.sby
+new file mode 100644
+index 0000000000000000000000000000000000000000..a43196773572b766354d8a8676ef2b508049f49c
+--- /dev/null
++++ b/verif/formal/mrx48.sby
+@@ -0,0 +1,25 @@
++[tasks]
++prove
++cover
++
++[options]
++prove: mode prove
++prove: depth 12
++cover: mode cover
++cover: depth 100
++multiclock on
++
++[engines]
++smtbmc yices
++
++[script]
++read_verilog -formal mimic_mrx.v
++chparam -set SUPPORT_48 1 mimic_mrx
++proc
++expose mimic_mrx/w:a mimic_mrx/w:b mimic_mrx/w:prev mimic_mrx/w:st mimic_mrx/w:q mimic_mrx/w:seen mimic_mrx/w:alt mimic_mrx/w:last mimic_mrx/w:n1
++read_verilog -formal mrx48_props.v
++prep -top receive_check
++
++[files]
++../../src/mimic_mrx.v
++mrx48_props.v
+diff --git a/verif/formal/mrx48_props.v b/verif/formal/mrx48_props.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..55a4e3f93224648e094043fb3e04ab1f53779c40
+--- /dev/null
++++ b/verif/formal/mrx48_props.v
+@@ -0,0 +1,70 @@
++// SPDX-License-Identifier: Apache-2.0
++// A 48 MHz half clock is one sample. Check the receive contract on
++// both samples. The input can even contain extra edges before sample 7.
++`default_nettype none
++module age_check(input wire active, level, input wire [10:0] old,
++                 input wire [12:0] result);
++    wire [1:0] mode = old[9:8];
++    wire [1:0] next_mode = result[9:8];
++    wire [3:0] elapsed = {old[4],old[7:5]};
++    wire [3:0] next_age = {result[4],result[7:5]};
++    wire edge_now = old[10] != level;
++    wire expect_bit = mode == 2 && elapsed >= 7 && edge_now;
++    wire valid_mark = mode == 1 && old[0] && level && old[3:1] >= 6;
++
++    always @* if (active) begin
++        assert (result[10] == level);
++        assert (mode <= 2);
++        if (mode != 0) assert (elapsed > 0 && elapsed <= 12);
++        assert (result[11] == expect_bit);
++        assert (result[12] == (valid_mark && edge_now && elapsed >= 7));
++        if (mode == 0) begin
++            assert (next_mode == (edge_now ? 1 : 0));
++            if (edge_now) assert (next_age == 1 && result[3:0] == {3'd0,level});
++        end else if (elapsed < 7 || !edge_now) begin
++            assert (result[3:0] == old[3:0]);
++            assert (next_mode == (elapsed == 12 ? 0 : mode));
++            assert (next_age == elapsed + 1);
++        end else begin
++            assert (next_age == 1 && result[0] == level);
++            if (mode == 2 || valid_mark) assert (next_mode == 2);
++            else if (old[0] == level) assert (next_mode == 0);
++            else begin
++                assert (next_mode == 1);
++                assert (result[3:1] == (old[3:1] < 7 ? old[3:1] + 1 : 7));
++            end
++        end
++    end
++endmodule
++
++module receive_check(input wire clk, rst_n, on, line, line_s, take);
++    wire valid, bit_o, frame, prev, seen, last, n1;
++    wire [1:0] st;
++    wire [2:0] q, alt;
++    wire [12:0] a, b;
++    mimic_mrx dut(.clk(clk), .rst_n(rst_n), .on(on), .rate48(1'b1),
++        .line(line), .line_s(line_s), .take(take), .valid(valid),
++        .bit_o(bit_o), .frame(frame), .a(a), .b(b), .prev(prev),
++        .seen(seen), .last(last), .st(st), .q(q), .alt(alt), .n1(n1));
++    reg [2:0] warm = 0;
++    reg phase = 0;
++    age_check first(warm >= 4, line_s, {prev,st,q,seen,alt,last}, a);
++    age_check second(warm >= 4, n1, a[10:0], b);
++
++    always @($global_clock) begin
++        phase <= !phase;
++        assume (clk == phase);
++        assume (rst_n == (warm >= 3));
++        if (warm < 4) warm <= warm + 1;
++        if (warm >= 4) begin
++            assert (!(a[11] && b[11]));
++            if (clk && $past(on && (a[11] || b[11]))) begin
++                assert (valid && frame);
++                assert (bit_o == $past(a[11] ? line_s : n1));
++            end
++            cover (frame && a[11]);
++            cover (frame && b[11]);
++            cover (frame && b[9:8] == 0);
++        end
++    end
++endmodule
+diff --git a/verif/lockstep/mrx48.py b/verif/lockstep/mrx48.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..da14a09ed68d72775010d64e8b878efbae09822d
+--- /dev/null
++++ b/verif/lockstep/mrx48.py
+@@ -0,0 +1,45 @@
++"""Compare both samples, window state, frame edges and clock writes."""
++import random
++
++import cocotb
++
++from mimic import regs as R
++from mimic.peers_eth import Cable
++from test_lockstep import start, u
++
++
++@cocotb.test()
++async def both_clocks(dut):
++    ls = await start(dut)
++    pad = 6
++    coder = (1 << R.CODER_PAIR_EN_LSB) | (1 << R.CODER_MANCH_LSB) | (pad << R.CODER_PAIR_LSB)
++    assert await ls.read(R.MRX_CLOCK) == 0
++    for fast in (1, 0, 1):
++        await ls.write(R.MRX_CLOCK, 0xFFFFFFFE | fast)
++        assert await ls.read(R.MRX_CLOCK) == fast
++        await ls.write(R.CODER_CTRL, coder)
++        await ls.step()
++        await ls.step()
++        await ls.write(R.MRX_CLOCK, 1 - fast)
++        assert await ls.read(R.MRX_CLOCK) == fast
++        wire = Cable(sample_ns=500 / (40 + 8 * fast))
++        wire.send(bytes(range(16)), gap=500, jitter=3.5)
++        seen = []
++        for _ in range(1500):
++            mid = wire.sample() << pad
++            await ls.step(wire.sample() << pad, peek=R.MRX_CLOCK, mid=mid)
++            seen += ls.model.mrx_did
++            assert u(dut.dut.mrx_clock) == fast
++        assert seen.count("start") == seen.count("end") == 1
++        assert seen.count("bit") == (16 + 4) * 8
++        await ls.write(R.CODER_CTRL, 0)
++        await ls.step()
++        await ls.step()
++
++    # Arbitrary edges also exercise invalid delimiters and loss of sync.
++    rng = random.Random(0x69)
++    await ls.write(R.CODER_CTRL, coder)
++    for _ in range(2000):
++        await ls.step(rng.getrandbits(16), mid=rng.getrandbits(16))
++    await ls.reset()
++    assert await ls.read(R.MRX_CLOCK) == 0

@@ -177,7 +177,7 @@ different from the chip have the same exclusions as on the control.
 
 ## Proving compatibility on the old register map
 
-Run one case or all five. The proof uses a temporary Git index and
+Run one case or all six. The proof uses a temporary Git index and
 reads the source trees by their IDs. It does not need a trial directory.
 
 ```sh
@@ -318,12 +318,20 @@ interface of the Verilog top level. For example, use
 | `fifth` | `test_fifth.py` | `fifth` | `fifth_pins` |
 | `match` | `test_two_matches.py` | `two_matches` | `match_pins` |
 | `store` | `test_store_banks.py` | `store_banks` | `store_banks` |
+| `rxfast` | `test_mrx48.py` | `mrx48` | `mrx48_pins` |
 
-Run `python3 "$lab/test_trials.py"` to apply each change in
-a private Git index. This checks the exact experimental source tree IDs
-in [trials.json](trials.json), requires the new tests and rejects edits to
+Run `python3 "$lab/test_trials.py"` and `python3 "$lab/test_extensions.py"`
+to apply the changes in private Git indexes. These check the exact source
+tree IDs in [the first five trials](trials.json) and [the extra
+trial](extension/trials.json), require the new tests and reject edits to
 old tests. `python3 "$lab/test_notebook.py"` checks the
 printed rows against the records under `results/`.
+
+For the 48 MHz Ethernet receive trial, also run
+`(cd verif/formal && sby -f mrx48.sby prove cover)`. This checks the
+intervals between accepted edges, preamble, delimiter, expiry and delivery
+of the decoded bit. The cover traces reach a midpoint on each half of a
+clock and loss of a frame when no midpoint arrives.
 
 For the packed receiver, also run
 `(cd verif/formal && sby -f -j 1 packed_rx.sby)`. It proves one bit at a

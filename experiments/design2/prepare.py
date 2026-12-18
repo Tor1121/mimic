@@ -7,6 +7,8 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 TRIALS = json.loads((HERE / "trials.json").read_text())
+EXTENSION = HERE / "extension"
+CASES = {**TRIALS, **json.loads((EXTENSION / "trials.json").read_text())}
 BASE = "e8f5b9d33c895dd88e15ae262dbe0a7f3bfc4f9c"
 SOURCE = "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb"
 
@@ -15,14 +17,20 @@ def git(repo, *args):
     return subprocess.check_output(["git", "-C", repo, *args], text=True).strip()
 
 
+def feature_patch(case):
+    if case not in CASES:
+        raise ValueError("Unknown experiment")
+    return (HERE if case in TRIALS else EXTENSION) / (case + ".patch")
+
+
 def check_changes(repo, case):
     """A variant may add tests. No existing test or program may change."""
     allowed = ("src/", "sw/mimic/", "info.yaml")
     if case == "queue":
         allowed += ("verif/layout/electrical.py",)
     changes = git(repo, "diff", "--cached", "--no-renames", "--name-status", BASE)
-    module = TRIALS[case]["test"]
-    pins = TRIALS[case]["pins"]
+    module = CASES[case]["test"]
+    pins = CASES[case]["pins"]
     for expected in (f"sw/tests/test_{module}.py", f"verif/lockstep/{module}.py", f"test/{pins}.py"):
         if f"A\t{expected}" not in changes.splitlines():
             raise ValueError(f"Missing new test {expected}")
@@ -34,9 +42,9 @@ def check_changes(repo, case):
             raise ValueError(f"Unexpected change to {path}")
     git(repo, "diff", "--cached", "--check", BASE)
     tree = git(repo, "write-tree", "--prefix=src/")
-    if tree != TRIALS[case]["source"]:
+    if tree != CASES[case]["source"]:
         raise ValueError(f"Unexpected source for {case} ({tree})")
-    if git(repo, "write-tree") != TRIALS[case]["staged_tree"]:
+    if git(repo, "write-tree") != CASES[case]["staged_tree"]:
         raise ValueError(f"Unexpected model, program or test tree for {case}")
     return tree
 
@@ -44,7 +52,7 @@ def check_changes(repo, case):
 def apply_timing(repo, case, choice, *, cached=True):
     """Use the same chip and change only its physical repair step."""
     check_changes(repo, case)
-    info = TRIALS[case]
+    info = CASES[case]
     target = info["timing"][choice]
     patch = HERE / "timing" / (choice + ".patch")
     git(repo, "apply", "--cached" if cached else "--index", "--whitespace=error", patch)
@@ -67,15 +75,15 @@ def apply_timing(repo, case, choice, *, cached=True):
 
 
 def prepare(case, dest, timing=None):
-    if timing and timing not in TRIALS[case].get("timing", {}):
+    if timing and timing not in CASES[case].get("timing", {}):
         raise ValueError(f"No {timing} repair for {case}")
     dest = dest.resolve()
     if dest.exists() or dest.is_relative_to(REPO):
         raise ValueError("Use a new directory outside the checkout")
     if git(REPO, "rev-parse", BASE + ":src") != SOURCE:
         raise ValueError("Start on the frozen design")
-    patch = HERE / (case + ".patch")
-    if not patch.is_file() or patch.parent != HERE:
+    patch = feature_patch(case)
+    if not patch.is_file():
         raise ValueError("Unknown experiment")
     git(REPO, "worktree", "add", "--quiet", "--detach", dest, BASE)
     git(dest, "apply", "--whitespace=error", "--index", patch)
@@ -86,7 +94,7 @@ def prepare(case, dest, timing=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("feature", choices=sorted(TRIALS))
+    parser.add_argument("feature", choices=sorted(CASES))
     parser.add_argument("directory", type=Path)
     parser.add_argument("--timing", help="Also stage one physical repair from timing/")
     args = parser.parse_args()
