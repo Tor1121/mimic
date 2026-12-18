@@ -18,6 +18,8 @@ def git(repo, *args):
 def check_changes(repo, case):
     """A variant may add tests. No existing test or program may change."""
     allowed = ("src/", "sw/mimic/", "info.yaml")
+    if case == "queue":
+        allowed += ("verif/layout/electrical.py",)
     changes = git(repo, "diff", "--cached", "--no-renames", "--name-status", BASE)
     module = TRIALS[case]["test"]
     pins = TRIALS[case]["pins"]

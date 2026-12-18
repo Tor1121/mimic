@@ -324,6 +324,28 @@ The pin test (`8a8ab2f`) clocks in eight serial bytes with all four
 transmit slots full, then reads them over SPI. Clearing a script after
 using the host helper restores word queues (`300a4a2`).
 
+### The first repair stopped on a pin name
+
+The first 40% build could not finish. The timing report drops the
+leading backslash used in Verilog to write an instance name with square
+brackets. The repair tool read a clock gate's input as a second wire.
+It asked OpenROAD to split 20 wires. Only 19 existed.
+
+On the [first route](../experiments/design2/failed/queue-40.json),
+starting at 46%, the 41,770 cells took 607,708 µm² and the wires
+3,064,474 µm. Slow setup was −1.8247 ns and fast hold +0.0647 ns.
+There were nine setup failures, 44 slew violations, three capacitance
+violations and two fanout violations. The grid had zero errors. The
+22 stripes touched the memory columns. The estimated drops were
+0.311 mV on power and 0.252 mV on ground. These are diagnostic figures
+before repair.
+
+The queue patch now ignores the leading escape when it looks up a pin.
+The new test failed on the original lookup. All 25 layout tests passed
+after the fix. On the actual reports, all 58 entries across the three
+corners now resolve to 19 wires. The gate input and its driver select
+the same wire. The model and hardware are unchanged.
+
 **What I did not check.** The new proof fixes the receive format. The
 lockstep test exercises changes of format. No extra full-width slots
 were added.

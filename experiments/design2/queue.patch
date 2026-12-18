@@ -569,6 +569,55 @@ index 0000000000000000000000000000000000000000..4293c6b916f1021758a418c7e3f1b90f
 +        end
 +    end
 +endmodule
+diff --git a/verif/layout/electrical.py b/verif/layout/electrical.py
+index 7efb060ce99b26682bc6cf8d50674da30c0208d2..cd0b0256d5e8675068ac4fd49d0962b461a65f00 100644
+--- a/verif/layout/electrical.py
++++ b/verif/layout/electrical.py
+@@ -53,6 +53,8 @@ def cells(netlist):
+ def connections(netlist):
+     pins, diodes = {}, Counter()
+     for inst, cell, ports in cells(netlist):
++        # OpenSTA drops the Verilog escape before a hierarchical instance.
++        inst = inst.removeprefix("\\")
+         for pin, net in ports.items():
+             pins[inst + "/" + pin] = net
+             if cell == "sg13cmos5l_antennanp":
+@@ -79,7 +81,7 @@ def explain(build):
+         nets = defaultdict(list)
+         total = Counter()
+         for kind, pin, limit, actual in failures(report(corner / "checks.rpt")):
+-            nets[kind, pins.get(pin, pin)].append((actual, limit, pin))
++            nets[kind, pins.get(pin.removeprefix("\\"), pin)].append((actual, limit, pin))
+             total[kind] += 1
+         print(corner.name, end="")
+         for kind in ("slew", "cap", "fanout"):
+diff --git a/verif/layout/test_report_pin.py b/verif/layout/test_report_pin.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9cda38dd187f95ca8fd0d1979194d29bdc30436a
+--- /dev/null
++++ b/verif/layout/test_report_pin.py
+@@ -0,0 +1,21 @@
++"""Timing reports name the pin without Verilog's leading escape."""
++import unittest
++
++from electrical import connections, failures
++
++
++class ReportPin(unittest.TestCase):
++    def test_slow_gate_and_its_driver_share_one_repair(self):
++        pins, _ = connections(r"""
++ sg13cmos5l_buf_4 driver (.A(trigger), .X(\stage[1].en ));
++ sg13cmos5l_lgcp_1 \stage[1].gate (.GATE(\stage[1].en ),
++     .CLK(clk), .GCLK(out));
++""")
++        hits = list(failures("""
++max slew
++driver/X 2.5 2.8 -0.3 (VIOLATED)
++stage[1].gate/GATE 2.5 2.9 -0.4 (VIOLATED)
++"""))
++        self.assertEqual(len(hits), 2)
++        self.assertEqual({pins.get(pin, pin) for _, pin, _, _ in hits}, {"stage[1].en"})
++        self.assertEqual(pins["stage[1].gate/CLK"], "clk")
 diff --git a/verif/lockstep/packed_rx.py b/verif/lockstep/packed_rx.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..4715254d824a32325e0427be2317004365bda5d8
