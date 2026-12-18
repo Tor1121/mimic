@@ -120,6 +120,36 @@ does not cover the SPI wrapper, latch timing, the inside of the SRAM,
 access to formerly unused addresses above `0x62` or what happens after
 a host turns on the new feature.
 
+## Software replay
+
+**All five trials matched the original 99,519,038 clocks.** I recorded
+the clocks from the frozen model once and replayed that same input on
+each trial's Verilog. The replay checks which pins the chip drives and their levels on
+every clock, plus the reply to each host read.
+
+I also ran the software with each trial's own model beside its Verilog.
+All 2,457 original cases kept their names, chip counts and clock counts.
+There were 2,425 passes and the same 32 expected failures. The
+[records](../experiments/design2/software.json) include a digest of the
+input streams and the test lists. The new tests all passed.
+
+| Feature | New cases | Simulated chips | Extra clocks |
+| --- | ---: | ---: | ---: |
+| Two live CRCs | 28 | 28 | 20,361 |
+| Eight narrow receives | 12 | 12 | 4,298 |
+| Fifth machine | 8 | 8 | 293,495 |
+| Second comparison | 5 | 5 | 3,293 |
+| Two frame buffers | 7 | 7 | 670,745 |
+
+The control and queue runs each skipped the test of the replay checker
+itself. It looks for the simulator at a fixed path. I put a link there
+to the same binary and ran that test separately on both. It passed
+and contributed no clocks to the counts above.
+
+**What I did not check.** The recorder skips 43 models that the tests
+deliberately make different from the chip. The 32 known failures
+in the open-drain tests remain.
+
 ## Registers and clocks
 
 The model and Verilog agreed on every trial with both flip-flops and

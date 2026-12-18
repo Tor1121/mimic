@@ -1,0 +1,98 @@
+{
+  "frozen_source": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+  "existing": {
+    "cases": 2457,
+    "chips": 6808,
+    "clocks": 99519038,
+    "tests_sha256": "25e1875f7c41b9f7f56d1bbedf9577e70afaf578474f1423677cc6f7619d6f96"
+  },
+  "expected_failures": 32,
+  "deliberately_modified_models_excluded": 43,
+  "trials": {
+    "crc": {
+      "src": "7ad64d9f865e94eca606d7a9c9d4e34c4e00dc72",
+      "added": {
+        "cases": 28,
+        "chips": 28,
+        "clocks": 20361,
+        "tests_sha256": "f8a5764fcd43d395b3a8043c9a7f1d99595e21a69f4fe13e9a57be8e55496192"
+      },
+      "frozen_model": {
+        "test_rows": 2457,
+        "chips": 6808,
+        "clocks": 99519038,
+        "differences": 0,
+        "stream_manifest_sha256": "9d1ca63f71bf18b2f3041d9380d515b1381866ae82c611e026f6f9825dcd5e93",
+        "binary_sha256": "e411aafbb0f0bec3f35da67f49f00203b06fb3f3b80eac43669b1cdf3bb18275"
+      }
+    },
+    "queue": {
+      "src": "814966e38ecbf6a92aa3c2046b92a2b2b8c9e0f3",
+      "added": {
+        "cases": 12,
+        "chips": 12,
+        "clocks": 4298,
+        "tests_sha256": "178d83ccf006f8731f22f1647ce65bff7d8cd63cd467136be35c05701bf47e77"
+      },
+      "frozen_model": {
+        "test_rows": 2457,
+        "chips": 6808,
+        "clocks": 99519038,
+        "differences": 0,
+        "stream_manifest_sha256": "9d1ca63f71bf18b2f3041d9380d515b1381866ae82c611e026f6f9825dcd5e93",
+        "binary_sha256": "a68a138f00176911073e3888250902fa053c67bca6f5a491a038d129efa3ce66"
+      }
+    },
+    "fifth": {
+      "src": "12160bd2a66a9fa6d038f591f042f4ce87bb045d",
+      "added": {
+        "cases": 8,
+        "chips": 8,
+        "clocks": 293495,
+        "tests_sha256": "b7eafde801099ee2181e6bd00104ef8a61ddb645a63d44dbad6522ccd43a41d5"
+      },
+      "frozen_model": {
+        "test_rows": 2457,
+        "chips": 6808,
+        "clocks": 99519038,
+        "differences": 0,
+        "stream_manifest_sha256": "9d1ca63f71bf18b2f3041d9380d515b1381866ae82c611e026f6f9825dcd5e93",
+        "binary_sha256": "e9174ed5733c3e674ed162ff365ef62d5c2f3931b991949c47c5f4f8af9d8fcb"
+      }
+    },
+    "match": {
+      "src": "c0b40bc52d2ee62102e7f2319040bf3409597948",
+      "added": {
+        "cases": 5,
+        "chips": 5,
+        "clocks": 3293,
+        "tests_sha256": "d1fbc15ef1a0f6e040eaccd6158360376cfc88e5d1c505a2e0641bc3d2a67bba"
+      },
+      "frozen_model": {
+        "test_rows": 2457,
+        "chips": 6808,
+        "clocks": 99519038,
+        "differences": 0,
+        "stream_manifest_sha256": "9d1ca63f71bf18b2f3041d9380d515b1381866ae82c611e026f6f9825dcd5e93",
+        "binary_sha256": "4dfa78bdeb09ba491c6301fda3527eec6c9a1b1737e257e9ff81ffa3502b2566"
+      }
+    },
+    "store": {
+      "src": "0da6370e2063b02ad07fa53022f3ef4f09a2c311",
+      "added": {
+        "cases": 7,
+        "chips": 7,
+        "clocks": 670745,
+        "tests_sha256": "798c0f4176ae1b1c44d7c877aa4df20cc8d9310a8171e5f3a80e89e21a4aa489"
+      },
+      "frozen_model": {
+        "test_rows": 2457,
+        "chips": 6808,
+        "clocks": 99519038,
+        "differences": 0,
+        "stream_manifest_sha256": "9d1ca63f71bf18b2f3041d9380d515b1381866ae82c611e026f6f9825dcd5e93",
+        "binary_sha256": "d1eb106629a74cb2352d619e4d637d4bb5d875976bddb23c4f8ea8b45529d996"
+      }
+    }
+  }
+}
