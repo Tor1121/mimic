@@ -318,6 +318,35 @@ with less than 20 ps to spare. They use 15 wires. At 48% it found all
 **What I did not check.** These counts test the choice of inputs.
 They do not tell us the timing after adding and routing the delays.
 
+### After the first CRC repair
+
+**Hold passed. Setup still missed by 1.36 ns.** I restored the first
+route for the 40% request, checked the five input files and repeated
+extraction. All 17 measurements matched. The build's own repair code
+then chose and changed the wires. I checked the connections of 42,447
+cells, including the SRAM, against the input netlist. Of the 23 added
+buffers, 15 add delay. The repair also changed 20 drive strengths.
+
+| [40% request, 47% start](../experiments/design2/failed/crc-pins-40.json) | Before | After |
+| --- | ---: | ---: |
+| Cells | 42,446 | 42,469 |
+| Area (µm²) | 620,234 | 620,666 |
+| Wire (µm) | 3,222,124 | 3,216,967 |
+| Slow setup (ns) | −3.9884 | −1.3589 |
+| Fast hold (ns) | −0.0624 | +0.0278 |
+| Setup failures | 110 | 69 |
+| Hold failures | 12 | 0 |
+| Slew, capacitance and fanout violations | 15, 0, 2 | 0, 0, 0 |
+| Power-grid errors | 0 | 0 |
+| Power and ground drop (mV) | 0.259, 0.175 | 0.259, 0.175 |
+
+All 22 supply stripes still connect. Both routes had zero routing
+errors, antenna violations and critical open pins. The register map
+did not change.
+
+**What I did not check.** This is a diagnostic reroute. I did not
+run this repair through GDS or test the other placement with it.
+
 ## Eight narrow receives
 
 The SPI target takes eight bytes before the host reads one. On the same
