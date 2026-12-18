@@ -83,6 +83,43 @@ registers. The comparison uses the project's existing exclusions and
 emulator corrections. The Linux tests use simulated wires. They give
 no measure of the chip's throughput.
 
+## What stays the same on the old register map
+
+All five trials passed a [proof](../experiments/design2/prove_legacy.py)
+that compares every output and the next value of all 5,380 shared
+state bits. After a clock in reset, the host can put any address from
+`0x00` to `0x62` on the bus. Pad inputs, write data and the data from
+the old 16 bits of memory are free. The fifth machine's divider can
+run. It still cannot move an old queue or drive a pin.
+
+| Trial | Extra state bits in the core model | Bits proved to keep their reset values |
+| --- | ---: | ---: |
+| Two live CRCs | 240 | 7 |
+| Eight narrow receives | 4 | 4 |
+| Fifth machine | 1,163 | 33 |
+| Second comparison | 33 | 33 |
+| Two frame buffers | 5 | 5 |
+
+The counts exclude the memory macro. The last trial also has 16,384
+extra bits inside the SRAM. The proof checks the commands sent to the
+macro and that the upper write mask stays zero.
+
+The first proof for the fifth machine left its five fault flags and
+its instruction mask bit free. That allowed the host to read a one
+in an old register where it should see zero. I added those six bits
+to the list that must start and stay at zero. The proof now checks
+both facts. The hardware is unchanged.
+
+As a check on the proof, writing 1 to each trial's new control address
+had to break the comparison. All five did, with undefined values
+filled with zeros and again with ones. The [instructions](../experiments/design2/README.md#proving-compatibility-on-the-old-register-map)
+give the assumptions and the command.
+
+**What I did not check.** This proof covers the flip-flop core. It
+does not cover the SPI wrapper, latch timing, the inside of the SRAM,
+access to formerly unused addresses above `0x62` or what happens after
+a host turns on the new feature.
+
 ## Program deadlines and faults
 
 All five trials passed the same 11 proofs and coverage checks on the

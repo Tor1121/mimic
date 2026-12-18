@@ -162,6 +162,39 @@ digest ignores order. These checks complement
 the simulator's clock comparisons. Tests that deliberately use a model
 different from the chip have the same exclusions as on the control.
 
+## Proving compatibility on the old register map
+
+Run one case or all five. The proof uses a temporary Git index and
+reads the source trees by their IDs. It does not need a trial directory.
+
+```sh
+python3 experiments/design2/prove_legacy.py all
+```
+
+The [proof](prove_legacy.py) asks what happens at **one clock edge**.
+It replaces each flip-flop with an input for its old value and an
+output for its next value. The two cores get the same old values on
+every shared bit. The tool checks that the bits match by name, clock
+edge and reset value. This includes the falling edge of the Manchester
+sampler. It gives both cores the same arbitrary 16 bits of SRAM data
+and compares all the commands to the memory. In the wider version the
+upper data is free and the upper write mask must stay zero.
+
+The host can use every address from `0x00` to `0x62`. The sequencer
+starts in that range and has to stay there. Some new bits must keep
+their reset values, including the route mask on the CRC trial.
+Others can vary. For example, writing a CRC polynomial changes both
+copies and the divider of a stopped machine can still run. The
+proof checks that the first group of bits stay at reset values,
+all shared bits still agree after the edge and all outputs agree.
+This gives the same starting conditions for the next edge.
+
+There are two checks on the question itself. Yosys must find an
+input that satisfies the conditions. Starting from reset, it must
+also find a difference when the host writes 1 to the new register.
+A counterexample **is required** in this last check. The script runs
+with undefined values filled with zeros and again with ones.
+
 ## Layout
 
 The starting point is Tiny Tapeout support tools `a329b99`, the
