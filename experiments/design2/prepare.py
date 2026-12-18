@@ -53,9 +53,19 @@ def apply_timing(repo, case, choice, *, cached=True):
     """Use the same chip and change only its physical repair step."""
     check_changes(repo, case)
     info = CASES[case]
-    target = info["timing"][choice]
-    patch = HERE / "timing" / (choice + ".patch")
-    git(repo, "apply", "--cached" if cached else "--index", "--whitespace=error", patch)
+    # A follow-up fix can share a patch with trials that need it on its own.
+    chain = []
+    while choice:
+        if choice in chain:
+            raise ValueError("Cycle in timing options")
+        chain.append(choice)
+        choice = info["timing"][choice].get("after")
+    for name in reversed(chain):
+        target = info["timing"][name]
+        patch = HERE / "timing" / (name + ".patch")
+        git(repo, "apply", "--cached" if cached else "--index", "--whitespace=error", patch)
+        if git(repo, "write-tree") != target["staged_tree"]:
+            raise ValueError(f"Unexpected {name} repair for {case}")
     base = info["staged_tree"]
     git(repo, "diff", "--cached", "--check", base)
     changes = git(repo, "diff", "--cached", "--no-renames", "--name-status", base)

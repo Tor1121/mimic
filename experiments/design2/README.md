@@ -40,6 +40,11 @@ byte for byte the same. Use `python3 -m unittest discover -s verif/layout`
 in the new worktree to check the selection of pins and the checks on the
 repaired circuit. Run the layout as below with the chip's usual settings.
 
+To include the subsequent [pin lookup fix](timing/pins.patch), select
+`--timing pins`. For `crc` this applies the delay change first. For
+`queue` it only changes how the repair supplies the selected pins to
+OpenROAD. Every intermediate source tree has its own recorded ID.
+
 Use the project's [tool environment](../../docs/check-it-yourself.md).
 With that environment active, run the following in the new directory.
 For the three held-out rounds use the decoder checkout at

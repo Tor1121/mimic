@@ -8,6 +8,11 @@
       "delay": {
         "source": "5bbec260410d3ba4994ae8b07cf858e524962328",
         "staged_tree": "506bf3c5921f7ef58ac897b96982e9fcddee8896"
+      },
+      "pins": {
+        "after": "delay",
+        "source": "412238db0d14bcea30c13a97050204897cb4afdd",
+        "staged_tree": "3f1b68a9a5833ec41bcc1bc5c5764607fa84e368"
       }
     }
   },
@@ -15,7 +20,13 @@
     "source": "814966e38ecbf6a92aa3c2046b92a2b2b8c9e0f3",
     "test": "packed_rx",
     "staged_tree": "0793f04ec3ece7e7929ebb72ddb273c30bcb37f3",
-    "pins": "packed_rx_pins"
+    "pins": "packed_rx_pins",
+    "timing": {
+      "pins": {
+        "source": "784f172c948f59131f3e0a08ff8a99a816efda5a",
+        "staged_tree": "1ddb961dc2ccfba2ba11527035bcb933291d51d1"
+      }
+    }
   },
   "fifth": {
     "source": "12160bd2a66a9fa6d038f591f042f4ce87bb045d",

@@ -368,6 +368,27 @@ the same wire. The model and hardware are unchanged.
 lockstep test exercises changes of format. No extra full-width slots
 were added.
 
+### Matching pins with square brackets
+
+The delay trial hit a second problem on the 40% CRC route. Extraction
+reproduced all 17 timing, design and violation measurements above. The
+repair selected 23 wires, including 15 for delay, and 20 changes to
+drive strength. It then stopped when OpenROAD tried to identify a
+latch on the second wire. The tool read a list of names and escaped
+the brackets in one name twice.
+
+[The fix](../experiments/design2/timing/pins.patch) looks each name up
+once. It checks that the returned pin has the same name and passes
+the pin itself to OpenROAD. All 65 loads on the selected CRC wires
+resolved this way. The queue also has an indexed gate among its 19
+corrected wire choices. I included the fix in that trial too.
+
+The new test failed before the change. All 29 layout tests passed on
+the CRC version and all 26 passed on the queue version after it.
+
+**What I did not check.** Identifying the pins says nothing about the
+new wire lengths, the hold margin or the result of a full build.
+
 ## A fifth machine
 
 Five instances of the shipped UART transmitter start on the same clock
