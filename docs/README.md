@@ -31,6 +31,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
 | [isa.md](isa.md) | The instruction set, precisely, and where it differs from the Pico's |
 | [registers.md](registers.md) | Every setting of the chip, with a worked example |
+| [debugger.md](debugger.md) | Stop one machine, inspect its registers and queues, step or run to an address |
 | [logic-analyser.md](logic-analyser.md) | How the chip records its own pins with a one-instruction program |
 | [info.md](info.md) | The short datasheet that Tiny Tapeout prints for the chip |
 
