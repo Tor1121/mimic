@@ -211,6 +211,48 @@ cover every fault in the added logic.
 
 ## Two live CRCs
 
+**Not adopted.** Both checks work at once in simulation. Both distinct
+routes missed 48 MHz. The normal build stopped in the repair step
+on all three requests. Even the smaller setup miss was 2.95 ns.
+
+These are **diagnostic** measurements of the first routed layout.
+The 40% request rose to 47%. Both requests ran placement, clock
+distribution and detailed routing separately. All five routing inputs
+matched byte for byte. Both reported the same timing, area, wire length
+and violations. The tool had already deleted the 40% temporary route,
+so I used the saved 47% database for its power check. I repeated
+extraction and IR analysis at each setting. All 17 measured fields
+matched each build's own saved report.
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Setup (ns) | Hold (ns) | Grid | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [40%](../experiments/design2/results/crc-40.json) | 47% | 42,446 | 620,234 | 3,222,124 | -3.9884 | -0.0624 | 0 | 0.259 | 0.175 |
+| [47%](../experiments/design2/results/crc-47.json) | 47% | 42,446 | 620,234 | 3,222,124 | -3.9884 | -0.0624 | 0 | 0.259 | 0.175 |
+| [48%](../experiments/design2/results/crc-48.json) | 48% | 42,471 | 619,955 | 3,190,714 | -2.9473 | -0.1794 | 0 | 0.193 | 0.204 |
+
+At the 40% request the first route used 1,222 more cells, 17,416 µm²
+more cell area and 228,654 µm more wire than the finished control.
+All three had connected rails and 22 stripes on the SRAM columns.
+Each had zero routing, antenna and critical disconnected-pin errors.
+
+The two 47% starts had 110 setup and 12 hold failures. The slowest
+path ran from the CRC profile selector to bit 16 of the result.
+Seven short paths ended at flip-flops and five at SRAM inputs.
+The repair can add delay to a flip-flop data input. It stops at the
+first failing input it cannot handle. There were also 15 slew and
+two fanout violations.
+
+At 48%, the slowest path ran from the second CRC's profile selector
+to bit 25 of the first result. There were 84 setup and 285 hold
+failures. Of the latter, 255 ended at flip-flop data inputs, 14 at
+the SRAM and 16 at queue clock enables. There were 13 slew violations,
+one capacitance violation and one fanout violation.
+
+Both distinct netlists passed the check of 3,129 latches, both
+equivalence checks and the new SPI pin test. The equivalence checker
+also caught the deliberately corrupted netlist in both cases. Gate
+simulation here uses cell logic without wire delays.
+
 The same serial link can check an incoming frame while generating the
 check bits of an outgoing one. In [`crc`](../experiments/design2/crc.patch)
 (`97ba783`) both machines run the shipped CRC program. They transfer the
@@ -232,7 +274,8 @@ The two outputs start together. The test samples the bits and compares
 each remainder with a separate calculation, using seeds 0 and 65,535.
 Host cleanup now releases both owners (`acb6965`).
 
-**What I did not check.** The frame test does not check a USB transceiver
+**What I did not check.** With repair stopped there was no final GDS,
+precheck, LVS or full routed pin suite. I did not test a USB transceiver
 or simultaneous traffic on two physical links.
 
 ## Eight narrow receives

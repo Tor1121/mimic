@@ -1,0 +1,105 @@
+{
+  "request": 47,
+  "initial": 47.0,
+  "least_congested": 63.73,
+  "setup_ns": -3.9884061626705485,
+  "hold_ns": -0.06239386961473817,
+  "cells": 42446,
+  "area_um2": 620234,
+  "macro_um2": 79673.7,
+  "wire_um": 3222124,
+  "drc": 0,
+  "antenna": 0,
+  "antenna_pins": 0,
+  "open": 0,
+  "disconnected": 1,
+  "slew": 15,
+  "cap": 0,
+  "fanout": 2,
+  "setup_fail": 110,
+  "hold_fail": 12,
+  "grid": 0,
+  "VPWR_mV": 0.258919,
+  "VPWR_connected": true,
+  "VGND_mV": 0.174824,
+  "VGND_connected": true,
+  "nl_sha256": "42eb3ac7a7849d919263c11bc46ea25115b61ee9b61ceedc85abf4d01af82d82",
+  "def_sha256": "f600c90eae70a51f7ca1769900e569dad1a4b9eb4055c5c1ff2bd2906df1321b",
+  "src": "7ad64d9f865e94eca606d7a9c9d4e34c4e00dc72",
+  "librelane_status": 1,
+  "scope": "diagnostic_through_ir",
+  "diagnostic_status": 0,
+  "stopped_at": "Project.RepairRouting",
+  "diagnostic": {
+    "previous_run_exit_code": 1,
+    "source_of_pre_fill_route": "ndcrc47",
+    "original_before_repair_sha256": {
+      "odb": "68b335c6e8d94d080e418f92176348630be11bc7e37342547ece5e58ea63d4f7",
+      "def": "a358eee13c9e019edc20875fe76441ebcc7853eb72094b54e7425c36fc855035",
+      "nl": "58d6a6f56a6cb85990582817a18657a2549c66d73bd8f6ebc9b9d3f71100b5e9",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "pnl": "af48b261990355523f2e4c6f4a9bc86c9f0c497e2a0d3e4d29254b501f5a15d0"
+    },
+    "other_before_repair_sha256": {
+      "odb": "68b335c6e8d94d080e418f92176348630be11bc7e37342547ece5e58ea63d4f7",
+      "def": "a358eee13c9e019edc20875fe76441ebcc7853eb72094b54e7425c36fc855035",
+      "nl": "58d6a6f56a6cb85990582817a18657a2549c66d73bd8f6ebc9b9d3f71100b5e9",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "pnl": "af48b261990355523f2e4c6f4a9bc86c9f0c497e2a0d3e4d29254b501f5a15d0"
+    },
+    "before_fill_sha256": {
+      "def": "0c637d1f8c44bda85f3d8da9bc3e472fd7ebace1734f890994b3e7101520a409",
+      "odb": "55ed51a9d8f1edce242d714d789465765e6e016684b26017bbe1d7639f6a78e8",
+      "nl": "b0e2047c926a756fe255bfea55d6d0f65ac8f38a3d8b1b91dfb4df1043bf1834",
+      "pnl": "287cbe65a29638d23db0f8de5ffa825c180141398ca9606087d40b47450aa91a",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+    },
+    "trial_metrics_sha256": "30221345a4459bf230cf8e15efd8adae4152a85ec13467a58cf2c7406c7fc3fc",
+    "trial_values": {
+      "setup_ns": -3.9884061626705485,
+      "hold_ns": -0.06239386961473817,
+      "cells": 42446,
+      "area_um2": 620234,
+      "macro_um2": 79673.7,
+      "wire_um": 3222124,
+      "drc": 0,
+      "antenna": 0,
+      "antenna_pins": 0,
+      "open": 0,
+      "disconnected": 1,
+      "slew": 15,
+      "cap": 0,
+      "fanout": 2,
+      "setup_fail": 110,
+      "hold_fail": 12,
+      "grid": 0
+    }
+  },
+  "checks": {
+    "supply_stripes": 22,
+    "over_empty_space": 9
+  },
+  "before_repair_path_report": {
+    "min": {
+      "first": {
+        "start": "u_core.g_sm[1].u_sm.exec_instr[14]",
+        "end": "u_core.g_sm[1].d_y[1]",
+        "slack": -0.062394
+      },
+      "violated_paths": {
+        "register_data": 7,
+        "sram": 5
+      }
+    },
+    "max": {
+      "first": {
+        "start": "u_core.u_crc.setb",
+        "end": "u_core.crc_value[16]",
+        "slack": -3.988406
+      },
+      "violated_paths": {
+        "setup": 110
+      }
+    }
+  }
+}
