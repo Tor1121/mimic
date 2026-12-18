@@ -24,9 +24,9 @@
     "pins": "match_pins"
   },
   "store": {
-    "source": "76b6d84f9bb04407fbc3be82cf693927604bf485",
+    "source": "0da6370e2063b02ad07fa53022f3ef4f09a2c311",
     "test": "store_banks",
-    "staged_tree": "40afa1ee20e00af6169d7e3928319ba11863abf4",
+    "staged_tree": "2537c5ad0c096541bce3edfbd843ec9ae49ea4ec",
     "pins": "store_banks"
   }
 }
