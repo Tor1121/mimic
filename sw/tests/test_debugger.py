@@ -178,3 +178,62 @@ def test_bad_arguments_and_running_step_do_not_touch_code():
     with pytest.raises(RuntimeError):
         d.step()
     assert d.snapshot()["enabled"]
+
+
+def test_pending_jump_past_breakpoint_is_not_a_hit():
+    h = Sim().host
+    h.load_program([isa.encode_pull(), isa.encode_out(isa.OUT_EXEC, 16), isa.NOP,
+                    isa.encode_jmp(0, 3)], 0)
+    h.sm_init(0, SMConfig())
+    h.put(0, isa.encode_jmp(0, 3))
+    d = Debugger(h)
+    # PC briefly reads 2 while the OUT-supplied jump is still pending.
+    with pytest.raises(TimeoutError):
+        d.run_until(2, timeout=20)
+    assert d.snapshot()["pc"] == 3
+    assert h.read_program(0, 1, 2) == [isa.NOP]
+
+
+def test_breakpoint_interrupted_during_poll_restores_word_and_pointer(monkeypatch):
+    sim, d = setup_echo(False)
+    bus = sim.bus
+    read, write = bus.read, bus.write
+    saved = read(R.IMEM_PTR)
+    words = []
+
+    def record(addr, data):
+        if addr == R.IMEM_DATA:
+            words.append(data)
+        write(addr, data)
+
+    def interrupt(addr):
+        if addr == R.sm_reg(2, R.SM_ADDR) and len(words) == 1:
+            raise KeyboardInterrupt
+        return read(addr)
+
+    monkeypatch.setattr(bus, "write", record)
+    monkeypatch.setattr(bus, "read", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        d.run_until(7)
+    assert words == [isa.encode_wait(1, isa.WAIT_GPIO, 31), PROGRAM.instructions[7]]
+    assert read(R.CTRL) == 0 and read(R.IMEM_PTR) == saved
+    assert sim.host.read_program(2, 1, 7) == [PROGRAM.instructions[7]]
+
+
+def test_halted_irq_wait_must_finish_without_raising_the_flag_again():
+    sim = Sim()
+    h = sim.host
+    h.load_program([isa.encode_irq(False, True, 3), isa.encode_jmp(0, 1)], 0)
+    h.sm_init(0, SMConfig())
+    d = Debugger(h)
+    d.resume()
+    sim.run(5)
+    assert d.halt()["phase"]
+    h.bus.write(R.IRQ, 8)
+    with pytest.raises(RuntimeError):
+        d.step()
+    with pytest.raises(RuntimeError):
+        d.run_until(1)
+    d.resume()
+    sim.run(5)
+    assert d.halt()["pc"] == 1 and h.bus.read(R.IRQ) == 0
