@@ -50,8 +50,13 @@ rounds() (
     make -C verif/replay heldout heldout3
 )
 make lint
-make lockstep
-make lockstep STORAGE=latch
+export PDK_CELLS="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog"
+checks=pin_contract,test_collisions,wait_edges,long_run_finds,window_bus
+for mode in ff latch
+do
+    make lockstep STORAGE="$mode" SEEDS=20 CYCLES=5000 || exit 1
+    make -C verif/lockstep STORAGE="$mode" MODULE="$checks" COCOTB_TEST_MODULES="$checks" || exit 1
+done
 make formal
 make chip
 python3 verif/formal/programs/run.py

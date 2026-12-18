@@ -120,6 +120,24 @@ does not cover the SPI wrapper, latch timing, the inside of the SRAM,
 access to formerly unused addresses above `0x62` or what happens after
 a host turns on the new feature.
 
+## Registers and clocks
+
+The model and Verilog agreed on every trial with both flip-flops and
+the PDK's latch cells. For each choice of storage, the 15 regular
+lockstep tests passed, including 109,379 random clocks from 20 seeds.
+The 36 checks of pin timing, simultaneous operations, waits and the
+host bus passed too. Each trial also passed its own new lockstep test.
+
+All five `make formal` runs returned success. Each log has 46 passing
+SymbiYosys tasks and three expected counterexamples. The two boundary
+checks ask for guarantees the Manchester receiver and machine control
+do not give. The last comparison deliberately plants a fault at line
+263 of the store. The checker has to find it.
+
+**What I did not check.** These simulations use the model of each
+cell's logic. They do not measure a latch's timing margin or the
+voltage on a physical pin.
+
 ## Program deadlines and faults
 
 All five trials passed the same 11 proofs and coverage checks on the
