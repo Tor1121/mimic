@@ -232,11 +232,38 @@ python3 "$lab/measure.py" runs/wokwi
 
 The smaller timing and power sweeps stop at
 `--to Mimic.OpenROAD.IRDropReport`. A complete run continues to GDS,
-Magic, LVS and the final checkers. The tables use **OpenROAD.STAPostPNR**
-after the final route. The temporary route used by the repair is excluded.
+Magic, LVS and the final checkers. Passing results use **OpenROAD.STAPostPNR**
+after the final route. A temporary route cannot qualify a design.
 The extractor takes the count and area of standard cells, routed wire
 length, worst slack at each named corner, violation counts and the IR
 metrics. It records the hashes of the final netlist and DEF when present.
+
+### When the repair stops
+
+The flow routes the design once to decide what to repair. If it cannot
+choose a repair it stops and saves `trial-metrics.json`. In that case
+there is no final GDS. To measure the power grid I kept a copy of the
+first routed database before fill. I resumed at
+`Odb.RemoveRoutingObstructions` and ran through the IR step. This repeats
+the checks and extraction on that route. The result is **diagnostic**.
+The failed build keeps its failure.
+
+If you only have the failed build, start from the state that went into
+the repair. This runs the detailed router again. Keep the original
+directory in place. Running on a new machine can change the layout.
+The checker rejects a difference in any of the 17 measured fields,
+including every reported violation count.
+
+```sh
+failed="$PWD/runs/wokwi"
+initial=$(realpath "$failed"/*-project-repairrouting/state_in.json)
+mkdir -p runs/diagnostic
+python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk ihp-sg13cmos5l \
+    --run-tag diagnostic --force-run-dir runs/diagnostic --hide-progress-bar -j 4 \
+    --from OpenROAD.DetailedRouting --with-initial-state "$initial" \
+    --to Mimic.OpenROAD.IRDropReport src/config_merged.json
+python3 "$lab/diagnostic.py" "$failed" runs/diagnostic
+```
 
 ## Trial names
 
