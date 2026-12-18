@@ -83,6 +83,23 @@ registers. The comparison uses the project's existing exclusions and
 emulator corrections. The Linux tests use simulated wires. They give
 no measure of the chip's throughput.
 
+## Program deadlines and faults
+
+All five trials passed the same 11 proofs and coverage checks on the
+shipped I²C, 1-Wire, SPI, USB and CAN programs. For example, the
+CAN checks include when a receiver must start and stop driving the
+acknowledgement bit. The [program checks](../verif/formal/programs/run.py)
+also try 11 changes that should break a deadline or reply. They caught
+all 11 on each trial.
+
+The two fault reviews in [verif/mutation/unnoticed](../verif/mutation/unnoticed)
+passed all 19 checks on every trial. The five tests of the fault tool
+and all 24 layout-tool tests passed on each one too.
+
+**What I did not check.** These are the existing proofs with their
+original assumptions. They do not prove every possible program or
+cover every fault in the added logic.
+
 ## Two live CRCs
 
 The same serial link can check an incoming frame while generating the
