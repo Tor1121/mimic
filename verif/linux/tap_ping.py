@@ -14,8 +14,8 @@ reference model of the chip:
                  modelled 10BASE-T line (preamble, Manchester code, CRC-32),
                  and what the chip drives on its pair is decoded back
                                                       |  pad levels, 80 a microsecond
-    the model of the chip at 40 MHz, running ethernet_rx.pio and
-    ethernet_tx.pio, with sw/board/eth_ping.py as its host over the bus
+    the model of the chip at 40 MHz, running ethernet_store_rx.pio and
+    ethernet_tx_fcs.pio, with sw/board/eth_ping.py as its host over the bus
 
 Nothing on the Linux side is ours: the kernel asks who has 169.254.77.77
 (ARP), believes the chip's answer, sends echo requests and checks the
@@ -30,11 +30,10 @@ allows: a frame the kernel has ready goes on the line 9.6 microseconds
 after the one before, whatever the chip's host is doing at that moment.
 
 --spi N puts the host script behind the chip's SPI port at N clocks a bit,
-as on a board (8 is the fastest the chip allows). A slow host has not set
-the chip listening again when the kernel's first request follows the ARP
-answer: that request is then lost and the later ones are answered, which
-is the limit docs/eth-rx-notes.md names. The run passes if exactly that
-happens, and says so.
+as on a board (8 is the fastest the chip allows). Reception is rearmed
+before each reply, including ARP. One frame can arrive while we send.
+More arrivals pass by until the host reads that frame and rearms. The
+existing SPI-only allowance for loss of the first ping remains.
 
 --ipv6 leaves IPv6 on for the device: the kernel then sends frames nobody
 asked for (neighbour discovery, multicast reports), which the chip has to
@@ -222,7 +221,7 @@ def ping(count, spi=None, patience=60, interval=None, ipv6=False):
     line.since = len(b.out)
     log = []
     try:
-        eth_ping.run(b.host, TD, RD, log=lambda *a: log.append(" ".join(a)), wait=line.step)
+        eth_ping.run(b.host, TD, RD, log=lambda *a: log.append(" ".join(a)), wait=line.step, store=True)
     except Finished:
         pass
     out = proc[0].stdout.read()
@@ -249,10 +248,7 @@ def ping(count, spi=None, patience=60, interval=None, ipv6=False):
         print("PASS: %d of %d pings answered, to the kernel's satisfaction" % (count, count))
         return True
     if sane and spi and count > 1 and answered == list(range(2, count + 1)):
-        # The known limit (docs/eth-rx-notes.md, "What it does not do"): the
-        # kernel sends its first request 9.6 microseconds after the chip's
-        # ARP answer, and the host script, with SPI between it and the chip,
-        # has not yet set the chip listening again.
+        # Preserve the original SPI-only allowance (docs/eth-rx-notes.md).
         print("PASS: pings 2 to %d answered; the first was lost, the documented limit with the host behind SPI"
               % count)
         return True

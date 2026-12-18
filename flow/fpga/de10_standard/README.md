@@ -843,7 +843,9 @@ resistors): its two switching points on either side of the resting level
 keep noise on a silent line from looking like edges. That is the better
 circuit.
 
-Copy `board/eth_ping.py` to the Pico as well (step 2), then:
+Copy `board/eth_ping.py` to the Pico as well (step 2). Update
+`board/programs.py` and `mimic/drivers/ethernet.py` together with it.
+Then run
 
 ```python
 >>> import pico_fpga, eth_ping
@@ -864,10 +866,11 @@ ping 169.254.77.77
 themselves after about a minute; `ping 169.254.77.77` then works as it
 is.)
 
-What you should see: `64 bytes from 169.254.77.77: icmp_seq=2 ...` once a
-second. The first ping is usually lost: the computer sends it the moment
-it has learnt the chip's address, and the chip is deaf for a moment after
-each frame of its own, until the Pico has told it to listen again.
+Look for a reply once a second. The current script rearms reception
+before composing each reply, including the ARP answer. It can receive
+one frame during transmission. The [new path](../../reports/ping-second-reply-2026-12-17.md)
+has been checked in the model and Verilog replay. The cable results
+below used the earlier FIFO path (`store=False`).
 
 What can go wrong, most likely first:
 
@@ -884,8 +887,10 @@ What can go wrong, most likely first:
   computer's clock for longer, and a line that is nearly good enough
   shows here first. `eth.poll()` returns `(frame, False)` for a frame that
   arrived damaged; count those.
-- **Pings are lost now and then.** Expected: one frame at a time, and other
-  traffic (the computer looking for printers and routers) gets in the way.
+- **Some pings go unanswered.** The store holds one frame of up to
+  1,518 bytes including FCS. Even a frame for somebody else occupies
+  it until the host reads and rearms. Replies must fit 100 bytes before
+  FCS. Use the default ping size.
 
 ## Built
 
@@ -1119,7 +1124,7 @@ make -C flow/fpga/de10_standard/sim        # about twenty minutes
 | `talk_demo_through_the_header` | `sw/board/talk_demo.py`, unchanged but for DALI's speed (sixteen times faster, to keep the simulation short) | The chip's Verilog plays both ends of SPI, DMX512 and DALI through its loopback, and each end gets what the other sent |
 | `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]`; `SW9` up and a pattern on `SW0` to `SW4` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it; asks what Windows asks and is told "WinUSB"; reads the switches, sets the lights, and `LEDR5` to `LEDR9` show them |
 | `eth_demo_sends_udp` | `sw/board/eth_demo.py`, unchanged; what leaves `GPIO[14]` and `GPIO[15]` decoded as a network card would | Two frames with preamble and a right CRC-32, each a UDP packet with a right IP checksum and the expected text; the pair let go in between |
-| `eth_ping_answers_a_computer` | `sw/board/eth_ping.py`, unchanged, at 40 MHz; a modelled computer on the receive line that leaves only the standard's gap between frames | The computer's question for the chip's address is answered, and then its ping |
+| `eth_ping_answers_a_computer` | the FIFO path of `sw/board/eth_ping.py` at 40 MHz; a modelled computer on the receive line that leaves only the standard's gap between frames | The computer's question for the chip's address is answered, and then its ping |
 
 What is real in it: `de10_mimic.v`, the chip's Verilog, the header's pin
 numbers, the SPI framing, the scripts. What is not: the PLL (replaced by
