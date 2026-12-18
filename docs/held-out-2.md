@@ -150,6 +150,16 @@ need. In addition:
 
 ## Results
 
+**After the round.** The read-only Z80 trial below remains part of the
+original result. The [writable RAM](../sw/mimic/drivers/z80_ram.py)
+now has an optional `banked=True` mode. It maps 32 bytes at once from
+up to 32 banks. With the processor disconnected, `select_bank(n)`
+changes the window. On a read it waits until clock ten to enable the
+requested data. The original writable profile drives the previous
+byte briefly and supplies the new byte at clock nine. The
+[bank tests](../sw/tests/test_limit_extensions.py) use 18-clock read
+strobes. Neither mode adds address pins or changes the blind score.
+
 ### The draw (December 11, 22:00 UTC)
 
 drand's quicknet chain, round 34,741,012, gave this randomness:

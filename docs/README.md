@@ -26,7 +26,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | Page | What it is |
 | --- | --- |
 | [protocols.md](protocols.md) | Every protocol, the program that speaks it, and how far each was tested |
-| [program-limits.md](program-limits.md) | 15 program changes, timing measurements, the [ranked second batch](program-limits.md#ten-more-limits-in-priority-order) and the remaining limits |
+| [program-limits.md](program-limits.md) | 25 program and driver changes, timing measurements, the [latest ten](program-limits.md#third-batch-in-priority-order) and the remaining limits |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
 | [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
 | [isa.md](isa.md) | The instruction set, precisely, and where it differs from the Pico's |
