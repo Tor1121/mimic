@@ -97,14 +97,32 @@ class I2CTarget:
         """For a driver that puts another program in the place of
         i2c_answer: its settings beyond the ones above."""
 
+    _capture = None
+
+    def buffer(self, replies, count):
+        """Preload replies and reserve count incoming bytes in the store.
+        Arm on an idle bus, give both streams exclusive use during traffic
+        and call received() after the transaction to reclaim the queues.
+        """
+        from ._capture import Capture
+        if self._capture is not None:
+            raise RuntimeError("finish the previous capture first")
+        data = bytes(replies)
+        self._capture = Capture(self.host, self.target, count, self.answer, bytes(b ^ 255 for b in data))
+
     def queue(self, data):
         """Bytes for the controller to read from us, in order (the FIFO
         holds four)."""
+        if self._capture is not None:
+            raise RuntimeError("replies already buffered")
         for b in bytes(data):
             self.host.put(self.answer, (~b & 0xFF) << 24)
 
     def received(self):
         """The bytes written to us so far."""
+        if self._capture is not None:
+            capture, self._capture = self._capture, None
+            return bytes(w & 255 for w in capture.finish())
         out = bytearray()
         while not self.host.rx_empty(self.target):
             out.append(self.host.get(self.target) & 0xFF)

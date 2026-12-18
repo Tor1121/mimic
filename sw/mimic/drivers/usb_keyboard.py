@@ -15,6 +15,8 @@ import struct
 
 from .usb_device import Control
 
+MAX_CHANGES = 16
+
 
 # Generic Desktop / Keyboard. Two reserved bytes followed by an array
 # of six key codes. An empty slot contains zero (no event).
@@ -86,8 +88,12 @@ class Keyboard:
                 self._changes.clear()
         if self.control.configuration == 1:
             previous = self._pending if self._pending is not None else self._last
-            if self._levels != (self._changes[-1] if self._changes else previous):
-                if len(self._changes) == 16:
+            if self._changes:
+                previous = self._changes[-1]
+            if self._levels != previous:
+                if len(self._changes) == MAX_CHANGES:
+                    # Preserve the oldest changes and converge to the real
+                    # switches. A lost release could leave a key held down.
                     self._changes.pop()
                     self.dropped += 1
                 if not self._changes or self._levels != self._changes[-1]:

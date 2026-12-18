@@ -32,6 +32,12 @@ def card34(facility, card):
     return [sum(bits[:16]) & 1] + bits + [1 - (sum(bits[16:]) & 1)]
 
 
+def _format(bits):
+    if bits not in (26, 34):
+        raise ValueError("card formats are 26 or 34 bits")
+    return card26 if bits == 26 else card34
+
+
 class WiegandReader:
     def __init__(self, host, sm, prog, d0, clk_hz, tick_us=25, open_drain=False):
         """A pulse is two ticks and a bit forty: 50 microseconds and a
@@ -76,8 +82,8 @@ class WiegandReader:
             chunk = bits[start:start + 32]
             self.host.put_blocking(self.sm, sum(bit << (31 - k) for k, bit in enumerate(chunk)))
 
-    def send_card(self, facility, card):
-        self.send(card26(facility, card))
+    def send_card(self, facility, card, bits=26):
+        self.send(_format(bits)(facility, card))
 
 
 class WiegandController:
@@ -113,7 +119,7 @@ class WiegandController:
         """For 26- or 34-bit cards: (facility, card) each, or None where a parity
         bit is wrong."""
         out = []
-        encode = {26: card26, 34: card34}[self.bits]
+        encode = _format(self.bits)
         for bits in self.read():
             data = int("".join(map(str, bits[1:-1])), 2)
             good = bits == encode(data >> 16, data & 0xFFFF)

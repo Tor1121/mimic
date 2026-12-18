@@ -19,7 +19,10 @@ from test_usb_reports import poll
 from util import Bench, EXAMPLES, example
 
 
-def test_last_write_nack_then_recovery():
+@pytest.mark.parametrize("clock,standard", [(None, False), (40, False), (40, True), (48, False), (48, True)])
+def test_last_write_nack_then_recovery(clock, standard):
+    from test_board_limits import Controller40
+    from test_lift_limits import Controller
     class Refuse(i2c.I2CSlave):
         def _falling(self):
             if self.phase == "write" and self.bits == 8 and self.shift == 0xee:
@@ -27,11 +30,16 @@ def test_last_write_nack_then_recovery():
             else:
                 super()._falling()
 
-    b = i2c.I2CBench(clkdiv=3)
+    if clock == 40:
+        b = Controller40(standard, 0, 0)
+    elif clock == 48:
+        b = Controller(standard)
+    else:
+        b = i2c.I2CBench(clkdiv=3)
     b.slave = Refuse(i2c.ADDR)
     result = b.master.write_blocking(i2c.ADDR, [1, 0xee])
-    b.run(500)
-    assert b.events()[-2:] == [(0xee, False), "P"]
+    b.run(2000)
+    assert i2c.decode_i2c(b.scl, b.sda)[-2:] == [(0xee, False), "P"]
     assert result == -1
     assert b.master.write_blocking(i2c.ADDR, [1, 0xab]) == 0
     assert b.master.write_read_blocking(i2c.ADDR, [1], 1) == [0xab]
@@ -76,7 +84,7 @@ def test_can_retry_after_missing_ack():
 def test_z80_never_drives_previous_data():
     b = Bench()
     b.pads_in = 7 << 8
-    ram = Z80Ram(b.host, bytes(range(32)))
+    ram = Z80Ram(b.host, bytes(range(32)), banked=True)
     for address in (31, 0, 17, 1):
         b.run(16)
         mark = len(b.out)
@@ -94,7 +102,7 @@ def test_target_beyond_four_bytes():
     b = clone.Bus(spi=True)
     dev = target.I2CTarget(b.host, target.PROGS, clone.SDA, target.ADDR)
     data = bytes(range(24))
-    dev.queue(data[::-1])
+    dev.buffer(data[::-1], len(data))
     ctl = b.go([("w", target.ADDR, data), ("r", target.ADDR, len(data))], 50)
     while not ctl.done:
         b.run(1000)
@@ -105,6 +113,7 @@ def test_target_beyond_four_bytes():
 def test_listener_without_host_visits():
     b = clone.Bus(clone.device())
     listener = clone.I2CListener(b.host, clone.TARGET["i2c_watch"], clone.CLONE["i2c_listen"], clone.SDA)
+    listener.buffer()
     ctl = b.go(clone.SCRIPT, 20)
     while not ctl.done:
         b.run(1000)
@@ -115,7 +124,7 @@ def test_listener_without_host_visits():
 def test_spi_packet_without_host_service():
     b, controller, dev = spi.bench(half=8)
     data = bytes(range(64))
-    dev.queue(data[::-1])
+    dev.buffer(data[::-1], len(data))
     assert controller.transfer(data) == data[::-1]
     assert dev.received() == data
     assert not b.oe[-1] & (1 << spi.MISO)
@@ -135,7 +144,7 @@ def test_modbus_write_multiple_registers():
 
 def test_mdio_station_only_sinks():
     b = Bench(pads=lambda: 1 << mdio.MDIO)
-    bus = mdio.Mdio(b.host, 1, example("mdio"), mdio.MDC, mdio.MDIO, mdio.RATE)
+    bus = mdio.Mdio(b.host, 1, example("mdio"), mdio.MDC, mdio.MDIO, mdio.RATE, open_drain=True)
     bus.write(31, 0, 0xa55a)
     b.run(20)
     assert not any(out & oe & (1 << mdio.MDIO) for out, oe in zip(b.out, b.oe))
@@ -154,3 +163,204 @@ def test_wiegand_34_bits():
     reader.send(bits)
     b.run(36000)
     assert door.cards() == [(0x8000, 0x1234)]
+
+
+@pytest.mark.parametrize("bank", [1, 15, 31])
+def test_z80_banked_writes_and_turnaround(bank):
+    b = Bench()
+    b.pads_in = 7 << 8
+    image = bytes(i // 32 for i in range(1024))
+    ram = Z80Ram(b.host, image, banked=True)
+
+    def hold(strobes, data, clocks):
+        b.pads_in = 17 << 11 | strobes << 8 | data
+        b.run(clocks)
+
+    ram.select_bank(bank)
+    hold(7, 0, 12)
+    hold(6, 0, 12)
+    hold(2, 0xa5, 12)
+    hold(7, 0xa5, 12)
+    assert not any(b.oe)
+    for index, expected in [(bank, 0xa5), (0, 0), (2, 2), (bank, 0xa5)]:
+        ram.select_bank(index)
+        hold(7, 0, 12)
+        mark = len(b.out)
+        hold(4, 0, 18)
+        hold(7, 0, 12)
+        driven = [i for i, v in enumerate(b.oe[mark:]) if v & 255]
+        assert driven == list(range(9, 21))
+        assert all(b.out[mark+i] & 255 == expected for i in driven)
+    with pytest.raises(ValueError):
+        ram.select_bank(32)
+    ram.stop()
+    assert b.host.store_read(bank * 32 + 17, 1)[0] & 255 == 0xa5
+
+
+@pytest.mark.parametrize("open_drain", [False, True])
+@pytest.mark.parametrize("value", [0, 0x5aa5, 0xffff])
+def test_clause45_as_seen_by_phy(open_drain, value):
+    # The PHY starts its turnaround zero 300 ns after the first TA edge.
+    rises = []
+    pin = 1 << mdio.MDIO
+
+    def pads():
+        if len(b.out) > 1 and (b.out[-1] & ~b.out[-2]) & (1 << mdio.MDC):
+            rises.append(len(b.out)-1)
+        n = len(rises) - 3 * 65
+        if rises and len(b.out) - rises[-1] < 6:
+            n -= 1
+        if 47 <= n <= 63:
+            assert not b.oe[-1] & pin
+            return pin if value & (1 << (63-n)) else 0
+        return pin
+
+    b = Bench(pads=pads)
+    bus = mdio.Mdio(b.host, 0, example("mdio"), mdio.MDC, mdio.MDIO, mdio.RATE, open_drain=open_drain)
+    bus.write45(3, 17, 0xabcd, 0x1234)
+    assert bus.read45(3, 17, 0xf012) == value
+    b.run(20)
+    line = b.line(mdio.MDIO)
+    assert len(rises) == 260
+    for n, (opcode, data) in enumerate([("00", 0xabcd), ("01", 0x1234), ("00", 0xf012), ("11", value)]):
+        edges = rises[n*65:n*65+65]
+        assert all(right - left == 20 for left, right in zip(edges, edges[1:]))
+        frame = "1"*32 + "00" + opcode + "00011" + "10001" + "10" + f"{data:016b}" + "1"
+        assert "".join(str(line[i]) for i in edges) == frame
+    if open_drain:
+        assert not any(out & oe & pin for out, oe in zip(b.out, b.oe))
+    with pytest.raises(OSError):
+        bus.read45(0, 0, 0)
+    with pytest.raises(ValueError):
+        bus.read45(0, 0, 65536)
+
+
+def test_spi_buffer_bounds_overrun_and_rearm():
+    b, ctl, dev = spi.bench(half=8)
+    for bad in (0, 1024):
+        with pytest.raises(ValueError):
+            dev.buffer(b"", bad)
+    with pytest.raises(ValueError):
+        dev.buffer(b"ab", 1023)
+    dev.buffer(b"reply", 4)
+    with pytest.raises(RuntimeError):
+        dev.buffer(b"", 1)
+    assert ctl.transfer(b"12345") == b"reply"
+    with pytest.raises(OverflowError):
+        dev.received()
+    dev.buffer(b"A", 3)
+    assert ctl.transfer(b"abc") == b"A\xff\xff"
+    assert dev.received() == b"abc"
+    dev.buffer(b"discard me", 10)
+    assert ctl.transfer(b"q") == b"d"
+    assert dev.received() == b"q"
+    dev.buffer(b"XY", 2)
+    assert ctl.transfer(b"pq") == b"XY"
+    assert dev.received() == b"pq"
+
+
+def test_listener_overflow_and_rearm():
+    b = clone.Bus(clone.device(), spi=False)
+    listener = clone.I2CListener(b.host, clone.TARGET["i2c_watch"], clone.CLONE["i2c_listen"], clone.SDA)
+    for size in (2, 3):
+        listener.buffer(size)
+        ctl = b.go([("w", clone.ADDR, b"\x10")], 20)
+        while not ctl.done:
+            b.run(500)
+        if size == 2:
+            with pytest.raises(clone.Overrun):
+                listener.read()
+        else:
+            assert listener.read() == ["S", (0xa0, True), (0x10, True)]
+
+
+def test_modbus_bad_lengths_range_crc_and_mask_write():
+    b, line, dev = modbus.device()
+    dev.registers[15] = 0xabcd
+    for command, code in [("000f 0002 04 1122 3344", 2), ("0000 0001 03 1122", 3),
+                          ("0000 0000 00", 3), ("0000 0002 04 1122", 3)]:
+        reply, _ = modbus.ask(b, line, dev, bytes.fromhex("11 10 " + command))
+        error = bytes([17, 0x90, code])
+        assert reply == error + modbus.crc16(error)
+    command = bytes.fromhex("11 16 000f ff00 3456")
+    assert not modbus.ask(b, line, dev, command, crc=bytes(2))[0]
+    assert dev.registers == [0]*15 + [0xabcd]
+    assert modbus.ask(b, line, dev, command)[0] == command + modbus.crc16(command)
+    assert dev.registers[15] == 0xab56
+
+
+def test_can_retry_limit_and_passive_boundary():
+    for start, tries in [(0, 3), (120, 1)]:
+        b, node = can.node()
+        node.tec = start
+        node.send(0x234, b"silent", retries=2)
+        can.run(b, node, 600 * can.BIT)
+        assert node.acked == [False] * tries
+        assert not node.busy and node.tec == start + 8 * tries
+
+
+def test_wiegand_half_read_and_bad_parity():
+    from mimic.drivers.wiegand import card34
+    p = assemble((EXAMPLES / "wiegand.pio").read_text())
+    b = loopback()
+    reader = WiegandReader(b.host, 0, p["wiegand_tx"], 0, 1e6)
+    door = WiegandController(b.host, 1, p["wiegand_rx"], 0, 1e6, bits=34)
+    b.run(200)
+    for wrong in (0, 33, None):
+        bits = card34(0xabcd, 0x9876)
+        if wrong is not None:
+            bits[wrong] ^= 1
+        reader.send(bits)
+        b.run(20000)
+        assert door.cards() == []
+        b.run(16000)
+        assert door.cards() == [None if wrong is not None else (0xabcd, 0x9876)]
+
+
+def test_keyboard_overflow_converges_to_release():
+    levels = 0
+
+    def script(h):
+        nonlocal levels
+        yield from usb.enumerate_device([], 37, reset_bits=128)(h)
+        for levels in [0] + list(range(1, 18)) + [0]:
+            yield from h.idle(128)
+        for n, value in enumerate(list(range(16)) + [0]):
+            yield from poll(h, 37, 1, usb.data("DATA%d" % (n & 1), report(value)), gap=128)
+        yield from poll(h, 37, 1, usb.handshake("NAK"), gap=128)
+
+    wire = Pair(script, interrupt_in=1)
+    keys = Keyboard(wire.device, 0x1234, 1)
+
+    class Service:
+        def poll(self):
+            keys.poll(levels, 0)
+
+    wire.run(Service(), every=48, limit=200000)
+    assert keys.dropped == 2
+
+
+def test_target_buffer_short_read_and_overflow():
+    b = clone.Bus(spi=False)
+    dev = target.I2CTarget(b.host, target.PROGS, clone.SDA, target.ADDR)
+    for replies, length, expected in [(b"unused", 1, b"u"), (b"x", 2, b"x\xff")]:
+        dev.buffer(replies, 1)
+        ctl = b.go([("r", target.ADDR, length)], 50)
+        while not ctl.done:
+            b.run(500)
+        assert dev.received() == b""
+        assert ctl.results == [expected]
+    dev.buffer(b"", 2)
+    ctl = b.go([("w", target.ADDR, b"abc")], 50)
+    while not ctl.done:
+        b.run(500)
+    with pytest.raises(OverflowError):
+        dev.received()
+
+
+def test_spi_full_store():
+    b, ctl, dev = spi.bench(half=8)
+    payload = bytes(range(256)) * 2
+    dev.buffer(payload, 512)
+    assert ctl.transfer(payload[::-1]) == payload
+    assert dev.received() == payload[::-1]

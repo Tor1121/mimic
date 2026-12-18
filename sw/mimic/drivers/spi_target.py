@@ -22,13 +22,31 @@ class SpiTarget:
         host.sm_init(sm, c)
         host.set_enabled(1 << sm)
 
+    _capture = None
+
+    def buffer(self, replies, count):
+        """Preload replies and reserve count incoming bytes in the store.
+        Arm on an idle bus, give both streams exclusive use during traffic
+        and call received() after the transaction to reclaim the queues.
+        """
+        from ._capture import Capture
+        if self._capture is not None:
+            raise RuntimeError("finish the previous capture first")
+        data = bytes(replies)
+        self._capture = Capture(self.host, self.sm, count, self.sm, data)
+
     def queue(self, data):
         """Bytes to answer with, in order (the TX FIFO holds four)."""
+        if self._capture is not None:
+            raise RuntimeError("replies already buffered")
         for b in bytes(data):
             self.host.put(self.sm, b << 24)
 
     def received(self):
         """The bytes the controller has sent so far."""
+        if self._capture is not None:
+            capture, self._capture = self._capture, None
+            return bytes(w & 255 for w in capture.finish())
         out = bytearray()
         while not self.host.rx_empty(self.sm):
             out.append(self.host.get(self.sm) & 0xFF)
