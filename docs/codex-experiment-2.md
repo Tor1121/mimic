@@ -150,6 +150,30 @@ and contributed no clocks to the counts above.
 deliberately make different from the chip. The 32 known failures
 in the open-drain tests remain.
 
+## Held-out replay
+
+**Zero clock differences on all five trials.** The three rounds
+used programs chosen independently of this experiment.
+The [records](../experiments/design2/heldout.json) cover 733 cases
+and 128,455,369 clocks for each trial. I ran them with each new
+model beside its Verilog, then fed all five simulators the same
+recording from the frozen model.
+
+| Rounds | Cases | Simulated chips | Clocks | Clock differences |
+| --- | ---: | ---: | ---: | ---: |
+| First and second | 543 | 693 | 72,834,421 | 0 |
+| Third | 190 | 223 | 55,620,948 | 0 |
+
+The system decoder library lacked the infrared decoder. I used
+the version pinned for the held-out tests and included all five
+slow 40 MHz cases in the first row. The [replay check](../experiments/design2/compare_replay.py)
+requires every original case and those five.
+
+**What I did not check.** The six known [decoder failures](held-out-3.md)
+remain. The decoder reads a different caliper format in three cases
+and stays in four-wire mode for three compact JTAG cases. I did not
+connect physical peers.
+
 ## Registers and clocks
 
 The model and Verilog agreed on every trial with both flip-flops and
