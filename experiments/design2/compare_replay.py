@@ -35,11 +35,16 @@ def compare(before, after, added=None):
     if missing:
         raise ValueError(f"Missing or changed test {next(iter(missing))}")
     extra = after - before
+    modules = (added,) if isinstance(added, str) else added or ()
+    files = {f"tests/test_{name}.py" for name in modules}
+    seen = set()
     for test, _, _ in extra:
-        if not added or not test.startswith(f"tests/test_{added}.py::"):
+        module, sep, _ = test.partition("::")
+        if not sep or module not in files:
             raise ValueError(f"Unexpected test {test}")
-    if added and not extra:
-        raise ValueError(f"No tests for {added}")
+        seen.add(module)
+    if files != seen:
+        raise ValueError(f"No tests for {sorted(files - seen)}")
     return summary(extra)
 
 
@@ -60,10 +65,15 @@ def check_rounds(control):
         compare(original, load(control / key))
 
 
+def additions(case):
+    trial = CASES[case]
+    return [trial["test"], *trial.get("additional_tests", [])]
+
+
 def check(case, control, trial):
     # Run the software suite with REPLAY_LOG=<checkout>/replay.tsv.
     before, after = (load(root / "replay.tsv") for root in (control, trial))
-    added = compare(before, after, CASES[case]["test"] if case else None)
+    added = compare(before, after, additions(case) if case else None)
     held = []
     check_rounds(control / "verif/replay")
     for name in ("heldout.tsv", "heldout3.tsv"):

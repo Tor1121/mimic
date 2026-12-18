@@ -485,40 +485,71 @@ capture above the host's read rate.
 
 ## Receiving 10BASE-T at the USB clock rate
 
-The unchanged Ethernet receive program can read a 10 Mbit/s digital
-signal with the board clock at 48 MHz in the
-[`rxfast` trial](../experiments/design2/extension/rxfast.patch).
-With the same 60 bytes and the same clock, the old setting misses the
-frame. The new setting returns the bytes and a good CRC.
+The [receiver trial](../experiments/design2/extension/rxfast.patch)
+reads a 10 Mbit/s digital signal with the board clock at 48 MHz.
+The shipped Ethernet receive program stays the same. With the board
+at that rate, the old receiver misses a 60-byte frame. The first new
+setting gets the bytes and a good CRC. A second setting also reads the
+frame when the sender moves individual edges too far for the first.
 
 an idea seen in another public entry in this competition
 
+### Choosing a window
+
 The old receiver expects eight samples per bit at 40 MHz. At 48 MHz
-it gets 9.6 on average. It has to tell the transition in the middle
-of every bit from an extra one between equal bits. It now counts half
-clocks from the last midpoint. An edge in the first six samples is too
-early. An edge in samples seven through twelve gives the next bit and
-starts the count again. If none comes, the frame ends.
+it gets 9.6 on average. The receiver has to tell the transition in
+the middle of every bit from an extra one between equal bits. Write
+`MRX_CLOCK` at `0x69` with the receiver **off**. A write while it is
+on has no effect. Set the board clock separately.
 
-Set the board clock separately. Before enabling the receiver, call
-`host.manchester_rx_clock(48)`. This writes bit 0 of `MRX_CLOCK` at
-`0x69`. Reset or writing zero selects the original 40 MHz setting.
-Writes while the receiver is enabled have no effect. The counter reuses
-the receiver's four state bits. The selector needs one new flip-flop.
+| Value | Board clock | What the receiver does |
+| ---: | ---: | --- |
+| 0 | 40 MHz | Uses the original window. This is the reset setting. |
+| 1 | 48 MHz | Counts half clocks from the last midpoint. Accepts the next edge at samples 7 through 12. |
+| 2 | 48 MHz | Follows the sender's clock. Use `host.manchester_rx_clock(48, follow=True)`. |
 
-All 22 new software tests passed with Verilog replay. They include a
-1,518-byte frame with its check bytes, a damaged checksum followed by
-a good packet and 50 combinations of sample phase and sender clock
-offset. The compatibility proof checked the 5,380 shared bits with
-both choices of initial values for uninitialized storage. A separate
-proof checked both samples and the transfer of each decoded bit.
-Both storage choices passed the new lockstep test, with 6,500 waveform clocks
-in each run. The whole-chip test drove the line on pad 6
-and read the 60 bytes and CRC verdict through SPI.
+Only the bottom two bits matter. Bit 0 wins if both are set. That
+retains the first version's response to a write of all ones.
+
+### Why follow the clock
+
+In the first version (`0d66573`), every midpoint starts the count
+again. An early midpoint followed by a late boundary can make that
+boundary look like the next midpoint. The first 22 tests passed with
+Verilog replay, including 50 combinations of clock offset and sample
+phase. A whole-chip test read the frame back through SPI. Those tests
+used up to 4 ns of random jitter. They missed a weakness.
+
+The [extra test](../experiments/design2/extension/rxfast.patch) uses
+a 128-byte frame including its checksum. It changes the sample phase
+and random seed 100 times at each jitter limit. The sender is 100
+parts per million fast or slow. The two model decoders see the same
+digital edges. A pass requires every bit and both frame boundaries.
+
+| Maximum movement of each edge | Frames read by setting 1 | Frames read by setting 2 |
+| ---: | ---: | ---: |
+| 3.5 ns | 100 | 100 |
+| 6 ns | 100 | 100 |
+| 8 ns | 26 | 100 |
+| 12.5 ns | 0 | 100 |
+
+The second setting counts a bit as 48 units. Each sample advances
+the count by five. An early or late midpoint can move the predicted
+centre by just one unit, about 2.08 ns. This keeps a single misplaced
+edge from moving the whole window. The first six alternating bits
+have a wider window because there are no edges between them.
+
+Both the 1,517-byte and the 1,518-byte test frames with 12.5 ns of
+jitter failed with setting 1. Both came through intact with setting 2.
+All 26 new cases passed with Verilog replay across 59 simulated chips
+and 545,442 clocks. Both new tests through the pins passed too.
+The selector and the longer counter together need five extra bits
+compared with the frozen chip. The first version needed one.
 
 **What I did not check.** Layout and the full regression are pending.
-This is digital reception only. Use
-`pulse_log2=None`. The transmit program and its link pulses still need
-40 MHz. A common clock rate alone does not give Ethernet and full-speed
-USB enough machines, buffers or CRC units to run together. I did not
-test simultaneous operation, a transceiver, a cable or the pads.
+This is digital reception only. Use `pulse_log2=None`. The transmit
+program and its link pulses still need 40 MHz. A common clock rate
+alone does not give Ethernet and full-speed USB enough machines,
+buffers or CRC units to run together. I did not test simultaneous
+operation, a transceiver, a cable or the pads. The jitter sweep cannot
+establish a bound for all possible signals.

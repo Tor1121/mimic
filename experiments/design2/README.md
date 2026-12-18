@@ -173,7 +173,7 @@ python3 "$lab/compare_replay.py" ../control ../cross
 
 The last two commands check the name, chip count, clock count and replay
 verdict for every original test. A changed clock count fails even if a
-second test makes up the difference. Only the trial's own test file may
+second test makes up the difference. Only the trial's own test files may
 add cases. The control must also reproduce the two published logs and
 the five extra infrared cases in the first experiment. The test list
 digest ignores order. These checks complement
@@ -310,7 +310,7 @@ python3 "$lab/diagnostic.py" "$failed" runs/diagnostic
 
 ## Trial names
 
-Each row names one argument to `prepare.py` and three new tests. The
+Each row names one argument to `prepare.py` and the new tests. The
 module name goes in both `MODULE` and `COCOTB_TEST_MODULES` in the
 lockstep commands above. The last column runs through the physical SPI
 interface of the Verilog top level. For example, use
@@ -323,7 +323,7 @@ interface of the Verilog top level. For example, use
 | `fifth` | `test_fifth.py` | `fifth` | `fifth_pins` |
 | `match` | `test_two_matches.py` | `two_matches` | `match_pins` |
 | `store` | `test_store_banks.py` | `store_banks` | `store_banks` |
-| `rxfast` | `test_mrx48.py` | `mrx48` | `mrx48_pins` |
+| `rxfast` | `test_mrx_track.py`, `test_mrx48.py` | `mrx_track`, `mrx48` | `mrx_track_pins`, `mrx48_pins` |
 
 Run `python3 "$lab/test_trials.py"` and `python3 "$lab/test_extensions.py"`
 to apply the changes in private Git indexes. These check the exact source
@@ -332,11 +332,15 @@ trial](extension/trials.json), require the new tests and reject edits to
 old tests. `python3 "$lab/test_notebook.py"` checks the
 printed rows against the records under `results/`.
 
-For the 48 MHz Ethernet receive trial, also run
-`(cd verif/formal && sby -f mrx48.sby prove cover)`. This checks the
-intervals between accepted edges, preamble, delimiter, expiry and delivery
-of the decoded bit. The cover traces reach a midpoint on each half of a
-clock and loss of a frame when no midpoint arrives.
+For the 48 MHz Ethernet receive trial, also run both proofs.
+
+```sh
+(cd verif/formal && sby -f mrx48.sby prove cover && sby -f mrx_track.sby prove cover)
+```
+
+These check how the receiver recognizes the preamble and delimiter,
+delivers a bit and leaves a frame when the edges stop. The second
+also checks the phase adjustment at both samples in each clock.
 
 For the packed receiver, also run
 `(cd verif/formal && sby -f -j 1 packed_rx.sby)`. It proves one bit at a

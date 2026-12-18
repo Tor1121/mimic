@@ -1,8 +1,11 @@
 {
   "rxfast": {
-    "source": "32f2baff713ec5ba15f8f4daed057de86386742a",
-    "test": "mrx48",
-    "pins": "mrx48_pins",
-    "staged_tree": "4a6080afa2b1cedb5d5829a5df1281e957c1f0c8"
+    "source": "3b43ee0c28daf28992827c3d5535db31b98b9606",
+    "test": "mrx_track",
+    "pins": "mrx_track_pins",
+    "additional_tests": [
+      "mrx48"
+    ],
+    "staged_tree": "e840875e69a98f52ed6017ae943c346e670091d4"
   }
 }
