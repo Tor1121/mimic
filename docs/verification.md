@@ -181,9 +181,15 @@ answer, sends echo requests and checks the replies, and `ping` prints
 modelled line as soon as the standard allows, so the chip gets no more time
 than a real computer would give it. The other direction is checked too:
 datagrams the chip sends arrive in an ordinary UDP socket. It runs in the
-automatic tests on every change. [eth-rx-notes.md](eth-rx-notes.md) has
-the results, including the one case that fails by design (a slow host
-loses the first ping).
+automatic tests on every change. The register-bus check requires all
+replies. Only the SPI check permits loss of just the first ping, an
+allowance from the [FIFO version](eth-rx-notes.md).
+
+The board and Linux ping now receive into the store and send a host
+CRC. The [old schedules](../sw/tests/test_ping_second_reply.py) still
+show the FIFO loss. The [store tests](../sw/tests/test_ping_store.py)
+replay the same inputs on the model and Verilog. One request can arrive
+during a reply. Another goes by if the host has yet to read and rearm.
 
 ### 3. Model against rp2040js (`make oracle`), and against a real RP2040
 

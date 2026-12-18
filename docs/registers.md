@@ -361,8 +361,10 @@ has none; that wait counts for the stall watchdog exactly as a `WAIT` does,
 which is how a program learns that a frame is over (a watchdog of 2^3
 ticks: two bit times without a bit). And pin 27 reads 1 from the start of
 a frame to its end. A bit that no machine takes before the next one comes
-is lost. `sw/examples/ethernet_rx.pio` is the program, and
-[eth-rx-notes.md](eth-rx-notes.md) the story.
+is lost. [The FIFO receiver](eth-rx-notes.md) uses `sw/examples/ethernet_rx.pio`.
+The ping path uses `sw/examples/ethernet_store_rx.pio` and `STREAM_RX`
+to store one frame. The host supplies the outgoing FCS so the receiver
+can keep using the CRC unit during transmission.
 
 **Levels (`LEVELS`).** For CAN, whose
 stuffing counts equal levels of either kind. With `NRZI` off and `LEVELS`

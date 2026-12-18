@@ -241,8 +241,8 @@ What the chip does not do:
 
 - `OUT_STICKY` and `INLINE_OUT_EN`, two rarely used PIO settings, are not
   implemented.
-- One CRC unit: a protocol that needs a CRC sends or receives, not both at
-  once.
+- One hardware CRC at a time. Ethernet ping leaves it with the receiver
+  and computes the outgoing frame check sequence (FCS) on the host.
 - **I2C at exactly 100 kHz, by the letter of the standard.** The
   controller is Raspberry Pi's program, run unchanged. With Raspberry
   Pi's driver as it is, a START holds the data line low for 10 of the 32
@@ -261,12 +261,12 @@ What the chip does not do:
   finds the three short ones when standard mode is off.
 - A long protocol takes several machines (the USB device all four, the CAN
   node three), so fewer things run at once.
-- **Ethernet reception needs a 40 MHz board clock.** The linked queues
-  hold up to 100 bytes in and 144 out (104 out while listening).
-  A slow host can lose the first `ping` after an address request
-  ([timing notes](docs/eth-rx-notes.md)). The store can hold one
-  [1,518-byte frame](sw/tests/test_ethernet_store_rx.py) including its
-  checksum. The host must rearm reception for the next frame.
+- **Ethernet reception needs a 40 MHz board clock.** The [ping driver](sw/board/eth_ping.py)
+  can receive one frame into the store (1,518 bytes including FCS) while
+  replying (100 bytes before FCS). New frames pass by until the host reads
+  and rearms. [Model and Verilog results](flow/reports/ping-second-reply-2026-12-17.md)
+  cover this overlap. The earlier FPGA trial used linked FIFOs (100 bytes
+  in and 104 out before FCS). Send-only mode allows 144 bytes before FCS.
 - **USB.** The [low-speed device](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)
   uses one endpoint to read switches and set lights. It worked through
   a hub on one laptop on two days. The full-speed device needs a 48 MHz

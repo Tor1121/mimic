@@ -17,6 +17,16 @@ signal.*
 > 40 MHz clock, which the chip guarantees in the worst case since
 > December 7.
 
+## Ping with the store · December 17
+
+The rest of this notebook records the original FIFO path and its limits.
+The board default and Linux ping now use `ethernet_store_rx` with the CRC
+unit for reception and `ethernet_tx_fcs` with a host-computed FCS for
+transmission. One frame (up to 1,518 bytes including FCS) can arrive
+while the chip sends a reply (up to 100 bytes before FCS). Further
+frames pass by until readout and rearming. The [overlap tests](../flow/reports/ping-second-reply-2026-12-17.md)
+are digital. The December 13 cable results below used the FIFO path.
+
 ## Where it stands
 
 | Question | Answer |

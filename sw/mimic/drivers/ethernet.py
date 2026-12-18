@@ -2,7 +2,8 @@
 the two receive programs. `EthernetTx` sends frames of up to 144 bytes at
 20 MHz. At 40 MHz, `Ethernet` receives up to 100 bytes before the FCS in
 the FIFO chain, and `StoreEthernet` up to 1,518 bytes including the FCS
-in the store. First the sending:
+in the store. ConcurrentEthernet keeps that receive path active during
+transmission by supplying the outgoing FCS in software. First the sending:
 
 The four machines' FIFOs are one queue (FIFO links); the host fills it with
 a frame at its own pace, raises a flag, and machine 3 sends the frame in one
@@ -17,11 +18,12 @@ from ..host import SMConfig
 PREAMBLE = (0x55555555, 0xD5555555)      # seven bytes 0x55 and the start-of-frame 0xD5, low bit first
 
 
-def frame_words(frame):
-    """What machine 3 wants in its queue for a frame: the two counts, the
-    preamble, the frame."""
+def frame_words(frame, with_fcs=False):
+    """Count word, preamble, then frame. With a supplied FCS the
+    transmitter needs only one count for the entire burst."""
     data = frame + bytes(-len(frame) % 4)
-    words = [62 | ((len(frame) * 8 - 2) << 16)] + list(PREAMBLE)         # (no * in a list: MicroPython)
+    count = (8 + len(frame)) * 8 - 1 if with_fcs else 62 | ((len(frame) * 8 - 2) << 16)
+    words = [count] + list(PREAMBLE)         # (no * in a list: MicroPython)
     return words + [int.from_bytes(data[i:i + 4], "little") for i in range(0, len(data), 4)]
 
 
@@ -88,6 +90,8 @@ class Ethernet:
         eth.sent()                      True when it has gone, all of it
     """
     GO, NEXT = 4, 5                      # IRQ flags: "a frame is queued" (machine 3), "the next frame, please" (machine 0)
+    TX_PROGRAM = "ethernet_tx"
+    HOST_FCS = False
     RX_PROGRAM = "ethernet_rx"
     STORE_RX = False
     ROOM = 26 * 32                       # bits of a frame the queue holds (`set x, 26` in ethernet_rx.pio)
@@ -101,7 +105,7 @@ class Ethernet:
         pulse_log2: a link pulse after
         2**pulse_log2 ticks of machine 3 (50 ns each) without a frame."""
         self.host = host
-        rx, relay, tx = rx_progs[self.RX_PROGRAM], tx_progs["relay"], tx_progs["ethernet_tx"]
+        rx, relay, tx = rx_progs[self.RX_PROGRAM], tx_progs["relay"], tx_progs[self.TX_PROGRAM]
         host.load_program(rx, 0)
         c = SMConfig.for_program(rx)
         c.set_jmp_pin(R.VPIN_LINE).set_set_pins(R.VPIN_CRC_LSB, 1).set_in_pins(R.VPIN_CRC_OK)
@@ -123,11 +127,11 @@ class Ethernet:
         c = SMConfig.for_program(tx)
         c.set_out_pins(td, 2).set_set_pins(td, 2).set_sideset_pins(R.VPIN_CRC_LSB)
         c.set_out_shift(True, True, 32).set_fifo_join("tx").set_clkdiv_int_frac(2)   # a tick is 50 ns
-        c.set_coder().set_crc()
+        c.set_coder().set_crc(not self.HOST_FCS).set_tx_link(self.HOST_FCS)
         if pulse_log2 is not None:
             c.set_watchdog(tx.public["beat"], pulse_log2)
         host.sm_init(3, c)
-        self._tx_cfg = c                 # machine 3 takes from the queue only while it sends (set_tx_link)
+        self._tx_cfg = c                 # the shared queue needs temporary TX linking
         for which in (0, 1):
             host.crc_config(which, 32, 0x04C11DB7, residue=0xC704DD7B, init_ones=True, send_inverted=True)
         host.coder_config(nrzi=False, stuff=0, idle=0, pair=rd, manchester=True)
@@ -227,7 +231,8 @@ class Ethernet:
 
 
 class StoreEthernet(Ethernet):
-    """Ethernet with a StoreHost and ethernet_store_rx.pio on machine 0.
+    """Ethernet with ethernet_store_rx.pio on machine 0. Use the store
+    registers directly so the board needs only mimic.host.Host.
 
     listen() reserves store words 0..760 until poll() or stop_listening().
     poll_raw() includes the FCS, poll() strips it as in Ethernet. Both
@@ -243,7 +248,7 @@ class StoreEthernet(Ethernet):
 
     def listen(self):
         if not self.listening:
-            self.host.stream_rx(0, 0, self.WORDS)
+            self.host.bus.write(R.STREAM_RX, (1 << 31) | (self.WORDS << 16))
             super().listen()
 
     def stop_listening(self):
@@ -262,12 +267,13 @@ class StoreEthernet(Ethernet):
         # X counts bits, including the FCS. A wrapped X means that even
         # the first excess bit arrived. Never use it as a store address.
         count = n // 16 + 2
-        left, _ = self.host.stream_left(rx=True)
-        if self.WORDS - left < count:       # last push still on its way to memory
+        # The stream starts at zero and never wraps.
+        if (self.host.bus.read(R.STREAM_RX) & 0x3FF) < count:       # last push still on its way to memory
             return None
         self.host.bus.write(R.STREAM_RX, 0)
         self.listening = False
-        words = self.host.store_read(0, count)
+        self.host.bus.write(R.STORE_PTR, 0)
+        words = [self.host.bus.read(R.STORE_DATA) for _ in range(count)]
         good = words.pop() & (1 << 14)
         tail = words.pop()
         # A partial push sits at the high end. Keep only whole bytes.
@@ -283,3 +289,40 @@ class StoreEthernet(Ethernet):
             return None
         raw, good = result
         return raw[:-4], good
+
+
+def ethernet_fcs(frame):
+    """Reflected Ethernet CRC-32, low byte first. Also runs on MicroPython."""
+    crc = 0xFFFFFFFF
+    for byte in frame:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
+    return (crc ^ 0xFFFFFFFF).to_bytes(4, "little")
+
+
+class ConcurrentEthernet(StoreEthernet):
+    """Receive one frame into the store even while a reply is on the wire.
+
+    The host supplies the outgoing FCS. Machines 1..3 stay linked and
+    have 29 words for the count, two preamble words and 104 bytes with FCS.
+    """
+    TX_PROGRAM = "ethernet_tx_fcs"
+    HOST_FCS = True
+    TX_MAX = 100
+
+    def send(self, frame):
+        """Start transmission without cancelling or draining a reception."""
+        frame = bytes(frame) + bytes(max(0, self.TX_MIN - len(frame)))
+        if len(frame) > self.TX_MAX:
+            raise ValueError("a frame of %d bytes does not fit the queue (%d)" % (len(frame), self.TX_MAX))
+        data = frame + ethernet_fcs(frame)
+        words = frame_words(data, with_fcs=True)
+        while not self.sent():
+            self.host.bus.idle(16)      # leave bus cycles for STREAM_RX
+        for word in words:
+            while self.host.tx_full(1):
+                self.host.bus.idle(1)
+            self.host.put(1, word)
+        self.host.bus.write(R.IRQ_FORCE, 1 << self.GO)
+        return frame
