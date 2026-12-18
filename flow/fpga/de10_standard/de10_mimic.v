@@ -54,6 +54,10 @@ module de10_mimic #(
     input  wire [3:0]  KEY,
     input  wire [9:0]  SW,
     output wire [9:0]  LEDR,
+`ifdef MIMIC_VGA
+    output wire [7:0]  VGA_R, VGA_G, VGA_B,
+    output wire        VGA_CLK, VGA_BLANK_N, VGA_SYNC_N, VGA_HS, VGA_VS,
+`endif
     inout  wire [35:0] GPIO
 );
     wire clk, locked;
@@ -116,6 +120,21 @@ module de10_mimic #(
     assign GPIO[19:18] = 2'bzz;
     assign GPIO[25:20] = 6'bzzzzzz;
     assign GPIO[35:32] = 4'bzzzz;
+
+`ifdef MIMIC_VGA
+    // Mirror the seven driven pads. Release means black and inactive sync.
+    // Register them together, then sample at the DAC half a clock later.
+    reg [6:0] video;
+    always @(posedge clk)
+        video <= (uio_out[6:0] & uio_oe[6:0]) | (7'h60 & ~uio_oe[6:0]);
+
+    assign VGA_CLK = ~clk;
+    assign VGA_SYNC_N = 1'b0;  // separate H/V, no sync on green
+    assign {VGA_VS, VGA_HS, VGA_BLANK_N} = video[6:4];
+    assign VGA_R = {4{video[0], video[3]}};
+    assign VGA_G = {4{video[1], video[3]}};
+    assign VGA_B = {4{video[2], video[3]}};
+`endif
 
     reg [24:0] beat;
     always @(posedge clk) beat <= beat + 25'd1;
