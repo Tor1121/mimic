@@ -11,7 +11,10 @@ other pages and [flow reports](../flow/reports) by the limit a user
 would encounter. Dated experiments can describe an older chip.
 Each row has one verdict. Of **101 entries**, **15 are lifted here**,
 **57 could be lifted by a program** and **29 need hardware**. See
-[the ten new changes in priority order](#ten-more-limits-in-priority-order).
+[the ten follow-ups in priority order](#ten-more-limits-in-priority-order).
+These counts use the original baseline. The first Ethernet change also
+landed on `main` in [the ping fix](../flow/reports/ping-second-reply-2026-12-17.md).
+It counts once. Both receive modes now use that transmitter.
 
 - **Lifted here** means the same check failed on the old path and
   passed on the new one with the frozen Verilog.
@@ -127,7 +130,7 @@ does not count again.
 
 | Rank and old limit | Verdict | What changed and what still applies |
 | --- | --- | --- |
-| 1. Ethernet loses an arrival while replying. The queue and CRC are shared. This can lose the first ping on the board | Lifted here | [DuplexEthernet](../sw/mimic/drivers/ethernet.py) at 40 MHz keeps store RX running during TX, with the host appending the outgoing FCS. A full-duplex link and an armed receiver are required. TX accepts 100 bytes before FCS, RX one frame up to 1,518 including FCS. The linked-queue driver still drops the arrival. |
+| 1. Ethernet loses an arrival while replying. The queue and CRC are shared. This can lose the first ping on the board | Lifted here | [ConcurrentEthernet](../sw/mimic/drivers/ethernet.py) at 40 MHz keeps store RX running during TX, with the host appending the outgoing FCS. A full-duplex link and an armed receiver are required. TX accepts 100 bytes before FCS, RX one frame up to 1,518 including FCS. The linked-queue driver still drops the arrival. |
 | 2. The host has to read and rearm between two frames, even at the minimum Ethernet gap | Lifted here | [BurstEthernet](../sw/examples/ethernet_duplex.pio) restarts reception without host service. At a 96-bit gap it kept 15 consecutive 64-byte frames, including FCS. It reserves 1,023 store words and spends one per byte plus four per frame. Drain complete records, then stop and rearm to reuse the space. No indefinite stream or pair of full-size captures. |
 | 3. The DALI lamp has three queries and five commands but no short-address search | Lifted here | [Commissioning](../sw/mimic/drivers/dali.py) finds an unaddressed lamp by binary search on 24 bits, assigns its short address and verifies it. The host supplies time and randomness. Addresses are volatile. Ordinary lighting commands remain a subset. No duplicate-random-address resolution. |
 | 4. The 1-Wire device cannot join a conditional search | Lifted here | [Discovery](../sw/examples/onewire_discovery.pio) with three machines answers EC only when the host enables the alarm. F0 still works with the alarm off. Two machines alone answer READ ROM. Device-specific function commands and overdrive remain absent. |
@@ -140,9 +143,11 @@ does not count again.
 
 ### Loading and checking the new paths
 
-- For Ethernet merge `ethernet_duplex.pio` into the TX program table
-  alongside `ethernet_tx.pio`. Supply `ethernet_store_rx.pio` for single
-  capture or the duplex file for bursts. Call `listen()` before `send()`.
+- For Ethernet use [ethernet_tx.pio](../sw/examples/ethernet_tx.pio)
+  for both `relay` and `ethernet_tx_fcs`. Use `ethernet_store_rx.pio` for
+  the ping driver's single capture or `ethernet_duplex.pio` for bursts.
+  `DuplexEthernet` remains an alias for `ConcurrentEthernet`.
+  Call `listen()` before `send()`.
   `poll_raw()` returns bytes including FCS and a validity flag. A full
   burst buffer raises `OverflowError` after complete records have been
   read. The machine checks RX CRC. Polling must leave bus slots for
@@ -183,7 +188,7 @@ old drivers in `4a127f0`. All 15 cases failed, with agreement over
 first failed in `914c47b` at exactly 4,000 ns, with 58,868 clocks
 identical. With the replacements, all **65 tests** across those two
 files passed. Model and Verilog agreed on 65 chip instances over
-**1,532,217 clocks**. The checks cover pads, decoded results, bad
+**1,528,466 clocks**. The checks cover pads, decoded results, bad
 checksums, counterexamples to the old timings and recovery. With
 `sigrok-cli` installed, set `SIGROKDECODE_DIR` to the decoders directory
 of libsigrokdecode `71f451443029322d57376214c330b518efd84f88` for the

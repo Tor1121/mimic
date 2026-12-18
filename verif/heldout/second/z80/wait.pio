@@ -1,0 +1,69 @@
+; Non-blind second attempt, UM008005-0205 figures 5-7.
+; Same pin assignments and command words as round two. JMP pin is
+; inverted /WAIT. One tick per half T. Wrap shares the dispatch word.
+.program z80_cpu
+.side_set 4
+public idle:
+    pull block          side 0
+.wrap_target
+    out pc, 5           side 0
+
+public fetch:
+    out pins, 12        side 0
+    irq set 0           side 5
+fetch_high:
+    nop                 side 5
+    jmp pin fetch_high  side 5
+    out pins, 12        side 0      ; T3 refresh
+    pull noblock        side 1 [1]
+    out pc, 5           side 0
+
+public mem_rd:
+    out pins, 12        side 0
+    irq set 0           side 5
+    pull noblock        side 5
+read_low:
+    jmp pin read_low    side 5 [1]  ; T2 falls, then each Tw falls
+    out pc, 5           side 0
+
+extend:
+    jmp write_low       side 9
+public mem_wr:
+    out pins, 12        side 0
+    mov pindirs, !null  side 1
+    pull noblock        side 1
+write_low:
+    jmp pin extend      side 9
+    irq set 1           side 9
+    out pc, 5           side 0
+
+public io_rd:
+    out pins, 12        side 0 [1]
+    pull noblock        side 6
+    irq set 0           side 6 [1]
+input_low:
+    jmp pin input_low   side 6 [1]  ; fall of automatic wait state
+    out pc, 5           side 0
+
+public io_wr:
+    out pins, 12        side 0
+    mov pindirs, !null  side 0
+    pull noblock        side 10 [1]
+output_high:
+    nop                 side 10
+    jmp pin output_high side 10
+    irq set 1           side 10
+.wrap
+
+; Capture both edges of T3. The host takes the first for an opcode
+; fetch and the second for a memory or I/O read.
+.program z80_sample
+.wrap_target
+    wait 1 irq 0
+check:
+    jmp pin again
+    in pins, 8
+    in pins, 8
+.wrap
+again:
+    jmp check

@@ -258,8 +258,11 @@ to request an echo.
 
 **Pass.** Look for `answered ping` and replies on the computer. The
 [FPGA record](../flow/fpga/de10_standard/witness/2026-12-13-ethernet-ping.txt)
-shows 69 of 70 replies and then 299 of 300. [The receiver](../sw/board/eth_ping.py)
-handles one packet at a time and can miss the first ping.
+shows 69 of 70 replies and then 299 of 300 with the earlier FIFO path.
+The [current script](../sw/board/eth_ping.py) can receive one frame
+during a reply. It needs a host read and rearm before another. Use the
+matching `board/programs.py` and `mimic/drivers/ethernet.py` files.
+A standard 98-byte request fits the 100-byte reply limit before FCS.
 
 **If it fails.** If step 8 worked, check the receive input before the
 decoder. Stop the script, run `eth = eth_ping.run(host, count=0)` and

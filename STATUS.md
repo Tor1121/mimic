@@ -233,8 +233,8 @@ of the loaded programs from those of the hardware.
 
 - `OUT_STICKY` and `INLINE_OUT_EN`, two rarely used PIO settings, are not
   implemented.
-- There is one live CRC calculation. For Ethernet a host can prepare
-  the outgoing FCS and leave the CRC unit checking the incoming frame.
+- One hardware CRC at a time. Ethernet ping leaves it with the receiver
+  and computes the outgoing frame check sequence (FCS) on the host.
 - **I2C depends on the loaded program.** At 48 MHz the
   [I2C48 controller](sw/mimic/drivers/i2c.py) clocks data and ACK at
   400 kbit/s (65 clocks low, 55 high) or 100 kbit/s (228 low, 252 high).
@@ -247,15 +247,15 @@ of the loaded programs from those of the hardware.
   Its standard-mode driver uses 96.2 kbit/s at 40 MHz.
 - A long protocol takes several machines (the USB device all four, the CAN
   node three), so fewer things run at once.
-- **Ethernet reception needs a 40 MHz board clock.** The linked queues
-  hold up to 100 bytes in and 144 out (104 out while listening).
-  A slow host can lose the first `ping` after an address request
-  ([timing notes](docs/eth-rx-notes.md)). The store can hold one
-  [1,518-byte frame](sw/tests/test_ethernet_store_rx.py) including its
-  checksum. [DuplexEthernet](docs/program-limits.md#ten-more-limits-in-priority-order)
-  keeps that receiver armed during replies up to 100 bytes before FCS.
-  Rearm between arrivals, or use `BurstEthernet` for short bursts. It
-  kept 15 minimum frames without host service. The buffer is finite.
+- **Ethernet reception needs a 40 MHz board clock.** The [ping driver](sw/board/eth_ping.py)
+  can receive one frame into the store (1,518 bytes including FCS) while
+  replying (100 bytes before FCS). New frames pass by until the host reads
+  and rearms. [Model and Verilog results](flow/reports/ping-second-reply-2026-12-17.md)
+  cover this overlap. For short bursts, [BurstEthernet](docs/program-limits.md#ten-more-limits-in-priority-order)
+  kept 15 minimum frames without host service at the minimum gap. It
+  cannot hold a full-size frame. The earlier FPGA trial used linked FIFOs
+  (100 bytes in and 104 out before FCS). Send-only mode allows 144 bytes
+  before FCS.
 - **USB.** The [low-speed device](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)
   uses one endpoint to read switches and set lights. It worked through
   a hub on one laptop on two days. The full-speed device needs a 48 MHz

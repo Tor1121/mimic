@@ -1,35 +1,3 @@
-; TX ticks at 20 MHz, as in ethernet_tx. The host queues the FCS as
-; part of the frame. No side-set and no CRC attachment: RX owns CRC.
-.program ethernet_fcs_tx
-.wrap_target
-quiet:
-    wait 1 irq 4
-    out y, 16
-    out x, 16
-    set pindirs, 3
-pre:
-    out pins, 1
-    jmp y-- pre
-    out pins, 1
-    nop
-frame:
-    out pins, 1
-    jmp x-- frame
-    out pins, 1
-    nop
-    set pins, 1 [5]
-    set pins, 0
-    set pindirs, 0
-    mov osr, null
-    out null, 32
-.wrap
-public beat:
-    set pins, 1
-    set pindirs, 3 [1]
-    set pindirs, 0
-    set pins, 0
-    jmp quiet
-
 ; A finite train of frames into STREAM_RX. Shift right, autopush every
 ; eight bits. Full bytes and the partial push all have a zero low byte
 ; in the stored half. FFFF therefore marks the end without escaping.

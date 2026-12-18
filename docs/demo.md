@@ -156,15 +156,14 @@ own answer:
 | A ping is a hundred bytes that must leave in one burst. One machine's queue holds 16 | The queues of the machines are linked into one long queue |
 | Every frame ends in a checksum (CRC-32) over all of it | The same CRC unit that serves USB and CAN makes it on the way out and checks it on the way in |
 
-What the chip does *not* do by itself is compose the reply: its host reads
-the request and writes the answer (`sw/board/eth_ping.py`, which is also
-what runs on the demo board). In this model the host answers instantly; a
-real one is slower, and the first ping after a silence can be lost because
-of it. [eth-rx-notes.md](eth-rx-notes.md) measures that.
+The host reads the request and writes the answer. This demo keeps the
+original linked FIFO path in `sw/board/eth_ping.py`. A slow host can lose
+the first ping after ARP with that path ([measurements](eth-rx-notes.md)).
 
-The same exchange is also run with a real network stack in place of the
-modelled computer: in the automatic tests the Linux kernel sends the
-address request and the pings (`verif/linux/tap_ping.py`).
+The board default and Linux check (`verif/linux/tap_ping.py`) now use the
+store for one incoming frame and compute the outgoing CRC on the host.
+[One request can arrive during a reply](../flow/reports/ping-second-reply-2026-12-17.md).
+Further arrivals pass by until the host reads the frame and rearms.
 
 Programs: `sw/examples/ethernet_tx.pio` (25 instructions, plus a
 2-instruction relay on the other machines) and `ethernet_rx.pio` (17).
