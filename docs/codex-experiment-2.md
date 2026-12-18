@@ -67,9 +67,21 @@ All 63 extra assembler tests passed for each trial. This comparison
 covers the Pico instructions shared by both systems. The new features
 have separate tests against the Verilog.
 
+Linux received the same replies from all five models and the control.
+Each returned 5 of 5 pings, another 5 of 5 with IPv6 enabled, 4 of 4
+with the host behind SPI and 5 of 5 UDP datagrams.
+
+In the first run, with the machine busy routing, the control and the
+CRC trial each answered pings 1, 3 and 5. A reply took longer than the
+one second between requests. For the comparison above I used the
+test's `--interval` option. Linux waited seven seconds between requests
+and 24 seconds for the SPI test. This changes when Linux sends packets.
+The chip's programs and clock settings are unchanged.
+
 **What I did not check.** The Pico emulator has no model of these new
 registers. The comparison uses the project's existing exclusions and
-emulator corrections.
+emulator corrections. The Linux tests use simulated wires. They give
+no measure of the chip's throughput.
 
 ## Two live CRCs
 

@@ -92,6 +92,22 @@ make oracle CASES=10000 SEED=1
 (cd sw && PIO_EXAMPLES="$PIO_THIRD_PARTY" python3 -m pytest -q -rs tests/test_asm_vs_pioasm.py)
 ```
 
+### Linux network tests
+
+Run each command in its own private network namespace. These tests
+need Linux with TAP support, `ip`, `ping` and unprivileged user
+namespaces. The intervals are seconds on the computer running the
+simulator. They allow other jobs to share the processor.
+
+```sh
+for args in '--count 5 --interval 7' '--count 5 --ipv6 --interval 7' \
+    '--count 4 --spi 8 --interval 24' '--count 5 --udp'
+do
+    unshare --user --map-root-user --net --fork --kill-child --pid --mount-proc \
+        python3 verif/linux/tap_ping.py $args || exit 1
+done
+```
+
 ## Checking compatibility
 
 Run the software and held-out tests on the trial as above. Then test the
