@@ -10,6 +10,7 @@ import test_modbus as modbus
 import test_spi_target as spi
 from mimic import peers_usb as usb
 from mimic.asm import assemble
+from mimic.host import Host
 from mimic.drivers.usb_keyboard import Keyboard, report
 from mimic.drivers.wiegand import WiegandController, WiegandReader
 from mimic.drivers.z80_ram import Z80Ram
@@ -23,6 +24,7 @@ from util import Bench, EXAMPLES, example
 def test_last_write_nack_then_recovery(clock, standard):
     from test_board_limits import Controller40
     from test_lift_limits import Controller
+
     class Refuse(i2c.I2CSlave):
         def _falling(self):
             if self.phase == "write" and self.bits == 8 and self.shift == 0xee:
@@ -45,15 +47,19 @@ def test_last_write_nack_then_recovery(clock, standard):
     assert b.master.write_read_blocking(i2c.ADDR, [1], 1) == [0xab]
 
 
-def test_short_press_behind_an_unread_report():
+@pytest.mark.parametrize("samples,expected,dropped", [
+    ((0, 1, 0, 6, 0), (0, 1, 0, 6, 0), 0),
+    (list(range(18)) + [0], list(range(16)) + [0], 2),
+])
+def test_short_press_behind_an_unread_report(samples, expected, dropped):
     levels = 0
 
     def script(h):
         nonlocal levels
         yield from usb.enumerate_device([], 37, reset_bits=128)(h)
-        for levels in (0, 1, 0, 6, 0):
+        for levels in samples:
             yield from h.idle(128)
-        for n, value in enumerate((0, 1, 0, 6, 0)):
+        for n, value in enumerate(expected):
             yield from poll(h, 37, 1, usb.data("DATA%d" % (n & 1), report(value)), gap=128)
         yield from poll(h, 37, 1, usb.handshake("NAK"), gap=128)
 
@@ -65,12 +71,14 @@ def test_short_press_behind_an_unread_report():
             keys.poll(levels, 0)
 
     wire.run(Service(), every=48, limit=200000)
+    assert keys.dropped == dropped
 
 
-def test_can_retry_after_missing_ack():
+@pytest.mark.parametrize("ident,data", [(0x123, b"again"), (0x7ff, bytes(range(8)))])
+def test_can_retry_after_missing_ack(ident, data):
     peer = can.can.Node(can.BIT, ack=False)
     bus, node = can.node(peer)
-    node.send(0x123, b"again", retries=1)
+    node.send(ident, data, retries=1)
     for _ in range(250):
         bus.sim.run(100)
         node.poll()
@@ -78,7 +86,7 @@ def test_can_retry_after_missing_ack():
             peer.ack = True
     assert node.acked == [False, True]
     assert node.errors == ["ack"] and node.tec == 7 and not node.busy
-    assert peer.heard[-1] == (0x123, b"again", False)
+    assert peer.heard == [(ident, data, False)] * 2
 
 
 def test_z80_never_drives_previous_data():
@@ -98,12 +106,13 @@ def test_z80_never_drives_previous_data():
     ram.stop()
 
 
-def test_target_beyond_four_bytes():
+@pytest.mark.parametrize("repeated", [False, True])
+def test_target_beyond_four_bytes(repeated):
     b = clone.Bus(spi=True)
-    dev = target.I2CTarget(b.host, target.PROGS, clone.SDA, target.ADDR)
+    dev = target.I2CTarget(Host(b.bus), target.PROGS, clone.SDA, target.ADDR)
     data = bytes(range(24))
     dev.buffer(data[::-1], len(data))
-    ctl = b.go([("w", target.ADDR, data), ("r", target.ADDR, len(data))], 50)
+    ctl = b.go([("w", target.ADDR, data, repeated), ("r", target.ADDR, len(data))], 50)
     while not ctl.done:
         b.run(1000)
     assert dev.received() == data
@@ -121,8 +130,11 @@ def test_listener_without_host_visits():
     assert not listener.read() and not any(b.oe)
 
 
-def test_spi_packet_without_host_service():
-    b, controller, dev = spi.bench(half=8)
+@pytest.mark.parametrize("serial", [False, True])
+def test_spi_packet_without_host_service(serial):
+    b = Bench(spi=serial, pads=lambda: controller.pads)
+    controller = spi.Controller(b, half=8)
+    dev = spi.SpiTarget(Host(b.bus), 0, spi.PROG, spi.MOSI, spi.MISO)
     data = bytes(range(64))
     dev.buffer(data[::-1], len(data))
     assert controller.transfer(data) == data[::-1]
@@ -317,29 +329,6 @@ def test_wiegand_half_read_and_bad_parity():
         assert door.cards() == [None if wrong is not None else (0xabcd, 0x9876)]
 
 
-def test_keyboard_overflow_converges_to_release():
-    levels = 0
-
-    def script(h):
-        nonlocal levels
-        yield from usb.enumerate_device([], 37, reset_bits=128)(h)
-        for levels in [0] + list(range(1, 18)) + [0]:
-            yield from h.idle(128)
-        for n, value in enumerate(list(range(16)) + [0]):
-            yield from poll(h, 37, 1, usb.data("DATA%d" % (n & 1), report(value)), gap=128)
-        yield from poll(h, 37, 1, usb.handshake("NAK"), gap=128)
-
-    wire = Pair(script, interrupt_in=1)
-    keys = Keyboard(wire.device, 0x1234, 1)
-
-    class Service:
-        def poll(self):
-            keys.poll(levels, 0)
-
-    wire.run(Service(), every=48, limit=200000)
-    assert keys.dropped == 2
-
-
 def test_target_buffer_short_read_and_overflow():
     b = clone.Bus(spi=False)
     dev = target.I2CTarget(b.host, target.PROGS, clone.SDA, target.ADDR)
@@ -364,3 +353,17 @@ def test_spi_full_store():
     dev.buffer(payload, 512)
     assert ctl.transfer(payload[::-1]) == payload
     assert dev.received() == payload[::-1]
+
+
+def test_modbus_largest_block():
+    b, line, dev = modbus.device()
+    dev.registers = [0] * 124
+    data = bytes(range(246))
+    header = bytes.fromhex("11 10 0001 007b")
+    got, _ = modbus.ask(b, line, dev, header + bytes([246]) + data)
+    assert got == header + modbus.crc16(header)
+    assert dev.registers[1:] == [data[i] * 256 + data[i + 1] for i in range(0, 246, 2)]
+    before = dev.registers.copy()
+    got, _ = modbus.ask(b, line, dev, bytes.fromhex("11 10 0000 007c f8") + bytes(248))
+    error = bytes.fromhex("11 90 03")
+    assert got == error + modbus.crc16(error) and before == dev.registers
