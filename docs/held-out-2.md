@@ -344,6 +344,13 @@ used by seven of the eight sessions, unprompted.
 
 The round is closed.
 
+### Maple after the round
+
+The [replacement sender](../sw/examples/maple_tx.pio) preloads the
+two outputs while waiting for SDCKB. Neither pad changes data and
+enable together in the [follow-up](program-limits.md). The sender still
+drives highs. The round and its recordings below use the original sender.
+
 ### Afterwards: the same tests with the Verilog beside the model
 
 December 12, 2026. This is not part of the round and changes nothing

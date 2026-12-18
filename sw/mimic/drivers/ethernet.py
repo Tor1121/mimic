@@ -1,5 +1,5 @@
 """10BASE-T Ethernet: host drivers for sw/examples/ethernet_tx.pio and
-the two receive programs. `EthernetTx` sends frames of up to 144 bytes at
+the receive programs. `EthernetTx` sends frames of up to 144 bytes at
 20 MHz. At 40 MHz, `Ethernet` receives up to 100 bytes before the FCS in
 the FIFO chain, and `StoreEthernet` up to 1,518 bytes including the FCS
 in the store. ConcurrentEthernet keeps that receive path active during
@@ -93,6 +93,7 @@ class Ethernet:
     TX_PROGRAM = "ethernet_tx"
     HOST_FCS = False
     RX_PROGRAM = "ethernet_rx"
+    PUSH_BITS = 32
     STORE_RX = False
     ROOM = 26 * 32                       # bits of a frame the queue holds (`set x, 26` in ethernet_rx.pio)
     RX_MAX = ROOM // 8 - 4               # so the longest frame received, without its CRC, in bytes
@@ -109,7 +110,7 @@ class Ethernet:
         host.load_program(rx, 0)
         c = SMConfig.for_program(rx)
         c.set_jmp_pin(R.VPIN_LINE).set_set_pins(R.VPIN_CRC_LSB, 1).set_in_pins(R.VPIN_CRC_OK)
-        c.set_in_shift(True, True, 16 if self.STORE_RX else 32).set_out_shift(False, False, 32).set_fifo_join("rx")
+        c.set_in_shift(True, True, self.PUSH_BITS).set_out_shift(False, False, 32).set_fifo_join("rx")
         if self.STORE_RX:
             c.set_host_width(16, rx_top=True)
         c.set_mov_status(False, 0).set_status_irq(self.NEXT)         # STATUS: all ones while flag 5 is up
@@ -242,6 +243,7 @@ class StoreEthernet(Ethernet):
     """
     RX_PROGRAM = "ethernet_store_rx"
     STORE_RX = True
+    PUSH_BITS = 16
     ROOM = 1518 * 8
     RX_MAX = ROOM // 8 - 4
     WORDS = ROOM // 16 + 2       # full words, one tail push, one CRC verdict
@@ -255,6 +257,10 @@ class StoreEthernet(Ethernet):
         if self.listening:
             super().stop_listening()
             self.host.bus.write(R.STREAM_RX, 0)
+
+    def _read_words(self, start, count):
+        self.host.bus.write(R.STORE_PTR, start)
+        return [self.host.bus.read(R.STORE_DATA) for _ in range(count)]
 
     def poll_raw(self):
         # Even a tight polling loop must give the stream bus cycles to
@@ -272,8 +278,7 @@ class StoreEthernet(Ethernet):
             return None
         self.host.bus.write(R.STREAM_RX, 0)
         self.listening = False
-        self.host.bus.write(R.STORE_PTR, 0)
-        words = [self.host.bus.read(R.STORE_DATA) for _ in range(count)]
+        words = self._read_words(0, count)
         good = words.pop() & (1 << 14)
         tail = words.pop()
         # A partial push sits at the high end. Keep only whole bytes.
@@ -318,11 +323,62 @@ class ConcurrentEthernet(StoreEthernet):
             raise ValueError("a frame of %d bytes does not fit the queue (%d)" % (len(frame), self.TX_MAX))
         data = frame + ethernet_fcs(frame)
         words = frame_words(data, with_fcs=True)
-        while not self.sent():
-            self.host.bus.idle(16)      # leave bus cycles for STREAM_RX
+        # Use the raw status here. This loop already yields 16 bus cycles
+        # to STREAM_RX each time the transmitter is busy.
+        while not super().sent():
+            self.host.bus.idle(16)
         for word in words:
             while self.host.tx_full(1):
                 self.host.bus.idle(1)
             self.host.put(1, word)
         self.host.bus.write(R.IRQ_FORCE, 1 << self.GO)
         return frame
+
+    def sent(self):
+        # Tight polling on a direct bus must leave cycles for STREAM_RX.
+        if super().sent():
+            return True
+        self.host.bus.idle(1)
+        return False
+
+
+DuplexEthernet = ConcurrentEthernet  # earlier name for the same driver
+
+
+class BurstEthernet(ConcurrentEthernet):
+    """Use ethernet_burst_rx for a finite capture without host rearming.
+    One word per byte including FCS plus four per frame. Stop and rearm
+    to recycle the store. A full stream never wraps over the first frame.
+    """
+    RX_PROGRAM = "ethernet_burst_rx"
+    PUSH_BITS = 8
+    WORDS = 1023
+    RX_MAX = WORDS - 8
+    ROOM = (RX_MAX + 4) * 8
+
+    def listen(self):
+        if not self.listening:
+            self._read = 0
+            self._pending = []
+            super().listen()
+
+    def poll_raw(self):
+        if not self.listening:
+            return None
+        self.host.bus.idle(1)
+        stream = self.host.bus.read(R.STREAM_RX)
+        total = stream & 0x3FF  # starts at zero, never wraps
+        if total > self._read:
+            self._pending.extend(self._read_words(self._read, total - self._read))
+            self._read = total
+        words = self._pending
+        if 0xffff in words:
+            end = words.index(0xffff)
+            if end + 2 < len(words):
+                data = bytes(w >> 8 for w in words[:end - 1])
+                bits, status = words[end + 1:end + 3]
+                del words[:end + 3]
+                return data, bool(status & 0x4000 and bits == 8 * len(data) and len(data) >= 64)
+        if not (stream >> 31):
+            raise OverflowError("capture full, stop and rearm")
+        return None

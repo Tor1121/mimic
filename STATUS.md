@@ -222,50 +222,57 @@ Hardware:
   program stated a twelfth of the chip's clock and in truth needed a
   twentieth. The program of December 12 goes back to its wait in two or
   three instructions where the old one took six, is 19 instructions
-  where the old one was 22, and keeps a twelfth at every length of pause
-  (a sixteenth with the chip as the controller); the tests now try every
-  one. The chip is not involved.
+  where the old one was 22. The [later timing proof](flow/reports/spi-target-deadline.md)
+  requires 12 clocks between rises inside a byte and 14 across a byte
+  boundary with arbitrary pauses. Allow 16 with this chip as controller.
 
-What the chip does not do:
+### What the chip does not do
+
+The [review of program limits](docs/program-limits.md) separates the limits
+of the loaded programs from those of the hardware.
 
 - `OUT_STICKY` and `INLINE_OUT_EN`, two rarely used PIO settings, are not
   implemented.
 - One hardware CRC at a time. Ethernet ping leaves it with the receiver
   and computes the outgoing frame check sequence (FCS) on the host.
-- **I2C at exactly 100 kHz, by the letter of the standard.** The
-  controller is Raspberry Pi's program, run unchanged. With Raspberry
-  Pi's driver as it is, a START holds the data line low for 10 of the 32
-  ticks of a clock period before the clock falls, and a STOP and a
-  repeated START have the same 10 ticks: 3.125 us at 100 kHz, where
-  standard-mode I2C asks for 4.0 and 4.7 (at 400 kHz, where 0.6 us is
-  asked, it is met with 0.78). A real RP2040 running this program does
-  the same. **Our driver has a standard mode for it** (`standard_mode` of
-  `I2CMaster`): the program stays as it is, and the driver sends the
-  instruction that holds the lines a second time, which gives 20 ticks.
-  What is left is in the program itself: between two bytes the clock is
-  low for 15 ticks, 4.69 us at exactly 100 kHz where 4.70 is asked. So
-  the standard-mode speed of this chip is 96.2 kHz (a divider of 13 at 40
-  MHz), not 100.0, and at that speed every time in the standard's table
-  is met; `sw/tests/test_i2c.py` measures all eight on the wires, and
-  finds the three short ones when standard mode is off.
+- **I2C depends on the loaded program.** At 48 MHz the
+  [I2C48 controller](sw/mimic/drivers/i2c.py) clocks data and ACK at
+  400 kbit/s (65 clocks low, 55 high) or 100 kbit/s (228 low, 252 high).
+  After a modelled 1 µs rise there are 12 spare high clocks at 100 kbit/s.
+  At 40 MHz `I2C40` gives both rates, with no spare low time at 400 kbit/s.
+  Both lines float during setup. The [wire tests](sw/tests/test_lift_limits.py)
+  cover one controller with pull-ups and a modelled target. Host stalls
+  can lengthen a transfer. The unchanged Pico program still drives high
+  briefly at setup and its shortest low lasts only 15 of 32 ticks.
+  Its standard-mode driver uses 96.2 kbit/s at 40 MHz.
 - A long protocol takes several machines (the USB device all four, the CAN
   node three), so fewer things run at once.
 - **Ethernet reception needs a 40 MHz board clock.** The [ping driver](sw/board/eth_ping.py)
   can receive one frame into the store (1,518 bytes including FCS) while
   replying (100 bytes before FCS). New frames pass by until the host reads
   and rearms. [Model and Verilog results](flow/reports/ping-second-reply-2026-12-17.md)
-  cover this overlap. The earlier FPGA trial used linked FIFOs (100 bytes
-  in and 104 out before FCS). Send-only mode allows 144 bytes before FCS.
+  cover this overlap. For short bursts, [BurstEthernet](docs/program-limits.md#ten-more-limits-in-priority-order)
+  kept 15 minimum frames without host service at the minimum gap. It
+  cannot hold a full-size frame. The earlier FPGA trial used linked FIFOs
+  (100 bytes in and 104 out before FCS). Send-only mode allows 144 bytes
+  before FCS.
 - **USB.** The [low-speed device](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)
   uses one endpoint to read switches and set lights. It worked through
   a hub on one laptop on two days. The full-speed device needs a 48 MHz
   board clock. Its [keyboard tests](sw/tests/test_usb_keyboard.py) are
   digital. They do not measure the pads.
-- **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. Error
-  handling is [partial](docs/protocols.md#what-is-missing). No CAN FD.
-- **DALI.** The lamp handles three queries and five commands. No
-  addressing by search. **1-Wire** supports READ ROM and SEARCH ROM,
-  with no overdrive or conditional search.
+- **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. With
+  `full_dlc=True` the four-machine 11-bit node supports all remote
+  DLCs and caps data at eight bytes. The mixed-ID node still expects
+  remote DLC zero. Error handling is [partial](docs/protocols.md#what-is-missing).
+  No CAN FD.
+- **DALI.** The lamp retains three ordinary queries and five commands.
+  The [host can commission an unaddressed lamp](sw/mimic/drivers/dali.py)
+  by search. The address is volatile.
+- **1-Wire.** READ ROM with `fast_recovery=True` allows a 1 µs recovery
+  on two machines. With three, the [discovery program](sw/examples/onewire_discovery.pio)
+  supports SEARCH ROM and conditional search using a host-set alarm.
+  No overdrive or device-specific commands.
 
 What has not been checked:
 

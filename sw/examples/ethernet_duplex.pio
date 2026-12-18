@@ -1,0 +1,32 @@
+; A finite train of frames into STREAM_RX. Shift right, autopush every
+; eight bits. Full bytes and the partial push all have a zero low byte
+; in the stored half. FFFF therefore marks the end without escaping.
+.program ethernet_burst_rx
+park:
+    mov y, status
+    jmp !y park
+    irq clear 5
+.wrap_target
+public idle:
+    jmp pin idle
+seek:
+    jmp pin go
+    jmp seek
+go:
+    mov x, !null
+    set pins, 1
+bits:
+    in pins, 1
+    jmp x-- bits
+public end:
+    push                   ; partial byte or zero
+    mov isr, !null
+    push
+    mov osr, !x            ; actual bit count in the stored half
+    out null, 16
+    mov isr, osr
+    push
+    in pins, 2             ; CRC_OK in bit 14
+    push
+    set pins, 0
+.wrap
