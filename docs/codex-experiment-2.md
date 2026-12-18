@@ -347,6 +347,27 @@ did not change.
 **What I did not check.** This is a diagnostic reroute. I did not
 run this repair through GDS or test the other placement with it.
 
+### Long wires on small gates
+
+Three gates took 1.86, 1.86 and 1.29 ns on the new slowest path. None
+has a stronger version in the cell library. Two were missing from
+the original list of longest paths. Changing which gates drive the
+wires changed which path was slowest.
+
+The [drive trial](../experiments/design2/timing/drive.patch) asks the
+timing tool for the slow paths again after choosing stronger cells. If
+setup still fails, it looks for gates whose outputs take at least
+0.95 ns to change and have no larger cell in the library. It puts a
+buffer near the gate so that the buffer drives most of the wire. It
+gets the names and positions from the current build. The first trial
+picked five more wires, including the outputs of all three slow gates.
+
+All 31 tests of the layout tools passed. I preserved the sizing tool's
+call signature after a test caught an incompatible change to it.
+
+**What I did not check.** The first estimate still uses the old wires.
+It cannot tell us if the new route will meet setup or preserve hold.
+
 ## Eight narrow receives
 
 The SPI target takes eight bytes before the host reads one. On the same

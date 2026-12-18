@@ -45,6 +45,11 @@ To include the subsequent [pin lookup fix](timing/pins.patch), select
 `queue` it only changes how the repair supplies the selected pins to
 OpenROAD. Every intermediate source tree has its own recorded ID.
 
+For the [CRC drive trial](timing/drive.patch), select `--timing drive`.
+This includes both previous repairs. It searches the slow paths again
+after changing the drive strengths. A gate with a heavy load and no
+stronger version can now get a buffer close to its output.
+
 Use the project's [tool environment](../../docs/check-it-yourself.md).
 With that environment active, run the following in the new directory.
 For the three held-out rounds use the decoder checkout at
