@@ -1,16 +1,20 @@
 # DE10-Standard bench run · December 18–20
 
 **Plan only.** The board goes back on December 20, 2026. Start the simulations and
-builds before it arrives. On the 18th get a working SPI link and run the
-common-parts checks. On the 19th measure the buses and try both USB devices.
+builds before it arrives, including the separate VGA fit in 2a. On the 18th
+get a working SPI link, film the picture and step a program before wiring
+any peers. On the 19th measure the buses and try both USB devices.
 On the 20th leave time for Ethernet, failed runs and copying the evidence.
 Use the [one-page checklist](#one-page-checklist) to cut the session short.
+Read the [shot list](#three-minute-shot-list) before the first power-up.
 
 **Pack before the 18th**
 
 - Board supply, USB-Blaster cable, computer with Quartus and Cyclone V support.
 - Pico W with MicroPython, second USB data cable, meter, short jumpers,
   breadboard and two 2.2 kΩ pull-ups.
+- VGA monitor and 15-pin VGA cable for 4a. Bring a camera and tripod,
+  and set up screen recording for the terminal and Quartus.
 - Scope, logic analyser, spare 24LC02B, DS18B20, 4.7 kΩ and 100 nF.
   For USB bring a breakout plug, powered hub, two 33 Ω and one 1.5 kΩ.
   For Ethernet bring an RJ45 breakout, short cable, 10 Mbit/s adapter,
@@ -83,7 +87,8 @@ No wiring. Use Quartus Prime Lite with Cyclone V support. Build the
 first. Quartus generates the programming image, fit report and timing
 report in each build's output directory. The commands copy them to
 separate frequency folders so equally named images stay apart.
-Run once per frequency, even if another build failed.
+Run once per frequency, even if another build failed. **Start 2a in a
+second terminal while these compile**, or queue it just after 48 MHz.
 
 ```sh
 quartus_sh --version | tee "$E/quartus.txt"
@@ -128,12 +133,57 @@ Keep the build log, SOF, fit and timing reports in each numbered folder.
 
 **If short or unknown**, save the failing corner or compile error, check
 revision, PLL and [constraints](../flow/fpga/de10_standard/de10_mimic.sdc).
-Skip that image and all runs needing it. If 10 fails, use 24 for 4–7
-with `link(24)` and `clk_hz=24000000` in the recording call. Log the change.
+Skip that image and all runs needing it. If 10 fails, use 24 for the
+10 MHz steps in 4–7, including 5a. Use `link(24)` and `clk_hz=24000000`
+in the recording call. Log the change. VGA always needs its own 48 MHz fit.
 Never substitute for USB or Ethernet. **Quartus timing at 48 MHz is unknown.**
 The old 40 MHz fit reported 45.7 MHz. The 48 MHz [layout margin](../STATUS.md) is for the ASIC.
 Neither that margin nor a successful SOF answers this question. GPIO
 false paths leave external timing open even if the FPGA passes.
+
+### 2a. Build the VGA image · 20 min unattended · New
+
+No wires. The picture and debugger live on separate branches. Keep the
+checkout at the bench commit. From its root with `E` set as above, extract
+the two revisions into separate folders. Save their full IDs next to the
+logs. If a fetch or extraction fails, leave that branch OPEN.
+
+```sh
+(
+  set -eo pipefail
+  git fetch origin demo/vga-from-store
+  vga=db719f84c7e2944f0dbb6c34c047140994a9bdda
+  mkdir "$E/vga"
+  git rev-parse --verify "$vga^{commit}" > "$E/vga/commit.txt"
+  git archive "$vga" src flow/fpga/de10_standard | tar -x -C "$E/vga"
+  cd "$E/vga/flow/fpga/de10_standard"
+  quartus_sh --flow compile de10_mimic -c de10_mimic_vga 2>&1 | tee "$E/vga/build.log"
+  cp output_files/de10_mimic_vga.{fit.rpt,sta.rpt,sof} "$E/vga/"
+)
+```
+
+**Pass before loading** only if the fitter matches all 29 VGA locations
+in the extracted revision's QSF and the timing report shows CLOCK_50,
+the 48 MHz PLL (20.833 ns) and the inverted forwarded clock `VGA_DAC`.
+Require positive worst setup and hold slack including the DAC paths.
+Record both slacks, corner and verdict in `vga/timing.txt`. Keep the log,
+reports and image even on a miss. For a missing clock, unmatched constraint
+or timing failure, check the VGA revision and DAC constraints, then rebuild.
+Leave 4a OPEN until it passes. The ordinary 48 MHz image cannot drive VGA.
+
+Stage the debugger separately, even if VGA failed. This module uses the
+same host library as run 4 and needs no special FPGA build.
+
+```sh
+(
+  set -eo pipefail
+  git fetch origin tools/program-debugger
+  dbg=ec229147daae45aead1fd7bcbb60b1eb514efe6c
+  mkdir "$E/debug"
+  git rev-parse --verify "$dbg^{commit}" > "$E/debug/commit.txt"
+  git archive "$dbg" sw/mimic/debugger.py | tar -x -C "$E/debug"
+)
+```
 
 ### 3. Load, lock and reset · 10 min · Board check
 
@@ -141,7 +191,8 @@ Power the DE10 from its supply, header empty, SW9 down. Connect USB-Blaster
 to the programming port. Run `jtagconfig | tee "$E/jtag.txt"` then
 `quartus_pgmw` (or **Tools → Programmer** in Quartus). Auto Detect,
 select the FPGA **5CSXFC6D6** in the chain, Change File to the passing
-48 MHz SOF above (otherwise a passing lower speed), tick Program/Configure and Start.
+standard 48 MHz SOF from 2 (otherwise a passing lower speed), tick
+Program/Configure and Start.
 Press and release KEY0.
 
 **Pass** at 100% programming with LEDR0 lit, LEDR1 blinking (about 1.43 Hz
@@ -221,6 +272,43 @@ check lock/reset and mode 0 wiring, retry `h = link(10, 100000)` and
 `print(wire_test.count(h))`. Separate wires before retrying at 500 kHz.
 A good ID alone misses bad writes. Never exceed clock/8 for reads.
 
+### 4a. VGA picture from the store · 15 min · New
+
+Do this while the header is still clear. Power down, keep only run 4's
+SPI wires and two grounds, remove all pull-ups and leave pads 0–7 free.
+Connect the monitor to the DE10's VGA socket and select VGA. Power up
+and use run 3 to load **only** the passing `$E/vga/de10_mimic_vga.sof`
+from 2a. No signal yet is normal. Close the REPL, then run
+
+```sh
+mpremote cp "$E/vga/flow/fpga/de10_standard/vga/"{vga_programs,vga}.py :
+script -q -c 'mpremote repl' "$E/vga/display.log"
+```
+
+Reset and paste run 4's helper. Start filming before the last line.
+
+```python
+import vga, witness
+witness.files(("vga_programs.py", "vga.py"), print)
+h = link(48, 1000000)
+vga.run(h)
+```
+
+**Pass** with LEDR3 lit, a stable 640 × 480 raster at about 59.95 Hz
+(the monitor may round to 60 Hz) and eight
+equal bars from left to right (white, yellow, cyan, green, magenta, red,
+blue, black). After five seconds expect a bottom-up change to white
+**VGA** on black, cyan frame and yellow, red and magenta stripes. A mixed
+frame during the write is fine. Require both 960-word readbacks to finish
+without error and the final picture to hold for 10 seconds with the prompt
+idle. The store supplies 80 × 48 four-bit cells. Save `vga/change.mp4`
+in one take and `vga/lock.jpg` with the monitor's input information.
+
+For slow lock check input and cable, then try `vga.run(h, 20)`. For a
+readback error keep the first bad address, check both grounds and SCK
+spacing and repeat 4. KEY0 stops scanout. Before 5, power off, unplug
+VGA and reload the ordinary 10 MHz image (24 MHz fallback per 2).
+
 ### 5. One instruction · 5 min · Claim
 
 10 MHz, SPI only, all pads free. Save `sm0.log`.
@@ -243,6 +331,55 @@ h.set_enabled(1, False)
 wrong, with SM0 stopped run `h.bus.write(0x24, 0xE035)` then
 `print(h.bus.read(R.sm_reg(0, R.SM_DBG_X)))`. A 21 now points to
 start or instruction fetch. Check the actual output in 12.
+
+### 5a. Program debugger over SPI · 10 min · New
+
+Keep run 5's ordinary image and SPI wiring. Leave pads 0 and 1 (13, 14)
+unconnected. This replaces machine 2's program and drives both pads.
+Close the REPL and copy the module staged in 2a.
+
+```sh
+mpremote cp "$E/debug/sw/mimic/debugger.py" :mimic/
+script -q -c 'mpremote repl' "$E/debug/step.log"
+```
+
+Reset and paste the helper from 4. Use one host and a fixed program page.
+Pause for the camera between the two blocks.
+
+```python
+import witness
+from mimic.debugger import Debugger
+from mimic.host import SMConfig
+witness.files(("mimic/debugger.py",), print)
+h = link(10, 500000)
+h.clear()
+d = Debugger(h, 2)
+d.halt()
+h.load_program([0xe083, 0x80a0, 0x6002, 0xa0c7, 0x8020, 0x209f], 2)
+h.sm_init(2, SMConfig().set_set_pins(0, 2).set_out_pins(0, 2))
+h.put(2, 23)
+s = d.run_until(4)
+print(s["pc"], s["asm"], s["padout"] & 3, s["isr"], s["rx"])
+```
+
+```python
+s = d.step()
+print(s["pc"], s["rx"], h.get(2))
+d.resume()
+```
+
+**Pass** with `4 push block 3 5 0` then `5 1 5`. The low two bits of
+23 drive both outputs high. At the breakpoint the remaining bits hold
+5 in the input shift register and RX is empty. One step executes
+the restored word once, queues 5 and advances to PC 5. The read consumes
+that word. Save both lines together in `debug/step.png` and keep the log.
+This checks instruction state. Stepping stretches time and bypasses the
+divider, so use free-running code for protocol timing.
+
+On a mismatch or timeout, save `print(d.snapshot())` before resetting.
+A timed-out step can still be forced while halted. If `forced` is true,
+do not step again. Tap KEY0, repeat the link check and reload the program
+from the start. Reset before 6 to release both pads.
 
 ### 6. Shared store · 10 min · Claim
 
@@ -674,17 +811,45 @@ A missing tool or a wiring error leaves a check open. Keep dated records intact.
 | --- | --- |
 | 1 | [Verification](verification.md) and [status](../STATUS.md) give 58 RTL pin passes. Identify the failing group. Gate and routed results are separate. |
 | 2–3 | Record a 48 MHz miss or failed load in the [FPGA guide](../flow/fpga/de10_standard/README.md#48-mhz-bench-revision). No existing 48 MHz FPGA timing pass to retract. |
+| 2a, 4a, 5a | **New on branches.** Report fit, monitor lock or debugger failure against the recorded branch ID. Qualify that branch's instructions if reproducible. A hardware miss alone leaves the simulation results intact. |
 | 4–7, 8 loopback, 12 | Recheck the [first-day](first-day.md) ID, execution, store, loopback or waveform expectation and [48 MHz example](info.md#how-to-test). Qualify the specific function. Connector delays are new measurements. |
 | 9–10, 15, 17 | Qualify current [hardware results](../STATUS.md) and [protocol coverage](protocols.md) for the failing UART direction, I²C target rate, low-speed panel or Ethernet TX. Check the corresponding first-day step. |
 | 8 experiments, 11, 13–14, 16 | Keep [experiment](codex-experiment.md), [I²C timing](../flow/reports/open-drain-2026-12-15.md), 1-Wire and keyboard results at their demonstrated scope. Note the failed physical case. A Fast-mode miss needs an explicit timing caveat even if data passes. |
 | 18 | Qualify [ping on current code](../README.md) and [first-day reception](first-day.md) if store ping fails. Revisit the overlap claim only with a timed counterexample. A loss-rate miss alone changes no historical count. |
 
+## Three-minute shot list
+
+Film each setup while it is wired. The table gives **edit order**. Save
+the originals under `$E` by shot number. Film shot 5 first, then the
+opening close-up while the title holds. Lock focus and exposure on the
+monitor and check for rolling bands. Enlarge the terminal text and keep
+the command and result together.
+Label branch shots with their short commit IDs. Use these lines for passes
+only. For a miss, show the first discrepancy and say what failed or stayed
+open in the same slot. Keep the final frame through 03:00.
+
+| Time | What to film | Say |
+| --- | --- | --- |
+| 00:00–00:10 | 1 · Start tight on the finished VGA title, then pull back to show the cable and board. | “Three programs on this FPGA keep the picture on screen after the host stops sending data.” |
+| 00:10–00:23 | 2 · Overhead, trace the USB-Blaster cable, then the Pico's four SPI wires and two grounds. | “One cable loads the FPGA, and the small board beside it sends instructions and data over these four signal wires.” |
+| 00:23–00:36 | 3 · Screen capture both 48 MHz timing reports side by side, then zoom in on the VGA clock and worst slacks. | “The video build has its own timing check because the colour signals must reach the converter before it samples them.” |
+| 00:36–00:47 | 4 · Frame KEY0 and the lock LEDs, then cut to the three ID reads in run 4. | “After reset, we read the same four bytes three times to check the link before loading a program.” |
+| 00:47–01:05 | 5 · Run 4a in one take with the prompt beside the monitor, from the bars through the change and ten seconds at rest. | “The host replaces the bars from the bottom up, then leaves the machines reading eighty by forty-eight colour cells from the store.” |
+| 01:05–01:18 | 6 · Show the ordinary image label, then freeze on `run_until(4)` and underline `push block` and the last zero. | “We sent twenty-three and stopped machine two just before it puts a word into the empty receive queue.” |
+| 01:18–01:31 | 7 · Keep the first line visible as you step once and point to each number in `5 1 5`. | “Two bits went to the pins, so when we step forward once, the remaining bits give us five.” |
+| 01:31–01:44 | 8 · Follow the two I²C wires to the Pico in run 10, then show the address scan and read. | “Here the Pico controls the bus and Mimic answers as a sensor at address zero x four two.” |
+| 01:44–02:00 | 9 · Show the real EEPROM in run 13, the AD BE read and the shortest measured clock pulse with cursors. | “Now Mimic controls the bus, and we check both the returned bytes and the clock timing at the memory chip.” |
+| 02:00–02:16 | 10 · Split screen with the 12M listing and key events as SW0, SW2 and SW4 go up and down. | “The computer sees a full-speed USB keyboard and reports both presses and releases for A, C and E.” |
+| 02:16–02:29 | 11 · Trace the Ethernet cable back to the receive circuit, then show `store=True` and the ARP reply. | “The first request asks who owns this address, and the FPGA receives it through the shared store.” |
+| 02:29–02:45 | 12 · Hold on the five pings and corresponding replies, then show the measured long-run count if available. | “The sequence numbers let us match each reply to its request and spot any gaps.” |
+| 02:45–03:00 | 13 · End on the dated checklist with passes, failures and open rows legible, then hold on the board. | “These are the checks we could finish on the FPGA in three days, and the checklist shows exactly what remains open.” |
+
 ## One-page checklist
 
 Tick only passes. Write **F** or **OPEN** alongside the others. Times are
-estimates in minutes including normal rewiring. Overlap 1 and 2 before
-the board arrives. Allow 110, 145 and 75 minutes on the three days,
-plus debugging time.
+estimates in minutes including normal rewiring. Overlap 1, 2 and 2a before
+the board arrives. Allow 135, 145 and 75 minutes on the three days,
+plus debugging and filming time.
 If time is short keep 2–7, 10, 13, 16–18 in order, subject to timing
 and available parts. Skip the long ping before sacrificing the short one.
 
@@ -693,9 +858,12 @@ and available parts. Skip the long ping before sacrificing the short one.
 | Prep | ☐ 1 Pins | 65 | 58/58 RTL |
 | Prep | ☐ 1 Optional wrapper | 40 | 6 + 3 pass |
 | Prep | ☐ 2 Quartus | 20 + 60 | 48 verdict, separate 24/10/20/40 reports |
+| Prep | ☐ 2a VGA fit | 20 | 29 locations, DAC clock and positive slacks |
 | 18 | ☐ 3 Load | 10 | Lock, heartbeat, reset |
 | 18 | ☐ 4 SPI | 25 | MIMC ×3, zero errors |
+| 18 | ☐ 4a VGA | 15 | Bars → title, stable 10 s, restore stock image |
 | 18 | ☐ 5 SM0 | 5 | True, 21 |
+| 18 | ☐ 5a Debugger | 10 | PC 4 → 5, RX 0 → 1, read 5 |
 | 18 | ☐ 6 Store | 10 | Four correct |
 | 18 | ☐ 7 UART inside | 10 | Eight bytes, Hi Mimic |
 | 18 | ☐ 8 Experiments | 10 | Loopback + five correct |
