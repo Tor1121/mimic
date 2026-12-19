@@ -1,0 +1,109 @@
+{
+  "request": 47,
+  "initial": 47.0,
+  "least_congested": 62.1,
+  "setup_ns": 0.7866649776473241,
+  "hold_ns": 0.17217783242048942,
+  "cells": 41474,
+  "area_um2": 603809,
+  "macro_um2": 79673.7,
+  "wire_um": 3196173,
+  "drc": 0,
+  "antenna": 0,
+  "antenna_pins": 0,
+  "open": 0,
+  "disconnected": 1,
+  "slew": 0,
+  "cap": 0,
+  "fanout": 0,
+  "setup_fail": 0,
+  "hold_fail": 0,
+  "grid": 0,
+  "VPWR_mV": 0.252257,
+  "VPWR_connected": true,
+  "VGND_mV": 0.201529,
+  "VGND_connected": true,
+  "nl_sha256": "9b7c3d5300178165c18962b65ba6bf4fbd6151a650a6e5ff9a2f4636f9276a22",
+  "def_sha256": "cd80b47a9924552123505f21c75af99e56e433260aa5dfac2ea0d8da4626bcc4",
+  "src": "c0b40bc52d2ee62102e7f2319040bf3409597948",
+  "librelane_status": 0,
+  "scope": "gds",
+  "before_repair_sha256": {
+    "odb": "114e7f3cb8914eb6527ef8d125a547b42a3f4592b92f3279edaa97b518f8aa1f",
+    "def": "1e6d1b552e267104d9014f6b486751186d87fb452cbdc803e923c247c3e4aa1c",
+    "nl": "d954091055ef5a73c08f9260cb1c27ce5d7b2af0f8e776c35790e225f5a05c2a",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "pnl": "a93e3a74692ccc9b5793f81d58e45fb84c9dc9f0d94d5967a88ae4afe3158814"
+  },
+  "after_repair_sha256": {
+    "odb": "a9697123725440ff884069504d6226fa213b707338962a5e1c6a545e6e945621",
+    "def": "b971b9dea3d2b6f1689df2fd865f6d732a43ea3cbe1d86bae25dc0e2871d8956",
+    "nl": "d778876a2b47ba4e00fa5947288b5684f647bc712b3cd4718983de3ef738a6bf",
+    "pnl": "309303613e802479531b2b8aa30797b575252a94f084e89317afee02413fce1a",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "design__lvs_error__count": 0,
+  "magic__drc_error__count": 115231,
+  "magic__illegal_overlap__count": 0,
+  "gds_resume": {
+    "stage": "Magic.StreamOut",
+    "results_through_ir": 0,
+    "ir_state_sha256": "51dff2fb1647ff56ecfa3b835ab8d94004d5a53545f94c12ca9fc403261391ae",
+    "restored_sha256": {
+      "json_h/<top>.h.json": "2f6231a2b78a885c1b2e3d83cac53820c056bc7564e869e0edf3ea4a42bc0ce4",
+      "nl/<top>.nl.v": "9b7c3d5300178165c18962b65ba6bf4fbd6151a650a6e5ff9a2f4636f9276a22",
+      "sdf/nom_fast_1p32V_m40C/<top>__nom_fast_1p32V_m40C.sdf": "f7a85de087c5019b7f6d8b16b45597d0ad7adab901c241dfb831ff7b384f82ed",
+      "sdf/nom_slow_1p08V_125C/<top>__nom_slow_1p08V_125C.sdf": "3a45a2737805c834f65b2402cb8824af6306d3e82ba4d731fb34dd99384969be",
+      "sdf/nom_typ_1p20V_25C/<top>__nom_typ_1p20V_25C.sdf": "74acd65befd5d489b5128e6346e7ec90cc65982d4b44c381513ea71bd0a909ee",
+      "odb/<top>.odb": "20c4527b216aef047e151ebe6ef128f9bf7353f3e0ce658dcf8171212e7c4191",
+      "def/<top>.def": "cd80b47a9924552123505f21c75af99e56e433260aa5dfac2ea0d8da4626bcc4",
+      "sdc/<top>.sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "pnl/<top>.pnl.v": "a96e84dc44e383baf3e8e4ddff1b9063520ee70ac0e9583d485e76d0c4b62483",
+      "vh/<top>.vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8",
+      "spef/nom/<top>.nom.spef": "119e40dd939faef4028468ed28cabb264b43ce85a45c6221aa730935b67cd8af",
+      "lib/nom_fast_1p32V_m40C/<top>__nom_fast_1p32V_m40C.lib": "001113b6e48a0e684c4e8dc8f018795ae09fa7dde1bd87b0b1511d9118cfc7e8",
+      "lib/nom_slow_1p08V_125C/<top>__nom_slow_1p08V_125C.lib": "cbc386555f9ea4cfe3ba919ae3b17c63e90912379ebbe0b82cbf6e090406bd53",
+      "lib/nom_typ_1p20V_25C/<top>__nom_typ_1p20V_25C.lib": "fe49007a74589782e35a7d49a1d3cedd0f25306d8014f82965297549455c05a2"
+    }
+  },
+  "gds_sha256": "6d103de795be0210bac89f5b0e3eea86021c8941da70418d502e538093301d03",
+  "checks": {
+    "supply_stripes": 22,
+    "over_empty_space": 9,
+    "magic_inside": 115231,
+    "magic_outside": 0,
+    "overlap_entries": 0,
+    "latches": 2963,
+    "equivalent_zero": true,
+    "equivalent_one": true,
+    "mutant_rejected": true,
+    "original_pin_list_sha256": "c92aef52445b1583fced56de94593bc8ae0a3fe40666ae1d6b8d4a0aadc62614",
+    "routed_gate": 59,
+    "precheck": 10
+  },
+  "before_repair_path_report": {
+    "min": {
+      "first": {
+        "start": "u_core.g_sm[3].d_osr[28]",
+        "end": "u_core.g_sm[3].d_x[28]",
+        "slack": 0.171486
+      },
+      "violated_paths": {}
+    },
+    "max": {
+      "first": {
+        "start": "u_core.u_crc.setb",
+        "end": "u_core.crc_value[19]",
+        "slack": -0.816749
+      },
+      "violated_paths": {
+        "setup": 25
+      }
+    }
+  },
+  "repairs": {
+    "nets": 11,
+    "drive_changes": 11,
+    "delayed_pins": 0
+  }
+}

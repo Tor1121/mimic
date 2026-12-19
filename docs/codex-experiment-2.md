@@ -21,21 +21,14 @@ short on even one placement rules out adoption. The individual
 measurements below help decide what to try together.
 
 The second comparator lets two machines recognize different masked
-addresses on the same clock. The first two complete builds passed
-their original checks. The third has passed timing, equivalence and
-the latch check. Its full layout and pin checks are in progress.
-The 40% request misses the new setup margin. The 48% request misses
-the new hold margin.
+addresses on the same clock. Only the 47% placement of that change
+alone has both margins. I am testing the comparator together with
+the receiver that can run at 48 MHz. The combined layout has its own
+timing repair.
 
-| Request | Start | Slow setup (ns) | Fast hold (ns) | Cell area (µm²) |
-| ---: | ---: | ---: | ---: | ---: |
-| 40% | 46% | +0.1187 | +0.1924 | 604,854 |
-| 47% | 47% | +0.7867 | +0.1722 | 603,809 |
-| 48% | 48% | +1.1245 | +0.0240 | 604,602 |
-
-**What I did not check.** The results are for separate changes.
-I have not verified a combined design or the newer software added
-on the main branch after the reference commit.
+**What I did not check.** The combined layout and its checks are
+still in progress. The results below for a single feature cannot
+establish the margins of the combination.
 
 ## Reading the results
 
@@ -606,8 +599,46 @@ levels and checks both output enables and answers. Clearing a script
 also clears the second comparison after using the host helper
 (`c88cc49`).
 
-**What I did not check.** These are equality tests. The trial does not
-provide arbitrary logic on the pins or capture pulses between clocks.
+### The cost of the second comparison alone
+
+**Not adopted on its own.** All three routes meet the clock, but the
+first has only 119 ps of setup margin and the last only 24 ps of hold
+margin. Compared with the frozen chip at each request, the extra
+comparison costs 149 to 275 cells and 534 to 3,832 µm². Wire length
+increases by 167,360 to 197,531 µm. The SRAM stays the same.
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Setup (ns) | Hold (ns) | Grid | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [40%](../experiments/design2/results/match-40.json) | 46% | 41,499 | 604,854 | 3,191,001 | +0.1187 | +0.1924 | 0 | 0.203 | 0.216 |
+| [47%](../experiments/design2/results/match-47.json) | 47% | 41,474 | 603,809 | 3,196,173 | +0.7867 | +0.1722 | 0 | 0.252 | 0.202 |
+| [48%](../experiments/design2/results/match-48.json) | 48% | 41,474 | 604,602 | 3,188,112 | +1.1245 | +0.0240 | 0 | 0.226 | 0.200 |
+
+Each placement passed all ten prechecks, layout versus schematic,
+equivalence with both choices of fill, and the check of 2,963 latches.
+Changing the netlist on purpose broke equivalence on each route.
+All 58 original pin tests and the extra two-address test passed on
+each routed netlist. The only unconnected pin was the unused enable.
+All three had zero wire, antenna, slew, load or fanout violations.
+Both supplies connected and 22 stripes landed on the SRAM columns
+in each case.
+
+The 40% and 48% builds ran out of memory during routing. I resumed
+from saved files at the final and first routing passes respectively.
+The 47% build ran through voltage drop first and resumed at GDS output.
+The linked records give the file hashes used for each restart.
+
+At 48%, Magic also ran out of memory. The next step read its empty
+report as zero errors. I repeated that check and its report reader on
+the same GDS and layout database. I checked both input hashes, the
+settings and the command. The finished check marked 115,228 boxes
+inside the SRAM. At 40% and 47% it marked 115,230 and 115,231 there.
+All three reports had zero boxes outside it. The
+[comparison script](../experiments/design2/scorecard.py) rejects an
+empty report and checks the timing margins before rounding.
+
+**What I did not check.** I did not repeat all three builds from
+scratch after the restarts. These are equality tests. The trial does
+not provide arbitrary logic on the pins or capture pulses between clocks.
 
 ## Two frame buffers
 

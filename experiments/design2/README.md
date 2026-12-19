@@ -500,3 +500,14 @@ Yosys checks one edge of the combined flip-flop core with reset released.
 Each register may have any value. The tool must find counterexamples
 with a shared mask and with tracking selected by just the low two bits
 of the word. Both edits stay in temporary copies.
+
+## Comparing completed layouts
+
+Run `python3 experiments/design2/scorecard.py` in the experiment checkout.
+It subtracts the frozen chip at the same requested density for cells,
+cell and memory area (µm²) and wire length (µm). Both slacks are in ns.
+A passing row requires the complete layout checks, all pin tests and
+both timing reserves before rounding. The three rows must describe
+the same design. The two weakest margins can come from different rows.
+The script checks the saved records. Use the commands above to repeat
+the regression and the builds.
