@@ -529,3 +529,11 @@ run `python3 -m unittest discover -s verif/layout`. The timing report
 names a pin. The netlist shows how the address and data wires reach
 it. The tests swap two bits to check that the comparison can detect
 a wiring error on the bus.
+
+For both routing fixes use `python3 experiments/design2/routed.py ../routed`.
+This adds the short horizontal guides before the first route. The same
+script works at all three requests. The second fix changes files under
+`verif/layout/` only, so compare the full staged tree as well as `src/`
+when matching a layout with its source. Run
+`python3 experiments/design2/test_near_pins.py` to check that the
+scorecard rejects an earlier version with the same source ID.

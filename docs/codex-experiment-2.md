@@ -1321,3 +1321,31 @@ wires makes the comparison fail as intended.
 
 **What I did not check.** This table stops before the buffer. It gives
 no repaired slack, voltage drop or complete build result.
+
+### Why the router stopped at 48%
+
+**The router could not connect two nearby branches.** It stopped with
+`DRT-0218` before running the first timing check. The guide at that
+point was the same before and after the SRAM detour. It asked for a
+horizontal step on Metal2, where the tracks run vertically.
+
+The new rule looks for a one-step horizontal guide on Metal2 with
+a pin in each column, at most one grid row away. It puts the step on
+Metal3 and joins the layers at each end, keeping any vias already
+there. It leaves the pin guides and supply wires alone. It uses no
+list of wires from another run.
+
+| [Saved placement](../experiments/design2/combined/near-pins.json) | Signals around SRAM | Short links moved | Changes on a second pass | Placement file changed |
+| --- | ---: | ---: | ---: | --- |
+| 40% | 8 | 0 | 0 | No |
+| 47% | 23 | 0 | 0 | No |
+| 48% | 14 | 2 | 0 | No |
+
+All 43 layout tests passed. The two new tests trace paths from both
+pins to the trunk and check that more distant pins do not trigger the
+change. The RTL and register map are unchanged. The repair runs in the
+build. Its code is outside `src/`, so the scorecard checks the whole
+staged tree.
+
+**What I did not check.** These tests examine guides. They do not show
+that a wire fits, clears the layout rules or meets either timing margin.

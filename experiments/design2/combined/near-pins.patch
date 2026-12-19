@@ -1,0 +1,147 @@
+diff --git a/verif/layout/obstacle.py b/verif/layout/obstacle.py
+index 7321a99254e131ca56803bc6d14e6e6cf2862ee9..821885e23298ce6621fbf43a6a6c50f8609a8599 100644
+--- a/verif/layout/obstacle.py
++++ b/verif/layout/obstacle.py
+@@ -55,6 +55,50 @@ def bridge(original, right, top, pitch, index):
+     return sorted(paths)
+ 
+ 
++def sideways(guides, candidates, pitch):
++    """Give adjacent pin columns a horizontal track and a via at either end.
++
++    Metal2 has vertical tracks. A guide just two grid cells wide on it
++    can leave a pin disconnected even though the boxes touch. Reuse any
++    existing vias on the trunk. Preserve the pin access guides verbatim.
++    """
++    pins = {(g.x, g.y) for g in guides if (g.low, g.high) == (1, 2)}
++    old, new = set(), set()
++    for g in candidates:
++        ends = (g.x, g.x + pitch)
++        if all(any((x, g.y + shift) in pins for shift in (-pitch, 0, pitch))
++               for x in ends):
++            old.add(g)
++            new.add(g._replace(low=3, high=3))
++            for x in ends:
++                new.add(Guide(2, 3, x, g.y, x + pitch, g.Y))
++    return old, new - guides
++
++
++def nearby(net, pitch, layers):
++    import odb
++    boxes = {}
++    candidates = set()
++    for g in net.getGuides():
++        b = g.getBox()
++        rect = Guide(g.getLayer().getRoutingLevel(), g.getViaLayer().getRoutingLevel(),
++                     b.xMin(), b.yMin(), b.xMax(), b.yMax())
++        boxes.setdefault(rect, []).append(g)
++        if rect.low == rect.high == 2 and rect.X - rect.x == 2 * pitch and rect.Y - rect.y == pitch:
++            candidates.add(rect)
++    changeable = {r for r in candidates if not any(g.isConnectedToTerm() or g.isJumper()
++                                                   for g in boxes[r])}
++    old, new = sideways(set(boxes), changeable, pitch)
++    congested = any(g.isCongested() for r in old for g in boxes[r])
++    for r in sorted(old):
++        for g in boxes[r]:
++            odb.dbGuide_destroy(g)
++    for g in sorted(new):
++        rect = odb.Rect(g.x, g.y, g.X, g.Y)
++        odb.dbGuide_create(net, layers[g.low], layers[g.high], rect, congested)
++    return len(old)
++
++
+ def detour(block):
+     """Edit only guides. Do not move cells, pins, wires or the supply grid."""
+     import odb
+@@ -73,12 +117,15 @@ def detour(block):
+ 
+     tech = block.getDb().getTech()
+     layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
+-    plans = {}
++    plans, near = {}, []
+     for net in block.getNets():
+         blocked = []
+-        deep = False
++        deep = short = False
+         for g in net.getGuides():
+             b = g.getBox()
++            if (b.xMax() - b.xMin() == 2 * pitch and b.yMax() - b.yMin() == pitch
++                    and g.getLayer().getRoutingLevel() == g.getViaLayer().getRoutingLevel() == 2):
++                short = True
+             if b.xMin() >= right or b.yMin() >= top:
+                 continue
+             blocked.append(g)
+@@ -86,6 +133,8 @@ def detour(block):
+             if (b.xMin() < box.xMax() - pitch and b.yMin() < box.yMax() - pitch
+                     and b.xMax() > box.xMin() + pitch and b.yMax() > box.yMin() + pitch):
+                 deep = True
++        if short and not net.isSpecial():
++            near.append(net)
+         if not deep:
+             continue
+         if net.isSpecial() or any(g.isConnectedToTerm() or g.isJumper() for g in blocked):
+@@ -109,6 +158,8 @@ def detour(block):
+         replaced += len(blocked)
+         added += len(new)
+     print(f"Rerouted guides on {len(plans)} nets, replacing {replaced} boxes with {added}.")
++    turns = sum(nearby(net, pitch, layers) for net in near)
++    print(f"Moved {turns} short links to horizontal tracks.")
+     return len(plans)
+ 
+ 
+diff --git a/verif/layout/test_near_pins.py b/verif/layout/test_near_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..aed899fa4408ac1e422c367934276e868837777f
+--- /dev/null
++++ b/verif/layout/test_near_pins.py
+@@ -0,0 +1,50 @@
++"""Connect close pin pairs on the horizontal routing layer."""
++import unittest
++
++from obstacle import Guide, sideways
++from test_obstacle import graph
++
++
++def via(layer, x, y):
++    return Guide(layer, layer + 1, x, y, x + 1, y + 1)
++
++
++class AdjacentPins(unittest.TestCase):
++    def test_connect_adjacent_branches_without_moving_either_pin(self):
++        turn = Guide(2, 2, 4, 6, 6, 7)
++        for left, right in ((5, 5), (7, 6), (6, 5), (6, 6)):
++            with self.subTest(rows=(left, right)):
++                # The long trunk on Metal4 already has a stack of vias
++                # at the bend. Keep that stack, even if one is redundant.
++                pins = [via(1, 4, left), via(1, 5, right)]
++                layers = {turn, *pins, via(2, 4, 6), via(3, 4, 6),
++                          Guide(4, 4, 4, min(left, 6), 5, 12),
++                          via(2, 4, left), via(3, 4, left)}
++                if right != 6:
++                    layers.add(Guide(2, 2, 5, right, 6, 7))
++                removed, moves = sideways(layers, {turn}, 1)
++                self.assertEqual(removed, {turn})
++                self.assertEqual(moves, {Guide(3, 3, 4, 6, 6, 7), via(2, 5, 6)})
++                after = (layers - {turn}) | moves
++                edges = graph(after)
++                seen, stack = set(), [(4, 4, 11)]
++                while stack:
++                    here = stack.pop()
++                    seen.add(here)
++                    stack.extend(edges[here] - seen)
++                self.assertEqual(seen, set(edges))
++                self.assertTrue({(1, 4, left), (1, 5, right)} <= seen)
++                self.assertEqual(sideways(after, set(), 1), (set(), set()))
++
++    def test_do_not_change_a_terminal_or_distant_crossing(self):
++        horizontal = Guide(2, 2, 40, 60, 60, 70)
++        left = Guide(1, 2, 40, 60, 50, 70)
++        right = Guide(1, 2, 50, 60, 60, 70)
++        sides = {horizontal, left, right}
++        self.assertEqual(sideways(sides, set(), 10), (set(), set()))
++        self.assertEqual(sideways(sides, {horizontal}, 10)[1],
++                         {Guide(3, 3, 40, 60, 60, 70),
++                          Guide(2, 3, 40, 60, 50, 70), Guide(2, 3, 50, 60, 60, 70)})
++        for other in (right._replace(y=80, Y=90), left, horizontal._replace(low=3, high=3)):
++            self.assertEqual(sideways({horizontal, left, other}, {horizontal}, 10),
++                             (set(), set()))

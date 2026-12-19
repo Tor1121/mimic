@@ -9,6 +9,7 @@ from prepare import HERE, git
 STEPS = {
     "memory-pin": {"M\tsrc/mimic_repair.tcl", "M\tverif/layout/electrical.py",
                    "A\tverif/layout/test_memory_bus.py"},
+    "near-pins": {"M\tverif/layout/obstacle.py", "A\tverif/layout/test_near_pins.py"},
 }
 RECORDS = {key: json.loads((HERE / f"combined/{key}.json").read_text()) for key in STEPS}
 LAST = next(reversed(STEPS))

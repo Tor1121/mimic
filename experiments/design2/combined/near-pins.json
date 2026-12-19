@@ -1,0 +1,38 @@
+{
+  "prior": "132ec4f869f1bdb257b2ee21a382b09f896e255d",
+  "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "staged_tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e",
+  "layout_tests": 43,
+  "probes": [
+    {
+      "request": 40,
+      "placement_odb_sha256": "4e6b6c03b9792e07f6baadbf2eb8ba255e77b863d54ef438fdc274cc881a3bc1",
+      "affected_nets": 8,
+      "removed": 101,
+      "added": 60,
+      "short_links": 0,
+      "second_pass": 0,
+      "same_def": true
+    },
+    {
+      "request": 47,
+      "placement_odb_sha256": "80627b6243ba0a35b7b9214c1937b1263ec8606cf588177ec54882c538f9c655",
+      "affected_nets": 23,
+      "removed": 432,
+      "added": 205,
+      "short_links": 0,
+      "second_pass": 0,
+      "same_def": true
+    },
+    {
+      "request": 48,
+      "placement_odb_sha256": "f4bd22952054b941fbf0b8de3db03896c41029950d01e29bd813826deae442e3",
+      "affected_nets": 14,
+      "removed": 185,
+      "added": 110,
+      "short_links": 2,
+      "second_pass": 0,
+      "same_def": true
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import re
 from prepare import HERE, OPTIONS
 from combine import SPEC as COMBINED
 from guided import SPEC as GUIDED
+from routed import SPEC as ROUTED
 
 # SHA-256 of the 58 original test names, in run order, one per line.
 PIN_LIST = "c92aef52445b1583fced56de94593bc8ae0a3fe40666ae1d6b8d4a0aadc62614"
@@ -26,6 +27,8 @@ def design(trial):
         return COMBINED
     if trial == "guided":
         return GUIDED
+    if trial == "routed":
+        return ROUTED
     if trial in LAYOUT_OPTIONS:
         case, timing = LAYOUT_OPTIONS[trial]
         return OPTIONS[case]["timing"][timing]
@@ -45,7 +48,7 @@ def check_identity(row, trial, density):
     if row["src"] != spec["source"]:
         raise ValueError("Wrong hardware")
     # A repair implemented outside src/ can keep the same source ID.
-    if trial in ("combined", "guided") or trial in LAYOUT_OPTIONS or "staged_tree" in row:
+    if trial in ("combined", "guided", "routed") or trial in LAYOUT_OPTIONS or "staged_tree" in row:
         if row.get("staged_tree") != spec["staged_tree"]:
             raise ValueError("Wrong layout scripts")
 
@@ -96,7 +99,8 @@ def blockers(row):
             issues.append("unverified Magic rerun")
     if checks.get("precheck") != 10:
         issues.append("precheck")
-    joint = {source("combined"): COMBINED, source("guided"): GUIDED}.get(row.get("src"))
+    joint = {source("combined"): COMBINED, source("guided"): GUIDED,
+             source("routed"): ROUTED}.get(row.get("src"))
     pin_count = 64 if joint else 61 if row.get("src") == source("rxfast") else 59
     if joint:
         if row.get("staged_tree") != joint["staged_tree"]:
