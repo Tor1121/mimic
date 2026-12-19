@@ -51,6 +51,11 @@ for the queue. It changes only `verif/layout/`. Check the full staged
 tree with `git write-tree` in the prepared worktree. The full tree ID
 distinguishes these builds even when their `src/` trees match.
 
+Use `--timing bend` with `queue` to include the sizing pass and
+[shorten detours through inverters](timing/bend.patch). Run the
+same layout tests. The extra step works on the cells chosen by the
+current build. It has no stored list of gates.
+
 For the [CRC drive trial](timing/drive.patch), select `--timing drive`.
 This includes both previous repairs. It searches the slow paths again
 after changing the drive strengths. A gate with a heavy load and no

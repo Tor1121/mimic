@@ -35,6 +35,11 @@
         "source": "784f172c948f59131f3e0a08ff8a99a816efda5a",
         "staged_tree": "9455b2239b88ebc27fa61c0eaf8adefcb1ee3b30",
         "after": "pins"
+      },
+      "bend": {
+        "after": "margin",
+        "source": "7cf74883247485b7834113b9662eaa4e2e869d19",
+        "staged_tree": "8d4ebb660b0d1434fa45f9e7f1aab2bb78ba848b"
       }
     }
   },

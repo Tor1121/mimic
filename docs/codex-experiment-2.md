@@ -910,3 +910,29 @@ supplies connected and 22 stripes landed on the memory columns.
 
 **What I did not check.** This test uses the saved first route.
 I stopped at voltage drop and did not run the GDS checks.
+
+### Shortening the trip through an inverter
+
+**One inverter sends a signal past its destination and back.**
+On the late queue path the first buffer sits near the memory,
+the next near the middle of the chip. The inverter between them
+sits near the far end.
+
+The [placement change](../experiments/design2/timing/bend.patch)
+looks for an inverter with a single buffer on each side among the
+gates already chosen for resizing. It finds the nearest position
+inside the rectangle between those buffers. A path through any point
+inside that rectangle can be as short as going straight from one
+buffer to the other along horizontal and vertical tracks. The script
+leaves the inverter in place if it would move less than 400 µm.
+
+Both geometry tests failed before the change. All 30 layout tests
+passed with it. On the actual placement the legalizer moved just
+[one of 41,790 components](../experiments/design2/timing/bend.json).
+The distance between the buffers by way of the inverter fell from
+1,816.26 µm to 648.30 µm. Both versions of the netlist and the timing
+constraints were byte for byte identical. No register changed.
+
+**What I did not check.** These distances use the positions of the
+cells. The wires may take a longer route. Moving an inverter may
+also make its other loads slower.
