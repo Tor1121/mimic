@@ -17,16 +17,19 @@ jobs:
         with:
           node-version: '22'
       - name: pioasm and the official examples, pinned
-        run: |
-          git clone --depth 1 --branch 2.3.1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-sdk "$HOME/pico-sdk"
-          git -C "$HOME/pico-sdk" sparse-checkout set tools/pioasm
-          git clone --depth 1 --branch sdk-2.3.1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-examples "$HOME/pico-examples"
-          git -C "$HOME/pico-examples" sparse-checkout set pio
+        run: &setup_pico |
+          source tools/retry_download.sh
+          checkout_pico() {
+            git clone --depth 1 --branch "$1" --filter=blob:none --sparse "https://github.com/raspberrypi/$2" . &&
+              git sparse-checkout set "$3"
+          }
+          retry_download checkout_once "$HOME/pico-sdk" checkout_pico 2.3.1 pico-sdk tools/pioasm
+          retry_download checkout_once "$HOME/pico-examples" checkout_pico sdk-2.3.1 pico-examples pio
           cmake -S "$HOME/pico-sdk/tools/pioasm" -B "$HOME/pioasm" -DPIOASM_VERSION_STRING=ref
           cmake --build "$HOME/pioasm" -j4
           echo "PIOASM=$HOME/pioasm/pioasm" >> "$GITHUB_ENV"
           echo "PIO_EXAMPLES=$HOME/pico-examples/pio" >> "$GITHUB_ENV"
-      - run: pip install pytest==8.4.2
+      - run: pip install pytest==8.4.2 --retries 3
       - name: Install board tools and build the replay simulator
         run: |
           sudo apt-get update -y
@@ -45,7 +48,9 @@ jobs:
           set -o pipefail
           cd sw
           # Keep each sigrok CLI with its matching decoders. Run every file once.
-          device_tests=(tests/test_device_protocols.py tests/test_register_targets.py tests/test_peripheral_trials.py)
+          # Include direct readers and tests that import the shared pinned fixture.
+          grep -lE 'MIMIC_DECODERS|^from test_device_protocols import .*\bpinned\b' tests/test_*.py > "$RUNNER_TEMP/device-tests"
+          mapfile -t device_tests < "$RUNNER_TEMP/device-tests"
           python -m pytest -v -rs --color=no tests "${device_tests[@]/#/--ignore=}" | tee "$RUNNER_TEMP/software.log"
 
           prefix="$RUNNER_TEMP/device-judge"
@@ -60,6 +65,8 @@ jobs:
       - name: The demo of the tutorial, as printed there
         run: cd sw && python examples/dmx_demo.py /tmp/dmx.vcd
       - name: Model vs rp2040js, random programs
+        env:
+          npm_config_fetch_retries: '3'
         run: make oracle CASES=10000 SEED=1
       - name: Model vs rp2040js, official example programs
         run: cd verif/oracle && python differential.py --examples "$PIO_EXAMPLES" --cases 3400
@@ -83,12 +90,12 @@ jobs:
         # 13.0, as the Tiny Tapeout gate-level test uses: the IHP cell models
         # need the delayed signals of timing checks, which 12 does not drive
         run: |
-          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -O https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
           sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - run: pip install -r test/requirements.txt
+      - run: pip install -r test/requirements.txt --retries 3
       - name: SPI pin regressions on the clean chip and individual planted faults
         run: |
           python verif/mutation/unnoticed/host.py
@@ -138,7 +145,7 @@ jobs:
           PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
           mkdir -p cells
           for f in sg13cmos5l_stdcell.v sg13cmos5l_udp.v; do
-            curl -fsSL -o cells/$f $PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/$f
+            curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o cells/$f $PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/$f
           done
           make -C verif/lockstep STORAGE=latch PDK_CELLS=$PWD/cells SEEDS=20 CYCLES=5000
           python -m cocotb_tools.check_results verif/lockstep/results.xml
@@ -149,12 +156,12 @@ jobs:
       - uses: actions/checkout@v6
       - name: Install iverilog
         run: |
-          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -O https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
           sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - run: pip install -r test/requirements.txt
+      - run: pip install -r test/requirements.txt --retries 3
       - name: The FPGA wrapper with the board's scripts, through its header pins
         run: |
           make -C flow/fpga/de10_standard/sim
@@ -196,16 +203,8 @@ jobs:
         with:
           python-version: '3.11'
       - name: pioasm and the official examples, pinned
-        run: |
-          git clone --depth 1 --branch 2.3.1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-sdk "$HOME/pico-sdk"
-          git -C "$HOME/pico-sdk" sparse-checkout set tools/pioasm
-          git clone --depth 1 --branch sdk-2.3.1 --filter=blob:none --sparse https://github.com/raspberrypi/pico-examples "$HOME/pico-examples"
-          git -C "$HOME/pico-examples" sparse-checkout set pio
-          cmake -S "$HOME/pico-sdk/tools/pioasm" -B "$HOME/pioasm" -DPIOASM_VERSION_STRING=ref
-          cmake --build "$HOME/pioasm" -j4
-          echo "PIOASM=$HOME/pioasm/pioasm" >> "$GITHUB_ENV"
-          echo "PIO_EXAMPLES=$HOME/pico-examples/pio" >> "$GITHUB_ENV"
-      - run: pip install pytest==8.4.2
+        run: *setup_pico
+      - run: pip install pytest==8.4.2 --retries 3
       - name: The replay notices a fault planted in a copy of the Verilog
         run: make -C verif/replay check
       - name: Every test of the model, with the Verilog beside the model
