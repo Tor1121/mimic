@@ -57,17 +57,32 @@ class I2CListener:
         host.bus.write(R.FDEBUG, 1 << (R.FDEBUG_RXSTALL_LSB + self.sm))
         host.set_enabled((1 << self.sm_watch) | (1 << self.sm))
 
+    _capture = None
+
+    def buffer(self, count=1023):
+        """Reserve one store word per START or byte. Read once after STOP."""
+        from ._capture import Capture
+        if self._capture is not None:
+            raise RuntimeError("finish the previous capture first")
+        self._capture = Capture(self.host, self.sm, count)
+
     def read(self):
         """What has passed since the last call: "S" for a START, and
         (byte, acknowledged) for each byte, in order. Raises Overrun if the
         chip had to wait for the host at any time since the start."""
-        out = []
-        while not self.host.rx_empty(self.sm):
-            w = self.host.get(self.sm) & 0xFFFF
-            out.append("S" if w == 0xFFFF else ((w >> 1) & 0xFF, not w & 1))
-        if (self.host.bus.read(R.FDEBUG) >> (R.FDEBUG_RXSTALL_LSB + self.sm)) & 1:
-            raise Overrun("the listener's queue filled: bytes were lost")
-        return out
+        if self._capture is not None:
+            capture, self._capture = self._capture, None
+            try:
+                words = capture.finish()
+            except OverflowError as error:
+                raise Overrun(str(error)) from error
+        else:
+            words = []
+            while not self.host.rx_empty(self.sm):
+                words.append(self.host.get(self.sm) & 0xFFFF)
+            if (self.host.bus.read(R.FDEBUG) >> (R.FDEBUG_RXSTALL_LSB + self.sm)) & 1:
+                raise Overrun("the listener's queue filled: bytes were lost")
+        return ["S" if w == 0xFFFF else ((w >> 1) & 0xFF, not w & 1) for w in words]
 
 
 def transfers(events):

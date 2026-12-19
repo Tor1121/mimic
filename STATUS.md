@@ -251,7 +251,8 @@ of the loaded programs from those of the hardware.
   400 kbit/s (65 clocks low, 55 high) or 100 kbit/s (228 low, 252 high).
   After a modelled 1 µs rise there are 12 spare high clocks at 100 kbit/s.
   At 40 MHz `I2C40` gives both rates, with no spare low time at 400 kbit/s.
-  Both lines float during setup. The [wire tests](sw/tests/test_lift_limits.py)
+  Both lines float during setup. The driver reports a final write NACK
+  and still ends a read with a NACK. The [wire tests](sw/tests/test_lift_limits.py)
   cover one controller with pull-ups and a modelled target. Host stalls
   can lengthen a transfer. The unchanged Pico program still drives high
   briefly at setup and its shortest low lasts only 15 of 32 ticks.
@@ -271,12 +272,14 @@ of the loaded programs from those of the hardware.
   uses one endpoint to read switches and set lights. It worked through
   a hub on one laptop on two days. The full-speed device needs a 48 MHz
   board clock. Its [keyboard tests](sw/tests/test_usb_keyboard.py) are
-  digital. They do not measure the pads.
+  digital. The driver keeps up to 16 sampled switch changes behind a
+  pending report. Pulses between samples can still disappear.
 - **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. With
   `full_dlc=True` the four-machine 11-bit node supports all remote
   DLCs and caps data at eight bytes. The mixed-ID node still expects
   remote DLC zero. Error handling is [partial](docs/protocols.md#what-is-missing).
-  No CAN FD.
+  The error node can retry a missing ACK while error-active if the host
+  polls it and specifies a retry count. No CAN FD.
 - **DALI.** The lamp retains three ordinary queries and five commands.
   The [host can commission an unaddressed lamp](sw/mimic/drivers/dali.py)
   by search. The address is volatile.

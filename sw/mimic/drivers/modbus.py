@@ -95,7 +95,8 @@ class ModbusRx:
 class ModbusDevice:
     """A Modbus device (the answering side) with a table of 16-bit holding
     registers: it answers "read holding registers" (function 3) and "write
-    single register" (function 6), refuses other functions with exception 1
+    single register" (function 6), multiple write (16) and mask write (22).
+    It refuses other functions with exception 1
     and addresses outside the table with exception 2, and is silent for
     other devices' addresses and for frames whose CRC is wrong."""
 
@@ -110,6 +111,28 @@ class ModbusDevice:
         if len(frame) < 2 or frame[0] != self.address:
             return None
         fn = frame[1]
+        if fn in (16, 22):
+            invalid = bytes([self.address, fn | 0x80, 3])
+            if len(frame) < 7:
+                return invalid
+            at = (frame[2] << 8) | frame[3]
+            value = (frame[4] << 8) | frame[5]
+            if fn == 16:
+                if not 1 <= value <= 123 or frame[6] != 2 * value or len(frame) != 7 + frame[6]:
+                    return invalid
+                if at + value > len(self.registers):
+                    return bytes([self.address, 0x90, 2])
+                # Validate the whole range before changing the first register.
+                self.registers[at:at + value] = [(frame[i] << 8) | frame[i+1]
+                                                 for i in range(7, len(frame), 2)]
+                return frame[:6]
+            if len(frame) != 8:
+                return invalid
+            if at >= len(self.registers):
+                return bytes([self.address, 0x96, 2])
+            select = (frame[6] << 8) | frame[7]
+            self.registers[at] = (self.registers[at] & value) | (select & ~value)
+            return frame
         if fn not in (3, 6):
             return bytes([self.address, fn | 0x80, 1])
         if len(frame) != 6:

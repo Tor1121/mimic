@@ -9,9 +9,10 @@ This review starts from `e8f5b9d`. It groups repeated claims from
 [STATUS](../STATUS.md), [protocols](protocols.md#what-is-missing), the
 other pages and [flow reports](../flow/reports) by the limit a user
 would encounter. Dated experiments can describe an older chip.
-Each row has one verdict. Of **101 entries**, **15 are lifted here**,
-**57 could be lifted by a program** and **29 need hardware**. See
-[the ten follow-ups in priority order](#ten-more-limits-in-priority-order).
+Each row has one verdict. Of **101 entries**, **25 are lifted here**,
+**47 could be lifted by a program** and **29 need hardware**. See
+[the second batch](#ten-more-limits-in-priority-order) and
+[the latest ten](#third-batch-in-priority-order).
 These counts use the original baseline. The first Ethernet change also
 landed on `main` in [the ping fix](../flow/reports/ping-second-reply-2026-12-17.md).
 It counts once. Both receive modes now use that transmitter.
@@ -54,8 +55,9 @@ Its final jump pulls SCL low. Dispatch to the first address bit now
 takes the same five ticks as dispatch after an ACK. Each ordinary
 Fast-mode bit holds the previous value for five ticks and sets up
 the next for eight. The high phase checks SCL after four ticks.
-The program waits for SCL on data and ACK clocks. As in the original
-driver, a NACK on the final write byte is ignored. START and STOP use
+The program waits for SCL on data and ACK clocks. The [driver](../sw/mimic/drivers/i2c.py)
+now checks the final write ACK as well. Only the last read byte uses
+the expected NACK. START and STOP use
 timed line states, so do not assume arbitrary stretching there.
 
 [Wire checks](../sw/tests/test_lift_limits.py) write four bytes, write
@@ -198,6 +200,66 @@ additional third-round checks. Run from `sw/` after building replay.
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_board_limits.py tests/test_i2c_margin.py
 ```
 
+## Third batch in priority order
+
+These ten rows come from the 57 program or host proposals at `f7b50c5`.
+The first three address silent failures in the controllers, keyboard
+and CAN node on [the status page](../STATUS.md). Next comes the
+[held-out Z80 port](held-out-2.md). Its original pin count still limits
+the address bus. The rest address short queues, missing register
+operations and card formats on a first board. As above, each verdict
+covers the specific change in the row. The last column states what
+can still fail.
+
+| Rank and old limit | Verdict | What to use and what remains |
+| --- | --- | --- |
+| 1. A NACK on the final I2C write byte went unnoticed | Lifted here | All three controller drivers return −1 on a final write NACK. A final read NACK still ends a successful read. START and STOP still assume no intervening stretch. No multi-controller arbitration. |
+| 2. A short USB keypress could vanish behind an unread report | Lifted here | At full speed `Keyboard.poll` retains 16 sampled changes in order behind IN 1. On overflow it counts drops and keeps the newest state. A pulse between host samples remains invisible. Eight-byte reports, host CRC, no lost-ACK retry, boot protocol or LED output. |
+| 3. CAN error signalling required manual retries after a missing ACK | Lifted here | `ErrorNode.send(..., retries=n)` retries the same words through `poll()` up to n times while error-active. Default zero. Arbitration loss and other faults still require host action. One outstanding frame. Poll between frames and allow eight idle bits after servicing a stuff error. |
+| 4. Z80 RAM could drive the previous byte and expose only 32 bytes | Lifted here | `Z80Ram(..., banked=True)` maps one of up to 32 writable 32-byte banks. It drives only the requested byte from clock ten. Change banks only with the CPU disconnected. Five address pins still select 32 bytes at once. The original nine-clock profile drives early. Paired TX already fits the separate 17-bit cycle. |
+| 5. The mode 0 SPI target queued four replies | Lifted here | `SpiTarget.buffer(replies, count)` moved 512 bytes each way without service at 16 chip clocks per bit. No extra machine. MISO release is still delayed. Leave CS high for 24 clocks with the default watchdog. Empty replies still give FF. |
+| 6. The default I2C target lost the fifth write and had four queued replies | Lifted here | `I2CTarget.buffer(replies, count)` kept 24 writes and supplied 24 reads at 400 kbit/s without service. Excess writes can still be acknowledged. Empty reads still give FF without stretching. The four-byte default and `stretch=True` remain available. |
+| 7. The passive I2C listener overran while the host was busy | Lifted here | `I2CListener.buffer()` reserves 1,023 events, one per START or byte with ACK. The 1 MHz capture matched the decoded wires. No STOP records. The active stand-in still stretches only reads and needs service between writes, about 20 bit times. |
+| 8. The Modbus RTU device handled only functions 3 and 6 | Lifted here | Function 16 writes 1–123 holding registers after checking length and range. Function 22 masks one register. Bad CRCs leave the table untouched. Other functions still get exception 1. Provide RS-485 direction separately. |
+| 9. MDIO supported only Clause 22 and drove high | Lifted here | `read45` and `write45` send an address frame and one data frame at 1 MHz. `open_drain=True` sinks lows and releases highs, including preamble, with a pull-up. Default push-pull. Station only, full preamble, no post-increment. |
+| 10. Wiegand TX stopped at 32 bits and the card helper expected 26 | Lifted here | `send_card(..., bits=34)` and a 34-bit controller use two 16-bit fields with even then odd parity. RX joins two 17-bit words and rejects either bad parity bit. Select 26 or 34 ahead of time. No automatic framing or recovery from missing pulses. |
+
+### Buffering a transaction
+
+For the SPI or I2C target, call `buffer(replies, count)` while idle
+with empty queues. The [capture driver](../sw/mimic/drivers/_capture.py)
+uses store words 0 through `count - 1` for incoming bytes, then one word
+per reply byte. Reserve 1–1,023 incoming words. The sum must fit 1,024.
+Give both streams exclusive access and leave the host bus idle while
+the controller clocks the transfer. After deselection or STOP, call
+`received()` once. It discards unused replies and raises `OverflowError`
+on excess input or RX stall. A slow host cannot prevent a controller
+from sending too much. Arm again for the next transaction.
+
+For a passive I2C trace use `listener.buffer(count)` with no replies
+and `listener.read()` after STOP. An overrun raises `Overrun`. The
+capture is finite and does not wrap.
+
+### Replaying the third batch
+
+[The regression file](../sw/tests/test_limit_extensions.py) first ran at
+`84718c3` against the old drivers. All ten tests failed while the model
+and Verilog agreed over 136,248 clocks. With the I2C controller moved
+off chip to leave the store bus free, the four-byte target still lost
+the fifth byte at `182dfb6` (85,752 matching clocks). The new tests
+select the optional paths and check the original wire expectations,
+malformed traffic, overflow and recovery. All 35 cases passed on 36
+chip instances over **1,194,734 matching clocks**.
+
+From the repository root, with [the software prerequisites](check-it-yourself.md)
+and `PIO_EXAMPLES` set, run
+
+```sh
+make -C verif/replay
+cd sw
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_limit_extensions.py
+```
+
 ## Remaining protocol limits
 
 ### I2C, 1-Wire and slow buses
@@ -208,18 +270,12 @@ See [protocols](protocols.md), [program faults](program-faults.md),
 
 | Stated limit | Verdict | What it would take |
 | --- | --- | --- |
-| Last write byte NACK ignored. Timed START and STOP states assume no intervening stretch. No multi-controller arbitration | Could be lifted by a program | Check the final write ACK separately from the expected NACK on the last read. Wait for SCL during the control sequence, sample SDA on transmitted ones and release both lines on loss. |
-| Default target loses a fifth write and sends FF on empty reads | Could be lifted by a program | Already selectable with `stretch=True`. Service the queue while SCL is low. Add a watchdog and release both wires on abandoned transfers. A controller that ignores stretching needs prebuffered data. |
-| Listener overrun, stand-in needs service between writes, about 20 bit times, stretches reads only | Could be lifted by a program | Stream the passive capture to the store. For active emulation use the stretching receive loop and mark transaction boundaries in the buffered data. |
 | Nonvolatile contents across power loss | Needs hardware | The store is SRAM. A host can reload a saved image if it has persistent storage. |
 | No 1-Wire overdrive | Could be lifted by a program | Use a faster tick and shorter reset, presence and slot paths. Switch at the overdrive command and budget synchronizer delay against the read strobe at 48 MHz. |
-| Modbus device handles function 3 and 6 only, RS-485 direction separate | Could be lifted by a program | Dispatch more functions in the host. Side-set a spare pin for transmit enable through the last stop bit, allowing for the transceiver turnaround time. |
 | ST7920 write-only, fixed waits | Could be lifted by a program | With R/W connected to a spare output and DB4–7 on bidirectional pads, release data before reading the busy flag and RAM in two nibbles. A board with R/W tied low needs rewiring. |
-| Wiegand reader sends at most 32 bits, card helper expects 26 | Could be lifted by a program | Keep a frame counter across pulls, push receive chunks and check parity for the selected format in the driver. |
 | T=0 fixed exchange without speed negotiation or parity retries | Could be lifted by a program | Parse procedure bytes and negotiation on the host, change divider between characters and reserve a retry path on the machine. |
 | ADB fixed address 2, register 0 and two bytes. Joybus preloaded poll reply | Could be lifted by a program | Decode commands into a register table, load responses ahead of turnaround and implement writes or controller state updates. |
 | SENT one data byte and checksum, servo demo eight intervals, S.BUS fixed footer, LCD status only | Could be lifted by a program | Extend the host frame builders and parsers, stream longer pulse trains, select the footer variant and keep a display memory image. |
-| MDIO Clause 22 station only, active preamble and data highs | Could be lifted by a program | Add address cycles for Clause 45. For pulled-up MDIO shift complemented bits to directions, release before turnaround and check the PHY delay. |
 | SDA2506 controller drives ones, memory image has no partial read or bulk erase | Could be lifted by a program | Send sink enables on D. Stop reads on deselect and walk the addressed store for total erase. The later memory already performs individual writes and erases. |
 
 ### Ethernet
@@ -250,7 +306,6 @@ and [receiver follow-up](../flow/reports/program-deadlines-2026-12-17.md#follow-
 | Eight-byte control packets, no host-to-device data stage, unsupported requests stall | Could be lifted by a program | Buffer and assemble OUT packets, check length and toggles, handle duplicates and the status IN. Larger legal full-speed packets require streaming or new packing. Eight is the low-speed control limit. |
 | Only IN retries in the full-speed retry profile, prior profile ignores missing ACK, final completion requires polling | Could be lifted by a program | Persist each transfer until a valid handshake, reject duplicate OUT data without applying it twice and poll completion even for the final packet. Preserve old and new address state until status succeeds. |
 | Retry and interrupt IN compete for the handshake machine, its FIFO, IRQ5 and watchdog. Interrupt mode ignores both ACKs | Could be lifted by a program | Try moving replay data to the store and ACK detection to the receive path. Prequeue both answers, retain per-endpoint toggles and retest every busy path. Fit in the four machines remains open. |
-| Fixed eight-byte reports, host computes CRC, short presses can vanish between polls, no boot protocol or LED output | Could be lifted by a program | Store length and CRC with each report, latch transitions until sent, implement class requests and the LED output data stage. A pulse wholly between samples needs a faster sampler. |
 | Status IN before report publication, address change during a live report unsupported, possible NAK or silence during change | Could be lifted by a program | Quiesce reports for the status exchange and double-buffer address and token state. Switch at a confirmed transaction boundary. |
 | Only newest completed full-speed request survives overrun. Invalid traffic can leave payload words. Low-speed SETUP plus empty status fills four words | Could be lifted by a program | Drain promptly, stage packets in the store and commit boundaries only after CRC. Discard invalid tails and apply backpressure before accepting more. Bound latency even for reset detection between keep-alives. |
 | Store contention can delay report handshakes. No deadline guarantee with another user | Could be lifted by a program | Keep the existing two idle clocks per transferred word, reserve lookup windows and exclude unrelated transfers during service. |
@@ -271,7 +326,6 @@ and [the ACK timing report](../flow/reports/program-deadlines-2026-12-17.md#can-
 | No receive filtering, four RX words, one long frame or two short, loss during host delay | Could be lifted by a program | Compare identifiers before committing payloads, keep acknowledging valid traffic and stream accepted frames to a bounded queue. |
 | Start can lag by a tick. ACK can begin three clocks early at 250 kbit/s. Overlap alone does not guarantee the sample point | Could be lifted by a program | Recheck RXD immediately before start, resynchronize to edges, retime the ACK for a specified phase range and sweep divider phases. For the proved 75–87.5% window the delimiter sample must be within the last 2.5 receiver ticks. |
 | Exact edge placement for arbitrary unknown phase or delay | Needs hardware | A clocked pad has a finite timing grid. Phase capture or a separate timing interface would be needed for tighter guarantees. |
-| Poll between frames, discard partial RX, one send and manual retries, eight idle bits after servicing a stuff error | Could be lifted by a program | Have the driver retain pending frames, flush partial words on flags, retry after idle and run the recovery counter concurrently with cleanup. Rebudget the packed programs and the 32-clock minimum in multiples of 16 for the error profile. |
 | Incomplete prolonged and overlapping flag counts, overload frames, passive transmit suspension | Could be lifted by a program | Count actual dominant runs and delimiters, recognize overload during intermission, update the host counters and gate TX on eight extra recessive bits when passive. |
 | Post-arbitration recessive-to-dominant mismatch can look like arbitration loss. Last transmitted EOF bit unchecked | Could be lifted by a program | Mark the arbitration boundary, compare TX against sampled RX through the seventh EOF bit and distinguish ACK, arbitration and bit errors. Recheck the flag deadline. |
 
@@ -284,7 +338,6 @@ and [the analyser](logic-analyser.md#what-it-cannot-do).
 | Stated limit | Verdict | What it would take |
 | --- | --- | --- |
 | Mode 0 target needs 11 clocks to first rise, halves of at least six, 12 rise-to-rise within a byte and 14 across bytes with arbitrary pauses. Allow 16 with the chip's controller | Could be lifted by a program | Preload the first bit, pipeline the next byte or unroll the last bit to remove PULL and counter setup from the critical path. Recheck the AA FF failures with 14 and 15 extra low clocks before rise eight. Extend other modes with phase-specific waits. |
-| Target CS high for 24 clocks by default, delayed MISO release, only four queued replies and FF on empty | Could be lifted by a program | Shorten the watchdog with a new pause analysis or use another machine to watch deselection. Stream responses, reserve RX space and choose a different filler. A shared controller must allow release before selecting another target. |
 | SWD test target has an ID and two writable words, 16 clocks per half, needs a line reset on unsupported or bad headers | Could be lifted by a program | Extend the request table with WAIT, FAULT, partial-transfer recovery, switching and a store-backed access port. Predecode the header to shorten turnaround. |
 | Real processor memory or debug access without a physical connection | Needs hardware | A simulated register bank cannot create an internal processor debug port. |
 | Serial JTAG TAP subset, three machines, fixed TCK pad 3, 24 clocks per half, TMS and TDI stable through high, no TRST | Could be lifted by a program | Relocate WAIT and pin windows, sample on the edge and add a reset watcher on a spare pad. The store TAP already trades breadth for one machine and an idle host. Add instructions and virtual scan registers through its action table. |
@@ -337,7 +390,6 @@ apply to the remaining task on today's chip. They do not revise the rounds.
 | IR code subset, EM4100 Manchester only, RC command decoder missing, T55xx tag did not answer | Could be lifted by a program | Encode additional documented envelopes, measure pulse widths for receive, select coding tables and schedule a tag response after a recognized command. |
 | Exact AC97 half-period off the 40 MHz grid | Needs hardware | Supply the demonstrated 24.576 MHz board clock. Fractional division gets an average with jitter. |
 | AC97 finite burst, synchronized Miller receiver, Morse speed known in advance, SIRC receiver only 12 or 15 bits | Could be lifted by a program | Stream or refill buffers at the required rate, recover phase from transitions, estimate the unit from marks and count a 20-bit frame before timeout. |
-| Z80 five address bits and 32-byte window, previous byte briefly driven, 17-bit cycle did not fit | Could be lifted by a program | Paired TX and speculative lookup already permit streamed cycles and 5 MHz RAM on that bus. Bank the small window and defer enable for clean data at a slower rate. |
 | Full 29-line Z80 interface | Needs hardware | Use address latches or expand the pin count. Banking cannot expose all signals simultaneously. |
 | PDI device subset, two address bytes with ten used bits, single-byte LDS/STS, valid stops assumed, no BREAK or stalled-clock recovery | Could be lifted by a program | The newer RAM already runs at 4 MHz with parity checks. Page in other opcodes, validate stops and reset on a long break or timeout. Stream bulk replies as in the wide TX test. |
 | DCF77 finite 102-minute playback, fixed standard time in 2000–2099, no leap seconds or drift correction | Could be lifted by a program | The calendar table walker already removes refill. Add century, zone and leap-event tables and periodic host calibration against an external reference. |

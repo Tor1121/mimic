@@ -389,7 +389,10 @@ For the keyboard, select `interrupt_in=1`. Pass the device and the
 board's vendor and product IDs to `Keyboard` in
 `sw/mimic/drivers/usb_keyboard.py`. Call `poll(switches, now_ms)` even
 during enumeration. The low five bits give the states of A through E.
-A short press that ends before the next report can be lost.
+The driver now queues up to 16 sampled changes behind an unread report.
+If the queue fills it preserves the oldest 15 and the current state,
+counting replacements in `dropped`. Reset or reconfiguration clears
+pending changes. A press entirely between calls is still invisible.
 
 ### Digital full-speed USB receive bug
 

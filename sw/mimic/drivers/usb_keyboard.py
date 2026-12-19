@@ -6,13 +6,16 @@
     # Repeatedly, including during enumeration
     keys.poll(switches, now_ms)
 
-Switches 0..4 hold down A..E. Changes that come and go while a previous
-report is queued can be missed. As in InterruptIn, there is no retry
+Switches 0..4 hold down A..E. Retain up to 16 sampled changes behind
+the report on the wire. On overflow keep the latest level in the last
+slot and count the dropped transitions. A pulse between polls is invisible. As in InterruptIn, there is no retry
 on lost ACK. Report protocol only, with no LEDs or boot interface.
 """
 import struct
 
 from .usb_device import Control
+
+MAX_CHANGES = 16
 
 
 # Generic Desktop / Keyboard. Two reserved bytes followed by an array
@@ -53,6 +56,8 @@ class Keyboard:
         self._ep = dev.interrupt
         self.control = Control(dev, descriptors(vid, pid), vendor=self._request)
         self._levels = self._idle = self._when = 0
+        self._changes = []
+        self.dropped = 0
         self._last = self._pending = None
 
     def _request(self, kind, request, value, index, length):
@@ -80,12 +85,26 @@ class Keyboard:
                 self._ep.reset()
                 self._idle = 0
                 self._last = self._pending = None
-        if self.control.configuration == 1 and self._ep.sent():
+                self._changes.clear()
+        if self.control.configuration == 1:
+            previous = self._pending if self._pending is not None else self._last
+            if self._changes:
+                previous = self._changes[-1]
+            if self._levels != previous:
+                if len(self._changes) == MAX_CHANGES:
+                    # Preserve the oldest changes and converge to the real
+                    # switches. A lost release could leave a key held down.
+                    self._changes.pop()
+                    self.dropped += 1
+                if not self._changes or self._levels != self._changes[-1]:
+                    self._changes.append(self._levels)
+            if not self._ep.sent():
+                return event
             if self._pending is not None:
                 self._last, self._pending = self._pending, None
                 self._when = now_ms
-            changed = self._levels != self._last
-            if changed or (self._idle and now_ms - self._when >= 4 * self._idle):
-                self._ep.queue(report(self._levels))
-                self._pending = self._levels
+            if self._changes or (self._idle and now_ms - self._when >= 4 * self._idle):
+                level = self._changes.pop(0) if self._changes else self._levels
+                self._ep.queue(report(level))
+                self._pending = level
         return event

@@ -181,7 +181,8 @@ class I2CMaster:
         while data and not self.check_error():
             if not self.host.tx_full(self.sm):
                 byte = data.pop(0)
-                self.put_or_err(self._byte(byte, final=not data))
+                # Only the controller's own NACK on the last read is expected.
+                self.put_or_err(self._byte(byte))
         return self._finish()
 
     def write_read_blocking(self, addr, data, count):
