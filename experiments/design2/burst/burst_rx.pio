@@ -1,0 +1,34 @@
+; Count completed frames in Y. Keep the bit limit of one frame in OSR.
+; Shift in and out to the right. Only the top half of a push is stored.
+.program burst_rx
+    pull
+    out y, 16
+    pull
+    out x, 16
+    mov osr, x
+.wrap_target
+again:
+    mov x, osr
+    mov isr, null
+clean:
+    jmp pin clean
+sync:
+    jmp pin receive
+    jmp sync
+receive:
+    set pins, 1
+next_bit:
+    in pins, 1
+    jmp x-- next_bit
+skip:
+    jmp pin skip
+public tail:
+    push
+    in pins, 2
+    in x, 14
+    set pins, 0
+    jmp y-- again
+    irq set 5
+public done:
+    jmp done
+.wrap

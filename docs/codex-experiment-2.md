@@ -788,3 +788,36 @@ and a good checksum through SPI.
 I did not check the electrical timing of the pair, the board, an
 actual network connection or simultaneous use with USB. The host
 must still rearm the receiver before another frame can be kept.
+
+## Keeping a burst of Ethernet frames
+
+**One machine can keep 30 short frames while the host is busy.**
+The same [21 instructions](../experiments/design2/burst/README.md)
+work on the frozen chip at 40 MHz and on the receiver trial at 48 MHz.
+This separate receive program needs no new register or logic
+on either chip. It has the same cell, wire, grid and timing figures
+as its receiver.
+
+an idea seen in another public entry in this competition
+
+The host reserves enough memory for the longest expected burst.
+Each frame gets a final word with a bit count and a CRC flag. Once
+the program has taken the requested number of frames, the host reads
+backwards from the end pointer. Each count tells it where the previous
+frame ends. A frame too large for its reservation gets a special count
+and takes no space from the next one.
+
+The [six tests](../experiments/design2/burst/checks.json) agreed with
+Verilog for 397,242 clocks at 40 MHz and 449,883 clocks at 48 MHz.
+The sender put 96 bit times between the end of one checksum and the
+start of the next preamble. No host access occurred between frames.
+The first 30 frames of 64 bytes each took 1,020 words. A 31st did
+not overwrite them. All four spare words kept their original values.
+Other tests covered two frames of 1,018 bytes each, a 1,518-byte
+frame, odd lengths, bad checksums, truncation and cancelling mid-frame.
+The SPI pin test read two valid frames with a bad one between them.
+
+**What I did not check.** The length includes the four checksum bytes.
+The program stops after the requested count. There is no continuous
+capture, simultaneous sending or promise of two 1,518-byte buffers.
+The pin test uses digital simulation with no pad or cable delays.
