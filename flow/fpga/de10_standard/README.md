@@ -4,6 +4,10 @@ This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
 
+For colour bars followed by stored text on the board's VGA connector,
+see the [48 MHz VGA demonstration](vga/README.md). It has its own revision,
+`de10_mimic_vga`. It has only been tried in simulation.
+
 **Status: the five original steps have run on the board. Steps 1 to 3 on
 December 8, 2026: the self-test and both demonstrations pass, and a
 Windows laptop found the USB device and talked to it. Steps 4 and 5 on

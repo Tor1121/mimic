@@ -1,0 +1,94 @@
+; SM0. Time zero is the falling edge of HS. Alert SM1 two clocks early.
+.program horizontal
+    set pins, 1 [7]
+.wrap_target
+    set x, 4
+    irq 0 [1]
+    set pins, 0 [22]
+low:
+    jmp x-- low [31]        ; 23 + 5 * 32 = 183
+    set pins, 1 [26]
+    set x, 31 [31]
+high:
+    jmp x-- high [31]
+    set x, 6 [31]
+rest:
+    jmp x-- rest [31]       ; 27 + 33 * 32 + 8 * 32 + 3 = 1342
+.wrap
+
+; SM1. Each wait consumes one line token. OSR holds 47 throughout.
+.program vertical
+    pull block
+.wrap_target
+    wait 1 irq 0
+    set pins, 0             ; VS falls with HS, line 490
+    wait 1 irq 0
+    wait 1 irq 0
+    set pins, 1             ; first of 33 back porch lines
+    set x, 31
+back:
+    wait 1 irq 0
+    jmp x-- back
+    mov y, osr
+row:
+    set x, 9
+scan:
+    wait 1 irq 0 [31]
+    irq 1                   ; start a visible line 31 clocks after HS
+    jmp x-- scan
+    irq 4                   ; advance the address after this tenth scan
+    jmp y-- row
+    set x, 9
+front:
+    wait 1 irq 0
+    jmp x-- front
+.wrap
+
+; SM2. Y walks 960..1. OUT shifts the low nibble first. Side-set is
+; the DAC's BLANK_N, including for black pixels in the visible area.
+.program pixels
+.side_set 1
+frame:
+    set y, 30               side 0
+    mov isr, y              side 0
+    in null, 5              side 0
+    mov y, isr              side 0
+.wrap_target
+line:
+    wait 1 irq 1            side 0
+    set x, 13               side 0 [7]
+delay:
+    jmp x-- delay           side 0 [15]
+    set x, 19               side 0
+    mov isr, y              side 0
+    push block              side 0 [5]
+    pull block              side 0
+    jmp show                side 0
+fetch:
+    ; A host store write plus its read-ahead can cost two extra ticks.
+    mov isr, y              side 1
+    push block              side 1 [5]
+    pull block              side 1
+show:
+    out pins, 4             side 1 [14]
+    out pins, 4             side 1 [15]
+    out pins, 4             side 1 [14]
+    out pins, 4             side 1 [4]
+    jmp y-- count           side 1
+count:
+    jmp x-- fetch           side 1
+    nop                     side 1 [7]  ; replace last fetch
+    set pins, 0             side 0
+    jmp pin advance         side 0      ; IRQ4 on virtual pin 20
+    mov y, !y               side 0
+    set x, 19               side 0
+rewind:
+    jmp y-- again           side 0
+again:
+    jmp x-- rewind          side 0
+    mov y, !y               side 0
+    jmp line                side 0
+advance:
+    irq clear 4             side 0
+    jmp !y frame            side 0
+.wrap
