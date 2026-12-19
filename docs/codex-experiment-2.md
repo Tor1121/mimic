@@ -881,3 +881,32 @@ drop only. I stopped Magic on the failing route to free memory.
 The next step reported zero errors even though the check had been
 interrupted. I excluded that result and all later checks. The reroute
 was a test on saved inputs. It cannot qualify the complete build.
+
+### Trying the repair on the eight-slot queue
+
+**One path still misses setup.** It starts at bit 7 of the SRAM output
+and ends at a bit of the transmit queue level. The new lookup found
+19 wires. The extra sizing pass and the original repair together
+changed 20 gates. No wire needed a hold delay.
+
+| 40% request, 46% start | [Before repair](../experiments/design2/failed/queue-40.json) | [After repair](../experiments/design2/failed/queuemargin-preview-40.json) |
+| --- | ---: | ---: |
+| Cells | 41,770 | 41,789 |
+| Area (µm²) | 607,708 | 608,085 |
+| Wire (µm) | 3,064,474 | 3,047,482 |
+| Setup (ns) | −1.8247 | −0.6607 |
+| Hold (ns) | +0.0647 | +0.0642 |
+| Late paths | 9 | 1 |
+| Slew, load and fanout violations | 44, 3, 2 | 0, 0, 0 |
+| Grid errors | 0 | 0 |
+| Power drop (mV) | 0.311 | 0.311 |
+| Ground drop (mV) | 0.252 | 0.253 |
+
+All 17 values in the first timing report repeated when I restored
+the router's files. One reroute ran out of memory while two other
+layouts were active. I repeated it with the same ten inputs and
+command. The final wires had no routing or antenna errors. Both
+supplies connected and 22 stripes landed on the memory columns.
+
+**What I did not check.** This test uses the saved first route.
+I stopped at voltage drop and did not run the GDS checks.
