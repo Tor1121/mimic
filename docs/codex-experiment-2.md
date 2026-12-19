@@ -623,6 +623,25 @@ paths byte for byte.
 This does not establish reception at the minimum gap or continuous
 capture above the host's read rate.
 
+### The first route with twice the storage
+
+**Not adopted.** The [three requests](../experiments/design2/failed/store-placement.json)
+of 40%, 47% and 48% all started at 49%. The five inputs to routing
+repair matched byte for byte. That left a single placement to route.
+It has 41,354 cells covering 604,141 µm² and a 140,183 µm² memory.
+The grid check found zero errors and both supplies connected.
+
+After 60 rounds the detailed router still reported 2,233 violations,
+down from 59,992. Metal4 alone had 2,081 shorts and 28 spacing errors.
+The other shorts were on Metal2 (36) and Metal3 (88). This first route
+used 3,099,909 µm of wire and 363,838 vias. It failed the antenna check
+on 17 pins of 17 nets. The tool inserted 17 diodes and started routing
+again. The computer ran out of memory during that step.
+
+**What I did not check.** The wire count is from before antenna repair.
+There is no final layout, extracted setup or hold slack, voltage drop
+or GDS check for this attempt.
+
 ## Keeping signals off the memory
 
 Two designs sent signals into the blocked area of the memory. The global

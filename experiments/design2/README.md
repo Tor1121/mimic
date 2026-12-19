@@ -429,3 +429,16 @@ identical. The fifth machine's [record](failed/fifth-placement.json)
 also gives the source ID, exit status and successive violation counts
 from the 40% run. Entry zero is the first pass. Entry one is the count
 after the first round of repair. This record gives no timing result.
+
+The wider [memory](failed/store-placement.json) reached the first antenna
+check. To read the last violation table, wire length and via count from
+that provisional route, use the same three directories plus the full
+40% log and its exit status.
+
+```sh
+python3 "$lab/first_route.py" store path40/runs/wokwi path47/runs/wokwi \
+    path48/runs/wokwi path40/flow.log "$(cat path40/exit.code)"
+```
+
+The `before_antenna_repair` fields exclude the second invocation of the
+detailed router. The area and grid results are from the common placement.
