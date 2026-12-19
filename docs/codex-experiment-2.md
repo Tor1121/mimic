@@ -960,9 +960,29 @@ The distance between the buffers by way of the inverter fell from
 1,816.26 µm to 648.30 µm. Both versions of the netlist and the timing
 constraints were byte for byte identical. No register changed.
 
-**What I did not check.** These distances use the positions of the
-cells. The wires may take a longer route. Moving an inverter may
-also make its other loads slower.
+**The last late path passed after rerouting. The queue still misses
+both required margins.** The two runs started with the same route.
+They used the same 19 buffers and 20 changes in gate size. The total
+wire length fell by 460 µm at the same cell area.
+
+| 40% request, 46% start | [Before the move](../experiments/design2/failed/queuemargin-preview-40.json) | [After the move](../experiments/design2/failed/queuebend-preview-40.json) |
+| --- | ---: | ---: |
+| Cells | 41,789 | 41,789 |
+| Area (µm²) | 608,085 | 608,085 |
+| Wire (µm) | 3,047,482 | 3,047,022 |
+| Setup (ns) | −0.6607 | +0.0895 |
+| Hold (ns) | +0.0642 | +0.0634 |
+| Grid errors | 0 | 0 |
+| Power drop (mV) | 0.311 | 0.311 |
+| Ground drop (mV) | 0.253 | 0.253 |
+
+Both supplies connected. The same 22 stripes landed on the memory.
+There were no routing, antenna, slew, load or fanout violations.
+
+**What I did not check.** This was a reroute from the saved first
+route through voltage drop. I did not run precheck, LVS or pin tests
+on this reroute. One placement cannot establish the size of the gain
+on another placement.
 
 ## Receiving a frame while answering two addresses
 
