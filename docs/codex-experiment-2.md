@@ -365,8 +365,32 @@ picked five more wires, including the outputs of all three slow gates.
 All 31 tests of the layout tools passed. I preserved the sizing tool's
 call signature after a test caught an incompatible change to it.
 
-**What I did not check.** The first estimate still uses the old wires.
-It cannot tell us if the new route will meet setup or preserve hold.
+**Setup still failed.** The [new diagnostic route](../experiments/design2/failed/crc-drive-40.json)
+started from the same files as the first repair. Changes to the drive
+strengths and the 15 delays were the same. The five extra buffers
+cost 73 µm². The 0.28 ns setup change is too small to claim a gain.
+
+| 40% request, 47% start | First repair | With five more buffers |
+| --- | ---: | ---: |
+| Cells | 42,469 | 42,474 |
+| Area (µm²) | 620,666 | 620,739 |
+| Wire (µm) | 3,216,967 | 3,214,958 |
+| Slow setup (ns) | −1.3589 | −1.0765 |
+| Fast hold (ns) | +0.0278 | +0.0277 |
+| Setup failures | 69 | 60 |
+| Hold failures | 0 | 0 |
+| Power-grid errors | 0 | 0 |
+| Power and ground drop (mV) | 0.259, 0.175 | 0.259, 0.174 |
+
+The grid still has 22 stripes on the memory. The second repair also
+passed the routing, antenna, critical pin and electrical checks. The
+registers stayed the same. Of the 60 failing setup paths, 58 start at
+the same selector. Extra buffers cannot remove the chain of gates
+that works out how many bits of the register must start at one.
+
+**What I did not check.** I stopped this repair after timing and power
+analysis of one placement. I did not try it on the other placement or
+run GDS checks on it.
 
 ## Eight narrow receives
 
