@@ -1,17 +1,54 @@
-# Start here: Mimic explained from the beginning
+# Start here with Mimic
 
-This page assumes you have taken a first digital logic course (gates,
-flip-flops, a little Verilog) and nothing else. It explains what the chip is
-for, how it works, and what the words in the other documents mean. Every
-term in **bold** is defined where it first appears and again in the
-[glossary](glossary.md).
+**Mimic turns a stage-lighting signal into an LED-strip signal by itself.**
+A plain programmable I/O (PIO) block needs its host processor to pass
+data between programs. Mimic lets one program feed the next directly.
 
-Reading time: about 20 minutes.
+![Simulated pins. Each incoming brightness level on the top wire triggers a burst of bits on the bottom wire.](img/wave_bridge.svg)
 
-Contents:
+In the [lighting demo](demo.md#5-no-host-at-all-one-protocol-in-another-out),
+each brightness level on the top wire triggers a burst on the bottom
+wire. The computer that loaded the programs, called the **host**, never
+has to read or write a register while the lights change.
 
-1. [The problem: chips talk in protocols](#1-the-problem-chips-talk-in-protocols)
-2. [The idea: tiny processors that only count and wiggle pins](#2-the-idea-tiny-processors-that-only-count-and-wiggle-pins)
+## How do we know the signals are right?
+
+1. **An outside decoder reads the wires.** Sigrok reads **24** of the
+   **64 wire families** [tested at the pins](protocols.md#read-by-a-decoder-nobody-here-wrote)
+   and all **39** [device protocols](protocols.md#device-trials-on-december-18).
+   For example, the bus rules tell you how to send a byte. The display’s
+   rules tell you which byte lights a particular segment.
+2. **Writers try protocols nobody here chose.** In the [blind trials](held-out-3.md#the-three-rounds-side-by-side),
+   public draws chose 16 of the 39 protocols and the last round used all
+   23 left. Decoders read 30 in full and 7 in part. One trial was void
+   and one unfinished.
+3. **A checker applies the specification.** For the remaining wire families,
+   we wrote checkers from specifications or reference drivers. In the
+   [latest trials](protocols.md#wire-trials-on-december-19) each checker
+   had to accept the signal and reject a damaged copy.
+
+We chose the devices and the latest wire trials ourselves. The blind
+trials are a separate experiment. [Other checks](#7-how-we-know-it-works)
+use `pioasm` to check instruction bits, an emulator and a real RP2040 to
+check what instructions do, and the Linux kernel to test Ethernet.
+The [build flow](#8-from-verilog-to-a-chip) checks the layout and timing.
+
+- [Debugger](debugger.md) — Stop one machine and watch its registers change as you step through the program.
+- [Program limits](program-limits.md) — Programs alone lifted **25 of 101** limits. Another **29** need hardware.
+- [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — See what the simulated pins draw from the store, the chip’s memory.
+- [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — Catch one more frame during a ping reply, then read it and restart reception.
+
+The two held-out rounds registered for December 22, [infrared](held-out-4.md)
+and [other wire protocols](held-out-4b.md), have no results yet.
+
+## Follow one byte through the chip
+
+In about 20 minutes you'll trace a letter from a program to a pin, then
+see how to check the circuit. A first course in digital logic is enough.
+The [glossary](glossary.md) explains the terms in bold.
+
+1. [What makes a protocol](#1-what-makes-a-protocol)
+2. [How a program sets the timing](#2-how-a-program-sets-the-timing)
 3. [A whole program, line by line](#3-a-whole-program-line-by-line)
 4. [What is inside the chip](#4-what-is-inside-the-chip)
 5. [How you use it](#5-how-you-use-it)
@@ -20,7 +57,7 @@ Contents:
 8. [From Verilog to a chip](#8-from-verilog-to-a-chip)
 9. [Where to go next](#9-where-to-go-next)
 
-## 1. The problem: chips talk in protocols
+## 1. What makes a protocol
 
 Two chips that share a wire need to agree on what the wire's ups and downs
 mean. That agreement is a **protocol**: how long a bit lasts, which bit comes
@@ -66,7 +103,7 @@ it only speaks the protocols someone chose when the chip was designed.
 A **protocol emulator** is a chip that can be taught a protocol *after* it is
 made. That is what the competition asks for, and what Mimic is.
 
-## 2. The idea: tiny processors that only count and wiggle pins
+## 2. How a program sets the timing
 
 Mimic contains four very small processors called **state machines**. (In a
 logic course a "state machine" is a circuit that steps through states; here
@@ -84,11 +121,11 @@ A **tick** is one step of the state machine. Each machine has a **clock
 divider** that sets how long a tick is: with the chip's 48 MHz clock and a
 divider of 48, a tick is one microsecond.
 
-This design is not our invention. It is how the **PIO** ("programmable I/O")
-block of the Raspberry Pi Pico's RP2040 chip works, and PIO has been used for
-hundreds of protocols. Mimic runs PIO programs unchanged: the same nine
-instructions, the same binary encoding, assembled by the same assembler
-(`pioasm`). Section 6 explains what we do differently and why.
+The **PIO** block in the RP2040 works this way. People have used it for
+hundreds of protocols. Mimic runs the same nine instructions with the
+same binary encoding. The assembler (`pioasm`) turns program text into
+those bits, so existing PIO programs run unchanged. [Section 6](#6-what-we-changed-and-why)
+explains the extra circuits that let the programs work together.
 
 ## 3. A whole program, line by line
 
@@ -220,7 +257,7 @@ the chip itself. Only what `host` is connected to changes.
 
 ## 6. What we changed, and why
 
-On a Raspberry Pi Pico, the PIO block sits next to a fast processor. That
+On the RP2040, the PIO block sits next to a fast processor. That
 processor quietly does a lot of work for the state machines: it computes
 checksums, notices when a program is stuck and restarts it, shuffles data
 between machines, and so on.
@@ -234,8 +271,8 @@ does the chip manage without it?* Each answer is one feature.
 | --- | --- | --- |
 | Find room for several programs in one shared 32-slot memory | **A 32-slot memory for each machine** | USB needs four programs of 17, 26, 32 and 16 instructions. They do not fit in 32 shared slots; here each has its own |
 | Notice a stuck program and restart it | **A watchdog**: if a program waits on a pin for too long, it jumps to a recovery point by itself | An I2C device that never answers would otherwise freeze the program forever |
-| Copy data from one machine to another | **FIFO links**: one machine's out-tray feeds the next machine's in-tray inside the chip | A stage-lighting receiver feeding an LED-strip driver: lighting data in, lights out, no host involved once set up |
-| Compute checksums in software | **A CRC unit** in hardware | See below |
+| Copy data from one machine to another | **FIFO links**: one machine's out-tray feeds the next machine's in-tray inside the chip | The lighting demo at the top of this page. Each brightness level goes straight to the LED-strip program |
+| Compute checksums in software | **A CRC unit** in hardware | Check the bits as they arrive so the USB reply can start on time |
 | Decode the line's signalling in software | **A line coder** and a clock divider that follows the incoming signal | USB, below |
 | Wire a test cable from output to input | **Loopback**: a switch that connects outputs to inputs inside the chip | The first test on real silicon needs no external hardware |
 
@@ -295,7 +332,7 @@ before. The claim at each layer is written as a question.
 | --- | --- | --- |
 | Assembler | Does our assembler produce the same bits as the official one? | Both assemble all 34 official example programs; the outputs are compared |
 | **Reference model** | Do we have a precise description of what the chip should do? | A Python program that imitates the chip tick by tick. It is easy to read and easy to test, and everything else is compared against it |
-| Model vs. the real PIO | Does the model behave like PIO? | It is run side by side with `rp2040js`, an existing emulator of the real RP2040, on random programs and the official ones. Where the datasheet is silent, the question was put to a real Pico; one answer changed the chip |
+| Model vs. the real PIO | Does the model behave like PIO? | The model and an independent RP2040 emulator run random programs and the official examples side by side. A real RP2040 settled questions the datasheet leaves open. One answer changed Mimic |
 | Other people's decoders | Did we read the protocols right? | The waveforms go to sigrok's decoders, which nobody here wrote, and for Ethernet to the Linux kernel |
 | **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *the state of every machine, queue and shared unit is compared after every clock*. About 100,000 clocks in the main random test of every run, and directed tests besides |
 | Whole chip | Does it work through its actual pins? | Fifty-eight tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
@@ -338,7 +375,7 @@ The checks have names you will see everywhere in the other documents:
 | **DRC** (design rule check) | Can the factory physically make these shapes? (wires not too thin, not too close together, ...) |
 | **LVS** (layout versus schematic) | Is the drawn layout the same circuit as the netlist? |
 | **Timing** (also STA, static timing analysis) | Do signals arrive on time? See below |
-| **Precheck** | Tiny Tapeout's own list of requirements for a submission |
+| **Precheck** | Does the design meet the submission requirements? |
 
 When all of them pass for a particular version of the design, we call that
 version **signed off**.
@@ -366,8 +403,7 @@ Setup is hardest in the slow corner, hold in the fast one.
 | Hold slack, fast corner | 177.135 ps (a ps is a thousandth of a ns) |
 | DRC, LVS, precheck | pass, with one of the flow's two design-rule checks switched off for the memory block ([STATUS.md](../STATUS.md)) |
 
-The surprise of this project was that *area was never the problem; wires
-were*. The manufacturing process gives us only one layer of metal for
+**Wiring was the constraint.** The manufacturing process gives us only one layer of metal for
 horizontal wires, in a block that is much wider than tall. Several early
 versions fitted easily by area and could not be wired. That story, and what
 fixed it, is section 6 of [architecture.md](architecture.md).
@@ -385,3 +421,11 @@ fixed it, is section 6 of [architecture.md](architecture.md).
 | Know what has been tested and how | [verification.md](verification.md) |
 | Know what the AI did and what the human decided | [ai-usage.md](ai-usage.md) |
 | Know the current state of the project | [../STATUS.md](../STATUS.md) |
+
+### What remains untested
+
+Mimic has yet to be manufactured. The [board runs](verification.md#on-real-hardware)
+used an FPGA, a programmable chip loaded with the design. The digital
+simulations cannot tell us whether the pins meet USB electrical limits or
+how a real cable will affect the signal. The [tour](tour.md#5-what-has-not-been-shown)
+lists the limits of the hardware tests.
