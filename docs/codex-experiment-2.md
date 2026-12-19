@@ -1083,7 +1083,7 @@ passed.
 
 **What I did not check.** These pin tests use digital signals. They
 do not measure a board or run Ethernet and USB at the same time.
-Timing and the full regression for the combination are pending.
+Timing is still pending. The full regression is recorded below.
 
 ### Do the two features together leave the old programs alone?
 
@@ -1215,3 +1215,58 @@ running out of memory.
 **What I did not check.** The counts describe the wires before
 antenna repair. This measurement has no extracted slack, voltage
 drop or final geometry check.
+
+### The combined chip against the full suite
+
+**All 733 held-out cases replayed without a clock difference.**
+The same 727 passed and the same six [decoder failures](held-out-3.md)
+remained. The model and Verilog agreed on 128,455,369 clocks.
+When I sent the exact same inputs recorded on
+the frozen chip to the combined Verilog, all those clocks agreed too.
+The [test record](../experiments/design2/combined/checks.json) gives
+the counts and the hashes of the inputs and the simulator.
+
+| Run | Cases | Simulations | Clocks | Differences |
+| --- | ---: | ---: | ---: | ---: |
+| Software already on `4805072` | 2,863 | 7,157 | 108,396,480 | 0 |
+| New software tests | 35 | 68 | 728,744 | 0 |
+| Software together | 2,898 | 7,225 | 109,125,224 | 0 |
+| Held-out rounds 1 and 2 | 543 | 693 | 72,834,421 | 0 |
+| Held-out round 3 | 190 | 223 | 55,620,948 | 0 |
+
+Of the software cases, 2,866 passed and the same 32 as on the
+control failed as expected. None was skipped. As in the other trials,
+the replay tool leaves out models a test deliberately changes. There
+were 43 in each run. The suite includes all 123 cases using the pinned
+decoders. I ran the seven wire tests again in that environment, along
+with the DMX tutorial. They agreed over 61,476 clocks. The two DMX
+waveform files were identical.
+
+I also replayed the original inputs from `e8f5b9d` (99,519,038
+software clocks) and from `4805072` (108,396,480 software clocks)
+on the same combined Verilog. Neither had a difference. These runs
+overlap. Adding their counts would count the same work twice.
+
+| Check | Result on the combination |
+| --- | --- |
+| Each storage choice | 15 original lockstep tests, 36 extra and four new passed, including 109,379 random clocks |
+| Whole chip in RTL | 58 original pin tests, seven more and six new passed |
+| Original formal checks | 46 passed and three expected counterexamples appeared |
+| Program deadlines | 11 proofs and covers passed, all 11 broken cases failed |
+| Fault checks | 19 proofs passed, 30 more passed with all 30 control faults detected |
+| Watchdog counting by two | All 35 SPI target tests passed before the change and 34 caught it |
+| Pico | 16,400 cases, 2,303,768 instructions, no differences, 70 extra assembler tests passed |
+| FPGA wrapper simulation | Six tests at 24 MHz and three at 48 MHz passed |
+| VGA | 4,656,692 replay clocks agreed, two identical pictures and 11,924,015 output samples checked |
+| Linux | Five ordinary pings, five with IPv6 enabled, four behind SPI and five UDP datagrams returned |
+
+The build with new routing guides has exactly the same model, hardware
+logic, test programs and proofs. Only the routing step and its new
+layout tests differ. I compared the files and ran the layout tests
+again. The version with the guide step passed 37, the earlier one 35.
+
+**What I did not check.** These whole-chip counts are for RTL.
+Each routed netlist needs its own checks. The unchanged test of the
+build of record still checks the frozen chip. The FPGA and video
+checks used simulation. I did not test a board or the electrical
+behaviour of a USB or Ethernet connection.

@@ -1,0 +1,200 @@
+{
+  "base": "4805072fa496641f8ca71aca018c450321f2daa4",
+  "staged_tree": "32fcb047ec9bd87cba921bc7368e639ff7c4dd1c",
+  "source": "bb8f147a1c81d8cc71bc93ed1d3c210387d3d089",
+  "features": [
+    "match",
+    "rxfast"
+  ],
+  "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca",
+  "focused": {
+    "cases": 35,
+    "chips": 68,
+    "clocks": 728744,
+    "tests_sha256": "ac70fef3569c7b1db4bc87e471f87a4444d249fd70dd725c785653d08d37c00f"
+  },
+  "frozen_suite": {
+    "test_rows": 2457,
+    "chips": 6808,
+    "clocks": 99519038,
+    "differences": 0,
+    "stream_manifest_sha256": "9d1ca63f71bf18b2f3041d9380d515b1381866ae82c611e026f6f9825dcd5e93",
+    "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+  },
+  "frozen_heldout": {
+    "test_rows": 733,
+    "chips": 916,
+    "clocks": 128455369,
+    "differences": 0,
+    "stream_manifest_sha256": "700e9f12209905864cef96799c016276c13a7104fcfb9a4653ed67875636b563",
+    "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+  },
+  "replay": {
+    "existing": {
+      "cases": 2863,
+      "chips": 7157,
+      "clocks": 108396480,
+      "tests_sha256": "0ef19bc120b606e58169d91dbc9650e1e2149c26645e28acad64fee5ff7723ec"
+    },
+    "new": {
+      "cases": 35,
+      "chips": 68,
+      "clocks": 728744,
+      "tests_sha256": "ac70fef3569c7b1db4bc87e471f87a4444d249fd70dd725c785653d08d37c00f"
+    },
+    "combined": {
+      "cases": 2898,
+      "chips": 7225,
+      "clocks": 109125224,
+      "tests_sha256": "617618098004292bc741e526269b6358bee211688860ba2ffe682a06597b3e81"
+    },
+    "existing_results": {
+      "passed": 2831,
+      "expected": 32
+    },
+    "results": {
+      "passed": 2866,
+      "expected": 32
+    },
+    "pinned": {
+      "cases": 123,
+      "chips": 123,
+      "clocks": 3860031,
+      "tests_sha256": "cfd0065084bdbc3e331cafed3941e4630dd7aaf817a202008337d5a4b8a28bbc"
+    }
+  },
+  "frozen_current": {
+    "test_rows": 2863,
+    "chips": 7157,
+    "clocks": 108396480,
+    "differences": 0,
+    "stream_manifest_sha256": "a2afe49a0c7a0db05fada943a188457e01fcc15dbe6423ee33b70e6e54d1a995",
+    "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+  },
+  "tutorial": {
+    "dmx_vcd_sha256": "862458246b5620e864eda6f222cf4a761b58f97fca06ec6c3d4b9f646a2c5353",
+    "clocks": 27976,
+    "other_clocks": 33500,
+    "wire_tests": 7
+  },
+  "heldout": {
+    "rounds_1_2": {
+      "cases": 543,
+      "chips": 693,
+      "clocks": 72834421,
+      "tests_sha256": "4ecb9382dcb5215506191ab15ae6b8bcf46c16efcb1c4cd2b6481984b6841dec"
+    },
+    "round_3": {
+      "cases": 190,
+      "chips": 223,
+      "clocks": 55620948,
+      "tests_sha256": "29033a80f38cc104dcaa0a215a18aca6be4551221d3eb67234e6a1324a0881b0"
+    }
+  },
+  "heldout_results": {
+    "passed": 727,
+    "expected": 6
+  },
+  "watchdog_mutation": {
+    "clean": 35,
+    "fault_found": 34
+  },
+  "chip": 58,
+  "feature_pins": [
+    "combined_pins.simultaneous_replies",
+    "match_pins.shared_address",
+    "mrx48_pins.receive_at_48_mhz",
+    "mrx_track_pins.follow_the_sender",
+    "exchange_pins.loop_back_ethernet",
+    "burst_pins.receive_without_host"
+  ],
+  "extra_pins": {
+    "window_pins": 4,
+    "wait_bursts": 2,
+    "test_ethernet_store_chip": 1
+  },
+  "lockstep_ff": {
+    "new": 4,
+    "existing": 15,
+    "extra": 36,
+    "random_clocks": 109379
+  },
+  "lockstep_latch": {
+    "new": 4,
+    "existing": 15,
+    "extra": 36,
+    "random_clocks": 109379
+  },
+  "formal_tasks": {
+    "pass": 46,
+    "expected_counterexamples": 3
+  },
+  "receiver_proof": {
+    "proven": 2,
+    "covered": 2
+  },
+  "legacy_proof": {
+    "added": 38,
+    "at_reset": 38,
+    "shared": 5380,
+    "zero": true,
+    "one": true,
+    "negative": [
+      "0x67",
+      "0x69"
+    ]
+  },
+  "layout_tools": 35,
+  "additional_fault_proofs": 19,
+  "program_proofs_and_covers": 11,
+  "program_negative_controls": 11,
+  "fpga_wrapper": {
+    "24MHz": 6,
+    "48MHz": 3
+  },
+  "pico": {
+    "cases": 16400,
+    "instructions": 2303768,
+    "extra_assembler_tests": 70
+  },
+  "linux": {
+    "direct": 5,
+    "with_ipv6": 5,
+    "spi": 4,
+    "udp": 5
+  },
+  "step_proofs": {
+    "proven": 30,
+    "controls": 30
+  },
+  "alignment": {
+    "default": true,
+    "parametric": true,
+    "controls": 2
+  },
+  "controls": {
+    "comparators": 2,
+    "word_bits": 32,
+    "examples": 4,
+    "faults": 2,
+    "fills": [
+      "zero",
+      "one"
+    ]
+  },
+  "vga": {
+    "tests": [
+      3,
+      3
+    ],
+    "replay": {
+      "cases": 3,
+      "chips": 1,
+      "clocks": 4656692,
+      "tests_sha256": "b22cd640cd6371270abe88d8752cc277591b4cfc028f795c2ebedd1c79b05c65"
+    },
+    "pictures": 2,
+    "samples": 11924015
+  },
+  "lint": "pass"
+}
