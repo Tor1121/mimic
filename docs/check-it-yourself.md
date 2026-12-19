@@ -122,11 +122,14 @@ needs `sigrok-cli`, the board scripts need `micropython`, a test of the
 build's scripts needs `tclsh`, and the replay test needs the
 `make -C verif/replay` line above. pytest prints the
 number it skipped. To see the reason for each skip in `software`, run
-`(cd sw && python3 -m pytest -q -rs tests)`. The automatic runs install
-all of these, and the software job fails if a test of `test_sigrok.py`
-is skipped. The replay job separately runs the [device checks](protocols.md#repeat-the-device-tests)
-with `MIMIC_DECODERS` set and rejects skips there. Other files also use
-decoders outside these two checks.
+`(cd sw && python3 -m pytest -q -rs tests)`. The `software` job fetches the
+full history and third-party programs and builds the replay simulator.
+It runs the device tests with `MIMIC_DECODERS` set to the
+[pinned decoders](protocols.md#repeat-the-device-tests) and uses the
+packaged sigrok tools for the rest of the suite. Any skip fails the job,
+including a skipped decoder test outside `test_sigrok.py`.
+The `replay` job repeats the device checks with the pinned decoders and
+Verilog replay and rejects skips there too.
 
 ## Each claim, what shows it, and how to run it again
 
