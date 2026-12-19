@@ -1,8 +1,8 @@
 diff --git a/src/mimic_core.v b/src/mimic_core.v
-index 41dc94c5e4f66556135d464574e0d31a776b24ee..0e3f03a7e92ab7afa46b16e75cc40903a0754bd2 100644
+index 41dc94c5e4f66556135d464574e0d31a776b24ee..f12ecbf1d6d4b2a85d4c88eb0b864ce03614bc7a 100644
 --- a/src/mimic_core.v
 +++ b/src/mimic_core.v
-@@ -434,9 +434,18 @@ module mimic_core #(
+@@ -434,9 +434,20 @@ module mimic_core #(
          .setup(sw_glob_setup & (sw_addr == A_CODER_CTRL)), .go(sw_glob_go & (sw_addr == A_CODER_CTRL)));
  
      // --------------------------------------------------- Manchester receiver
@@ -13,7 +13,9 @@ index 41dc94c5e4f66556135d464574e0d31a776b24ee..0e3f03a7e92ab7afa46b16e75cc40903
 +        if (!rst_n)
 +            mrx_clock <= 2'd0;
 +        else if (wr_glob && bus_addr == A_MRX_CLOCK && !mrx_on)
-+            mrx_clock <= {bus_wdata[1] & ~bus_wdata[0], bus_wdata[0]};
++            // Only the exact word 2 enables clock tracking. Otherwise
++            // preserve the first receiver's bit-zero-only writes.
++            mrx_clock <= {bus_wdata == 32'd2, bus_wdata[0]};
 +    end
 +
 +    mimic_mrx #(.SUPPORT_48(1)) u_mrx (
@@ -23,7 +25,7 @@ index 41dc94c5e4f66556135d464574e0d31a776b24ee..0e3f03a7e92ab7afa46b16e75cc40903
          .line(raw_in[cod_pair[3:0]]), .line_s(sync1[cod_pair[3:0]]),
          .take(mrx_take[0]),
          .valid(mrx_valid), .bit_o(mrx_bit), .frame(mrx_frame));
-@@ -543,6 +552,7 @@ module mimic_core #(
+@@ -543,6 +554,7 @@ module mimic_core #(
                  A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
                  A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
                  A_PIN_MATCH:         bus_rdata = pin_match;
@@ -231,7 +233,7 @@ index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..09711e74ac3bf9342d31559ba4874a8e
          """Settings of the machines' line coders: NRZI or plain levels, a
          stuff bit after `stuff` ones (0: none), the level of the first line
 diff --git a/sw/mimic/model.py b/sw/mimic/model.py
-index ae085ee23511aa1677a8a786d69c134bf9695c95..13baf01d61b298a6627e1d8427c4308a453af202 100644
+index ae085ee23511aa1677a8a786d69c134bf9695c95..a00d6a960ff777f4ac6165b1855b380551b3cd28 100644
 --- a/sw/mimic/model.py
 +++ b/sw/mimic/model.py
 @@ -159,15 +159,15 @@ class _Effects:
@@ -354,7 +356,7 @@ index ae085ee23511aa1677a8a786d69c134bf9695c95..13baf01d61b298a6627e1d8427c4308a
          elif addr == R.PAD_IN_INV:
              host["in_inv"] = data & 0xFFFF
 +        elif addr == R.MRX_CLOCK:
-+            host["mrx_clock"] = 1 if data & 1 else data & 2
++            host["mrx_clock"] = 2 if data == 2 else data & 1
          elif addr == R.PIN_MATCH:
              host["pin_match"] = data & MASK32
          elif addr == R.IMEM_PTR:
@@ -474,6 +476,28 @@ index 0000000000000000000000000000000000000000..3f9b4853f997e7159234f5455def03ba
 +    b.run(int((end - cable.t) / (2 * HALF)) + 500)
 +    assert b.host.rx_empty(0)
 +    assert rx.poll() == (frame, True)
+diff --git a/sw/tests/test_mrx_select.py b/sw/tests/test_mrx_select.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d1d2bb7d482cb63f173440f228de840c3b5f61d
+--- /dev/null
++++ b/sw/tests/test_mrx_select.py
+@@ -0,0 +1,16 @@
++"""The tracking decoder must be requested explicitly on either host bus."""
++import pytest
++
++from mimic import regs as R
++from util import Bench
++
++
++@pytest.mark.parametrize("spi", [False, True])
++def test_only_the_exact_word_two_requests_tracking(spi):
++    b = Bench(spi=spi)
++    # The first 48 MHz receiver used bit zero. Keep that convention
++    # for every word except the one specifically requesting tracking.
++    for word in [2, 0xFFFFFFFE, 0xFFFFFFFF, 0, 3, 1, 2] + [
++            2 | (1 << bit) for bit in range(2, 32)]:
++        b.bus.write(R.MRX_CLOCK, word)
++        assert b.bus.read(R.MRX_CLOCK) == (2 if word == 2 else word & 1)
 diff --git a/sw/tests/test_mrx_track.py b/sw/tests/test_mrx_track.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..1f11bce72a5a94b764d2034bfd03aee4df24e27c

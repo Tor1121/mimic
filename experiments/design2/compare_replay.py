@@ -66,14 +66,20 @@ def check_rounds(control):
 
 
 def additions(case):
+    """Test modules for the new protocol modes."""
     trial = CASES[case]
     return [trial["test"], *trial.get("additional_tests", [])]
+
+
+def all_additions(case):
+    """Require the feature cases and the independent register regressions."""
+    return [*additions(case), *CASES[case].get("regressions", [])]
 
 
 def check(case, control, trial):
     # Run the software suite with REPLAY_LOG=<checkout>/replay.tsv.
     before, after = (load(root / "replay.tsv") for root in (control, trial))
-    added = compare(before, after, additions(case) if case else None)
+    added = compare(before, after, all_additions(case) if case else None)
     held = []
     check_rounds(control / "verif/replay")
     for name in ("heldout.tsv", "heldout3.tsv"):

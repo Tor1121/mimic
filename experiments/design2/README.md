@@ -328,7 +328,7 @@ interface of the Verilog top level. For example, use
 | `fifth` | `test_fifth.py` | `fifth` | `fifth_pins` |
 | `match` | `test_two_matches.py` | `two_matches` | `match_pins` |
 | `store` | `test_store_banks.py` | `store_banks` | `store_banks` |
-| `rxfast` | `test_mrx_track.py`, `test_mrx48.py` | `mrx_track`, `mrx48` | `mrx_track_pins`, `mrx48_pins` |
+| `rxfast` | `test_mrx_track.py`, `test_mrx48.py`, `test_mrx_select.py` | `mrx_track`, `mrx48` | `mrx_track_pins`, `mrx48_pins` |
 
 Run `python3 "$lab/test_trials.py"` and `python3 "$lab/test_extensions.py"`
 to apply the changes in private Git indexes. These check the exact source

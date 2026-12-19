@@ -558,8 +558,15 @@ on has no effect. Set the board clock separately.
 | 1 | 48 MHz | Counts half clocks from the last midpoint. Accepts the next edge at samples 7 through 12. |
 | 2 | 48 MHz | Follows the sender's clock. Use `host.manchester_rx_clock(48, follow=True)`. |
 
-Only the bottom two bits matter. Bit 0 wins if both are set. That
-retains the first version's response to a write of all ones.
+Write **exactly 2** for tracking. All other words select the original
+40 MHz or the fixed 48 MHz window according to bit 0. An earlier
+version (`ada12b1`) read only the bottom two bits. The first receiver's
+lockstep test wrote `0xFFFFFFFE` to return to 40 MHz and got tracking
+instead. The model and the Verilog both made this mistake. Comparing
+one with the other could not catch it. The separate readback check
+did. The new register tests failed on both buses before the fix.
+With the change, the original test and the tracking test each passed
+in lockstep with flip-flops and with latches.
 
 ### Why follow the clock
 
@@ -591,8 +598,9 @@ have a wider window because there are no edges between them.
 
 Both the 1,517-byte and the 1,518-byte test frames with 12.5 ns of
 jitter failed with setting 1. Both came through intact with setting 2.
-All 26 new cases passed with Verilog replay across 59 simulated chips
-and 545,442 clocks. Both new tests through the pins passed too.
+Before the selector fix, all 26 new cases passed with replay across
+59 simulated chips and 545,442 clocks. Both new pin tests passed too.
+None of those cases wrote the word the lockstep test used.
 The selector and the longer counter together need five extra bits
 compared with the frozen chip. The first version needed one.
 
