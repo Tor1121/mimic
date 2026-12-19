@@ -1,35 +1,65 @@
 # Mimic
 
+**Mimic can acknowledge a low-speed USB packet without asking its host.**
+A plain programmable I/O (PIO) block needs a processor to verify the
+checksum. Mimic does that as the bits arrive.
+In [this simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host)
+the reply starts **3.2 bit times** after the request ends. USB allows **6.5**.
+
+![The two USB wires in simulation. The computer sends a request in blue and Mimic acknowledges it in orange.](docs/img/wave_usb.svg)
+
+## Who checked it?
+
+1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
+   [tested at the pins](docs/protocols.md#read-by-a-decoder-nobody-here-wrote)
+   and all **39** [device protocols](docs/protocols.md#device-trials-on-december-18) carried on existing buses.
+2. **Blind trials.** In a separate experiment, writers got [39 protocols nobody here chose](docs/held-out-3.md#the-three-rounds-side-by-side).
+   Public draws picked 16 across two rounds. A third covered all 23 left.
+   Outside decoders read 30 in full and 7 in part. One trial was void
+   and one unfinished.
+3. **Checks against the specification.** For the remaining wire families,
+   a checker written from the specification or reference driver reads the
+   pin signals. We chose the devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19)
+   here, unlike the held-out rounds.
+
+[Independent checks](docs/verification.md) compare instruction bits with
+`pioasm` and behaviour with an emulator and a real RP2040. The Linux kernel
+pings the model. The build flow checks the layout and timing.
+
+## What can a program change?
+
+Mimic can learn a new protocol after manufacture. Load a PIO program
+over a serial link. Each of the four tiny processors can run its own
+program to read pins, set pins and count time.
+
+- [Debugger](docs/debugger.md) — Stop one machine, inspect its registers and step through a program.
+- [Program limits](docs/program-limits.md) — Programs alone lifted **25 of 101** limits. Another **29** need hardware.
+- [VGA picture](flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — In simulation, three programs draw from the store while the host sits idle.
+- [Ethernet](flow/reports/ping-second-reply-2026-12-17.md) — Receive one frame during a ping reply, then read it and rearm the receiver.
+
+The two held-out rounds registered for December 22 have no results yet
+([infrared codes](docs/held-out-4.md) and [other wire protocols](docs/held-out-4b.md)).
+
+[Try the model in your browser](https://tor1121.github.io/mimic/play/) or
+[take the fifteen-minute tour](docs/tour.md). Edit a program, press Run
+and watch the pins without installing anything.
+
 [![gds](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml)
 [![test](https://github.com/Tor1121/mimic/actions/workflows/test.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/test.yaml)
 [![verify](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml)
 
-**A chip that learns protocols after it is made.** Mimic contains four tiny
-processors whose only job is to set pins, read pins and count time exactly.
-A protocol (UART, SPI, I2C, USB, CAN, Ethernet, ...) is a short program that
-you load into the chip over a serial link. A new protocol is a new program,
-not a new chip.
-
-The instruction set is the Raspberry Pi Pico's PIO, so programs written for
-it over the years run here unchanged. The difference is what stands beside
-it: a PIO has a fast processor to do the hard parts, and this chip has none,
-so the hard parts are built in.
-
-It is an entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
-designed for manufacture through [Tiny Tapeout](https://tinytapeout.com) in a
-130 nm process.
-
-| | |
+| Design and trials | Result |
 | --- | --- |
-| Protocols | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. We chose these devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. |
-| Existing programs that run unchanged | 56: all 34 of Raspberry Pi's own examples and 22 by other people |
-| At once | four protocols, or one long one spread over the machines |
-| Clock | built for 48 MHz in the worst case, where 25 MHz is required; the current build meets it with 0.833579 ns to spare |
-| Memory | 1,024 words beside the machines: a program goes on in another 32-instruction page by itself, and one machine sends a full-size Ethernet frame |
-| Build | passes the complete Tiny Tapeout flow and precheck, with one of the flow's own checks switched off for the memory block ([STATUS.md](STATUS.md) says which and why); cells fill 49.90% (602,818 µm²) of the 8x4-tile block, the memory 7% |
-| Evidence | every claim has a test, and the tests have been tested: [the fifteen-minute tour](docs/tour.md) |
-| Protocols nobody here chose | 39 in three rounds, programs written blind: sixteen drawn by a public random number, then all 23 that were left. First round: four speak it, three in part, one row void ([the round](docs/held-out.md)). Second, on the chip with its memory: seven speak it, one in part ([the second](docs/held-out-2.md)). Third, written by a second AI tool: nineteen speak it, three in part, one not done ([the third](docs/held-out-3.md)) |
-| Try it | [run the chip's model in your browser](https://tor1121.github.io/mimic/play/): edit a program, press Run, watch the pins. Nothing to install |
+| [First blind round](docs/held-out.md) | Four full, three partial, one void |
+| [Second round, with memory](docs/held-out-2.md) | Seven full, one partial |
+| [Third round, with a different AI writer](docs/held-out-3.md) | Nineteen full, three partial, one unfinished |
+| Unchanged PIO programs | 56 run unchanged, including all 34 official examples and 22 others |
+| At once | Four protocols, or one long protocol spread over the four machines |
+| Memory | 1,024 words. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
+| Clock | 48 MHz in the worst case, with 0.833579 ns to spare. The competition requires 25 MHz |
+| [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). Cells fill 49.90% (602,818 µm²) of the 8x4-tile block, memory 7% |
+| Build | Passes the complete flow and precheck with [one check disabled for the memory block](STATUS.md) |
+| [Evidence](docs/verification.md) | Every claim has a test. We plant faults to see which ones the tests catch |
 
 <details>
 <summary>Protocol counts through the second batch</summary>
