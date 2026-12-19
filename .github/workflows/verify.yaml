@@ -8,6 +8,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # Witness tests compare Pico files with earlier commits.
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -28,14 +30,38 @@ jobs:
           echo "PIOASM=$HOME/pioasm/pioasm" >> "$GITHUB_ENV"
           echo "PIO_EXAMPLES=$HOME/pico-examples/pio" >> "$GITHUB_ENV"
       - run: pip install pytest==8.4.2 --retries 3
-      - name: MicroPython, to run the board's code as the board will
-        run: sudo apt-get update -y && sudo apt-get install -y micropython sigrok-cli
+      - name: Install board tools and build the replay simulator
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y micropython sigrok-cli tcl verilator
+          make -C verif/replay
+      - name: Build the pinned sigrok decoders for device tests
+        run: |
+          sudo apt-get install -y autoconf automake libtool pkg-config libglib2.0-dev libsigrok-dev python3-dev
+          tools/setup_device_decoders.sh "$RUNNER_TEMP/device-judge"
+      - name: Fetch pinned third-party PIO programs for the full suite
+        run: |
+          tools/fetch_third_party.sh "$HOME/third"
+          echo "PIO_THIRD_PARTY=$HOME/third" >> "$GITHUB_ENV"
       - name: Assembler vs pioasm, model tests, official examples, drivers, the board's self-test
         run: |
-          cd sw && python -m pytest -v -rs tests
-          # the MicroPython test must have run, not been skipped
-          out=$(python -m pytest -q -rs tests/test_board.py | tee /dev/stderr)
-          echo "$out" | grep -q " passed" && ! echo "$out" | grep -q "skipped"
+          set -o pipefail
+          cd sw
+          # Keep each sigrok CLI with its matching decoders. Run every file once.
+          # Include direct readers and tests that import the shared pinned fixture.
+          grep -lE 'MIMIC_DECODERS|^from test_device_protocols import .*\bpinned\b' tests/test_*.py > "$RUNNER_TEMP/device-tests"
+          mapfile -t device_tests < "$RUNNER_TEMP/device-tests"
+          python -m pytest -v -rs --color=no tests "${device_tests[@]/#/--ignore=}" | tee "$RUNNER_TEMP/software.log"
+
+          prefix="$RUNNER_TEMP/device-judge"
+          export PATH="$prefix/bin:$PATH"
+          export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export MIMIC_DECODERS="$prefix/libsigrokdecode/decoders"
+          python -m pytest -v -rs --color=no "${device_tests[@]}" | tee -a "$RUNNER_TEMP/software.log"
+          if grep -q '^SKIPPED ' "$RUNNER_TEMP/software.log"; then
+            echo "::error::The software suite must run without skips."
+            exit 1
+          fi
       - name: The demo of the tutorial, as printed there
         run: cd sw && python examples/dmx_demo.py /tmp/dmx.vcd
       - name: Model vs rp2040js, random programs
@@ -46,7 +72,6 @@ jobs:
         run: cd verif/oracle && python differential.py --examples "$PIO_EXAMPLES" --cases 3400
       - name: Programs by other people (debug probe SWD, Pico-PIO-USB, pico-extras), pinned
         run: |
-          tools/fetch_third_party.sh "$HOME/third"
           (cd sw && PIO_EXAMPLES="$HOME/third" python -m pytest -q tests/test_asm_vs_pioasm.py)
           (cd sw && PIO_THIRD_PARTY="$HOME/third" python -m pytest -v -rs tests/test_third_party.py)
           cd verif/oracle && python differential.py --examples "$HOME/third" --cases 3000

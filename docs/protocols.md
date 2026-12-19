@@ -1,9 +1,9 @@
 # Protocols: what runs on the chip, and how far each was tested
 
-We have pin checks for **49 wire families**. Sigrok reads **24** of them.
+We have pin checks for **64 wire families**. Sigrok reads **24** of them.
 On those buses, sigrok also reads **39** [device protocols](#device-trials-on-december-18).
 We count each family or device once across roles. We chose these devices
-and the [latest wire trials](#wire-trials-on-december-17) here, unlike the held-out rounds.
+and the [latest wire trials](#wire-trials-on-december-19) here, unlike the held-out rounds.
 
 Nothing here has run on silicon. "Tested" means in simulation, at the
 levels named below, with one addition: on December 8 the FPGA version of
@@ -41,6 +41,56 @@ limits.
 The Verilog is also compared with the model on every clock under random
 programs ([verification.md](verification.md), "Lockstep"), so a "Model"
 entry says more about the chip than its name suggests.
+
+## Wire trials on December 19
+
+We selected 15 of the 25 wire candidates in the [second pool](../flow/reports/protocol-candidates-2026-12-19.md).
+All 15 passed, leaving **10 untried wire candidates**. This batch adds
+no device protocols. Each [program](../sw/mimic/drivers/wire_links.py)
+runs on one machine. Each [checker](../sw/tests/test_wire_links.py)
+reads the pads using the rules from the linked specification or reference
+driver. For inputs it also checks what the host received. Each checker
+rejected a separate damaged copy of its capture. The [Verilog replay](../verif/replay/wires-2026-12-19.tsv)
+matched the model for **11,928 clocks** across the 15 original runs.
+
+| Wire family | Chip role and pin evidence | Deliberate damage | Outside decoder |
+| --- | --- | --- | --- |
+| EasyScale | TPS61165 already in digital mode, send address 72 hex and brightness 21 with no ACK request | Change the low to high ratio of an address bit | No |
+| EasySet | TLC5973, measure bit time from two edges, send command 3AA hex and grayscale 29, 1050, 4093, then latch gap | Remove a command pulse | No |
+| HDQ | Break, recovery and open-drain write of 65 hex to bq27000 register 02, LSB first | Shorten a zero into a legal one | No |
+| Ultrasonic trigger and echo | Trigger an HC-SR04 peer and measure a 580 µs echo for 10 cm | Shorten trigger below 10 µs | No |
+| CC25xx debug | Issue GET_CHIP_ID in debug mode, release DD and read a ready peer's synthetic A524 hex | Clear a command bit | No |
+| Asynchronous parallel FIFO | Load 9, 4, D hex into an SN74ALS232B, waiting for space twice | Change second nibble | No |
+| Multiplexed parallel ADC | Latch ADC0808 channel 5, start conversion, wait for EOC and read 9B hex with OE asserted | Change channel during address latch | No |
+| IEEE 1284 compatibility | Send M and line feed with BUSY and fault delays, 1 µs setup, strobe and hold | Shorten first strobe | No |
+| HDB3 | Encode 8610 hex at 2048 kbit/s with both 000V and B00V substitutions | Reverse first violation polarity | No |
+| 64 kbit/s codirectional | Encode 5D A2 hex in four units per bit with a polarity violation at each octet end | Remove first octet marker | No |
+| TI-8x link | Send 59 hex LSB first, wait for the other conductor to go low and release on every bit | Remove first ring request | No |
+| Genesis pad | Answer a three-button poll with Right, A and C pressed on two select banks | Release A | No |
+| GamePad Cobra | Toggle one of two wires per bit, 36 transitions for Up, Right, Start and A | Toggle the wrong wire at sync | No |
+| Gravis GrIP | GamePad Pro, 24 falling edges with framing, Up, Right, Start and A | Clear a framing bit | No |
+| InterAct digital | HammerHead/FX, three lanes on 32 rising edges after trigger, ID 6202 hex, four axes and buttons | Flip an ID bit | No |
+
+HDQ uses a break followed directly by a register command. The held-out
+SDQ trial used reset, presence and ROM selection. The two G.703 codes
+use different symbol and framing rules. We check finite streams on
+positive and negative logic outputs before a line driver. The three
+gameport examples share a connector but use different signalling on its
+pins. The Linux and MAME sources define just the transfers above.
+These simulations do not test physical gameports, real sensors, line
+voltages, jitter tolerance or repeated operation.
+
+To repeat from the repository root with Verilator and pytest installed,
+run the following commands. The recorder appends to its log, so use a
+fresh file.
+
+```sh
+make -C verif/replay
+cd sw
+log=$(mktemp)
+PYTHONPATH=../verif/replay:. REPLAY_LOG="$log" python3 -m pytest -q -p recorder tests/test_wire_links.py
+diff -u ../verif/replay/wires-2026-12-19.tsv "$log"
+```
 
 ## Device trials on December 18
 

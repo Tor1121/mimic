@@ -1,0 +1,3 @@
+# First XML name in excluded table	Exposure (relative to verif/heldout)
+Grundig16	second/ir_irmp/REPORT.md GRUNDIG and NOKIA. Block both Grundig16 variants conservatively by family.
+Nokia	second/ir_irmp/REPORT.md RCMM, read as RCMM32. Nokia32 has XML alt_name RCMM32. Block the whole table, including the short and end-frame forms.

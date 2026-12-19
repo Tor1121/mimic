@@ -63,7 +63,7 @@ tools ([isa.md](isa.md), "Some words cannot be names").
 > **In short.** The model is run on real programs, and what comes out of
 > its pins is read by something that knows the *protocol* and not the
 > program: a UART decoder, an I2C device, a USB host. All 34 of Raspberry
-> Pi's example programs run unchanged. We check **49 wire families**.
+> Pi's example programs run unchanged. We check **64 wire families**.
 > Sigrok reads **24** of those and all **39** [device protocols](protocols.md#device-trials-on-december-18),
 > from the first [19 distinct device protocols](protocols.md#device-roles-and-replies) through **34** device protocols on December 17 to the latest [device trials](protocols.md#device-trials-on-december-18).
 > For Ethernet the other end is the Linux kernel.

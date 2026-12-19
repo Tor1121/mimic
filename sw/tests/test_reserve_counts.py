@@ -17,7 +17,8 @@ def test_current_protocol_totals():
     ours, existing, emulator = counted()
     _, december15 = rows("Seven families added on December 15", "The first 35 families")
     _, december17 = rows(WIRES, PREVIOUS)
-    wire = ours | existing | {row[0] for row in december15 + december17}
+    _, december19 = rows("Wire trials on December 19", TRIALS)
+    wire = ours | existing | {row[0] for row in december15 + december17 + december19}
     decoded = decoded_families()
     assert decoded <= wire
     _, first = rows(ROLES, "Device protocols on existing buses")
