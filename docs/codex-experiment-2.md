@@ -821,3 +821,33 @@ The SPI pin test read two valid frames with a bad one between them.
 The program stops after the requested count. There is no continuous
 capture, simultaneous sending or promise of two 1,518-byte buffers.
 The pin test uses digital simulation with no pad or cable delays.
+
+## Sizing gates on more than one path
+
+**The first receiver route missed setup by 0.1032 ns.** The automatic
+repair had improved slow setup from −2.3665 ns and fast hold from
+−0.0560 to +0.0679 ns. It changed the size of 23 gates and split
+three wires, two of them to delay short paths. All electrical checks
+passed. The starting placement was 46% for a request of 40%.
+
+The original worst path went from the CRC profile selector to result
+bit 28. After repair the nine late paths all started at bit zero of
+the first machine's program counter. Eight ended at the watchdog and
+one at an output pin. A different path can take the lead when wiring
+changes.
+
+The [extra pass](../experiments/design2/timing/margin.patch) checks
+up to 192 paths with less than 1 ns to spare. It can try the next
+path when no larger gate would help the first. The tool reverses a
+change that would make the worst slack more than 0.2 ps worse, even
+if it helps the path being examined. It chooses at most 32 extra
+changes. No name from the first run goes into the build.
+
+Two new tests with competing paths failed before this change. All 26
+layout tests passed on the receiver and all 28 on the queue with its
+pin fix. The new pass lives in the layout scripts, so the `src/` tree
+is unchanged. The complete staged tree identifies which script ran.
+
+**What I did not check.** Gate selection uses the old wires. The new
+placement and wires can change both setup and hold. A small positive
+estimate alone cannot qualify this change.

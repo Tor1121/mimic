@@ -1,0 +1,140 @@
+diff --git a/verif/layout/follow.tcl b/verif/layout/follow.tcl
+index 372774a9859bd96eb0fd52772f49d5ee38bea579..d03db809cba2d09a4e8e4749d3cb9b2724fb7423 100644
+--- a/verif/layout/follow.tcl
++++ b/verif/layout/follow.tcl
+@@ -33,7 +33,8 @@ proc slow_outputs {path tried} {
+ 
+ proc follow_paths {tried} {
+     set worst [get_property [worst_path] slack]
+-    if {$worst >= 0} { return }
++    if {$worst >= 0} { return $tried }
++    set kept $tried
+     # Stop at the trial limit or with margin for legalization and routing.
+     for {set i 0} {$i < 16 && $worst < 0.65} {incr i} {
+         set changed 0
+@@ -49,6 +50,7 @@ proc follow_paths {tried} {
+             if {$now >= $worst-0.0002 && ($now-$worst >= 0.035 || $after-$before >= 0.08)} {
+                 puts "Follow $name $old $new"
+                 set worst $now
++                lappend kept $name
+                 set changed 1
+                 break
+             }
+@@ -56,4 +58,43 @@ proc follow_paths {tried} {
+         }
+         if {!$changed} { break }
+     }
++    return $kept
++}
++
++# Rerouting can change which group of paths sets the limit. Check the
++# paths with less than 1 ns to spare, even if the first one is already
++# clean. A path without a larger legal cell must not hide the next one.
++proc nearby_outputs {tried} {
++    set paths [find_timing_paths -path_delay max -group_path_count 192 -sort_by_slack]
++    foreach path $paths {
++        if {[get_property $path slack] >= 1.0} { break }
++        set gates [slow_outputs $path $tried]
++        if {[llength $gates]} { return $gates }
++    }
++    return {}
++}
++
++proc balance_paths {tried} {
++    set worst [get_property [worst_path] slack]
++    set attempts 0
++    for {set i 0} {$i < 32 && $worst < 1.0} {incr i} {
++        set gates [nearby_outputs $tried]
++        if {![llength $gates]} { break }
++        foreach gate $gates {
++            if {[incr attempts] > 192} { return }
++            lassign $gate slew pin name old new
++            lappend tried $name
++            set before [get_property [get_pins $pin] slack_max]
++            replace_cell $name $new
++            set now [get_property [worst_path] slack]
++            set after [get_property [get_pins $pin] slack_max]
++            if {$now >= $worst - 0.0002 &&
++                ($now - $worst >= 0.015 || $after - $before >= 0.050)} {
++                puts "Follow $name $old $new"
++                set worst $now
++                break
++            }
++            replace_cell $name $old
++        }
++    }
+ }
+diff --git a/verif/layout/strength.py b/verif/layout/strength.py
+index f5065bcb82c0e5a7254939ee6d4e85c3bb24fb00..440f1821f85d7c9bd91e946afb003589e5938ac1 100644
+--- a/verif/layout/strength.py
++++ b/verif/layout/strength.py
+@@ -96,7 +96,7 @@ proc consider {inst old new} {
+         commands += f"consider {inst} {old} {new}\n"
+     if follow:
+         commands += Path(__file__).with_name("follow.tcl").read_text()
+-        commands += "\nfollow_paths $changed\n"
++        commands += "\nbalance_paths [follow_paths $changed]\n"
+     commands += 'puts "Estimate [slack]"\nexit\n'
+     process = subprocess.run(["sta", "-no_splash", "-exit", "/dev/stdin"],
+                              input=commands, text=True, stdout=subprocess.PIPE,
+diff --git a/verif/layout/test_margin.py b/verif/layout/test_margin.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccbeefb4c5d396506b79149a8c9c53a691ccc862
+--- /dev/null
++++ b/verif/layout/test_margin.py
+@@ -0,0 +1,55 @@
++"""Keep a second group of paths from failing when the wires move."""
++from pathlib import Path
++import subprocess
++from unittest import TestCase
++
++
++# The first path cannot be improved. Sizing _3_ hurts it. Sizing _4_
++# helps a competing path even though the global slack stays the same.
++GRAPH = r"""
++proc find_timing_paths {args} {
++    if {[lindex $args 3] eq "1"} {return p}
++    return {p q r}
++}
++array set slack {p 0.01 q 0.03 r 1.7}
++proc get_property {obj key} {
++    switch -- $key {
++        slack {return $::slack($obj)}
++        points {return [dict get {p {clkbuf1/X _1_/D} q {_3_/Y _4_/Y} r {_5_/X}} $obj]}
++        pin - full_name {return $obj}
++        ref_name {return sg13cmos5l_nand2_1}
++        slew_max_rise - slew_max_fall {return 0.4}
++        slack_max {return $::slack(q)}
++        default {error "unexpected property $key"}
++    }
++}
++proc get_cells {name} {return $name}
++proc get_pins {pin} {return $pin}
++proc get_lib_cells {args} {return yes}
++proc replace_cell {inst cell} {
++    set up [string match *_2 $cell]
++    if {$inst eq "_3_"} {set ::slack(p) [expr {$up ? -0.4 : 0.01}]}
++    set ::slack(q) [expr {$up ? 1.1 : 0.03}]
++    puts "size $inst $cell"
++}
++"""
++
++
++def exercise(command):
++    source = Path(__file__).with_name("follow.tcl").read_text()
++    run = subprocess.run(["tclsh"], text=True, capture_output=True, check=True,
++                         input=source + GRAPH + command + "\n")
++    if run.stderr:
++        raise AssertionError(run.stderr)
++    return run.stdout.splitlines()
++
++
++class Margin(TestCase):
++    def test_improve_nearby_path_and_roll_back_harm(self):
++        self.assertEqual(exercise("balance_paths [follow_paths {}]"), [
++            "size _3_ sg13cmos5l_nand2_2", "size _3_ sg13cmos5l_nand2_1",
++            "size _4_ sg13cmos5l_nand2_2", "Follow _4_ sg13cmos5l_nand2_1 sg13cmos5l_nand2_2"])
++
++    def test_no_repeat_or_distant_paths(self):
++        self.assertEqual(exercise("balance_paths [follow_paths {_3_ _4_}]"), [])
++        self.assertEqual(exercise("set slack(p) 1.3\nset slack(q) 1.5\nbalance_paths {}"), [])

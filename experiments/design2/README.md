@@ -45,6 +45,12 @@ To include the subsequent [pin lookup fix](timing/pins.patch), select
 `queue` it only changes how the repair supplies the selected pins to
 OpenROAD. Every intermediate source tree has its own recorded ID.
 
+For `rxfast` or `queue`, use `--timing margin` for the [extra gate
+sizing pass](timing/margin.patch). This includes the pin lookup fix
+for the queue. It changes only `verif/layout/`. Check the full staged
+tree with `git write-tree` in the prepared worktree. The full tree ID
+distinguishes these builds even when their `src/` trees match.
+
 For the [CRC drive trial](timing/drive.patch), select `--timing drive`.
 This includes both previous repairs. It searches the slow paths again
 after changing the drive strengths. A gate with a heavy load and no

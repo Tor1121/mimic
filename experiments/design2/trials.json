@@ -30,6 +30,11 @@
       "pins": {
         "source": "784f172c948f59131f3e0a08ff8a99a816efda5a",
         "staged_tree": "1ddb961dc2ccfba2ba11527035bcb933291d51d1"
+      },
+      "margin": {
+        "source": "784f172c948f59131f3e0a08ff8a99a816efda5a",
+        "staged_tree": "9455b2239b88ebc27fa61c0eaf8adefcb1ee3b30",
+        "after": "pins"
       }
     }
   },
