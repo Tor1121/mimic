@@ -493,3 +493,10 @@ caught. In the experiment checkout, `python3 experiments/design2/prove_alignment
 compares the receiver before and after restoring those lines. It runs
 the comparison for both settings of the hardware parameter and checks
 that a wrong edge decision breaks it.
+
+Run `python3 experiments/design2/prove_controls.py` to check both
+comparisons and the receiver clock control when software uses them.
+Yosys checks one edge of the combined flip-flop core with reset released.
+Each register may have any value. The tool must find counterexamples
+with a shared mask and with tracking selected by just the low two bits
+of the word. Both edits stay in temporary copies.

@@ -1105,3 +1105,27 @@ The register map is unchanged.
 
 **What I did not check.** The one-clock proof compares the receiver
 alone. No result from the stopped combination counts towards adoption.
+
+### What if both address comparators are in use?
+
+**Both comparisons use their own masks, even on a clock when
+a program changes a setting.** A [proof of one clock](../experiments/design2/prove_controls.py)
+leaves the register values, inputs and saved writes free. It checks
+both comparison results against the selected bits of the sampled pins,
+including the case of an empty mask. It also checks which setting takes
+a write, what the host reads, and which virtual pins the machines see.
+
+The receiver must ignore a clock setting while it is on. When it is
+off, only an exact write of 2 may select tracking. The proof checks
+all 32 bits of the word. The tool found an example with both matches
+true, one with only the first true, a rejected selection of tracking
+by writing `0xFFFFFFFE`, and a write ignored by a busy receiver.
+
+I gave the second comparison the first one's mask in a copy. I also
+brought back the old two-bit clock selection bug in a separate copy.
+Both broke the proof. All checks ran twice, filling undefined bits
+first with zeros and then with ones.
+
+**What I did not check.** These are one-clock facts for the flip-flop
+core. They do not say which states a complete program can reach or
+whether the host can supply a particular sequence of writes over SPI.
