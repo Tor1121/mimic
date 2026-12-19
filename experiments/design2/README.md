@@ -453,3 +453,29 @@ python3 "$lab/first_route.py" store path40/runs/wokwi path47/runs/wokwi \
 
 The `before_antenna_repair` fields exclude the second invocation of the
 detailed router. The area and grid results are from the common placement.
+
+## Running the combined trial
+
+The [combined trial](combined/trial.json) uses the same starting hardware
+with the additional software tests through `4805072`. A full clone that
+includes that revision is needed. At the top of the experiment branch run
+
+```sh
+lab="$PWD/experiments/design2"
+python3 "$lab/combine.py" ../joint
+git -C ../joint diff --cached --stat
+cd ../joint
+python3 -m unittest discover -s verif/layout
+(cd sw && PYTHONPATH=. python3 -m pytest -q tests/test_match_while_receiving.py)
+for storage in ff latch; do
+    make -C verif/lockstep STORAGE="$storage" MODULE=address_and_frame COCOTB_TEST_MODULES=address_and_frame
+done
+make -C test COCOTB_TEST_MODULES=combined_pins
+```
+
+The recipe combines disjoint edits to the same file and checks both
+the resulting source ID and the entire staged tree. For the three
+builds use the staged files in `../joint` as the design directory
+and follow [Layout](#layout). Copying just the Verilog would leave out
+the repair scripts. Only the density request changes between the three
+builds. The script adds no list of cells to the configuration.

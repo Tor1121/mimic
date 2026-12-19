@@ -963,3 +963,47 @@ constraints were byte for byte identical. No register changed.
 **What I did not check.** These distances use the positions of the
 cells. The wires may take a longer route. Moving an inverter may
 also make its other loads slower.
+
+## Receiving a frame while answering two addresses
+
+**The three programs ran together on the digital chip pins.** One
+machine put an Ethernet frame in the store. Two other machines replied
+to different addresses on the same bus while the frame was arriving.
+The SPI host recovered all 73 payload bytes and a good CRC verdict.
+These two changes use separate registers, `PIN_MATCH_B` at `0x67` and
+`MRX_CLOCK` at `0x69`. Combining them costs no further register.
+
+The [combined tests](../experiments/design2/combined/simultaneous.patch)
+started with the model. They exercised a 1,518-byte frame with a good
+CRC and a 65-byte frame with a bad one. Both cases presented every
+two-bit address with the strobe high and low. A separate test compared
+the model and Verilog every clock with flip-flops and again with latches.
+
+I started this combination at `4805072` to include the newer software
+and tests on the main branch. Its hardware is byte for byte the same
+as `e8f5b9d`. The [recipe](../experiments/design2/combine.py) applies
+only the two features and their physical repairs in a separate checkout.
+The staged source ID is in the [trial record](../experiments/design2/combined/trial.json).
+
+### Making room for both timing margins
+
+A check for negative slack misses short paths with little time to spare.
+For example, the first route of the 48% comparator build had 41 data
+or enable inputs with less than 150 ps of hold slack. None had a hold
+violation. The [new repair](../experiments/design2/combined/reserve.patch)
+checks the extracted paths even on a passing route. It tries a delay
+on supported inputs below 185 ps. The extra 35 ps allows for movement
+when the wires change. On a memory enable it can delay the input to
+the last delay cell if that cell drives just the enable. It leaves
+the memory and its clock alone.
+
+I also turned on the timing pass after global routing. This gives
+the resizer a chance to fix paths that take a detour around the memory.
+This pass asks for 1.2 ns setup and 0.25 ns hold using estimated wires.
+The acceptance test still uses the delays measured after detailed
+routing. Both new layout tests failed before the change. All 35 then
+passed.
+
+**What I did not check.** These pin tests use digital signals. They
+do not measure a board or run Ethernet and USB at the same time.
+Timing and the full regression for the combination are pending.

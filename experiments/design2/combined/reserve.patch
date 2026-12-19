@@ -1,0 +1,165 @@
+diff --git a/src/config.json b/src/config.json
+index 5d14e487def16c097edfb62932668d03aeabec6c..d5be3217d81871c1bd256a88d5769f16fc2069dd 100644
+--- a/src/config.json
++++ b/src/config.json
+@@ -88,6 +88,9 @@
+   "//": "(gds run 48723576233) failed hold in the fast corner on one path, by 1.6 ps: a register of",
+   "//": "machine 2 to its neighbour, whose clock comes 0.45 ns later down another branch of the tree.",
+   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3,
++  "//": "Recheck paths after global routing, when the detours around the memory are visible.",
++  "RUN_POST_GRT_RESIZER_TIMING": true,
++  "GRT_RESIZER_SETUP_SLACK_MARGIN": 1.2,
+   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.25,
+ 
+   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
+diff --git a/src/librelane_plugin_mimic_repair.py b/src/librelane_plugin_mimic_repair.py
+index 293fb2460ffb2ac50021f0f29e3b47341eeaf7a5..456a2f4f5e5764e02774206e70958fce51361f1e 100644
+--- a/src/librelane_plugin_mimic_repair.py
++++ b/src/librelane_plugin_mimic_repair.py
+@@ -66,7 +66,7 @@ class RepairRouting(Step):
+         with TemporaryDirectory(dir=output) as scratch:
+             build = Path(scratch)
+             routed = self.probe(state_in, build)
+-            nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True)
++            nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True, reserve=True)
+             options = settings(nets, sizes, delays)
+             (output / "repairs.json").write_text(json.dumps(options, indent=2) + "\n")
+             if not nets and not sizes:
+diff --git a/verif/layout/minimum.py b/verif/layout/minimum.py
+index 3c6d9e04855378f4510707cb994e9a2e81acdf0e..49c9d1ac3e996f4ed0703fa80897249147b11310 100644
+--- a/verif/layout/minimum.py
++++ b/verif/layout/minimum.py
+@@ -35,7 +35,12 @@ def target(body):
+     # its input instead, so the wire to the SRAM stays exactly as drawn.
+     ram = re.fullmatch(r"RM_IHPSG13_1P_1024x(16|32)_c2_bm_bist", pin[3])
+     port = re.fullmatch(r"A_(ADDR|DIN)\[(\d+)\]", pin[2])
+-    if not ram or not port or int(port[2]) >= (10 if port[1] == "ADDR" else int(ram[1])):
++    if not ram:
++        return
++    if port:
++        if int(port[2]) >= (10 if port[1] == "ADDR" else int(ram[1])):
++            return
++    elif pin[2] not in ("A_REN", "A_WEN", "A_MEN"):
+         return
+     if len(rows) < 4 or not rows[-2].endswith(" (net)"):
+         return
+@@ -44,11 +49,11 @@ def target(body):
+         return driver[1] + "/A"
+ 
+ 
+-def short_paths(checks):
+-    """Yield pins and failure flags, including paths with less than 20 ps to spare."""
++def short_paths(checks, limit=.020):
++    """Yield pins and failure flags, including paths below the requested slack."""
+     for path in checks.split("Startpoint: ")[1:]:
+         result = re.search(r"^\s*([-+.\d]+)\s+slack \((MET|VIOLATED)\)", path, re.M)
+-        if not result or float(result[1]) >= .020:
++        if not result or float(result[1]) >= limit:
+             continue
+         body = path.partition("data arrival time")[0]
+         selected = target(body)
+@@ -77,21 +82,25 @@ def group_receivers(netlist, pins):
+     return dict(sorted(groups.items()))
+ 
+ 
+-def choose_delays(build):
++def choose_delays(build, *, reserve=False):
++    """Leave another 35 ps for rerouting on top of the 150 ps hold target."""
++    limit = .185 if reserve else .020
+     run = build / "runs/wokwi"
+     stage, = run.glob("*-openroad-stapostpnr")
+     metrics = json.loads((stage / "state_out.json").read_text())["metrics"]
+-    if not metrics["timing__hold_vio__count"]:
++    if not reserve and not metrics["timing__hold_vio__count"]:
+         return {}
+     selected = set()
+     for folder in sorted(stage.glob("nom_*")):
+-        pairs = list(short_paths(report(folder / "min.rpt")))
++        pairs = list(short_paths(report(folder / "min.rpt"), limit))
+         failures = {pin for pin, bad in pairs if bad}
+         count = metrics[f"timing__hold_vio__count__corner:{folder.name}"]
+         if count != len(failures):
+             raise ValueError(f"Expected {count} failing endpoints at {folder.name}")
+         selected.update(pin for pin, _ in pairs)
+     if not selected:
+-        raise ValueError("The reported hold failures do not appear in the timing paths")
++        if metrics["timing__hold_vio__count"]:
++            raise ValueError("The reported hold failures do not appear in the timing paths")
++        return {}
+     netlist, = (run / "final/nl").glob("*.nl.v")
+     return group_receivers(report(netlist), selected)
+diff --git a/verif/layout/repair.py b/verif/layout/repair.py
+index 522a3a7b7450851005c8a30598c1d681a78af6e9..db65ed03aa81522fb5bbf8ca70ec19777fc34851 100644
+--- a/verif/layout/repair.py
++++ b/verif/layout/repair.py
+@@ -96,9 +96,9 @@ def routed_netlist(run):
+     return Path(json.loads(state.read_text())["nl"]).read_text()
+ 
+ 
+-def plan(build, strengthen, hold, follow):
++def plan(build, strengthen, hold, follow, *, reserve=False):
+     nets = explain(build)
+-    delays = choose_delays(build) if hold else {}
++    delays = choose_delays(build, reserve=reserve) if hold else {}
+     if delays.keys() & set(nets):
+         raise ValueError("A single net would need two types of repair")
+     nets.extend(delays)
+diff --git a/verif/layout/test_reserve.py b/verif/layout/test_reserve.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2ac70e9154a02c501758f23a0fb4287d892ffa01
+--- /dev/null
++++ b/verif/layout/test_reserve.py
+@@ -0,0 +1,53 @@
++"""Exercise the margin check with an otherwise passing probe report."""
++import json
++from pathlib import Path
++from tempfile import TemporaryDirectory
++import unittest
++
++from minimum import choose_delays, short_paths
++from test_short_inputs import BEFORE, SRAM
++
++
++class Reserve(unittest.TestCase):
++    def test_even_a_passing_probe_may_need_a_delay(self):
++        with TemporaryDirectory() as tmp:
++            build = Path(tmp)
++            run = build / "runs/wokwi"
++            sta = run / "01-openroad-stapostpnr"
++            nl = run / "final/nl"
++            nl.mkdir(parents=True)
++            (nl / "chip.nl.v").write_text(BEFORE)
++            metrics = {"timing__hold_vio__count": 0}
++            for corner in ("nom_fast", "nom_typ", "nom_slow"):
++                folder = sta / corner
++                folder.mkdir(parents=True)
++                (folder / "min.rpt").write_text("")
++                metrics["timing__hold_vio__count__corner:" + corner] = 0
++            state = sta / "state_out.json"
++            state.write_text(json.dumps({"metrics": metrics}))
++            fast = sta / "nom_fast/min.rpt"
++            example = SRAM.splitlines()
++            self.assertIn("slack (VIOLATED)", example[-1])
++            def probe(slack):
++                fast.write_text("\n".join(example[:-1]) + f"\n {slack} slack (MET)\n")
++            probe(0.149)
++            self.assertEqual(choose_delays(build), {})
++            self.assertEqual(choose_delays(build, reserve=True), {"addr": ["hold25/A"]})
++            probe(0.184)
++            self.assertEqual(choose_delays(build, reserve=True), {"addr": ["hold25/A"]})
++            probe(0.185)
++            self.assertEqual(choose_delays(build, reserve=True), {})
++            metrics["timing__hold_vio__count__corner:nom_fast"] = 1
++            state.write_text(json.dumps({"metrics": metrics}))
++            with self.assertRaisesRegex(ValueError, "failing endpoints"):
++                choose_delays(build, reserve=True)
++
++    def test_pad_only_the_last_single_load_delay_on_memory_enables(self):
++        for signal in ("A_REN", "A_WEN", "A_MEN"):
++            path = SRAM.replace("A_ADDR[3]", signal)
++            self.assertEqual(list(short_paths(path)), [("hold25/A", True)])
++            with self.assertRaises(ValueError):
++                list(short_paths(path.replace(" 1 0.01", " 2 0.01")))
++        for signal in ("A_CLK", "A_BM[0]", "A_ADDR", "A_REN[1]"):
++            with self.assertRaises(ValueError):
++                list(short_paths(SRAM.replace("A_ADDR[3]", signal)))

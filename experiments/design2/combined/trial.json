@@ -1,0 +1,17 @@
+{
+  "base": "4805072fa496641f8ca71aca018c450321f2daa4",
+  "features": [
+    "match",
+    "rxfast"
+  ],
+  "repair": [
+    "delay",
+    "pins",
+    "margin",
+    "bend"
+  ],
+  "staged_tree": "fc7e67388f73a7bed97d3a2de08ded0cc411a683",
+  "source": "cd16bddd29ee7ae5279d4db85b6a34ec511bdea0",
+  "pins": "combined_pins",
+  "test": "address_and_frame"
+}

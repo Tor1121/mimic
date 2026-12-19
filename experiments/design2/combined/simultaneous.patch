@@ -1,0 +1,190 @@
+diff --git a/sw/tests/test_match_while_receiving.py b/sw/tests/test_match_while_receiving.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5dd5cb1af67ec93b5f23b0a5ce2f77ff5aaea86b
+--- /dev/null
++++ b/sw/tests/test_match_while_receiving.py
+@@ -0,0 +1,58 @@
++"""A 48 MHz Ethernet frame and independent address replies occupy the same clocks."""
++import pytest
++
++from mimic import regs as R
++from mimic.drivers.ethernet import StoreEthernet
++from test_ethernet_rx import RD, TD, TX
++from test_ethernet_store_rx import RX, packet
++from test_mrx_track import Wire
++from util import Bench, example, start
++
++
++@pytest.mark.parametrize("spi,bad", [(False, False), (True, True)])
++def test_match_while_receiving(spi, bad):
++    line = Wire()
++    request = 1 << 7
++
++    def sample():
++        return request | line.sample()
++
++    b = Bench(spi=spi, pads=sample, mid=sample)
++    h = b.host
++    h.manchester_rx_clock(48, follow=True)
++    port = StoreEthernet(h, TX, RX, TD, RD, pulse_log2=None)
++    # The store receives directly from machine 0. The two relay machines
++    # are available for address decoding while the transmitter is idle.
++    h.set_enabled(0b1110, False)
++    for k, address in enumerate((1, 2)):
++        levels = {2: address & 1, 3: address >> 1, 7: 0}
++        h.pin_match(levels, second=bool(k))
++        start(b, example("address_match"), sm=k + 1, enable=False,
++              in_pins=((R.VPIN_MATCH, R.VPIN_MATCH_B)[k],), set_pins=(k, 1))
++        h.sm_set_pindirs(k + 1, 1 << k, 1 << k)
++    h.enable_in_sync(6)
++    port.listen()
++    raw = packet(1518 if not spi else 65)
++    if bad:
++        raw = raw[:-1] + bytes([raw[-1] ^ 1])
++    count = line.send(raw, phase=4, ppm=-100, jitter=12.5, seed=73)
++    seen = set()
++    for i in range(count // 12):
++        address, inactive = i % 4, i // 4 % 2
++        request = address << 2 | inactive << 7
++        b.run(12)
++        assert b.model.pads_oe & 3 == 3
++        reply = b.model.pads_out & 3
++        assert reply == (address if not inactive and address in (1, 2) else 0)
++        if 500 < 12 * i < count - 300:
++            seen.add((address, inactive))
++    assert len(seen) == 8
++    assert port.poll_raw() == (raw, not bad)
++    # Leave the bus at the second selected address when clearing the script.
++    request = 2 << 2
++    b.run(12)
++    assert b.model.pads_out & 3 == 2
++    h.clear()
++    for reg in (R.MRX_CLOCK, R.PIN_MATCH, R.PIN_MATCH_B):
++        assert h.bus.read(reg) == 0
++    assert b.model.pads_oe == 0
+diff --git a/test/combined_pins.py b/test/combined_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b9b788e97101c2ba083059f76c5c8556587d06c
+--- /dev/null
++++ b/test/combined_pins.py
+@@ -0,0 +1,71 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Collect a frame on pad 6 while two machines reply on pads 0 and 1."""
++import cocotb
++from cocotb.triggers import Timer
++from cocotb.utils import get_sim_time
++
++import test as chip
++from mimic import regs as R
++from mimic.asm import assemble
++from mimic.drivers.ethernet import StoreEthernet
++from mimic.host import SMConfig
++from mimic.peers_eth import Cable
++
++
++@cocotb.test()
++async def simultaneous_replies(dut):
++    _, _, host = await chip.start(dut)
++    tx = assemble((chip.EXAMPLES / "ethernet_tx.pio").read_text())
++    rx = assemble((chip.EXAMPLES / "ethernet_store_rx.pio").read_text())
++    compare = chip.example("address_match")
++
++    def setup():
++        host.manchester_rx_clock(48, follow=True)
++        port = StoreEthernet(host, tx, rx, td=4, rd=6, pulse_log2=None)
++        host.set_enabled(0b1110, False)
++        for sm, source in enumerate((R.VPIN_MATCH, R.VPIN_MATCH_B), 1):
++            host.pin_match({2: sm & 1, 3: sm >> 1, 7: 0}, second=(sm == 2))
++            host.load_program(compare, sm)
++            cfg = SMConfig.for_program(compare)
++            cfg.set_in_pins(source).set_set_pins(sm - 1, 1)
++            host.sm_init(sm, cfg)
++            mask = 1 << (sm - 1)
++            host.sm_set_pindirs(sm, mask, mask)
++        host.enable_in_sync(6)
++        port.listen()
++        return port
++
++    port = await chip.bridge(setup)()
++    body = bytes(range(73))
++    line = Cable(sample_ns=500 / 48, seed=90)
++    line.send(body, gap=3000, bit_ns=100 / 0.9999, jitter=12.5)
++    # Scale both inputs to the testbench clock. Round the time of each
++    # edge once and merge simultaneous changes before driving the pins.
++    tick = chip.CLK_NS * 1000
++    events = {}
++    for ns, value in line.edges:
++        events.setdefault(round(ns * chip.CLK_NS * 48), {})["line"] = value
++    for k, at in enumerate(range(tick // 4, max(events), 12 * tick)):
++        address, inactive = k % 4, k // 4 % 2
++        events.setdefault(at, {})["address"] = address << 2 | inactive << 7
++        expected = address if not inactive and address in (1, 2) else 0
++        events.setdefault(at + 11 * tick, {})["reply"] = expected
++
++    start = get_sim_time("ps")
++    address = level = 0
++    seen = set()
++    for at, change in sorted(events.items()):
++        delay = start + at - get_sim_time("ps")
++        if delay:
++            await Timer(delay, unit="ps")
++        address = change.get("address", address)
++        level = change.get("line", level)
++        dut.uio_in.value = address | level << 6
++        if "reply" in change:
++            assert int(dut.uio_oe.value) & 3 == 3
++            assert int(dut.uio_out.value) & 3 == change["reply"]
++            if 500 * tick < at < 2000 * tick:
++                seen.add(address)
++    assert len(seen) == 8
++    await chip.cycles(dut, 100)
++    assert await chip.bridge(port.poll)() == (body, True)
+diff --git a/verif/lockstep/address_and_frame.py b/verif/lockstep/address_and_frame.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..aa846a50e1c843dd716e1bc13563e8c223bc6497
+--- /dev/null
++++ b/verif/lockstep/address_and_frame.py
+@@ -0,0 +1,43 @@
++"""Check both address results while Ethernet uses both edges of the clock."""
++import cocotb
++
++from mimic import regs as R
++from mimic.model import MRX_DATA
++from mimic.peers_eth import Cable
++from test_lockstep import start, u
++
++
++@cocotb.test()
++async def compare_during_frame(dut):
++    ls = await start(dut)
++    coder = ((1 << R.CODER_PAIR_EN_LSB) | (1 << R.CODER_MANCH_LSB) |
++             (6 << R.CODER_PAIR_LSB))
++    await ls.write(R.MRX_CLOCK, 2)
++    await ls.write(R.CODER_CTRL, coder)
++    await ls.step()
++    await ls.step()
++    for address, reg in enumerate((R.PIN_MATCH, R.PIN_MATCH_B), 1):
++        await ls.write(reg, (0x8C << 16) | (address << 2))
++        await ls.step()
++        await ls.step()
++
++    wire = Cable(sample_ns=500 / 48, seed=93)
++    wire.send(bytes(range(64)), gap=2000, bit_ns=100 / 1.0001, jitter=12.5)
++    observed = set()
++    events = []
++    for i in range(3400):
++        address = (i // 9) % 4
++        inactive = (i // 36) % 2
++        pins = address << 2 | inactive << 7
++        mid = pins | wire.sample() << 6
++        await ls.step(pins | wire.sample() << 6, mid=mid, peek=R.PINS)
++        got = u(dut.dut.match_q) | u(dut.dut.match_b_q) << 1
++        assert got == ls.model.match_q | ls.model.match_b_q << 1
++        assert u(dut.dut.u_mrx.phase_hi) == ls.model.mrx_phase_hi
++        if i % 9 == 8 and ls.model.mrx[1] == MRX_DATA:
++            assert got == (address if not inactive and address in (1, 2) else 0)
++            observed.add((address, inactive))
++        events += ls.model.mrx_did
++    assert events.count("start") == events.count("end") == 1
++    assert events.count("bit") == 68 * 8
++    assert len(observed) == 8
