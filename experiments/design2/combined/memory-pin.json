@@ -1,0 +1,31 @@
+{
+  "prior": "cbe918c275c46c30c6f05a7cb29e8edcda321bc0",
+  "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "staged_tree": "132ec4f869f1bdb257b2ee21a382b09f896e255d",
+  "layout_tests": 41,
+  "failed_request": 47,
+  "input_odb_sha256": "80627b6243ba0a35b7b9214c1937b1263ec8606cf588177ec54882c538f9c655",
+  "pin": "A_ADDR[7]",
+  "slew_limit_ns": 0.5952,
+  "slew_ns": 0.718514,
+  "pin_location_dbu": [106870, 340110],
+  "before_repair": {
+    "setup_ns": -0.005922373870056607,
+    "hold_ns": 0.15994439558846207,
+    "cells": 42894,
+    "area_um2": 623845,
+    "macro_um2": 79673.7,
+    "wire_um": 3158374,
+    "drc": 0,
+    "antenna": 0,
+    "antenna_pins": 0,
+    "open": 0,
+    "disconnected": 1,
+    "slew": 11,
+    "cap": 6,
+    "fanout": 1,
+    "setup_fail": 2,
+    "hold_fail": 0,
+    "grid": 0
+  }
+}

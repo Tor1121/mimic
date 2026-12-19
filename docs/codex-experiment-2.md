@@ -1298,3 +1298,26 @@ own. The length of a guide is only an estimate of the wire it needs.
 **What I did not check.** I did not route the shorter clock guide.
 These counts come before the flow adds diodes to protect the gates
 during fabrication. They give no timing or voltage drop result.
+
+### Why the repair stopped at 47%
+
+**The build could not find the wire driving address bit 7.** The signal
+took 0.719 ns to change state at the memory pin. Its limit was 0.595 ns.
+The timing report called the pin `A_ADDR[7]`. The netlist gave ten
+wires in a single list, starting with bit 9. Looking for a wire named
+after the pin stopped the build before it could add a buffer.
+
+| 47% request, before timing repair | Cells | Cell area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) | Slew | Capacitance | Fanout |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Stopped build](../experiments/design2/combined/memory-pin.json) | 42,894 | 623,845 | 3,158,374 | −0.005922 | +0.159944 | 11 | 6 | 1 |
+
+The repair now counts from the right of the list and uses the input
+pin's location. It checks every bit after adding the buffer. The
+macro, register map and clock stay the same. Repeating extraction on
+the saved route gave the same 17 measurements. Only the wire for bit
+7 changed in the repair list. The tool placed the buffer. All 41
+layout tests passed, including four new ones. Swapping two address
+wires makes the comparison fail as intended.
+
+**What I did not check.** This table stops before the buffer. It gives
+no repaired slack, voltage drop or complete build result.

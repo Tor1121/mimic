@@ -522,3 +522,10 @@ current placement and nets from OpenROAD. It runs before the first
 detailed route, so both the timing repair and the final routing see
 its effect. To check which files can differ, run
 `python3 experiments/design2/test_guided.py` in the experiment checkout.
+
+Use `python3 experiments/design2/routed.py ../bus --through memory-pin`
+to include the check for individual memory inputs. In that checkout,
+run `python3 -m unittest discover -s verif/layout`. The timing report
+names a pin. The netlist shows how the address and data wires reach
+it. The tests swap two bits to check that the comparison can detect
+a wiring error on the bus.
