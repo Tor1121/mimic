@@ -392,6 +392,33 @@ that works out how many bits of the register must start at one.
 analysis of one placement. I did not try it on the other placement or
 run GDS checks on it.
 
+### Checking the CRC on its first clock
+
+The [revised CRC](../experiments/design2/revision/crcseed.patch) checks
+all 32 bits at once. A program can still choose a profile and start
+the unit with the same instruction. It can read the result or send a
+bit on the very next clock. The register map stays the same.
+
+For a start value of all ones, the first one is at the lowest set bit
+of the polynomial. To check whether the expected result has this form,
+start with a zero just below bit 0. Each bit of the result should equal
+the previous bit of the result OR the current bit of the polynomial.
+Both inputs are already available at each position. For the send bit
+alone, it suffices to know whether the polynomial has any set bit.
+The shift register still needs the full starting value. Five steps now
+spread the ones by 1, 2, 4, 8 and 16 positions.
+
+The new test tries widths 1 through 32 with the other unit using a
+custom seed. The model passed before I changed the RTL. Both storage
+versions passed the concurrent CRC lockstep test. A separate
+[proof](../experiments/design2/prove_seed.py) compares the two versions
+of the unit with every input and initial state free. All outputs and
+the next values of all 236 state bits agree with both choices of fill.
+The standing CRC proof and cover also passed.
+
+**What I did not check.** The comparison uses flip-flops. It does not
+establish a speed gain after routing.
+
 ## Eight narrow receives
 
 The SPI target takes eight bytes before the host reads one. On the same

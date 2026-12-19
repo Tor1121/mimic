@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from prepare import REPO, CASES
+from prepare import REPO, OPTIONS
 
 
 def load(path):
@@ -67,13 +67,13 @@ def check_rounds(control):
 
 def additions(case):
     """Test modules for the new protocol modes."""
-    trial = CASES[case]
+    trial = OPTIONS[case]
     return [trial["test"], *trial.get("additional_tests", [])]
 
 
 def all_additions(case):
     """Require the feature cases and the independent register regressions."""
-    return [*additions(case), *CASES[case].get("regressions", [])]
+    return [*additions(case), *OPTIONS[case].get("regressions", [])]
 
 
 def check(case, control, trial):
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("control", type=Path)
     parser.add_argument("trial", type=Path)
-    parser.add_argument("--feature", choices=sorted(CASES),
+    parser.add_argument("--feature", choices=sorted(OPTIONS),
                         help="Omit for a second run of the frozen tests on a new simulator")
     args = parser.parse_args()
     print(json.dumps(check(args.feature, args.control, args.trial), indent=2))

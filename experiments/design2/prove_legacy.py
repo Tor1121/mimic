@@ -9,7 +9,7 @@ import sys
 import tempfile
 from unittest.mock import patch
 
-from prepare import BASE, HERE, REPO, SOURCE, check_changes, feature_patch, git
+from prepare import BASE, OPTIONS, REPO, SOURCE, git, stage
 
 ENABLE = {"crc": 0x63, "queue": 0x65, "store": 0x66, "match": 0x67, "fifth": 0x68, "rxfast": 0x69}
 
@@ -99,14 +99,15 @@ def make_proof(case, work):
     extra = sorted(trial[1].keys() - set(pairs.values()))
     port(b, "extra", "input", extra)
     port(b, "after_extra", "output", [trial[1][q][0] for q in extra])
-    reset, mask = invariant(case, extra, trial)
+    feature = OPTIONS[case].get("feature", case)
+    reset, mask = invariant(feature, extra, trial)
     print(case, len(pairs), "shared bits,", len(extra), "added,",
           mask.count("1"), "kept at reset values", flush=True)
     old_reset = [gold[1][q][1] for q in pairs]
     index = [list(pairs).index(q) for q in a["netnames"]["sw_addr"]["bits"]]
     assert all(old_reset[i] == "0" for i in index)
     free = [i for i, q in enumerate(extra) if trial[1][q][1] is None]
-    wrapper = miter(case, a["ports"], b["ports"], old_reset, index, reset, mask, free)
+    wrapper = miter(feature, a["ports"], b["ports"], old_reset, index, reset, mask, free)
     (work / "miter.v").write_text(wrapper)
     (work / "cores.json").write_text(json.dumps({"modules": {"reference": a, "variant": b}}))
 
@@ -235,8 +236,7 @@ def extract(work, name, tree):
 def prove(case, work):
     with patch.dict(os.environ, GIT_INDEX_FILE=str(work / "index")):
         git(REPO, "read-tree", BASE)
-        git(REPO, "apply", "--cached", "--whitespace=error", feature_patch(case))
-        tree = check_changes(REPO, case)
+        tree = stage(REPO, case)
         extract(work, case, tree)
     make_proof(case, work)
     for fill in ("zero", "one"):
@@ -272,11 +272,11 @@ if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run with Python assertions enabled")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("feature", choices=[*ENABLE, "all"])
+    parser.add_argument("feature", choices=[*OPTIONS, "all"])
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         assert git(REPO, "rev-parse", BASE + ":src") == SOURCE
         extract(work, "base", SOURCE)
-        for case in ENABLE if args.feature == "all" else [args.feature]:
+        for case in OPTIONS if args.feature == "all" else [args.feature]:
             prove(case, work)

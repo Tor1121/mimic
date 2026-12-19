@@ -50,6 +50,14 @@ This includes both previous repairs. It searches the slow paths again
 after changing the drive strengths. A gate with a heavy load and no
 stronger version can now get a buffer close to its output.
 
+Use `python3 "$lab/prepare.py" crcseed ../trial` for the
+[shorter CRC starting path](revision/crcseed.patch). This starts with
+`crc --timing pins` and applies the RTL change and its new test.
+The register map and Python model stay the same. Use `crcseed` as
+the trial name for the replay comparison and the proof of the old
+address range. Also run `python3 "$lab/prove_seed.py"` to compare
+the CRC with its previous version even when both units are enabled.
+
 Use the project's [tool environment](../../docs/check-it-yourself.md).
 With that environment active, run the following in the new directory.
 For the three held-out rounds use the decoder checkout at

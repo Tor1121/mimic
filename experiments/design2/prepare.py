@@ -9,6 +9,9 @@ REPO = HERE.parents[1]
 TRIALS = json.loads((HERE / "trials.json").read_text())
 EXTENSION = HERE / "extension"
 CASES = {**TRIALS, **json.loads((EXTENSION / "trials.json").read_text())}
+REVISION = HERE / "revision"
+REVISIONS = json.loads((REVISION / "trials.json").read_text())
+OPTIONS = {**CASES, **REVISIONS}
 BASE = "e8f5b9d33c895dd88e15ae262dbe0a7f3bfc4f9c"
 SOURCE = "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb"
 
@@ -25,6 +28,21 @@ def feature_patch(case):
 
 def check_changes(repo, case):
     """A variant may add tests. No existing test or program may change."""
+    if case in REVISIONS:
+        trial = REVISIONS[case]
+        parent = CASES[trial["feature"]]
+        base = parent["timing"][trial["repair"]]["staged_tree"]
+        paths = git(repo, "diff", "--cached", "--no-renames", "--name-status", base)
+        expected = {f"A\tsw/tests/test_{name}.py" for name in trial["regressions"]}
+        if set(paths.splitlines()) != expected | {"M\tsrc/mimic_crc.v"}:
+            raise ValueError(f"Unexpected RTL or test change in {case}")
+        git(repo, "diff", "--cached", "--check", BASE)
+        if git(repo, "write-tree") != trial["staged_tree"]:
+            raise ValueError(f"Unexpected revision for {case}")
+        tree = git(repo, "write-tree", "--prefix=src/")
+        if tree != trial["source"]:
+            raise ValueError(f"Unexpected source for {case}")
+        return tree
     allowed = ("src/", "sw/mimic/", "info.yaml")
     if case == "queue":
         allowed += ("verif/layout/electrical.py",)
@@ -84,27 +102,44 @@ def apply_timing(repo, case, choice, *, cached=True):
     return tree
 
 
+def stage(repo, case, timing=None, *, cached=True):
+    """Apply the original trial first, then any repair and RTL revision."""
+    mode = "--cached" if cached else "--index"
+    revision = REVISIONS.get(case)
+    original = revision["feature"] if revision else case
+    if revision:
+        if timing:
+            raise ValueError("A revision specifies its own repair")
+        timing = revision["repair"]
+    git(repo, "apply", mode, "--whitespace=error", feature_patch(original))
+    if timing:
+        tree = apply_timing(repo, original, timing, cached=cached)
+    else:
+        tree = check_changes(repo, original)
+    if revision:
+        git(repo, "apply", mode, "--whitespace=error", REVISION / (case + ".patch"))
+        tree = check_changes(repo, case)
+    return tree
+
+
 def prepare(case, dest, timing=None):
-    if timing and timing not in CASES[case].get("timing", {}):
+    if timing and timing not in OPTIONS[case].get("timing", {}):
         raise ValueError(f"No {timing} repair for {case}")
     dest = dest.resolve()
     if dest.exists() or dest.is_relative_to(REPO):
         raise ValueError("Use a new directory outside the checkout")
     if git(REPO, "rev-parse", BASE + ":src") != SOURCE:
         raise ValueError("Start on the frozen design")
-    patch = feature_patch(case)
+    patch = feature_patch(OPTIONS[case].get("feature", case))
     if not patch.is_file():
         raise ValueError("Unknown experiment")
     git(REPO, "worktree", "add", "--quiet", "--detach", dest, BASE)
-    git(dest, "apply", "--whitespace=error", "--index", patch)
-    if timing:
-        return apply_timing(dest, case, timing, cached=False)
-    return check_changes(dest, case)
+    return stage(dest, case, timing, cached=False)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("feature", choices=sorted(CASES))
+    parser.add_argument("feature", choices=sorted(OPTIONS))
     parser.add_argument("directory", type=Path)
     parser.add_argument("--timing", help="Also stage one physical repair from timing/")
     args = parser.parse_args()
