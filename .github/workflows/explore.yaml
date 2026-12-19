@@ -121,8 +121,8 @@ jobs:
         run: |
           pip install -r tt/requirements.txt
           ./tt/tt_tool.py --create-user-config --pdk $PDK
-          want=$(curl -fsSL "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/$GDS_ACTION_REF/action.yml" \
-                 | grep -A4 '"$PDK" == "ihp-sg13cmos5l"' \
+          want=$(curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/action.yml" "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/$GDS_ACTION_REF/action.yml" \
+                 && grep -A4 '"$PDK" == "ihp-sg13cmos5l"' "$RUNNER_TEMP/action.yml" \
                  | grep -o 'LIBRELANE_VERSION="[^"]*"' | head -1 | cut -d'"' -f2 || true)
           if [ -z "$want" ]; then
             echo "::warning::could not read the LibreLane version from tt-gds-action@$GDS_ACTION_REF; using $LIBRELANE_VERSION"
@@ -132,7 +132,7 @@ jobs:
             echo "LIBRELANE_VERSION=$want" >> "$GITHUB_ENV"
           fi
           echo "LibreLane version: $LIBRELANE_VERSION"
-          pip install librelane==$LIBRELANE_VERSION
+          pip install librelane==$LIBRELANE_VERSION --retries 3
 
       - name: Lay the case over the configuration
         env:
