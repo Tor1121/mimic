@@ -5,6 +5,21 @@ independent four-bit colour cells**. The host first loads vertical bars.
 Five seconds later it writes a picture into the same memory while the
 machines keep scanning. The host can then sit idle indefinitely.
 
+## What the pins draw
+
+**Both images are drawn from the simulated VGA pins. Neither is a photograph.**
+
+| Colour bars before the upload | Stored text after the upload |
+| --- | --- |
+| ![Eight vertical colour bars from white to black](bars.png) | ![White VGA lettering in a cyan frame above three coloured stripes](text.png) |
+
+The [renderer](render.py) takes the first and last complete frames from the
+checked wrapper trace, skipping the change between them. Falling VS marks
+each frame and falling HS marks each line. After the sync pulses and back
+porches, it samples the centre of each of 640 dots on 480 lines. It uses
+the RGB and intensity pins for colour and shows black during blanking.
+This models an ideal monitor with centred sampling.
+
 ## Try it
 
 1. With power off, disconnect other header experiments, including any
@@ -132,6 +147,14 @@ make -C flow/fpga/de10_standard/vga
   through the [simulated header](board.sv) at 1 MHz, checks read replies,
   reconstructs the colours at each rising DAC clock and applies the same
   checker. The stand-in PLL rounds half a period to 10.417 ns.
+  The build renders both PNGs into `sim_build/` and compares them byte
+  for byte with the files on this page. A [separate test](test_render.py)
+  changes one colour sample in a synthetic trace and checks that exactly
+  one displayed dot changes.
+- To regenerate both images, run `make images` in this directory. It
+  simulates the wrapper and checks the trace before writing the PNGs.
+  To draw them again from the checked capture alone, run
+  `python3 render.py sim_build/pins.bin`.
 - To regenerate the board module from this directory run
   `PYTHONPATH=../../../../sw python3 -m mimic.asm -f py vga.pio > vga_programs.py`.
 
