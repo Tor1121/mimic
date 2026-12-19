@@ -80,6 +80,9 @@ def stage(repo):
         git(repo, "apply", "--cached", "--whitespace=error", HERE / "timing" / (name + ".patch"))
     git(repo, "apply", "--cached", "--whitespace=error", DIRECTORY / "reserve.patch")
     git(repo, "apply", "--cached", "--whitespace=error", DIRECTORY / "simultaneous.patch")
+    if git(repo, "write-tree") != SPEC["before_locations"]["staged_tree"]:
+        raise ValueError("Unexpected layout before preserving the fault sites")
+    git(repo, "apply", "--cached", "--whitespace=error", DIRECTORY / "locations.patch")
     return check(repo)
 
 

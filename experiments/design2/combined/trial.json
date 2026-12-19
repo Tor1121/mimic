@@ -10,8 +10,12 @@
     "margin",
     "bend"
   ],
-  "staged_tree": "fc7e67388f73a7bed97d3a2de08ded0cc411a683",
-  "source": "cd16bddd29ee7ae5279d4db85b6a34ec511bdea0",
+  "staged_tree": "32fcb047ec9bd87cba921bc7368e639ff7c4dd1c",
+  "source": "bb8f147a1c81d8cc71bc93ed1d3c210387d3d089",
   "pins": "combined_pins",
-  "test": "address_and_frame"
+  "test": "address_and_frame",
+  "before_locations": {
+    "source": "cd16bddd29ee7ae5279d4db85b6a34ec511bdea0",
+    "staged_tree": "fc7e67388f73a7bed97d3a2de08ded0cc411a683"
+  }
 }

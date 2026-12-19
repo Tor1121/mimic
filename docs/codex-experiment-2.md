@@ -1032,3 +1032,30 @@ receiver, and storing a burst without host service.
 range. It gives no guarantee for old software that wrote reserved
 addresses. It uses flip-flops. The two storage models have separate
 clock-by-clock simulation tests.
+
+### Keeping the fault proofs on the same lines
+
+**The first combination broke an existing proof before it could run.**
+The proof on the newer base plants a fault at a particular line and
+column. It then tries a second edit that must break the circuit. Moving
+seven of those lines in the core and one in the receiver made the first
+lookup fail. Passing the older proofs did not catch this.
+
+I stopped the first combined build before detailed routing. The
+[revised source](../experiments/design2/combined/locations.patch)
+keeps the original lines in place. The core has the same logic in
+the same order. The receiver now calculates the 40 MHz midpoint first.
+Either of the two 48 MHz modes replaces that value when selected.
+A [new test](../experiments/design2/test_proof_sites.py) compares
+all 30 original fault sites and the 30 control lines with the frozen
+source. It also checks that the first combination would miss eight.
+
+A [one-clock proof](../experiments/design2/prove_alignment.py) gave the
+same outputs and next state for the two receivers from any equal state.
+It passed with and without 48 MHz support. Reversing the edge decision
+in a copy failed both comparisons. Synthesis still produced a different
+circuit, so I started the physical checks again on the revised files.
+The register map is unchanged.
+
+**What I did not check.** The one-clock proof compares the receiver
+alone. No result from the stopped combination counts towards adoption.

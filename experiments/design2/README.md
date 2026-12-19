@@ -485,3 +485,11 @@ to compare the combined core with the reference. This repeats the
 [old register map proof](#proving-compatibility-on-the-old-register-map)
 with a negative control for each new address. It assembles the design in
 a private Git index and checks its source ID before running Yosys.
+
+The newer base also checks faults by line and column. Run the unchanged
+proof with `python3 verif/mutation/unnoticed/step.py` in the staged
+checkout. Each fault must preserve behaviour and its control must be
+caught. In the experiment checkout, `python3 experiments/design2/prove_alignment.py`
+compares the receiver before and after restoring those lines. It runs
+the comparison for both settings of the hardware parameter and checks
+that a wrong edge decision breaks it.
