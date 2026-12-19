@@ -1,4 +1,7 @@
-# Mimic
+# Mimic is a chip that learns protocols after it is made
+
+Four tiny processors set pins, read pins and count time. A protocol is
+a short program you load over a serial link.
 
 **Mimic can acknowledge a low-speed USB packet without asking its host.**
 A plain programmable I/O (PIO) block needs a processor to verify the
@@ -13,7 +16,9 @@ the reply starts **3.2 bit times** after the request ends. USB allows **6.5**.
 1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
    [tested at the pins](docs/protocols.md#read-by-a-decoder-nobody-here-wrote)
    and all **39** [device protocols](docs/protocols.md#device-trials-on-december-18) carried on existing buses.
-2. **Blind trials.** In a separate experiment, writers got [39 protocols nobody here chose](docs/held-out-3.md#the-three-rounds-side-by-side).
+2. **Blind trials.** A separate experiment covered [39 protocols nobody here chose](docs/held-out-3.md#the-three-rounds-side-by-side).
+   Each AI writer saw only the task text at the start of a fresh session.
+   The writers could consult the repository and a public specification.
    Public draws picked 16 across two rounds. A third covered all 23 left.
    Outside decoders read 30 in full and 7 in part. One trial was void
    and one unfinished.
@@ -27,10 +32,6 @@ the reply starts **3.2 bit times** after the request ends. USB allows **6.5**.
 pings the model. The build flow checks the layout and timing.
 
 ## What can a program change?
-
-Mimic can learn a new protocol after manufacture. Load a PIO program
-over a serial link. Each of the four tiny processors can run its own
-program to read pins, set pins and count time.
 
 - [Debugger](docs/debugger.md) — Stop one machine, inspect its registers and step through a program.
 - [Program limits](docs/program-limits.md) — Programs alone lifted **25 of 101** limits. Another **29** need hardware.
