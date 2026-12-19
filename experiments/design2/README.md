@@ -479,3 +479,9 @@ builds use the staged files in `../joint` as the design directory
 and follow [Layout](#layout). Copying just the Verilog would leave out
 the repair scripts. Only the density request changes between the three
 builds. The script adds no list of cells to the configuration.
+
+From the experiment checkout, run `python3 experiments/design2/prove_combined.py`
+to compare the combined core with the reference. This repeats the
+[old register map proof](#proving-compatibility-on-the-old-register-map)
+with a negative control for each new address. It assembles the design in
+a private Git index and checks its source ID before running Yosys.

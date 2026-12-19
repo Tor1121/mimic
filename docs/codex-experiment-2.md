@@ -1007,3 +1007,28 @@ passed.
 **What I did not check.** These pin tests use digital signals. They
 do not measure a board or run Ethernet and USB at the same time.
 Timing and the full regression for the combination are pending.
+
+### Do the two features together leave the old programs alone?
+
+**The combined flip-flop design preserves the old state on every
+clock in the original address range.** The [proof](../experiments/design2/prove_combined.py)
+compares the next values of 5,380 state bits, the pad signals, the
+host response and the memory interface. It checks that all 38 new
+bits stay at their reset values while both bus addresses in the proof
+are at most `0x62`. This includes the address saved for a delayed write.
+
+The same circuit went through the proof twice, once with each new
+address as a negative control. A write of 1 to `0x67` or `0x69` breaks
+the relation as expected. The proof and both controls passed with
+undefined bits filled first with zeros and then with ones.
+
+All 35 focused software tests agreed with the combined Verilog on
+728,744 clocks. Six whole-chip tests passed through the package pins
+in simulation. They covered the simultaneous reply, the two address
+matches, both 48 MHz receive modes, sending a frame back through the
+receiver, and storing a burst without host service.
+
+**What I did not check.** The proof assumes the original register
+range. It gives no guarantee for old software that wrote reserved
+addresses. It uses flip-flops. The two storage models have separate
+clock-by-clock simulation tests.
