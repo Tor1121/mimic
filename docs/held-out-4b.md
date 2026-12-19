@@ -126,8 +126,8 @@ python3 verif/heldout/round4b.py
 
 ## The draw and when it counts
 
-Use the same future [drand quicknet round 35,420,212](https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/35420212)
-as the infrared draw, **2027-01-04 12:00:00 UTC**. The two pools
+Use the same future [drand quicknet round 35,045,812](https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/35045812)
+as the infrared draw, **2026-12-22 12:00:00 UTC**. The two pools
 have disjoint keys. This page, both scripts, both inventories, the
 exclusions, profiles, references, brief and capture tools must be on
 main before that instant and before any task starts. Freeze everything

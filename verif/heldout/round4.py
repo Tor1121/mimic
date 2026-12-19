@@ -17,7 +17,7 @@ ROOT = HERE.parents[1]
 BASE = "ae2ad2d47c53db8e519b83241db508e46aecd1e6"
 JAR = "bd65fa947bf0698fc0c9eed50ad8ed2e300fae8c8bbbf33e71219956fb2b494e"
 SNAPSHOT = HERE / "specs4.tsv"
-WHEN = datetime(2027, 1, 4, 12, tzinfo=timezone.utc)
+WHEN = datetime(2026, 12, 22, 12, tzinfo=timezone.utc)
 CHAIN = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
 ROUND = (int(WHEN.timestamp()) - 1692803367 + 2) // 3 + 1
 N = 4

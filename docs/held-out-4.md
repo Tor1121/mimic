@@ -121,8 +121,8 @@ Xiaomi
 
 ## The draw and when it counts
 
-Use drand quicknet [round 35,420,212](https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/35420212),
-the first round at or after **2027-01-04 12:00:00 UTC**. Round 1 was
+Use drand quicknet [round 35,045,812](https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/35045812),
+the first round at or after **2026-12-22 12:00:00 UTC**. Round 1 was
 at Unix second 1692803367 and the period is three seconds. GitHub must
 show this page, rule, snapshot, exclusions and brief on main before
 that instant and before any task starts. Otherwise the registration
