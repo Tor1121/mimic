@@ -1270,3 +1270,31 @@ Each routed netlist needs its own checks. The unchanged test of the
 build of record still checks the frozen chip. The FPGA and video
 checks used simulation. I did not test a board or the electrical
 behaviour of a USB or Ethernet connection.
+
+### Did taking the signals around the SRAM work?
+
+**The 40% route went from 43 wiring errors to zero.** Both
+[the original](../experiments/design2/failed/combined-pre-antenna-40.json)
+and [the rerun](../experiments/design2/combined/first-40.json) start
+from the same placement. The layout database, DEF, clock constraints
+and both netlists match byte for byte. The build changed the guides
+on the eight signals identified earlier.
+
+| Before antenna repair | Original guides | Around the SRAM |
+| --- | ---: | ---: |
+| Rounds after the first pass | 60 | 18 |
+| Shorts | 39 | 0 |
+| Spacing errors | 4 | 0 |
+| Wire (µm) | 3,139,341 | 3,139,845 |
+| Vias | 357,973 | 357,826 |
+| Pins with antenna violations | 50 | 41 |
+
+It cost 504 µm of wire and saved 147 vias. I also tried shortening
+the clock guide where it ran below both its destinations. That would
+save 1,519.2 µm of guide at 40% and 676.8 µm at 47%. I left the clock
+guide unchanged because the router cleared the spacing errors on its
+own. The length of a guide is only an estimate of the wire it needs.
+
+**What I did not check.** I did not route the shorter clock guide.
+These counts come before the flow adds diodes to protect the gates
+during fabrication. They give no timing or voltage drop result.
