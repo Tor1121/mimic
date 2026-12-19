@@ -1349,3 +1349,27 @@ staged tree.
 
 **What I did not check.** These tests examine guides. They do not show
 that a wire fits, clears the layout rules or meets either timing margin.
+
+### Repeating the 47% repair on the same wires
+
+**Both margins passed on this diagnostic route.** I started from the
+saved wires before adding filler cells, ran extraction again and let
+the build choose its buffers and gate sizes. All 17 measurements
+before the repair matched the original build. The connection check
+then compared every original cell, including each bit of both memory
+input buses.
+
+| [47% request](../experiments/design2/failed/mapped-preview-47.json) | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) | Grid errors | VPWR (mV) | VGND (mV) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before repair | 42,894 | 623,845 | 3,158,374 | −0.005922 | +0.159944 | 0 | — | — |
+| After repair | 42,906 | 624,063 | 3,146,900 | +0.973198 | +0.188119 | 0 | 0.196 | 0.207 |
+
+The whole repair added ten buffers and two delay cells and enlarged
+12 existing cells. It cost 218 µm². The new route used 11,474 µm less
+wire. Timing, slew, capacitance, fanout, routing and antenna checks had
+zero violations. Both supplies connected, with 22 stripes over the
+memory's supply columns. Voltage drops are estimates for the block.
+
+**What I did not check.** I did not run this diagnostic through GDS,
+equivalence, pin tests or precheck. It has the memory pin fix alone.
+The three complete builds must include the short link fix as well.
