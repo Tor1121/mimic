@@ -851,3 +851,33 @@ is unchanged. The complete staged tree identifies which script ran.
 **What I did not check.** Gate selection uses the old wires. The new
 placement and wires can change both setup and hold. A small positive
 estimate alone cannot qualify this change.
+
+### Checking the extra gate sizes on the same receiver
+
+**The second route cleared all nine setup failures.** The added sizes
+cost 76 µm². The two routes started from the same 46% placement.
+A 0.24 ns change is small enough that I would not count on it repeating.
+
+| 40% request | [First repair](../experiments/design2/failed/rxfast-40.json) | [Extra sizing](../experiments/design2/failed/rxmargin-preview-40.json) |
+| --- | ---: | ---: |
+| Gates resized | 23 | 38 |
+| Cells | 41,553 | 41,553 |
+| Area (µm²) | 606,944 | 607,020 |
+| Wire (µm) | 3,214,051 | 3,213,621 |
+| Setup (ns) | −0.1032 | +0.1365 |
+| Hold (ns) | +0.0679 | +0.0681 |
+| Grid errors | 0 | 0 |
+| Power drop (mV) | 0.284 | 0.284 |
+| Ground drop (mV) | 0.230 | 0.230 |
+
+I restored the ten files from before the filler cells were added.
+All 17 measurements matched after repeating the extraction. I ran
+the new selection on those reports and routed the changes again.
+Both routes had zero wire, antenna, slew, load or fanout violations.
+The 22 supply stripes on the memory columns were in place.
+
+**What I did not check.** These results go through timing and voltage
+drop only. I stopped Magic on the failing route to free memory.
+The next step reported zero errors even though the check had been
+interrupted. I excluded that result and all later checks. The reroute
+was a test on saved inputs. It cannot qualify the complete build.
