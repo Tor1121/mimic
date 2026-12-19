@@ -1,9 +1,10 @@
 # A logic analyser that is only a program
 
 The chip can record its own pins: up to 1,216 samples of one pin, a sample
-a clock, starting at a level or an edge of any pin. Nothing in the chip was
-built for this. It is a program of one instruction and settings that were
-already there.
+a clock, starting at a level or an edge of any pin. The sampling loop is one instruction. Edge triggers
+add two waits and each relay runs two instructions. This version uses
+up to 38 words of queues. The separate [store recorder](../sw/tests/test_store_analyser.py)
+keeps up to 1,024 samples of 16 bits, including samples before the trigger.
 
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
@@ -16,9 +17,14 @@ chip is.*
 
 ## Using it
 
+This fragment assumes a connected `host` and a source driving pin 2
+from high to low after arming. For a complete example see
+[the board script](../sw/board/la_demo.py).
+
 ```python
 from mimic.drivers.logic_analyser import LogicAnalyser, to_vcd
 
+# With a 40 MHz chip clock, dividing by two gives a 50 ns sample period.
 la = LogicAnalyser(host, first_pin=2, pins=2, div=2)   # pins 2 and 3, every second clock
 la.arm("falling", 2)                                   # start when pin 2 falls
 ...                                                    # whatever makes the pins move
@@ -37,8 +43,10 @@ The VCD file opens in GTKWave, Surfer or PulseView.
 | Machines used | The one that samples and as many after it as you give it; the rest keep running |
 
 "Pins" here are everything a program can read: the 16 pads, the eight IRQ
-flags (pins 16 to 23) and three status signals of the CRC unit, the line
-coder and the Manchester receiver (pins 24, 25 and 27). So a recording can start when another machine raises a flag, and
+flags (pins 16 to 23), CRC status (24 and 25), pad match (26) and
+frame arrival (27 with `PAIR_EN` and `MANCH`) or pair activity (27 with `PAIR_EN`
+and no `MANCH`). Otherwise 27 reads zero, as do pins 28 to 31.
+So a recording can start when another machine raises a flag, and
 can show the flags next to the pads.
 
 With `SYSCFG.LOOPBACK` set, a pad reads what the chip itself drives, so one
@@ -55,8 +63,8 @@ machine can record what another sends with no wire between them.
 .wrap
 ```
 
-- **Sampling** is `in pins, N` wrapped onto itself. An instruction takes one
-  tick, so there is a sample at every tick and no instruction between two
+- **Sampling** is `in pins, N` wrapped onto itself. While there is room, this takes
+  one tick, so there is a sample at every tick and no instruction between two
   samples. With autopush the machine hands over a word whenever one is full.
 - **The trigger** is one or two `wait` instructions in front. A level needs
   one; an edge needs two (wait for the other level first).
@@ -82,15 +90,15 @@ For example, `PadAnalyser(host, [11, 0, 4])` returns three bits per
 sample in that order, using the space for a 12-bit window. Calling
 `arm({9: 1, 7: 1})` reserves the shared match unit and waits for
 both pads high. At one sample per clock the first sample is two clocks
-after the pattern. A single-pin WAIT still takes one. The FIFO depth
-and lack of pretrigger history below still apply.
-
+after the pattern. A single-pin WAIT still takes one. The limits below apply to both FIFO recorders. The
+[store recorder](../sw/tests/test_store_analyser.py) can retain samples
+from before the trigger.
 
 - **It is short.** 38 words is enough for a few UART bytes or an I2C
   address and a byte. A bench instrument holds millions of samples. A slower
   rate stretches the time covered, not the number of samples.
-- **Nothing before the trigger is kept.** The first sample shows the pins
-  one clock after the trigger pin changed.
+- **Nothing before the trigger is kept in FIFO mode.** At one sample per
+  clock a single-pin trigger gives the first sample one clock later.
 - **Wide and fast at once needs the short queue.** A relay passes a word
   every two clocks. Up to sixteen pins a word lasts at least that long, so
   any rate is fine. With more than sixteen pins a word is one sample, so

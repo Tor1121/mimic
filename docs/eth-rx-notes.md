@@ -1,4 +1,4 @@
-# Ethernet receiving: the chip answers a ping
+# Ethernet reception and host-composed ping replies
 
 **In `main` since December 7**, after the complete build below passed. The
 project owner asked for it on December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
@@ -9,7 +9,8 @@ tests show, and what the trial builds say about putting it in the chip.
 "Ethernet, sending" in [architecture.md](architecture.md) explains the
 signal.*
 
-> **In short.** A block of about twenty flip-flops finds the bits of an
+> **Original linked queues.** The host composes each ping reply.
+> A block of about twenty flip-flops finds the bits of an
 > arriving frame, a 17-instruction program takes them, the CRC unit checks
 > them, and the FIFO chain holds the frame until the host has read it. The
 > transmitter goes on beside it. In simulation a computer asks "who has
@@ -20,6 +21,7 @@ signal.*
 ## Ping with the store · December 17
 
 The rest of this notebook records the original FIFO path and its limits.
+The host reads the request, rearms reception and composes the reply.
 The board default and Linux ping now use `ethernet_store_rx` with the CRC
 unit for reception and `ethernet_tx_fcs` with a host-computed FCS for
 transmission. One frame (up to 1,518 bytes including FCS) can arrive

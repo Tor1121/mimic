@@ -30,7 +30,7 @@ work on real hardware, and brought in outside criticism.
 | Dec 7 | A logic analyser as a program, with no new hardware |
 | Dec 7 | The plan for speed: finish and test this design on the FPGA board first, try a redesign afterwards on a branch |
 | Dec 7 | The rule his Pico measurement showed to be wrong is changed in the chip, once its build has passed (it passed on December 8) |
-| Dec 8 | Demonstrations with pictures of the wires before more features; a check whether the USB device could be a keyboard (it cannot, as programs alone); every document read through for mistakes before anything else is added |
+| Dec 8 | Demonstrations with pictures of the wires before more features; a check of keyboard support in the original low-speed control device (the later digital keyboard uses full speed); every document read through for mistakes before anything else is added |
 | Dec 8 | Of three ways on for the USB device, the one that changes no hardware: a program on a computer reads a board's switches and sets its lights through it. And `info.yaml` to name the 40 MHz the build guarantees |
 | Dec 9 | A memory macro for the chip is studied, on branches outside `main`. When one of the flow's checks stopped that build on the macro itself, he was shown what it reported and decided how to go on: past it, with an exact check of our own in its place |
 | Dec 9 | The measurement led to a report about the RP2040 emulator. Release 1.4.4 fixed it |
@@ -64,7 +64,7 @@ Everything the AI wrote is checked by something it did not write.
 | Raspberry Pi's assembler | every program's encoding |
 | An emulator of the RP2040, and a real RP2040 | what each instruction does |
 | sigrok's decoders, the Linux kernel | the protocols |
-| Proofs, and a comparison on every clock | that the circuit is the model |
+| Formal checks and clock-by-clock comparisons | Proofs cover stated properties. Random runs compare core and model on the tested clocks |
 | A tool that plants faults | that the tests would notice a wrong chip |
 | Tiny Tapeout's flow | that it can be manufactured |
 
@@ -88,8 +88,8 @@ these was caught by the AI reading its own work again.
 | It added a sixth example to the page in the browser and not to the test that lists what each example must print, and offered the change for merging while the full suite was still running (Dec 9). The main branch's software job then failed | The automatic run on the main branch, read some hours later while working on something else. The page's own check had passed; the list in the test had not been looked for | The automatic runs |
 | In the first days it took decisions of its own and merged additions without the owner's review (the build's repair margin, the units added for USB) | Ended by the owner's rule of December 6: nothing goes into the chip without his agreement. The log marks each earlier case | The owner |
 
-Three more are from a hardware branch that is not in the chip (a study of
-a memory macro, December 9), and belong here because each was caught by a
+Three more are from the December 9 memory study. The store was later adopted.
+These examples belong here because each was caught by a
 different kind of check on the same night:
 
 | What was wrong | What caught it | Whose check |

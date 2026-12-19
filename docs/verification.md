@@ -15,10 +15,9 @@
 
 How to read this page: the table below is the whole story in nine rows.
 Each layer then has its own section, which starts with a short summary
-and ends with what that layer does *not* show. The dates, run numbers and
-results of every run are kept apart, in
-[verification-log.md](verification-log.md); rerun any layer with the
-`make` target in its heading.
+and ends with what that layer does *not* show. [Selected historical runs](verification-log.md) give dates and results.
+The [check guide](check-it-yourself.md) separates local targets from
+checks that need saved artifacts or a board.
 
 Three words used throughout:
 
@@ -37,8 +36,8 @@ Three words used throughout:
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
-| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 69.0 million clocks of the software suite on the chip as it is now, and 58.0 million of the held-out rounds on the chip of December 12 (not yet repeated on this one), pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 58 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py`): RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
+| 4. Lockstep, RTL vs model | Do core states agree on each tested clock? | Random comparison at the register bus | Both storage modes use 20 seeds of 5,000 cycles in CI and 20 seeds of 4,000 cycles locally by default. The optional long run uses 40 seeds of 5,000 cycles. Protocol replay compares external signals separately |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 58 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py`) passed on RTL and the routed netlist. The December 14 local gate rerun covered 38 |
 | 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Ten proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,931 latches pass on the netlist of the current build and of run 49671923461; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | A tool picks each small change to the circuit | New pin tests catch wrong page selections and missing stuffing bits that the earlier checks missed. [Results](../verif/mutation/unnoticed/results.md) |
@@ -185,8 +184,8 @@ automatic tests on every change. The register-bus check requires all
 replies. Only the SPI check permits loss of just the first ping, an
 allowance from the [FIFO version](eth-rx-notes.md).
 
-The board and Linux ping now receive into the store and send a host
-CRC. The [old schedules](../sw/tests/test_ping_second_reply.py) still
+For board and Linux ping the chip receives into the store. The host reads
+the request, rearms reception and composes the reply including the CRC. The [old schedules](../sw/tests/test_ping_second_reply.py) still
 show the FIFO loss. The [store tests](../sw/tests/test_ping_store.py)
 replay the same inputs on the model and Verilog. One request can arrive
 during a reply. Another goes by if the host has yet to read and rearm.
@@ -201,7 +200,7 @@ during a reply. Another goes by if the host has yet to read and rearm.
 > the model. The Pico found one, which the emulator shared, and the chip
 > was changed to match the silicon.
 
-Layer 4 proves the RTL is the model. It cannot say whether the model is PIO.
+Layer 4 compares the RTL and model on the clocks it exercises. It cannot say whether the model is PIO.
 For that the model is compared with [rp2040js](https://github.com/wokwi/rp2040js),
 the RP2040 emulator behind Wokwi, whose PIO was written by other people from
 the same datasheet. A misreading would have to be shared by both to get
@@ -238,8 +237,8 @@ While reading rp2040js for this test, one rule in the model was re-read and
 changed before the first run: PULL with autopull on used to be a no-op
 whenever the OSR was not empty. It is now a no-op only when the OSR is full,
 so a `pull` in the middle of a word still discards the rest of it, as it does
-without autopull. This is our reading of one sentence in the datasheet and is
-the first thing to check on real RP2040 hardware (see "Not done yet").
+without autopull. The December 7 hardware check below confirmed both the partial-word
+and just-refilled cases.
 
 **How the differences are handled.** Two are corrected inside the emulator
 wrapper and counted (the 32-bit OUT and the 16-bit EXEC). For the others, the
@@ -345,8 +344,8 @@ it.
 
 > **In short.** The Verilog and the model are given the same random
 > inputs, and after *every clock* every register of the one must equal the
-> other's. A single wrong bit anywhere stops the run. This is what lets
-> everything shown on the model (layers 1 to 3) count for the Verilog.
+> other's. A single wrong bit anywhere stops the run. The result covers
+> the tested core states and input sequences at the register bus.
 
 The RTL core and the model receive identical inputs every clock: random
 instruction memory (including reserved encodings and pure noise), random
@@ -390,23 +389,31 @@ Three were caught within 350 cycles. The fourth (dropping one term from the
 autopull condition) survived, which showed that term to be redundant: it is
 implied by another term in the same expression.
 
-Honest limit: this proves RTL = model. It says nothing about whether the model
-is right; that is what layers 1, 2 and 3 are for.
+A match covers the inputs and clocks exercised. Untested sequences can
+still differ. Layers 1 to 3 check the model against outside evidence.
 
 #### The model's own tests, with the Verilog beside the model (`verif/replay`)
 
 > **In short.** Lockstep uses random programs. The protocols are tested
-> on the model, by tests that never touch the Verilog. Here every such
-> test runs the Verilog as well, unchanged: each model gets a compiled
-> simulation of the Verilog beside it, which is given the same pads and
-> the same host accesses on every clock and must drive the same pads and
-> give the same answers.
+> on the model. Replay gives a compiled core the same pad inputs
+> and register accesses each clock, where the test can be reproduced
+> through that interface. Directly setting internal state bypasses it.
 
 A plugin for pytest does it ([verif/replay](../verif/replay/README.md)), so
 no test had to be rewritten. What it compares is what a chip shows to the
 world: the level on every pad it drives, which pads it drives, and the
 answer to every read by the host. It does not look at the registers
 inside; lockstep does.
+
+These are historical measurements. Test selection and model exclusions
+change between revisions. The [release candidate](codex-experiment.md)
+compared 90,588,066 clocks across 5,323 chips with 43 exclusions.
+The December 13 window branch recorded 68,983,016 clocks with 11
+exclusions. Neither figure is a measurement of this checkout.
+
+Read the rows below in date order. The first covers eligible models in
+the December 12 suite without the official examples. The second covers
+rounds one and two only (December 12 and 13). The third stands alone.
 
 | What was replayed | Tests | Chips simulated | Clocks | Tests in which the Verilog differed |
 | --- | --- | --- | --- | --- |
@@ -418,7 +425,7 @@ The second row was run again on December 13, on the chip with the four
 changes of December 12, by a second AI tool on its own machine: the same
 table, line for line (`verif/replay/heldout-2026-12-13.tsv`).
 
-Five models in the suite are not the chip, on purpose, and are left out:
+The December 12 suite deliberately excluded five models:
 two whose memory a test breaks (a stuck bit, two addresses on one word),
 two of the chip as it was before it could look words up, and one of a
 chip without its store that is asked for one of the store's registers. Before
@@ -443,16 +450,14 @@ ties those two together).
 
 > **In short.** Layer 4 checks the core from the inside. These 58 tests
 > use nothing but the chip's pins, the way a board will: programs go in
-> over SPI and the protocol comes out of the pads. The same tests then run
-> on the chip as gates, including the netlist that came out of place and
-> route, which is the closest thing to the manufactured chip that exists.
+> over SPI and the protocol comes out of the pads. All 58 passed on
+> RTL and the routed netlist from `main`'s build of this source on
+> December 17 (`gds` run 50136308829, commit `e8f5b9d`).
 
-`test/test.py` drives the pins only: a Python SPI master running the same
-host library that drives the model. `make gl` turns the chip into gates
-with Yosys and the foundry's cell models and runs the same tests on that
-circuit. `main`'s build of this source passed on December 17
-(`gds` run 50136308829, commit `e8f5b9d`). It ran the tests a third time
-on the routed netlist.
+`make gl` synthesizes local gates. The [December 14 rerun](../flow/reports/gates-after-host-fix-2026-12-14.md)
+recorded 38 passes. One simulator crashed on exit after an isolated pass.
+The table below covers the first file. Its SPI master uses the same host
+library as the model.
 
 | Test (`test/test.py`, 27) | What goes through the pins |
 | --- | --- |
@@ -477,7 +482,7 @@ on the routed netlist.
 | `dmx_to_led_strip` | One machine sends DMX512; two linked machines receive it and send each level down a WS2812 line, with the host idle |
 | `fifo_link_relay` | Three machines pass UART bytes along through a FIFO link, with the host idle |
 | `crc_unit_sends_and_checks` | A packet whose CRC-16 the chip appends, decoded from `uo_out[5]`; then a good packet and two damaged ones received, with the verdict read from the IRQ flags |
-| `usb_control_read` | A low-speed USB control transfer on `uio[2]` and `uio[3]`, by a host written from the specification whose clock is a quarter of a percent off. The four machines answer; the driver on SPI only reads the request and queues the answer |
+| `usb_control_read` | A low-speed USB control transfer on `uio[2]` and `uio[3]`, by a USB host written from the specification whose clock is a quarter of a percent off. The four machines answer; the driver on SPI only reads the request and queues the answer |
 | `ethernet_frame` | An Ethernet frame in one burst, with link pulses, and the pad beside the pair held high |
 | `can_node` | Frames to and from another CAN node, acknowledged in the slot |
 | `ethernet_both_ways` | A frame received by the Manchester receiver and one sent |
@@ -660,7 +665,8 @@ right) and under MicroPython. What this does not cover is the dozen lines of `tt
 touch the board's SDK and `machine`; those cannot be run without the board.
 `SpiModel`, which puts the reference model behind an SPI port for these
 tests, works a transaction at a time; it is not a cycle-accurate model of
-`mimic_spi.v`, which is checked by the whole-chip tests only.
+`mimic_spi.v`. The pin tests exercise that block and layer 6 proves
+its sampled behaviour under the stated timing assumptions.
 
 **The host's side of the four lines, before there is a board to try it
 on.** A host needs four lines out and four lines in to use the four data
@@ -928,7 +934,7 @@ through paths of one polarity with no XOR and no multiplexer select (so one
 edge of `sw_go` makes at most one edge of the enable), and otherwise only on
 a small set of flip-flops (the address registers); that every data input
 comes from one 32-bit register of flip-flops; and that all latch resets are
-one signal. On the Yosys netlist: 2,554 latches, 154 distinct enables, 16
+one signal. On an earlier synthesis netlist, 2,554 latches, 154 distinct enables, 16
 address flip-flops, 32 data flip-flops, pass. Three planted faults (an
 enable taken from an unrelated net, an XOR in front of an enable, data taken
 from elsewhere) are each reported.
@@ -1115,8 +1121,8 @@ simulation here reaches; the watchdog proof does. So the reading was
 wrong about one in 61, in the direction that matters, and it took a proof
 to say so.
 
-**The count today: 1,278 of 1,338 make a check fail, and the other 60
-change nothing a program or a host can see.**
+**Historical tally.** Checks caught 1,278 of 1,338. The other 60 were
+judged by inspection. See the 1,900-fault campaign above for current results.
 
 Honest limits: the mutants are single small changes; a fault that needs
 two changes at once is not tried. "Makes no difference" for the 60 is a
@@ -1344,11 +1350,14 @@ element different things.
 the next clock, its clock, its reset and the value reset gives it; for a
 latch its data, its enable and its reset; and the chip's own outputs.
 
-**Result** (the `equiv` job of the `gds` workflow, on every build; in CI
+**Earlier results** (the `equiv` job of the `gds` workflow, on every build; in CI
 first in `gds` run 48524836615, where the comparison itself took 14
 seconds and the job with its three comparisons five minutes):
 
-| | Chip of `main` | With the store (on its branch) |
+The current design includes the store. Its comparison covers 5,572 inputs
+and 19,265 outputs. The figures below predate adoption.
+
+| | Before the store | Store trial branch |
 | --- | --- | --- |
 | Inputs of the cut circuit | 5,061 | 5,270 |
 | Outputs compared | 17,478 | 18,336 |
@@ -1389,16 +1398,19 @@ another signal, and **the state machine's code with two values swapped**.
 
 ## On real hardware
 
-The layers above are simulation and proof, with one exception (the
-questions put to a real RP2040 in layer 3). Three things have run on real
-hardware, all done by the project's owner, and each found something that
-the simulations had passed:
+The first hardware trials caught errors missed in simulation.
 
 | What | What it showed | What it found |
 | --- | --- | --- |
 | Six questions and then 300 random programs on a real RP2040 (a Raspberry Pi Pico, nothing wired) | The model does what the silicon does, for those programs | One rule of the model was wrong, and the emulator shared the mistake (layer 3) |
-| The chip's Verilog on an FPGA board (a DE10-Standard), driven by a Pico over SPI: the self-test, the logic analyser, and SPI, DMX512 and DALI with the chip at both ends | The SPI port, the registers, four machines and the pads work as a circuit at 24 MHz | The SPI clock input takes a one-sample spike for an edge (a change to the chip, proposed and not made); the board scripts failed when run one after another (fixed) |
+| The chip's Verilog on an FPGA board (a DE10-Standard), driven by a Pico over SPI: the self-test, the logic analyser, and SPI, DMX512 and DALI with the chip at both ends | The SPI port, the registers, four machines and the pads work as a circuit at 24 MHz | The original SPI input took a one-sample spike for an edge. The [filter](registers.md) now defaults on; the board scripts failed when run one after another (fixed) |
 | The USB device on that board, with a Windows laptop | A real computer enumerates the device, loads its own driver for it, and a program on it reads five switches and sets five lights | The device took its new address too late for a real computer (fixed in the program and the driver; a test now has the driver at a Pico's pace) |
+
+The [December 13 records](../flow/fpga/de10_standard/witness/README.md)
+include external UART and I2C peers, four-line SPI, store and pin-match
+tests, USB enumeration and cable traffic. The host composed ping replies.
+The earlier linked queues returned 299 of 300. The SPI link was too quiet
+that day to establish filter effectiveness. The pin tests inject spikes.
 
 What this is not: the FPGA is not the chip (no latches, another clock
 tree, other pads), nothing was measured on the wires, and one laptop
@@ -1426,5 +1438,5 @@ through one hub is one case. The page for the board
 
 ## Recorded runs
 
-The record of every run, with dates, run numbers and results, is in
+Selected historical runs, with dates and results, appear in
 [verification-log.md](verification-log.md).

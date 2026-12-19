@@ -23,7 +23,7 @@ what the other pages say about those runs can be checked against something.
 | `2026-12-13-usb-computer.txt` | What the program on the laptop printed in that run |
 | `2026-12-13-ethernet-send.txt` | Ethernet sending on a real cable, seen from the computer: a link at 10 Mbit/s, frames counted with none in error, and the text of five packets |
 | `2026-12-13-ethernet-receive.txt` | Ethernet receiving: fifteen frames the chip took in from the computer, each with its length, the CRC unit's verdict and its first fourteen bytes |
-| `2026-12-13-ethernet-ping.txt` | The chip answering `ping`: the computer's replies and statistics (69 of 70), the Pico's side, and the statistics of a longer run (299 of 300) |
+| `2026-12-13-ethernet-ping.txt` | The chip sending host-composed `ping` replies via the earlier linked queues. the computer's replies and statistics (69 of 70), the Pico's side, and the statistics of a longer run (299 of 300) |
 
 Lines that begin with `#` were added here and say when, by whom, with
 what wiring and with which commit of the code. Everything else is the

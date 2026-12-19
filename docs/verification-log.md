@@ -1,10 +1,9 @@
 # Verification: the record of runs
 
-Every check that was run, with its date and result, the newest day first
-(within a day in no particular order). This is the lab notebook behind
-[verification.md](verification.md), which explains what each layer of
-checking is for. A row is added whenever something is run; nothing is
-removed. Run numbers are GitHub Actions runs of this repository.
+Selected historical runs with dates and results. Each row describes the
+design and tests at that time. For current coverage see
+[verification](verification.md). Later protocol trials, including
+December 18 and 19, are in [the catalogue](protocols.md).
 
 | Date | Target | Result |
 | --- | --- | --- |

@@ -22,10 +22,10 @@ For the frozen chip, see [the memory waiver](docs/memory-waiver.md),
 | Violations | Setup / hold 0 / 0, slew / capacitance / fanout 0 / 0 / 0, routing / antenna / LVS 0 / 0 / 0 |
 | Protocols | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. We chose these devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. 34 programs of the official pico-examples and 22 by other people run unchanged. |
 | Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. When an IN instruction waits for room in the receive queue, it reads the pin when space opens. Release 1.4.4 of rp2040js fixed this on the emulator too |
-| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; every test of the model also runs the Verilog beside it and compares pads and host answers on every clock, 69.0 million clocks of the software suite on the `hw/window` chip, and 58.0 million of the 16 held-out runs, replayed again on this chip on December 13 with the same table to the last clock, without a difference in any test whose model is the chip (`verif/replay`); 27 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the December 11 test, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); ten parts of the chip are proven for every input their rules allow (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver, a machine's control); the store has fifteen more tests through the pins and the spike filter four (`test_experiment.py`, twelve), which also pass on the routed netlist: 58 in all |
+| Is the circuit the model? | [Verification](docs/verification.md) separates random core comparison, eligible protocol replay, ten formal proofs and routed equivalence for every input and state at the cut boundary. Both storage modes use 20 seeds of 5,000 cycles in CI. The release candidate replay compared 90,588,066 clocks with 43 exclusions. Earlier runs covered 68,983,016 clocks with 11 exclusions on the window branch and 58,009,781 for the first 16 held-out runs. The 58 pin tests (27 + 15 store + 4 filter + 12 experiment) passed on RTL and the routed netlist |
 | Would the tests notice a fault? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts and 0 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
 | Witnesses nobody here wrote | Sigrok reads all device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#device-trials-on-december-18), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote). The Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11 and 13). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and its `ping` was answered 299 times of 300. On a real RP2040, 300 random programs came out as the model says |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11 and 13). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and the host composed ping replies. The earlier linked queues carried 299 of 300. On a real RP2040, 300 random programs came out as the model says |
 
 <details>
 <summary>Protocol counts through the second batch</summary>
@@ -71,13 +71,14 @@ the count to **19 distinct device protocols**. By December 17 we had
    the host silent ([docs/registers.md](docs/registers.md), "The store",
    writing at an address). The complete build includes the two new flip-flops.
    The model and Verilog agree on every clock tested.
-   The first item on it, a faster way in for data than SPI at 6 Mbit/s,
+   At 48 MHz the first item, a faster way in for data than SPI at 6 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
    only writes may run at a sixth of the chip's clock, 8 Mbit/s, and at
    a quarter, 12 Mbit/s, with the port's spike filter switched off, which
    is proven and tested but not yet measured on a board
    ([docs/registers.md](docs/registers.md), "SPI framing"). The chip also moves
-   FIFO data on four lines at 24 Mbit/s at the ordinary SPI clock. With it the audio stream that the
+   FIFO data on four lines at 24 Mbit/s at the ordinary SPI clock. Even at a 40 MHz chip
+   clock, the audio stream that the
    round's session could feed at a third of its rate runs unbroken at the
    full rate, 8 channels of 32 bits at 48,000 frames a second, with that
    session's program unchanged and sigrok's decoder reading every sample
@@ -112,7 +113,8 @@ the count to **19 distinct device protocols**. By December 17 we had
    all of it ran again on the chip with the four changes of December 12,
    the corrected SPI example right both times; a script tried the four
    changes themselves; and Ethernet went onto a real cable: packets to a
-   network adapter on a laptop, and its `ping` answered, 299 of 300. Next:
+   network adapter on a laptop and 299 of 300 host-composed ping replies
+   over the earlier linked queues. Next:
    a logic analyser on the wires. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
 3. **The current design meets 48 MHz.** Each clock period lasts
@@ -249,7 +251,7 @@ of the loaded programs from those of the hardware.
 - `OUT_STICKY` and `INLINE_OUT_EN`, two rarely used PIO settings, are not
   implemented.
 - One hardware CRC at a time. Ethernet ping leaves it with the receiver
-  and computes the outgoing frame check sequence (FCS) on the host.
+  while the host composes the reply and computes its frame check sequence (FCS).
 - **I2C depends on the loaded program.** At 48 MHz the
   [I2C48 controller](sw/mimic/drivers/i2c.py) clocks data and ACK at
   400 kbit/s (65 clocks low, 55 high) or 100 kbit/s (228 low, 252 high).

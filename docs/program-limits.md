@@ -18,7 +18,8 @@ landed on `main` in [the ping fix](../flow/reports/ping-second-reply-2026-12-17.
 It counts once. Both receive modes now use that transmitter.
 
 - **Lifted here** means the same check failed on the old path and
-  passed on the new one with the frozen Verilog.
+  passed on the new one without changing the hardware. Changes include
+  host drivers as well as machine programs.
 - **Could be lifted by a program** includes host work and changes of
   machine allocation. Each proposal needs its own fit and timing test.
   Where an alternative already ships, the row identifies it.
@@ -113,9 +114,10 @@ and added recovery, pad, SPI and comparison checks, all 21 tests passed.
 Replay compared 19 chip instances for 520,193 clocks without a difference.
 
 ```sh
-make -C verif/replay
-cd sw
+make -C verif/replay && (
+cd sw &&
 PYTHONPATH=../verif/replay:. python3 -m pytest -q -s -p recorder tests/test_lift_limits.py
+)
 ```
 
 ## Ten more limits, in priority order
@@ -255,9 +257,10 @@ From the repository root, with [the software prerequisites](check-it-yourself.md
 and `PIO_EXAMPLES` set, run
 
 ```sh
-make -C verif/replay
-cd sw
+make -C verif/replay && (
+cd sw &&
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_limit_extensions.py
+)
 ```
 
 ## Remaining protocol limits
