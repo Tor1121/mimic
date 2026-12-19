@@ -403,3 +403,14 @@ fi
 For another pin test, include the module name from the last column in
 `COCOTB_TEST_MODULES` on the gate-level command line. The original gate-level
 Makefile includes only 16-bit-wide memory models by default.
+
+## Comparing placements when routing stops
+
+Run `python3 "$lab/congestion.py" path40/runs/wokwi path47/runs/wokwi path48/runs/wokwi`
+on three builds with the same source. It reports the initial density,
+grid check after extending the stripes, cell count, area and demand on
+each layer. It requires the five input files of the repair step to be
+identical. The fifth machine's [record](failed/fifth-placement.json)
+also gives the source ID, exit status and successive violation counts
+from the 40% run. Entry zero is the first pass. Entry one is the count
+after the first round of repair. This record gives no timing result.

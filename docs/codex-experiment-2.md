@@ -519,8 +519,30 @@ initializing one machine. The old write mask included bits that used to
 be spare. The driver now writes just the intended flags after the fifth
 machine has been enabled (`5a2bb96`).
 
-**What I did not check.** The UART demonstration does not show that
-two complete USB or CAN programs can share the remaining resources.
+### How much horizontal wire is left
+
+**Not adopted.** The [three placement runs](../experiments/design2/failed/fifth-placement.json)
+all started at 56%. Each request (40%, 47%, 48%) was below the
+minimum that could contain the cells. All five input files for the
+repair step matched byte for byte, including the placement database.
+This gave us one placement to route.
+
+Before detailed routing there were 49,971 cells taking 727,478 µm²,
+plus 79,673.7 µm² of memory. The grid had zero errors after extending
+the stripes. Both supplies connected. Metal3 carries the horizontal
+wires. The global router needed 244,222 places on that layer and had
+243,591. The shortages at individual locations added up to 23,052
+because spare space elsewhere on the chip cannot help a crowded spot.
+
+The first detailed route went from 93,361 violations to 1,187 after
+29 rounds of repair. The computer hit its memory limit during round
+30. That tells us the cost of the attempt. It leaves open how far
+the remaining rounds could have taken it.
+
+**What I did not check.** This attempt stopped before extracted timing,
+final wire length, voltage drop or GDS checks. The UART demonstration
+does not show that two complete USB or CAN programs can share the
+remaining resources.
 
 ## A second address comparison
 

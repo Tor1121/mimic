@@ -1,0 +1,88 @@
+{
+  "scope": "global_route_only",
+  "requests": [
+    40,
+    47,
+    48
+  ],
+  "clock_ns": 20.833333,
+  "initial": 56.0,
+  "least_congested": 75.2,
+  "placement_cells": 49971,
+  "placement_um2": 727478,
+  "macro_um2": 79673.7,
+  "grid": 0,
+  "grid_connected": {
+    "VPWR": true,
+    "VGND": true
+  },
+  "layers": {
+    "Metal1": {
+      "resource": 0,
+      "demand": 0,
+      "overflow": 0
+    },
+    "Metal2": {
+      "resource": 195286,
+      "demand": 175362,
+      "overflow": 470
+    },
+    "Metal3": {
+      "resource": 243591,
+      "demand": 244222,
+      "overflow": 23052
+    },
+    "Metal4": {
+      "resource": 191062,
+      "demand": 105820,
+      "overflow": 629
+    },
+    "Total": {
+      "resource": 629939,
+      "demand": 525404,
+      "overflow": 24151
+    }
+  },
+  "before_repair_sha256": {
+    "odb": "7b51fed3c1bc43930e67e65ad27c3333b6d038dc25a3905976da198ac4fdd0f2",
+    "def": "665593e4930b9b542efe3cf91ca0de5aab0104ee3c24a38fafc360a6339d1826",
+    "nl": "2a5b1f916de54a77633145c53d9f9dae266732c4aa5e6e3727fe30ede88d8d9f",
+    "pnl": "c0fb73607e559da8c1eac4e361a6ca38a7843a62235c160a075bb1329aa2962f",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "src": "12160bd2a66a9fa6d038f591f042f4ce87bb045d",
+  "exit_code_40": 1,
+  "last_optimization_started": 30,
+  "violations_by_iteration": [
+    93361,
+    52682,
+    47647,
+    14207,
+    8056,
+    6275,
+    5304,
+    4649,
+    4316,
+    3972,
+    2971,
+    2402,
+    2236,
+    2134,
+    1922,
+    1829,
+    1709,
+    2149,
+    1513,
+    1345,
+    1276,
+    1244,
+    1206,
+    1196,
+    1190,
+    1427,
+    1299,
+    1261,
+    1233,
+    1187
+  ]
+}
