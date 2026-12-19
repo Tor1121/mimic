@@ -144,14 +144,14 @@ not try the same amount, the row says so.
 | Ten blocks are right for every sequence of inputs their rules allow, not only the simulated ones | `verify`, job formal | `formal`. It also proves deliberately broken copies wrong, so lines with `FATAL` are printed on a successful run too: read the final result |
 | The Verilog has nothing Verilator's lint objects to | `verify`, job formal | `lint` |
 | The whole chip works through its pins and its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
-| **64 wire families**, 24 of them also read by sigrok's decoders. Sigrok also reads all **34** device protocols. We chose the latest [wire trials](protocols.md#wire-trials-on-december-19) and [device trials](protocols.md#further-device-trials) here, unlike the held-out rounds. Try the [original wire tables](protocols.md#the-first-35-families-through-december-14). | `verify`, jobs software and replay | `software` and [the pinned decoder run](protocols.md#repeat-the-device-tests) |
+| **64 wire families**, 24 of them also read by sigrok's decoders. Sigrok also reads all **39** [device protocols](protocols.md#device-trials-on-december-18). We chose these devices and the [latest wire trials](protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. Try the [original wire tables](protocols.md#the-first-35-families-through-december-14). | `verify`, jobs software and replay | `software` and [the pinned decoder run](protocols.md#repeat-the-device-tests) |
 | The Linux kernel pings the model of the chip over Ethernet | `verify`, job linux | `linux` |
 | The chip can be manufactured as designed: layout rules, layout against circuit, timing at every corner, Tiny Tapeout's precheck. (One of the flow's two layout-rule checks, Magic's, is switched off for the memory block; [STATUS.md](../STATUS.md) says why and what stands in for it) | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
 | The placed and routed chip passes the 58 whole-chip pin tests, cell by cell, and every latch opens only when it should | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
 | The netlist that is laid out is the circuit of the Verilog, for every input and every state; and the comparison fails when one gate is changed | `gds`, job equiv | [three commands](#routed-circuit) on the routed netlist of a build |
 | The FPGA version is the same chip and passes the board's own scripts in simulation | `verify`, job fpga | `fpga` |
 | The six demonstrations print what [demo.md](demo.md) shows, and their pictures are drawn from those runs | `verify`, job software | `demos`, `docs` |
-| The numbers in the documents are the repository's: links inside the repository, files named, program sizes, counts of tests and of protocol families ([test_docs.py](../sw/tests/test_docs.py), [test_protocol_count.py](../sw/tests/test_protocol_count.py), [test_protocol_totals.py](../sw/tests/test_protocol_totals.py), [test_device_counts.py](../sw/tests/test_device_counts.py), [test_target_counts.py](../sw/tests/test_target_counts.py) and [test_batch_counts.py](../sw/tests/test_batch_counts.py) give the checks. Links to other sites are not followed) | `verify`, job software | `docs` |
+| The numbers in the documents are the repository's: links inside the repository, files named, program sizes, counts of tests and of protocol families ([test_docs.py](../sw/tests/test_docs.py), [test_protocol_count.py](../sw/tests/test_protocol_count.py), [test_protocol_totals.py](../sw/tests/test_protocol_totals.py), [test_device_counts.py](../sw/tests/test_device_counts.py), [test_target_counts.py](../sw/tests/test_target_counts.py), [test_batch_counts.py](../sw/tests/test_batch_counts.py) and [test_reserve_counts.py](../sw/tests/test_reserve_counts.py) give the checks. Links to other sites are not followed) | `verify`, job software | `docs` |
 | The page in the browser runs every example it offers | `gds`, job play | [four commands](#web-examples) |
 
 <details>
@@ -161,7 +161,8 @@ Try the original 35 [protocol families](protocols.md) and the
 [seven added on December 15](protocols.md#seven-families-added-on-december-15).
 Wire protocols span **42 protocol families** in those tables.
 The first two device batches covered **19 distinct device protocols**,
-up from **15 device protocols** in the first.
+up from **15 device protocols** in the first. The December 17 trials
+brought that to **34** device protocols.
 
 </details>
 
