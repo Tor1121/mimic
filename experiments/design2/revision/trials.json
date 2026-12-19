@@ -2,8 +2,8 @@
   "crcseed": {
     "feature": "crc",
     "repair": "pins",
-    "source": "f30902e9fa3e454799ba7da4b568b9f11c06e54d",
-    "staged_tree": "80611a94e565f19e44ea51373145ce2552ed74ed",
+    "source": "9b7df6063f3a054a45bc2de56d7392fdb20eb340",
+    "staged_tree": "da9b18fcec5f7e04117e03f937a1372967126e49",
     "test": "dual_crc",
     "pins": "dual_crc_pins",
     "regressions": [

@@ -423,6 +423,14 @@ the router. The second attempt used the result above. Either CRC can
 replace the other in the same circuit, so the proof of the surrounding
 core can use the simpler one. It checked all 5,380 shared state bits.
 
+The full proof run then stopped. I had named the top bit `high`, so
+the fault test could no longer replace bit 31 by bit 30 in the
+feedback calculation. I put that bit back in `now[31]` and kept
+the separate calculation for it. The unchanged test caught the
+wrong bit at step 5. A [new check](../experiments/design2/test_fault_sites.py)
+makes sure every trial has exactly one place for each of the twelve
+edits. It failed on the first version and passed after the fix.
+
 **What I did not check.** The proof uses flip-flops. The single large
 proof did not finish. Neither comparison establishes a speed gain
 after routing.
