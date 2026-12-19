@@ -1,0 +1,29 @@
+; A group of five bits takes 24 clocks. OUT consumes the two pad levels
+; for one half bit, low pin first. Shift right and pull after 16 bits.
+.program tx48
+.wrap_target
+quiet:
+    wait 1 irq 4
+    out x, 16
+    set pindirs, 3
+group:
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2
+    jmp x-- group
+    set pins, 0
+    set pindirs, 0
+.wrap
+public pulse:
+    set pins, 1
+    set pindirs, 3 [4]
+    set pindirs, 0
+    set pins, 0
+    jmp quiet

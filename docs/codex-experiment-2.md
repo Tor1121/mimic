@@ -736,3 +736,36 @@ alone does not give Ethernet and full-speed USB enough machines,
 buffers or CRC units to run together. I did not test simultaneous
 operation, a transceiver, a cable or the pads. The jitter sweep cannot
 establish a bound for all possible signals.
+
+## Answering an Ethernet frame at 48 MHz
+
+**The receiver can now answer a ping at the same clock rate.** An
+[optional sending program](../experiments/design2/ethernet48/README.md)
+adds no gates to the receiver trial and needs no extra register.
+It uses machine 3 and 260 of the 263 store words left over after
+reserving space for a full received frame. Machine 0 runs the original
+store receiver with `MRX_CLOCK` set to 2.
+
+Five bits take exactly 24 clocks. The sender alternates two-clock
+and three-clock intervals in a fixed pattern so every half-bit
+boundary is within 0.4 clock of its ideal time. The host works
+harder. It computes the checksum and writes two 16-bit words for
+every byte. Replies fit up to 117 bytes before the checksum.
+The original sending program still needs its original clock.
+
+The [eight tests](../experiments/design2/ethernet48/checks.json)
+matched Verilog for 1,427,137 clocks. They covered every body length
+from 60 through 117 bytes, shorter bodies padded to 60, a link pulse
+after 16 ms, ARP and ping through both host interfaces, and sending
+117 bytes during reception of 1,514 bytes. The peer rejected a
+midpoint one clock late and a reversed bit with a stale checksum.
+Both assemblers gave the same 21 instructions.
+
+A separate whole-chip test sent 117 bytes through the output pair,
+connected pad 4 to pad 6 in simulation and read back the same bytes
+and a good checksum through SPI.
+
+**What I did not check.** The tests count clocks on a digital interface.
+I did not check the electrical timing of the pair, the board, an
+actual network connection or simultaneous use with USB. The host
+must still rearm the receiver before another frame can be kept.
