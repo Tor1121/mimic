@@ -1,14 +1,50 @@
-# DE10-Standard bench run · December 18–20
+# DE10-Standard bench run · Monday, December 21, 2026
 
-**Plan only.** The board goes back on December 20, 2026. Start the simulations and
-builds before it arrives, including the separate VGA fit in 2a. On the 18th
-get a working SPI link, film the picture and step a program before wiring
-any peers. On the 19th measure the buses and try both USB devices.
-On the 20th leave time for Ethernet, failed runs and copying the evidence.
-Use the [one-page checklist](#one-page-checklist) to cut the session short.
-Read the [shot list](#three-minute-shot-list) before the first power-up.
+## One-day order
 
-**Pack before the 18th**
+**Before Monday · no board needed.** Set up [the evidence folder](#full-run-list)
+and run the simulations in 1. In Quartus Prime Lite with Cyclone V support,
+compile these images from the same commit. Allow about 80 minutes for 2
+and 20 minutes for 2a. Stage the debugger and assemble `i2c_bus.py` (13)
+while Quartus runs.
+
+- **Run 2** — build `de10_mimic_48` at 48 MHz and `de10_mimic` at **40 MHz**
+  even if 48 passes. Build 10 MHz for the debugger, 24 MHz as its spare
+  and 20 MHz for optional Ethernet TX diagnostics.
+- **Run 2a** — compile `de10_mimic_vga` separately at 48 MHz. Check all
+  29 pin assignments and the forwarded `VGA_DAC` clock.
+- Keep each SOF, build log, fit and timing reports. Record the actual
+  clock and worst setup and hold slack in `timing.txt`. Load only a
+  successful fit with the right clocks and positive slack on both checks.
+
+**If 48 MHz misses timing or is unverified**, save the failing report,
+record MISSES or UNKNOWN and use the passing 40 MHz build with `link(40)`
+for self-test. Leave the 48 MHz loopback and full-speed keyboard OPEN. Go straight to store ping.
+Ping and I²C need a passing 40 MHz build either way. VGA depends on its
+own timing verdict. Never run the keyboard or VGA at 40 MHz.
+
+**Six hours from power-up.** Times include wiring, retries and saving evidence
+under `$E`. Power down both boards before rewiring. Remove the previous
+experiment, reload the indicated image (3) and repeat the SPI check (4)
+at the loaded clock. Keep the first failure. If time slips, drop runs
+from the bottom and reserve the final 20 minutes for backup.
+
+| Elapsed | Run in priority order | What to save |
+| --- | --- | --- |
+| 00:00–01:00 | **Self-test** (3, 4, 8). Start with SPI only. In 4 use `h = link(48, 500000)` or `h = link(40, 500000)` on fallback. Run `import selftest` and `print(selftest.run(h))`. Stop on a bad link. | Lock photo, `id.log` with three `4D494D43` reads and zero wire errors, `experiment.log` with eight correct bytes and `True`. Record the clock. |
+| 01:00–02:00 | **Full-speed USB keyboard** (16, 48 MHz). Wire directly for D+ on pad 3. Leave VBUS disconnected and plug in only after the waiting line. | `fs-pico.log` for configuration 1 and reports, `fs-host.log` for 12M, `keys.log` for A/C/E presses and releases. |
+| 02:00–03:30 | **Ethernet store-path ping** (18, 40 MHz). Use the isolated adapter. Keep the cable unplugged while wiring TX (17) and checking RX (18). Run `eth_ping.run(h, store=True)`. | `rx.jpg`, bias voltage, `ping-pico.log`, `ping.pcap` with ARP and ICMP, `ping-five.log` and `ping-long.log`. Score 5/5 then ≥299/300. Save exact loss. |
+| 03:30–04:40 | **I²C at 400 kbit/s** (13, 40 MHz). Write and read a spare 24LC02B. Probe at the part. | `eeprom.log` and `eeprom.sr` for AD BE, `eeprom-scl.png` and `eeprom-sda.png` for low/high, setup and rise times. Score data and timing separately. |
+| 04:40–05:10 | **Debugger** (5a). Remove EEPROM and pull-ups. Load ordinary 10 MHz (24 MHz spare), break at PC 4 and step once. | `debug/step.log` and `debug/step.png` showing `4 push block 3 5 0` then `5 1 5`. Save a snapshot on failure. |
+| 05:10–05:40 | **VGA last** (4a). Load only the passing VGA image. Film bars changing to the title and hold for 10 seconds. | `vga/display.log` for both readbacks, `vga/change.mp4` and `vga/lock.jpg` for the picture and monitor mode. |
+| 05:40–06:00 | **Before return**. Check the [full checklist](#one-page-checklist), mark unrun items OPEN and power down. | Finish `runs.txt`, open the captures to verify them and copy `$E` to a second disk. |
+
+## Full run list
+
+Use the numbered procedures as references for the order above. Read the
+[shot list](#three-minute-shot-list) before power-up.
+
+**Pack before Monday**
 
 - Board supply, USB-Blaster cable, computer with Quartus and Cyclone V support.
 - Pico W with MicroPython, second USB data cable, meter, short jumpers,
@@ -31,11 +67,11 @@ untested. The DE10 programming cable alone cannot issue SPI commands.
 **Keep the first failure.** Use a clean checkout of the revision under test.
 Run shell blocks from its root in Bash on Linux. Use the same absolute
 evidence directory in every terminal. Create it once and keep the same
-build copies for all three days. In new shells repeat the export line.
+build copies throughout the session. In new shells repeat the export line.
 
 ```sh
 set -o pipefail
-export E="$PWD/../bench-dec18-20"
+export E="$PWD/../bench-dec21"
 mkdir "$E"
 git rev-parse HEAD | tee "$E/commit.txt"
 git status --short | tee "$E/changes.txt"
@@ -51,7 +87,7 @@ as in the [witness records](../flow/fpga/de10_standard/witness/README.md).
 Use a new suffix such as `-retry1` for repeats. Mark missing equipment,
 unrun checks and missing measurements **OPEN**. Keep examples out of the records.
 
-## December 18 · Board and programming USB cable only
+## Board and programming USB cable only
 
 ### 1. Whole chip through the pins · 65 min unattended · Claim
 
@@ -110,10 +146,10 @@ build_clock() (
     cp "output_files/$rev.sta.rpt" "output_files/$rev.fit.rpt" "output_files/$rev.sof" "$dest/"
 )
 build_clock 48
-build_clock 24
-build_clock 10
-build_clock 20
 build_clock 40
+build_clock 10
+build_clock 24
+build_clock 20
 ```
 
 **Pass each image separately.** In its `*.sta.rpt` check CLOCK_50 at
@@ -143,16 +179,12 @@ false paths leave external timing open even if the FPGA passes.
 
 ### 2a. Build the VGA image · 20 min unattended · New
 
-No wires. The picture and debugger live on separate branches. Keep the
-checkout at the bench commit. From its root with `E` set as above, extract
-the two revisions into separate folders. Save their full IDs next to the
-logs. If a fetch or extraction fails, leave that branch OPEN.
+Use a separate output folder for the VGA revision at the bench commit.
 
 ```sh
 (
   set -eo pipefail
-  git fetch origin demo/vga-from-store
-  vga=db719f84c7e2944f0dbb6c34c047140994a9bdda
+  vga=$(git rev-parse HEAD)
   mkdir "$E/vga"
   git rev-parse --verify "$vga^{commit}" > "$E/vga/commit.txt"
   git archive "$vga" src flow/fpga/de10_standard | tar -x -C "$E/vga"
@@ -177,8 +209,7 @@ same host library as run 4 and needs no special FPGA build.
 ```sh
 (
   set -eo pipefail
-  git fetch origin tools/program-debugger
-  dbg=ec229147daae45aead1fd7bcbb60b1eb514efe6c
+  dbg=$(git rev-parse HEAD)
   mkdir "$E/debug"
   git rev-parse --verify "$dbg^{commit}" > "$E/debug/commit.txt"
   git archive "$dbg" sw/mimic/debugger.py | tar -x -C "$E/debug"
@@ -201,7 +232,7 @@ at 48), LEDR2 off during reset and on after release. Save `lock-48.jpg`
 cable, chain, file and PLL lock before attaching any host. Repeat this load
 with the indicated image after **every** power-up or clock change.
 
-## December 18 · Common parts
+## Common parts
 
 ### 4. Pico W, identity and link · 25 min · Claim
 
@@ -274,7 +305,7 @@ A good ID alone misses bad writes. Never exceed clock/8 for reads.
 
 ### 4a. VGA picture from the store · 15 min · New
 
-Do this while the header is still clear. Power down, keep only run 4's
+Power down, keep only run 4's
 SPI wires and two grounds, remove all pull-ups and leave pads 0–7 free.
 Connect the monitor to the DE10's VGA socket and select VGA. Power up
 and use run 3 to load **only** the passing `$E/vga/de10_mimic_vga.sof`
@@ -306,8 +337,8 @@ in one take and `vga/lock.jpg` with the monitor's input information.
 
 For slow lock check input and cable, then try `vga.run(h, 20)`. For a
 readback error keep the first bad address, check both grounds and SCK
-spacing and repeat 4. KEY0 stops scanout. Before 5, power off, unplug
-VGA and reload the ordinary 10 MHz image (24 MHz fallback per 2).
+spacing and repeat 4. KEY0 stops scanout. Power off and unplug VGA. If continuing to 5, reload the ordinary
+10 MHz image (24 MHz fallback per 2).
 
 ### 5. One instruction · 5 min · Claim
 
@@ -490,7 +521,7 @@ print(parts_demo.run(h, parts=("stretch",)))
 after address ACK, then 0x53, NACK, STOP. For a timeout check SCL returns
 high, rerun 10 and check that the 48 MHz image and driver match.
 
-## December 19 · Special parts and instruments
+## Special parts and instruments
 
 Ground probes at the header. For eight channels use CH0–3 on CS, SCK,
 MOSI, MISO (mode 0, MSB first) and CH4–5 on each named signal pair.
@@ -699,7 +730,7 @@ both lines low and inspect SETUP, descriptors and IN 1 with short,
 low-capacitance probes at ≥100 MS/s. At 24 MS/s judge activity only.
 Retry with a shorter pair after verifying the timing report.
 
-## December 20 · Special Ethernet parts
+## Special Ethernet parts
 
 A short cable (1–2 m), RJ45 breakout and **dedicated isolated 10BASE-T
 adapter** only. No transformer on the FPGA side. Keep off live networks,
@@ -811,7 +842,7 @@ A missing tool or a wiring error leaves a check open. Keep dated records intact.
 | --- | --- |
 | 1 | [Verification](verification.md) and [status](../STATUS.md) give 58 RTL pin passes. Identify the failing group. Gate and routed results are separate. |
 | 2–3 | Record a 48 MHz miss or failed load in the [FPGA guide](../flow/fpga/de10_standard/README.md#48-mhz-bench-revision). No existing 48 MHz FPGA timing pass to retract. |
-| 2a, 4a, 5a | **New on branches.** Report fit, monitor lock or debugger failure against the recorded branch ID. Qualify that branch's instructions if reproducible. A hardware miss alone leaves the simulation results intact. |
+| 2a, 4a, 5a | **New.** Report fit, monitor lock or debugger failure against the recorded commit. Qualify the instructions if reproducible. A hardware miss alone leaves the simulation results intact. |
 | 4–7, 8 loopback, 12 | Recheck the [first-day](first-day.md) ID, execution, store, loopback or waveform expectation and [48 MHz example](info.md#how-to-test). Qualify the specific function. Connector delays are new measurements. |
 | 9–10, 15, 17 | Qualify current [hardware results](../STATUS.md) and [protocol coverage](protocols.md) for the failing UART direction, I²C target rate, low-speed panel or Ethernet TX. Check the corresponding first-day step. |
 | 8 experiments, 11, 13–14, 16 | Keep [experiment](codex-experiment.md), [I²C timing](../flow/reports/open-drain-2026-12-15.md), 1-Wire and keyboard results at their demonstrated scope. Note the failed physical case. A Fast-mode miss needs an explicit timing caveat even if data passes. |
@@ -820,11 +851,11 @@ A missing tool or a wiring error leaves a check open. Keep dated records intact.
 ## Three-minute shot list
 
 Film each setup while it is wired. The table gives **edit order**. Save
-the originals under `$E` by shot number. Film shot 5 first, then the
+the originals under `$E` by shot number. During 4a film shot 5, then the
 opening close-up while the title holds. Lock focus and exposure on the
 monitor and check for rolling bands. Enlarge the terminal text and keep
 the command and result together.
-Label branch shots with their short commit IDs. Use these lines for passes
+Label shots with the short commit ID. Use these lines for passes
 only. For a miss, show the first discrepancy and say what failed or stayed
 open in the same slot. Keep the final frame through 03:00.
 
@@ -842,42 +873,40 @@ open in the same slot. Keep the final frame through 03:00.
 | 02:00–02:16 | 10 · Split screen with the 12M listing and key events as SW0, SW2 and SW4 go up and down. | “The computer sees a full-speed USB keyboard and reports both presses and releases for A, C and E.” |
 | 02:16–02:29 | 11 · Trace the Ethernet cable back to the receive circuit, then show `store=True` and the ARP reply. | “The first request asks who owns this address, and the FPGA receives it through the shared store.” |
 | 02:29–02:45 | 12 · Hold on the five pings and corresponding replies, then show the measured long-run count if available. | “The sequence numbers let us match each reply to its request and spot any gaps.” |
-| 02:45–03:00 | 13 · End on the dated checklist with passes, failures and open rows legible, then hold on the board. | “These are the checks we could finish on the FPGA in three days, and the checklist shows exactly what remains open.” |
+| 02:45–03:00 | 13 · End on the dated checklist with passes, failures and open rows legible, then hold on the board. | “These are the checks we could finish on the FPGA in six hours, and the checklist shows exactly what remains open.” |
 
 ## One-page checklist
 
 Tick only passes. Write **F** or **OPEN** alongside the others. Times are
-estimates in minutes including normal rewiring. Overlap 1, 2 and 2a before
-the board arrives. Allow 135, 145 and 75 minutes on the three days,
-plus debugging and filming time.
-If time is short keep 2–7, 10, 13, 16–18 in order, subject to timing
-and available parts. Skip the long ping before sacrificing the short one.
+estimates in minutes including normal rewiring. Follow the
+[one-day order](#one-day-order) for Monday's priorities and time limits.
+Skip the long ping before sacrificing the short one.
 
-| Day | Run | Min | Pass mark |
-| --- | --- | ---: | --- |
-| Prep | ☐ 1 Pins | 65 | 58/58 RTL |
-| Prep | ☐ 1 Optional wrapper | 40 | 6 + 3 pass |
-| Prep | ☐ 2 Quartus | 20 + 60 | 48 verdict, separate 24/10/20/40 reports |
-| Prep | ☐ 2a VGA fit | 20 | 29 locations, DAC clock and positive slacks |
-| 18 | ☐ 3 Load | 10 | Lock, heartbeat, reset |
-| 18 | ☐ 4 SPI | 25 | MIMC ×3, zero errors |
-| 18 | ☐ 4a VGA | 15 | Bars → title, stable 10 s, restore stock image |
-| 18 | ☐ 5 SM0 | 5 | True, 21 |
-| 18 | ☐ 5a Debugger | 10 | PC 4 → 5, RX 0 → 1, read 5 |
-| 18 | ☐ 6 Store | 10 | Four correct |
-| 18 | ☐ 7 UART inside | 10 | Eight bytes, Hi Mimic |
-| 18 | ☐ 8 Experiments | 10 | Loopback + five correct |
-| 18 | ☐ 9 UART outside | 15 | 12/16 at both rates |
-| 18 | ☐ 10 Sensor | 15 | 0x42 answers, 0x43 silent |
-| 18 | ☐ 11 Stretch | 10 | 0x53, stall, STOP |
-| 19 | ☐ 12 Scope | 30 | 500 kHz, clocks, two delays |
-| 19 | ☐ 13 EEPROM | 40 | AD BE, separate 400 kbit/s timing verdict |
-| 19 | ☐ 14 Search | 20 | Two valid ROMs, F0 twice |
-| 19 | ☐ 15 Panel | 25 | 1.5M, lights follow |
-| 19 | ☐ 16 Keyboard | 30 | 12M, A/C/E down and up |
-| 20 | ☐ 17 UDP | 20 | Link and five packets |
-| 20 | ☐ 18 Store ping | 35 | ARP, 5/5, ≥299/300 |
-| 20 | ☐ Before return | 20 | Review gaps, retry while wired, back up evidence |
+| Run | Min | Pass mark |
+| --- | ---: | --- |
+| ☐ 1 Pins | 65 | 58/58 RTL |
+| ☐ 1 Optional wrapper | 40 | 6 + 3 pass |
+| ☐ 2 Quartus | 20 + 60 | 48 verdict, separate 24/10/20/40 reports |
+| ☐ 2a VGA fit | 20 | 29 locations, DAC clock and positive slacks |
+| ☐ 3 Load | 10 | Lock, heartbeat, reset |
+| ☐ 4 SPI | 25 | MIMC ×3, zero errors |
+| ☐ 4a VGA | 15 | Bars → title, stable 10 s |
+| ☐ 5 SM0 | 5 | True, 21 |
+| ☐ 5a Debugger | 10 | PC 4 → 5, RX 0 → 1, read 5 |
+| ☐ 6 Store | 10 | Four correct |
+| ☐ 7 UART inside | 10 | Eight bytes, Hi Mimic |
+| ☐ 8 Experiments | 10 | Loopback + five correct |
+| ☐ 9 UART outside | 15 | 12/16 at both rates |
+| ☐ 10 Sensor | 15 | 0x42 answers, 0x43 silent |
+| ☐ 11 Stretch | 10 | 0x53, stall, STOP |
+| ☐ 12 Scope | 30 | 500 kHz, clocks, two delays |
+| ☐ 13 EEPROM | 40 | AD BE, separate 400 kbit/s timing verdict |
+| ☐ 14 Search | 20 | Two valid ROMs, F0 twice |
+| ☐ 15 Panel | 25 | 1.5M, lights follow |
+| ☐ 16 Keyboard | 30 | 12M, A/C/E down and up |
+| ☐ 17 UDP | 20 | Link and five packets |
+| ☐ 18 Store ping | 35 | ARP, 5/5, ≥299/300 |
+| ☐ Before return | 20 | Review gaps, retry while wired, back up evidence |
 
 Before disconnecting, open each saved log, capture and photo. Check
 `runs.txt` against the list, record any claim affected, and copy the
