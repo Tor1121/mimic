@@ -209,7 +209,10 @@ netlist that comes out of place and route.
 There is no chip yet, so this part is untested; it is what the pieces above
 were arranged for. The board that carries the chip runs MicroPython, and the
 assembler uses parts of Python that MicroPython does not have, so programs are
-assembled on the PC into a Python module (in `sw/`: `python3 -m mimic.asm -f py examples/dmx_tx.pio`; the result is kept in `sw/board/programs.py`). The host library,
+assembled on the PC. From the repository root, inspect the generated
+module with `(cd sw && python3 -m mimic.asm -f py examples/dmx_tx.pio)`.
+This prints to the terminal. Leave the collected programs in
+`sw/board/programs.py` intact. The host library,
 the SPI bus and the driver run on MicroPython as they are; a test runs the
 board's self-test under MicroPython and checks that it puts byte for byte the
 same traffic on the wire as under CPython.

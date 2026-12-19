@@ -33,7 +33,7 @@ RP2040 chip and asks: what would you do differently? Two observations set the
 direction of the whole project.
 
 **First: PIO's instruction set is already right, so we kept it.** PIO has
-nine instructions, and each takes exactly one tick. Two small fields on every
+nine instructions. Allow one tick each plus delays and stalls. Two small fields on every
 instruction do most of the work of making protocols compact:
 
 - *side-set* changes pins in the same tick as the instruction, whatever the
@@ -60,12 +60,12 @@ from the state machines. It does a lot for them that is easy to overlook:
   executing an instruction per word).
 
 A protocol emulator chip has none of that. Its host is at the far end of a
-serial link, hundreds of clock cycles away. So everything PIO leaves to the
-processor must either move into the chip or stop being necessary.
+serial link, hundreds of clock cycles away. The chip handles the
+decisions that cannot wait for that round trip. The host can still
+prepare data, load programs and provide replies between transfers.
 
-That gives the design rule. Mimic is **binary-compatible with PIO**: it runs
-exactly what the standard assembler `pioasm` produces. What it does
-differently is the list of things a far-away host cannot do for it:
+The 56 tested PIO programs run unchanged. The [instruction table](isa.md)
+lists the supported encodings and exceptions.
 
 | The CPU next to PIO does this | Mimic |
 | --- | --- |
@@ -78,7 +78,7 @@ differently is the list of things a far-away host cannot do for it:
 | Takes what one machine received and hands it to another (a protocol bridge is a loop in C) | FIFO links: a machine's TX FIFO can be fed by the RX FIFO of the machine before it, a word a clock, with no host in the path. Built. |
 | Computes checksums (CRCs), inserts stuff bits, does NRZI coding | A CRC unit and a line coder, controlled and read through pin numbers 24 to 27 (section 7). Built. |
 | Combines pins in software (USB's "both lines low") | One dedicated pin number for that case (section 7). Built. General lookup tables on the pins were considered and postponed: USB turned out not to need them. |
-| Captures traces with DMA into RAM | Not planned: a program can time edges by counting. |
+| Captures traces with DMA into RAM | The [logic analyser](logic-analyser.md) fills linked queues. The store variant also captures samples before the trigger |
 
 One rule kept all of this compatible: **every addition is reached through
 a setting or a pin number, never through a new instruction.** Pin numbers 16
@@ -139,10 +139,9 @@ Where each part lives in the source:
 
 ## 3. The state machine
 
-> **In short.** A state machine does one instruction per tick, start to
-> finish, with nothing carried over to the next tick. That is the whole
-> point: if every instruction takes exactly one tick, a program's timing can
-> be read off by counting its instructions. This section then covers what
+> **In short.** Count one tick per instruction, plus its delay and one
+> tick per unsuccessful attempt during a stall. A wait for an input
+> that never arrives can last forever. This section covers what
 > the four machines share (pins and eight flag bits, and who wins when two
 > machines touch the same one), and four things we built that PIO does not
 > have:
@@ -181,9 +180,9 @@ any length from one clock up to 65,536 clocks. Each machine has:
 
 The instructions themselves are in [isa.md](isa.md).
 
-### One instruction, one clock, nothing left over
+### What happens in one tick
 
-The hardware does an entire instruction as combinational logic within one
+The hardware evaluates one instruction as combinational logic within one
 clock cycle: fetch it from the program memory, decode it, read what it
 needs (pins, registers, the front of a FIFO), shift, decide whether it has
 to wait, and work out the machine's next state.
@@ -192,12 +191,12 @@ Most processors split this work across several clock cycles (a *pipeline*)
 to run at a higher clock frequency. We deliberately do not. In a pipeline,
 an instruction's effect appears some cycles after it starts, and a jump
 costs extra cycles. Here an instruction that sets a pin sets it on that
-tick, always. **A program's instruction count is its timing**, and that
-only holds if nothing is in flight between ticks.
+tick. For a path with no stalls, delays or multi-phase operations,
+the executed instruction count gives the tick count. A stall repeats
+the attempt and a delay adds idle ticks.
 
-One instruction genuinely cannot finish in the tick it starts in:
-`irq ... wait`, which raises a flag and then waits for someone to clear
-it. It needs one bit of memory (called `phase`) to remember that it is
+Even with no delay, `irq ... wait` takes more than one tick. It raises
+a flag and then waits for someone to clear it. It needs one bit of memory (called `phase`) to remember that it is
 half-done.
 
 (There used to be a second: an `in` that fills the ISR and must push it
@@ -400,7 +399,7 @@ so the host cannot tell.
 sequencer, so the lockstep comparison checks it clock by clock, including a
 run that uses the factory's simulation model of the real latch cell
 (`make -C verif/lockstep STORAGE=latch`). The sequencer is also one of the
-five parts of the chip proven formally, and a separate script checks every latch
+ten parts of the chip with formal proofs, and a separate script checks every latch
 enable in the final gate-level circuit.
 
 **A bug this caught, worth knowing about.** The latch is the library's own
@@ -464,8 +463,11 @@ A program sees 32 pin numbers:
 | 16 to 23 | IRQ flags 0 to 7 | ignored |
 | 24, 25 | CRC unit: `CRC_OK`, `CRC_BIT` | CRC unit: `CRC_EN`, `CRC_SEND`, for a machine attached to it; otherwise ignored |
 | 26 | "the pads match": every pad named in `PIN_MATCH` had its level, a clock ago (0 while none is named) | CRC unit: `CRC_SET`, likewise |
-| 27 | "the pair is driven": not both pads of the pair named in `CODER_CTRL` are low. With the Manchester receiver on: "a frame is arriving" | ignored |
-| 28 to 31 | 0 (reserved for extension status) | ignored (reserved for extension controls) |
+| 27 | Zero unless `PAIR_EN` is set. Then frame arriving with `MANCH`, otherwise pair driven | Page bit 0 with `EXTCTRL.PAGES` |
+| 28 to 31 | 0 | Page bits 1 to 4 with `EXTCTRL.PAGES` |
+
+With SET or side-set based at 27 these writes request a page swap.
+Without paging they are ignored. See [the store](registers.md#the-store).
 
 Four of the real pads are needed for the host's SPI link: pins 8 to 10 as
 inputs are the host's three SPI inputs (chip select, clock and data-in),
@@ -655,7 +657,7 @@ configuration code written for a Pico carries over almost line for line.
 >   and unpredictably.
 > - **Speed.** The chip is built for a 48 MHz clock (20.833333 ns); 25 MHz is
 >   required. The slowest signal path takes 20.000 ns in the worst case in
->   the current build (December 16); the build of December 11, before
+>   the current build (December 17); the build of December 11, before
 >   the four changes of December 12, took 23.8 ns. The first build with the memory
 >   block took 23.2 ns; without that block it took 22.2 ns, and 24.6 ns
 >   in the build before, made
@@ -680,7 +682,7 @@ four data lines and memory look-up. The December 13 build added a host
 write that waits for the sequencer, the pin comparator, the SPI spike
 filter and writes to the store at an address chosen by a program.
 
-| | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 16) |
+| | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 17) |
 | --- | --- | --- | --- |
 | Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 602,818 um^2, 49.90%; 79,673.7 um^2, 7% |
 | Clock period | 25 ns | 25 ns | 20.833333 ns |
@@ -692,7 +694,7 @@ filter and writes to the store at an address chosen by a program.
 | Slew / capacitance / fanout violations | — | — | 0 / 0 / 0 |
 | Setup / hold / routing / antenna / LVS violations | — | — | 0 / 0 / 0 / 0 / 0 |
 | Routed pin tests | — | — | 58 / 58 |
-| Magic's design-rule check | switched off for the memory block: 115,229 reports, all inside it ([STATUS.md](../STATUS.md)) | the same: 115,231 reports | 115,239 inside, 0 outside |
+| Magic's design-rule check | 115,229 reports inside the memory | 115,231 inside | The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. [Separate outline checks](memory-waiver.md) |
 
 The second build passes with less to spare. Trial builds of nearly the
 same design have differed by more than that from one layout to the next
@@ -1266,15 +1268,17 @@ lengths are 40 ns minus the reported slack.
 > - **A line coder.** USB sends a 0 as a change of level and a 1 as no
 >   change, and inserts an extra 0 after six 1s. The coder does both as
 >   bits pass through.
-> - **A clock divider that follows the line.** The host's clock and ours
+> - **A clock divider that follows the line.** The USB host's clock and ours
 >   are never exactly equal, so the receiver re-aligns itself at every edge
 >   it sees.
 > - **A flag that can veto "ready".** One machine can make another
 >   machine's "is my data ready?" test say no. USB needs it so that a new
 >   request cancels the answer to an old one.
 >
-> With these, four programs (91 instructions in total, one per machine)
-> make the chip a low-speed USB device. It answers a computer's requests
+> With these, four programs (91 instructions in the source, one program per machine)
+> make the chip a low-speed USB device. The driver changes the token
+> loop and adds five receiver instructions, loading 96 in all.
+> It answers a computer's requests
 > with correct timing while the host library only supplies the data, and
 > a modelled computer can enumerate it (reset it, read what it is, give it
 > an address). On the FPGA board a Windows laptop has done the same, and a
@@ -1579,18 +1583,17 @@ clock, and it is the first place to look when we work on speed.
 ### A low-speed USB device in four programs
 
 The programs are in `sw/examples/usb_device.pio`, their driver in
-`sw/mimic/drivers/usb_device.py`, and a test host written from the USB
+`sw/mimic/drivers/usb_device.py`, and a test USB host written from the USB
 specification in `sw/mimic/peers_usb.py`.
 
-Some USB vocabulary first. The computer (the *host*; not to be confused
-with Mimic's SPI host) starts every exchange with a short **token** packet
+The USB computer (the *USB host*) starts every exchange with a short **token** packet
 that says who is being addressed and what should happen next: **SETUP** (a
 request follows), **OUT** (data for the device follows) or **IN** (the
 device should send data now). The receiver of data answers with a
 **handshake**: **ACK** (received), **NAK** (not ready, ask again) or
 **STALL** (not supported).
 
-| Machine | Program, instructions | Its job |
+| Machine | Program, source instructions | Its job |
 | --- | --- | --- |
 | 0 | `usb_token`, 17 | **Recognise tokens addressed to us.** It shifts every packet through its ISR, so at the end of any packet the ISR holds the last 32 bits, and a token is exactly 32 bits. It compares them with two constants (the SETUP and OUT tokens for our address, checksum included). On a match it passes the token to machine 1 through the FIFO link, and raises a flag that says "a new exchange has begun" |
 | 1 | `usb_data`, 26 | **Receive the data that follows a token.** A few bits into each packet it checks whether machine 0 has just handed it a token. If so, this packet is that token's data: it goes through the CRC unit into the RX FIFO. If the CRC is right it asks machine 3 for an ACK and hands the data to the SPI host |
@@ -2142,8 +2145,8 @@ in a row.
 When the sending side was written, this document said receiving could not
 be done: to read a signal that changes every 50 ns a receiver has to look
 at it several times per half-bit, and a state machine gets one instruction
-per clock. Both halves of that turned out to have an answer, and the chip
-has answered a `ping` in simulation since December 7. The full account,
+per clock. Both halves of that turned out to have an answer, and since December 7
+the host has composed ping replies for the chip to send in simulation. The full account,
 with the trial builds, is [eth-rx-notes.md](eth-rx-notes.md); this is the
 short version.
 
@@ -2212,8 +2215,8 @@ That fits 15 minimum frames at the minimum gap or a single frame of
 
 CAN is the bus that connects the computers in a car. It asks for three
 things at once that no host over SPI can do in time: remove stuff bits as
-they arrive, check a CRC by the end of the frame's last bit, and pull the
-bus low in the very next bit to acknowledge. The line coder and the CRC
+they arrive, check the CRC as it arrives and, after one recessive delimiter bit,
+pull the bus low in the ACK slot. The line coder and the CRC
 unit were built for exactly this kind of job, for USB.
 
 One thing did not fit. USB stuffs a bit after six 1s. CAN stuffs after

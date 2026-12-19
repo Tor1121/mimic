@@ -26,10 +26,15 @@ The simulation applies the same inputs to the Verilog and stops at the
 first clock on which a pad or an answer is not the model's. A test whose
 Verilog differed fails, whatever the test itself found.
 
-```
-make                # builds the simulation: needs Verilator and a C++ compiler
-cd ../../sw
-PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_spi_target.py
+From the repository root with a C++ compiler and Verilator installed,
+run the following block. The search path lets pytest find the recorder
+plugin alongside the software. The subshell returns you to the root.
+
+```sh
+make -C verif/replay && (
+  cd sw &&
+  PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_spi_target.py
+)
 ```
 
 The last line of pytest's output says how much was replayed, for example
@@ -61,7 +66,7 @@ on both. On the true Verilog they pass; on the copy they must fail.
 
 - **The software suite** (`sw/tests`), on every push: job `replay` of the
   `verify` workflow. On December 12, 2026 that was 1,180 tests that make
-  a model of the chip, 2,544 chips and 60.4 million clocks, without a
+  a model of the chip, 2,544 chips and 60,367,975 clocks without the official examples, without a
   difference. Five models are left out because a test makes them
   something other than the chip on purpose: two with a broken memory,
   two of the chip as it was before it could look words up, one without
@@ -72,7 +77,10 @@ on both. On the true Verilog they pass; on the copy they must fail.
   instruction page's claims (`sw/tests/test_isa_claims.py`, December 13) are
   left out as well: they put program and registers into the model by hand,
   past the bus, so there is nothing for the Verilog to be given.
-- **The 16 runs of the two held-out rounds**, by hand: 538 tests, 688
+- **Later software measurements.** The December 13 window branch ran
+  68,983,016 clocks with 11 exclusions. The [release candidate](../../docs/codex-experiment.md)
+  ran 90,588,066 clocks with 43 exclusions. Totals depend on the revision.
+- **The 16 runs of the first two held-out rounds**, December 12 and 13, by hand: 538 tests, 688
   chips, 58.0 million clocks, no difference
   ([docs/held-out.md](../../docs/held-out.md) and
   [docs/held-out-2.md](../../docs/held-out-2.md), "Afterwards").

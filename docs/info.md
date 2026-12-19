@@ -6,13 +6,14 @@ sections.
 ## How it works
 
 Mimic is a protocol emulator. It contains four small state machines that each
-execute one instruction per clock from a 32-word program memory of its own. The
+hold 32 instructions at a time. Count one tick per instruction plus
+any delay or stall ticks. The store can load another page. The
 instructions read pins, write pins, shift bits and wait, with exact cycle
 timing, so a serial protocol (UART, SPI, I2C, ...) is a program of a few
 instructions that is loaded after power-up rather than fixed logic.
 
 The instruction set is binary-compatible with the RP2040's PIO: programs
-assembled with the standard `pioasm` run unchanged. Each state machine has two
+using supported settings run unchanged from the standard `pioasm`. Each state machine has two
 32-bit scratch registers, 32-bit input and output shift registers, a 4-word TX
 and a 4-word RX FIFO and a fractional clock divider.
 
@@ -22,10 +23,10 @@ one machine to the next, a stall watchdog that gets a program off a dead
 bus, a CRC unit, a line coder (NRZI, bit stuffing, Manchester) and a
 Manchester receiver for 10 Mbit Ethernet. With them it has been shown, in
 simulation, as a low-speed USB device, a CAN node, and an Ethernet station
-that answers a ping, besides the usual UART, SPI, I2C and LED-strip
+whose host composes ping replies for the chip to transmit, besides the usual UART, SPI, I2C and LED-strip
 programs. The USB device has also been found and used by a real computer,
 with the chip's Verilog on an FPGA board, and there the Ethernet station
-has answered a real computer's ping over a real cable.
+and its host answered a real ping over a cable.
 
 A host (the RP2 on the demo board) loads programs and exchanges data through an
 SPI slave interface on `ui_in[2:0]` and `uo_out[3]`.
