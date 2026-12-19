@@ -16,7 +16,8 @@ def first_route(log):
     route = route.partition(command)[0]
     if not start or "+ check_antennas" not in route:
         raise ValueError("No completed first route with antenna check")
-    rounds = re.findall(r"DRT-0195\] Start (\d+)\w+ optimization iteration", route)
+    rounds = re.findall(r"DRT-0195\] Start (\d+)\w+ "
+                        r"(?:optimization|guides tiles|stubborn tiles) iteration", route)
     counts = [int(n) for n in re.findall(r"DRT-0199\]\s+Number of violations = (\d+)\.", route)]
     if not counts or list(map(int, rounds)) != list(range(len(counts))):
         raise ValueError("Missing iteration")

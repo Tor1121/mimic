@@ -1186,3 +1186,32 @@ map are the same. All 37 layout tests passed.
 particular guides caused the shorts. Moving the guides can change the
 clock delays as well as the signal delays. Each placement still needs
 a complete build.
+
+### Which signals actually shorted?
+
+**Three of the eight signals accounted for all 39 shorts.** I
+compared the signals in the 40% placement with the
+[first route before antenna repair](../experiments/design2/failed/combined-pre-antenna-40.json).
+OpenROAD marked 37 shorts entirely within the memory outline. One
+crossed its top edge and one was just above it. Ten were on Metal3
+and 29 on Metal4. Four spacing errors on Metal2 were away from the
+memory and involved the clock. Routing around the memory alone may
+leave those errors.
+
+The router started with 52,456 violations. After the initial pass
+and 60 rounds it had 43. It used 3,139,341 µm of wire and 357,973
+vias. Its antenna check failed on 50 pins of 50 nets. These counts
+include the later rounds in which the router revisits a small area.
+The first version of the [reader](../experiments/design2/first_route.py)
+rejected the names of those rounds. It now recognizes both names and
+still rejects a missing round.
+
+I kept the 40% build running for a comparison. I stopped the
+earlier 47% build during its first detailed route and the earlier
+48% build before its clock tree. Both need the same guide step as
+the 40% trial. Staggering the replacements keeps the router from
+running out of memory.
+
+**What I did not check.** The counts describe the wires before
+antenna repair. This measurement has no extracted slack, voltage
+drop or final geometry check.
