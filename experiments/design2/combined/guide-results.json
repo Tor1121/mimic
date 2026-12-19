@@ -1,0 +1,197 @@
+[
+  {
+    "request": 40,
+    "initial": 46.0,
+    "least_congested": 62.55,
+    "setup_ns": 0.836076120889524,
+    "hold_ns": 0.19050250804939473,
+    "cells": 42345,
+    "area_um2": 615063,
+    "macro_um2": 79673.7,
+    "wire_um": 3121115,
+    "drc": 0,
+    "antenna": 0,
+    "antenna_pins": 0,
+    "open": 0,
+    "disconnected": 1,
+    "slew": 0,
+    "cap": 0,
+    "fanout": 0,
+    "setup_fail": 0,
+    "hold_fail": 0,
+    "grid": 0,
+    "VPWR_mV": 0.20944,
+    "VPWR_connected": true,
+    "VGND_mV": 0.192769,
+    "VGND_connected": true,
+    "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+    "def_sha256": "83e802f8a4e12e5382f2c4d9d4c0aa8a36770454dd7adf706b2e379abd5a5ca1",
+    "design__lvs_error__count": 0,
+    "magic__drc_error__count": 115236,
+    "magic__illegal_overlap__count": 0,
+    "src": "5e2e9fd1c89f849acab0501518fd7a8cf739fe1e",
+    "staged_tree": "cbe918c275c46c30c6f05a7cb29e8edcda321bc0",
+    "librelane_status": 0,
+    "scope": "gds",
+    "before_repair_sha256": {
+      "odb": "4e6b6c03b9792e07f6baadbf2eb8ba255e77b863d54ef438fdc274cc881a3bc1",
+      "def": "81eb0e401c199bd27cd63efd0c3145536ff52100f6d62f441e7af452664b6823",
+      "nl": "3baa32ddd297169908f514469c6421295d97c9fe6402ef0b95f194770184c66c",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "pnl": "96fb667856081c77cca096621f7939423785352696d3ed928fd20c7db58da1be"
+    },
+    "after_repair_sha256": {
+      "odb": "125abfbe306396f038a2af5b832872de876783a201383f8e308ee773a6cb3c05",
+      "def": "793a337ee200664c171907bdf775dae3adbfb44bb65453ad202695eabbd4f006",
+      "nl": "e53863b2b6bc8715f01a1997291b7972c815521fbd992cac36118f9ed0c45b4d",
+      "pnl": "e95b5ea829531509f423ee83b77add0d89ed26edb67b7dc1b7c202c510105288",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+    },
+    "routed_netlist_at_ir_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+    "gds_sha256": "99eb6e0907f4012171bb779f6525faa42d657ebb287c4c60da9dd441b8f21b12",
+    "corners": {
+      "sta_sha256": "6c38170f0dd0a0da3e77b5c88a975488a757520ebcc855195dcc5a2c9046c417",
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+      "unused_clock_outputs": 15,
+      "nom_slow_1p08V_125C": {
+        "setup": 0,
+        "hold": 0,
+        "slew": 0,
+        "cap": 0,
+        "fanout": 0,
+        "unexplained": 0,
+        "setup_ns": 0.836076120889524,
+        "hold_ns": 0.9903487199516742
+      },
+      "nom_typ_1p20V_25C": {
+        "setup": 0,
+        "hold": 0,
+        "slew": 0,
+        "cap": 0,
+        "fanout": 0,
+        "unexplained": 0,
+        "setup_ns": 5.113024814928592,
+        "hold_ns": 0.4838170001573186
+      },
+      "nom_fast_1p32V_m40C": {
+        "setup": 0,
+        "hold": 0,
+        "slew": 0,
+        "cap": 0,
+        "fanout": 0,
+        "unexplained": 0,
+        "setup_ns": 5.650304384304155,
+        "hold_ns": 0.19050250804939473
+      }
+    },
+    "checks": {
+      "supply_stripes": 22,
+      "over_empty_space": 9,
+      "magic_inside": 115236,
+      "magic_outside": 0,
+      "overlap_entries": 0,
+      "latches": 2963,
+      "equivalent_zero": true,
+      "equivalent_one": true,
+      "mutant_rejected": true,
+      "original_pin_list_sha256": "c92aef52445b1583fced56de94593bc8ae0a3fe40666ae1d6b8d4a0aadc62614",
+      "routed_gate": 64,
+      "precheck": 10
+    },
+    "before_repair_path_report": {
+      "min": {
+        "first": {
+          "start": "u_core.g_sm[1].d_x[21]",
+          "end": "u_core.g_sm[1].d_osr[21]",
+          "slack": 0.1299
+        },
+        "violated_paths": {}
+      },
+      "max": {
+        "first": {
+          "start": "u_core.g_sm[0].pc[0]",
+          "end": "u_core.g_sm[0].d_x[30]",
+          "slack": -0.811378
+        },
+        "violated_paths": {
+          "setup": 2
+        }
+      }
+    },
+    "repairs": {
+      "nets": 29,
+      "drive_changes": 30,
+      "delayed_pins": 16
+    },
+    "probe": {
+      "setup_ns": -0.8113776546959827,
+      "hold_ns": 0.12990031640246874,
+      "cells": 42316,
+      "area_um2": 614501,
+      "macro_um2": 79673.7,
+      "wire_um": 3136312,
+      "drc": 0,
+      "antenna": 0,
+      "antenna_pins": 0,
+      "open": 0,
+      "disconnected": 1,
+      "slew": 13,
+      "cap": 7,
+      "fanout": 1,
+      "setup_fail": 2,
+      "hold_fail": 0,
+      "grid": 0
+    }
+  },
+  {
+    "request": 47,
+    "src": "5e2e9fd1c89f849acab0501518fd7a8cf739fe1e",
+    "staged_tree": "cbe918c275c46c30c6f05a7cb29e8edcda321bc0",
+    "scope": "incomplete",
+    "stopped_at": "Mimic.SplitLongNets",
+    "reason": "cannot match report to database",
+    "librelane_status": 1,
+    "before_repair_sha256": {
+      "odb": "80627b6243ba0a35b7b9214c1937b1263ec8606cf588177ec54882c538f9c655",
+      "def": "13589b0bf966fec0e851fee28965add5132cbf86afaafc847c4b50b28911b706",
+      "nl": "72005cdef98eff1caabbc5715723eb569e76a16463555418f2f1ea1779b412f7",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "pnl": "2d0472369d4669b81cd177a67006f426e2861430527b9d85976e1028caf87173"
+    },
+    "probe": {
+      "setup_ns": -0.005922373870056607,
+      "hold_ns": 0.15994439558846207,
+      "cells": 42894,
+      "area_um2": 623845,
+      "macro_um2": 79673.7,
+      "wire_um": 3158374,
+      "drc": 0,
+      "antenna": 0,
+      "antenna_pins": 0,
+      "open": 0,
+      "disconnected": 1,
+      "slew": 11,
+      "cap": 6,
+      "fanout": 1,
+      "setup_fail": 2,
+      "hold_fail": 0,
+      "grid": 0
+    }
+  },
+  {
+    "request": 48,
+    "src": "5e2e9fd1c89f849acab0501518fd7a8cf739fe1e",
+    "staged_tree": "cbe918c275c46c30c6f05a7cb29e8edcda321bc0",
+    "scope": "incomplete",
+    "stopped_at": "OpenROAD.DetailedRouting",
+    "reason": "DRT-0218",
+    "librelane_status": 2,
+    "before_repair_sha256": {
+      "odb": "f4bd22952054b941fbf0b8de3db03896c41029950d01e29bd813826deae442e3",
+      "def": "5a5a3f2a6b70f32faf6f0982391d2435d0c89a4dd096c83159407214ae783c23",
+      "nl": "46e191a54799ad0d6797c792df404041454a4549e4b383a1b3663e7f2189b031",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "pnl": "49d99016ae5bd4a349c1cc379ab44a8dc21d135a7f28ca232913d457cc0a0eb2"
+    }
+  }
+]

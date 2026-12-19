@@ -1415,3 +1415,44 @@ timing step and the final metrics file.
 
 **What I did not check.** This checks what the extraction covered.
 It does not measure delays on a packaged chip or on the board.
+
+### First complete build of the two features together
+
+**One placement passed every check. This version is not adopted.**
+The 40% request passed at 48 MHz. The 47% build stopped at the memory
+input and the 48% build stopped at the short link described above.
+All three used the same [routing code](../experiments/design2/guided.py).
+The two fixes came later. The 47% diagnostic cannot fill in the
+missing row.
+
+| 40% request | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) | Grid errors | VPWR (mV) | VGND (mV) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Frozen](../experiments/design2/results/base-40.json) | 41,224 | 602,818 | 2,993,470 | +0.833579 | +0.177135 | 0 | 0.297 | 0.154 |
+| [Two comparisons and 48 MHz reception](../experiments/design2/combined/guide-results.json) | 42,345 | 615,063 | 3,121,115 | +0.836076 | +0.190503 | 0 | 0.209 | 0.193 |
+
+The combination cost 1,121 cells, 12,245 µm² of cell area and
+127,645 µm of wire. The SRAM stayed at 79,673.7 µm². The differences
+in timing from the frozen chip are too small to call an improvement.
+
+Placement started at 46%. The first route had −0.811378 ns setup
+and +0.129900 ns hold. The automatic repair changed 29 nets and
+enlarged 30 cells. It cleared two setup failures, 13 slew violations,
+seven capacitance violations and one fanout violation.
+
+| After repair | Worst setup (ns) | Worst hold (ns) |
+| --- | ---: | ---: |
+| Slow | +0.836076 | +0.990349 |
+| Typical | +5.113025 | +0.483817 |
+| Fast | +5.650304 | +0.190503 |
+
+The router and antenna checks were clear. The layout matched the
+schematic. All 115,236 Magic markers were inside the SRAM, with none
+outside and no overlap entries. All 22 supply stripes lined up.
+Both rails connected. All ten prechecks passed, including the
+foundry rule check. Both equivalence runs passed and detected the
+planted error in a separate run. The latch check found the expected
+2,963 latches. All 64 routed pin tests passed.
+
+**What I did not check.** Only the 40% placement got through GDS.
+The supply drops are estimates. The pin tests are digital simulations.
+This is a local build with no board measurements.
