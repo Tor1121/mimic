@@ -1,0 +1,92 @@
+diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
+index 378e5fd6683a71cc202d8a9b1be697988c082ec5..5331273e9dae407c4e34bf4d4347f09b01fdfe84 100644
+--- a/src/mimic_repair.tcl
++++ b/src/mimic_repair.tcl
+@@ -130,6 +130,47 @@ proc split_signal {net} {
+         -buffer_name bridge -net_name split
+ }
+ 
++# Project the inverter onto the rectangle between its two buffers.
++# Every location in that rectangle gives the shortest Manhattan path.
++# Leave small detours alone. Moving a gate can slow its other receivers.
++proc land_inverter {source old target dbu} {
++    set move 0
++    set result {}
++    foreach a $source b $old c $target {
++        set p [expr {min(max($a,$c),max(min($a,$c),$b))}]
++        incr move [expr {abs($b-$p)}]
++        lappend result $p
++    }
++    if {$move < 400*$dbu} { return {} }
++    return $result
++}
++
++# Look only at cells whose wires are already being redone for timing.
++# Require one unambiguous buffer on each side. Ignore unrelated loads.
++proc shorten_turn {cell movable} {
++    if {![string match sg13cmos5l_inv_* [[$cell getMaster] getName]]} { return }
++    foreach {port direction} {A OUTPUT Y INPUT} {
++        set net [[$cell findITerm $port] getNet]
++        if {$net eq "NULL" || [$net getSigType] ne "SIGNAL"} { return }
++        set buffers {}
++        foreach term [$net getITerms] {
++            if {[$term getIoType] ne $direction} { continue }
++            set other [$term getInst]
++            if {$other in $movable && [string match sg13cmos5l_buf_* [[$other getMaster] getName]]} {
++                lappend buffers $other
++            }
++        }
++        if {[llength $buffers] != 1} { return }
++        set location($port) [[lindex $buffers 0] getLocation]
++    }
++    set old [$cell getLocation]
++    set new [land_inverter $location(A) $old $location(Y) $::dbu]
++    if {[llength $new]} {
++        puts "Shorten turn at [$cell getName] from $old to $new between $location(A) and $location(Y)"
++        $cell setLocation {*}$new
++    }
++}
++
+ proc repair_signals {names sizes} {
+     set targets [dict create]
+     foreach name $names { dict set targets $name "" }
+@@ -177,6 +218,7 @@ proc repair_signals {names sizes} {
+         puts "Strengthening $name from $old to $new"
+         replace_cell $name $new
+     }
++    foreach cell $movable { shorten_turn $cell $movable }
+     detailed_placement -max_displacement [list \
+         $::env(PL_MAX_DISPLACEMENT_X) $::env(PL_MAX_DISPLACEMENT_Y)]
+     foreach cell $locked { $cell setPlacementStatus PLACED }
+diff --git a/verif/layout/test_bend.py b/verif/layout/test_bend.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c2372f4c866939307b8e07d17af3248a74e4683c
+--- /dev/null
++++ b/verif/layout/test_bend.py
+@@ -0,0 +1,26 @@
++"""A buffer pair should not send its signal all the way past the second buffer."""
++from pathlib import Path
++import subprocess
++import unittest
++
++
++class Turn(unittest.TestCase):
++    def run_tcl(self, lines):
++        script = "source src/mimic_repair.tcl\n" + lines
++        run = subprocess.run(["tclsh"], cwd=Path(__file__).resolve().parents[2],
++                             input=script, text=True, capture_output=True, check=True)
++        self.assertEqual(run.stderr, "")
++        return run.stdout.splitlines()
++
++    def test_use_nearest_shortest_path(self):
++        self.assertEqual(self.run_tcl("""
++puts [land_inverter {0 80000} {1600000 202000} {500000 100000} 1000]
++puts [land_inverter {2500 2100} {1800 300} {1000 1100} 1]
++puts [land_inverter {1900 2200} {100 800} {1300 500} 1]
++"""), ["500000 100000", "1800 1100", "1300 800"])
++
++    def test_leave_small_turns_alone(self):
++        self.assertEqual(self.run_tcl("""
++puts [land_inverter {0 0} {850000 0} {500000 0} 1000]
++puts [land_inverter {0 0} {500000 0} {1000000 0} 1000]
++"""), ["", ""])

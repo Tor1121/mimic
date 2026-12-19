@@ -1,0 +1,59 @@
+{
+  "existing": {
+    "rounds_1_2": {
+      "cases": 543,
+      "chips": 693,
+      "clocks": 72834421,
+      "tests_sha256": "4ecb9382dcb5215506191ab15ae6b8bcf46c16efcb1c4cd2b6481984b6841dec"
+    },
+    "round_3": {
+      "cases": 190,
+      "chips": 223,
+      "clocks": 55620948,
+      "tests_sha256": "29033a80f38cc104dcaa0a215a18aca6be4551221d3eb67234e6a1324a0881b0"
+    }
+  },
+  "expected_failures": 6,
+  "trials": {
+    "crc": {
+      "test_rows": 733,
+      "chips": 916,
+      "clocks": 128455369,
+      "differences": 0,
+      "stream_manifest_sha256": "700e9f12209905864cef96799c016276c13a7104fcfb9a4653ed67875636b563",
+      "binary_sha256": "e411aafbb0f0bec3f35da67f49f00203b06fb3f3b80eac43669b1cdf3bb18275"
+    },
+    "queue": {
+      "test_rows": 733,
+      "chips": 916,
+      "clocks": 128455369,
+      "differences": 0,
+      "stream_manifest_sha256": "700e9f12209905864cef96799c016276c13a7104fcfb9a4653ed67875636b563",
+      "binary_sha256": "a68a138f00176911073e3888250902fa053c67bca6f5a491a038d129efa3ce66"
+    },
+    "fifth": {
+      "test_rows": 733,
+      "chips": 916,
+      "clocks": 128455369,
+      "differences": 0,
+      "stream_manifest_sha256": "700e9f12209905864cef96799c016276c13a7104fcfb9a4653ed67875636b563",
+      "binary_sha256": "e9174ed5733c3e674ed162ff365ef62d5c2f3931b991949c47c5f4f8af9d8fcb"
+    },
+    "match": {
+      "test_rows": 733,
+      "chips": 916,
+      "clocks": 128455369,
+      "differences": 0,
+      "stream_manifest_sha256": "700e9f12209905864cef96799c016276c13a7104fcfb9a4653ed67875636b563",
+      "binary_sha256": "4dfa78bdeb09ba491c6301fda3527eec6c9a1b1737e257e9ff81ffa3502b2566"
+    },
+    "store": {
+      "test_rows": 733,
+      "chips": 916,
+      "clocks": 128455369,
+      "differences": 0,
+      "stream_manifest_sha256": "700e9f12209905864cef96799c016276c13a7104fcfb9a4653ed67875636b563",
+      "binary_sha256": "d1eb106629a74cb2352d619e4d637d4bb5d875976bddb23c4f8ea8b45529d996"
+    }
+  }
+}

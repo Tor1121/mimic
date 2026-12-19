@@ -1,0 +1,700 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 41dc94c5e4f66556135d464574e0d31a776b24ee..d029d235901cf40fe7bcfb218a920a49ee64f6f0 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -55,6 +55,7 @@ module mimic_core #(
+ 
+     // ------------------------------------------------------ global registers
+     reg [N_SM-1:0] sm_enable;
++    reg [N_SM-1:0] pack_rx;
+     reg [7:0]      irq;
+     reg [N_SM-1:0] dbg_rxstall, dbg_rxunder, dbg_txover, dbg_txstall, dbg_wdt;
+     wire [15:0]    inte;
+@@ -97,6 +98,8 @@ module mimic_core #(
+     wire        rd_sel_sm = (h_addr >= A_SM_BASE) && (rd_index < N_SM);
+     wire        wr       = bus_we;
+     wire        wr_glob  = bus_we & ~sel_sm;
++    // A malformed mask must never flush a queue.
++    wire pack_wr = wr_glob && bus_addr == A_PACK_RX && !(|bus_wdata[31:N_SM]);
+ 
+     // the same decode of the sequencer's address
+     wire [6:0]  sw_rel    = sw_addr - A_SM_BASE;
+@@ -181,8 +184,9 @@ module mimic_core #(
+             wire        host_push = wr && mine && (sm_off == A_SM_TXF);
+             wire        host_pop  = bus_re && mine && (sm_off == A_SM_RXF);
+             // a change of the FIFO join bits empties both FIFOs as it lands
+-            wire        flush     = sw_setup && sw_mine && (sw_off == A_SM_SHIFTCTRL)
+-                                    && (sw_data[31:30] != r_shiftctrl[31:30]);
++            wire        flush     = (sw_setup && sw_mine && (sw_off == A_SM_SHIFTCTRL)
++                                     && (sw_data[31:30] != r_shiftctrl[31:30]))
++                                    || (pack_wr && bus_wdata[g] != pack_rx[g]);
+             wire        sm_pop, sm_push, exec_stalled;
+             wire [31:0] sm_push_data, tx_rdata, rx_rdata;
+ 
+@@ -243,7 +247,8 @@ module mimic_core #(
+             assign hostw[3*g +: 3] = r_extctrl[EXTCTRL_HOSTW_LSB +: 3];
+             assign f_rx_top[g]     = r_extctrl[EXTCTRL_HOSTRX_TOP_LSB];
+ 
+-            mimic_fifo #(.DEPTH_LOG2(FIFO_LOG2)) u_fifo (
++            mimic_fifo #(.DEPTH_LOG2(FIFO_LOG2), .PACKABLE(1)) u_fifo (
++                .pack_rx(pack_rx[g]), .take_top(r_shiftctrl[SHIFTCTRL_IN_SHIFTDIR_LSB]),
+                 .clk(clk), .rst_n(rst_n), .flush(flush),
+                 .join_tx(r_shiftctrl[SHIFTCTRL_FJOIN_TX_LSB]),
+                 .join_rx(r_shiftctrl[SHIFTCTRL_FJOIN_RX_LSB]),
+@@ -455,6 +460,7 @@ module mimic_core #(
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+             sm_enable <= {N_SM{1'b0}};
++            pack_rx <= {N_SM{1'b0}};
+             irq <= 8'd0;
+             dbg_rxstall <= 0;  dbg_rxunder <= 0;  dbg_txover <= 0;
+             dbg_txstall <= 0;  dbg_wdt <= 0;
+@@ -477,6 +483,8 @@ module mimic_core #(
+             dbg_txstall <= (dbg_txstall & ~(fdebug_wr ? bus_wdata[FDEBUG_TXSTALL_LSB +: N_SM] : {N_SM{1'b0}})) | sm_txstall;
+             dbg_wdt     <= (dbg_wdt     & ~(fdebug_wr ? bus_wdata[FDEBUG_WDT_LSB     +: N_SM] : {N_SM{1'b0}})) | sm_wdt_fire;
+ 
++            if (pack_wr)
++                pack_rx <= bus_wdata[N_SM-1:0];
+             if (wr_glob) begin
+                 case (bus_addr)
+                     A_CTRL:              sm_enable <= bus_wdata[N_SM-1:0];
+@@ -546,6 +554,7 @@ module mimic_core #(
+                 A_PINS:              bus_rdata = pins;
+                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                 A_CRC_REG:           bus_rdata = crc_value;
++                A_PACK_RX:           bus_rdata = {{(32-N_SM){1'b0}}, pack_rx};
+                 A_CODER_CTRL:        bus_rdata = {20'd0, cod_ctrl};
+                 A_ID:                bus_rdata = ID_VALUE;
+                 A_IMEM_PTR: begin
+diff --git a/src/mimic_fifo.v b/src/mimic_fifo.v
+index 61fc4d0e4492b94f3fbcb2ef2a3c2214a4845ba3..468d6dcea380ee9a23e2911c5ff977cc8a7ff1af 100644
+--- a/src/mimic_fifo.v
++++ b/src/mimic_fifo.v
+@@ -22,6 +22,7 @@
+ `default_nettype none
+ 
+ module mimic_fifo #(
++    parameter PACKABLE = 0,
+     parameter DEPTH_LOG2 = 2                 // DEPTH = 4 words per FIFO
+ ) (
+     input  wire        clk,
+@@ -29,6 +30,8 @@ module mimic_fifo #(
+     input  wire        flush,
+     input  wire        join_tx,
+     input  wire        join_rx,
++    input  wire        pack_rx,      // two samples per RX word, unjoined only
++    input  wire        take_top,     // right-shifting IN fills the top first
+ 
+     input  wire        tx_push,
+     input  wire [31:0] tx_wdata,
+@@ -53,12 +56,13 @@ module mimic_fifo #(
+     reg [AW-1:0] tx_wr, tx_rd, rx_wr, rx_rd;
+     reg [AW:0]   tx_cnt, rx_cnt;             // 0 .. 2*DEPTH
+ 
++    wire half_rx = (PACKABLE != 0) && pack_rx && !join_tx && !join_rx;
+     wire [AW:0] tx_depth = join_rx ? {(AW+1){1'b0}} : (join_tx ? 2*DEPTH : DEPTH);
+-    wire [AW:0] rx_depth = join_tx ? {(AW+1){1'b0}} : (join_rx ? 2*DEPTH : DEPTH);
++    wire [AW:0] rx_depth = join_tx ? {(AW+1){1'b0}} : ((join_rx || half_rx) ? 2*DEPTH : DEPTH);
+ 
+     // pointers wrap inside the region each FIFO owns
+     wire [AW-1:0] tx_wrap = join_tx ? {AW{1'b1}} : {1'b0, {DEPTH_LOG2{1'b1}}};
+-    wire [AW-1:0] rx_wrap = join_rx ? {AW{1'b1}} : {1'b0, {DEPTH_LOG2{1'b1}}};
++    wire [AW-1:0] rx_wrap = (join_rx || half_rx) ? {AW{1'b1}} : {1'b0, {DEPTH_LOG2{1'b1}}};
+     wire [AW-1:0] rx_base = join_rx ? {AW{1'b0}} : DEPTH[AW-1:0];
+ 
+     assign tx_empty = (tx_cnt == 0);
+@@ -78,11 +82,12 @@ module mimic_fifo #(
+     // one write port per bank
+     localparam LW = DEPTH_LOG2;
+     wire          a_we    = join_rx ? (do_rx_push & ~rx_waddr[AW-1]) : (do_tx_push & ~tx_waddr[AW-1]);
+-    wire          b_we    = join_tx ? (do_tx_push &  tx_waddr[AW-1]) : (do_rx_push &  rx_waddr[AW-1]);
++    wire          b_we    = join_tx ? (do_tx_push &  tx_waddr[AW-1]) : (do_rx_push & (rx_waddr[AW-1] | half_rx));
+     wire [LW-1:0] a_waddr = join_rx ? rx_waddr[LW-1:0] : tx_waddr[LW-1:0];
+     wire [LW-1:0] b_waddr = join_tx ? tx_waddr[LW-1:0] : rx_waddr[LW-1:0];
+     wire [31:0]   a_wdata = join_rx ? rx_wdata : tx_wdata;
+-    wire [31:0]   b_wdata = join_tx ? tx_wdata : rx_wdata;
++    wire [15:0]   sample  = take_top ? rx_wdata[31:16] : rx_wdata[15:0];
++    wire [31:0]   b_wdata = join_tx ? tx_wdata : half_rx ? {2{sample}} : rx_wdata;
+ 
+     // one read port per bank; a joined FIFO picks the bank its pointer is in.
+     // (The output of a FIFO of depth zero is never used.)
+@@ -92,7 +97,10 @@ module mimic_fifo #(
+     wire [31:0]   b_rdata = mem[{1'b1, b_raddr}];
+ 
+     assign tx_rdata = (join_tx &  tx_rd[AW-1])    ? b_rdata : a_rdata;
+-    assign rx_rdata = (join_rx & ~rx_raddr[AW-1]) ? a_rdata : b_rdata;
++    // Slots 0..3 are the lower halves of bank B, slots 4..7 the upper.
++    wire [15:0] half_head = rx_rd[AW-1] ? b_rdata[31:16] : b_rdata[15:0];
++    assign rx_rdata = half_rx ? {2{half_head}} :
++                      (join_rx & ~rx_raddr[AW-1]) ? a_rdata : b_rdata;
+ 
+     // levels are reported in 4 bits (DEPTH_LOG2 <= 2 keeps them exact)
+     wire [AW+4:0] tx_cnt_w = {4'd0, tx_cnt};
+@@ -100,28 +108,35 @@ module mimic_fifo #(
+     assign tx_level = tx_cnt_w[3:0];
+     assign rx_level = rx_cnt_w[3:0];
+ 
+-    // A word has a single write enable. In the chip one library gate
+-    // replaces 32 feedback multiplexers. Its latch follows the enable
++    // Only the RX bank needs two enables. A full word write opens both
++    // gates together. Each clock gate follows its enable
+     // while clk is low, so a write passes one whole rising edge even if
+     // the pointer moves at that edge. Reset still reaches every bit.
+-    genvar w;
++    genvar w, part;
+     generate
+         for (w = 0; w < 2*DEPTH; w = w + 1) begin : g_word
+             wire we = (w < DEPTH) ? a_we & (a_waddr == w[LW-1:0])
+                                   : b_we & (b_waddr == w[LW-1:0]);
+             wire [31:0] data = (w < DEPTH) ? a_wdata : b_wdata;
++            localparam PARTS = (PACKABLE != 0 && w >= DEPTH) ? 2 : 1;
++            localparam BITS = 32 / PARTS;
++            wire [31:0] word;
++            for (part = 0; part < PARTS; part = part + 1) begin : g_part
++                wire load_part = we & ((w < DEPTH) | ~half_rx | (rx_wr[AW-1] == part[0]));
+ `ifdef MIMIC_IHP_CELLS
+-            wire word_clk;
+-            sg13cmos5l_lgcp_1 u_gate (.CLK(clk), .GATE(we), .GCLK(word_clk));
+-            wire load = 1'b1;
++                wire word_clk;
++                sg13cmos5l_lgcp_1 u_gate (.CLK(clk), .GATE(load_part), .GCLK(word_clk));
++                wire load = 1'b1;
+ `else
+-            wire word_clk = clk;
+-            wire load = we;
++                wire word_clk = clk;
++                wire load = load_part;
+ `endif
+-            reg [31:0] word;
+-            always @(posedge word_clk or negedge rst_n) begin
+-                if (!rst_n) word <= 32'd0;
+-                else if (load) word <= data;
++                reg [BITS-1:0] bits;
++                always @(posedge word_clk or negedge rst_n) begin
++                    if (!rst_n) bits <= {BITS{1'b0}};
++                    else if (load) bits <= data[part*BITS +: BITS];
++                end
++                assign word[part*BITS +: BITS] = bits;
+             end
+             assign mem[w] = word;
+ `ifdef FORMAL_GATES
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 48635f1838deb4cbf361756e0d56f69466315dbc..357d104e7adfd40d7ce28e511dfd54098161fc3d 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -42,6 +42,7 @@ localparam [6:0]  A_PIN_MATCH = 7'h60;
+ localparam integer PIN_MATCH_MASK_LSB = 16;
+ localparam [6:0]  A_CRC_INIT_A = 7'h61;
+ localparam [6:0]  A_CRC_INIT_B = 7'h62;
++localparam [6:0]  A_PACK_RX = 7'h65;
+ localparam [31:0] ID_VALUE = 32'h4D494D43;
+ localparam [6:0]  A_IMEM_WORDS = 7'h20;
+ localparam integer IMEM_PTR_ADDR_LSB = 0;
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..9821ca2a110e9f62bbd9692be32b280c1e13b28d 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -164,6 +164,7 @@ class Host:
+         self.bus = bus
+         self.n_sm = n_sm
+         self._enable = 0
++        self._packed_rx = False
+ 
+     # ---- programs ---------------------------------------------------------
+     def load_program(self, prog, sm=None, offset=0):
+@@ -223,6 +224,8 @@ class Host:
+         uses them until a script has loaded its own."""
+         every = (1 << self.n_sm) - 1
+         self.set_enabled(every, False)
++        if self._packed_rx:    # keep the old sequence of bus clocks until first use
++            self.pack_rx(0)
+         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
+             self.bus.write(reg, 0)
+@@ -359,6 +362,13 @@ class Host:
+         """The CRC register, as a `width`-bit number."""
+         return self.bus.read(R.CRC_REG) >> (32 - width)
+ 
++    def pack_rx(self, mask):
++        """Eight halfwords in unjoined RX. Changing a bit clears both queues of that machine."""
++        if not 0 <= mask < (1 << self.n_sm):
++            raise ValueError("invalid RX packing mask")
++        self.bus.write(R.PACK_RX, mask)
++        self._packed_rx = bool(mask)
++
+     def tx_level(self, sm):
+         return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF
+ 
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index ae085ee23511aa1677a8a786d69c134bf9695c95..5d78bba85ac2047060a0cd70a100e0b02f8df0c0 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -36,6 +36,7 @@ class FifoPair:
+         self.rx = deque()
+         self.join_tx = False
+         self.join_rx = False
++        self.pack_rx = False
+ 
+     @property
+     def tx_depth(self):
+@@ -43,7 +44,7 @@ class FifoPair:
+ 
+     @property
+     def rx_depth(self):
+-        return 0 if self.join_tx else (2 * self.depth if self.join_rx else self.depth)
++        return 0 if self.join_tx else (2 * self.depth if self.join_rx or self.pack_rx else self.depth)
+ 
+     tx_empty = property(lambda s: len(s.tx) == 0)
+     tx_full = property(lambda s: len(s.tx) >= s.tx_depth)
+@@ -224,6 +225,7 @@ class Mimic:
+         self.sw_stage = 0          # 0 idle, 1 set-up, 2 writing
+         self.sw_addr = self.sw_data = 0
+         self.iw_addr = self.iw_mask = 0
++        self.pack_rx = 0
+         self.sm_enable = 0
+         self.irq = 0
+         self.fdebug = 0
+@@ -471,7 +473,11 @@ class Mimic:
+         # FIFO of the machine before it, when there is one and there is room,
+         # unless the host is at either FIFO this clock or either is flushed.
+         # Decided, like everything else, on the state at the start of the clock.
++        pack_change = self.pack_rx ^ host.get("pack_rx", self.pack_rx)
++
+         def flushing(i):
++            if pack_change & (1 << i):
++                return True
+             w = host.get(("shiftctrl", i))
+             f = self.fifo[i]
+             return w is not None and (bool(w >> 30 & 1), bool(w >> 31 & 1)) != (f.join_tx, f.join_rx)
+@@ -494,12 +500,25 @@ class Mimic:
+             if host.get("rx_pop") == i or i + 1 in links:
+                 f.rx.popleft()
+             if e.push:
+-                f.rx.append(e.push_data)
++                sample = e.push_data
++                if f.pack_rx and not f.join_rx:
++                    # Preserve the end the IN instruction fills first. Reading
++                    # a halfword returns the same sample in both halves.
++                    shift = 16 if self.sm[i].in_shiftdir else 0
++                    sample = ((sample >> shift) & 0xFFFF) * 0x10001
++                f.rx.append(sample)
+             if host.get("tx_push", (None,))[0] == i:
+                 f.tx.append(host["tx_push"][1])
+             if i in links:
+                 f.tx.append(links[i])
+ 
++        if pack_change:
++            self.pack_rx = host["pack_rx"]
++            for i, f in enumerate(self.fifo):
++                if pack_change & (1 << i):
++                    f.flush()
++                    f.pack_rx = bool(self.pack_rx & (1 << i))
++
+         # state machine registers
+         restart = host.get("sm_restart", 0)
+         div_restart = host.get("clkdiv_restart", 0)
+@@ -1141,6 +1160,8 @@ class Mimic:
+             return self.out_inv
+         if addr == R.PAD_OE_INV:
+             return self.oe_inv
++        if addr == R.PACK_RX:
++            return self.pack_rx
+         if addr == R.CRC_REG:
+             return self.crc_reg
+         if addr == R.CRC_CTRL:
+@@ -1211,6 +1232,9 @@ class Mimic:
+             host[("crc_res", int(addr == R.CRC_RES_B))] = data
+         elif addr in (R.CRC_INIT_A, R.CRC_INIT_B):
+             host[("crc_seed", int(addr == R.CRC_INIT_B))] = data
++        elif addr == R.PACK_RX:
++            if not data & ~mask:  # Reject malformed commands before they can discard words.
++                host["pack_rx"] = data
+         elif addr == R.CRC_CTRL:
+             host["crc_ctrl"] = data & R.CRC_CTRL_WMASK
+         elif addr == R.CODER_CTRL:
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index 8cb4d4950a83e40a6a5912ce836421caf5b42493..83ae127ef693e6ef55d4673a91a5731622ccd9ec 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -49,6 +49,7 @@ PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads
+ PIN_MATCH_MASK_LSB = 16
+ CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
+ CRC_INIT_B = 0x62
++PACK_RX = 0x65           # [3:0] split each selected RX word into two samples when unjoined
+ 
+ ID_VALUE = 0x4D494D43
+ 
+diff --git a/sw/tests/test_packed_rx.py b/sw/tests/test_packed_rx.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..15edadc70f8e78772910fd096518ce361206b623
+--- /dev/null
++++ b/sw/tests/test_packed_rx.py
+@@ -0,0 +1,79 @@
++"""Use the same four receive words as eight samples without giving up TX."""
++import random
++from collections import deque
++
++import pytest
++
++from mimic import regs as R
++from test_spi_target import bench
++from util import Bench, start
++
++
++@pytest.mark.parametrize("pack", [False, True])
++def test_eight_spi_target_bytes_before_host_service(pack):
++    b, controller, target = bench()
++    b.host.pack_rx(int(pack))
++    target.queue(b"\x00\xa5\x5a\xff")
++    assert b.host.tx_full(0)
++    packet = bytes.fromhex("81 42 24 18 7E BD DB E7")
++    got = controller.transfer(packet)
++    if pack:
++        assert got == b"\x00\xa5\x5a" + 5 * b"\xff"
++        assert all(controller.miso_driven)
++        assert b.host.rx_level(0) == 8
++        assert target.received() == packet
++        assert controller.miso() is None
++    else:
++        assert b.host.rx_level(0) == 4
++        assert b.bus.read(R.FDEBUG) & (1 << R.FDEBUG_RXSTALL_LSB)
++
++
++@pytest.mark.parametrize("sm", range(4))
++@pytest.mark.parametrize("right", [False, True])
++def test_ring_wrap_push_pop_and_stall(sm, right):
++    rng = random.Random(sm + 10 * right)
++    b = Bench()
++    b.host.pack_rx(1 << sm)
++    b.bus.write(R.INPUT_SYNC_BYPASS, 0xFFFF)
++    start(b, ".program samples\n in pins, 16", sm=sm, in_pins=(0,), in_shift=(right, True, 16))
++    expected = deque()
++    for cycle in range(240):
++        b.pads_in = sample = rng.randrange(65536)
++        was_full = len(expected) == 8
++        if expected and cycle % 24 >= 9:
++            assert b.host.get(sm) == expected.popleft()
++        else:
++            b.run(1)
++        if not was_full:
++            expected.append(sample * 0x10001)
++        assert list(b.model.fifo[sm].rx) == list(expected)
++    assert b.host.rx_level(sm) == len(expected)
++
++
++def test_format_changes_are_local_and_join_wins():
++    b = Bench()
++    for sm in range(4):
++        b.host.put(sm, sm + 1)
++    b.host.pack_rx(1)
++    b.host.put(0, 0xCAFE)
++    b.host.pack_rx(3)
++    b.bus.write(R.PACK_RX, 1 << 31)
++    assert b.bus.read(R.PACK_RX) == 3
++    assert [b.host.tx_level(i) for i in range(4)] == [1, 0, 1, 1]
++    for sm, direction in enumerate(("tx", "rx")):
++        b.bus.write(R.sm_reg(sm, R.SM_SHIFTCTRL), 1 << (30 + sm))
++        f = b.model.fifo[sm]
++        assert (f.tx_depth, f.rx_depth) == ((8, 0) if direction == "tx" else (0, 8))
++        assert f.tx_empty and f.rx_empty
++    b.host.pack_rx(0)
++    assert b.bus.read(R.PACK_RX) == 0
++    with pytest.raises(ValueError):
++        b.host.pack_rx(16)
++
++
++def test_clear_restores_word_queues_after_using_the_helper():
++    b = Bench()
++    b.host.pack_rx(15)
++    assert b.bus.read(R.PACK_RX) == 15
++    b.host.clear()
++    assert b.bus.read(R.PACK_RX) == 0
+diff --git a/test/packed_rx_pins.py b/test/packed_rx_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2c8142d6734f0e912a76c87f0c8063ef4b94d53
+--- /dev/null
++++ b/test/packed_rx_pins.py
+@@ -0,0 +1,44 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Capture an uninterrupted burst with the host idle until the eighth sample."""
++import cocotb
++
++import test as chip
++from mimic import regs as R
++from mimic.asm import assemble_one
++from mimic.host import SMConfig
++
++
++@cocotb.test()
++async def capture_eight_bytes(dut):
++    _, bus, host = await chip.start(dut)
++
++    def setup():
++        host.pack_rx(4)
++        prog = assemble_one(".program listen\n wait 1 gpio 0\n in pins, 1\n wait 0 gpio 0")
++        cfg = SMConfig.for_program(prog).set_in_pins(1).set_in_shift(False, True, 8)
++        host.load_program(prog, 2)
++        host.sm_init(2, cfg)
++        for word in range(4):
++            host.put(2, word)
++        host.enable_in_sync(4)
++
++    await chip.bridge(setup)()
++    payload = bytes.fromhex("09 ed 11 7f 80 42 a5 00")
++    for byte in payload:
++        for bit in range(7, -1, -1):
++            data = (byte >> bit & 1) << 1
++            dut.uio_in.value = data
++            await chip.cycles(dut, 5)
++            dut.uio_in.value = data | 1
++            await chip.cycles(dut, 5)
++    dut.uio_in.value = 0
++    await chip.cycles(dut, 10)
++
++    def drain():
++        assert host.tx_level(2) == 4
++        assert host.rx_level(2) == 8
++        assert not bus.read(R.FDEBUG) & (4 << R.FDEBUG_RXSTALL_LSB)
++        assert bytes(host.get(2) & 255 for _ in range(8)) == payload
++        assert host.rx_empty(2)
++
++    await chip.bridge(drain)()
+diff --git a/verif/formal/packed_rx.sby b/verif/formal/packed_rx.sby
+new file mode 100644
+index 0000000000000000000000000000000000000000..998edb7db59fbe5c0da208c06630a33dafb372f9
+--- /dev/null
++++ b/verif/formal/packed_rx.sby
+@@ -0,0 +1,52 @@
++[tasks]
++b0 prove
++b1 prove
++b2 prove
++b3 prove
++b4 prove
++b5 prove
++b6 prove
++b7 prove
++b8 prove
++b9 prove
++b10 prove
++b11 prove
++b12 prove
++b13 prove
++b14 prove
++b15 prove
++cover
++
++[options]
++prove: mode prove
++cover: mode cover
++cover: depth 25
++
++[engines]
++prove: abc pdr
++cover: smtbmc yices
++
++[script]
++read_verilog mimic_fifo.v
++read_verilog -formal packed_rx.v
++b0: chparam -set BIT 0 packed_rx
++b1: chparam -set BIT 1 packed_rx
++b2: chparam -set BIT 2 packed_rx
++b3: chparam -set BIT 3 packed_rx
++b4: chparam -set BIT 4 packed_rx
++b5: chparam -set BIT 5 packed_rx
++b6: chparam -set BIT 6 packed_rx
++b7: chparam -set BIT 7 packed_rx
++b8: chparam -set BIT 8 packed_rx
++b9: chparam -set BIT 9 packed_rx
++b10: chparam -set BIT 10 packed_rx
++b11: chparam -set BIT 11 packed_rx
++b12: chparam -set BIT 12 packed_rx
++b13: chparam -set BIT 13 packed_rx
++b14: chparam -set BIT 14 packed_rx
++b15: chparam -set BIT 15 packed_rx
++prep -top packed_rx -flatten
++
++[files]
++../../src/mimic_fifo.v
++packed_rx.v
+diff --git a/verif/formal/packed_rx.v b/verif/formal/packed_rx.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..4293c6b916f1021758a418c7e3f1b90f3b003d8f
+--- /dev/null
++++ b/verif/formal/packed_rx.v
+@@ -0,0 +1,46 @@
++// Compare one bit at a time of every queued sample against an independent
++// shift queue. Each input bit is unconstrained. TX traffic stays free.
++module packed_rx #(parameter [3:0] BIT = 0) (input clk, rst_n, flush, push, pop, take_top, tx_push, tx_pop,
++                 input [31:0] in, tx);
++    wire [31:0] result;
++    wire empty, full;
++    wire [3:0] level;
++    mimic_fifo #(.PACKABLE(1)) dut (
++        .clk(clk), .rst_n(rst_n), .flush(flush),
++        .join_tx(1'b0), .join_rx(1'b0), .pack_rx(1'b1), .take_top(take_top),
++        .tx_push(tx_push), .tx_wdata(tx), .tx_pop(tx_pop),
++        .rx_push(push), .rx_wdata(in), .rx_pop(pop),
++        .rx_rdata(result), .rx_empty(empty), .rx_full(full), .rx_level(level));
++
++    reg [7:0] samples;
++    reg [3:0] count;
++    wire take = pop && count != 0;
++    wire put = push && count < 8;
++    wire sample = in[{take_top, BIT}];
++    reg started = 0;
++    reg filled = 0;
++
++    always @(posedge clk) begin
++        if (!started) assume(!rst_n);
++        started <= 1;
++        if (!rst_n || flush) begin
++            count <= 0;
++            filled <= 0;
++        end else begin
++            if (count == 8) filled <= 1;
++            if (take) samples <= samples >> 1;
++            if (put) samples[count - take] <= sample;
++            count <= count + put - take;
++        end
++        if (started && rst_n) begin
++            assert(count <= 8 && level == count);
++            assert(empty == (count == 0) && full == (count == 8));
++            if (count > 0) begin
++                assert(result[{1'b0, BIT}] == samples[0]);
++                assert(result[{1'b1, BIT}] == samples[0]);
++            end
++            cover(filled && count == 0);
++            cover(full && pop && push);
++        end
++    end
++endmodule
+diff --git a/verif/layout/electrical.py b/verif/layout/electrical.py
+index 7efb060ce99b26682bc6cf8d50674da30c0208d2..cd0b0256d5e8675068ac4fd49d0962b461a65f00 100644
+--- a/verif/layout/electrical.py
++++ b/verif/layout/electrical.py
+@@ -53,6 +53,8 @@ def cells(netlist):
+ def connections(netlist):
+     pins, diodes = {}, Counter()
+     for inst, cell, ports in cells(netlist):
++        # OpenSTA drops the Verilog escape before a hierarchical instance.
++        inst = inst.removeprefix("\\")
+         for pin, net in ports.items():
+             pins[inst + "/" + pin] = net
+             if cell == "sg13cmos5l_antennanp":
+@@ -79,7 +81,7 @@ def explain(build):
+         nets = defaultdict(list)
+         total = Counter()
+         for kind, pin, limit, actual in failures(report(corner / "checks.rpt")):
+-            nets[kind, pins.get(pin, pin)].append((actual, limit, pin))
++            nets[kind, pins.get(pin.removeprefix("\\"), pin)].append((actual, limit, pin))
+             total[kind] += 1
+         print(corner.name, end="")
+         for kind in ("slew", "cap", "fanout"):
+diff --git a/verif/layout/test_report_pin.py b/verif/layout/test_report_pin.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9cda38dd187f95ca8fd0d1979194d29bdc30436a
+--- /dev/null
++++ b/verif/layout/test_report_pin.py
+@@ -0,0 +1,21 @@
++"""Timing reports name the pin without Verilog's leading escape."""
++import unittest
++
++from electrical import connections, failures
++
++
++class ReportPin(unittest.TestCase):
++    def test_slow_gate_and_its_driver_share_one_repair(self):
++        pins, _ = connections(r"""
++ sg13cmos5l_buf_4 driver (.A(trigger), .X(\stage[1].en ));
++ sg13cmos5l_lgcp_1 \stage[1].gate (.GATE(\stage[1].en ),
++     .CLK(clk), .GCLK(out));
++""")
++        hits = list(failures("""
++max slew
++driver/X 2.5 2.8 -0.3 (VIOLATED)
++stage[1].gate/GATE 2.5 2.9 -0.4 (VIOLATED)
++"""))
++        self.assertEqual(len(hits), 2)
++        self.assertEqual({pins.get(pin, pin) for _, pin, _, _ in hits}, {"stage[1].en"})
++        self.assertEqual(pins["stage[1].gate/CLK"], "clk")
+diff --git a/verif/lockstep/packed_rx.py b/verif/lockstep/packed_rx.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4715254d824a32325e0427be2317004365bda5d8
+--- /dev/null
++++ b/verif/lockstep/packed_rx.py
+@@ -0,0 +1,74 @@
++"""Decode the physical halfwords as well as checking the bus and ordinary state."""
++import random
++
++import cocotb
++from cocotb.triggers import FallingEdge, RisingEdge, Timer
++
++from mimic import regs as R
++from test_lockstep import rtl_snapshot, slices, start, u
++
++
++@cocotb.test()
++async def halfword_storage(dut):
++    ls = await start(dut)
++    model = ls.model
++    rng = random.Random(0x65)
++    reached = set()
++
++    async def tick(bus=None):
++        pads = rng.getrandbits(16)
++        await FallingEdge(dut.clk)
++        dut.pads_in.value = pads
++        dut.bus_we.value = int(bus is not None and bus[0] == "w")
++        dut.bus_re.value = int(bus is not None and bus[0] == "r")
++        address = bus[1] if bus else rng.randrange(128)
++        dut.bus_addr.value = address
++        dut.bus_wdata.value = bus[2] if bus and bus[0] == "w" else 0
++        await Timer(1, unit="ns")
++        assert u(dut.bus_rdata) == model.expect_read(address, model.pin_vector(pads), bus)
++        assert u(dut.host_irq) == model.host_irq()
++        model.step(pads, bus)
++        await RisingEdge(dut.clk)
++        await Timer(1, unit="ns")
++        state = rtl_snapshot(dut, model)
++        assert u(dut.dut.pack_rx) == model.pack_rx
++        mem = slices(u(dut.v_fifo_mem), 32, 32)
++        counts = slices(u(dut.v_rx_cnt), 4)
++        read = slices(u(dut.v_rx_rd), 3)
++        for i, fifo in enumerate(model.fifo):
++            if fifo.pack_rx and not (fifo.join_rx or fifo.join_tx):
++                values = []
++                for k in range(counts[i]):
++                    pos = (read[i] + k) % 8
++                    slot = mem[8 * i + 4 + pos % 4]
++                    values.append(((slot >> (16 * (pos // 4))) & 65535) * 65537)
++                state[f"sm{i}.rx"] = values
++                reached.add((i, counts[i]))
++        assert state == model.snapshot()
++
++    async def write(addr, value):
++        await tick(("w", addr, value))
++        if R.is_sequenced(addr):
++            await tick()
++            await tick()
++
++    for sm in range(4):
++        await write(R.sm_reg(sm, R.SM_SHIFTCTRL), (16 << 20) | (1 << 16) | ((sm % 2) << 18))
++        await write(R.sm_reg(sm, R.SM_PINCTRL), 0)
++        await write(R.IMEM_PTR, 1 << (8 + sm))
++        await write(R.IMEM_DATA, 0x4010)  # IN PINS, 16
++        await write(R.sm_reg(sm, R.SM_EXECCTRL), 0)
++    await write(R.PACK_RX, 15)
++    await write(R.CTRL, 15)
++    for _ in range(16):
++        await tick()
++    for mask in list(range(16)) * 2:
++        await write(R.PACK_RX, mask)
++        for _ in range(64):
++            sm = rng.randrange(4)
++            await tick(rng.choice([("r", R.sm_reg(sm, R.SM_RXF)),
++                                   ("w", R.sm_reg(sm, R.SM_TXF), rng.getrandbits(32)),
++                                   ("w", R.sm_reg(sm, R.SM_INSTR), 0x80A0), None]))
++    assert all((i, level) in reached for i in range(4) for level in range(9))
++    await ls.reset()
++    await tick()

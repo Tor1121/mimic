@@ -1,0 +1,143 @@
+{
+  "scope": "global_route_only",
+  "requests": [
+    40,
+    47,
+    48
+  ],
+  "clock_ns": 20.833333,
+  "initial": 49.0,
+  "least_congested": 65.63,
+  "placement_cells": 41354,
+  "placement_um2": 604141,
+  "macro_um2": 140183,
+  "grid": 0,
+  "grid_connected": {
+    "VPWR": true,
+    "VGND": true
+  },
+  "layers": {
+    "Metal1": {
+      "resource": 0,
+      "demand": 0,
+      "overflow": 0
+    },
+    "Metal2": {
+      "resource": 183275,
+      "demand": 158526,
+      "overflow": 621
+    },
+    "Metal3": {
+      "resource": 230502,
+      "demand": 207743,
+      "overflow": 6120
+    },
+    "Metal4": {
+      "resource": 178284,
+      "demand": 78241,
+      "overflow": 138
+    },
+    "Total": {
+      "resource": 592061,
+      "demand": 444510,
+      "overflow": 6879
+    }
+  },
+  "before_repair_sha256": {
+    "odb": "b005a6bb6e3713ddddcc458a0f417b9810f8179f9d24bd052aaa7391cd52d417",
+    "def": "844b0afe5266db24a2e5db65a52e0b29503a61b0dbf5701d677ac604bf8370d4",
+    "nl": "03ca87fbd8007a284d2d6b7f1c1e93c680e2056f4c4c997a590e6617c52597ab",
+    "pnl": "e94d9dbb6e18a37a356f8439cd6cd3f917033e07b8d6e0060135e90334ac53e3",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "src": "0da6370e2063b02ad07fa53022f3ef4f09a2c311",
+  "exit_code_40": 1,
+  "before_antenna_repair": {
+    "violations_by_iteration": [
+      59992,
+      31048,
+      27677,
+      4959,
+      2945,
+      2766,
+      2648,
+      2624,
+      2580,
+      2530,
+      2504,
+      2490,
+      2476,
+      2451,
+      2441,
+      2421,
+      2419,
+      2655,
+      2559,
+      2455,
+      2430,
+      2402,
+      2365,
+      2311,
+      2299,
+      2769,
+      2704,
+      2661,
+      2630,
+      2506,
+      2416,
+      2387,
+      2370,
+      2691,
+      2598,
+      2496,
+      2473,
+      2391,
+      2351,
+      2339,
+      2305,
+      2588,
+      2325,
+      2207,
+      2129,
+      2103,
+      2073,
+      2041,
+      2029,
+      2367,
+      2315,
+      2235,
+      2179,
+      2173,
+      2150,
+      2146,
+      2105,
+      2351,
+      2264,
+      2245,
+      2233
+    ],
+    "final_violations": {
+      "Metal Spacing": {
+        "Metal2": 0,
+        "Metal3": 0,
+        "Metal4": 28
+      },
+      "Short": {
+        "Metal2": 36,
+        "Metal3": 88,
+        "Metal4": 2081
+      }
+    },
+    "wire_um": 3099909,
+    "by_layer_um": {
+      "Metal1": 0,
+      "Metal2": 880269,
+      "Metal3": 1523820,
+      "Metal4": 695819,
+      "TopMetal1": 0
+    },
+    "vias": 363838,
+    "antenna_nets": 17,
+    "antenna_pins": 17
+  }
+}

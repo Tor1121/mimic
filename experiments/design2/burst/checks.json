@@ -1,0 +1,36 @@
+{
+  "files_sha256": {
+    "burst.py": "842869ac490d65826d544021ff4b1ba7d3eddeabafda70d36c169eda60287a89",
+    "burst_pins.py": "feb772df6f72fa91550d60308f6526e32b418574e0116a73a69cffecb8d2b917",
+    "burst_rx.pio": "fe056b08775cab91a863a4cbb3cf749af7eb6aab8293b96d0baaae75932b2357",
+    "exercise.py": "6bca50b9c4647348af6b16fdcc740816bc8358ecf34a806ad081eeb0c1d12476"
+  },
+  "40": {
+    "src": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+    "binary_sha256": "b19fa8923e5a2c8bc6fe955c7ea5dd63324170e9233d3dc438c65ac5118d1003",
+    "clocks": {
+      "exercise.py::test_thirty_in_a_row": 85566,
+      "exercise.py::test_mixed_sizes_and_bad_frames[False]": 27899,
+      "exercise.py::test_mixed_sizes_and_bad_frames[True]": 156942,
+      "exercise.py::test_maximum_single_and_two_half_frames": 119506,
+      "exercise.py::test_cancel_during_data": 7252,
+      "exercise.py::test_reject_bad_sizes_and_damaged_trailers": 77
+    },
+    "differences": 0,
+    "pin_test": "burst_pins.receive_without_host"
+  },
+  "48": {
+    "src": "fb7d7d03d39adb0b41ffbe330d8143d2b8c02b0a",
+    "binary_sha256": "5581f13a59d977e066ce9b979736788f4007c5a900c44296cfd52e8ab6e3a128",
+    "clocks": {
+      "exercise.py::test_thirty_in_a_row": 102232,
+      "exercise.py::test_mixed_sizes_and_bad_frames[False]": 33284,
+      "exercise.py::test_mixed_sizes_and_bad_frames[True]": 162997,
+      "exercise.py::test_maximum_single_and_two_half_frames": 142637,
+      "exercise.py::test_cancel_during_data": 8654,
+      "exercise.py::test_reject_bad_sizes_and_damaged_trailers": 79
+    },
+    "differences": 0,
+    "pin_test": "burst_pins.receive_without_host"
+  }
+}

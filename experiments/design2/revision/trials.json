@@ -1,0 +1,13 @@
+{
+  "crcseed": {
+    "feature": "crc",
+    "repair": "pins",
+    "source": "9b7df6063f3a054a45bc2de56d7392fdb20eb340",
+    "staged_tree": "da9b18fcec5f7e04117e03f937a1372967126e49",
+    "test": "dual_crc",
+    "pins": "dual_crc_pins",
+    "regressions": [
+      "crc_seed_paths"
+    ]
+  }
+}

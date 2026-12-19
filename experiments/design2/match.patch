@@ -1,0 +1,357 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 41dc94c5e4f66556135d464574e0d31a776b24ee..89f3469f0737603459b2082264a9c03fa8071736 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -140,7 +140,15 @@ module mimic_core #(
+         else        match_q <= (pin_match[31:16] != 16'd0)
+                                && ((phys ^ pin_match[15:0]) & pin_match[31:16]) == 16'd0;
+     end
+-    wire [31:0] pins   = {4'd0, line_on, match_q, crc_send_bit, crc_ok, irq, phys};
++    // A second registered predicate watches the same sampled pads.
++    wire [31:0] pin_match_b;
++    reg match_b_q;
++    always @(posedge clk or negedge rst_n) begin
++        if (!rst_n) match_b_q <= 1'b0;
++        else match_b_q <= (pin_match_b[31:16] != 16'd0)
++                          && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
++    end
++    wire [31:0] pins = {1'b0, match_b_q, 2'd0, line_on, match_q, crc_send_bit, crc_ok, irq, phys};
+ 
+     // --------------------------------------------------------- state machines
+     // Per-machine results are collected in flat vectors, machine g in slice g.
+@@ -380,7 +388,7 @@ module mimic_core #(
+                                bus_addr == A_CRC_POLY_B || bus_addr == A_CRC_RES_B ||
+                                bus_addr == A_CRC_INIT_A || bus_addr == A_CRC_INIT_B ||
+                                bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL ||
+-                               bus_addr == A_PIN_MATCH);
++                               bus_addr == A_PIN_MATCH || bus_addr == A_PIN_MATCH_B);
+     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
+     mimic_seq #(.N_SM(N_SM)) u_seq (
+         .clk(clk), .rst_n(rst_n),
+@@ -427,6 +435,10 @@ module mimic_core #(
+         .clk(clk), .rst_n(rst_n), .d(sw_data), .q(pin_match),
+         .setup(sw_glob_setup & (sw_addr == A_PIN_MATCH)),
+         .go(sw_glob_go & (sw_addr == A_PIN_MATCH)));
++    mimic_cfg #(.W(32), .LATCH(LATCH)) u_pin_match_b (
++        .clk(clk), .rst_n(rst_n), .d(sw_data), .q(pin_match_b),
++        .setup(sw_glob_setup & (sw_addr == A_PIN_MATCH_B)),
++        .go(sw_glob_go & (sw_addr == A_PIN_MATCH_B)));
+ 
+     // line coder settings, shared by the machines' coders
+     mimic_cfg #(.W(12), .LATCH(LATCH)) u_cod_ctrl (
+@@ -543,6 +555,7 @@ module mimic_core #(
+                 A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
+                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
+                 A_PIN_MATCH:         bus_rdata = pin_match;
++                A_PIN_MATCH_B:       bus_rdata = pin_match_b;
+                 A_PINS:              bus_rdata = pins;
+                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                 A_CRC_REG:           bus_rdata = crc_value;
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 48635f1838deb4cbf361756e0d56f69466315dbc..a03998caed08780a136a23d76471fde97803e576 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -42,6 +42,7 @@ localparam [6:0]  A_PIN_MATCH = 7'h60;
+ localparam integer PIN_MATCH_MASK_LSB = 16;
+ localparam [6:0]  A_CRC_INIT_A = 7'h61;
+ localparam [6:0]  A_CRC_INIT_B = 7'h62;
++localparam [6:0]  A_PIN_MATCH_B = 7'h67;
+ localparam [31:0] ID_VALUE = 32'h4D494D43;
+ localparam [6:0]  A_IMEM_WORDS = 7'h20;
+ localparam integer IMEM_PTR_ADDR_LSB = 0;
+@@ -152,4 +153,5 @@ localparam integer CODER_PAIR_LSB = 6;
+ localparam integer CODER_MANCH_LSB = 10;
+ localparam integer CODER_LEVELS_LSB = 11;
+ localparam integer VPIN_LINE = 27;
++localparam integer VPIN_MATCH_B = 30;
+ localparam integer VPIN_MATCH = 26;
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index af4c6d84ad4257aedd7d02038f8d0ba40fa4e1d7..0033ea7da437580c1ebdc02ec4eee40a3e09ed3b 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -164,6 +164,7 @@ class Host:
+         self.bus = bus
+         self.n_sm = n_sm
+         self._enable = 0
++        self._second_match = False
+ 
+     # ---- programs ---------------------------------------------------------
+     def load_program(self, prog, sm=None, offset=0):
+@@ -223,6 +224,8 @@ class Host:
+         uses them until a script has loaded its own."""
+         every = (1 << self.n_sm) - 1
+         self.set_enabled(every, False)
++        if self._second_match:    # keep the old sequence of bus clocks until first use
++            self.pin_match(second=True)
+         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
+             self.bus.write(reg, 0)
+@@ -304,17 +307,19 @@ class Host:
+     def rx_empty(self, sm):
+         return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
+ 
+-    def pin_match(self, levels=None):
+-        """Pin 26 reads 1 when every pad named in `levels` (pad -> 0 or 1) had
++    def pin_match(self, levels=None, second=False):
++        """Pin 26 (30 for the second comparison) reads 1 when each named pad had
+         its level a clock ago: a program can then `wait` or `jmp pin` on a
+-        combination of pads. None or nothing named: pin 26 reads 0."""
++        combination of pads. An empty selection reads zero."""
+         mask = value = 0
+         for pad, level in (levels or {}).items():
+             if not 0 <= pad < R.N_PADS:
+                 raise ValueError("pad %r: the chip has pads 0 to %d" % (pad, R.N_PADS - 1))
+             mask |= 1 << pad
+             value |= (1 if level else 0) << pad
+-        self.bus.write(R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
++        self.bus.write(R.PIN_MATCH_B if second else R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
++        if second:
++            self._second_match = bool(mask)
+ 
+     def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False, init=None):
+         """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index ae085ee23511aa1677a8a786d69c134bf9695c95..5938ee695bf44ba5e987f67888b38f20fc14de39 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -234,6 +234,7 @@ class Mimic:
+         self.oe_inv = 0
+         self.in_inv = 0
+         self.pin_match = 0          # PIN_MATCH: [15:0] levels, [31:16] which pads count
++        self.pin_match_b = self.match_b_q = 0
+         self.match_q = 0            # pin 26: they all had their levels, a clock ago
+         self.pad_out = 0            # 16 output latches
+         self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
+@@ -293,7 +294,7 @@ class Mimic:
+         phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
+         v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
+              | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT)
+-             | (self.match_q << R.VPIN_MATCH))
++             | (self.match_q << R.VPIN_MATCH) | (self.match_b_q << R.VPIN_MATCH_B))
+         # pin 27: the pair is driven (not both of its lines low); with
+         # Manchester, a frame is arriving
+         if self.cod_pair is not None:
+@@ -377,8 +378,12 @@ class Mimic:
+         pins = self.pin_vector(pads_in)
+         # pin 26 of the next clock: the pads as the machines see them in this one
+         # (through the synchronisers and PAD_IN_INV), against PIN_MATCH as it is now
+-        match_mask = self.pin_match >> R.PIN_MATCH_MASK_LSB
+-        match_next = int(match_mask != 0 and (pins ^ self.pin_match) & match_mask == 0)
++        def matches(config):
++            mask = config >> R.PIN_MATCH_MASK_LSB
++            return int(mask != 0 and (pins ^ config) & mask == 0)
++
++        match_next = matches(self.pin_match)
++        match_b_next = matches(self.pin_match_b)
+         oe_start = self.pads_oe             # which pads the chip is driving, as this clock begins
+         cod_idle, cod_levels = self.cod_idle, self.cod_levels
+         irq_now = self.irq
+@@ -570,10 +575,11 @@ class Mimic:
+             self.inte = host["inte"]
+         if "syscfg" in host:
+             self.syscfg = host["syscfg"]
+-        for name in ("out_inv", "oe_inv", "in_inv", "pin_match"):
++        for name in ("out_inv", "oe_inv", "in_inv", "pin_match", "pin_match_b"):
+             if name in host:
+                 setattr(self, name, host[name])
+         self.match_q = match_next
++        self.match_b_q = match_b_next
+         if "sync_bypass" in host:
+             self.sync_bypass = host["sync_bypass"]
+         # instruction-memory write sequencer: the word and its address are
+@@ -1149,6 +1155,8 @@ class Mimic:
+             return self.cod_ctrl
+         if addr == R.PAD_IN_INV:
+             return self.in_inv
++        if addr == R.PIN_MATCH_B:
++            return self.pin_match_b
+         if addr == R.PIN_MATCH:
+             return self.pin_match
+         if addr == R.PINS:
+@@ -1217,6 +1225,8 @@ class Mimic:
+             host["cod_ctrl"] = data & R.CODER_CTRL_WMASK
+         elif addr == R.PAD_IN_INV:
+             host["in_inv"] = data & 0xFFFF
++        elif addr == R.PIN_MATCH_B:
++            host["pin_match_b"] = data & MASK32
+         elif addr == R.PIN_MATCH:
+             host["pin_match"] = data & MASK32
+         elif addr == R.IMEM_PTR:
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index 8cb4d4950a83e40a6a5912ce836421caf5b42493..a278db15377d5ee236a03523c39f09dd8e920b16 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -49,6 +49,7 @@ PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads
+ PIN_MATCH_MASK_LSB = 16
+ CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
+ CRC_INIT_B = 0x62
++PIN_MATCH_B = 0x67        # same format and delay as PIN_MATCH, read on input pin 30
+ 
+ ID_VALUE = 0x4D494D43
+ 
+@@ -178,7 +179,7 @@ def is_sequenced(addr, n_sm=4):
+             return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL, SM_WDT_LIMIT)
+     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
+                     IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_INIT_A, CRC_INIT_B,
+-                    CRC_CTRL, CODER_CTRL, PIN_MATCH)
++                    CRC_CTRL, CODER_CTRL, PIN_MATCH, PIN_MATCH_B)
+ 
+ 
+ # Number of bytes the host interface transfers per access (default 4).
+@@ -207,6 +208,7 @@ CODER_PAIR_LSB = 6                 # [9:6] the pad of the pair's first line; the
+ CODER_MANCH_LSB = 10               # Manchester: a sent bit is two ticks, the pair inverted for the second (1: low, then high)
+ CODER_LEVELS_LSB = 11              # stuffing counts equal levels of either kind, and the stuff bit is the opposite level (CAN)
+ VPIN_LINE = 27
++VPIN_MATCH_B = 30
+ VPIN_MATCH = 26        # in: the pads named in PIN_MATCH all had their levels, a clock ago
+ 
+ 
+diff --git a/sw/tests/test_two_matches.py b/sw/tests/test_two_matches.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..634fc9c1329e22d0c1fe68f8b919b41e8dae61ed
+--- /dev/null
++++ b/sw/tests/test_two_matches.py
+@@ -0,0 +1,67 @@
++"""Two address decoders can watch the same bus or two buses simultaneously."""
++from itertools import product
++
++import pytest
++
++from mimic import regs as R
++from util import Bench, example, start
++
++
++def decoder(b, index, base, address):
++    lines = {base + bit: address >> bit & 1 for bit in range(4)}
++    lines[base + 4] = 0  # active low strobe
++    b.host.pin_match(lines, second=bool(index))
++    start(b, example("address_match"), sm=index, in_pins=((26, 30)[index],),
++          set_pins=(10 + index, 1), enable=False)
++
++
++@pytest.mark.parametrize("shared", [False, True])
++def test_two_strobed_addresses(shared):
++    b = Bench()
++    decoder(b, 0, 0, 3)
++    decoder(b, 1, 0 if shared else 5, 12)
++    b.host.enable_in_sync(3)
++    for a, other, cs, cs2 in product(range(16), (3, 12), (0, 1), (0, 1)):
++        b.pads_in = a | (cs << 4) | (other << 5) | (cs2 << 9)
++        b.run(8)
++        high = (a == 12 and not cs) if shared else (other == 12 and not cs2)
++        assert b.model.pads_out >> 10 & 3 == int(a == 3 and not cs) | (high << 1)
++
++
++@pytest.mark.parametrize("bypass", [0, 0xFFFF])
++def test_both_masks_sample_the_same_clock(bypass):
++    b = Bench()
++    b.bus.write(R.INPUT_SYNC_BYPASS, bypass)
++    b.bus.write(R.PAD_IN_INV, 0x55AA)
++    for bit in range(16):
++        b.host.pin_match({bit: 1})
++        b.host.pin_match({bit: 0}, second=True)
++        assert b.bus.read(R.PIN_MATCH_B) == 1 << (16 + bit)
++        for pad in (0, 1 << bit, 0):
++            b.pads_in = pad ^ 0x55AA
++            b.run(4)
++        samples = []
++        for value in (1, 0, 1, 0, 0, 0, 0):
++            b.pads_in = (value << bit) ^ 0x55AA
++            vector = b.bus.read(R.PINS)
++            samples.append((vector >> 26 & 1, vector >> 30 & 1))
++        lag = 1 if bypass else 3
++        want = ([0] * lag + [1, 0, 1, 0, 0, 0, 0])[:7]
++        assert samples == [(x, 1 - x) for x in want]
++    b.host.pin_match(second=True)
++    b.run(4)
++    assert b.bus.read(R.PIN_MATCH_B) == 0
++    assert b.bus.read(R.PIN_MATCH) == 0x80008000
++    assert b.bus.read(R.PINS) >> 30 == 0
++
++
++def test_clear_releases_both_address_decoders():
++    b = Bench()
++    b.host.pin_match({0: 0})
++    b.host.pin_match({1: 0}, second=True)
++    b.run(8)
++    flags = (1 << R.VPIN_MATCH) | (1 << R.VPIN_MATCH_B)
++    assert b.bus.read(R.PINS) & flags == flags
++    b.host.clear()
++    assert b.bus.read(R.PIN_MATCH_B) == 0
++    assert b.bus.read(R.PINS) & flags == 0
+diff --git a/test/match_pins.py b/test/match_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a311837144778c9f251afb780243466d1dcf2462
+--- /dev/null
++++ b/test/match_pins.py
+@@ -0,0 +1,36 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Decode two strobed addresses on one set of package pins."""
++import cocotb
++
++import test as chip
++from mimic import regs as R
++from mimic.host import SMConfig
++
++
++@cocotb.test()
++async def shared_address(dut):
++    _, _, host = await chip.start(dut)
++    addresses = (3, 12)
++    prog = chip.example("address_match")
++    dut.uio_in.value = 4
++
++    def setup():
++        for i, addr in enumerate(addresses):
++            levels = {4 + bit: addr >> bit & 1 for bit in range(4)}
++            levels[2] = 0
++            host.pin_match(levels, second=bool(i))
++            host.load_program(prog, i)
++            cfg = SMConfig.for_program(prog)
++            cfg.set_in_pins((R.VPIN_MATCH, R.VPIN_MATCH_B)[i]).set_set_pins(i, 1)
++            host.sm_init(i, cfg)
++            host.sm_set_pindirs(i, 1 << i, 1 << i)
++        host.enable_in_sync(3)
++
++    await chip.bridge(setup)()
++    for addr in range(16):
++        for cs in (1, 0):
++            dut.uio_in.value = (addr << 4) | (cs << 2)
++            await chip.cycles(dut, 10)
++            assert int(dut.uio_oe.value) == 3
++            answer = sum(1 << i for i, pattern in enumerate(addresses) if pattern == addr)
++            assert int(dut.uio_out.value) & 3 == (0 if cs else answer)
+diff --git a/verif/lockstep/two_matches.py b/verif/lockstep/two_matches.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8b4454a790796fb54a710016317e5cabf9200d0
+--- /dev/null
++++ b/verif/lockstep/two_matches.py
+@@ -0,0 +1,28 @@
++"""Exercise both masks, sequenced writes and the delayed comparison results."""
++import random
++
++import cocotb
++
++from mimic import regs as R
++from test_lockstep import start, u
++
++
++@cocotb.test()
++async def two_matches(dut):
++    ls = await start(dut)
++    rng = random.Random(0x67)
++    seen = set()
++    for i in range(3000):
++        pad = rng.getrandbits(16)
++        bus = None
++        if i % 13 in (0, 1, 4, 8):
++            addr = rng.choice((R.PIN_MATCH, R.PIN_MATCH_B, R.INPUT_SYNC_BYPASS, R.PAD_IN_INV))
++            value = rng.getrandbits(16) | (1 << (16 + rng.randrange(16)))
++            bus = ("w", addr, value)
++        await ls.step(pad, bus, peek=rng.choice((R.PINS, R.PIN_MATCH, R.PIN_MATCH_B)))
++        assert u(dut.dut.pin_match_b) == ls.model.pin_match_b
++        assert u(dut.dut.match_b_q) == ls.model.match_b_q
++        seen.add((ls.model.match_q, ls.model.match_b_q))
++    assert len(seen) == 4
++    await ls.reset()
++    assert not u(dut.dut.pin_match_b) and not u(dut.dut.match_b_q)

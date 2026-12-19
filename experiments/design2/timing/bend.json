@@ -1,0 +1,21 @@
+{
+  "components": 41790,
+  "moved": 1,
+  "before_sha256": {
+    "def": "f8bc68cf15878f9831a383938641f9e760204b2d82808abb8e9a8565fdf9a3fb",
+    "nl": "d94bae29d5fa00c01a91a4c075dc7d89cbf11026d146eceb2e9d9bd3fe517125",
+    "pnl": "045c97bd7da1216988030173a2ac89634e732c32b0bc3cfacb77abb434af4b86",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "after_sha256": {
+    "def": "742b4dfa33ddb49fb19defcade815ef8088191fae143994efd3a5e90c7d3d0d9",
+    "nl": "d94bae29d5fa00c01a91a4c075dc7d89cbf11026d146eceb2e9d9bd3fe517125",
+    "pnl": "045c97bd7da1216988030173a2ac89634e732c32b0bc3cfacb77abb434af4b86",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "old_span_dbu": 1816260,
+  "new_span_dbu": 648300,
+  "dbu_per_um": 1000,
+  "src": "7cf74883247485b7834113b9662eaa4e2e869d19",
+  "staged_tree": "8d4ebb660b0d1434fa45f9e7f1aab2bb78ba848b"
+}

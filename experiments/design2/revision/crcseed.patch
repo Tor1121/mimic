@@ -1,0 +1,111 @@
+diff --git a/src/mimic_crc.v b/src/mimic_crc.v
+index 1c43ee3adce87b0e8675d1a6523bb0769b161d7e..a630097d197c44789b2a013755d26ba6d2a70396 100644
+--- a/src/mimic_crc.v
++++ b/src/mimic_crc.v
+@@ -129,23 +129,23 @@ module mimic_crc #(
+     wire        init_ones = setb ? ctrl[8] : ctrl[0];
+     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
+ 
+-    // ones from the polynomial's lowest term upward
+-    reg [31:0] span;
++    // Fill from the lowest term upwards, doubling the reach on each pass.
++    reg [30:0] span;
+     integer i;
+     always @* begin
+-        span[0] = poly[0];
+-        for (i = 1; i < 32; i = i + 1)
+-            span[i] = span[i-1] | poly[i];
++        span = poly[30:0];
++        for (i = 0; i <= 4; i = i + 1)
++            span = span | (span << (1 << i));
+     end
+     wire        use_init = setb ? ctrl[10] : ctrl[2];
+-    wire [31:0] init = use_init ? (setb ? seed_b : seed_a)
+-                                : init_ones ? span : 32'd0;
++    wire [30:0] init = use_init ? (setb ? seed_b[30:0] : seed_a[30:0])
++                                : init_ones ? span : 31'd0;
+ 
+     // ----------------------------------------------------------- register
+     reg [31:0] crc;
+     reg        was_en;
+-    wire [31:0] now = (en & was_en) ? crc : init;
+-
++    wire [31:0] now;
++    assign now[30:0] = (en & was_en) ? crc[30:0] : init;
+     // only the owner's shifts count; in send mode only the bits it takes from the unit
+     wire        data_bit = step_bit[owner];
+     wire        shift = snd ? sent[owner] : step[owner];
+@@ -168,8 +168,22 @@ module mimic_crc #(
+     end
+ 
+     assign send     = (en & snd) ? ({{(N_SM-1){1'b0}}, 1'b1} << owner) : {N_SM{1'b0}};
++
++    // On the first clock the initial top bit only depends on whether
++    // the polynomial has a term anywhere or the custom seed sets it.
++    wire first_a = ctrl[2] ? seed_a[31] : ctrl[0] && |poly_a;
++    wire first_b = ctrl[10] ? seed_b[31] : ctrl[8] && |poly_b;
++    assign now[31] = (en && was_en) ? crc[31] : setb ? first_b : first_a;
++
+     assign send_bit = en & (now[31] ^ send_inv);
+-    assign ok       = en & (now == residue);
++
++    // To match the ones mask, residue[0] must equal poly[0]. Then
++    // each next bit must equal the previous residue bit OR the new
++    // polynomial bit. These comparisons can all run at the same time.
++    wire [31:0] check_fill = {residue[30:0], 1'b0} | poly;
++    wire [31:0] check_init = use_init ? (setb ? seed_b : seed_a)
++                                      : init_ones ? check_fill : 32'd0;
++    assign ok = en & (was_en ? crc == residue : check_init == residue);
+     // the host reads the stored register: what a run left there stays
+     // readable after EN falls, until the next run begins
+     assign value    = crc;
+diff --git a/sw/tests/test_crc_seed_paths.py b/sw/tests/test_crc_seed_paths.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2d2554767d5e1970a303c26d65dbbd450a9b508
+--- /dev/null
++++ b/sw/tests/test_crc_seed_paths.py
+@@ -0,0 +1,44 @@
++"""Both units observe the new profile on the very first enabled clock."""
++import pytest
++
++from mimic import regs as R
++from util import Bench, start
++
++
++@pytest.mark.parametrize("width", range(1, 33))
++def test_first_comparison_and_step(width):
++    # No wait between selecting the profile, reading OK and giving it data.
++    b = Bench()
++    b.host.crc_route(2)
++    expected = []
++    for sm, size in enumerate((width, 33 - width)):
++        mask = (1 << size) - 1
++        poly = (0xA1B2C3D5 >> (32 - size)) | 1
++        if sm:
++            seed = 0xA55A3579 & mask
++            b.host.crc_config(1, size, poly, residue=seed, init=seed)
++        else:
++            seed = mask
++            b.host.crc_config(0, size, poly, residue=seed, init_ones=True)
++        bit = size & 1
++        shifted = (seed << 1) & mask
++        if (seed >> (size - 1)) != bit:
++            shifted ^= poly
++        expected.append(shifted << (32 - size))
++        start(b, f"""
++            .program first
++            set pins, {1 + 4 * sm}
++            jmp pin matched
++            irq {sm}
++        matched:
++            out x, 1
++            set pins, 0
++        done:
++            jmp done
++        """, sm=sm, set_pins=(24, 3), crc=(), tx=(bit,),
++              out_shift=(True, True, 1), enable=False,
++              jmp_pin=(R.VPIN_AUX_OK if sm else R.VPIN_CRC_OK,))
++    b.host.enable_in_sync(3)
++    b.run(16)
++    assert b.model.irq == 0
++    assert [b.host.crc_value(aux=aux) for aux in (False, True)] == expected

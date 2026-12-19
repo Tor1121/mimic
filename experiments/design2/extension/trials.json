@@ -1,0 +1,20 @@
+{
+  "rxfast": {
+    "source": "fb7d7d03d39adb0b41ffbe330d8143d2b8c02b0a",
+    "test": "mrx_track",
+    "pins": "mrx_track_pins",
+    "additional_tests": [
+      "mrx48"
+    ],
+    "staged_tree": "ec34952b3d94d48f6517f57f6a4b6a0fa3cb673d",
+    "regressions": [
+      "mrx_select"
+    ],
+    "timing": {
+      "margin": {
+        "source": "fb7d7d03d39adb0b41ffbe330d8143d2b8c02b0a",
+        "staged_tree": "2b540a756213814709620d5edc81d5fbc48a948a"
+      }
+    }
+  }
+}

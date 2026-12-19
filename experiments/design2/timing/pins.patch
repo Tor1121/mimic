@@ -1,0 +1,76 @@
+diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
+index 168bf0e5c3b202e8c4e39f61782e44acc95ec6e1..9a9db0cbbca881b09763ecd8fb0f593e8f4cb90d 100644
+--- a/src/mimic_repair.tcl
++++ b/src/mimic_repair.tcl
+@@ -80,6 +80,23 @@ proc hold_branch {loads selected} {
+     return [list $pins [expr {$sx/double($n)}] [expr {$sy/double($n)}]]
+ }
+ 
++# Some load names contain escaped indices. The pin-list parser in
++# insert_buffer escapes them again. Resolve each name once, then pass
++# the pin objects. Check the returned names before moving any load.
++proc load_pin_objects {pins} {
++    set objects {}
++    foreach name $pins {
++        set pin [sta::find_pin $name]
++        if {$pin eq "NULL" || $pin eq ""} { error "no pin for $name" }
++        set unescape [list "\\" ""]
++        if {[string map $unescape [get_full_name $pin]] ne [string map $unescape $name]} {
++            error "pin lookup changed $name"
++        }
++        lappend objects $pin
++    }
++    return $objects
++}
++
+ proc split_signal {net} {
+     set name [$net getName]
+     if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
+@@ -114,7 +131,7 @@ proc split_signal {net} {
+     }
+     set location [list [expr {$bx/$::dbu}] [expr {$by/$::dbu}]]
+     puts "Splitting $name at $location for $pins"
+-    insert_buffer -buffer_cell $buffer -load_pins $pins -location $location \
++    insert_buffer -buffer_cell $buffer -load_pins [load_pin_objects $pins] -location $location \
+         -buffer_name bridge -net_name split
+ }
+ 
+diff --git a/verif/layout/test_load_pins.py b/verif/layout/test_load_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ffe3d27b9d398c90d3604a6c944b82466252e94
+--- /dev/null
++++ b/verif/layout/test_load_pins.py
+@@ -0,0 +1,33 @@
++"""Preserve the identity of pins in Verilog generate blocks through Tcl."""
++from pathlib import Path
++import subprocess
++import unittest
++
++
++class InsertLoads(unittest.TestCase):
++    def test_pin_objects_survive_a_second_list_parse(self):
++        # Model the two relevant interfaces. OpenDB escapes brackets. An
++        # additional round of escaping on a list of names loses that spelling.
++        script = r"""
++source src/mimic_repair.tcl
++namespace eval sta {
++    proc find_pin {name} {
++        if {$name eq {sm\[1\].word\[9\].bit\[2\]/D}} {return pin7}
++        if {$name eq {diode/A}} {return pin8}
++        if {$name eq {alias/D}} {return pin9}
++        return NULL
++    }
++}
++proc get_full_name {pin} {
++    return [dict get {pin7 {sm[1].word[9].bit[2]/D} pin8 diode/A pin9 other/D} $pin]
++}
++set names [list {sm\[1\].word\[9\].bit\[2\]/D} diode/A]
++set loads [load_pin_objects $names]
++puts $loads
++puts [catch {load_pin_objects {unknown/D}}]
++puts [catch {load_pin_objects {alias/D}}]
++"""
++        result = subprocess.run(["tclsh"], cwd=Path(__file__).resolve().parents[2],
++                                input=script, text=True, capture_output=True, check=True)
++        self.assertEqual(result.stderr, "")
++        self.assertEqual(result.stdout.splitlines(), ["pin7 pin8", "1", "1"])

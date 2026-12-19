@@ -1,0 +1,24 @@
+{
+  "src": "fb7d7d03d39adb0b41ffbe330d8143d2b8c02b0a",
+  "binary_sha256": "5581f13a59d977e066ce9b979736788f4007c5a900c44296cfd52e8ab6e3a128",
+  "files_sha256": {
+    "check_timing.py": "857aef27a13e9a87f25fd42ea11600bc3c48faa22ae85a603624ebad3ab21ff6",
+    "exchange.py": "0855fee6f09382107a581af6acd3dd30e43912c48acf8199909a6f71bf7e1b43",
+    "exchange_pins.py": "7413a0ca0cac4b591beaa4c313d9db0abc62e8779009f66dd42ae5c169b66698",
+    "exercise.py": "cd36ca411a15073b9a299f44c5f360730f6e113c1553695a3685348f87adfdf5",
+    "line48.py": "4c49c323716ab6ad2e984f9790ba7e2807fef1b4defdab5b07c68e8378880b66",
+    "tx48.pio": "a3a81a78c3f9047a9056571cfcad118876ad92f61ccfe87b41e91161fe418a32"
+  },
+  "clocks": {
+    "exercise.py::test_all_lengths_and_repeated_sends": 286540,
+    "exercise.py::test_arp_then_ping[False]": 22675,
+    "exercise.py::test_arp_then_ping[True]": 227089,
+    "exercise.py::test_send_while_receiving_a_maximum_frame": 65111,
+    "exercise.py::test_digital_loopback": 41831,
+    "exercise.py::test_link_pulses_and_start": 10347,
+    "check_timing.py::test_default_link_pulse": 768397,
+    "check_timing.py::test_peer_rejects_bad_data_and_moved_midpoints": 5147
+  },
+  "differences": 0,
+  "rtl_pins": "exchange_pins.loop_back_ethernet"
+}

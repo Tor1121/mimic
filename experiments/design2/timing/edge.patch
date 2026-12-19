@@ -1,0 +1,241 @@
+diff --git a/src/librelane_plugin_mimic_repair.py b/src/librelane_plugin_mimic_repair.py
+index 293fb2460ffb2ac50021f0f29e3b47341eeaf7a5..7eca1f710360a8cf6a22dbafb007528c9c19cb7b 100644
+--- a/src/librelane_plugin_mimic_repair.py
++++ b/src/librelane_plugin_mimic_repair.py
+@@ -8,6 +8,7 @@ from librelane.config import Variable
+ from librelane.state import DesignFormat
+ from librelane.steps import Odb, OpenROAD, Step, StepError
+ from librelane.steps.openroad import GlobalRouting, OpenROADStep
++from librelane.steps.odb import OdbpyStep
+ 
+ from verif.layout.repair import plan, settings, verify_buffers
+ 
+@@ -36,6 +37,16 @@ _PROBE = (
+ )
+ 
+ 
++@Step.factory.register()
++class AvoidSRAM(OdbpyStep):
++    id = "Mimic.AvoidSRAM"
++    name = "Guide through traffic around the SRAM"
++    outputs = [DesignFormat.ODB]
++
++    def get_script_path(self):
++        return str(Path(__file__).resolve().parents[1] / "verif/layout/obstacle.py")
++
++
+ @Step.factory.register()
+ class RepairRouting(Step):
+     id = "Project.RepairRouting"
+@@ -63,14 +74,16 @@ class RepairRouting(Step):
+         if self.config["STD_CELL_LIBRARY"] != "sg13cmos5l_stdcell":
+             raise StepError("Expected the sg13cmos5l standard cell library")
+         output = Path(self.step_dir)
++        guides = AvoidSRAM(self.config, state_in)
++        adjusted = guides.start(toolbox=self.toolbox, step_dir=str(output / "guides"))
+         with TemporaryDirectory(dir=output) as scratch:
+             build = Path(scratch)
+-            routed = self.probe(state_in, build)
++            routed = self.probe(adjusted, build)
+             nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True)
+             options = settings(nets, sizes, delays)
+             (output / "repairs.json").write_text(json.dumps(options, indent=2) + "\n")
+             if not nets and not sizes:
+-                return {}, {}
++                return {DesignFormat.ODB: adjusted[DesignFormat.ODB]}, {}
+             split = SplitLongNets(self.config, routed, **options)
+             result = split.start(toolbox=self.toolbox, step_dir=str(output / "apply"))
+             before = Path(routed[DesignFormat.NETLIST]).read_text()
+diff --git a/verif/layout/obstacle.py b/verif/layout/obstacle.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7321a99254e131ca56803bc6d14e6e6cf2862ee9
+--- /dev/null
++++ b/verif/layout/obstacle.py
+@@ -0,0 +1,124 @@
++"""Keep through traffic clear of the SRAM before detailed routing."""
++from typing import NamedTuple
++
++
++class Guide(NamedTuple):
++    low: int
++    high: int
++    x: int
++    y: int
++    X: int
++    Y: int
++
++
++def bridge(original, right, top, pitch, index):
++    """Clip guides at two grid lines and reconnect every crossing on the outside.
++
++    The upper ends use Metal2 or Metal4, the right ends Metal3. Distribute
++    the new bends over several rows and columns to avoid putting every
++    long signal in one narrow strip. Coordinates are in database units.
++    """
++    up, across = [], []
++    for g in original:
++        if g.low < 2 or g.high > 4:
++            raise ValueError("unexpected pin or layer")
++        if g.X > right:
++            if g.low != 3 or g.high != 3 or g.Y != g.y + pitch:
++                raise ValueError("wrong direction across right edge")
++            across.append(g)
++        elif g.Y > top:
++            if g.low not in (2, 4) or g.high != g.low or g.X != g.x + pitch:
++                raise ValueError("wrong direction across top edge")
++            up.append(g)
++    if not up or not across:
++        raise ValueError("expected crossings of both edges")
++
++    x = right + (index % 10) * pitch
++    y = top + ((index * 7) % 16) * pitch
++    paths = set()
++
++    def via(layer, u, v):
++        paths.add(Guide(layer, layer + 1, u, v, u + pitch, v + pitch))
++
++    # Preserve the entire guide outside the blocked area, including
++    # every branch. Extend it if necessary to reach the new bend.
++    for g in up:
++        paths.add(g._replace(y=top, Y=max(y + pitch, g.Y)))
++        via(min(3, g.low), g.x, y)
++    for g in across:
++        paths.add(g._replace(x=right, X=max(x + pitch, g.X)))
++        via(3, x, g.y)
++
++    paths.add(Guide(3, 3, min(g.x for g in up), y, x + pitch, y + pitch))
++    paths.add(Guide(4, 4, x, min(g.y for g in across), x + pitch, y + pitch))
++    via(3, x, y)
++    return sorted(paths)
++
++
++def detour(block):
++    """Edit only guides. Do not move cells, pins, wires or the supply grid."""
++    import odb
++    sram, = (i for i in block.getInsts() if i.getMaster().isBlock())
++    box = sram.getBBox()
++    grid = block.getGCellGrid()
++    xs, ys = grid.getGridX(), grid.getGridY()
++    right = min(x for x in xs if x >= box.xMax())
++    top = min(y for y in ys if y >= box.yMax())
++    pitch = xs[1] - xs[0]
++    if (xs[0] != 0 or ys[0] != 0 or not 0 <= box.xMin() < pitch
++            or not 0 <= box.yMin() < pitch or right + 10 * pitch >= xs[-1]
++            or top + 16 * pitch >= ys[-1] or any(c != i * pitch for axis in
++            (xs, ys) for i, c in enumerate(axis[:-1]))):
++        raise ValueError("expected a regular grid and one lower left SRAM")
++
++    tech = block.getDb().getTech()
++    layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
++    plans = {}
++    for net in block.getNets():
++        blocked = []
++        deep = False
++        for g in net.getGuides():
++            b = g.getBox()
++            if b.xMin() >= right or b.yMin() >= top:
++                continue
++            blocked.append(g)
++            # Leave the rim alone. The memory itself has pins along it.
++            if (b.xMin() < box.xMax() - pitch and b.yMin() < box.yMax() - pitch
++                    and b.xMax() > box.xMin() + pitch and b.yMax() > box.yMin() + pitch):
++                deep = True
++        if not deep:
++            continue
++        if net.isSpecial() or any(g.isConnectedToTerm() or g.isJumper() for g in blocked):
++            raise ValueError("a special net or a pin would be disturbed")
++        plans[net.getName()] = net, blocked
++
++    replaced = added = 0
++    for index, (_, (net, blocked)) in enumerate(sorted(plans.items())):
++        original = []
++        for g in blocked:
++            b = g.getBox()
++            original.append(Guide(g.getLayer().getRoutingLevel(), g.getViaLayer().getRoutingLevel(),
++                                  b.xMin(), b.yMin(), b.xMax(), b.yMax()))
++        new = bridge(original, right, top, pitch, index)
++        congested = any(g.isCongested() for g in blocked)
++        for g in blocked:
++            odb.dbGuide_destroy(g)
++        for g in new:
++            rect = odb.Rect(g.x, g.y, g.X, g.Y)
++            odb.dbGuide_create(net, layers[g.low], layers[g.high], rect, congested)
++        replaced += len(blocked)
++        added += len(new)
++    print(f"Rerouted guides on {len(plans)} nets, replacing {replaced} boxes with {added}.")
++    return len(plans)
++
++
++if __name__ == "__main__":
++    import click
++    from reader import click_odb
++
++    @click.command()
++    @click_odb
++    def main(reader):
++        detour(reader.block)
++
++    main()
+diff --git a/verif/layout/test_obstacle.py b/verif/layout/test_obstacle.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5250bac21ea56fdcfb421a31bd57d49892548683
+--- /dev/null
++++ b/verif/layout/test_obstacle.py
+@@ -0,0 +1,57 @@
++"""Routing over SRAM must leave both sides connected outside the obstruction."""
++from collections import defaultdict
++from unittest import TestCase
++
++from obstacle import Guide, bridge
++
++
++def graph(guides):
++    edges = defaultdict(set)
++
++    def add(a, b):
++        edges[a].add(b)
++        edges[b].add(a)
++
++    for a, b, x, y, X, Y in guides:
++        if a == b:
++            if a == 3:
++                assert Y == y + 1
++                for k in range(x, X - 1):
++                    add((a, k, y), (a, k + 1, y))
++            else:
++                assert X == x + 1
++                for k in range(y, Y - 1):
++                    add((a, x, k), (a, x, k + 1))
++        else:
++            assert b == a + 1 and X == x + 1 and Y == y + 1
++            add((a, x, y), (b, x, y))
++    return edges
++
++
++class Obstacle(TestCase):
++    def test_multiple_entries_and_both_vertical_layers(self):
++        original = [Guide(2, 2, 1, 1, 2, 12), Guide(4, 4, 2, 3, 3, 9),
++                    Guide(3, 3, 1, 4, 15, 5), Guide(3, 3, 2, 3, 9, 4),
++                    Guide(2, 3, 1, 4, 2, 5), Guide(3, 4, 2, 3, 3, 4)]
++        for n in range(32):
++            with self.subTest(n=n):
++                new = bridge(original, 7, 6, 1, n)
++                self.assertTrue(all(b.x >= 7 or b.y >= 6 for b in new))
++                edges = graph(new)
++                start = (2, 1, 11)
++                seen, visit = {start}, [start]
++                while visit:
++                    for node in edges[visit.pop()] - seen:
++                        seen.add(node)
++                        visit.append(node)
++                self.assertTrue({(4, 2, 8), (3, 14, 4), (3, 8, 3)} <= seen)
++                self.assertEqual(seen, set(edges))
++                self.assertEqual(new, bridge(list(reversed(original)), 7, 6, 1, n))
++
++    def test_no_shortcut_through_an_edge_pin(self):
++        with self.assertRaisesRegex(ValueError, "pin"):
++            bridge([Guide(1, 2, 0, 0, 1, 1)], 7, 6, 1, 0)
++        with self.assertRaisesRegex(ValueError, "both"):
++            bridge([Guide(3, 3, 1, 3, 20, 4)], 7, 6, 1, 0)
++        with self.assertRaisesRegex(ValueError, "direction"):
++            bridge([Guide(2, 2, 1, 2, 20, 3)], 7, 6, 1, 0)

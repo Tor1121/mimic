@@ -1,0 +1,965 @@
+# A second design experiment at 48 MHz
+
+Each trial adds **one feature to the same chip**, commit `e8f5b9d`. The
+numbers measure the cost of choosing that feature alone. A combination
+needs a new layout. The reference chip stays frozen.
+
+The [first notebook](codex-experiment.md) explains the routing repair and
+the short hold margins. The limits studied here come from the
+[program survey](../experiments/design2/README.md#scope). The [build
+instructions](../experiments/design2/README.md) describe how to try one
+change and inspect its Verilog, model and tests.
+
+## What would qualify by January 2
+
+**No new hardware has qualified yet.** Any features that survive must
+work together in a single design at 48 MHz. At each of the three
+placement requests its complete build must pass every check, with
+at least **+0.50 ns slow setup** and **+0.15 ns fast hold**.
+Every existing program, test and proof must pass unchanged. Falling
+short on even one placement rules out adoption. The individual
+measurements below help decide what to try together.
+
+The second comparator lets two machines recognize different masked
+addresses on the same clock. The first two complete builds passed
+their original checks. The third has passed timing, equivalence and
+the latch check. Its full layout and pin checks are in progress.
+The 40% request misses the new setup margin. The 48% request misses
+the new hold margin.
+
+| Request | Start | Slow setup (ns) | Fast hold (ns) | Cell area (µm²) |
+| ---: | ---: | ---: | ---: | ---: |
+| 40% | 46% | +0.1187 | +0.1924 | 604,854 |
+| 47% | 47% | +0.7867 | +0.1722 | 603,809 |
+| 48% | 48% | +1.1245 | +0.0240 | 604,602 |
+
+**What I did not check.** The results are for separate changes.
+I have not verified a combined design or the newer software added
+on the main branch after the reference commit.
+
+## Reading the results
+
+A clock at 48 MHz lasts 20.833333 ns. Positive setup slack means the data
+arrives in time for the next clock. Positive hold slack means the old data
+stays valid long enough after the current clock. Both have to pass. A
+single change smaller than 0.5 ns gives little evidence of a speed gain.
+A negative margin still fails.
+
+The placement columns give the requested density and the density OpenROAD
+used at the start. It can raise a request that is too low. The cell count
+and area exclude the memory macro. Wire is the length after detailed
+routing. Setup is at 1.08 V and 125 °C, hold at 1.32 V and −40 °C.
+The PDK supplies the SRAM's fast timing model at −55 °C. Both
+memory sizes use that model in the −40 °C check.
+The grid column counts power-grid errors after the stripes have been
+connected to the memory. The last two columns give the largest estimated
+voltage drops on power and ground at 1.20 V and 25 °C. The flow uses its
+default supply locations. Board wiring and activity on a particular bus
+can change the voltage drop.
+
+## Frozen chip
+
+The smallest margin is **29.1 ps of hold**. All three routes meet timing.
+The memory is one 1,024 × 16 SRAM of 79,673.7 µm².
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Setup (ns) | Hold (ns) | Grid | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [40%](../experiments/design2/results/base-40.json) | 46% | 41,224 | 602,818 | 2,993,470 | +0.8336 | +0.1771 | 0 | 0.297 | 0.154 |
+| [47%](../experiments/design2/results/base-47.json) | 47% | 41,260 | 603,275 | 3,016,117 | +0.6223 | +0.0363 | 0 | 0.259 | 0.214 |
+| [48%](../experiments/design2/results/base-48.json) | 48% | 41,325 | 600,770 | 3,020,752 | +0.6381 | +0.0291 | 0 | 0.270 | 0.205 |
+
+I checked the archived builds against every file in the frozen source
+directory. I restored the inputs to the IR step by SHA-256 and reran that
+step on all three routes. The 40% result reproduced the original report.
+Both nets are connected on each route. The independent geometry check
+found 22 supply stripes on the columns of the SRAM on every route.
+All three have zero routing errors, antenna violations, critical
+disconnected pins and violations
+of slew, capacitance or fanout. The unused enable input is still open.
+
+The [original complete build](codex-experiment.md) at 40% passed
+precheck and LVS. Magic marked 115,239 boxes inside the SRAM and zero
+outside. The memory exception requires a separate check of the actual
+supply shapes. It does not excuse an error elsewhere.
+
+**What I did not check.** I reused the existing placements and routes for
+the control. I did not repeat their synthesis or run new silicon tests.
+
+## What the programs see
+
+Every model agreed with the Pico emulator (rp2040js 1.4.4) on 10,000
+random cases, 3,400 cases from the official examples and 3,000 from the
+other collection. Each trial compared 2,303,768 instructions in all.
+All 63 extra assembler tests passed for each trial. This comparison
+covers the Pico instructions shared by both systems. The new features
+have separate tests against the Verilog.
+
+Linux received the same replies from all five models and the control.
+Each returned 5 of 5 pings, another 5 of 5 with IPv6 enabled, 4 of 4
+with the host behind SPI and 5 of 5 UDP datagrams.
+
+In the first run, with the machine busy routing, the control and the
+CRC trial each answered pings 1, 3 and 5. A reply took longer than the
+one second between requests. For the comparison above I used the
+test's `--interval` option. Linux waited seven seconds between requests
+and 24 seconds for the SPI test. This changes when Linux sends packets.
+The chip's programs and clock settings are unchanged.
+
+**What I did not check.** The Pico emulator has no model of these new
+registers. The comparison uses the project's existing exclusions and
+emulator corrections. The Linux tests use simulated wires. They give
+no measure of the chip's throughput.
+
+## What stays the same on the old register map
+
+All five trials passed a [proof](../experiments/design2/prove_legacy.py)
+that compares every output and the next value of all 5,380 shared
+state bits. After a clock in reset, the host can put any address from
+`0x00` to `0x62` on the bus. Pad inputs, write data and the data from
+the old 16 bits of memory are free. The fifth machine's divider can
+run. It still cannot move an old queue or drive a pin.
+
+| Trial | Extra state bits in the core model | Bits proved to keep their reset values |
+| --- | ---: | ---: |
+| Two live CRCs | 240 | 7 |
+| Eight narrow receives | 4 | 4 |
+| Fifth machine | 1,163 | 33 |
+| Second comparison | 33 | 33 |
+| Two frame buffers | 5 | 5 |
+
+The counts exclude the memory macro. The last trial also has 16,384
+extra bits inside the SRAM. The proof checks the commands sent to the
+macro and that the upper write mask stays zero.
+
+The first proof for the fifth machine left its five fault flags and
+its instruction mask bit free. That allowed the host to read a one
+in an old register where it should see zero. I added those six bits
+to the list that must start and stay at zero. The proof now checks
+both facts. The hardware is unchanged.
+
+As a check on the proof, writing 1 to each trial's new control address
+had to break the comparison. All five did, with undefined values
+filled with zeros and again with ones. The [instructions](../experiments/design2/README.md#proving-compatibility-on-the-old-register-map)
+give the assumptions and the command.
+
+**What I did not check.** This proof covers the flip-flop core. It
+does not cover the SPI wrapper, latch timing, the inside of the SRAM,
+access to formerly unused addresses above `0x62` or what happens after
+a host turns on the new feature.
+
+## Software replay
+
+**All five trials matched the original 99,519,038 clocks.** I recorded
+the clocks from the frozen model once and replayed that same input on
+each trial's Verilog. The replay checks which pins the chip drives and their levels on
+every clock, plus the reply to each host read.
+
+I also ran the software with each trial's own model beside its Verilog.
+All 2,457 original cases kept their names, chip counts and clock counts.
+There were 2,425 passes and the same 32 expected failures. The
+[records](../experiments/design2/software.json) include a digest of the
+input streams and the test lists. The new tests all passed.
+
+| Feature | New cases | Simulated chips | Extra clocks |
+| --- | ---: | ---: | ---: |
+| Two live CRCs | 28 | 28 | 20,361 |
+| Eight narrow receives | 12 | 12 | 4,298 |
+| Fifth machine | 8 | 8 | 293,495 |
+| Second comparison | 5 | 5 | 3,293 |
+| Two frame buffers | 7 | 7 | 670,745 |
+
+The control and queue runs each skipped the test of the replay checker
+itself. It looks for the simulator at a fixed path. I put a link there
+to the same binary and ran that test separately on both. It passed
+and contributed no clocks to the counts above.
+
+**What I did not check.** The recorder skips 43 models that the tests
+deliberately make different from the chip. The 32 known failures
+in the open-drain tests remain.
+
+## Held-out replay
+
+**Zero clock differences on all five trials.** The three rounds
+used programs chosen independently of this experiment.
+The [records](../experiments/design2/heldout.json) cover 733 cases
+and 128,455,369 clocks for each trial. I ran them with each new
+model beside its Verilog, then fed all five simulators the same
+recording from the frozen model.
+
+| Rounds | Cases | Simulated chips | Clocks | Clock differences |
+| --- | ---: | ---: | ---: | ---: |
+| First and second | 543 | 693 | 72,834,421 | 0 |
+| Third | 190 | 223 | 55,620,948 | 0 |
+
+The system decoder library lacked the infrared decoder. I used
+the version pinned for the held-out tests and included all five
+slow 40 MHz cases in the first row. The [replay check](../experiments/design2/compare_replay.py)
+requires every original case and those five.
+
+**What I did not check.** The six known [decoder failures](held-out-3.md)
+remain. The decoder reads a different caliper format in three cases
+and stays in four-wire mode for three compact JTAG cases. I did not
+connect physical peers.
+
+## Whole-chip tests
+
+**All five trials passed the 58 original tests through the pins.**
+Each passed its new pin test as well. Seven more checks on each chip
+covered simultaneous traffic, waits and a full Ethernet frame.
+The [test counts](../experiments/design2/checks.json) identify the
+source tree and the new test for each trial.
+
+The wider store also passed 16 pin tests with the PDK's 32-bit SRAM
+model. These include the check that writing one bank leaves the same
+address in the other bank alone.
+
+For each trial I ran the FPGA board wrapper in simulation.
+All six tests at 24 MHz and all three at 48 MHz passed.
+I also checked how well replay detects a fault. With the
+watchdog counting by two, 34 of the 35 SPI target tests caught the
+error on each trial. All 35 passed on each unmodified trial.
+
+**What I did not check.** These are simulations of the Verilog.
+I did not program an FPGA or measure a physical SRAM. The layout
+results below give separate checks of routed netlists.
+
+## Registers and clocks
+
+The model and Verilog agreed on every trial with both flip-flops and
+the PDK's latch cells. For each choice of storage, the 15 regular
+lockstep tests passed, including 109,379 random clocks from 20 seeds.
+The 36 checks of pin timing, simultaneous operations, waits and the
+host bus passed too. Each trial also passed its own new lockstep test.
+
+All five `make formal` runs returned success. Each log has 46 passing
+SymbiYosys tasks and three expected counterexamples. The two boundary
+checks ask for guarantees the Manchester receiver and machine control
+do not give. The last comparison deliberately plants a fault at line
+263 of the store. The checker has to find it.
+
+**What I did not check.** These simulations use the model of each
+cell's logic. They do not measure a latch's timing margin or the
+voltage on a physical pin.
+
+## Program deadlines and faults
+
+All five trials passed the same 11 proofs and coverage checks on the
+shipped I²C, 1-Wire, SPI, USB and CAN programs. For example, the
+CAN checks include when a receiver must start and stop driving the
+acknowledgement bit. The [program checks](../verif/formal/programs/run.py)
+also try 11 changes that should break a deadline or reply. They caught
+all 11 on each trial.
+
+The two fault reviews in [verif/mutation/unnoticed](../verif/mutation/unnoticed)
+passed all 19 checks on every trial. The five tests of the fault tool
+and all 24 layout-tool tests passed on each one too.
+
+**What I did not check.** These are the existing proofs with their
+original assumptions. They do not prove every possible program or
+cover every fault in the added logic.
+
+## Two live CRCs
+
+**Not adopted.** Both checks work at once in simulation. Both distinct
+routes missed 48 MHz. The normal build stopped in the repair step
+on all three requests. Even the smaller setup miss was 2.95 ns.
+
+These are **diagnostic** measurements of the first routed layout.
+The 40% request rose to 47%. Both requests ran placement, clock
+distribution and detailed routing separately. All five routing inputs
+matched byte for byte. Both reported the same timing, area, wire length
+and violations. The tool had already deleted the 40% temporary route,
+so I used the saved 47% database for its power check. I repeated
+extraction and IR analysis at each setting. All 17 measured fields
+matched each build's own saved report.
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Setup (ns) | Hold (ns) | Grid | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [40%](../experiments/design2/results/crc-40.json) | 47% | 42,446 | 620,234 | 3,222,124 | -3.9884 | -0.0624 | 0 | 0.259 | 0.175 |
+| [47%](../experiments/design2/results/crc-47.json) | 47% | 42,446 | 620,234 | 3,222,124 | -3.9884 | -0.0624 | 0 | 0.259 | 0.175 |
+| [48%](../experiments/design2/results/crc-48.json) | 48% | 42,471 | 619,955 | 3,190,714 | -2.9473 | -0.1794 | 0 | 0.193 | 0.204 |
+
+At the 40% request the first route used 1,222 more cells, 17,416 µm²
+more cell area and 228,654 µm more wire than the finished control.
+All three had connected rails and 22 stripes on the SRAM columns.
+Each had zero routing, antenna and critical disconnected-pin errors.
+
+The two 47% starts had 110 setup and 12 hold failures. The slowest
+path ran from the CRC profile selector to bit 16 of the result.
+Seven short paths ended at flip-flops and five at SRAM inputs.
+The repair can add delay to a flip-flop data input. It stops at the
+first failing input it cannot handle. There were also 15 slew and
+two fanout violations.
+
+At 48%, the slowest path ran from the second CRC's profile selector
+to bit 25 of the first result. There were 84 setup and 285 hold
+failures. Of the latter, 255 ended at flip-flop data inputs, 14 at
+the SRAM and 16 at queue clock enables. There were 13 slew violations,
+one capacitance violation and one fanout violation.
+
+Both distinct netlists passed the check of 3,129 latches, both
+equivalence checks and the new SPI pin test. The equivalence checker
+also caught the deliberately corrupted netlist in both cases. Gate
+simulation here uses cell logic without wire delays.
+
+The same serial link can check an incoming frame while generating the
+check bits of an outgoing one. In [`crc`](../experiments/design2/crc.patch)
+(`97ba783`) both machines run the shipped CRC program. They transfer the
+bytes of `123456789` and the CRC-16/USB check bytes `C8 B4`. The receiver
+accepts the clean frame and rejects each of four single-bit errors.
+CRC-16/USB names the calculation here. This is a digital test.
+
+Write a machine mask to `CRC_ROUTE` at `0x63`. A set bit assigns that
+machine's control writes on virtual pins 24–26 to the second unit. At
+reset the mask is zero. Both units must be idle and no machine may
+write the enable pin on that clock. Each unit has its own owner,
+accumulator and choice between the two programmed profiles. Programming
+a profile changes it for both. The original result pins are 24 and 25,
+the new ones 28 and 29. Read the second unit's three controls in
+`CRC_ROUTE[18:16]` and its saved result in `CRC_AUX` at `0x64`.
+
+The pin test (`54b8b6f`) loads two different 32-bit words over SPI.
+The two outputs start together. The test samples the bits and compares
+each remainder with a separate calculation, using seeds 0 and 65,535.
+Host cleanup now releases both owners (`acb6965`).
+
+**What I did not check.** With repair stopped there was no final GDS,
+precheck, LVS or full routed pin suite. I did not test a USB transceiver
+or simultaneous traffic on two physical links.
+
+### Trying to fix the short CRC paths
+
+The [delay trial](../experiments/design2/timing/delay.patch) lets the
+repair finish selecting wires. For a short path to the memory it looks
+for a delay cell that drives just that one address or data input. It
+adds delay at the cell's input. The memory and its pin connections stay
+the same. For a late clock on a FIFO word, the repair can delay the
+signal that enables a write. It cannot select the clock itself.
+
+I tried the four new tests on the old repair first. All four caught
+the missing cases. All 28 layout tests passed with the change. On the
+first CRC route the tool found all 12 failing endpoints and seven others
+with less than 20 ps to spare. They use 15 wires. At 48% it found all
+285 failures and 71 other short paths on 146 wires.
+
+**What I did not check.** These counts test the choice of inputs.
+They do not tell us the timing after adding and routing the delays.
+
+### After the first CRC repair
+
+**Hold passed. Setup still missed by 1.36 ns.** I restored the first
+route for the 40% request, checked the five input files and repeated
+extraction. All 17 measurements matched. The build's own repair code
+then chose and changed the wires. I checked the connections of 42,447
+cells, including the SRAM, against the input netlist. Of the 23 added
+buffers, 15 add delay. The repair also changed 20 drive strengths.
+
+| [40% request, 47% start](../experiments/design2/failed/crc-pins-40.json) | Before | After |
+| --- | ---: | ---: |
+| Cells | 42,446 | 42,469 |
+| Area (µm²) | 620,234 | 620,666 |
+| Wire (µm) | 3,222,124 | 3,216,967 |
+| Slow setup (ns) | −3.9884 | −1.3589 |
+| Fast hold (ns) | −0.0624 | +0.0278 |
+| Setup failures | 110 | 69 |
+| Hold failures | 12 | 0 |
+| Slew, capacitance and fanout violations | 15, 0, 2 | 0, 0, 0 |
+| Power-grid errors | 0 | 0 |
+| Power and ground drop (mV) | 0.259, 0.175 | 0.259, 0.175 |
+
+All 22 supply stripes still connect. Both routes had zero routing
+errors, antenna violations and critical open pins. The register map
+did not change.
+
+**What I did not check.** This is a diagnostic reroute. I did not
+run this repair through GDS or test the other placement with it.
+
+### Long wires on small gates
+
+Three gates took 1.86, 1.86 and 1.29 ns on the new slowest path. None
+has a stronger version in the cell library. Two were missing from
+the original list of longest paths. Changing which gates drive the
+wires changed which path was slowest.
+
+The [drive trial](../experiments/design2/timing/drive.patch) asks the
+timing tool for the slow paths again after choosing stronger cells. If
+setup still fails, it looks for gates whose outputs take at least
+0.95 ns to change and have no larger cell in the library. It puts a
+buffer near the gate so that the buffer drives most of the wire. It
+gets the names and positions from the current build. The first trial
+picked five more wires, including the outputs of all three slow gates.
+
+All 31 tests of the layout tools passed. I preserved the sizing tool's
+call signature after a test caught an incompatible change to it.
+
+**Setup still failed.** The [new diagnostic route](../experiments/design2/failed/crc-drive-40.json)
+started from the same files as the first repair. Changes to the drive
+strengths and the 15 delays were the same. The five extra buffers
+cost 73 µm². The 0.28 ns setup change is too small to claim a gain.
+
+| 40% request, 47% start | First repair | With five more buffers |
+| --- | ---: | ---: |
+| Cells | 42,469 | 42,474 |
+| Area (µm²) | 620,666 | 620,739 |
+| Wire (µm) | 3,216,967 | 3,214,958 |
+| Slow setup (ns) | −1.3589 | −1.0765 |
+| Fast hold (ns) | +0.0278 | +0.0277 |
+| Setup failures | 69 | 60 |
+| Hold failures | 0 | 0 |
+| Power-grid errors | 0 | 0 |
+| Power and ground drop (mV) | 0.259, 0.175 | 0.259, 0.174 |
+
+The grid still has 22 stripes on the memory. The second repair also
+passed the routing, antenna, critical pin and electrical checks. The
+registers stayed the same. Of the 60 failing setup paths, 58 start at
+the same selector. Extra buffers cannot remove the chain of gates
+that works out how many bits of the register must start at one.
+
+**What I did not check.** I stopped this repair after timing and power
+analysis of one placement. I did not try it on the other placement or
+run GDS checks on it.
+
+### Checking the CRC on its first clock
+
+The [revised CRC](../experiments/design2/revision/crcseed.patch) checks
+all 32 bits at once. A program can still choose a profile and start
+the unit with the same instruction. It can read the result or send a
+bit on the very next clock. The register map stays the same.
+
+For a start value of all ones, the first one is at the lowest set bit
+of the polynomial. To check whether the expected result has this form,
+start with a zero just below bit 0. Each bit of the result should equal
+the previous bit of the result OR the current bit of the polynomial.
+Both inputs are already available at each position. For the send bit
+alone, it suffices to know whether the polynomial has any set bit.
+The shift register still needs the full starting value. Five steps now
+spread the ones by 1, 2, 4, 8 and 16 positions.
+
+The new test tries widths 1 through 32 with the other unit using a
+custom seed. The model passed before I changed the RTL. Both storage
+versions passed the concurrent CRC lockstep test. A separate
+[proof](../experiments/design2/prove_seed.py) compares the two versions
+of the unit with every input and initial state free. All outputs and
+the next values of all 236 state bits agree with both choices of fill.
+The standing CRC proof and cover also passed.
+
+The revised unit (`3029af9`) passed all 60 CRC tests in replay
+(24,649 clocks). The proof for old programs passed for both choices
+of fill. I stopped the first attempt at that proof to make room for
+the router. The second attempt used the result above. Either CRC can
+replace the other in the same circuit, so the proof of the surrounding
+core can use the simpler one. It checked all 5,380 shared state bits.
+
+The full proof run then stopped. I had named the top bit `high`, so
+the fault test could no longer replace bit 31 by bit 30 in the
+feedback calculation. I put that bit back in `now[31]` and kept
+the separate calculation for it. The unchanged test caught the
+wrong bit at step 5. A [new check](../experiments/design2/test_fault_sites.py)
+makes sure every trial has exactly one place for each of the twelve
+edits. It failed on the first version and passed after the fix.
+
+**What I did not check.** The proof uses flip-flops. The single large
+proof did not finish. Neither comparison establishes a speed gain
+after routing.
+
+## Eight narrow receives
+
+The SPI target takes eight bytes before the host reads one. On the same
+transfer the original queue stalls after four. [`queue`](../experiments/design2/queue.patch)
+(`1ebb44a`) keeps all four 32-bit TX slots. The cost is giving up half
+of each received word and controlling the writes to each half separately.
+
+Write the four-machine mask to `PACK_RX` at `0x65`, with all other bits
+zero. Changing a bit clears **both** queues of that machine. With neither
+queue joined, a set bit gives eight 16-bit RX slots. A right shift saves
+the upper half and a left shift saves the lower half. Reading repeats
+the saved half twice. Joined queues keep their usual widths and depths.
+Reset selects ordinary queues.
+
+The new proof compares an eight-slot queue with a shift register.
+It leaves pushes, pops, flushes, TX traffic and the choice of half free.
+One proof with a variable bit index ran for over 400 CPU seconds without
+finishing. Proving each of the 16 bit positions separately finished.
+Both full-queue and drain witnesses were reached.
+
+The pin test (`8a8ab2f`) clocks in eight serial bytes with all four
+transmit slots full, then reads them over SPI. Clearing a script after
+using the host helper restores word queues (`300a4a2`).
+
+### The first repair stopped on a pin name
+
+The first 40% build could not finish. The timing report drops the
+leading backslash used in Verilog to write an instance name with square
+brackets. The repair tool read a clock gate's input as a second wire.
+It asked OpenROAD to split 20 wires. Only 19 existed.
+
+On the [first route](../experiments/design2/failed/queue-40.json),
+starting at 46%, the 41,770 cells took 607,708 µm² and the wires
+3,064,474 µm. Slow setup was −1.8247 ns and fast hold +0.0647 ns.
+There were nine setup failures, 44 slew violations, three capacitance
+violations and two fanout violations. The grid had zero errors. The
+22 stripes touched the memory columns. The estimated drops were
+0.311 mV on power and 0.252 mV on ground. These are diagnostic figures
+before repair.
+
+The queue patch now ignores the leading escape when it looks up a pin.
+The new test failed on the original lookup. All 25 layout tests passed
+after the fix. On the actual reports, all 58 entries across the three
+corners now resolve to 19 wires. The gate input and its driver select
+the same wire. The model and hardware are unchanged.
+
+**What I did not check.** The new proof fixes the receive format. The
+lockstep test exercises changes of format. No extra full-width slots
+were added.
+
+### Matching pins with square brackets
+
+The delay trial hit a second problem on the 40% CRC route. Extraction
+reproduced all 17 timing, design and violation measurements above. The
+repair selected 23 wires, including 15 for delay, and 20 changes to
+drive strength. It then stopped when OpenROAD tried to identify a
+latch on the second wire. The tool read a list of names and escaped
+the brackets in one name twice.
+
+[The fix](../experiments/design2/timing/pins.patch) looks each name up
+once. It checks that the returned pin has the same name and passes
+the pin itself to OpenROAD. All 65 loads on the selected CRC wires
+resolved this way. The queue also has an indexed gate among its 19
+corrected wire choices. I included the fix in that trial too.
+
+The new test failed before the change. All 29 layout tests passed on
+the CRC version and all 26 passed on the queue version after it.
+
+**What I did not check.** Identifying the pins says nothing about the
+new wire lengths, the hold margin or the result of a full build.
+
+## A fifth machine
+
+Five instances of the shipped UART transmitter start on the same clock
+and send five different messages. [`fifth`](../experiments/design2/fifth.patch)
+(`94d768c`) adds a complete machine, 32 resident instructions and its
+own pair of queues. The tests drive it both by direct bus access and
+through the SPI host.
+
+Write exactly 1 to `FIFTH` at `0x68` to expose machine 4 until reset.
+It starts stopped. Bit 0 reads back the selection and bits 11–8 and
+15–12 give the TX and RX levels. Its registers at `0x70–0x7F` use the
+usual offsets. `CTRL` bits 12, 13 and 14 enable it, restart it and
+restart its divider. `IMEM_PTR` bit 12 selects its instruction memory.
+`DBG_CFGINFO` then reports five machines. Each group in `FSTAT` gains
+a fifth bit. `FDEBUG` bits 4, 12, 20, 5 and 6 report RX stall, RX
+underflow, TX overflow, TX stall and watchdog respectively.
+
+The fifth machine can take a link from machine 3 and wins a simultaneous
+pad write. Relative IRQ numbers still wrap modulo four. The store,
+interrupt summary and short SPI status retain their four-machine
+interfaces. Use full-width host words for machine 4. Only machine 0 has
+the Manchester receiver.
+
+The pin test (`6d2a274`) decodes five UART signals on the same clocks.
+The first host driver cleared another machine's fault flags when
+initializing one machine. The old write mask included bits that used to
+be spare. The driver now writes just the intended flags after the fifth
+machine has been enabled (`5a2bb96`).
+
+### How much horizontal wire is left
+
+**Not adopted.** The [three placement runs](../experiments/design2/failed/fifth-placement.json)
+all started at 56%. Each request (40%, 47%, 48%) was below the
+minimum that could contain the cells. All five input files for the
+repair step matched byte for byte, including the placement database.
+This gave us one placement to route.
+
+Before detailed routing there were 49,971 cells taking 727,478 µm²,
+plus 79,673.7 µm² of memory. The grid had zero errors after extending
+the stripes. Both supplies connected. Metal3 carries the horizontal
+wires. After reserving its usual safety margin and accounting
+for blockages, the global router needed 244,222 places on that layer
+and had 243,591. The shortages at individual locations added up to 23,052
+because spare space elsewhere on the chip cannot help a crowded spot.
+
+The first detailed route went from 93,361 violations to 1,187 after
+29 rounds of repair. The computer hit its memory limit during round
+30. That tells us the cost of the attempt. It leaves open how far
+the remaining rounds could have taken it.
+
+**What I did not check.** This attempt stopped before extracted timing,
+final wire length, voltage drop or GDS checks. The UART demonstration
+does not show that two complete USB or CAN programs can share the
+remaining resources.
+
+## A second address comparison
+
+Two copies of the address decoder can each recognize a different
+strobed address on one bus. They can also watch two buses. The
+[program survey](../experiments/design2/README.md#scope) lists multiple
+independent comparators as needing hardware. [`match`](../experiments/design2/match.patch)
+(`7fb936d`) duplicates the masked comparison and its one-clock result.
+
+The new `PIN_MATCH_B` at `0x67` takes desired pad levels in bits 15–0
+and a mask in bits 31–16. Write it through the usual sequencer. Read
+the result on virtual input 30. Reset leaves the mask empty and the
+result zero. The original comparison on pin 26 is independent.
+
+The pin test (`01e9a84`) presents all 16 addresses with both strobe
+levels and checks both output enables and answers. Clearing a script
+also clears the second comparison after using the host helper
+(`c88cc49`).
+
+**What I did not check.** These are equality tests. The trial does not
+provide arbitrary logic on the pins or capture pulses between clocks.
+
+## Two frame buffers
+
+Two maximum Ethernet frames fit at once. The test receives a 1,518-byte
+frame, rearms the shipped receiver and reads the first 32 words over
+SPI while a second frame arrives. It recovers both frames and checks
+both CRC verdicts. The receiver still needs the whole chip clocked
+at 40 MHz for this demonstration.
+
+[`store`](../experiments/design2/store.patch) (`6aed61d`) replaces the
+1,024 × 16 memory with one 1,024 × 32 memory. Each row holds one word
+from each bank. The macro grows from 236.80 to 416.64 µm wide at the
+same height of 336.46 µm. It still has one port. Reads and writes from
+different users take turns. The supply map comes from the new LEF
+and GDS. The three checks that open the gaps in the Metal4 obstruction
+now find 32 gaps instead of 16.
+
+Write `STORE_BANK` at `0x66` with bits 0–3 selecting the host, TX,
+RX including look-ups, and program pages respectively. Leave the higher
+bits zero. A busy engine keeps its selection. Read back the register to
+see which bits changed. Give the host one clock to refill after a
+change. Addresses still wrap at 1,024. Reset selects bank zero for all
+four users and preserves both banks.
+
+Some proofs plant faults at fixed lines and columns. The first edit
+moved the sites in the store. I moved the new bank selection logic
+out of their way (`96acdfc`). The same eleven edits still select the
+same operations or bit patterns, including the deliberately wrong
+comparison on line 263. The two tied-off data and write mask inputs
+are now 32 bits wide. The seven new software tests had identical
+replay counts before and after this correction (670,745 clocks).
+
+Both extra fault reviews passed, including the seven proofs about the
+memory's test inputs. The unchanged scripts open a fixed filename for
+the 16-bit wrapper. A [temporary link](../experiments/design2/README.md#mutation-proofs)
+gave them the PDK's 32-bit wrapper under that name. I checked the two
+paths byte for byte.
+
+**What I did not check.** The receiver has time to rearm between frames.
+This does not establish reception at the minimum gap or continuous
+capture above the host's read rate.
+
+### The first route with twice the storage
+
+**Not adopted.** The [three requests](../experiments/design2/failed/store-placement.json)
+of 40%, 47% and 48% all started at 49%. The five inputs to routing
+repair matched byte for byte. That left a single placement to route.
+It has 41,354 cells covering 604,141 µm² and a 140,183 µm² memory.
+The grid check found zero errors and both supplies connected.
+
+After 60 rounds the detailed router still reported 2,233 violations,
+down from 59,992. Metal4 alone had 2,081 shorts and 28 spacing errors.
+The other shorts were on Metal2 (36) and Metal3 (88). This first route
+used 3,099,909 µm of wire and 363,838 vias. It failed the antenna check
+on 17 pins of 17 nets. The tool inserted 17 diodes and started routing
+again. The computer ran out of memory during that step.
+
+**What I did not check.** The wire count is from before antenna repair.
+There is no final layout, extracted setup or hold slack, voltage drop
+or GDS check for this attempt.
+
+## Keeping signals off the memory
+
+Two designs sent signals into the blocked area of the memory. The global
+router draws boxes called guides to tell the detailed router where to
+put each wire. A guide can cross an obstacle when there is no easy way
+around it. On the wider memory 31 signals had guides more than one grid
+step inside the outline. With five machines there were 22. The second
+comparison at 47% had none.
+
+In round 43 of the first memory route, 2,163 of the 2,207 violations
+were Metal4 shorts. With five machines 1,007 of the last 1,187 were
+Metal4 shorts. The guide counts alone cannot tell us where the shorts
+are.
+
+The [new routing step](../experiments/design2/timing/edge.patch)
+directs these signals along the top and right edges of the memory.
+It leaves the pins and power stripes alone. It spreads the bends over
+several rows and columns so they do not all need the same track.
+
+| [Dry run](../experiments/design2/timing/guides.json) | Signals changed | Old boxes replaced | New boxes |
+| --- | ---: | ---: | ---: |
+| Wider memory | 31 | 802 | 249 |
+| Fifth machine | 22 | 442 | 194 |
+| Second comparison at 47% | 0 | 0 | 0 |
+
+Running the step twice changed nothing on the second pass. Before and
+after it, OpenROAD wrote byte-identical DEF files for each design.
+Those files contain the placement and existing wires. The changed
+guides live in the routing database. Both larger designs passed all 31
+tests of the layout tools. The model and registers stay the same.
+
+**What I did not check.** This test stops at the guides. It does not
+show that the wires fit, that the shorts disappear or that timing
+passes after the change.
+
+## Receiving 10BASE-T at the USB clock rate
+
+The [receiver trial](../experiments/design2/extension/rxfast.patch)
+reads a 10 Mbit/s digital signal with the board clock at 48 MHz.
+The shipped Ethernet receive program stays the same. With the board
+at that rate, the old receiver misses a 60-byte frame. The first new
+setting gets the bytes and a good CRC. A second setting also reads the
+frame when the sender moves individual edges too far for the first.
+
+an idea seen in another public entry in this competition
+
+### Choosing a window
+
+The old receiver expects eight samples per bit at 40 MHz. At 48 MHz
+it gets 9.6 on average. The receiver has to tell the transition in
+the middle of every bit from an extra one between equal bits. Write
+`MRX_CLOCK` at `0x69` with the receiver **off**. A write while it is
+on has no effect. Set the board clock separately.
+
+| Value | Board clock | What the receiver does |
+| ---: | ---: | --- |
+| 0 | 40 MHz | Uses the original window. This is the reset setting. |
+| 1 | 48 MHz | Counts half clocks from the last midpoint. Accepts the next edge at samples 7 through 12. |
+| 2 | 48 MHz | Follows the sender's clock. Use `host.manchester_rx_clock(48, follow=True)`. |
+
+Write **exactly 2** for tracking. All other words select the original
+40 MHz or the fixed 48 MHz window according to bit 0. An earlier
+version (`ada12b1`) read only the bottom two bits. The first receiver's
+lockstep test wrote `0xFFFFFFFE` to return to 40 MHz and got tracking
+instead. The model and the Verilog both made this mistake. Comparing
+one with the other could not catch it. The separate readback check
+did. The new register tests failed on both buses before the fix.
+With the change, the original test and the tracking test each passed
+in lockstep with flip-flops and with latches.
+
+### Why follow the clock
+
+In the first version (`0d66573`), every midpoint starts the count
+again. An early midpoint followed by a late boundary can make that
+boundary look like the next midpoint. The first 22 tests passed with
+Verilog replay, including 50 combinations of clock offset and sample
+phase. A whole-chip test read the frame back through SPI. Those tests
+used up to 4 ns of random jitter. They missed a weakness.
+
+The [extra test](../experiments/design2/extension/rxfast.patch) uses
+a 128-byte frame including its checksum. It changes the sample phase
+and random seed 100 times at each jitter limit. The sender is 100
+parts per million fast or slow. The two model decoders see the same
+digital edges. A pass requires every bit and both frame boundaries.
+
+| Maximum movement of each edge | Frames read by setting 1 | Frames read by setting 2 |
+| ---: | ---: | ---: |
+| 3.5 ns | 100 | 100 |
+| 6 ns | 100 | 100 |
+| 8 ns | 26 | 100 |
+| 12.5 ns | 0 | 100 |
+
+The second setting counts a bit as 48 units. Each sample advances
+the count by five. An early or late midpoint can move the predicted
+centre by just one unit, about 2.08 ns. This keeps a single misplaced
+edge from moving the whole window. The first six alternating bits
+have a wider window because there are no edges between them.
+
+Both the 1,517-byte and the 1,518-byte test frames with 12.5 ns of
+jitter failed with setting 1. Both came through intact with setting 2.
+Before the selector fix, all 26 new cases passed with replay across
+59 simulated chips and 545,442 clocks. Both new pin tests passed too.
+None of those cases wrote the word the lockstep test used.
+The selector and the longer counter together need five extra bits
+compared with the frozen chip. The first version needed one.
+
+**What I did not check.** Layout and the full regression are pending.
+This is digital reception only. Use `pulse_log2=None`. The transmit
+program and its link pulses still need 40 MHz. A common clock rate
+alone does not give Ethernet and full-speed USB enough machines,
+buffers or CRC units to run together. I did not test simultaneous
+operation, a transceiver, a cable or the pads. The jitter sweep cannot
+establish a bound for all possible signals.
+
+## Answering an Ethernet frame at 48 MHz
+
+**The receiver can now answer a ping at the same clock rate.** An
+[optional sending program](../experiments/design2/ethernet48/README.md)
+adds no gates to the receiver trial and needs no extra register.
+It uses machine 3 and 260 of the 263 store words left over after
+reserving space for a full received frame. Machine 0 runs the original
+store receiver with `MRX_CLOCK` set to 2.
+
+Five bits take exactly 24 clocks. The sender alternates two-clock
+and three-clock intervals in a fixed pattern so every half-bit
+boundary is within 0.4 clock of its ideal time. The host works
+harder. It computes the checksum and writes two 16-bit words for
+every byte. Replies fit up to 117 bytes before the checksum.
+The original sending program still needs its original clock.
+
+The [eight tests](../experiments/design2/ethernet48/checks.json)
+matched Verilog for 1,427,137 clocks. They covered every body length
+from 60 through 117 bytes, shorter bodies padded to 60, a link pulse
+after 16 ms, ARP and ping through both host interfaces, and sending
+117 bytes during reception of 1,514 bytes. The peer rejected a
+midpoint one clock late and a reversed bit with a stale checksum.
+Both assemblers gave the same 21 instructions.
+
+A separate whole-chip test sent 117 bytes through the output pair,
+connected pad 4 to pad 6 in simulation and read back the same bytes
+and a good checksum through SPI.
+
+**What I did not check.** The tests count clocks on a digital interface.
+I did not check the electrical timing of the pair, the board, an
+actual network connection or simultaneous use with USB. The host
+must still rearm the receiver before another frame can be kept.
+
+## Keeping a burst of Ethernet frames
+
+**One machine can keep 30 short frames while the host is busy.**
+The same [21 instructions](../experiments/design2/burst/README.md)
+work on the frozen chip at 40 MHz and on the receiver trial at 48 MHz.
+This separate receive program needs no new register or logic
+on either chip. It has the same cell, wire, grid and timing figures
+as its receiver.
+
+an idea seen in another public entry in this competition
+
+The host reserves enough memory for the longest expected burst.
+Each frame gets a final word with a bit count and a CRC flag. Once
+the program has taken the requested number of frames, the host reads
+backwards from the end pointer. Each count tells it where the previous
+frame ends. A frame too large for its reservation gets a special count
+and takes no space from the next one.
+
+The [six tests](../experiments/design2/burst/checks.json) agreed with
+Verilog for 397,242 clocks at 40 MHz and 449,883 clocks at 48 MHz.
+The sender put 96 bit times between the end of one checksum and the
+start of the next preamble. No host access occurred between frames.
+The first 30 frames of 64 bytes each took 1,020 words. A 31st did
+not overwrite them. All four spare words kept their original values.
+Other tests covered two frames of 1,018 bytes each, a 1,518-byte
+frame, odd lengths, bad checksums, truncation and cancelling mid-frame.
+The SPI pin test read two valid frames with a bad one between them.
+
+**What I did not check.** The length includes the four checksum bytes.
+The program stops after the requested count. There is no continuous
+capture, simultaneous sending or promise of two 1,518-byte buffers.
+The pin test uses digital simulation with no pad or cable delays.
+
+## Sizing gates on more than one path
+
+**The first receiver route missed setup by 0.1032 ns.** The automatic
+repair had improved slow setup from −2.3665 ns and fast hold from
+−0.0560 to +0.0679 ns. It changed the size of 23 gates and split
+three wires, two of them to delay short paths. All electrical checks
+passed. The starting placement was 46% for a request of 40%.
+
+The original worst path went from the CRC profile selector to result
+bit 28. After repair the nine late paths all started at bit zero of
+the first machine's program counter. Eight ended at the watchdog and
+one at an output pin. A different path can take the lead when wiring
+changes.
+
+The [extra pass](../experiments/design2/timing/margin.patch) checks
+up to 192 paths with less than 1 ns to spare. It can try the next
+path when no larger gate would help the first. The tool reverses a
+change that would make the worst slack more than 0.2 ps worse, even
+if it helps the path being examined. It chooses at most 32 extra
+changes. No name from the first run goes into the build.
+
+Two new tests with competing paths failed before this change. All 26
+layout tests passed on the receiver and all 28 on the queue with its
+pin fix. The new pass lives in the layout scripts, so the `src/` tree
+is unchanged. The complete staged tree identifies which script ran.
+
+**What I did not check.** Gate selection uses the old wires. The new
+placement and wires can change both setup and hold. A small positive
+estimate alone cannot qualify this change.
+
+### Checking the extra gate sizes on the same receiver
+
+**The second route cleared all nine setup failures.** The added sizes
+cost 76 µm². The two routes started from the same 46% placement.
+A 0.24 ns change is small enough that I would not count on it repeating.
+
+| 40% request | [First repair](../experiments/design2/failed/rxfast-40.json) | [Extra sizing](../experiments/design2/failed/rxmargin-preview-40.json) |
+| --- | ---: | ---: |
+| Gates resized | 23 | 38 |
+| Cells | 41,553 | 41,553 |
+| Area (µm²) | 606,944 | 607,020 |
+| Wire (µm) | 3,214,051 | 3,213,621 |
+| Setup (ns) | −0.1032 | +0.1365 |
+| Hold (ns) | +0.0679 | +0.0681 |
+| Grid errors | 0 | 0 |
+| Power drop (mV) | 0.284 | 0.284 |
+| Ground drop (mV) | 0.230 | 0.230 |
+
+I restored the ten files from before the filler cells were added.
+All 17 measurements matched after repeating the extraction. I ran
+the new selection on those reports and routed the changes again.
+Both routes had zero wire, antenna, slew, load or fanout violations.
+The 22 supply stripes on the memory columns were in place.
+
+**What I did not check.** These results go through timing and voltage
+drop only. I stopped Magic on the failing route to free memory.
+The next step reported zero errors even though the check had been
+interrupted. I excluded that result and all later checks. The reroute
+was a test on saved inputs. It cannot qualify the complete build.
+
+### Trying the repair on the eight-slot queue
+
+**One path still misses setup.** It starts at bit 7 of the SRAM output
+and ends at a bit of the transmit queue level. The new lookup found
+19 wires. The extra sizing pass and the original repair together
+changed 20 gates. No wire needed a hold delay.
+
+| 40% request, 46% start | [Before repair](../experiments/design2/failed/queue-40.json) | [After repair](../experiments/design2/failed/queuemargin-preview-40.json) |
+| --- | ---: | ---: |
+| Cells | 41,770 | 41,789 |
+| Area (µm²) | 607,708 | 608,085 |
+| Wire (µm) | 3,064,474 | 3,047,482 |
+| Setup (ns) | −1.8247 | −0.6607 |
+| Hold (ns) | +0.0647 | +0.0642 |
+| Late paths | 9 | 1 |
+| Slew, load and fanout violations | 44, 3, 2 | 0, 0, 0 |
+| Grid errors | 0 | 0 |
+| Power drop (mV) | 0.311 | 0.311 |
+| Ground drop (mV) | 0.252 | 0.253 |
+
+All 17 values in the first timing report repeated when I restored
+the router's files. One reroute ran out of memory while two other
+layouts were active. I repeated it with the same ten inputs and
+command. The final wires had no routing or antenna errors. Both
+supplies connected and 22 stripes landed on the memory columns.
+
+**What I did not check.** This test uses the saved first route.
+I stopped at voltage drop and did not run the GDS checks.
+
+### Shortening the trip through an inverter
+
+**One inverter sends a signal past its destination and back.**
+On the late queue path the first buffer sits near the memory,
+the next near the middle of the chip. The inverter between them
+sits near the far end.
+
+The [placement change](../experiments/design2/timing/bend.patch)
+looks for an inverter with a single buffer on each side among the
+gates already chosen for resizing. It finds the nearest position
+inside the rectangle between those buffers. A path through any point
+inside that rectangle can be as short as going straight from one
+buffer to the other along horizontal and vertical tracks. The script
+leaves the inverter in place if it would move less than 400 µm.
+
+Both geometry tests failed before the change. All 30 layout tests
+passed with it. On the actual placement the legalizer moved just
+[one of 41,790 components](../experiments/design2/timing/bend.json).
+The distance between the buffers by way of the inverter fell from
+1,816.26 µm to 648.30 µm. Both versions of the netlist and the timing
+constraints were byte for byte identical. No register changed.
+
+**What I did not check.** These distances use the positions of the
+cells. The wires may take a longer route. Moving an inverter may
+also make its other loads slower.

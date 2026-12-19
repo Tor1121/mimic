@@ -1,0 +1,216 @@
+diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
+index 9a9db0cbbca881b09763ecd8fb0f593e8f4cb90d..f7842e70beb1bad3438974fa8d30b571ad08c7cf 100644
+--- a/src/mimic_repair.tcl
++++ b/src/mimic_repair.tcl
+@@ -97,6 +97,28 @@ proc load_pin_objects {pins} {
+     return $objects
+ }
+ 
++# For a small gate driving a long wire, start that wire at a stronger
++# buffer. Place it one eighth of the way to the mean load position so the
++# original output sees only a short wire to the new buffer.
++proc drive_branch {x y loads} {
++    set n [llength $loads]
++    if {!$n || $n > 8} { error "invalid driver branch size" }
++    set pins {}
++    set sx 0
++    set sy 0
++    set real 0
++    foreach load $loads {
++        lassign $load pin u v diode
++        if {!$diode} { set real 1 }
++        lappend pins $pin
++        incr sx $u
++        incr sy $v
++    }
++    if {!$real} { error "no functional receiver" }
++    return [list $pins [expr {($x*7.0 + $sx/double($n))/8}] \
++                       [expr {($y*7.0 + $sy/double($n))/8}]]
++}
++
+ proc split_signal {net} {
+     set name [$net getName]
+     if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
+@@ -111,7 +133,7 @@ proc split_signal {net} {
+         if {![string match sg13cmos5l_* $master]} { error "macro on $name" }
+         lassign [$inst getLocation] u v
+         switch [$term getIoType] {
+-            OUTPUT { lappend drivers [list $u $v] }
++            OUTPUT { lappend drivers [list $u $v $master] }
+             INPUT {
+                 set pin "[$inst getName]/[[$term getMTerm] getName]"
+                 lappend loads [list $pin $u $v [expr {$master eq "sg13cmos5l_antennanp"}]]
+@@ -120,12 +142,15 @@ proc split_signal {net} {
+         }
+     }
+     if {[llength $drivers] != 1} { error "expected one driver on $name" }
+-    lassign [lindex $drivers 0] x y
++    lassign [lindex $drivers 0] x y driver
+     set delay [hold_branch $loads $::env(MIMIC_HOLD_PINS)]
+     set buffer sg13cmos5l_buf_4
+     if {[llength $delay]} {
+         lassign $delay pins bx by
+         set buffer sg13cmos5l_dlygate4sd3_1
++    } elseif {[llength $loads] <= 8 &&
++              [regexp {^sg13cmos5l_(o21ai|a22oi|a221oi|nand3b?)_1$} $driver]} {
++        lassign [drive_branch $x $y $loads] pins bx by
+     } else {
+         lassign [choose_branch $x $y $loads] pins bx by
+     }
+diff --git a/verif/layout/follow.tcl b/verif/layout/follow.tcl
+index 372774a9859bd96eb0fd52772f49d5ee38bea579..1303517e84e6f9b40a36f031fb722b4e5cd2a4e8 100644
+--- a/verif/layout/follow.tcl
++++ b/verif/layout/follow.tcl
+@@ -57,3 +57,28 @@ proc follow_paths {tried} {
+         if {!$changed} { break }
+     }
+ }
++
++# The IHP library has no larger version of some gates. Sizing their
++# neighbours can bring another such gate onto the longest path. Revisit
++# the timing graph after all replacements, before the new route.
++proc weak_outputs {} {
++    set seen {}
++    set paths [find_timing_paths -path_delay max -group_path_count 256 -sort_by_slack]
++    if {![llength $paths] || [get_property [lindex $paths 0] slack] >= 0} { return }
++    foreach path $paths {
++        if {[get_property $path slack] > 0.30} { break }
++        foreach point [get_property $path points] {
++            set obj [get_property $point pin]
++            set pin [get_property $obj full_name]
++            if {![regexp {^(_[0-9]+_)/Y$} $pin -> name] || $pin in $seen} { continue }
++            lappend seen $pin
++            set old [get_property [get_cells $name] ref_name]
++            if {![regexp {^(sg13cmos5l_(o21ai|a22oi|a221oi|nand3b?))_1$} $old -> base]} { continue }
++            if {[llength [get_lib_cells -quiet */${base}_2]]} { continue }
++            set rise [get_property $obj slew_max_rise]
++            set fall [get_property $obj slew_max_fall]
++            set slew [expr {max($rise,$fall)}]
++            if {$slew >= 0.95} { puts "Weak $pin $old $slew" }
++        }
++    }
++}
+diff --git a/verif/layout/repair.py b/verif/layout/repair.py
+index 522a3a7b7450851005c8a30598c1d681a78af6e9..d093604e72a481d7adf3316c039e6d31dbdf3b34 100644
+--- a/verif/layout/repair.py
++++ b/verif/layout/repair.py
+@@ -109,6 +109,7 @@ def plan(build, strengthen, hold, follow):
+         else:
+             from strength import choose
+         sizes = choose(build, follow=follow)
++        nets.extend(net for net in getattr(sizes, "buffers", ()) if net not in nets)
+     return nets, sizes, delays
+ 
+ 
+diff --git a/verif/layout/strength.py b/verif/layout/strength.py
+index f5065bcb82c0e5a7254939ee6d4e85c3bb24fb00..88788647ff2089b9c2cc688882983af600e3ae8d 100644
+--- a/verif/layout/strength.py
++++ b/verif/layout/strength.py
+@@ -5,6 +5,7 @@ the loads. Check the new extracted design at all corners before using it.
+ """
+ 
+ import json
++import math
+ from pathlib import Path
+ import re
+ import subprocess
+@@ -53,6 +54,31 @@ def follow_changes(output, netlist, chosen):
+     return found
+ 
+ 
++def weak_drivers(output, netlist, reserved):
++    """Identify the actual output nets. Leave earlier electrical and delay fixes alone."""
++    original = {name: (kind, pins) for name, kind, pins in cells(netlist)}
++    selected = []
++    for line in output.splitlines():
++        if not line.startswith("Weak "):
++            continue
++        _, pin, kind, slew = line.split()
++        name, port = pin.split("/")
++        if (not re.fullmatch(r"_\d+_", name) or port != "Y" or name not in original
++                or not re.fullmatch("sg13cmos5l_(o21ai|a22oi|a221oi|nand3b?)_1", kind)
++                or original[name][0] != kind or port not in original[name][1]
++                or not math.isfinite(float(slew)) or float(slew) < .95):
++            raise ValueError(f"Unexpected weak gate {pin}")
++        net = original[name][1][port]
++        if net not in reserved and net not in selected:
++            selected.append(net)
++    return selected
++
++
++class DriveChanges(dict):
++    """The usual mapping of cells to sizes, plus nets needing a stronger driver."""
++    buffers = ()
++
++
+ def choose(build, follow=False):
+     """Try drive changes with OpenSTA before placement and rerouting."""
+     run = build / "runs/wokwi"
+@@ -97,6 +123,7 @@ proc consider {inst old new} {
+     if follow:
+         commands += Path(__file__).with_name("follow.tcl").read_text()
+         commands += "\nfollow_paths $changed\n"
++        commands += "weak_outputs\n"
+     commands += 'puts "Estimate [slack]"\nexit\n'
+     process = subprocess.run(["sta", "-no_splash", "-exit", "/dev/stdin"],
+                              input=commands, text=True, stdout=subprocess.PIPE,
+@@ -111,7 +138,9 @@ proc consider {inst old new} {
+     selected = re.findall(r"^Strengthen (\S+) (\S+) (\S+)$", output, re.M)
+     if any(edit not in options for edit in selected):
+         raise ValueError("Unexpected change in the original pass")
+-    changes = {inst: (old, new) for inst, old, new in selected}
++    changes = DriveChanges({inst: (old, new) for inst, old, new in selected})
+     if follow:
+-        changes.update(follow_changes(output, report(nl), changes))
++        original = report(nl)
++        changes.update(follow_changes(output, original, changes))
++        changes.buffers = weak_drivers(output, original, set())
+     return changes
+diff --git a/verif/layout/test_drive.py b/verif/layout/test_drive.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..56582a55b0b9baab5bfdb57a14e69f3312807f48
+--- /dev/null
++++ b/verif/layout/test_drive.py
+@@ -0,0 +1,42 @@
++"""A gate with no stronger cell can use a buffer close to its output."""
++import subprocess
++import unittest
++from pathlib import Path
++
++from strength import weak_drivers
++
++
++class WeakDriver(unittest.TestCase):
++    def test_limit_buffers_to_slow_internal_gates_on_failing_paths(self):
++        netlist = """
++          sg13cmos5l_a22oi_1 _42_ (.A1(a), .A2(b), .B1(c), .B2(d), .Y(long));
++          sg13cmos5l_nand3_1 _53_ (.A(a), .B(b), .C(c), .Y(shared));
++        """
++        slow = "Weak _42_/Y sg13cmos5l_a22oi_1 1.73"
++        medium = "Weak _53_/Y sg13cmos5l_nand3_1 1.13"
++        text = "\n".join([slow, slow, medium])
++        self.assertEqual(weak_drivers(text, netlist, set()), ["long", "shared"])
++        self.assertEqual(weak_drivers(text, netlist, {"long"}), ["shared"])
++        for invalid in (slow.replace("42", "43"), slow.replace("a22oi", "and2"),
++                        slow.replace("_42_/Y", "_42_/B1"), slow.replace("1.73", "nan"),
++                        slow.replace("1.73", "0.01")):
++            with self.assertRaises(ValueError):
++                weak_drivers(invalid, netlist, set())
++
++    def test_badly_loaded_gate_drives_only_a_nearby_buffer(self):
++        script = Path(__file__).parents[2] / "src/mimic_repair.tcl"
++        cmd = f"source {{{script}}}\n" + """
++set loads {{a 1000 0 0} {b 5 0 0}}
++puts [drive_branch 0 0 $loads]
++puts [drive_branch 100 500 {{b 300 100 1} {c 300 100 0}}]
++puts [catch {drive_branch 0 0 {{a 10 10 1}}}]
++puts [catch {drive_branch 0 0 [lrepeat 9 {p 10 10 0}]}]
++"""
++        result = subprocess.run(["tclsh"], text=True, input=cmd, capture_output=True, check=True)
++        self.assertEqual(result.stderr, "")
++        self.assertEqual(result.stdout.splitlines(), [
++            "{a b} 62.8125 0.0", "{b c} 125.0 450.0", "1", "1"])
++
++
++if __name__ == "__main__":
++    unittest.main()

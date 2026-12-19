@@ -1,0 +1,2079 @@
+diff --git a/info.yaml b/info.yaml
+index 0d76e6bd222c999fe7fe0aa7fb176853b0059c68..fb32e9c2ea6db2db16a72debef4f30a4356f8729 100644
+--- a/info.yaml
++++ b/info.yaml
+@@ -23,7 +23,7 @@ project:
+     - "mimic_crc.v"
+     - "mimic_mrx.v"
+     - "mimic_store.v"
+-    - "RM_IHPSG13_1P_1024x16_c2_bm_bist.v"
++    - "RM_IHPSG13_1P_1024x32_c2_bm_bist.v"
+ 
+ # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+ pinout:
+diff --git a/src/RM_IHPSG13_1P_1024x32_c2_bm_bist.v b/src/RM_IHPSG13_1P_1024x32_c2_bm_bist.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..121228c34e838f06dd5c530af6c05f6175d5e248
+--- /dev/null
++++ b/src/RM_IHPSG13_1P_1024x32_c2_bm_bist.v
+@@ -0,0 +1,26 @@
++// SPDX-License-Identifier: Apache-2.0
++//
++// The ports of IHP's 1,024 x 32 single-port SRAM macro, as an empty module
++// for synthesis, which only has to know the macro's name and pins. The
++// layout, the timing and the simulation model are the PDK's own
++// (libs.ref/sg13cmos5l_sram); src/mimic_store.v is the only user.
++module RM_IHPSG13_1P_1024x32_c2_bm_bist (
++    input         A_CLK,
++    input         A_MEN,
++    input         A_WEN,
++    input         A_REN,
++    input  [9:0]  A_ADDR,
++    input  [31:0] A_DIN,
++    input         A_DLY,
++    output [31:0] A_DOUT,
++    input  [31:0] A_BM,
++    input         A_BIST_CLK,
++    input         A_BIST_EN,
++    input         A_BIST_MEN,
++    input         A_BIST_WEN,
++    input         A_BIST_REN,
++    input  [9:0]  A_BIST_ADDR,
++    input  [31:0] A_BIST_DIN,
++    input  [31:0] A_BIST_BM
++);
++endmodule
+diff --git a/src/config.json b/src/config.json
+index 5d14e487def16c097edfb62932668d03aeabec6c..c9911873fc7c986ee9b93ac0caa8ee2aa97ba45d 100644
+--- a/src/config.json
++++ b/src/config.json
+@@ -38,7 +38,7 @@
+ 
+   "//": "MIMIC_IHP_CELLS - host-written state in the library's latch cell instead of flip-flops",
+   "//": "(src/mimic_cfg.v). Without it the design is the same at every clock edge, and a quarter larger.",
+-  "//": "MIMIC_SRAM_MACRO - the store's memory (src/mimic_store.v) is IHP's 1,024 x 16 SRAM macro. Without",
++  "//": "MIMIC_SRAM_MACRO - the store's memory (src/mimic_store.v) is IHP's 1,024 x 32 SRAM macro. Without",
+   "//": "it the store keeps its words in a plain array, which is what simulation and the FPGA build use.",
+   "VERILOG_DEFINES": ["MIMIC_IHP_CELLS", "MIMIC_SRAM_MACRO"],
+ 
+@@ -158,28 +158,28 @@
+   "//": "Only the checks below get a temporary copy with the empty gaps in the Metal4 supply",
+   "//": "columns open. Placement, routing and stream-out use the foundry's outline throughout.",
+   "MACROS": {
+-    "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
++    "RM_IHPSG13_1P_1024x32_c2_bm_bist": {
+       "instances": {
+         "u_core.u_store.u_sram": {"location": [3.36, 3.78], "orientation": "FS"}
+       },
+-      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"],
+-      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef"],
++      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x32_c2_bm_bist.gds"],
++      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef"],
+       "nl": [],
+       "spef": {},
+-      "spice": ["pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_1024x16_c2_bm_bist.cdl"],
++      "spice": ["pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_1024x32_c2_bm_bist.cdl"],
+       "lib": {
+-        "nom_typ_1p20V_25C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib"],
+-        "nom_fast_1p32V_m40C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib"],
+-        "nom_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib"]
++        "nom_typ_1p20V_25C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_typ_1p20V_25C.lib"],
++        "nom_fast_1p32V_m40C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_fast_1p32V_m55C.lib"],
++        "nom_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_slow_1p08V_125C.lib"]
+       }
+     }
+   },
+ 
+   "//": "The router keeps off the macro's area on Metal2, Metal3 and Metal4.",
+   "ROUTING_OBSTRUCTIONS": [
+-    "Metal2 3.36 3.78 240.16 340.24",
+-    "Metal3 3.36 3.78 240.16 340.24",
+-    "Metal4 3.36 3.78 240.16 340.24"
++    "Metal2 3.36 3.78 420.00 340.24",
++    "Metal3 3.36 3.78 420.00 340.24",
++    "Metal4 3.36 3.78 420.00 340.24"
+   ],
+ 
+   "//": "The macro's two supplies (logic and memory cells) and its ground are the chip's VPWR and VGND.",
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 48635f1838deb4cbf361756e0d56f69466315dbc..38f232983e76a0b90bf49054ad220a382dc2abb1 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -42,6 +42,7 @@ localparam [6:0]  A_PIN_MATCH = 7'h60;
+ localparam integer PIN_MATCH_MASK_LSB = 16;
+ localparam [6:0]  A_CRC_INIT_A = 7'h61;
+ localparam [6:0]  A_CRC_INIT_B = 7'h62;
++localparam [6:0]  A_STORE_BANK = 7'h66;
+ localparam [31:0] ID_VALUE = 32'h4D494D43;
+ localparam [6:0]  A_IMEM_WORDS = 7'h20;
+ localparam integer IMEM_PTR_ADDR_LSB = 0;
+diff --git a/src/mimic_store.v b/src/mimic_store.v
+index 2d821900360b69f644e572510616ae2605a35ac1..c8a471662d0ef9e11a4b5d2a256b69c53f5a6396 100644
+--- a/src/mimic_store.v
++++ b/src/mimic_store.v
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: Apache-2.0
+ //
+-// mimic_store: a memory of 1,024 words of 16 bits beside the machines, and
++// mimic_store: two banks of 1,024 words of 16 bits beside the machines, and
+ // an engine that uses it. A STUDY (docs/store-study.md).
+ //
+ // The store has no path of its own into a machine. It sits on the register
+@@ -37,7 +37,7 @@
+ // step: one block works out the next state in the order the model does.
+ // The lockstep test compares the two after every clock.
+ //
+-// The memory is the process's macro RM_IHPSG13_1P_1024x16_c2_bm_bist when
++// The memory is the process's macro RM_IHPSG13_1P_1024x32_c2_bm_bist when
+ // MIMIC_SRAM_MACRO is defined, and an array that behaves like it otherwise
+ // (simulation, the FPGA).
+ 
+@@ -86,6 +86,7 @@ module mimic_store #(
+     localparam [2:0] E_NONE = 3'd0, E_WORD = 3'd1, E_JUMP = 3'd2, E_TX = 3'd3, E_RX = 3'd4, E_LOOK = 3'd5;
+ 
+     // ---------------------------------------------------------------- state
++    reg [3:0]        bank;                // {page, RX or look-up, TX, host}
+     reg [9:0]        ptr;
+     reg              refill;
+     reg [15:0]       ahead_q, pg_data_q, tx_word_q, rx_word, ans_q;
+@@ -105,19 +106,17 @@ module mimic_store #(
+     reg              tx_wide;
+     reg [15:0]       tx_low;
+     wire             tx_high = tx_wide && (tx_addr[0] != tx_end[0]);
+-    // Looking up (STREAM_RX bit 30): the words machine rx_sm pushes are not
+-    // kept one after another. Each is an address, and what the store has
+-    // there goes to the same machine's TX queue. With bit 27 the address
+-    // counts bytes: its low bit picks the half of the word.
++    // STREAM_RX bit 30 sends the word at each pushed address to TX.
++    // With bit 27 the low address bit chooses a byte in that word.
+     reg              rx_look, rx_bytes;
+-    // Writing at an address (STREAM_RX bit 26, with bit 30 and without bit
+-    // 27): a pushed word with bit 26 set is {address [25:16], data [15:0]}
+-    // and is written there. rx_addr holds the address meanwhile; a look-up
+-    // has no use for it.
++    // In word lookup mode, bit 26 lets a push request a write.
++    // Bit 26 of the pushed word selects a write of [15:0] at [25:16].
+     reg              rx_poke, rx_wr;          // switched on; the word in hand is such a write
+     reg              ans_have, ans_odd;       // an answer on its way; the half it is
+ 
+     // the memory gives a word out in the clock after it was asked for
++    wire [31:0] both;
++    wire        m_bank, bank_addr, bank_write;
+     wire [15:0] m_dout;
+     wire [15:0] ahead   = (last_rd == F_AHEAD) ? m_dout : ahead_q;
+     wire [15:0] pg_data = (last_rd == F_PAGE)  ? m_dout : pg_data_q;
+@@ -127,7 +126,7 @@ module mimic_store #(
+     // ------------------------------------------------ this clock's decisions
+     reg  wait_q;                              // a write of the host's waits for the sequencer
+     reg [1:0] ew;                             // the sequencer is busy with a page word: {its second clock, its first}
+-    wire mine  = (h_addr >= A_STORE_PTR) && (h_addr <= A_STREAM_RX);
++    wire mine  = ((h_addr >= A_STORE_PTR) && (h_addr <= A_STREAM_RX)) || bank_addr;
+     wire own   = (h_we | h_re) && mine;
+     wire waiting = wait_q && !(h_we | h_re);  // (a new access by the host takes its place)
+     wire again = waiting && seq_idle;         // the waiting write is made again in this clock
+@@ -151,7 +150,7 @@ module mimic_store #(
+     reg [2:0] eng;
+     always @* begin
+         eng = E_NONE;
+-        if (!h_bus) begin
++        if (!h_bus && !(own && bank_addr)) begin  // retain the host's bus priority
+             if (pg_busy && pg_have && seq_idle)                                  eng = E_WORD;
+             else if (pg_busy && pg_word == 6'd32 && !pg_jump && seq_idle)        eng = E_JUMP;
+             else if (tx_have && !tx_full[tx_sm])                                 eng = E_TX;
+@@ -185,6 +184,7 @@ module mimic_store #(
+         h_rdata = c_rdata;
+         if (mine) begin
+             case (h_addr)
++                A_STORE_BANK: h_rdata = {28'd0, bank};
+                 A_STORE_PTR:  h_rdata = {22'd0, ptr};
+                 A_STORE_DATA: h_rdata = {16'd0, ahead};
+                 A_PAGE_LOAD:  h_rdata = {{(32-N_SM){1'b0}}, pend | hold};
+@@ -202,21 +202,21 @@ module mimic_store #(
+                          f_look ? look_addr : tx_addr;
+     wire [15:0] m_din  = h_mem_wr ? h_wdata[15:0] : rx_word;
+ `ifdef MIMIC_SRAM_MACRO
+-    RM_IHPSG13_1P_1024x16_c2_bm_bist u_sram (
++    RM_IHPSG13_1P_1024x32_c2_bm_bist u_sram (
+         .A_CLK(clk), .A_MEN(m_wen | m_ren), .A_WEN(m_wen), .A_REN(m_ren),
+-        .A_ADDR(m_addr), .A_DIN(m_din), .A_DLY(1'b1), .A_DOUT(m_dout), .A_BM(16'hFFFF),
++        .A_ADDR(m_addr), .A_DIN({m_din, m_din}), .A_DLY(1'b1), .A_DOUT(both), .A_BM({{16{m_bank}}, {16{~m_bank}}}),
+         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
+-        .A_BIST_ADDR(10'd0), .A_BIST_DIN(16'd0), .A_BIST_BM(16'd0));
++        .A_BIST_ADDR(10'd0), .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0));
+ `else
+-    reg [15:0] mem [0:1023];
+-    reg [15:0] m_dout_q;
+-    integer k;
+-    initial for (k = 0; k < 1024; k = k + 1) mem[k] = 16'd0;
++    reg [15:0] mem [0:1023], upper [0:1023];
++    reg [31:0] m_dout_q;  integer k;
++    initial for (k = 0; k < 1024; k = k + 1) {upper[k], mem[k]} = 32'd0;
+     always @(posedge clk) begin
+-        if (m_wen)      mem[m_addr] <= m_din;
+-        else if (m_ren) m_dout_q <= mem[m_addr];
++        if (m_wen && !m_bank) mem[m_addr] <= m_din;
++        if (m_wen &&  m_bank) upper[m_addr] <= m_din;
++        if (m_ren && !m_wen) m_dout_q <= {upper[m_addr], mem[m_addr]};
+     end
+-    assign m_dout = m_dout_q;
++    assign both = m_dout_q;
+ `endif
+ 
+     // ------------------------------------------------------- the next state
+@@ -280,9 +280,9 @@ module mimic_store #(
+             n_tx_addr = tx_addr + 10'd1;
+             if (tx_addr + 10'd1 == tx_end) n_tx_run = 1'b0;
+         end
+-        // a machine's word goes to the address the host's pointer is at: the
+-        // word read ahead for the host is stale, and is read again
+-        if (f_rx && rx_addr == ptr) n_refill = 1'b1;
++        // A host bank change or a write to the prefetched word makes that read stale.
++        if (bank_write && h_wdata[0] != bank[0]) n_refill = 1'b1;
++        if (f_rx && bank[2] == bank[0] && rx_addr == ptr) n_refill = 1'b1;
+         if (f_rx && rx_wr) begin                      // a write at an address: no next address, no end
+             n_rx_have = 1'b0;  n_rx_wr = 1'b0;
+         end else if (f_rx) begin
+@@ -338,9 +338,18 @@ module mimic_store #(
+             tx_wide <= 1'b0;  tx_low <= 16'd0;
+             ans_q <= 16'd0;  rx_look <= 1'b0;  rx_bytes <= 1'b0;  ans_have <= 1'b0;  ans_odd <= 1'b0;
+             rx_poke <= 1'b0;  rx_wr <= 1'b0;
++            bank <= 4'd0;
+         end else begin
+             wait_q <= (h_we && !own && seq_target && |ew) || (waiting && !seq_idle);
+             ew     <= {ew[0], eng == E_WORD};
++            // A busy engine cannot switch halfway through a transfer.
++            // A new page request on this edge starts in the selected bank.
++            if (bank_write) begin
++                bank[0] <= h_wdata[0];
++                if (!tx_run && !tx_have) bank[1] <= h_wdata[1];
++                if (!rx_run) bank[2] <= h_wdata[2];
++                if (hold == 0) bank[3] <= h_wdata[3];
++            end
+             ptr <= n_ptr;  refill <= n_refill;
+             ahead_q <= ahead;  pg_data_q <= pg_data;  tx_word_q <= tx_word;  rx_word <= n_rx_word;
+             if (load_tx) tx_wide <= h_wdata[STREAM_WIDE_LSB];
+@@ -361,6 +370,19 @@ module mimic_store #(
+         end
+     end
+ 
++    // -------------------------------------------------------- bank selection
++    // Each client sees 1,024 words in the low or high half of one row.
++    // The four clients still take turns on one memory port.
++    assign bank_addr = h_addr == A_STORE_BANK;
++    assign bank_write = h_we && bank_addr && h_wdata[31:4] == 28'd0;
++    assign m_bank = (h_mem_wr || f_ahead) ? bank[0] : f_page ? bank[3] :
++                    (f_rx || f_look) ? bank[2] : bank[1];
++    // Remember the selector used by this read. A host bank change can
++    // coincide with the last read of the old bank.
++    reg         read_bank;
++    always @(posedge clk) read_bank <= m_bank;
++    assign m_dout = read_bank ? both[31:16] : both[15:0];
++
+     wire _unused = &{sm_enable, seq_rel[6], 1'b0};
+ 
+ `ifdef FORMAL
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index 8cb4d4950a83e40a6a5912ce836421caf5b42493..0abbbe2061066c403d7ba6c49d21582e579bfa55 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -49,6 +49,7 @@ PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads
+ PIN_MATCH_MASK_LSB = 16
+ CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
+ CRC_INIT_B = 0x62
++STORE_BANK = 0x66         # [3:0] page, RX/lookup, TX and host each select a bank of 1,024 words
+ 
+ ID_VALUE = 0x4D494D43
+ 
+diff --git a/sw/mimic/store.py b/sw/mimic/store.py
+index 3ddba8588360349445ff84c9c388dae15e59db10..2cf67e51a1d4d40af3e6804aa086b6e83f6190a2 100644
+--- a/sw/mimic/store.py
++++ b/sw/mimic/store.py
+@@ -13,6 +13,9 @@ done over SPI:
+ 
+ The five store registers are
+ 
++    STORE_BANK  0x66  [0] host, [1] TX, [2] RX and look-up, [3] pages
++                     Bank zero after reset. Select a stream or page bank when
++                     idle. Allow one clock to refill after a host bank change.
+     STORE_PTR   0x1B  [9:0] word address of the next host access
+     STORE_DATA  0x1C  write: the word goes there; read: the word there;
+                       the address then goes up by one
+@@ -87,6 +90,9 @@ JMP_0 = 0x0000
+ HOSTRX_TOP = getattr(R, "EXTCTRL_HOSTRX_TOP_LSB", 10)
+ 
+ 
++HOST_BANK, TX_BANK, RX_BANK, PAGE_BANK = range(4)
++
++
+ def _mask(n):
+     return (1 << n) - 1
+ 
+@@ -156,6 +162,8 @@ class MimicStore:
+         n = self.core.n_sm
+         if "mem" not in self.__dict__:      # a reset does not clear the macro: what is in it stays
+             self.mem = [0] * WORDS
++            self.upper = [0] * WORDS
++        self.bank = 0
+         self.ptr = 0
+         self.ahead = 0                  # the word at `ptr`, read ahead for the host
+         self.refill = False             # ... is to be read again
+@@ -177,13 +185,17 @@ class MimicStore:
+         self.swaps = 0                  # swaps completed (for tests and the page)
+         self.did = []                   # what the store did in the last clock (for coverage)
+ 
++    def _memory(self, selector):
++        return self.upper if self.bank & (1 << selector) else self.mem
++
+     # ------------------------------------------------------------ one clock
+     def _plan(self, bus):
+         """What this clock will do, worked out from the state at its start
+         and changing nothing: the host's access to the store's own
+         registers, who gets the macro's port, and who gets the bus."""
+         core, n = self.core, self.core.n_sm
+-        own = bus is not None and STORE_PTR <= bus[1] <= STREAM_RX
++        bank_access = bus is not None and bus[1] == R.STORE_BANK
++        own = bank_access or (bus is not None and STORE_PTR <= bus[1] <= STREAM_RX)
+         rdata = None
+         port_free = True                # the macro does one thing a clock
+         nxt = {}                        # the store's own registers at the next edge
+@@ -192,7 +204,16 @@ class MimicStore:
+         if own:
+             kind, addr = bus[0], bus[1]
+             data = bus[2] & 0xFFFFFFFF if kind == "w" else 0
+-            if addr == STORE_PTR:
++            if bank_access:
++                rdata = self.bank
++                if kind == "w" and data < 16:
++                    # A busy engine keeps its bank even during a host change.
++                    busy = (int(self.tx.run or self.tx.have) << 1
++                            | int(self.rx.run) << 2 | int(bool(self.hold)) << 3)
++                    nxt["bank"] = (self.bank & busy) | (data & ~busy)
++                    if (data ^ self.bank) & 1:
++                        nxt["refill"] = True
++            elif addr == STORE_PTR:
+                 rdata = self.ptr
+                 if kind == "w":
+                     nxt["ptr"], nxt["refill"] = data & (WORDS - 1), True
+@@ -228,7 +249,7 @@ class MimicStore:
+ 
+         # 2. the macro's port: the host's read-ahead, then the engine's fetches
+         if port_free and self.refill:
+-            nxt["ahead"], port_free = self.mem[self.ptr], False
++            nxt["ahead"], port_free = self._memory(HOST_BANK)[self.ptr], False
+             nxt.setdefault("refill", False)
+         fetch = None
+         if port_free and self.pg_busy and not self.pg_have and self.pg_word < PAGE_WORDS:
+@@ -244,7 +265,8 @@ class MimicStore:
+         # 3. the bus: the host's access, or one of the engine's
+         engine = None
+         core_bus = host_bus
+-        if host_bus is None and not waiting:
++        # Keep the former bus priority at this address, including on a read.
++        if host_bus is None and not waiting and not bank_access:
+             if self.pg_busy and self.pg_have and core.sw_stage == 0:
+                 engine = "page_word"
+                 core_bus = ("w", R.IMEM_DATA, self.pg_data)
+@@ -267,6 +289,8 @@ class MimicStore:
+         """What one of the store's own registers shows (it is chosen by the
+         address lines alone, access or not)."""
+         n = self.core.n_sm
++        if addr == R.STORE_BANK:
++            return self.bank
+         if addr == STORE_PTR:
+             return self.ptr
+         if addr == STORE_DATA:
+@@ -280,7 +304,7 @@ class MimicStore:
+         `addr` on its address lines, whoever has the bus. (The SPI port looks
+         at it a clock before it says "read"; the lockstep test looks in every
+         clock.)"""
+-        if STORE_PTR <= addr <= STREAM_RX:
++        if STORE_PTR <= addr <= STREAM_RX or addr == R.STORE_BANK:
+             return self.own_read(addr)
+         return self.core._bus_read(addr, {}, pins)
+ 
+@@ -409,9 +433,9 @@ class MimicStore:
+         if fetch is not None:
+             what, addr = fetch
+             if what == "page":
+-                self.pg_data, self.pg_have = self.mem[addr], True
++                self.pg_data, self.pg_have = self._memory(PAGE_BANK)[addr], True
+             elif what == "look":
+-                word = self.mem[addr >> 1]
++                word = self._memory(RX_BANK)[addr >> 1]
+                 if self.rx.bytes:
+                     self.rx.ans = (word >> 8 if addr & 1 else word) & 0xFF
+                 else:
+@@ -423,15 +447,15 @@ class MimicStore:
+                 else:
+                     self.tx.have = not self.tx.wide
+                     self.tx.advance()
+-                self.tx.word = self.mem[addr]
++                self.tx.word = self._memory(TX_BANK)[addr]
+             elif self.rx.wr:                                # a write at an address: no next address, no end
+-                self.mem[addr] = self.rx.word
++                self._memory(RX_BANK)[addr] = self.rx.word
+                 self.rx.have = self.rx.wr = False
+-                stale = addr == self.ptr
++                stale = addr == self.ptr and (self.bank ^ (self.bank >> 2)) & 1 == 0
+             else:
+-                self.mem[addr] = self.rx.word
++                self._memory(RX_BANK)[addr] = self.rx.word
+                 self.rx.have = False
+-                stale = addr == self.ptr
++                stale = addr == self.ptr and (self.bank ^ (self.bank >> 2)) & 1 == 0
+                 self.rx.addr = (self.rx.addr + 1) % WORDS
+                 if self.rx.addr == self.rx.end:
+                     self.rx.run = False
+@@ -448,7 +472,9 @@ class MimicStore:
+ 
+         # 6. the host's writes to the store's registers
+         if "mem" in nxt:
+-            self.mem[nxt["mem"][0]] = nxt["mem"][1]
++            self._memory(HOST_BANK)[nxt["mem"][0]] = nxt["mem"][1]
++        if "bank" in nxt:
++            self.bank = nxt["bank"]
+         if "ahead" in nxt:
+             self.ahead = nxt["ahead"]
+         if "ptr" in nxt:
+@@ -525,7 +551,7 @@ class StoreBus(ModelBus):
+             self._step(None)
+             return
+         super().write(addr, data)
+-        if addr in (STORE_PTR, STORE_DATA):
++        if addr in (STORE_PTR, STORE_DATA, R.STORE_BANK):
+             self.idle(1)
+ 
+     def read(self, addr):
+@@ -538,6 +564,15 @@ class StoreBus(ModelBus):
+ class StoreHost(Host):
+     """`Host` with the store's registers."""
+ 
++    def store_banks(self, *, host=0, tx=0, rx=0, pages=0):
++        """Set all four selectors. Read back the accepted mask. A busy
++        engine keeps its old bank and the host can still switch."""
++        for bit in (host, tx, rx, pages):
++            if bit not in (0, 1):
++                raise ValueError("a store bank must be 0 or 1")
++        self.bus.write(R.STORE_BANK, host | tx << 1 | rx << 2 | pages << 3)
++        return self.bus.read(R.STORE_BANK)
++
+     def store_write(self, addr, words, wide=False):
+         """At 16-bit address `addr`, store 16-bit words or 32-bit pairs, low half first."""
+         self.bus.write(STORE_PTR, addr)
+diff --git a/sw/tests/test_store_banks.py b/sw/tests/test_store_banks.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..da089d53949589678a33208ca3f0ecc5887dce5f
+--- /dev/null
++++ b/sw/tests/test_store_banks.py
+@@ -0,0 +1,124 @@
++"""Two frames or programs can now occupy the same addresses in different banks."""
++import pytest
++
++from eth_10base_t import frame
++from mimic import regs as R
++from mimic.asm import assemble_one
++from mimic.host import SMConfig
++from mimic.sim import Sim
++from test_ethernet_store_rx import bench, packet
++
++
++@pytest.mark.parametrize("spi", [False, True])
++def test_bank_switch_refills_at_the_old_pointer(spi):
++    chip = Sim(spi=spi)
++    h = chip.host
++    assert chip.bus.read(R.STORE_BANK) == 0
++    for bank in (0, 1):
++        assert h.store_banks(host=bank) == bank
++        h.store_write(1023, [0x1234 ^ bank, 0xBCDE ^ bank])
++    chip.bus.write(R.STORE_PTR, 1023)
++    chip.bus.write(R.STORE_BANK, 0)
++    assert chip.bus.read(R.STORE_DATA) == 0x1234
++    chip.bus.write(R.STORE_BANK, 1)
++    assert chip.bus.read(R.STORE_DATA) == 0xBCDF
++    chip.bus.write(R.STORE_BANK, 0x8000000E)
++    assert chip.bus.read(R.STORE_BANK) == 1
++    assert h.store_read(1023, 1, wide=True) == [0xBCDF1235]
++    with pytest.raises(ValueError):
++        h.store_banks(host=2)
++
++
++def test_all_2048_words_are_distinct():
++    chip = Sim()
++    h = chip.host
++    words = [[(i * 271 ^ (bank * 0xFFFF)) & 0xFFFF for i in range(1024)] for bank in (0, 1)]
++    for bank in (0, 1):
++        h.store_banks(host=bank)
++        h.store_write(0, words[bank])
++    for bank in (0, 1):
++        h.store_banks(host=bank)
++        assert h.store_read(0, 1024) == words[bank]
++
++
++def test_a_stalled_pair_keeps_its_bank():
++    chip = Sim()
++    h = chip.host
++    h.store_banks(host=1, tx=1)
++    h.store_write(1023, [0x8942BADC], wide=True)
++    h.store_banks(tx=1)
++    h.store_write(1023, [0xFEED1111], wide=True)
++    prog = assemble_one(".program drain\n pull block\n mov x, osr\n")
++    h.load_program(prog, 0)
++    h.sm_init(0, SMConfig.for_program(prog))
++    for i in range(4):
++        h.put(0, i)
++    h.stream_tx(0, 1023, 1, wide=True)
++    assert h.store_banks() == 2
++    assert h.store_read(1023, 1, wide=True) == [0xFEED1111]
++    h.set_enabled(1)
++    chip.run(24)
++    assert chip.bus.read(R.sm_reg(0, R.SM_DBG_X)) == 0x8942BADC
++    assert h.store_banks() == 0
++
++
++def test_a_page_in_progress_is_wholly_from_one_bank():
++    chip = Sim()
++    h = chip.host
++    for bank in (0, 1):
++        h.store_banks(host=bank, pages=bank)
++        h.store_page(31, assemble_one(f".program set_x\n set x, {12 + bank}\n jmp 1\n"))
++    h.page_load(2, 31)
++    assert h.store_banks() == 8
++    chip.run(120)
++    h.set_enabled(1 << 2)
++    chip.run(8)
++    assert chip.bus.read(R.sm_reg(2, R.SM_DBG_X)) == 13
++    assert h.store_banks() == 0
++    h.page_load(2, 31)
++    chip.run(120)
++    assert chip.bus.read(R.sm_reg(2, R.SM_DBG_X)) == 12
++
++
++def test_a_program_looks_up_a_byte_in_the_other_bank():
++    chip = Sim()
++    h = chip.host
++    h.store_write(3, [0x1122])
++    h.store_banks(host=1, rx=1)
++    h.store_write(3, [0xABCD])
++    h.look_up(2, bytes=True)
++    assert h.store_banks() == 4
++    prog = assemble_one(".program lookup\n set x, 7\n mov isr, x\n push block\n"
++                        " pull block\n mov y, osr\n jmp 5\n")
++    h.load_program(prog, 2)
++    h.sm_init(2, SMConfig.for_program(prog))
++    h.set_enabled(1 << 2)
++    chip.run(24)
++    assert chip.bus.read(R.sm_reg(2, R.SM_DBG_Y)) == 0xAB
++    assert h.store_read(3, 1) == [0x1122]
++
++
++def test_two_maximum_ethernet_frames_without_reading_out_the_first():
++    # The shipped receiver samples at 40 MHz. Leave time to rearm it over SPI.
++    chip, line, eth = bench(spi=True)
++    first = packet(1518)
++    second = frame(first[:14] + bytes(x ^ 0xFF for x in first[14:-4]))
++    assert len(second) == len(first) == 1518
++    chip.run(line.send(first) + 64)
++    assert chip.host.stream_left(rx=True) == (0, False)
++    eth.stop_listening()
++    assert chip.host.store_banks(rx=1) == 4
++    eth.listen()
++    start = len(chip.out)
++    clocks = line.send(second)
++    prefix = chip.host.store_read(0, 32)   # SPI reads bank zero during the second frame
++    spent = len(chip.out) - start
++    assert 1024 < spent < clocks
++    chip.run(clocks - spent + 64)
++    assert chip.host.store_banks(host=1, rx=1) == 5
++    assert eth.poll_raw() == (second, True)
++    assert chip.host.store_banks() == 0
++    saved = chip.host.store_read(0, eth.WORDS)
++    assert saved[:32] == prefix
++    assert saved[-1] & (1 << 14)
++    assert b"".join(w.to_bytes(2, "little") for w in saved[:-2]) == first
+diff --git a/test/store_banks.py b/test/store_banks.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9891df7abd90584162221d3245a20dc133978ede
+--- /dev/null
++++ b/test/store_banks.py
+@@ -0,0 +1,29 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Check the write masks of the wide macro through the real SPI port."""
++import cocotb
++
++import test as chip
++from mimic import regs as R
++from mimic.store import StoreHost
++
++
++@cocotb.test()
++async def both_halves(dut):
++    _, bus, _ = await chip.start(dut)
++    host = StoreHost(bus)
++
++    def check():
++        assert bus.read(R.STORE_BANK) == 0
++        low = [0, 0xFFFF, 0x55AA, 0xAA55] + [1 << i for i in range(16)]
++        high = [0xFFFF ^ w for w in low]
++        host.store_write(1014, low)
++        assert host.store_banks(host=1) == 1
++        host.store_write(1014, high)
++        assert host.store_read(1014, len(high)) == high
++        assert host.store_banks() == 0
++        assert host.store_read(1014, len(low)) == low
++        host.store_write(1014, low[::-1])
++        assert host.store_banks(host=1) == 1
++        assert host.store_read(1014, len(high)) == high
++
++    await chip.bridge(check)()
+diff --git a/verif/layout/RM_IHPSG13_1P_1024x32_c2_bm_bist.supply.json b/verif/layout/RM_IHPSG13_1P_1024x32_c2_bm_bist.supply.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7b4accdf68fec03c89a02dd6fb7a0ccf4f705c9
+--- /dev/null
++++ b/verif/layout/RM_IHPSG13_1P_1024x32_c2_bm_bist.supply.json
+@@ -0,0 +1,1387 @@
++{
++ "macro": "RM_IHPSG13_1P_1024x32_c2_bm_bist",
++ "size": [
++  416.64,
++  336.46
++ ],
++ "layer": "Metal4",
++ "spacing": 0.24,
++ "pins": {
++  "VSS!": [
++   [
++    403.95,
++    0.0,
++    406.76,
++    336.46
++   ],
++   [
++    392.71,
++    0.0,
++    395.52,
++    336.46
++   ],
++   [
++    381.47,
++    0.0,
++    384.28,
++    336.46
++   ],
++   [
++    370.23,
++    0.0,
++    373.04,
++    336.46
++   ],
++   [
++    358.99,
++    0.0,
++    361.8,
++    336.46
++   ],
++   [
++    347.75,
++    0.0,
++    350.56,
++    336.46
++   ],
++   [
++    336.51,
++    0.0,
++    339.32,
++    336.46
++   ],
++   [
++    325.27,
++    0.0,
++    328.08,
++    336.46
++   ],
++   [
++    314.03,
++    0.0,
++    316.84,
++    336.46
++   ],
++   [
++    302.79,
++    0.0,
++    305.6,
++    336.46
++   ],
++   [
++    291.55,
++    0.0,
++    294.36,
++    336.46
++   ],
++   [
++    280.31,
++    0.0,
++    283.12,
++    336.46
++   ],
++   [
++    269.07,
++    0.0,
++    271.88,
++    336.46
++   ],
++   [
++    257.83,
++    0.0,
++    260.64,
++    336.46
++   ],
++   [
++    246.59,
++    0.0,
++    249.4,
++    336.46
++   ],
++   [
++    235.35,
++    0.0,
++    238.16,
++    336.46
++   ],
++   [
++    224.94,
++    0.0,
++    227.75,
++    336.46
++   ],
++   [
++    214.64,
++    0.0,
++    217.45,
++    336.46
++   ],
++   [
++    199.19,
++    0.0,
++    202.0,
++    336.46
++   ],
++   [
++    188.89,
++    0.0,
++    191.7,
++    336.46
++   ],
++   [
++    178.48,
++    0.0,
++    181.29,
++    336.46
++   ],
++   [
++    167.24,
++    0.0,
++    170.05,
++    336.46
++   ],
++   [
++    156.0,
++    0.0,
++    158.81,
++    336.46
++   ],
++   [
++    144.76,
++    0.0,
++    147.57,
++    336.46
++   ],
++   [
++    133.52,
++    0.0,
++    136.33,
++    336.46
++   ],
++   [
++    122.28,
++    0.0,
++    125.09,
++    336.46
++   ],
++   [
++    111.04,
++    0.0,
++    113.85,
++    336.46
++   ],
++   [
++    99.8,
++    0.0,
++    102.61,
++    336.46
++   ],
++   [
++    88.56,
++    0.0,
++    91.37,
++    336.46
++   ],
++   [
++    77.32,
++    0.0,
++    80.13,
++    336.46
++   ],
++   [
++    66.08,
++    0.0,
++    68.89,
++    336.46
++   ],
++   [
++    54.84,
++    0.0,
++    57.65,
++    336.46
++   ],
++   [
++    43.6,
++    0.0,
++    46.41,
++    336.46
++   ],
++   [
++    32.36,
++    0.0,
++    35.17,
++    336.46
++   ],
++   [
++    21.12,
++    0.0,
++    23.93,
++    336.46
++   ],
++   [
++    9.88,
++    0.0,
++    12.69,
++    336.46
++   ]
++  ],
++  "VDD!": [
++   [
++    409.57,
++    0.0,
++    412.38,
++    38.825
++   ],
++   [
++    398.33,
++    0.0,
++    401.14,
++    38.825
++   ],
++   [
++    387.09,
++    0.0,
++    389.9,
++    38.825
++   ],
++   [
++    375.85,
++    0.0,
++    378.66,
++    38.825
++   ],
++   [
++    364.61,
++    0.0,
++    367.42,
++    38.825
++   ],
++   [
++    353.37,
++    0.0,
++    356.18,
++    38.825
++   ],
++   [
++    342.13,
++    0.0,
++    344.94,
++    38.825
++   ],
++   [
++    330.89,
++    0.0,
++    333.7,
++    38.825
++   ],
++   [
++    319.65,
++    0.0,
++    322.46,
++    38.825
++   ],
++   [
++    308.41,
++    0.0,
++    311.22,
++    38.825
++   ],
++   [
++    297.17,
++    0.0,
++    299.98,
++    38.825
++   ],
++   [
++    285.93,
++    0.0,
++    288.74,
++    38.825
++   ],
++   [
++    274.69,
++    0.0,
++    277.5,
++    38.825
++   ],
++   [
++    263.45,
++    0.0,
++    266.26,
++    38.825
++   ],
++   [
++    252.21,
++    0.0,
++    255.02,
++    38.825
++   ],
++   [
++    240.97,
++    0.0,
++    243.78,
++    38.825
++   ],
++   [
++    219.79,
++    0.0,
++    222.6,
++    336.46
++   ],
++   [
++    209.49,
++    0.0,
++    212.3,
++    336.46
++   ],
++   [
++    204.34,
++    0.0,
++    207.15,
++    336.46
++   ],
++   [
++    194.04,
++    0.0,
++    196.85,
++    336.46
++   ],
++   [
++    172.86,
++    0.0,
++    175.67,
++    38.825
++   ],
++   [
++    161.62,
++    0.0,
++    164.43,
++    38.825
++   ],
++   [
++    150.38,
++    0.0,
++    153.19,
++    38.825
++   ],
++   [
++    139.14,
++    0.0,
++    141.95,
++    38.825
++   ],
++   [
++    127.9,
++    0.0,
++    130.71,
++    38.825
++   ],
++   [
++    116.66,
++    0.0,
++    119.47,
++    38.825
++   ],
++   [
++    105.42,
++    0.0,
++    108.23,
++    38.825
++   ],
++   [
++    94.18,
++    0.0,
++    96.99,
++    38.825
++   ],
++   [
++    82.94,
++    0.0,
++    85.75,
++    38.825
++   ],
++   [
++    71.7,
++    0.0,
++    74.51,
++    38.825
++   ],
++   [
++    60.46,
++    0.0,
++    63.27,
++    38.825
++   ],
++   [
++    49.22,
++    0.0,
++    52.03,
++    38.825
++   ],
++   [
++    37.98,
++    0.0,
++    40.79,
++    38.825
++   ],
++   [
++    26.74,
++    0.0,
++    29.55,
++    38.825
++   ],
++   [
++    15.5,
++    0.0,
++    18.31,
++    38.825
++   ],
++   [
++    4.26,
++    0.0,
++    7.07,
++    38.825
++   ]
++  ],
++  "VDDARRAY!": [
++   [
++    409.57,
++    45.465,
++    412.38,
++    336.46
++   ],
++   [
++    398.33,
++    45.465,
++    401.14,
++    336.46
++   ],
++   [
++    387.09,
++    45.465,
++    389.9,
++    336.46
++   ],
++   [
++    375.85,
++    45.465,
++    378.66,
++    336.46
++   ],
++   [
++    364.61,
++    45.465,
++    367.42,
++    336.46
++   ],
++   [
++    353.37,
++    45.465,
++    356.18,
++    336.46
++   ],
++   [
++    342.13,
++    45.465,
++    344.94,
++    336.46
++   ],
++   [
++    330.89,
++    45.465,
++    333.7,
++    336.46
++   ],
++   [
++    319.65,
++    45.465,
++    322.46,
++    336.46
++   ],
++   [
++    308.41,
++    45.465,
++    311.22,
++    336.46
++   ],
++   [
++    297.17,
++    45.465,
++    299.98,
++    336.46
++   ],
++   [
++    285.93,
++    45.465,
++    288.74,
++    336.46
++   ],
++   [
++    274.69,
++    45.465,
++    277.5,
++    336.46
++   ],
++   [
++    263.45,
++    45.465,
++    266.26,
++    336.46
++   ],
++   [
++    252.21,
++    45.465,
++    255.02,
++    336.46
++   ],
++   [
++    240.97,
++    45.465,
++    243.78,
++    336.46
++   ],
++   [
++    172.86,
++    45.465,
++    175.67,
++    336.46
++   ],
++   [
++    161.62,
++    45.465,
++    164.43,
++    336.46
++   ],
++   [
++    150.38,
++    45.465,
++    153.19,
++    336.46
++   ],
++   [
++    139.14,
++    45.465,
++    141.95,
++    336.46
++   ],
++   [
++    127.9,
++    45.465,
++    130.71,
++    336.46
++   ],
++   [
++    116.66,
++    45.465,
++    119.47,
++    336.46
++   ],
++   [
++    105.42,
++    45.465,
++    108.23,
++    336.46
++   ],
++   [
++    94.18,
++    45.465,
++    96.99,
++    336.46
++   ],
++   [
++    82.94,
++    45.465,
++    85.75,
++    336.46
++   ],
++   [
++    71.7,
++    45.465,
++    74.51,
++    336.46
++   ],
++   [
++    60.46,
++    45.465,
++    63.27,
++    336.46
++   ],
++   [
++    49.22,
++    45.465,
++    52.03,
++    336.46
++   ],
++   [
++    37.98,
++    45.465,
++    40.79,
++    336.46
++   ],
++   [
++    26.74,
++    45.465,
++    29.55,
++    336.46
++   ],
++   [
++    15.5,
++    45.465,
++    18.31,
++    336.46
++   ],
++   [
++    4.26,
++    45.465,
++    7.07,
++    336.46
++   ]
++  ]
++ },
++ "shapes": [
++  [
++   4.26,
++   0.0,
++   7.07,
++   38.825
++  ],
++  [
++   4.26,
++   45.465,
++   7.07,
++   336.46
++  ],
++  [
++   9.88,
++   0.0,
++   12.69,
++   336.46
++  ],
++  [
++   15.5,
++   0.0,
++   18.31,
++   38.825
++  ],
++  [
++   15.5,
++   45.465,
++   18.31,
++   336.46
++  ],
++  [
++   21.12,
++   0.0,
++   23.93,
++   336.46
++  ],
++  [
++   26.74,
++   0.0,
++   29.55,
++   38.825
++  ],
++  [
++   26.74,
++   45.465,
++   29.55,
++   336.46
++  ],
++  [
++   32.36,
++   0.0,
++   35.17,
++   336.46
++  ],
++  [
++   37.98,
++   0.0,
++   40.79,
++   38.825
++  ],
++  [
++   37.98,
++   45.465,
++   40.79,
++   336.46
++  ],
++  [
++   43.6,
++   0.0,
++   46.41,
++   336.46
++  ],
++  [
++   49.22,
++   0.0,
++   52.03,
++   38.825
++  ],
++  [
++   49.22,
++   45.465,
++   52.03,
++   336.46
++  ],
++  [
++   54.84,
++   0.0,
++   57.65,
++   336.46
++  ],
++  [
++   60.46,
++   0.0,
++   63.27,
++   38.825
++  ],
++  [
++   60.46,
++   45.465,
++   63.27,
++   336.46
++  ],
++  [
++   66.08,
++   0.0,
++   68.89,
++   336.46
++  ],
++  [
++   71.7,
++   0.0,
++   74.51,
++   38.825
++  ],
++  [
++   71.7,
++   45.465,
++   74.51,
++   336.46
++  ],
++  [
++   77.32,
++   0.0,
++   80.13,
++   336.46
++  ],
++  [
++   82.94,
++   0.0,
++   85.75,
++   38.825
++  ],
++  [
++   82.94,
++   45.465,
++   85.75,
++   336.46
++  ],
++  [
++   88.56,
++   0.0,
++   91.37,
++   336.46
++  ],
++  [
++   94.18,
++   0.0,
++   96.99,
++   38.825
++  ],
++  [
++   94.18,
++   45.465,
++   96.99,
++   336.46
++  ],
++  [
++   99.8,
++   0.0,
++   102.61,
++   336.46
++  ],
++  [
++   105.42,
++   0.0,
++   108.23,
++   38.825
++  ],
++  [
++   105.42,
++   45.465,
++   108.23,
++   336.46
++  ],
++  [
++   111.04,
++   0.0,
++   113.85,
++   336.46
++  ],
++  [
++   116.66,
++   0.0,
++   119.47,
++   38.825
++  ],
++  [
++   116.66,
++   45.465,
++   119.47,
++   336.46
++  ],
++  [
++   122.28,
++   0.0,
++   125.09,
++   336.46
++  ],
++  [
++   127.9,
++   0.0,
++   130.71,
++   38.825
++  ],
++  [
++   127.9,
++   45.465,
++   130.71,
++   336.46
++  ],
++  [
++   133.52,
++   0.0,
++   136.33,
++   336.46
++  ],
++  [
++   139.14,
++   0.0,
++   141.95,
++   38.825
++  ],
++  [
++   139.14,
++   45.465,
++   141.95,
++   336.46
++  ],
++  [
++   144.76,
++   0.0,
++   147.57,
++   336.46
++  ],
++  [
++   150.38,
++   0.0,
++   153.19,
++   38.825
++  ],
++  [
++   150.38,
++   45.465,
++   153.19,
++   336.46
++  ],
++  [
++   156.0,
++   0.0,
++   158.81,
++   336.46
++  ],
++  [
++   161.62,
++   0.0,
++   164.43,
++   38.825
++  ],
++  [
++   161.62,
++   45.465,
++   164.43,
++   336.46
++  ],
++  [
++   167.24,
++   0.0,
++   170.05,
++   336.46
++  ],
++  [
++   172.86,
++   0.0,
++   175.67,
++   38.825
++  ],
++  [
++   172.86,
++   45.465,
++   175.67,
++   336.46
++  ],
++  [
++   178.48,
++   0.0,
++   181.29,
++   336.46
++  ],
++  [
++   188.89,
++   0.0,
++   191.7,
++   336.46
++  ],
++  [
++   194.04,
++   0.0,
++   196.85,
++   336.46
++  ],
++  [
++   199.19,
++   0.0,
++   202.0,
++   336.46
++  ],
++  [
++   204.34,
++   0.0,
++   207.15,
++   336.46
++  ],
++  [
++   209.49,
++   0.0,
++   212.3,
++   336.46
++  ],
++  [
++   214.64,
++   0.0,
++   217.45,
++   336.46
++  ],
++  [
++   219.79,
++   0.0,
++   222.6,
++   336.46
++  ],
++  [
++   224.94,
++   0.0,
++   227.75,
++   336.46
++  ],
++  [
++   235.35,
++   0.0,
++   238.16,
++   336.46
++  ],
++  [
++   240.97,
++   0.0,
++   243.78,
++   38.825
++  ],
++  [
++   240.97,
++   45.465,
++   243.78,
++   336.46
++  ],
++  [
++   246.59,
++   0.0,
++   249.4,
++   336.46
++  ],
++  [
++   252.21,
++   0.0,
++   255.02,
++   38.825
++  ],
++  [
++   252.21,
++   45.465,
++   255.02,
++   336.46
++  ],
++  [
++   257.83,
++   0.0,
++   260.64,
++   336.46
++  ],
++  [
++   263.45,
++   0.0,
++   266.26,
++   38.825
++  ],
++  [
++   263.45,
++   45.465,
++   266.26,
++   336.46
++  ],
++  [
++   269.07,
++   0.0,
++   271.88,
++   336.46
++  ],
++  [
++   274.69,
++   0.0,
++   277.5,
++   38.825
++  ],
++  [
++   274.69,
++   45.465,
++   277.5,
++   336.46
++  ],
++  [
++   280.31,
++   0.0,
++   283.12,
++   336.46
++  ],
++  [
++   285.93,
++   0.0,
++   288.74,
++   38.825
++  ],
++  [
++   285.93,
++   45.465,
++   288.74,
++   336.46
++  ],
++  [
++   291.55,
++   0.0,
++   294.36,
++   336.46
++  ],
++  [
++   297.17,
++   0.0,
++   299.98,
++   38.825
++  ],
++  [
++   297.17,
++   45.465,
++   299.98,
++   336.46
++  ],
++  [
++   302.79,
++   0.0,
++   305.6,
++   336.46
++  ],
++  [
++   308.41,
++   0.0,
++   311.22,
++   38.825
++  ],
++  [
++   308.41,
++   45.465,
++   311.22,
++   336.46
++  ],
++  [
++   314.03,
++   0.0,
++   316.84,
++   336.46
++  ],
++  [
++   319.65,
++   0.0,
++   322.46,
++   38.825
++  ],
++  [
++   319.65,
++   45.465,
++   322.46,
++   336.46
++  ],
++  [
++   325.27,
++   0.0,
++   328.08,
++   336.46
++  ],
++  [
++   330.89,
++   0.0,
++   333.7,
++   38.825
++  ],
++  [
++   330.89,
++   45.465,
++   333.7,
++   336.46
++  ],
++  [
++   336.51,
++   0.0,
++   339.32,
++   336.46
++  ],
++  [
++   342.13,
++   0.0,
++   344.94,
++   38.825
++  ],
++  [
++   342.13,
++   45.465,
++   344.94,
++   336.46
++  ],
++  [
++   347.75,
++   0.0,
++   350.56,
++   336.46
++  ],
++  [
++   353.37,
++   0.0,
++   356.18,
++   38.825
++  ],
++  [
++   353.37,
++   45.465,
++   356.18,
++   336.46
++  ],
++  [
++   358.99,
++   0.0,
++   361.8,
++   336.46
++  ],
++  [
++   364.61,
++   0.0,
++   367.42,
++   38.825
++  ],
++  [
++   364.61,
++   45.465,
++   367.42,
++   336.46
++  ],
++  [
++   370.23,
++   0.0,
++   373.04,
++   336.46
++  ],
++  [
++   375.85,
++   0.0,
++   378.66,
++   38.825
++  ],
++  [
++   375.85,
++   45.465,
++   378.66,
++   336.46
++  ],
++  [
++   381.47,
++   0.0,
++   384.28,
++   336.46
++  ],
++  [
++   387.09,
++   0.0,
++   389.9,
++   38.825
++  ],
++  [
++   387.09,
++   45.465,
++   389.9,
++   336.46
++  ],
++  [
++   392.71,
++   0.0,
++   395.52,
++   336.46
++  ],
++  [
++   398.33,
++   0.0,
++   401.14,
++   38.825
++  ],
++  [
++   398.33,
++   45.465,
++   401.14,
++   336.46
++  ],
++  [
++   403.95,
++   0.0,
++   406.76,
++   336.46
++  ],
++  [
++   409.57,
++   0.0,
++   412.38,
++   38.825
++  ],
++  [
++   409.57,
++   45.465,
++   412.38,
++   336.46
++  ]
++ ],
++ "islands": {
++  "VSS!": [
++   [
++    0,
++    1,
++    2,
++    3,
++    4,
++    5,
++    6,
++    7,
++    8,
++    9,
++    10,
++    11,
++    12,
++    13,
++    14,
++    15,
++    16,
++    17,
++    18,
++    19,
++    20,
++    21,
++    22,
++    23,
++    24,
++    25,
++    26,
++    27,
++    28,
++    29,
++    30,
++    31,
++    32,
++    33,
++    34,
++    35
++   ]
++  ],
++  "VDD!": [
++   [
++    0,
++    1,
++    2,
++    3,
++    4,
++    5,
++    6,
++    7,
++    8,
++    9,
++    10,
++    11,
++    12,
++    13,
++    14,
++    15,
++    16,
++    17,
++    18,
++    19,
++    20,
++    21,
++    22,
++    23,
++    24,
++    25,
++    26,
++    27,
++    28,
++    29,
++    30,
++    31,
++    32,
++    33,
++    34,
++    35
++   ]
++  ],
++  "VDDARRAY!": [
++   [
++    0,
++    1,
++    2,
++    3,
++    4,
++    5,
++    6,
++    7,
++    8,
++    9,
++    10,
++    11,
++    12,
++    13,
++    14,
++    15,
++    16,
++    17,
++    18,
++    19,
++    20,
++    21,
++    22,
++    23,
++    24,
++    25,
++    26,
++    27,
++    28,
++    29,
++    30,
++    31
++   ]
++  ]
++ },
++ "lef_sha256": "b345b6c44defa630a7266fb1ee878b153e4b22b88461aa8216d3883592c18db2",
++ "gds_sha256": "4d1178811e3b83a8f6fc85f017fdd8d9b43629f785929ad60dbbaa2a763b96b1"
++}
+diff --git a/verif/lockstep/store_banks.py b/verif/lockstep/store_banks.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2cb37faf641692de566b8ce9a0a369fc16adbfcc
+--- /dev/null
++++ b/verif/lockstep/store_banks.py
+@@ -0,0 +1,53 @@
++"""Exercise two banks on consecutive clocks, with simultaneous requests."""
++import random
++
++import cocotb
++
++from mimic import regs as R
++from test_lockstep import start, u
++
++
++@cocotb.test()
++async def store_banks(dut):
++    ls = await start(dut)
++    sram = dut.dut.u_store
++    rng = random.Random(0x66)
++    seen = set()
++
++    async def access(bus=None):
++        value = await ls.step(bus=bus, peek=rng.choice((R.STORE_BANK, R.STORE_DATA)))
++        assert u(sram.bank) == ls.model.bank
++        seen.add(ls.model.bank)
++        return value
++
++    for bank in range(16):
++        await access(("w", R.STORE_BANK, bank))
++        await access(("w", R.STORE_PTR, bank >> 1))
++        await access(("w", R.STORE_DATA, 0x1000 + bank))
++    assert len(seen) == 16
++    # A bank change can straddle a read already issued. After the
++    # refill only the new bank's value may appear.
++    for i in range(8):
++        await access(("w", R.STORE_PTR, i))
++        await access(("w", R.STORE_BANK, 0))
++        await access()
++        assert await access(("r", R.STORE_DATA)) == 0x1000 + 2 * i
++    for _ in range(2800):
++        address = rng.choice((R.STORE_BANK, R.STORE_BANK, R.STORE_PTR, R.STORE_DATA,
++                              R.STREAM_TX, R.STREAM_RX, R.PAGE_LOAD))
++        value = rng.getrandbits(4 if address == R.STORE_BANK else 32)
++        await access(rng.choice((None, None, ("w", address, value), ("r", address))))
++    await ls.reset()
++    assert u(sram.bank) == 0
++    # Preserve both halves across reset. Use fresh words since the
++    # random traffic above may have overwritten any of the rows.
++    for bank in (0, 1):
++        await access(("w", R.STORE_BANK, bank))
++        await access(("w", R.STORE_PTR, 1023))
++        await access(("w", R.STORE_DATA, 0x5678 + bank))
++    await ls.reset()
++    for bank in (0, 1):
++        await access(("w", R.STORE_BANK, bank))
++        await access(("w", R.STORE_PTR, 1023))
++        await access()
++        assert await access(("r", R.STORE_DATA)) == 0x5678 + bank
