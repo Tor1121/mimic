@@ -1160,3 +1160,29 @@ first with zeros and then with ones.
 **What I did not check.** These are one-clock facts for the flip-flop
 core. They do not say which states a complete program can reach or
 whether the host can supply a particular sequence of writes over SPI.
+
+### Why the combined build needs another routing trial
+
+**The first combined placement still had 175 wiring errors after
+37 rounds.** Of those, 170 were shorts on Metal4. The earlier trials
+with the larger memory and fifth machine had also struggled with shorts
+on that layer. I checked the instructions the global router had given
+the detailed router.
+
+I found eight signals with guides well inside the memory in the 40%
+build and 23 at 47%. The [guide step](../experiments/design2/guided.py)
+from the two larger designs can move those guides around the edge
+of the memory. The [dry runs](../experiments/design2/combined/guides.json)
+replaced 101 guide boxes with 60 at 40%, and 432 with 205 at 47%.
+On a second pass neither needed any changes. The layout files listing
+the placed cells and existing wires were byte identical before and
+after each dry run.
+
+Only the routing procedure changed. The build reads the guides from
+its own placement. The RTL, programs, tests of the chip and register
+map are the same. All 37 layout tests passed.
+
+**What I did not check.** The dry runs cannot tell us whether these
+particular guides caused the shorts. Moving the guides can change the
+clock delays as well as the signal delays. Each placement still needs
+a complete build.

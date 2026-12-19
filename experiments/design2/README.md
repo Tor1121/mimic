@@ -511,3 +511,14 @@ both timing reserves before rounding. The three rows must describe
 the same design. The two weakest margins can come from different rows.
 The script checks the saved records. Use the commands above to repeat
 the regression and the builds.
+
+### Routing the combined chip around the memory
+
+Use `python3 experiments/design2/guided.py ../guided` for the combined
+trial with the memory guide step. This creates a fresh checkout, just
+as `combine.py` does. Use that checkout in the [layout instructions](#layout).
+The guide step runs inside `Project.RepairRouting`. It reads the
+current placement and nets from OpenROAD. It runs before the first
+detailed route, so both the timing repair and the final routing see
+its effect. To check which files can differ, run
+`python3 experiments/design2/test_guided.py` in the experiment checkout.

@@ -1,0 +1,33 @@
+{
+  "source": "5e2e9fd1c89f849acab0501518fd7a8cf739fe1e",
+  "staged_tree": "cbe918c275c46c30c6f05a7cb29e8edcda321bc0",
+  "prior": "32fcb047ec9bd87cba921bc7368e639ff7c4dd1c",
+  "changed_files": [
+    "A\tverif/layout/obstacle.py",
+    "A\tverif/layout/test_obstacle.py",
+    "M\tsrc/librelane_plugin_mimic_repair.py"
+  ],
+  "identical_build_files": 42,
+  "same_settings": true,
+  "layout_tests": 37,
+  "probes": [
+    {
+      "request": 40,
+      "placement_odb_sha256": "4e6b6c03b9792e07f6baadbf2eb8ba255e77b863d54ef438fdc274cc881a3bc1",
+      "affected_nets": 8,
+      "removed": 101,
+      "added": 60,
+      "second_pass": 0,
+      "same_def": true
+    },
+    {
+      "request": 47,
+      "placement_odb_sha256": "80627b6243ba0a35b7b9214c1937b1263ec8606cf588177ec54882c538f9c655",
+      "affected_nets": 23,
+      "removed": 432,
+      "added": 205,
+      "second_pass": 0,
+      "same_def": true
+    }
+  ]
+}
