@@ -562,3 +562,14 @@ The test uses the drivers from the newer checkout. For a single trial,
 the only changes needed in the Python package are its modified files
 under `sw/mimic`. Each of those files has the same original contents on
 both bases. Build the simulator with the matching trial's RTL.
+
+### Checking the timing reports
+
+Run `python3 experiments/design2/corners.py path/to/runs/wokwi` on a
+combined layout. It checks all three pairs of worst slack reports
+against the timing step and the final metrics file. It checks the timed
+netlist against the one sent to the pin tests. If the build reports
+a driver without an extracted wire delay, the script looks for it in
+the netlist. It accepts the unused enable and the unconnected outputs
+of clock tree loads. Adding a wire to one of those outputs without
+accounting for its delay fails the check.

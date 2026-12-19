@@ -3,6 +3,7 @@ import json
 import math
 import re
 
+from corners import verified
 from prepare import HERE, OPTIONS
 from combine import SPEC as COMBINED
 from guided import SPEC as GUIDED
@@ -102,6 +103,8 @@ def blockers(row):
     joint = {source("combined"): COMBINED, source("guided"): GUIDED,
              source("routed"): ROUTED}.get(row.get("src"))
     pin_count = 64 if joint else 61 if row.get("src") == source("rxfast") else 59
+    if joint in (GUIDED, ROUTED) and not verified(row):
+        issues.append("timing reports")
     if joint:
         if row.get("staged_tree") != joint["staged_tree"]:
             issues.append("combined source")

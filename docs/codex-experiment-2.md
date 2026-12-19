@@ -1398,3 +1398,20 @@ the added hardware left in its original mode.
 
 **What I did not check.** These ten tests use digital signals.
 They do not test the pads or tell us whether a layout meets timing.
+
+### Why 16 drivers had no wire delay
+
+**None of the 16 drives a wire to another cell.** At the 40% request,
+each timing corner listed the unused `ena` input and 15 extra clock
+load outputs. The clock tree uses the inputs of these buffers and
+inverters to balance the load on its branches. Their outputs are open.
+
+The [check](../experiments/design2/corners.py) reads the full list
+before the flow filters it. It checks each driver against the final
+netlist. Connecting an output in a test copy made that check fail.
+The timed netlist matched the one used for the 64 routed pin tests.
+All six worst slacks agreed between the individual reports, the
+timing step and the final metrics file.
+
+**What I did not check.** This checks what the extraction covered.
+It does not measure delays on a packaged chip or on the board.
