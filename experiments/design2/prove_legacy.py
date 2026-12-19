@@ -233,11 +233,20 @@ def extract(work, name, tree):
     """)
 
 
-def prove(case, work):
+def prove(case, work, *, direct=False):
     with patch.dict(os.environ, GIT_INDEX_FILE=str(work / "index")):
         git(REPO, "read-tree", BASE)
         tree = stage(REPO, case)
-        extract(work, case, tree)
+    checked = tree
+    if case == "crcseed" and not direct:
+        # Local equivalence covers every input, even with the feature on.
+        # Use it twice to reduce induction to the unchanged surrounding core.
+        from prove_seed import prove as compare_units
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            checked, revised = compare_units(Path(tmp))
+        assert revised == tree
+        print(case, tree, "both CRCs interchangeable with", checked, flush=True)
+    extract(work, case, checked)
     make_proof(case, work)
     for fill in ("zero", "one"):
         # Show a write of one to the new address breaks the relation.
@@ -273,10 +282,11 @@ if __name__ == "__main__":
         sys.exit("Run with Python assertions enabled")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feature", choices=[*OPTIONS, "all"])
+    parser.add_argument("--direct", action="store_true", help="Use a single whole-core proof for crcseed")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         assert git(REPO, "rev-parse", BASE + ":src") == SOURCE
         extract(work, "base", SOURCE)
         for case in OPTIONS if args.feature == "all" else [args.feature]:
-            prove(case, work)
+            prove(case, work, direct=args.direct)

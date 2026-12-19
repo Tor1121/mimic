@@ -226,6 +226,12 @@ also find a difference when the host writes 1 to the new register.
 A counterexample **is required** in this last check. The script runs
 with undefined values filled with zeros and again with ones.
 
+For `crcseed` the script proves the CRC change separately before
+checking the core. Both instances use the parameters in that proof.
+The script checks that only the CRC file changed, then substitutes the
+equivalent earlier unit in both places. To try the larger proof without
+this substitution, run `python3 experiments/design2/prove_legacy.py crcseed --direct`.
+
 ## Layout
 
 The starting point is Tiny Tapeout support tools `a329b99`, the

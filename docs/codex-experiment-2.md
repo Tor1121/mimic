@@ -416,8 +416,16 @@ of the unit with every input and initial state free. All outputs and
 the next values of all 236 state bits agree with both choices of fill.
 The standing CRC proof and cover also passed.
 
-**What I did not check.** The comparison uses flip-flops. It does not
-establish a speed gain after routing.
+The revised unit (`3029af9`) passed all 60 CRC tests in replay
+(24,649 clocks). The proof for old programs passed for both choices
+of fill. I stopped the first attempt at that proof to make room for
+the router. The second attempt used the result above. Either CRC can
+replace the other in the same circuit, so the proof of the surrounding
+core can use the simpler one. It checked all 5,380 shared state bits.
+
+**What I did not check.** The proof uses flip-flops. The single large
+proof did not finish. Neither comparison establishes a speed gain
+after routing.
 
 ## Eight narrow receives
 

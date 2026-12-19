@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 from unittest.mock import patch
@@ -17,7 +18,7 @@ def extract_crc(work, name, tree):
         (path / file).write_text(git(REPO, "show", f"{tree}:{file}") + "\n")
     run(work, f"""
         read_verilog -I{name} {name}/mimic_crc.v {name}/mimic_cfg.v
-        chparam -set LATCH 0 mimic_crc
+        chparam -set LATCH 0 -set N_SM 4 mimic_crc
         hierarchy -check -top mimic_crc
         proc
         flatten
@@ -36,6 +37,12 @@ def prove(work):
         new = stage(REPO, "crcseed")
     original = TRIALS["crc"]["timing"]["pins"]["source"]
     assert git(REPO, "diff", "--name-only", original, new) == "mimic_crc.v"
+    # The proof of the surrounding circuit uses this four-machine core
+    # with LATCH=0. Both instances have the parameters proved here.
+    core = git(REPO, "show", new + ":mimic_core.v")
+    assert re.search(r"parameter\s+N_SM\s*=\s*4,", core)
+    assert core.count("mimic_crc #") == 2
+    assert core.count("mimic_crc #(.N_SM(N_SM), .LATCH(LATCH))") == 2
     a, before, old_names = extract_crc(work, "first", original)
     b, after, new_names = extract_crc(work, "revised", new)
 
@@ -64,6 +71,7 @@ def prove(work):
             sat -prove trigger 0 -verify
         """)
         print(f"Matched all {len(before)} state bits and all outputs with {fill} fill")
+    return original, new
 
 
 if __name__ == "__main__":
