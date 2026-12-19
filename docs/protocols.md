@@ -13,7 +13,8 @@ the chip's own other end through its loopback; and the USB device against
 a real computer, a Windows laptop, which found it and through it read the
 board's switches and set its lights. On December 11 UART and I2C met the
 Pico's own UART and I2C controller, and on December 13 Ethernet met the
-laptop's network adapter over a real cable, sending and answering `ping`
+laptop's network adapter over a real cable. The host composed the `ping`
+replies and the chip transmitted them
 ([the board page](../flow/fpga/de10_standard/README.md), "On the board").
 
 *New here? [start-here.md](start-here.md) explains what a program for this
@@ -84,12 +85,15 @@ To repeat from the repository root with Verilator and pytest installed,
 run the following commands. The recorder appends to its log, so use a
 fresh file.
 
-```sh
+```bash
+(
+set -e
 make -C verif/replay
 cd sw
 log=$(mktemp)
 PYTHONPATH=../verif/replay:. REPLAY_LOG="$log" python3 -m pytest -q -p recorder tests/test_wire_links.py
 diff -u ../verif/replay/wires-2026-12-19.tsv "$log"
+)
 ```
 
 ## Device trials on December 18
@@ -380,21 +384,26 @@ the logic-output API needed by the PCA9571 and TCA6408A decoders.
 [Build the pinned library and compatible CLI](../tools/setup_device_decoders.sh)
 in a new directory. The replay job uses the same setup. On Ubuntu install
 `autoconf automake libtool pkg-config libglib2.0-dev libsigrok-dev python3-dev`
-alongside the compiler and Git.
+alongside the compiler and Git. Run this from the repository root.
+The subshell stops on a failed build and leaves you at the root.
 
-```sh
+```bash
+(
+set -e
+autoreconf --version
 make -C verif/replay
-prefix="$PWD/flow/local/device-judge"
-mkdir -p flow/local
+unset SIGROKDECODE_DIR
+prefix="$(mktemp -d)/judge"
 tools/setup_device_decoders.sh "$prefix"
 cd sw
 PATH="$prefix/bin:$PATH" LD_LIBRARY_PATH="$prefix/lib:${LD_LIBRARY_PATH:-}" \
   MIMIC_DECODERS="$prefix/libsigrokdecode/decoders" PYTHONPATH=../verif/replay:. \
   python3 -m pytest -q -rs -p recorder tests/test_device_protocols.py tests/test_register_targets.py \
   tests/test_peripheral_trials.py tests/test_wire_trials.py tests/test_reserve_devices.py
+)
 ```
 
-Check for zero skips. Without `MIMIC_DECODERS` the independent checks skip.
+Require a successful exit, zero failures and zero skips. A replay clock count alone can accompany failed tests. Without `MIMIC_DECODERS` the independent checks skip.
 The [first batch](../flow/reports/protocol-candidates-2026-12-17.md)
 leaves 9 wire and 43 device candidates. The
 [wire review](../flow/reports/protocol-targets-2026-12-17.md) explains
@@ -412,7 +421,7 @@ These are model tests with Verilog replay. The last two columns are
 empty because these tests do not run through the whole chip over SPI
 or on a board.
 
-| Protocol | Role | Program (size) | What the chip does by itself | Model | Chip | Board |
+| Protocol | Role | Program (size) | What the program and driver do | Model | Chip | Board |
 | --- | --- | --- | --- | --- | --- | --- |
 | S.BUS | send and receive | `sbus_tx` (5), `sbus_rx` (6) | sends or samples inverted serial characters for a 25-byte frame. The host sets the frame rate | [Checks](../sw/tests/test_sbus.py) parity, stop bits, 16 channels of 11 bits each, flags and a zero footer | | |
 | Servo PPM sum | send and receive | `pulse_pair` (7), `fall_period` (9) | marks eight channel intervals on one wire and measures the time between falling edges | [Checks](../sw/tests/test_chosen_pulses.py) the eight intervals, 400 µs low pulses and the gap between frames | | |
@@ -442,7 +451,7 @@ of wire families read by a protocol decoder in sigrok stays at 24.
 Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 32).
 
-| Protocol | Role | Program (size) | What the chip does by itself | Model | Chip | Board |
+| Protocol | Role | Program (size) | What the program and driver do | Model | Chip | Board |
 | --- | --- | --- | --- | --- | --- | --- |
 | UART | send | `uart_tx` (4) | start bit, eight bits, stop bit | yes | yes | yes |
 | UART | receive | `uart_rx` (9) | finds the start bit, samples mid-bit, checks the stop bit | yes | yes | yes |
@@ -474,10 +483,10 @@ Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 | ST7920 (four-bit parallel LCD) | write-only controller | `st7920` (12) | holds reset, strobes each byte high nibble first and waits for the display to finish each operation | yes, a display model checks setup, hold, enable and busy times, initialization, clear and addressed writes to display RAM | | |
 | DMX512 (stage lighting) | send | `dmx_tx` (8) | break, mark, 513 slots | yes | yes | |
 | DMX512 | receive | `dmx_rx` (21) | finds the break, checks the start code, passes the levels on | yes | yes | |
-| DMX512 to WS2812 bridge | both | `dmx_rx` + `leds` (4) | lighting data in, LED-strip signal out, no host taking part | yes | yes | |
-| USB, low speed | device | `usb_device.pio`: four programs (17, 26, 32, 16) | answers every packet inside USB's time limit: tokens, data with CRC16, handshakes, bit stuffing, NRZI | yes: a modelled computer enumerates it, also on a line as bad as the standard allows; asks what Windows asks about its driver; reads switches and sets lights through two requests of the device's own | yes: one request | yes: enumeration, then switches read and lights set. Real board: the same with a Windows laptop as the computer |
-| 10 Mbit Ethernet | receive, and answer `ping` | `ethernet_store_rx` (21), `relay` (2) and `ethernet_tx_fcs` (17) for ping. FIFO alternative with `ethernet_rx` (17) and `ethernet_tx` | At 40 MHz the Manchester receiver finds the bits and the CRC unit checks them. `StoreEthernet` uses `STREAM_RX` to keep one frame of up to 1,518 bytes including FCS for later SPI readout. The [ping path](../sw/tests/test_ping_store.py) rearms before sending a reply of up to 100 bytes plus host FCS. One frame can arrive during that reply. Further frames pass by until read and rearmed. With [BurstEthernet](program-limits.md#ten-more-limits-in-priority-order), `ethernet_burst_rx` keeps 15 minimum frames at the minimum gap without rearming, but cannot hold a full-size frame. The [linked FIFO version](eth-rx-notes.md) holds 100 bytes plus FCS | [Store tests](../sw/tests/test_ethernet_store_rx.py) with Verilog replay cover jitter up to ±12.5 ns, odd lengths, bad CRC, truncation, minimum gap, oversize, ARP and ping. Independent ±13 ns edge jitter can end reception early | FIFO both ways. [Store receive](../test/test_ethernet_store_chip.py) through SPI at 1,518 bytes on RTL only | Store ping passes both [overlap schedules](../flow/reports/ping-second-reply-2026-12-17.md) in the model and Verilog replay. The earlier FIFO version answered 299 of 300 pings on an FPGA over a real cable |
-| 10 Mbit Ethernet | send | `ethernet_tx` (25) + `relay` (2) | a frame with preamble and CRC-32, Manchester coded, and link pulses in the quiet | yes | yes | yes: a UDP packet decoded from the pins. Real board: a laptop's network adapter took the link and the packets over a real cable |
+| DMX512 to WS2812 bridge | both | `dmx_rx` + `leds` (4) | lighting data in, LED-strip signal out, no host accesses after loading | yes | yes | |
+| USB, low speed | device | `usb_device.pio` (91 instructions in the source, split 17, 26, 32, 16). The driver changes the token loop and loads 31 receiver instructions (96 loaded total) | The SPI host supplies data. The chip meets the response deadline in the tested exchanges with tokens, data with CRC16, handshakes, bit stuffing, NRZI | yes: a modelled computer enumerates it, also on a line as bad as the standard allows; asks what Windows asks about its driver; reads switches and sets lights through two requests of the device's own | yes: one request | yes: enumeration, then switches read and lights set. Real board: the same with a Windows laptop as the computer |
+| 10 Mbit Ethernet | receive and transmit host-composed `ping` replies | `ethernet_store_rx` (21), `relay` (2) and `ethernet_tx_fcs` (17) for ping. FIFO alternative with `ethernet_rx` (17) and `ethernet_tx` | At 40 MHz the Manchester receiver finds the bits and the CRC unit checks them. `StoreEthernet` uses `STREAM_RX` to keep one frame of up to 1,518 bytes including FCS for later SPI readout. The [host](../sw/tests/test_ping_store.py) reads the request, rearms reception, composes the reply and supplies its FCS. The chip sends up to 100 bytes plus FCS. One frame can arrive during that reply. Further frames pass by until read and rearmed. With [BurstEthernet](program-limits.md#ten-more-limits-in-priority-order), `ethernet_burst_rx` keeps 15 minimum frames at the minimum gap without rearming, but cannot hold a full-size frame. The [linked FIFO version](eth-rx-notes.md) holds 100 bytes plus FCS | [Store tests](../sw/tests/test_ethernet_store_rx.py) with Verilog replay cover jitter up to ±12.5 ns, odd lengths, bad CRC, truncation, minimum gap, oversize, ARP and ping. Independent ±13 ns edge jitter can end reception early | FIFO both ways. [Store receive](../test/test_ethernet_store_chip.py) through SPI at 1,518 bytes on RTL only | Store ping passes both [overlap schedules](../flow/reports/ping-second-reply-2026-12-17.md) in the model and Verilog replay. The earlier FIFO version answered 299 of 300 pings on an FPGA over a real cable |
+| 10 Mbit Ethernet | send | `ethernet_tx` (25) + `relay` (2) | At 20 MHz the host loads up to 144 bytes in the linked queues. The chip adds four FCS bytes (148 total), a preamble and link pulses between transmissions | yes | yes | yes: a UDP packet decoded from the pins. Real board: a laptop's network adapter took the link and the packets over a real cable |
 | CAN, 11-bit identifiers | node | `can_tx` (21), `can_arb` (10), `can_rx` (30) or `can_length` (23) with `can_dlc_rx` (30) | stuff bits both ways, CRC-15, ACK and arbitration. The two-machine receiver retains the raw DLC for all 16 codes on 11-bit frames | yes: 72 tests against a second node written from the specification | yes | |
 | Classical CAN, 11 and 29 bits together | node | `can_tx` (21), `can_arb` (10), `can_extended_rx` (32), `can_ack` (5) | reads IDE, checks CRC-15, acknowledges other senders, arbitrates through the extended identifier | yes, both ways, DLC 0 through 8, mixed traffic, arbitration at SRR, IDE and the last identifier bit, retry and a bad CRC | | |
 | Classical CAN, error signalling | node | `can_checked_tx` (32), `can_extended_rx` (32), `can_runs` (31), `can_finish` (32), `can_recover` (9) replaces the run counter during bus-off | emits a flag on the sixth equal bit's successor, after a bad delimiter or EOF bit, or after the ACK field for a CRC fault. The driver counts errors | yes, injected faults on RXD, TXD checked separately, passive flags, missing ACK, arbitration loss and bus-off recovery | | |
@@ -613,7 +622,7 @@ Notes, so that nothing here is read as more than it is:
 
 | Question | Answer |
 | --- | --- |
-| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a full node; DMX512 both ways; Ethernet both ways; 1-Wire as master (Raspberry Pi's program) and as a device; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG as controller and target, SWD as controller only |
+| Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a node with partial error handling; DMX512 both ways; Ethernet both ways; 1-Wire as master (Raspberry Pi's program) and as a device; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG as controller and target, SWD as controller and limited test target (ID and two writable words) |
 | Several protocols at once? | Four machines, each with its own 32-instruction memory, run independently. The whole-chip tests run a UART transmitter and receiver together, DMX512 in and LED data out, and three machines as one CAN node |
 | One machine feeding the next without a host? | Yes, through FIFO links: the DMX512-to-LED bridge, and the frame queues of Ethernet |
 

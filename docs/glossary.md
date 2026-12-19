@@ -12,7 +12,7 @@ Words used in this repository, in plain language. If you are new, read
 | **PIO** | "Programmable I/O", the block in the Raspberry Pi Pico's RP2040 chip that this design is compatible with. |
 | **State machine (SM)** | Here: one of the four tiny processors in the chip. Each runs its own program. Often called "machine 0" to "machine 3". |
 | **Instruction** | One step of a program. There are nine kinds (`jmp`, `wait`, `in`, `out`, `push`, `pull`, `mov`, `irq`, `set`). Each is stored as a 16-bit number. |
-| **Tick** | One step of a state machine: the time one instruction takes. |
+| **Tick** | One step of a machine’s divided clock. Allow a tick per instruction plus delays and retries during stalls. |
 | **Clock divider** | The setting that says how many chip clocks make one tick. A divider of 40 with the chip's 40 MHz clock gives 1 tick per microsecond. It can be fractional. |
 | **Bit time** | How long one bit stays on the wire. At 115,200 bits per second it is 8.68 microseconds. |
 | **Baud rate** | Bits (strictly: signal changes) per second on a serial line. 115,200 baud is 115,200 bit times a second. |
@@ -38,7 +38,7 @@ Words used in this repository, in plain language. If you are new, read
 | **Pad** | A real metal contact of the chip that connects to the outside world. |
 | **Virtual pin** | A pin number that does not lead to a pad but to something inside the chip. This is how Mimic adds features without adding instructions. |
 | **`jmp pin`** | The instruction "jump if a chosen pin is high". Each machine has one such chosen pin (`JMP_PIN`). |
-| **Host** | The computer or microcontroller that controls Mimic. |
+| **Host** | The controller that loads programs and uses Mimic’s registers over SPI, or its counterpart in simulation. It composes ping replies. A **USB host** is the computer on the USB wires, which initiates transfers. |
 | **SPI** | A simple serial link with four wires (clock, data in, data out, chip select). The host uses it to reach Mimic's registers. |
 | **Register** | In the host's view: a numbered location in the chip that can be written or read over SPI. Settings, programs and FIFO ends are all registers. |
 | **Register map** | The list of all registers and what their bits mean ([registers.md](registers.md)). |
@@ -48,6 +48,12 @@ Words used in this repository, in plain language. If you are new, read
 
 | Term | Meaning |
 | --- | --- |
+| **Store** | Shared memory with 1,024 words of 16 bits. Machines can use it for instructions or data streams. |
+| **Page** | A block of 32 instructions. Each machine holds one page at a time. Loading another takes 100 clocks with no competing request. |
+| **Virtual pin** | A numbered internal signal. Inputs 24 and 25 show CRC status, 26 reports pad match, 27 reads zero unless `PAIR_EN` enables frame arrival (`MANCH`) or pair activity. Outputs 24–26 control the CRC and 27–31 can request a page. |
+| **DLC** | Data length code. The four bits in a classical CAN frame that tell the receiver how many data bytes to expect, up to eight. |
+| **FCS** | Frame check sequence. The four checksum bytes at the end of an Ethernet frame. |
+| **Network TAP** | A virtual network interface. The operating system sends Ethernet frames through it to the simulation. A JTAG TAP is a test access port for shifting commands and data through pins. |
 | **Watchdog** | A timer that rescues a program stuck waiting on a pin: after a set time it jumps to a recovery instruction. |
 | **Loopback** | A switch that makes every pad read what the chip itself is driving. A transmitter can then be tested against a receiver with no wires. |
 | **FIFO link** | A connection inside the chip from one machine's RX FIFO to the next machine's TX FIFO. Lets machines form a pipeline without the host. |
@@ -61,11 +67,11 @@ Words used in this repository, in plain language. If you are new, read
 | **Manchester code** | A way of putting bits on a wire in which every bit has a change of level in its middle: low then high for a 1, high then low for a 0 (Ethernet's convention). The receiver finds its timing from those changes. |
 | **Manchester receiver** | Mimic's small fixed block that finds the bits of an arriving 10 Mbit Ethernet frame, which is too fast for a program, and hands them to one. |
 | **EDGESYNC** | A setting that makes a machine's clock divider restart whenever its input pin changes, so that the machine stays in step with a sender whose clock is slightly different. |
-| **Low-speed USB** | The slowest USB variant (1.5 million bits per second), used by keyboards and mice. The one Mimic implements. |
+| **Low-speed USB** | The slowest USB variant (1.5 million bits per second), used by keyboards and mice. The board demonstrated low speed. Full speed has separate digital tests. |
 | **Token, SETUP, IN, OUT, ACK, NAK, STALL** | Kinds of USB packets. A token says who should speak next; SETUP starts a request; IN asks the device for data; ACK means "received"; NAK means "not ready, ask again"; STALL means "I do not support that". |
 | **Enumeration** | What a computer does when a USB device is plugged in: reset it, ask what it is, give it an address. |
 | **Descriptor** | A small table a USB device hands to the computer when asked: who made it, what it is, what it can do. The computer reads these during enumeration. |
-| **Endpoint** | A numbered channel on a USB device. Every device has endpoint 0, for requests. A keyboard needs a second one, which the computer asks for keys every few milliseconds. Mimic's device has endpoint 0 only. |
+| **Endpoint** | A numbered channel on a USB device. Every device has endpoint 0, for requests. A keyboard needs a second one, which the computer asks for keys every few milliseconds. The control demo uses endpoint 0. The keyboard variant also sends reports. |
 | **Control request** | A short question and answer on endpoint 0: eight bytes from the computer that say what it wants, then data one way or none. Enumeration is a series of them. A device may define its own (*vendor requests*); Mimic's has two, to read switches and set lights. |
 | **WinUSB** | A general driver that Windows already has. A device of no standard kind can ask for it, and a program on the computer can then send it requests through a USB library. |
 
@@ -79,6 +85,7 @@ Words used in this repository, in plain language. If you are new, read
 | **`pioasm`** | The official assembler for PIO programs. |
 | **`rp2040js`** | An existing software emulator of the real RP2040. We compare our model with it. |
 | **sigrok** | Open-source logic analyser software. Its protocol decoders, written by other people for recordings of real hardware, read the waveforms our tests produce. |
+| **Replay** | Feed the simulated circuit the same pad inputs and register accesses as a model test. Compare driven levels, output enables and read answers each clock. Lockstep also compares internal state. |
 | **Lockstep** | Running the Verilog and the model side by side on the same inputs and comparing every register after every clock. |
 | **Seed** | The starting number for a random generator. One seed gives one repeatable random test. |
 | **Coverage** | A count of which situations the random tests actually reached. A situation never reached has not been tested. |

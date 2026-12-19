@@ -12,7 +12,8 @@ see the [48 MHz VGA demonstration](vga/README.md). It has its own revision,
 December 8, 2026: the self-test and both demonstrations pass, and a
 Windows laptop found the USB device and talked to it. Steps 4 and 5 on
 December 13: the chip sent Ethernet packets to a real network adapter
-over a real cable, and answered its `ping`, 299 times of 300.**
+over a real cable. The host composed ping replies and the earlier linked
+queues carried 299 of 300.**
 
 - *Compiled:* Quartus Prime 19.1 Lite built the project at the first
   attempt on December 7 ("Built", near the end). On December 8 the slide
@@ -797,6 +798,8 @@ Honest limits of this wiring:
 - The chip only talks in this step. Step 5 makes it listen.
 
 ## Step 5: answering a ping
+
+The host reads the request and composes the reply. The chip sends it.
 
 *Run on the board on December 13, 2026, with the circuit below as drawn
 and no Schmitt trigger: 299 pings of 300 answered ("On the board"). Measure

@@ -66,10 +66,10 @@ two ticks, the loop counter exact, six ones at the very end); receive of a
 `usb_rx_data`, 17 instructions on one machine: waits for the first sync bit,
 takes sync and packet identifier (16 bits), switches the CRC unit on, takes
 the payload until both lines are low, then raises IRQ flag 0 (CRC16 right)
-or 1 (wrong) and pushes what is left in the ISR. Against the test host
+or 1 (wrong) and pushes what is left in the ISR. Against the test USB host
 (`usb_ls.py`: low-speed tokens, data and handshakes, stuffing, end of
 packet, any bit time) it receives DATA0 with a GET_DESCRIPTOR request, a
-payload full of stuff bits and a zero-length packet, with the host's clock
+payload full of stuff bits and a zero-length packet, with the USB host's clock
 from 0.25% fast to 1% slow, and calls a packet with any one flipped bit bad.
 
 What it took, beyond the plan above:
@@ -90,7 +90,7 @@ bits), the address, CRC5 for tokens, and anything that answers.
 
 ## Where it stands (Dec 5): a whole control transfer runs in the model
 
-`sw/tests/test_usb_device.py` (39 tests), host in `sw/mimic/peers_usb.py`, on
+`sw/tests/test_usb_device.py` (39 tests), USB host in `sw/mimic/peers_usb.py`, on
 one pair of wires with the device's own pad drivers. Four machines, 82
 instructions, no lookup table:
 
@@ -102,15 +102,15 @@ instructions, no lookup table:
 | 3 | `usb_hs`, 13 | On flag 0 sends sync and ACK (or NAK if flag 1 is set), both lines low for two bit times, idle, release |
 
 Tested: SETUP with a GET_DESCRIPTOR request and with a payload full of
-stuff bits, host clock 0.25% fast to 1% slow; OUT with an empty packet;
+stuff bits, USB host clock 0.25% fast to 1% slow; OUT with an empty packet;
 tokens for another address, endpoint (ignored); data damaged in five places
 (no answer, no token after the words); requests back to back with a bad one
-first and a host handshake in between; IN answered by NAK, by data packets
+first and a USB host handshake in between; IN answered by NAK, by data packets
 of 0, 1, 4 and 8 bytes (stuff bits in payload and CRC), NAK-data-NAK in a
 row; a packet arriving from the host one word per IN (NAK until complete);
-and one whole transfer: SETUP, ACK, IN/NAK twice, IN/DATA1, host ACK,
+and one whole transfer: SETUP, ACK, IN/NAK twice, IN/DATA1, USB host ACK,
 OUT with empty packet, ACK. Every answer starts 2 to 6.5 bit times after
-the host's end of packet.
+the USB host's end of packet.
 
 What made it fit (each replaced something longer or something that broke):
 
@@ -157,7 +157,7 @@ What it asks of the hardware (all of it is in the RTL since Dec 5, and `experime
 
 Since then (same day): the host library, the RTL, lockstep and the cost in
 area are done (`docs/architecture.md`, section 7), and so are bus reset,
-SET_ADDRESS and a whole enumeration against a modelled host
+SET_ADDRESS and a whole enumeration against a modelled USB host
 (`usb_device.Control`; the four faults that turned up are listed there).
 
 Not done: OUT data that is not a multiple of four bytes (the last partial
@@ -186,7 +186,7 @@ tables 7-10 and 7-11): an edge up to 75 ns from where the edge before it
 puts it (what a device's receiver must take, T_DJR1); the SE0 of the end of
 packet up to 100 ns late at the source (T_LDEOP) and up to 200 ns more
 through a hub (T_LEOPD), so the last bit up to 300 ns long; the first bit
-of a packet up to 60 ns wide or narrow after a hub (T_LSOP). The host's
+of a packet up to 60 ns wide or narrow after a hub (T_LSOP). The USB host's
 model (`peers_usb.Host`) got `first_bit`, `last_bit` and `jitter` for
 these, in clocks of 42 ns.
 
@@ -240,7 +240,7 @@ one before puts them: 10 or 11 of 12 transfers).
    (machine 2 raises 0), where it was the other way round: machine 2 is the
    one short of time. ACK 2.4 to 2.8, data 2.9 to 3.5, NAK 3.0 to 3.8,
    STALL 3.3 to 4.0, NAK with a packet held 4.0 to 4.8 bit times, over the
-   host's clock 1% slow to 0.5% fast and every phase of machine 3's ticks.
+   USB host's clock 1% slow to 0.5% fast and every phase of machine 3's ticks.
    (The upper ends were a fault of the test bench; see below.)
 
 **After.** Last bit: passes to 11 clocks long (458 ns). Jitter: passes at
@@ -261,7 +261,7 @@ two bit times, once a millisecond); the second read comes tens of
 microseconds after the first over SPI, and only a reset lasts that long.
 
 **Later the same day: time scales.** The tests' driver looked every 64 to
-2,400 clocks and the host's model waited 200 bit times where a real one
+2,400 clocks and the USB host's model waited 200 bit times where a real one
 waits 15,000. With the driver looking every 24,000 clocks (1 ms; also 2.3
 and 4.1 ms), 10 ms resets and recovery, IN retried once a frame and
 keep-alives (`Host(frame=1500)`), the enumeration failed at the fifth
@@ -282,7 +282,7 @@ request, always.
   so a token that has to wait for room (after a packet with a bad CRC, whose
   two words are still there) is pushed when the driver has read.
 - *SET_ADDRESS.* `Control` gave both machines the new address when it saw
-  the status stage gone, which has to happen before the host uses the
+  the status stage gone, which has to happen before the USB host uses the
   address (2 ms at the earliest). Now machine 0 (SETUP, OUT) gets it when
   the request is read, machine 2 (IN) when the status stage is over or when
   a SETUP arrives at the new address, whichever the driver sees first.
@@ -296,7 +296,7 @@ request, always.
   bit late from this. The line is now idle until the device is set up.
 
 - *An answer before its time.* With the handshake machine at four ticks a
-  bit an ACK could start 1.995 bit times after the host's packet, when that
+  bit an ACK could start 1.995 bit times after the USB host's packet, when that
   packet's last bit was 3 or 4 clocks long: the end is then still seen at
   the usual tick, but the real end, from which the two bit times count, is
   later. `set pindirs, 3 [5]` (was `[3]`): half a bit more.
@@ -338,7 +338,7 @@ register access an SPI transaction of 24 bit times) the second and third
 look fell on the end of an IN token and the end of the NAK that answers
 it, which are 22 to 24 bit times apart; the first on some other end of
 packet; and the device took that for a reset in the middle of an
-enumeration (`set_address(0)`, no more answers at the address the host
+enumeration (`set_address(0)`, no more answers at the address the USB host
 had given it). Now: `usb_data` begins with `irq set 4` ("a packet has
 ended"; label `ended`, the wrap target and where `skip` jumps to; the
 watchdog's vector `idle` is the instruction after it, since the watchdog
@@ -350,7 +350,7 @@ be under a millisecond apart on a real board (or each could land on a
 keep-alive with no packet between): SCK of 100 kHz or more. Machine 0
 would have been the natural place for the flag (it also sees every
 packet) but its path from the end of a packet to the next wait is already
-4.25 bit times of the 5 a host may leave.
+4.25 bit times of the 5 a USB host may leave.
 
 Four programs, 91 instructions: `usb_token` 17, `usb_data` 26, `usb_in` 32,
 `usb_hs` 16.
@@ -366,7 +366,7 @@ on the same device). The computer goes on using endpoint 0 for requests,
 and every 10 ms it also asks endpoint 1 "any keys?" with an IN token. The
 device has to answer both kinds of IN token within 6.5 bit times: the one
 it has a packet for with that packet, the other with NAK ("nothing now").
-Silence is not an answer: a host counts an unanswered token as an error.
+Silence is not an answer: a USB host counts an unanswered token as an error.
 
 **Why the four machines cannot do it.**
 
@@ -397,7 +397,7 @@ built.
 
 | Way | What it takes | Why not now |
 | --- | --- | --- |
-| The host swaps which endpoint machine 2 answers | Programs and driver only | Tokens for the other endpoint get silence, not NAK. A host may put up with a few such errors; it is not USB, and it would be the first thing a real computer is shown |
+| The SPI host swaps which endpoint machine 2 answers | Programs and driver only | Tokens for the other endpoint get silence, not NAK. A USB host may put up with a few such errors; it is not USB, and it would be the first thing a real computer is shown |
 | A compare that ignores chosen bits (a mask register for `jmp x!=y`), so one constant matches the IN token of either endpoint | A small change to the Verilog and a new complete build | Hardware is frozen this week; a candidate for the redesign branch |
 | No second endpoint: a device a program on the computer talks to through requests on endpoint 0 (read the board's switches, set its LEDs) | Driver only; fully legal USB | Not a keyboard, but it fits today. **The owner chose this one; the next section is what was built** |
 

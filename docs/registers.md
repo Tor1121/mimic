@@ -27,12 +27,12 @@ the host library. These are the register writes behind them, in order.
 | `load_program` | 0x0F | `IMEM_PTR` | 0x00000100 | The next program words go to machine 0's memory, from word 0 |
 | | 0x10 | `IMEM_DATA` | 0x9FA0, 0xF727, 0x6001, 0x0642 | The four instructions, one write each |
 | `sm_init` | 0x00 | `CTRL` | 0 | Machine 0 stopped while it is set up |
-| | 0x20 | `SM0_CLKDIV` | 0x002B6700 | A tick every 43.4 clocks: 8 ticks a bit at 115,200 baud from 40 MHz |
+| | 0x20 | `SM0_CLKDIV` | 0x00341500 | At 48 MHz, 8 ticks per bit at 115,200 baud require 52.0833 clocks per tick. The divider stores 52 + 21/256 |
 | | 0x21 | `SM0_EXECCTRL` | 0x40003000 | The program wraps from word 3 to word 0; side-set is optional |
 | | 0x22 | `SM0_SHIFTCTRL` | 0x000C0000 | Shift out to the right (low bit first), no automatic refill |
 | | 0x25 | `SM0_PINCTRL` | 0x4010300C | OUT and side-set both on pin 12, one pin each |
 | | 0x28 | `SM0_EXTCTRL` | 0 | None of Mimic's additions |
-| | 0x22 | `SM0_SHIFTCTRL` | twice | The FIFOs emptied (by switching a join bit on and off) |
+| | 0x22 | `SM0_SHIFTCTRL` | 0x800C0000, 0x000C0000 | The FIFOs emptied (by switching a join bit on and off) |
 | | 0x02 | `FDEBUG` | 0x11111111 | Old error flags cleared |
 | | 0x00 | `CTRL` | 0x10, then 0x100 | Machine 0 restarted, its clock divider too |
 | | 0x24 | `SM0_INSTR` | 0x0000 | `jmp 0`: start at the first instruction |
@@ -802,7 +802,7 @@ exchange; `Sim(spi=True)` models it.
 What it is for, in one example: the held-out round's audio session could
 keep its stream fed at a third of the rate of the specification's own
 example, because 8 channels of 32 bits at 48 kHz are 12.3 Mbit/s. A
-32-bit word is then due every 104 clocks; on one line it takes 256 to
+32-bit word is then due about every 104 clocks at 40 MHz; on one line it takes 256 to
 send, on four lines 64. `sw/tests/test_heldout_followup.py` runs that
 session's program at the full rate with the host behind the port: on four
 lines the clock on the wire never pauses and sigrok's decoder reads every

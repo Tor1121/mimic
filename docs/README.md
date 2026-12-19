@@ -9,7 +9,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | If you have | Open | What it is |
 | --- | --- | --- |
 | 5 minutes | [demo.md](demo.md) | Six demonstrations on the model of the chip, each with its output and a picture of the wires |
-| 15 minutes | [tour.md](tour.md) | Each claim the project makes, with the evidence for it, and what has not been shown |
+| 15 minutes | [tour.md](tour.md) | Evidence for the main claims and what remains untested |
 | 20 minutes and one digital logic course | [start-here.md](start-here.md) | What the chip is for and how it works, from the beginning |
 | A Tiny Tapeout demo board and the chip | [first-day.md](first-day.md) | What to connect, run and measure, starting with the identity register |
 
@@ -42,7 +42,7 @@ page is [../README.md](../README.md); where the project stands today is in
 
 | Page | What it is |
 | --- | --- |
-| [check-it-yourself.md](check-it-yourself.md) | Each claim with the command that checks it on your machine and the automatic run that checks it on every change; one script runs them all |
+| [check-it-yourself.md](check-it-yourself.md) | Local checks, separate commands for decoder, routed and web tests, and the automatic jobs |
 | [codex-experiment.md](codex-experiment.md) | Design trials on the window branch, with timing, area, wire length and checks for each change |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
 | Program deadlines | [I²C and 1-Wire](../flow/reports/program-deadlines-2026-12-17.md), [digital full-speed USB](../flow/reports/usb-reply-deadline.md) and [SPI target](../flow/reports/spi-target-deadline.md) timing proofs and counterexamples |
@@ -52,7 +52,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [held-out-3.md](held-out-3.md) | The same test a third time: every protocol the first two left over, 23 of them, each written by a second AI tool in one task. Run on December 14: nineteen speak it, three in part, one not done |
 | [held-out-4.md](held-out-4.md) | Registration for a fourth round. A future public draw selects four infrared codes from an external catalogue |
 | [held-out-4b.md](held-out-4b.md) | Separate draw of four wire protocols from DSView, with its own decoders |
-| [verification-log.md](verification-log.md) | The record of every run, with its date and result |
+| [verification-log.md](verification-log.md) | Selected dated runs and their results |
 | [ai-usage.md](ai-usage.md) | What the AI did, what the owner decided, and why the result does not rest on the AI's word |
 | [ai-usage-log.md](ai-usage-log.md) | The same, day by day, with what went wrong |
 
@@ -64,10 +64,10 @@ pages above say what is true now.
 
 | Page | What it is |
 | --- | --- |
-| [usb-notes.md](usb-notes.md) | The low-speed USB device, why it cannot be a keyboard, and its first evening with a real computer |
+| [usb-notes.md](usb-notes.md) | Historical notes on the low-speed control device and its first evening with a real computer |
 | [can-notes.md](can-notes.md) | The CAN node on three machines, and the trial builds for its one hardware setting |
-| [store-study.md](store-study.md) | A plan, not in the chip: a memory macro that holds extra program pages and long streams of data, what it would cost, and the test it has to pass before it goes in |
-| [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, how the chip reached 40 MHz, and why it stops short of 48 |
+| [store-study.md](store-study.md) | The shared memory in the chip, from the first proposal to the build and its checks |
+| [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, how the early build reached 40 MHz and why reception uses that clock |
 
 The FPGA version of the chip and the steps for its board are in
 [../flow/fpga/de10_standard/README.md](../flow/fpga/de10_standard/README.md).

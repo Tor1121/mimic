@@ -1,8 +1,8 @@
 # Start here with Mimic
 
-**Mimic turns a stage-lighting signal into an LED-strip signal by itself.**
-A plain programmable I/O (PIO) block needs its host processor to pass
-data between programs. Mimic lets one program feed the next directly.
+**Mimic turns a stage-lighting signal into an LED-strip signal.**
+The host loads two programs. A FIFO link passes brightness levels from
+one machine to the other without further help from the host.
 
 ![Simulated pins. Each incoming brightness level on the top wire triggers a burst of bits on the bottom wire.](img/wave_bridge.svg)
 
@@ -34,7 +34,7 @@ check what instructions do, and the Linux kernel to test Ethernet.
 The [build flow](#8-from-verilog-to-a-chip) checks the layout and timing.
 
 - [Debugger](debugger.md) — Stop one machine and watch its registers change as you step through the program.
-- [Program limits](program-limits.md) — Programs alone lifted **25 of 101** limits. Another **29** need hardware.
+- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** need hardware.
 - [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — See what the simulated pins draw from the store, the chip’s memory.
 - [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — Catch one more frame during a ping reply, then read it and restart reception.
 
@@ -107,15 +107,14 @@ made. That is what the competition asks for, and what Mimic is.
 
 Mimic contains four very small processors called **state machines**. (In a
 logic course a "state machine" is a circuit that steps through states; here
-the name means a tiny programmable one.) Each one runs a program of at most
-32 instructions. The instructions can do only a few things: set pins, read
+the name means a tiny programmable one.) Each holds 32 instructions at a time. A longer program can
+load its next page from the shared store. The instructions can do only a few things: set pins, read
 pins, shift bits in or out, count, jump.
 
-The property that makes this work: **every instruction takes exactly one
-tick, always.** There are no interrupts, no caches, nothing that can make an
-instruction late. So if you want a pin to stay low for 8 ticks, you write
-instructions that add up to 8 ticks, and it stays low for exactly 8 ticks.
-*Timing is counting instructions.*
+**Count one tick per instruction, plus delays and stalls.** For example,
+an instruction that sets a pin low with seven delay ticks keeps it low
+for eight ticks before the next instruction. A blocking pull retries
+each tick until data arrives. Its duration depends on the sender.
 
 A **tick** is one step of the state machine. Each machine has a **clock
 divider** that sets how long a tick is: with the chip's 48 MHz clock and a
@@ -124,7 +123,7 @@ divider of 48, a tick is one microsecond.
 The **PIO** block in the RP2040 works this way. People have used it for
 hundreds of protocols. Mimic runs the same nine instructions with the
 same binary encoding. The assembler (`pioasm`) turns program text into
-those bits, so existing PIO programs run unchanged. [Section 6](#6-what-we-changed-and-why)
+those bits. The 56 tested examples run unchanged. [Section 6](#6-what-we-changed-and-why)
 explains the extra circuits that let the programs work together.
 
 ## 3. A whole program, line by line
@@ -238,7 +237,8 @@ Four steps, always the same:
 3. **Enable** it. It starts running at the first instruction.
 4. **Put** data in the TX FIFO, or **get** data from the RX FIFO.
 
-In Python, with the UART program above:
+This fragment assumes a connected host and the assembled UART program
+`prog`. The [complete example](../README.md#try-it) sets up both in simulation.
 
 ```python
 host.load_program(prog, 0)           # 1. into machine 0
@@ -279,12 +279,13 @@ does the chip manage without it?* Each answer is one feature.
 One more addition has no line in this table, because it replaces nothing
 a processor would do: the **Manchester receiver**. Ethernet at 10 Mbit
 sends each bit as an edge in the middle of the bit's time, rising for a 1
-and falling for a 0 (the **Manchester code**). A bit lasts four of the
+and falling for a 0 (the **Manchester code**). At 40 MHz a bit lasts four of the
 chip's clocks, so a program has four instructions for it: too few to find
 that edge and to follow a sender whose clock drifts. A small fixed circuit
 does that part, and a program takes the bits from it one at a time with an
-ordinary `in` instruction. With it the chip receives Ethernet frames and
-answers a `ping`.
+ordinary `in` instruction. The chip receives and checks each frame. For ping the host reads
+the request, rearms reception and composes the reply with its checksum.
+The chip sends the reply and can receive one more frame meanwhile.
 
 Two of the table's lines need a little more explanation.
 
@@ -311,13 +312,14 @@ program cannot follow by itself:
 
 Mimic's **line coder** does the first two as bits pass through a machine's
 shift instructions, and its **edge-following clock divider** does the third.
-With them, four programs of 91 instructions in total make the chip behave as
-a low-speed USB device that answers a computer's requests without the host
-being involved in the timing.
+Four programs make a low-speed USB device, with 91 instructions in the source.
+The [driver](../sw/mimic/drivers/usb_device.py) changes the token loop and
+adds five instructions to the receiver, loading 96 in all. The host prepares
+the data and the chip times each reply to the USB computer.
 
 Everything we added is reached through settings and through extra pin
 numbers, never through new instructions. That is why the standard assembler
-still works and existing PIO programs run unchanged.
+still works. See the [compatibility limits](isa.md) for unsupported settings.
 
 The reasoning behind each choice, with what was tried and rejected, is in
 [architecture.md](architecture.md).
@@ -334,9 +336,9 @@ before. The claim at each layer is written as a question.
 | **Reference model** | Do we have a precise description of what the chip should do? | A Python program that imitates the chip tick by tick. It is easy to read and easy to test, and everything else is compared against it |
 | Model vs. the real PIO | Does the model behave like PIO? | The model and an independent RP2040 emulator run random programs and the official examples side by side. A real RP2040 settled questions the datasheet leaves open. One answer changed Mimic |
 | Other people's decoders | Did we read the protocols right? | The waveforms go to sigrok's decoders, which nobody here wrote, and for Ethernet to the Linux kernel |
-| **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *the state of every machine, queue and shared unit is compared after every clock*. About 100,000 clocks in the main random test of every run, and directed tests besides |
+| **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *the state of every machine, queue and shared unit is compared after every clock*. CI runs 20 seeds of 5,000 cycles per storage mode. Local defaults are 20 seeds of 4,000 cycles, plus directed tests |
 | Whole chip | Does it work through its actual pins? | Fifty-eight tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
-| **Gate level** | Does it still work after the tools turn the Verilog into gates? | The same tests on the gate-level version of the design, including the exact one that would be manufactured |
+| **Gate level** | Does it still work after the tools turn the Verilog into gates? | All 58 passed on the routed netlist. The earlier local gate rerun covered 38 |
 | **Formal proof** | Are the trickiest parts right for *every* input, not just the ones we tried? | A tool proves it mathematically for ten parts of the chip, including the SPI interface |
 | **Planted faults** | Would the tests notice a broken chip? | A tool changes one small thing at a time. A time limit used to count as a catch, even when no test saw a wrong answer. [See what the pin tests found](../verif/mutation/unnoticed/results.md) |
 
@@ -354,7 +356,7 @@ Some terms from that table:
   test notices. A test that still passes on a broken design is not testing
   what we thought.
 
-Details are in [verification.md](verification.md), and the record of every run in
+Details are in [verification.md](verification.md), and selected historical runs in
 [verification-log.md](verification-log.md).
 
 ## 8. From Verilog to a chip
@@ -401,7 +403,7 @@ Setup is hardest in the slow corner, hold in the fast one.
 | Cells | 49.90% (602,818 µm²) of the available area, and the memory block 7% |
 | Slowest path, slow corner | 20.000 ns. The chip is built for a 48 MHz clock (a period of 20.833333 ns), so 0.833579 ns are to spare; the competition requires 25 MHz (a period of 40 ns) |
 | Hold slack, fast corner | 177.135 ps (a ps is a thousandth of a ns) |
-| DRC, LVS, precheck | pass, with one of the flow's two design-rule checks switched off for the memory block ([STATUS.md](../STATUS.md)) |
+| DRC, LVS, precheck | Passed. The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. [Details](memory-waiver.md) |
 
 **Wiring was the constraint.** The manufacturing process gives us only one layer of metal for
 horizontal wires, in a block that is much wider than tall. Several early

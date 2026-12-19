@@ -3,10 +3,10 @@
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
 > **In short.** A state machine understands nine instructions. Each is one
-> 16-bit word and takes exactly one tick, which is why timing a protocol
-> is counting instructions. The set is the Raspberry Pi Pico's (PIO),
-> unchanged, so a program assembled for a Pico is the same sixteen-bit
-> words here. This page gives the encoding, what a tick does, two things
+> 16-bit word. Count one tick to execute it, plus any delay ticks and
+> ticks spent retrying a stalled instruction. A blocking pull can wait
+> indefinitely. Supported PIO encodings are unchanged. The table below
+> lists missing settings and later operations. This page covers two things
 > that catch people out, where Mimic differs from the Pico, and what Mimic
 > does in the corners the Pico's datasheet leaves open.
 
@@ -137,12 +137,12 @@ above as a test on the reference model.
 | | RP2040 PIO | Mimic |
 | --- | --- | --- |
 | Instruction memory | 32 words shared by four machines | 32 words for each machine; a load can go to several machines at once |
-| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24..26 are the CRC unit's (they read 0 until a machine attached to it enables it), 27 is "the pair is driven" if `CODER_CTRL.PAIR_EN` is set, 28..31 read 0. Written with `set pins` or side-set from base 27, pins 27..31 name a page of the store for a machine with `EXTCTRL.PAGES` (`docs/registers.md`, "The store") |
+| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24 and 25 read CRC status, 26 reads pad match. Pin 27 reads zero unless `PAIR_EN` is set. It then reports an arriving frame with `MANCH` or pair activity without it. Pins 28..31 read zero. Written with `set pins` or side-set from base 27, pins 27..31 name a page of the store for a machine with `EXTCTRL.PAGES` (`docs/registers.md`, "The store") |
 | `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported |
 | Stall watchdog | none | `EXTCTRL.WDT_*` |
 | Staying in step with a transmitter that has its own clock | resynchronise in the program (`wait` on an edge, then count), per bit or per byte | `EXTCTRL.EDGESYNC`: the clock divider restarts on every edge of the first IN pin; a two-instruction receive loop then holds hundreds of bits at a few percent of clock difference |
 | NRZI and bit stuffing | in the program (Pico-PIO-USB: 15 instructions to decode) or on the CPU before sending | `EXTCTRL.CODER`: done on the machine's one-bit shifts; a stuff bit is one uncounted turn of the bit loop |
-| CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: one shared bit-serial unit, any width to 32, driven and read through pins 24..26 (`docs/registers.md`) |
+| CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: one shared bit-serial unit, any width to 32, controlled through outputs 24..26 and read through inputs 24 and 25 (`docs/registers.md`) |
 | Moving words from one machine to another | a loop on the CPU | `EXTCTRL.TXLINK`: the TX FIFO is fed by the RX FIFO of the machine before |
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
 | `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | not implemented (bits read 0) |
