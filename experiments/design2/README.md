@@ -537,3 +537,28 @@ script works at all three requests. The second fix changes files under
 when matching a layout with its source. Run
 `python3 experiments/design2/test_near_pins.py` to check that the
 scorecard rejects an earlier version with the same source ID.
+
+### Replaying the new concurrency tests
+
+Commit `528f20e` adds ten cases to the software suite. Fetch the main
+branch before running the experiment tests so Git can read both
+`4805072` and `528f20e`. To apply the combined changes to the newer
+tests without editing either checkout's existing tests, start in the
+experiment checkout.
+
+```sh
+python3 experiments/design2/routed.py ../pair
+git worktree add --detach ../pair-new-tests 528f20e
+git -C ../pair diff --cached --full-index --binary HEAD | git -C ../pair-new-tests apply --index --whitespace=error
+git -C ../pair-new-tests write-tree --prefix=src/
+cd ../pair-new-tests
+make -C verif/replay
+cd sw
+PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_together.py
+```
+
+The source ID must match [the routing record](combined/near-pins.json).
+The test uses the drivers from the newer checkout. For a single trial,
+the only changes needed in the Python package are its modified files
+under `sw/mimic`. Each of those files has the same original contents on
+both bases. Build the simulator with the matching trial's RTL.

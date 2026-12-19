@@ -1373,3 +1373,28 @@ memory's supply columns. Voltage drops are estimates for the block.
 **What I did not check.** I did not run this diagnostic through GDS,
 equivalence, pin tests or precheck. It has the memory pin fix alone.
 The three complete builds must include the short link fix as well.
+
+### Did any trial break the new tests of programs running together?
+
+**All eight designs agreed with the frozen chip on 197,881 more
+clocks each.** Commit `528f20e` on main added ten tests in
+`sw/tests/test_together.py`. It changed no hardware, model or driver.
+I ran each test with the frozen model and Verilog and replayed those
+same inputs on all eight Verilog designs. I then ran the tests with
+each design's own model beside its Verilog. All 80 runs passed.
+
+| What the new cases exercised | Cases | Clocks per design |
+| --- | ---: | ---: |
+| Two or four outputs, including UART, SPI, DMX and PS/2 together | 4 | 105,665 |
+| CAN and UART together | 1 | 6,998 |
+| Switching program pages during a USB reply | 2 | 30,082 |
+| Switching program pages during CAN traffic | 3 | 55,136 |
+
+The [record](../experiments/design2/combined/concurrent.json) ties
+each result to the exact simulator used earlier. It covers the five
+original trials, the revised CRC, the 48 MHz receiver and the combined
+chip. The tests are unchanged. They exercise existing programs with
+the added hardware left in its original mode.
+
+**What I did not check.** These ten tests use digital signals.
+They do not test the pads or tell us whether a layout meets timing.

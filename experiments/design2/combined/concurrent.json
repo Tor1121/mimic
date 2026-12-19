@@ -1,0 +1,66 @@
+{
+  "base": "528f20edd10a28d5156057d93ea4ce68aa71f836",
+  "prior": "4805072fa496641f8ca71aca018c450321f2daa4",
+  "test_blob": "d14387c183a62a3874f09b7cb7797ed0427df909",
+  "cases": {
+    "test_can_and_uart": 6998,
+    "test_paged_can[1792]": 16019,
+    "test_paged_can[256]": 23731,
+    "test_paged_can[None]": 15386,
+    "test_paged_usb[16]": 10185,
+    "test_paged_usb[32]": 19897,
+    "test_parallel_outputs[spi+dmx]": 19763,
+    "test_parallel_outputs[uart+dmx]": 19768,
+    "test_parallel_outputs[uart+spi+dmx+ps2]": 53557,
+    "test_parallel_outputs[uart+spi]": 12577
+  },
+  "replay": {
+    "cases": 10,
+    "chips": 10,
+    "clocks": 197881,
+    "tests_sha256": "27a14aa7e3c94894bbf59cc83b5eb8f45ec1d5a20a69524540170a8f639135ef"
+  },
+  "trials": {
+    "match": {
+      "model_and_rtl_passed": 10,
+      "binary_sha256": "4dfa78bdeb09ba491c6301fda3527eec6c9a1b1737e257e9ff81ffa3502b2566",
+      "frozen_differences": 0
+    },
+    "rxfast": {
+      "model_and_rtl_passed": 10,
+      "binary_sha256": "5581f13a59d977e066ce9b979736788f4007c5a900c44296cfd52e8ab6e3a128",
+      "frozen_differences": 0
+    },
+    "crc": {
+      "model_and_rtl_passed": 10,
+      "binary_sha256": "e411aafbb0f0bec3f35da67f49f00203b06fb3f3b80eac43669b1cdf3bb18275",
+      "frozen_differences": 0
+    },
+    "crcseed": {
+      "model_and_rtl_passed": 10,
+      "binary_sha256": "c303ffb6a56eb3e8bbab67fb4438012833f99b5fd696ae434c70ba1bf8d95844",
+      "frozen_differences": 0
+    },
+    "queue": {
+      "model_and_rtl_passed": 10,
+      "binary_sha256": "a68a138f00176911073e3888250902fa053c67bca6f5a491a038d129efa3ce66",
+      "frozen_differences": 0
+    },
+    "fifth": {
+      "model_and_rtl_passed": 10,
+      "binary_sha256": "e9174ed5733c3e674ed162ff365ef62d5c2f3931b991949c47c5f4f8af9d8fcb",
+      "frozen_differences": 0
+    },
+    "store": {
+      "model_and_rtl_passed": 10,
+      "binary_sha256": "d1eb106629a74cb2352d619e4d637d4bb5d875976bddb23c4f8ea8b45529d996",
+      "frozen_differences": 0
+    },
+    "combined": {
+      "model_and_rtl_passed": 10,
+      "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca",
+      "frozen_differences": 0
+    }
+  },
+  "stream_manifest_sha256": "1b024b8f10e0cd24999b967465959d5f8708ae21d27122ad9f452a414e6cd9e3"
+}
