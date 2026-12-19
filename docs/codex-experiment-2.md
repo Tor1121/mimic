@@ -538,8 +538,9 @@ This gave us one placement to route.
 Before detailed routing there were 49,971 cells taking 727,478 µm²,
 plus 79,673.7 µm² of memory. The grid had zero errors after extending
 the stripes. Both supplies connected. Metal3 carries the horizontal
-wires. The global router needed 244,222 places on that layer and had
-243,591. The shortages at individual locations added up to 23,052
+wires. After reserving its usual safety margin and accounting
+for blockages, the global router needed 244,222 places on that layer
+and had 243,591. The shortages at individual locations added up to 23,052
 because spare space elsewhere on the chip cannot help a crowded spot.
 
 The first detailed route went from 93,361 violations to 1,187 after
@@ -613,6 +614,41 @@ paths byte for byte.
 **What I did not check.** The receiver has time to rearm between frames.
 This does not establish reception at the minimum gap or continuous
 capture above the host's read rate.
+
+## Keeping signals off the memory
+
+Two designs sent signals into the blocked area of the memory. The global
+router draws boxes called guides to tell the detailed router where to
+put each wire. A guide can cross an obstacle when there is no easy way
+around it. On the wider memory 31 signals had guides more than one grid
+step inside the outline. With five machines there were 22. The second
+comparison at 47% had none.
+
+In round 43 of the first memory route, 2,163 of the 2,207 violations
+were Metal4 shorts. With five machines 1,007 of the last 1,187 were
+Metal4 shorts. The guide counts alone cannot tell us where the shorts
+are.
+
+The [new routing step](../experiments/design2/timing/edge.patch)
+directs these signals along the top and right edges of the memory.
+It leaves the pins and power stripes alone. It spreads the bends over
+several rows and columns so they do not all need the same track.
+
+| [Dry run](../experiments/design2/timing/guides.json) | Signals changed | Old boxes replaced | New boxes |
+| --- | ---: | ---: | ---: |
+| Wider memory | 31 | 802 | 249 |
+| Fifth machine | 22 | 442 | 194 |
+| Second comparison at 47% | 0 | 0 | 0 |
+
+Running the step twice changed nothing on the second pass. Before and
+after it, OpenROAD wrote byte-identical DEF files for each design.
+Those files contain the placement and existing wires. The changed
+guides live in the routing database. Both larger designs passed all 31
+tests of the layout tools. The model and registers stay the same.
+
+**What I did not check.** This test stops at the guides. It does not
+show that the wires fit, that the shorts disappear or that timing
+passes after the change.
 
 ## Receiving 10BASE-T at the USB clock rate
 

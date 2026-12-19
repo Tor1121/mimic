@@ -89,6 +89,10 @@ def apply_timing(repo, case, choice, *, cached=True):
     changes = git(repo, "diff", "--cached", "--no-renames", "--name-status", base)
     for line in changes.splitlines():
         status, path = line.split("\t")
+        if "edge" in chain and (status, path) in {
+            ("M", "src/librelane_plugin_mimic_repair.py"), ("A", "verif/layout/obstacle.py"),
+        }:
+            continue
         if status == "A" and path.startswith("verif/layout/test_"):
             continue
         if status != "M" or path not in {

@@ -37,7 +37,23 @@
     "source": "12160bd2a66a9fa6d038f591f042f4ce87bb045d",
     "test": "fifth",
     "staged_tree": "3405814fbed5990d26d23c1d62ae9f5d3e0138b9",
-    "pins": "fifth_pins"
+    "pins": "fifth_pins",
+    "timing": {
+      "delay": {
+        "source": "650030e15ec9c8cd7e7eba5d4459e037e6206944",
+        "staged_tree": "199e72b398e5926a4a3775d006a0e8b49482ec63"
+      },
+      "pins": {
+        "source": "79c27bc4175d6420c1cae9324f02966445d17e9f",
+        "staged_tree": "34e9ab9668935c722497ad4e4fda81e437c75a22",
+        "after": "delay"
+      },
+      "edge": {
+        "source": "8d0a362a45b0bb062ab485ce4b81b59fa5efe42d",
+        "staged_tree": "7f96ab4c8492e4d0600d99b7619051481c56bb76",
+        "after": "pins"
+      }
+    }
   },
   "match": {
     "source": "c0b40bc52d2ee62102e7f2319040bf3409597948",
@@ -49,6 +65,22 @@
     "source": "0da6370e2063b02ad07fa53022f3ef4f09a2c311",
     "test": "store_banks",
     "staged_tree": "2537c5ad0c096541bce3edfbd843ec9ae49ea4ec",
-    "pins": "store_banks"
+    "pins": "store_banks",
+    "timing": {
+      "delay": {
+        "source": "3baa21b67773029c1dd2cb2c7a20bc43f5bc4934",
+        "staged_tree": "78ce2c82fad07f20e74da430c7de3e96c518c999"
+      },
+      "pins": {
+        "source": "0b374902311a0add92720e26a0b9c0c4645e8b72",
+        "staged_tree": "87acd0f641bee082e0711723d6cdc9a793a5670c",
+        "after": "delay"
+      },
+      "edge": {
+        "source": "df217975231a04d4991dd30efa43e7fc0c5ad197",
+        "staged_tree": "6b01068d7daa2eba5e1ce0233718c06f372fe11c",
+        "after": "pins"
+      }
+    }
   }
 }

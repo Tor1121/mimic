@@ -58,6 +58,15 @@ the trial name for the replay comparison and the proof of the old
 address range. Also run `python3 "$lab/prove_seed.py"` to compare
 the CRC with its previous version even when both units are enabled.
 
+For `store` and `fifth`, select `--timing edge` to try
+[guiding traffic around the SRAM](timing/edge.patch). This includes
+the delay and pin changes. Before the first detailed route, the repair
+step runs `Mimic.AvoidSRAM` on the current database. It computes the
+grid and the obstruction from that database and prints how many guides
+changed. The [dry runs](timing/guides.json) used the input to repair on
+the original placement of each chip. The two new tests check the
+connections at the bends and reject a guide that touches a pin layer.
+
 Use the project's [tool environment](../../docs/check-it-yourself.md).
 With that environment active, run the following in the new directory.
 For the three held-out rounds use the decoder checkout at
