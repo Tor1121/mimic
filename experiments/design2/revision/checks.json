@@ -1,0 +1,108 @@
+{
+  "src": "9b7df6063f3a054a45bc2de56d7392fdb20eb340",
+  "replay": {
+    "existing": {
+      "cases": 2457,
+      "chips": 6808,
+      "clocks": 99519038,
+      "tests_sha256": "25e1875f7c41b9f7f56d1bbedf9577e70afaf578474f1423677cc6f7619d6f96"
+    },
+    "new": {
+      "cases": 60,
+      "chips": 60,
+      "clocks": 24649,
+      "tests_sha256": "5cc5259b11b808702928e82522ea56319919743db4b0a6e71fbd049fc675d1a7"
+    }
+  },
+  "heldout": {
+    "heldout": {
+      "cases": 543,
+      "chips": 693,
+      "clocks": 72834421,
+      "tests_sha256": "4ecb9382dcb5215506191ab15ae6b8bcf46c16efcb1c4cd2b6481984b6841dec"
+    },
+    "heldout3": {
+      "cases": 190,
+      "chips": 223,
+      "clocks": 55620948,
+      "tests_sha256": "29033a80f38cc104dcaa0a215a18aca6be4551221d3eb67234e6a1324a0881b0"
+    }
+  },
+  "frozen_suite": {
+    "test_rows": 2457,
+    "chips": 6808,
+    "clocks": 99519038,
+    "differences": 0,
+    "stream_manifest_sha256": "9d1ca63f71bf18b2f3041d9380d515b1381866ae82c611e026f6f9825dcd5e93",
+    "binary_sha256": "c303ffb6a56eb3e8bbab67fb4438012833f99b5fd696ae434c70ba1bf8d95844"
+  },
+  "frozen_heldout": {
+    "test_rows": 733,
+    "chips": 916,
+    "clocks": 128455369,
+    "differences": 0,
+    "stream_manifest_sha256": "700e9f12209905864cef96799c016276c13a7104fcfb9a4653ed67875636b563",
+    "binary_sha256": "c303ffb6a56eb3e8bbab67fb4438012833f99b5fd696ae434c70ba1bf8d95844"
+  },
+  "watchdog_mutation": {
+    "clean": 35,
+    "fault_found": 34
+  },
+  "chip": 58,
+  "feature_pins": [
+    "dual_crc_pins.simultaneous_words"
+  ],
+  "extra_pins": {
+    "window_pins": 4,
+    "wait_bursts": 2,
+    "test_ethernet_store_chip": 1
+  },
+  "lockstep_ff": {
+    "new": 1,
+    "existing": 15,
+    "random_clocks": 109379,
+    "extra": 36
+  },
+  "lockstep_latch": {
+    "new": 1,
+    "existing": 15,
+    "random_clocks": 109379,
+    "extra": 36
+  },
+  "make_formal": "pass",
+  "additional_fault_proofs": 19,
+  "program_proofs_and_covers": 11,
+  "program_negative_controls": 11,
+  "fpga_wrapper": {
+    "24MHz": 6,
+    "48MHz": 3
+  },
+  "layout_tools": 29,
+  "pico": {
+    "cases": 16400,
+    "instructions": 2303768,
+    "extra_assembler_tests": 63
+  },
+  "linux": {
+    "direct": 5,
+    "with_ipv6": 5,
+    "spi": 4,
+    "udp": 5
+  },
+  "formal_tasks": {
+    "pass": 46,
+    "expected_counterexamples": 3
+  },
+  "legacy_proof": {
+    "shared": 5380,
+    "added": 240,
+    "at_reset": 7,
+    "zero": true,
+    "one": true
+  },
+  "crc_equivalence": {
+    "state_bits": 236,
+    "zero": true,
+    "one": true
+  }
+}

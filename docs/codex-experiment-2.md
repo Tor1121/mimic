@@ -775,9 +775,9 @@ None of those cases wrote the word the lockstep test used.
 The selector and the longer counter together need five extra bits
 compared with the frozen chip. The first version needed one.
 
-**What I did not check.** Layout and the full regression are pending.
-This is digital reception only. Use `pulse_log2=None`. The transmit
-program and its link pulses still need 40 MHz. A common clock rate
+**What I did not check.** This is digital reception only. Use
+`pulse_log2=None`. The original transmit program and its link
+pulses still need 40 MHz. A common clock rate
 alone does not give Ethernet and full-speed USB enough machines,
 buffers or CRC units to run together. I did not test simultaneous
 operation, a transceiver, a cable or the pads. The jitter sweep cannot
@@ -983,6 +983,32 @@ There were no routing, antenna, slew, load or fanout violations.
 route through voltage drop. I did not run precheck, LVS or pin tests
 on this reroute. One placement cannot establish the size of the gain
 on another placement.
+
+## Did the revised circuits change an old program?
+
+**Both revisions reproduced every one of the 227,974,407 old clocks.**
+I used the original chip's recorded inputs and expected outputs first.
+This test still finds a change if the model and Verilog make the same
+mistake. The second run checked each revision against its own model.
+
+| Revision | Existing software clocks | Additional cases | Additional clocks | Total software clocks | Held-out clocks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Two CRCs with a shorter start path](../experiments/design2/revision/checks.json) | 99,519,038 | 60 | 24,649 | 99,543,687 | 128,455,369 |
+| [Ethernet clock tracking](../experiments/design2/extension/checks.json) | 99,519,038 | 28 | 570,380 | 100,089,418 | 128,455,369 |
+
+Each circuit passed the 58 original whole-chip tests, the seven extra
+pin tests, both storage versions of lockstep, all nine board wrapper
+simulations and the Pico comparison. The new pin tests covered two
+simultaneous CRCs and both receiver settings. The existing proofs gave
+46 passes and the three expected counterexamples on each revision.
+Each also passed all 19 fault proofs. The 11 program checks passed and
+all 11 negative controls failed as expected.
+
+**What I did not check.** The 43 models whose state a test changes
+directly remain outside replay. The 32 expected failures are unchanged.
+The controller, board and pin checks use simulation. These counts say
+nothing about a combination of the two revisions or the timing of
+a particular route.
 
 ## Receiving a frame while answering two addresses
 
