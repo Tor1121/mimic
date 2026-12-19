@@ -1,5 +1,7 @@
 # Held-out round four · infrared codes with several bits per symbol
 
+See also [round 4B](held-out-4b.md), a separate draw from DSView covering several types of signal.
+
 **Registration only.** Four fresh chats will each get one infrared code
 to transmit on the frozen chip. A future public number chooses four of
 five. No draw or attempt has taken place. Freeze this page above

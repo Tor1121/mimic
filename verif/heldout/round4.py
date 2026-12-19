@@ -60,10 +60,14 @@ def pool():
 
 
 def draw(randomness):
+    return rank(randomness, pool())[:N]
+
+
+def rank(randomness, names):
     if not re.fullmatch("[0-9a-f]{64}", randomness):
         raise ValueError("expected 64 lower-case hex digits")
-    return sorted(pool(), key=lambda name: (
-        sha256(f"{randomness}:{name}".encode("utf-8")).digest(), name))[:N]
+    return sorted(names, key=lambda name: (
+        sha256(f"{randomness}:{name}".encode("utf-8")).digest(), name))
 
 
 def task(name):
@@ -84,6 +88,11 @@ def digest(files):
 def verify(jar):
     if snapshot(jar) != SNAPSHOT.read_text():
         raise ValueError("catalogue differs from specs4.tsv")
+    verify_chip()
+    print("Catalogue and frozen files match.")
+
+
+def verify_chip():
     rtl = [p for p in (ROOT / "src").glob("*")
            if p.suffix in (".v", ".vh") and not p.name.startswith("RM_")]
     model = [ROOT / "sw/mimic" / f for f in ("asm.py", "isa.py", "model.py", "store.py")]
@@ -91,7 +100,6 @@ def verify(jar):
             digest(rtl) != "63bd79ec47c674b5bfd6ae36aff11f3fb19dde24020c3a052c523fd2d5053559" or
             digest(model) != "cc0e2f8523469bb1dac576c2ddb8805e69779be13d781def7da99a3bd9ce8ba4"):
         raise ValueError("chip differs from registration")
-    print("Catalogue and frozen files match.")
 
 
 def main():

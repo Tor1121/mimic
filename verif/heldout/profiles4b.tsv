@@ -1,0 +1,6 @@
+# module	channels, low bit first	specification and scored role	varying chip-driven field	min	max
+c2	c2ck c2d	Silicon Labs C2 Interface specification. Controller, complete Address Write transaction. No actual debugging or flash operation.	address byte	0	255
+fsi	data clock	OpenBMC Linux FSI wire profile. Master, absolute-address single-byte write to a simulated slave with its acknowledgement. Only the wire definitions, GPIO framing and CRC in the listed files.	write data byte	0	255
+iec	data clk atn srq	Commodore IEC serial bus reference, sections 1–6. Controller as talker, address a listener and transfer a byte with end indication and acknowledgement. Keep unused SRQ released.	data byte	0	255
+mipi_rffe	sclk sdata	MIPI_RFFE design specification, sections 1–3. Master, addressed ordinary register write through bus park on the documented subset. No RF operation.	write data byte	0	255
+pxx1	data	OpenTX standard PXX1 bit transport and frame definitions, including the CRC table. Module input driven by the chip, one complete normal eight-channel pulse frame. Exclude UART, bind and failsafe modes.	model ID	1	63
