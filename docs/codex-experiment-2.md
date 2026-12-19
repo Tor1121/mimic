@@ -10,6 +10,33 @@ the short hold margins. The limits studied here come from the
 instructions](../experiments/design2/README.md) describe how to try one
 change and inspect its Verilog, model and tests.
 
+## What would qualify by January 2
+
+**No new hardware has qualified yet.** Any features that survive must
+work together in a single design at 48 MHz. At each of the three
+placement requests its complete build must pass every check, with
+at least **+0.50 ns slow setup** and **+0.15 ns fast hold**.
+Every existing program, test and proof must pass unchanged. Falling
+short on even one placement rules out adoption. The individual
+measurements below help decide what to try together.
+
+The second comparator lets two machines recognize different masked
+addresses on the same clock. The first two complete builds passed
+their original checks. The third has passed timing, equivalence and
+the latch check. Its full layout and pin checks are in progress.
+The 40% request misses the new setup margin. The 48% request misses
+the new hold margin.
+
+| Request | Start | Slow setup (ns) | Fast hold (ns) | Cell area (µm²) |
+| ---: | ---: | ---: | ---: | ---: |
+| 40% | 46% | +0.1187 | +0.1924 | 604,854 |
+| 47% | 47% | +0.7867 | +0.1722 | 603,809 |
+| 48% | 48% | +1.1245 | +0.0240 | 604,602 |
+
+**What I did not check.** The results are for separate changes.
+I have not verified a combined design or the newer software added
+on the main branch after the reference commit.
+
 ## Reading the results
 
 A clock at 48 MHz lasts 20.833333 ns. Positive setup slack means the data
