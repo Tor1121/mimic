@@ -30,8 +30,8 @@ has answered a real computer's ping over a real cable.
 A host (the RP2 on the demo board) loads programs and exchanges data through an
 SPI slave interface on `ui_in[2:0]` and `uo_out[3]`.
 
-The chip meets 48 MHz (20.833333 ns). The build of this source before the merge
-passed on December 16 (`gds` run 49873259871, commit `60e8fc9`). Verilog replay
+The chip meets 48 MHz (20.833333 ns). `main`'s build of this source passed on
+December 17 (`gds` run 50136308829, commit `e8f5b9d`). Verilog replay
 passed on the same commit. Across three placements the smallest margins
 were +0.6223 ns for slow setup and +0.0291 ns for fast hold.
 The full-speed USB tests cover digital

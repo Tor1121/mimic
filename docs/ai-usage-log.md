@@ -1502,6 +1502,12 @@ old check even though it selected the wrong page. Pin tests now catch
 all ten. Codex also separated the 48 MHz build from the older trials
 and checked why the Ethernet receiver still needs a 40 MHz clock.
 
+**The owner** merged the 48 MHz design into `main` that evening. **The
+AI** read `main`'s own build (`gds` run 50136308829, commit `e8f5b9d`):
+every job passed, and the 102 figures its report prints equal those of
+the earlier build of the same source. The pages that name the build now
+name this one.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

@@ -356,8 +356,8 @@ manufacturing variation, so timing is checked at several **corners**: a slow
 one (hot, low voltage), a typical one and a fast one (cold, high voltage).
 Setup is hardest in the slow corner, hold in the fast one.
 
-The build of this source before the merge passed on December 16
-(`gds` run 49873259871, commit `60e8fc9`).
+`main`'s build of this source passed on December 17
+(`gds` run 50136308829, commit `e8f5b9d`).
 
 | | |
 | --- | --- |
