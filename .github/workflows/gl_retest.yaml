@@ -53,8 +53,8 @@ jobs:
 
       - name: Install cocotb and iverilog (as the Tiny Tapeout gate-level test does)
         run: |
-          pip install -r test/requirements.txt
-          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          pip install -r test/requirements.txt --retries 3
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -O https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
           sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
 
       - name: Check every latch enable in the netlist

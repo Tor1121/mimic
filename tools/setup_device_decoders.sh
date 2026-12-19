@@ -3,6 +3,7 @@
 # prefix. libsigrokdecode 0.5.3 lacks OUTPUT_LOGIC, used by two expanders.
 # Debian/Ubuntu build dependencies in the replay job of verify.yaml.
 set -eu
+source "$(dirname "${BASH_SOURCE[0]}")/retry_download.sh"
 dest=${1:?give a new directory for the decoder build}
 mkdir "$dest"
 cd "$dest"
@@ -13,7 +14,7 @@ export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 build() (
     git init -q "$1"
     cd "$1"
-    git fetch -q --depth=1 "https://github.com/sigrokproject/$1.git" "$2"
+    retry_download git fetch -q --depth=1 "https://github.com/sigrokproject/$1.git" "$2"
     git checkout -q --detach FETCH_HEAD
     test "$(git rev-parse HEAD)" = "$2"
     ./autogen.sh
