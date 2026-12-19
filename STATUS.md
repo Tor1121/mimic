@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-19.
 
 Where the project stands today, what is next, and what is known to be
 missing. The dated record of every check is in
@@ -9,11 +9,15 @@ design are in [docs/architecture.md](docs/architecture.md).
 
 ## Where it stands
 
+For the frozen chip, see [the memory waiver](docs/memory-waiver.md),
+[timing at each corner](docs/timing-margins.md) and
+[what runs together](docs/running-together.md).
+
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. Beside the machines, since December 10, a memory of 1,024 words ("the store", a macro from the process's library): it holds further 32-instruction pages that a machine can swap in by itself, and streams of data that the chip feeds to a machine's queue or collects from one ([docs/store-study.md](docs/store-study.md)). An SPI port is the only way in |
-| Can it be made? | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The build used LibreLane 3.1.0rc1 and Yosys 0.71. Verilog replay also passed on that commit. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **The one thing: one of the flow's own checks is switched off for the memory block.** Magic's design-rule check reports 115,239 boxes, every one inside the foundry's memory block, whose inner layout Magic's rules for ordinary cells do not fit. The check still runs; it no longer stops the build, and a check of our own requires that every box lies inside the block and none is on the one layer where the chip has shapes over it. The owner decided this on December 10 ([docs/store-study.md](docs/store-study.md), "The gate"). **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
-| Clock | Built for 48 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 20.000 ns there, so 0.833579 ns of the 20.833333 are to spare (the chip before the store had 2.81 ns, with the store 1.76, with the four data lines as well 1.49, the build of December 11 1.24; in typical conditions the path takes 15.727 ns). In the builds up to December 11 the slowest path was the one it had been since the CRC unit went in, from that unit's settings to the pads, with no part of the store on it; which path is the slowest in the December 13 build has not been traced. The margin moves from one layout to the next: by a few tenths of a nanosecond between complete builds, and by more than one between trial builds of nearly the same design (December 12), so the December 11–13 drop from 1.24 to 0.51 is not all the four changes' doing. Hold slack in the fast corner: 177.135 ps (250 ps in the December 11 build). The first build of the store and the four lines together failed that check on one path by 1.6 ps; the margin by which the flow repairs hold was raised and the chip built again ([docs/verification-log.md](docs/verification-log.md), December 11). The margin moves with the tools: the same sources without the store had 0.36 ns with the flow of December 7 |
+| Can it be made? | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The build used LibreLane 3.1.0rc1 and Yosys 0.71. Verilog replay also passed on that commit. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **Magic still checks the whole layout.** Its errors alone no longer stop the flow. The [replacement check](docs/memory-waiver.md) found all 115,239 boxes inside the foundry memory and none naming the power stripe layer. **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
+| Clock | The 48 MHz build (20.833333 ns period) passes all three corners. The smallest setup margin is 0.833579 ns at 1.08 V and 125 °C. The smallest hold margin is 177.135 ps at 1.32 V and −40 °C. [The reports](docs/timing-margins.md) include 0.25 ns of clock uncertainty. The competition requires 25 MHz. |
 | Size | Cells fill 49.90% (602,818 µm²) of the 8x4-tile block and the memory block another 7%; 2.993470 m of wire |
 | Violations | Setup / hold 0 / 0, slew / capacitance / fanout 0 / 0 / 0, routing / antenna / LVS 0 / 0 / 0 |
 | Protocols | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. We chose these devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. 34 programs of the official pico-examples and 22 by other people run unchanged. |
@@ -140,10 +144,9 @@ the count to **19 distinct device protocols**. By December 17 we had
 
 Hardware:
 
-- **One of the flow's checks is switched off for the memory block**, as
-  the table above says: Magic's design-rule check. Three others that had
-  been off while the store was a trial are back on and pass. Tiny
-  Tapeout's precheck, which decides whether a design is accepted, passes.
+- **The [memory waiver](docs/memory-waiver.md) covers only Magic markers
+  inside the foundry block.** A marker that crosses the edge fails the
+  build. Tiny Tapeout's precheck passed on the final layout.
 - **The 48 MHz build includes the pin comparator.** Since December 12,
   a program can wait for a combination of pads using `PIN_MATCH` and
   input pin 26 ([registers.md](docs/registers.md)). It is one
@@ -173,9 +176,9 @@ Hardware:
   [that page](docs/held-out.md).
 - **The timing margin changes with placement and tools.** At 48 MHz,
   [three layouts](docs/codex-experiment.md) requested 40%, 47% and 48%
-  placement density. The smallest margin for a signal arriving late
-  was +0.6223 ns (setup at 47%). For a signal arriving early it was
-  +0.0291 ns (hold at 48%). The build uses 40% because it gave the
+  placement density. The two unused trials gave the smallest margins,
+  +0.6223 ns for late arrival (setup at 47%) and +0.0291 ns for early
+  arrival (hold at 48%). The build uses 40% because it gave the
   largest hold margin. A hardware change may need a different density.
   Repeat the complete build after each change and for final submission.
 
@@ -258,8 +261,9 @@ of the loaded programs from those of the hardware.
   can lengthen a transfer. The unchanged Pico program still drives high
   briefly at setup and its shortest low lasts only 15 of 32 ticks.
   Its standard-mode driver uses 96.2 kbit/s at 40 MHz.
-- A long protocol takes several machines (the USB device all four, the CAN
-  node three), so fewer things run at once.
+- The shipped USB device takes all four machines. The standard 11-bit
+  CAN node takes three. [Concurrent tests and smaller trials](docs/running-together.md)
+  show what can share the chip and which features the trials left out.
 - **Ethernet reception needs a 40 MHz board clock.** The [ping driver](sw/board/eth_ping.py)
   can receive one frame into the store (1,518 bytes including FCS) while
   replying (100 bytes before FCS). New frames pass by until the host reads
