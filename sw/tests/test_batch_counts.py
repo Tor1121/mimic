@@ -14,6 +14,23 @@ WIRE_TESTS = {
     "I3C SDR": "i3c",
     "BiSS C": "biss",
 }
+DECEMBER19 = {
+    "EasyScale": "easyscale",
+    "EasySet": "easyset",
+    "HDQ": "hdq",
+    "Ultrasonic trigger and echo": "sonar",
+    "CC25xx debug": "debug",
+    "Asynchronous parallel FIFO": "fifo",
+    "Multiplexed parallel ADC": "adc",
+    "IEEE 1284 compatibility": "printer",
+    "HDB3": "hdb3",
+    "64 kbit/s codirectional": "codirectional",
+    "TI-8x link": "ti_link",
+    "Genesis pad": "genesis",
+    "GamePad Cobra": "cobra",
+    "Gravis GrIP": "grip",
+    "InterAct digital": "interact",
+}
 CONTROLLERS = {"ADF4351", "AD5626", "LTC2607"}
 DEFERRED = {"MIPI DSI D-PHY", "PSRAM HyperBus"}
 
@@ -47,7 +64,9 @@ def test_published_totals():
     assert all(scope and damage and outside == "No" for _, scope, damage, outside in additions)
     assert sorted(r[0] for r in additions) == sorted(WIRE_TESTS)
     assert WIRE_TESTS.keys().isdisjoint(old | emulator)
-    wire = old | WIRE_TESTS.keys()
+    previous = old | WIRE_TESTS.keys()
+    assert DECEMBER19.keys().isdisjoint(previous | emulator)
+    wire = previous | DECEMBER19.keys()
     decoded = decoded_families()
     assert decoded <= old
 
@@ -75,6 +94,28 @@ def test_published_totals():
             assert re.findall(pattern, text) == [str(len(names))] * copies, path
 
 
+def test_second_wire_pool():
+    plan = (ROOT / "flow/reports/protocol-candidates-2026-12-19.md").read_text()
+    trials, reserves = plan.split("## Wire reserves")
+    selected = candidate_names(trials)
+    remaining = candidate_names(reserves)
+    assert selected == DECEMBER19.keys() and selected.isdisjoint(remaining)
+    assert len(selected) == len(set(DECEMBER19.values())) == 15
+    assert len(selected | remaining) >= 25
+    original = (ROOT / "flow/reports/protocol-candidates-2026-12-17.md").read_text()
+    old_names = {line.split("|")[1].strip() for line in original.splitlines() if line.startswith("| ")}
+    assert (selected | remaining).isdisjoint(old_names)
+    for part in (trials, reserves):
+        entries = [line for line in part.splitlines() if line.startswith("| ")][2:]
+        assert len(entries) == len(candidate_names(part))
+        assert all("| Read [" in line and "](https://" in line for line in entries)
+    assert f"**{len(remaining)} untried wire candidates**" in PAGE
+    header, additions = rows("Wire trials on December 19", "")
+    assert header[-1] == "Outside decoder"
+    assert sorted(r[0] for r in additions) == sorted(selected)
+    assert all(scope and damage and outside == "No" for _, scope, damage, outside in additions)
+
+
 def test_followup_pool():
     reports = ROOT / "flow/reports"
     pool = (reports / "protocol-candidates-2026-12-17.md").read_text()
@@ -92,11 +133,12 @@ def test_followup_pool():
 
 def test_all_new_rows_replayed():
     for stem, names in (
-        ("wires", {f"tests/test_wire_trials.py::test_{case}" for case in WIRE_TESTS.values()}),
-        ("peripherals", {f"tests/test_peripheral_trials.py::test_peripheral_{kind}[{name}]"
-                         for kind in ("pins", "sigrok") for name in CASES}),
+        ("wires-2026-12-19", {f"tests/test_wire_links.py::test_{case}" for case in DECEMBER19.values()}),
+        ("wires-2026-12-17", {f"tests/test_wire_trials.py::test_{case}" for case in WIRE_TESTS.values()}),
+        ("peripherals-2026-12-17", {f"tests/test_peripheral_trials.py::test_peripheral_{kind}[{name}]"
+                                     for kind in ("pins", "sigrok") for name in CASES}),
     ):
-        record = ROOT / f"verif/replay/{stem}-2026-12-17.tsv"
+        record = ROOT / f"verif/replay/{stem}.tsv"
         clocks = {}
         for line in record.read_text().splitlines():
             case, chips, ticks, verdict = line.split("\t")
