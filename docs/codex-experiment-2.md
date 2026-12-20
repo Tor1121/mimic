@@ -2288,3 +2288,154 @@ failure at 7.28 ns still applies to the ideal sampling model.
 sample settles to one value in time for the next register. Either
 value is allowed near the edge. This check cannot predict how long
 metastability lasts. It excludes pads, package, board and cable.
+
+### From 117 to 1,514 bytes at 48 MHz
+
+**The frozen chip can send a full Ethernet frame at 48 MHz.**
+The two-feature chip can receive one and answer it at that same
+clock rate. The [new program](../experiments/design2/paced48/README.md)
+takes 1,514 bytes before the checksum. It uses the existing line
+coder and stores bits instead of the level of the wire at every clock.
+
+At 10 Mbit/s each bit needs 4.8 clocks. The transmitter needs a
+tick for each half bit. Five ticks in twelve clocks give the right
+rate. Machine 1 changes flag 7 every twelve clocks. Machine 3 sees
+each change on input 23 and restarts its divider. Its ticks fall on
+clocks 0, 2, 5, 7 and 10 in each group of twelve. This keeps the error
+within 0.4 clocks, or about 8.33 ns. Stopping the marks during a
+packet made the output drift and the independent reader rejected it.
+
+The extra cost is a machine, an interrupt flag and a checksum on
+the host. Machine 1 uses two instructions and machine 3 uses 19,
+including an idle link pulse. Two assemblers agreed on all 21 words,
+both wrap points for each program and the pulse entry at 12.
+No register, cell, wire or clock setting changes. The physical
+figures for the frozen and combined chips still apply.
+
+When machine 0 is listening, 761 of the 1,024 words belong to the
+receiver. That leaves 263 words for transmission, enough for 514
+bytes plus the eight-byte preamble and delimiter and four-byte
+checksum. The host can send a short frame while a maximum frame
+comes in. For a long reply it must first read the request. It can
+listen again when the reply ends.
+
+| [Replay](../experiments/design2/paced48/results.json) | Tests | Simulations | Clocks | Differences |
+| --- | ---: | ---: | ---: | ---: |
+| Frozen, send only | 15 | 15 | 1,083,045 | 0 |
+| Combined, including receive and reply | 17 | 17 | 1,460,826 | 0 |
+| Combined, start phases and link pulse | 2 | 72 | 273,348 | 0 |
+| Combined, lengths 0 through 1,514 | 1,515 | 1,515 | 47,813,818 | 0 |
+
+I started in the model. The receiver got a full-size ping while
+the sender sent 514 bytes. I checked that asking for 515 bytes
+failed without damaging the received frame. A separate test sent
+514 bytes through SPI and looped the signal back to the input.
+The link pulse test first used 216 ticks. In all 48 cases the
+command came after the pulse. At 240 ticks the commands fell on
+both sides of it. The separate launch test tried all 24 start phases.
+
+**What I did not check.** The sweep uses one payload per length.
+Frames shorter than 60 bytes are padded. I did not test a physical
+network, two simultaneous maximum frames or a second packet arriving
+while the transmitter owns the receive buffer.
+
+### Will the half bits drift apart?
+
+**The time of every write is correct for any data and any start
+clock.** I checked [both machines](../experiments/design2/paced48/formal/pace_check.v)
+together. I used their real instructions and configuration on the
+frozen chip and on the combined chip. The proof covers one packet
+of 1 to 65,536 bits. It requires the direction change within 48
+clocks of the command. It checks every half bit, the pulse at the
+end and the return to idle with an empty shifter.
+
+I first tried to prove this by searching for an invariant automatically.
+The first run hit a memory limit and the second timed out. Four
+induction attempts left open states the sender never reaches. The
+counter could be running after a completed packet, a delay could be
+active at the wrong instruction, or the reference queue could have
+a different header or unused bits. I added checks for reachable
+states and compared just the remaining payload bits. Those checks
+are themselves proved.
+
+The first proof had a word ready even after the payload ended. The
+[final proof](../experiments/design2/paced48/proof.json) supplies
+exactly enough words. Induction passed with depth 54. The solver
+reached idle after a complete last word at step 127 and after a
+partial one at step 132. Turning off edge synchronization broke the
+check at step 27. Turning off Manchester coding broke it at step 28.
+
+**What I did not check.** The proof makes each word available on
+demand and turns off the idle link pulse. It checks the sender's
+output requests. It omits the SRAM, the final pin selection and
+the external line circuit.
+
+### Can the memory keep up?
+
+**The transmitter gets a word within 16 clocks when its queue has
+space.** The sender takes at least 76 clocks to put each complete
+16-bit data word on the line. The [controller proof](../experiments/design2/paced48/formal/service.v)
+allows the receiver to start with eight words waiting and accept
+three more in any sixteen clocks. The host can take any two of four
+clocks for ordinary status reads. The bound includes the delivery
+clock and needs continuously available space.
+
+My first model of the queue had four slots. It gave a bound of 12
+clocks. The driver joins the two queues for eight receive slots, so
+I repeated the proof for eight. I also checked the memory addresses.
+Induction first left open the address of a stalled stream. Proving
+the limit on words left even during a stall fixed that gap.
+
+The [final runs](../experiments/design2/paced48/service.json) reached
+the full 16 clocks on both chips. The memory controller took ten
+receive words and the host took three reads during that interval.
+The transmit stream had 263 words left. A test that offered a receive
+word every clock broke the bound at step 19. Requesting one extra
+transmit word while receiving put the start address at 760, the last
+word reserved for the receiver. That failed at step 4.
+
+**What I did not check.** This proof starts the streams without
+page changes, table lookups or other store accesses. It checks
+the addresses and the time of a transfer. It does not prove the
+data in memory, the stated traffic limits or a continuous transfer
+from the SRAM to the pins.
+
+### Will a real network stack accept the first reply?
+
+**Linux got the first ping back, with all 1,472 payload bytes.**
+The [test](../experiments/design2/paced48/linux_link.py) runs a
+private virtual network. The kernel first asks which Ethernet
+address to use. The host arms the receiver again before sending
+the short address reply. The simulated line then puts the first
+full-size echo request 9,600 ns after the end pulse of that reply.
+
+The host uses SPI at eight chip clocks per bit. It reads the
+request, checks the frame and writes the reply. Both packets have
+1,514 bytes before the Ethernet checksum. The kernel required a
+single reply to its one request. The model passed first. The
+[replay](../experiments/design2/paced48/link.json) agreed with
+the combined Verilog on all 719,000 clocks.
+
+**What I did not check.** The model clock pauses while waiting
+for Linux. The kernel talks to the model. The Verilog receives the
+same sampled inputs afterwards. This does not measure throughput,
+response time on a board or packets arriving during a long reply.
+
+### Can the routed chip return a full ping through its pins?
+
+**All three layouts returned all 1,472 payload bytes.** The
+[pin test](../experiments/design2/paced48/pace_pins.py) puts a
+1,514-byte request on one input at a frequency offset of −100 ppm
+with up to 6 ns of jitter. The host reads the request through SPI
+and writes the reply the same way. A separate receiver reads both
+output pins and checks the frame, the reversed addresses and the
+checksums. It also checks which wires the chip drives.
+
+The RTL and all three [gate runs](../experiments/design2/paced48/pins.json)
+finished at the same simulated time, 14.183355103 ms. That includes
+configuration, data transfers and fixed waits. This brings the
+number of routed pin tests on each layout from 68 to 69.
+
+**What I did not check.** I used gate logic without delay annotation
+for this ping. I did not measure network latency or connect to
+a physical Ethernet line.

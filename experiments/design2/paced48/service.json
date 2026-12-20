@@ -1,0 +1,33 @@
+{
+  "files": {
+    "service.v": "52f5373dfd45f4b70cbaeeaccbc251149d0786b8fd418b8882856d1609ef05cc",
+    "service.sby": "c1310a38146994731d556d4872e7f065cde3a3f798519c89d5b240ff878f87f7"
+  },
+  "store_sha256": "e19cc134ba57330c0eaa562a667776ad11d7369a2125f40241e9ac0cef0a663e",
+  "both": {
+    "supply": "proved",
+    "load": {
+      "bound": 19,
+      "slot": 16,
+      "delivered": true,
+      "stream_words": 263,
+      "receive_pops": 10,
+      "arrivals": 3,
+      "reads": 3
+    },
+    "flood": {
+      "bound": 19,
+      "slot": 16,
+      "delivered": false,
+      "stream_words": 263,
+      "receive_pops": 14,
+      "arrivals": 16,
+      "reads": 1
+    },
+    "overlap": {
+      "bound": 4,
+      "stream_words": 264,
+      "tx_start": 760
+    }
+  }
+}

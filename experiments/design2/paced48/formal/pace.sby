@@ -1,0 +1,30 @@
+[tasks]
+cadence prove
+finish witness
+drift broken
+polarity broken
+
+[options]
+prove: mode prove
+prove: depth 54
+witness: mode cover
+broken: mode bmc
+broken: expect fail
+~prove: depth 145
+
+[engines]
+prove: smtbmc yices
+~prove: btor btormc
+
+[script]
+drift: verilog_defines -DNO_SYNC
+polarity: verilog_defines -DNO_MANCHESTER
+read_verilog -formal mimic_sm.v pace_check.v
+prep -top pace_check -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+pace_check.v
+image.vh

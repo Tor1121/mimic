@@ -738,3 +738,11 @@ reads from the tracking receiver, even on an invalid signal. The
 [program and controller checks](arrivals/stream/README.md) bound the
 resulting queue traffic and waiting time for both streams. They
 use the same receive program as the frozen chip.
+
+### Sending full Ethernet frames at 48 MHz
+
+[The sender](paced48/README.md) uses two existing machines and
+timing marks every twelve clocks. It works on the frozen and
+two-feature chips. The tests include a maximum-size ping through
+SPI, a sweep of frame lengths and proofs of the timing of each
+half bit and of memory service.

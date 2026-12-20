@@ -1,0 +1,34 @@
+; Machine 1 changes the level of virtual input 23 every 12 clocks.
+.program marks
+.wrap_target
+    irq 7 [11]
+    irq clear 7 [11]
+.wrap
+
+; Machine 3 has a 2.5 clock divider with EDGESYNC on input 23.
+; The first tick after each edge starts a group at offsets 0, 2, 5, 7, 10.
+.program paced
+.wrap_target
+quiet:
+    wait 1 irq 4
+    wait 1 gpio 23
+    wait 0 gpio 23          ; tick 0
+    out x, 16 [2]           ; ticks 1 to 3, count includes preamble and FCS
+    set pindirs, 3          ; tick 4
+bit:
+    out pins, 1             ; first bit starts on tick 0 of the next group
+    jmp x-- bit             ; the line coder inverts the pair on this tick
+    set pins, 1 [5]         ; three bit times with the positive line high
+    set pins, 0
+    set pindirs, 0
+    mov osr, null           ; discard padding even when the last word was full
+    out null, 32
+.wrap
+public pulse:
+    wait 1 gpio 23
+    wait 0 gpio 23
+    set pins, 1
+    set pindirs, 3 [1]      ; from offset 5 to 10
+    set pindirs, 0
+    set pins, 0
+    jmp quiet
