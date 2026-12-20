@@ -1,0 +1,74 @@
+{
+  "base": "528f20edd10a28d5156057d93ea4ce68aa71f836",
+  "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "routing_tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e",
+  "prior": "4805072fa496641f8ca71aca018c450321f2daa4",
+  "added_pages": [
+    "docs/memory-waiver.md",
+    "docs/running-together.md",
+    "docs/timing-margins.md"
+  ],
+  "page_checks": {
+    "cases": 18,
+    "chips": 0,
+    "clocks": 0,
+    "tests_sha256": "451171569d6474111e047778c8f03b10556bc147a22bf004c8fc2cbe29ce176b"
+  },
+  "control": {
+    "replay": {
+      "cases": 2891,
+      "chips": 7167,
+      "clocks": 108594361,
+      "tests_sha256": "35e99753cfc680c88562396d4d564a5a443bce26d3f25cfa54ea8c472dd479ed"
+    },
+    "results": {
+      "passed": 2859,
+      "expected": 32,
+      "skipped": 0
+    }
+  },
+  "tested_tree": "ef8cb613eedf113cbc3e66faff2baac6730364e4",
+  "combined": {
+    "replay": {
+      "cases": 2926,
+      "chips": 7235,
+      "clocks": 109323105,
+      "tests_sha256": "3b48aba7e06a331025937d607bb53030920ba334808339367ed3a5b621c12fb7"
+    },
+    "results": {
+      "passed": 2894,
+      "expected": 32,
+      "skipped": 0
+    }
+  },
+  "frozen": {
+    "test_rows": 2891,
+    "chips": 7167,
+    "clocks": 108594361,
+    "differences": 0,
+    "stream_manifest_sha256": "c730c261bf48024ca2c54ecebb14330dfb8ecf61cbd7519ef5b14e4e08b33394",
+    "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+  },
+  "same_stream_on": {
+    "match": "4dfa78bdeb09ba491c6301fda3527eec6c9a1b1737e257e9ff81ffa3502b2566",
+    "rxfast": "5581f13a59d977e066ce9b979736788f4007c5a900c44296cfd52e8ab6e3a128",
+    "crc": "e411aafbb0f0bec3f35da67f49f00203b06fb3f3b80eac43669b1cdf3bb18275",
+    "crcseed": "c303ffb6a56eb3e8bbab67fb4438012833f99b5fd696ae434c70ba1bf8d95844",
+    "queue": "a68a138f00176911073e3888250902fa053c67bca6f5a491a038d129efa3ce66",
+    "fifth": "e9174ed5733c3e674ed162ff365ef62d5c2f3931b991949c47c5f4f8af9d8fcb",
+    "store": "d1eb106629a74cb2352d619e4d637d4bb5d875976bddb23c4f8ea8b45529d996"
+  },
+  "new": {
+    "cases": 35,
+    "chips": 68,
+    "clocks": 728744,
+    "tests_sha256": "ac70fef3569c7b1db4bc87e471f87a4444d249fd70dd725c785653d08d37c00f"
+  },
+  "pinned": {
+    "cases": 123,
+    "chips": 123,
+    "clocks": 3860031,
+    "tests_sha256": "cfd0065084bdbc3e331cafed3941e4630dd7aaf817a202008337d5a4b8a28bbc"
+  },
+  "deliberately_changed_models_excluded": 43
+}

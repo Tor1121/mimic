@@ -1497,3 +1497,28 @@ four clocks per bit respectively.
 **What I did not check.** These results use RTL. Two fixed sequences
 of edge times do not cover all possible jitter. I did not test a
 transceiver or the electrical behaviour of the pads.
+
+### Checking every original clock after the concurrency tests arrived
+
+**All eight circuits gave the same answers for 108,594,361 clocks.**
+I recorded the frozen chip's inputs and expected answers on revision
+`528f20e`. I ran exactly that recording through each of the seven
+individual circuits and the chip with both address comparison and
+48 MHz reception. The [record](../experiments/design2/combined/recent.json)
+identifies the input stream and each compiled Verilog simulation.
+
+I also ran the Python suite twice, each time replaying it on the
+corresponding Verilog. Compared with `4805072`, ten tests exercise
+concurrent programs and 18 more checks cover three new pages.
+
+| Design | Passed | Expected failures | Skipped | Chips simulated | Clocks compared |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen | 2,859 | 32 | 0 | 7,167 | 108,594,361 |
+| Both features, including 35 new tests | 2,894 | 32 | 0 | 7,235 | 109,323,105 |
+
+The same 32 open-drain cases failed as expected. As before, the recorder
+left out 43 models that the tests deliberately changed. Their tests ran.
+
+**What I did not check.** The common input recording leaves each new
+feature off. It checks compatibility. The 35 additional tests cover the
+two features together and separately. This replay measures no wire delay.
