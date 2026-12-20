@@ -701,3 +701,11 @@ Pass `GATES=yes` to the last command with the final netlist in
 `test/gate_level_netlist.v`. The pin test scales all event times to
 the clock of the test bench. It checks the received bytes and the
 checksum verdict through SPI, including the one expected bad frame.
+
+### How fast can a receive fill memory?
+
+[The bit rate check](arrivals/README.md) finds the fastest sequence of
+reads from the tracking receiver, even on an invalid signal. The
+[program and controller checks](arrivals/stream/README.md) bound the
+resulting queue traffic and waiting time for both streams. They
+use the same receive program as the frozen chip.

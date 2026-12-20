@@ -1,0 +1,29 @@
+[tasks]
+rate
+tail
+short
+
+[options]
+rate: mode prove
+rate: depth 22
+tail: mode cover
+short: mode bmc
+short: expect fail
+~rate: depth 132
+
+[engines]
+rate: smtbmc yices
+~rate: btor btormc
+
+[script]
+rate: verilog_defines -DPROVE
+short: verilog_defines -DSHORT
+read_verilog -formal mimic_sm.v words.v
+prep -top words -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+image.vh
+words.v

@@ -1,0 +1,36 @@
+[tasks]
+stream safety
+waits witness
+reads safety sparse
+peak witness sparse
+busy
+
+[options]
+safety: mode prove
+safety: depth 36
+witness: mode cover
+busy: mode bmc
+busy: expect fail
+~safety: depth 40
+
+[engines]
+safety: smtbmc yices
+~safety: btor btormc
+
+[script]
+read_verilog mimic_store.v
+proc
+expose mimic_store/w:tx_run mimic_store/w:tx_have mimic_store/w:tx_sm mimic_store/w:tx_wide mimic_store/w:tx_addr mimic_store/w:tx_end
+expose mimic_store/w:pg_busy mimic_store/w:pend mimic_store/w:wait_q mimic_store/w:rx_look mimic_store/w:rx_sm mimic_store/w:ans_have mimic_store/w:rx_poke
+expose mimic_store/w:m_wen mimic_store/w:f_tx mimic_store/w:m_addr
+expose mimic_store/w:rx_wr mimic_store/w:rx_addr mimic_store/w:rx_end mimic_store/w:rx_run mimic_store/w:rx_have
+busy: verilog_defines -DBUSY
+sparse: verilog_defines -DSPARSE
+read_verilog -formal drain.v
+prep -top drain -flatten
+async2sync
+
+[files]
+src/mimic_store.v
+src/mimic_regs.vh
+drain.v

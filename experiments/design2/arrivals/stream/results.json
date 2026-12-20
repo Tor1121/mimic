@@ -1,0 +1,65 @@
+{
+  "base": "9c0d8b7eda14f6f720f01067e29c2f855fd0c61e",
+  "files": {
+    "drain.v": "5172726fb05bf812c04fc0ddefa95ba0430580068b6216e65c57aa4ee0789f3e",
+    "drain.sby": "053c0adf6f76b396a35a2ccda8cbb44b9ee41ad310ba2c25a5c77d80b2bb74da",
+    "words.v": "ccff6d309edb4331b14ce72c674619fcf34a09b1e98ea68a0550c9029f70a6ef",
+    "words.sby": "7dab84dab056fdaef79fde62a6099d7d6766770d8ae6fabfda342019c47e073e",
+    "image.py": "8b48d7efcbfcf476059c9a155f2ac83fe9f8a8950abb92abb25c3f533ab24b8c"
+  },
+  "image": "28c09cc325e1c45c7b4267b72dc83027b01e6a21319ce7a98bedcd4c1e20a400",
+  "shared": {
+    "src/mimic_sm.v": "4ccb7a2710dcbc57efafdd2c046cfa8d081c62246cb1496857f7cd5413eedb5d",
+    "src/mimic_store.v": "e19cc134ba57330c0eaa562a667776ad11d7369a2125f40241e9ac0cef0a663e",
+    "sw/mimic/drivers/ethernet.py": "eb23636b3b46617f926716be40669b7e40bfa172bf3e0a55f362ff0402156a68",
+    "sw/examples/ethernet_store_rx.pio": "4b42492d63e0fa67dfac6b3667bb4aac8917b322fbeecdff550a11be0c438c52",
+    "sw/examples/ethernet_tx.pio": "171fe4c96895705a9e93e4af8c3b18ded988ac9742c75a88280ca4889985ca40"
+  },
+  "combined": {
+    "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+    "registers": "249c0e6b4f06cc95f706d3682772a1336bc9cc7ff8aa00e9f0062b7471603df8"
+  },
+  "checks": {
+    "controller": "proved",
+    "waits": [
+      7,
+      10,
+      12
+    ],
+    "busy": [
+      8
+    ],
+    "polling": "proved",
+    "peak": [
+      8,
+      12,
+      13
+    ],
+    "quiet": {
+      "occupied": 2,
+      "head_taken_by": 3,
+      "delivered_by": 5
+    },
+    "sparse": {
+      "occupied": 3,
+      "head_taken_by": 5,
+      "delivered_by": 6
+    },
+    "program": "proved",
+    "tail": [
+      60
+    ],
+    "short": [
+      28
+    ],
+    "push_pc": [
+      14,
+      17,
+      19
+    ]
+  },
+  "frozen": {
+    "src": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+    "registers": "4599c0e6b6a77fde362553e0af4817edca3280f7ba0103ed8be64ccc5681caeb"
+  }
+}

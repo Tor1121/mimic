@@ -2060,3 +2060,62 @@ returns to exactly the same state after 47 clocks.
 from reset. The examples permit arbitrary digital inputs and read
 times. I did not require the inputs to describe a valid frame or
 the reads to come from a particular program.
+
+### Can the shipped receiver really make only three writes in 16 clocks?
+
+**Yes, even if the receive queue fills.** The
+[program proof](../experiments/design2/arrivals/stream/README.md)
+uses machine 0 and one command to listen. I left every incoming bit,
+its arrival time and the queue full signal free. It takes 16 bits to
+make each ordinary push. The program can also push the partial word
+and the checksum verdict. The solver reached three pushes in one
+window at instruction addresses 14, 17 and 19.
+
+The program takes at most 12,145 bits. This includes one extra bit
+to detect an oversized frame. The cap is 761 pushes. Changing the
+push threshold to eight bits broke the bound. I first expected a
+full queue could make the watchdog repeat a push. The watchdog counts
+a wait for data. A blocked push simply waits. I stopped that search
+and a slower proof once induction had covered all queue stalls.
+
+The first induction attempt started with a count of 61 bits before
+the two-bit read. That state is unreachable. A second attempt started
+with the wrong value of X during setup. I added assertions about the
+partial word and each step that builds the bit limit. The solver proved
+these too.
+
+**What I did not check.** The proof counts transfers. It does not
+check that the bits came from a legal frame or that a program
+that the host changes while running would obey the same limits.
+
+### How long can a memory transfer wait?
+
+**The memory can keep up with those pushes.** At most three of
+the eight receive slots fill when the host reads status no more
+than once per four clocks. The [controller proof](../experiments/design2/arrivals/stream/results.json)
+uses both streams. The input can be any sequence meeting the two
+limits above. The transmitter can stop taking data at any time.
+
+| Host traffic | Most receive slots used | Clocks to take the head word | Clocks to deliver a transmit word |
+| --- | ---: | ---: | ---: |
+| Idle | 2 | 3 | 5 |
+| At most one status read in four clocks | 3 | 5 | 6 |
+
+Both times include the transfer clock. The transmit queue needs
+space throughout the wait. The solver reached each limit on the
+frozen and combined chips. Reading status every clock failed the
+check on both.
+
+I started with an eight-clock transmit limit. An early induction
+step allowed a leftover write in lookup mode. I added a check that
+this mode stays off. With the host idle, six clocks also passed
+but I found no wait that long. The five-clock check passed with
+a witness. Two clocks to take a receive word failed at step 8.
+With reads, a first attempt at seven transmit clocks allowed a
+backlog in the induction step. The final check proves the tighter
+limits together and checks the order of the memory addresses.
+
+**What I did not check.** This is one pair of streams with no page
+change, lookup or host access to memory. The tests count queue
+entries and check addresses. They do not say it is safe to reuse
+a memory location before the other stream has finished with it.
