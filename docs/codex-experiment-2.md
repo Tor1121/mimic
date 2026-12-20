@@ -27,7 +27,7 @@ proof unchanged. The [extra hold margin on the frozen chip](#more-hold-margin-on
 is a separate layout trial.
 
 The [software replay](#does-the-latest-software-use-the-same-clocks)
-at `9c0d8b7` gave **2,906 passes**, 32 expected failures and no skips
+at `adcfebc` gave **2,917 passes**, 32 expected failures and no skips
 on the combined chip. The same circuit matched the frozen chip on
 all 108,602,708 clocks of its recording.
 
@@ -2271,7 +2271,7 @@ or the safety of overwriting an address.
 ### Does the latest software use the same clocks?
 
 **The chip with both changes matched every clock of the frozen
-software tests.** I repeated the full software suite for the two new
+software tests.** I repeated the full software suite for the three new
 groups of examples and page checks. These include the register log
 of a serial port, making a waveform and setting up the lighting bus.
 I tested each revision with its own pages and without changing its
@@ -2283,6 +2283,13 @@ programs or tests.
 | [`1178ea6`](../experiments/design2/combined/reader.json) | Both features | 2,898 | 32 | 0 | 7,236 | 109,329,146 |
 | [`9c0d8b7`](../experiments/design2/combined/reader2.json) | Frozen | 2,871 | 32 | 0 | 7,170 | 108,602,708 |
 | [`9c0d8b7`](../experiments/design2/combined/reader2.json) | Both features | 2,906 | 32 | 0 | 7,238 | 109,331,452 |
+| [`adcfebc`](../experiments/design2/combined/reader3.json) | Frozen | 2,882 | 32 | 0 | 7,170 | 108,602,708 |
+| [`adcfebc`](../experiments/design2/combined/reader3.json) | Both features | 2,917 | 32 | 0 | 7,238 | 109,331,452 |
+
+The last group adds eleven checks of how the pages explain the
+choice of 48 MHz. Those checks use no chip clocks. All 292 focused
+tests passed on both chips. The eight trials matched the same 8,347
+clocks of the focused recording.
 
 The runs above use the model and Verilog of the same chip. The two
 changes add 35 tests. I also kept the frozen chip's input and answer
@@ -2294,7 +2301,7 @@ As before, 43 deliberately altered models ran in Python only.
 At `1178ea6` the terminal closed before saving one exit status.
 I checked the frozen run's final summary of 2,740 passes and 32
 expected failures against all 2,772 test identifiers and 104,740,371
-clocks. I ran the 123 device cases separately. Both later suites
+clocks. I ran the 123 device cases separately. All five other suites
 returned successful exit codes.
 
 **What I did not check.** I did not repeat all the earlier physical
