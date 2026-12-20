@@ -1,8 +1,8 @@
 # A second design experiment at 48 MHz
 
-Each trial adds **one feature to the same chip**, commit `e8f5b9d`. The
-numbers measure the cost of choosing that feature alone. A combination
-needs a new layout. The reference chip stays frozen.
+The single-feature trials add **one feature to the same chip** at
+commit `e8f5b9d`. I measured the cost of each change alone, then
+routed the combination separately. The reference chip stays frozen.
 
 The [first notebook](codex-experiment.md) explains the routing repair and
 the short hold margins. The limits studied here come from the
@@ -10,25 +10,25 @@ the short hold margins. The limits studied here come from the
 instructions](../experiments/design2/README.md) describe how to try one
 change and inspect its Verilog, model and tests.
 
-## What would qualify by January 2
+## What passed at 48 MHz
 
-**No new hardware has qualified yet.** Any features that survive must
-work together in a single design at 48 MHz. At each of the three
-placement requests its complete build must pass every check, with
-at least **+0.50 ns slow setup** and **+0.15 ns fast hold**.
-Every existing program, test and proof must pass unchanged. Falling
-short on even one placement rules out adoption. The individual
-measurements below help decide what to try together.
+**Two changes cleared the timing margins together.** Two machines
+can recognize different masked addresses on the same clock. The
+chip can also receive a 10 Mbit/s Ethernet frame at the clock rate
+used for digital full-speed USB. Both settings are off after reset.
+The other hardware trials remain outside the candidate.
 
-The second comparator lets two machines recognize different masked
-addresses on the same clock. Only the 47% placement of that change
-alone has both margins. I am testing the comparator together with
-the receiver that can run at 48 MHz. The combined layout has its own
-timing repair.
+The [combined build](#the-same-two-features-at-three-densities) gives
+at least **+0.836076 ns setup** and **+0.179285 ns hold** at 48 MHz.
+All three layouts passed the physical and routed pin checks.
+The January 2 rule requires at least +0.50 ns slow setup and +0.15 ns
+fast hold on each placement, with every existing program, test and
+proof unchanged. The [extra hold margin on the frozen chip](#more-hold-margin-on-the-frozen-chip)
+is a separate layout trial.
 
-**What I did not check.** The combined layout and its checks are
-still in progress. The results below for a single feature cannot
-establish the margins of the combination.
+**What I did not check.** The latest software replay is in progress.
+These local builds leave the default build and the chip on
+`main` unchanged. I did not test a board or pad timing.
 
 ## Reading the results
 
@@ -1610,9 +1610,8 @@ The router and antenna checks were clear. The layout matched the
 schematic. All 115,236 Magic markers were inside the SRAM, with none
 outside and no overlap entries. All 22 supply stripes lined up.
 Both rails connected. All ten prechecks passed, including the
-foundry rule check. Both equivalence runs passed and detected the
-planted error in a separate run. The latch check found the expected
-2,963 latches. All 64 routed pin tests passed.
+foundry rule check. Both equivalence runs passed. A separate run caught
+a planted fault. The latch check found the expected 2,963 latches. All 64 routed pin tests passed.
 
 **What I did not check.** Only the 40% placement got through GDS.
 The supply drops are estimates. The pin tests are digital simulations.
@@ -1858,3 +1857,66 @@ after enable. It omits SPI readback, the loading clocks and the rest
 of each test after its next host access. The simulated clock is
 20,834 ps. Programs written for other clocks keep their cycle counts
 and change their signalling rate. These figures are for RTL.
+
+### The same two features at three densities
+
+**All three builds passed.** Each uses the second address comparator
+and the 48 MHz Ethernet receiver. The weakest setup is at the 40%
+request, the weakest hold at 48%. The 40% request leaves more hold
+margin and uses less cell area than either alternative.
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Setup (ns) | Hold (ns) | Grid | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [40%](../experiments/design2/results/routed-40.json) | 46% | 42,345 | 615,063 | 3,121,115 | +0.8361 | +0.1905 | 0 | 0.209 | 0.193 |
+| [47%](../experiments/design2/results/routed-47.json) | 47% | 42,906 | 624,063 | 3,146,900 | +0.9732 | +0.1881 | 0 | 0.196 | 0.207 |
+| [48%](../experiments/design2/results/routed-48.json) | 48% | 42,600 | 618,906 | 3,111,089 | +0.8656 | +0.1793 | 0 | 0.304 | 0.308 |
+
+| Request | Extra cells | Extra area (µm²) | Extra wire (µm) | Setup before repair (ns) | Hold before repair (ns) | Nets changed | Larger gates | Pins delayed |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | 1,121 | 12,245 | 127,645 | −0.811378 | +0.129900 | 29 | 30 | 16 |
+| 47% | 1,646 | 20,788 | 130,783 | −0.005922 | +0.159944 | 12 | 12 | 3 |
+| 48% | 1,275 | 18,136 | 90,337 | −0.468054 | +0.032611 | 45 | 26 | 50 |
+
+The extra costs compare the finished route with the frozen chip at
+the same request. The SRAM is unchanged. Cell area rose by 2.03% to
+3.45% and wire length by 2.99% to 4.34%. No timing difference from
+the frozen chip is large enough to claim a speed gain.
+
+To repeat the trial, run `python3 experiments/design2/routed.py ../bus`
+in a full checkout and follow the [layout instructions](../experiments/design2/README.md#layout).
+The staged source tree for `src/` is
+`9ee3be291a15e3c1265f8ba729b41dde86263eca`. The program uses
+`PIN_MATCH_B` at `0x67` and `MRX_CLOCK` at `0x69`. The routing
+repair needs no register.
+
+I compared the three placements with the previous attempt. Only
+the routing script, two layout tools and two new layout test files
+differ. I checked all ten inputs by hash and ran the full repair
+from `Project.RepairRouting` on each placement. The script read
+each placement's own paths and guides. At 40% the finished netlist
+and DEF file matched the earlier build byte for byte. At
+48% the router added one more antenna diode during repair.
+
+| Request | Slew, capacitance and fanout violations before repair | Unused clock outputs | Layout markers inside SRAM | Outside SRAM |
+| ---: | --- | ---: | ---: | ---: |
+| 40% | 13, 7, 1 | 15 | 115,236 | 0 |
+| 47% | 11, 6, 1 | 13 | 115,235 | 0 |
+| 48% | 10, 10, 3 | 17 | 115,234 | 0 |
+
+After repair there were zero timing, slew, capacitance, fanout,
+routing and antenna violations. The unused clock outputs have
+no load. No other driver lacked a wire delay. Only the unused
+enable input remains open. Both supply rails connected. All 22
+stripes met the SRAM and there were zero overlaps.
+
+The layout matched the schematic on each build. All ten prechecks
+passed, including the separate rule check in KLayout. Each routed
+netlist matched the one used for timing. Each passed both equivalence
+checks, the latch check on 2,963 latches and 64 pin tests. Separate
+runs detected a planted fault on each of the three netlists.
+
+**What I did not check.** I reused placement, including the first
+clock tree. The flow uses the usual memory exception for markers
+inside the SRAM. The KLayout rule check ran in precheck. The
+optional in-flow KLayout checks were off. These pin tests use
+digital gates without annotated delays. I did not measure a chip.

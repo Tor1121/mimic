@@ -1,0 +1,180 @@
+{
+  "request": 47,
+  "initial": 47.0,
+  "least_congested": 62.56,
+  "setup_ns": 0.9731984382714316,
+  "hold_ns": 0.18811919221502713,
+  "cells": 42906,
+  "area_um2": 624063,
+  "macro_um2": 79673.7,
+  "wire_um": 3146900,
+  "drc": 0,
+  "antenna": 0,
+  "antenna_pins": 0,
+  "open": 0,
+  "disconnected": 1,
+  "slew": 0,
+  "cap": 0,
+  "fanout": 0,
+  "setup_fail": 0,
+  "hold_fail": 0,
+  "grid": 0,
+  "VPWR_mV": 0.196099,
+  "VPWR_connected": true,
+  "VGND_mV": 0.206698,
+  "VGND_connected": true,
+  "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+  "def_sha256": "4a019d205c82689497bc2345589808fb9f10a6cdf9ef7945acac7350f4d66d9d",
+  "design__lvs_error__count": 0,
+  "magic__drc_error__count": 115235,
+  "magic__illegal_overlap__count": 0,
+  "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "staged_tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e",
+  "librelane_status": 0,
+  "scope": "gds",
+  "route_restart": {
+    "placement_variant": "guided",
+    "placement_src": "5e2e9fd1c89f849acab0501518fd7a8cf739fe1e",
+    "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+    "stage": "Project.RepairRouting",
+    "unchanged_config": true,
+    "inputs_sha256": {
+      "<top>.h.json": "afa109cd4b3ea2ce36accb938b4e1172afab7de33d5861a2f7acc5f2e70e10d4",
+      "<top>.nl.v": "72005cdef98eff1caabbc5715723eb569e76a16463555418f2f1ea1779b412f7",
+      "<top>__nom_fast_1p32V_m40C.sdf": "abc19bb3f1c1ce9650f29fe2dd17e58a7d86a623f6439b8633b2cda4894d9141",
+      "<top>__nom_slow_1p08V_125C.sdf": "092a9b3b00b131b40413463d3e1b87bd34aeab123b3717e18faa4a09ddc09ac6",
+      "<top>__nom_typ_1p20V_25C.sdf": "4466df96de71ad0c557f50c4f68b50c90ba16ab343e3b78d05c5146c5f25c9cc",
+      "<top>.odb": "80627b6243ba0a35b7b9214c1937b1263ec8606cf588177ec54882c538f9c655",
+      "<top>.def": "13589b0bf966fec0e851fee28965add5132cbf86afaafc847c4b50b28911b706",
+      "<top>.sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "<top>.pnl.v": "2d0472369d4669b81cd177a67006f426e2861430527b9d85976e1028caf87173",
+      "<top>.vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8"
+    },
+    "changed_files": [
+      "src/mimic_repair.tcl",
+      "verif/layout/electrical.py",
+      "verif/layout/obstacle.py",
+      "verif/layout/test_memory_bus.py",
+      "verif/layout/test_near_pins.py"
+    ]
+  },
+  "before_repair_sha256": {
+    "odb": "80627b6243ba0a35b7b9214c1937b1263ec8606cf588177ec54882c538f9c655",
+    "def": "13589b0bf966fec0e851fee28965add5132cbf86afaafc847c4b50b28911b706",
+    "nl": "72005cdef98eff1caabbc5715723eb569e76a16463555418f2f1ea1779b412f7",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "pnl": "2d0472369d4669b81cd177a67006f426e2861430527b9d85976e1028caf87173"
+  },
+  "after_repair_sha256": {
+    "odb": "38084fd8f0a78cc00ef2ecdcf1d82a91e8f19aa8fd5452a1066858e313759075",
+    "def": "dc43fb53773f04931dfbf6bff151c46ee0118ae3113b1fba7cb8af2f2f1575b1",
+    "nl": "59b383b1884316ca9e58ae9cfcc355241553cb0e92925e00b298a3d0b8257b74",
+    "pnl": "15cc3419ea37ad7a1cce041c0007f9286d1c48f5a564cc549f507a8769c56d8f",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "routed_netlist_at_ir_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+  "gds_sha256": "5e33d0c8ca68abb050903069efab9585c1adeca6fc4ea0ff7fe22cfc90a72072",
+  "corners": {
+    "sta_sha256": "2da177c8271a23591b762ee20f77c786ddad013a679706b2271f5968ece34670",
+    "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+    "unused_clock_outputs": 13,
+    "nom_slow_1p08V_125C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 0.9731984382714316,
+      "hold_ns": 1.1029659719963998
+    },
+    "nom_typ_1p20V_25C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 4.739708759626605,
+      "hold_ns": 0.584516895874067
+    },
+    "nom_fast_1p32V_m40C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 5.273904129352532,
+      "hold_ns": 0.18811919221502713
+    }
+  },
+  "checks": {
+    "supply_stripes": 22,
+    "over_empty_space": 9,
+    "magic_inside": 115235,
+    "magic_outside": 0,
+    "overlap_entries": 0,
+    "latches": 2963,
+    "equivalent_zero": true,
+    "equivalent_one": true,
+    "mutant_rejected": true,
+    "original_pin_list_sha256": "c92aef52445b1583fced56de94593bc8ae0a3fe40666ae1d6b8d4a0aadc62614",
+    "routed_gate": 64,
+    "precheck": 10
+  },
+  "before_repair_path_report": {
+    "min": {
+      "first": {
+        "start": "u_core.g_sm[3].d_osr[6]",
+        "end": "u_core.g_sm[3].d_y[25]",
+        "slack": 0.159944
+      },
+      "violated_paths": {}
+    },
+    "max": {
+      "first": {
+        "start": "uio_in[3]",
+        "end": "u_core.crc_value[6]",
+        "slack": -0.005922
+      },
+      "violated_paths": {
+        "setup": 2
+      }
+    }
+  },
+  "repairs": {
+    "nets": 12,
+    "drive_changes": 12,
+    "delayed_pins": 3
+  },
+  "guide_edits": {
+    "affected_nets": 23,
+    "removed": 432,
+    "added": 205,
+    "short_links": 0
+  },
+  "probe": {
+    "setup_ns": -0.005922373870056607,
+    "hold_ns": 0.15994439558846207,
+    "cells": 42894,
+    "area_um2": 623845,
+    "macro_um2": 79673.7,
+    "wire_um": 3158374,
+    "drc": 0,
+    "antenna": 0,
+    "antenna_pins": 0,
+    "open": 0,
+    "disconnected": 1,
+    "slew": 11,
+    "cap": 6,
+    "fanout": 1,
+    "setup_fail": 2,
+    "hold_fail": 0,
+    "grid": 0
+  },
+  "antenna_cells": {
+    "first": 101,
+    "final": 101
+  }
+}
