@@ -1,0 +1,35 @@
+{
+  "scope": "before_antenna_repair",
+  "request": 40,
+  "trial": "storeroute",
+  "src": "d27b26c3cd4c51ade5fd80e03b3c4eff0eac2899",
+  "before_repair_sha256": {
+    "odb": "b005a6bb6e3713ddddcc458a0f417b9810f8179f9d24bd052aaa7391cd52d417",
+    "def": "844b0afe5266db24a2e5db65a52e0b29503a61b0dbf5701d677ac604bf8370d4",
+    "nl": "03ca87fbd8007a284d2d6b7f1c1e93c680e2056f4c4c997a590e6617c52597ab",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "pnl": "e94d9dbb6e18a37a356f8439cd6cd3f917033e07b8d6e0060135e90334ac53e3"
+  },
+  "first_route_sha256": {
+    "drc": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "odb": "20b2806941e8ab81a32bb30b862699043dd9835c877fc4425f26f5fca166cdca"
+  },
+  "first_route": {
+    "violations_by_iteration": [55661, 28459, 24995, 2573, 420, 128, 81, 68, 60, 60, 40, 37, 36, 36, 11, 11, 10, 10, 10, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 0],
+    "measured_iterations": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53],
+    "skipped_iterations": [22, 28, 29, 36],
+    "final_violations": {},
+    "wire_um": 3103162,
+    "by_layer_um": {
+      "Metal1": 0,
+      "Metal2": 884161,
+      "Metal3": 1528260,
+      "Metal4": 690740,
+      "TopMetal1": 0
+    },
+    "vias": 364662,
+    "antenna_nets": 16,
+    "antenna_pins": 16
+  },
+  "diodes_inserted_after": 16
+}

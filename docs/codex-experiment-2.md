@@ -1748,6 +1748,31 @@ all wires too close together on Metal2.
 antenna repair. It does not establish a clean final route, a clock
 speed or a voltage drop for the larger memory.
 
+### Did the larger store route without a short?
+
+**Yes.** Round 53 removed the last four errors on Metal2. The
+[router's final count](../experiments/design2/timing/wires-storeroute-40.json)
+was zero. I also checked that the file of individual routing errors
+was empty. Of rounds 0 through 53, the router skipped 22, 28, 29
+and 36. I counted only the 50 rounds it ran.
+
+| Before antenna repair at 49% | Original guides | Revised guides |
+| --- | ---: | ---: |
+| Routing errors | 2,233 | 0 |
+| Wire (µm) | 3,099,909 | 3,103,162 |
+| Connections between layers | 363,838 | 364,662 |
+| Pins failing the antenna check | 17 | 16 |
+
+Going round the memory used 3,253 µm more wire and 824 more
+connections between layers. The next check found 16 wires that
+could collect too much charge during fabrication. The flow added
+16 diodes and started routing again. This is a new set of wires
+even though the program and registers stay the same.
+
+**What I did not check.** These figures stop before the diodes.
+They do not give the final wire length, setup, hold, supply drop
+or precheck result.
+
 ### Can the receiver recover and fill the store at 48 MHz?
 
 **The chip rejected a damaged frame and read the next 1,518 bytes
