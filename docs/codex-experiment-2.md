@@ -1686,3 +1686,51 @@ eight-entry queue. Both cover statements were reached.
 **What I did not check.** The pins here are RTL. The replay used
 the inputs from the frozen model. These checks do not establish
 timing, voltage drop or behaviour on a board.
+
+### Can more of the software tests run through the pins?
+
+**The whole chip reproduced 67 intervals of pin activity from 50 test
+files.** Loading the programs over SPI and running them took 3,178,560
+clocks in the [pin check](../experiments/design2/pin_replay/README.md).
+The comparison covers 605,456 of those clocks. It checks the 15 data
+outputs that reach the pins and all eight output enables. SPI uses the
+other output. It caught a wrong output for one clock and a wrong enable
+for one clock in two separate checks.
+
+I wanted to take a wider set of programs through gates with delays.
+Going through SPI lets us reuse the same inputs on a routed chip.
+
+an idea seen in another public entry in this competition
+
+I started with the first time a test enabled a machine and stopped
+at the next register access or the end of the recording. I looked for
+a short setup and at least three changes in output or direction.
+I picked 68 examples across the test files, including separate cases
+for different buses in the same file. The
+[manifest](../experiments/design2/pin_replay/manifest.json) identifies
+the 67 that drove a pin. The other case sent a CRC on bit 5 with the
+output disabled. Several examples use the same
+protocol.
+
+The first try matched 54 intervals. The model tests can write a
+register in one clock. Loading it over SPI takes longer, and a machine's
+clock divider keeps running even while the machine is off. A wait before
+the last SPI command restored the phase in ten cases. One of those also
+needed four data lines for the FIFO write. In three other cases the
+program had to take back the SPI input pins. I checked that the line
+levels could never send a command during the handover.
+
+I ran all 67 original software tests on the two-feature design with
+the tests from `9c0d8b7`. The model and Verilog agreed on 271 simulated
+chips over 2,257,900 clocks. The pin recordings from those runs gave
+the same inputs and expected outputs as the frozen chip. The whole-chip
+RTL passed all 67. In a second simulator the first 15 intervals agreed,
+then my reader treated the last newline as an extra record. I added
+an explicit end marker. The four cases with shared inputs or four
+data lines passed in both simulators.
+
+**What I did not check.** This comparison covers the recorded intervals
+after enable. It omits SPI readback, the loading clocks and the rest
+of each test after its next host access. The simulated clock is
+20,834 ps. Programs written for other clocks keep their cycle counts
+and change their signalling rate. These figures are for RTL.
