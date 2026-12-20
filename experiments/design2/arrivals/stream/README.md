@@ -71,3 +71,43 @@ done
 
 The two negative checks, `short` and `busy`, require a counterexample.
 The [record](results.json) identifies the exact source files used.
+
+## Which word reaches each destination?
+
+[The data check](data.v) starts the controller at reset. A host picks
+a length of 36 to 763 words, loads that many 16-bit words at the end
+of memory, writes the command word to machine 3, sets up the receive
+and transmit streams, then starts both machines in one write. There
+can be any number of idle clocks between host writes. After the start,
+the host can read the flags or either program counter at any rate.
+
+The proof checks the controller's decisions against two independent
+address counters and a saved word in each direction. It compares
+every bit of the data at both interfaces. It includes the extra memory
+read that keeps the host's copy of address zero current after a receive
+write. A [second run](data.json) uses the other version of the chip's
+register definitions. The controller itself is the same.
+
+Use a new directory for each source tree. Set `chip` as above.
+
+```sh
+cp experiments/design2/arrivals/stream/data.{sby,v} "$work"
+ln -s "$chip/src" "$work/src"
+cd "$work" || exit 1
+for task in correct cross half sample
+do
+  sby -f data.sby "$task" || exit 1
+done
+```
+
+The first task proves the assertions by induction. The second reaches
+five examples, including a saved transmit word still waiting when
+the reply to a read for the host arrives. The last two tasks must
+fail. One selects the low half of a received word. The other expects
+the host's new value in place of the saved word.
+
+The proof leaves the status of both queues free. A host that occupies
+the bus forever can stop transfers. The proof checks each transfer
+that does happen. It does not require that one occurs. The memory
+response is an arbitrary 16-bit value on every clock. The proof
+starts at that interface and does not check the SRAM's contents.

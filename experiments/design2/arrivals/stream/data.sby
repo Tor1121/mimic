@@ -1,0 +1,38 @@
+[tasks]
+correct proof
+cross witness
+half negative
+sample negative
+
+[options]
+proof: mode prove
+proof: depth 12
+witness: mode cover
+negative: mode bmc
+negative: expect fail
+~proof: depth 65
+
+[engines]
+proof: smtbmc yices
+~proof: btor btormc
+
+[script]
+read_verilog mimic_store.v
+proc
+expose -input mimic_store/w:m_dout
+expose mimic_store/w:m_wen mimic_store/w:m_ren mimic_store/w:m_addr mimic_store/w:m_din
+expose mimic_store/w:tx_run mimic_store/w:tx_have mimic_store/w:tx_addr mimic_store/w:tx_sm mimic_store/w:tx_wide mimic_store/w:tx_end
+expose mimic_store/w:rx_run mimic_store/w:rx_have mimic_store/w:rx_addr mimic_store/w:rx_sm mimic_store/w:rx_end
+expose mimic_store/w:pg_busy mimic_store/w:pend mimic_store/w:wait_q mimic_store/w:rx_look mimic_store/w:ans_have mimic_store/w:rx_poke
+expose mimic_store/w:rx_wr mimic_store/w:tx_word mimic_store/w:rx_word
+expose mimic_store/w:ptr mimic_store/w:refill mimic_store/w:f_tx
+half: verilog_defines -DWRONG_HALF
+sample: verilog_defines -DWRONG_SAMPLE
+read_verilog -formal data.v
+prep -top data -flatten
+async2sync
+
+[files]
+src/mimic_store.v
+src/mimic_regs.vh
+data.v

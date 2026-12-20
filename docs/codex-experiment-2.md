@@ -2151,6 +2151,37 @@ change, lookup or host access to memory. The tests count queue
 entries and check addresses. They do not say it is safe to reuse
 a memory location before the other stream has finished with it.
 
+### Can a read for the host replace a waiting transmit word?
+
+**The transmitter keeps its own word.** Loading the end of the
+memory leaves the host pointer at address zero. When the receiver
+writes there, the controller reads the address again so the host
+has an up-to-date copy. If the transmit queue was full, the earlier
+reply for the transmitter can still be waiting.
+
+I [proved the data and address checks](../experiments/design2/arrivals/stream/README.md#which-word-reaches-each-destination)
+on both versions of the controller interface. The proof covers all
+16 bits of every word, every loading length from 36 to 763 words,
+arbitrary stalls and arbitrary gaps between the host writes. It
+keeps the earlier test of the service time separate. A status read
+on every clock can stop progress.
+
+The first induction allowed a state with a pending random write when
+that mode was off. I added assertions to prove the mode stays off
+and to track the two pending words. Both proofs then passed by
+induction. The solver reached all five examples, including a receive
+write and a different transmit word delivered in the same clock.
+Choosing the wrong half of a receive word broke the check at step 44.
+Expecting the new reply for the host in place of the transmit word
+broke it at step 46. I required an actual intervening read in the
+second test because an arbitrary change on an idle port would have
+been enough to fail my first version.
+
+**What I did not check.** The controller sees an arbitrary value
+on the memory's output. The proof checks where that value goes.
+It does not prove the memory contents, queue contents, host timing
+or the safety of overwriting an address.
+
 ### Does the latest software use the same clocks?
 
 **The chip with both changes matched every clock of the frozen

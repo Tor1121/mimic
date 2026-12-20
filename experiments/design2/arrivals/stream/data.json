@@ -1,0 +1,138 @@
+{
+  "scripts": {
+    "data.v": "b76dda09484cb3b1a32ceae52100a01286c50136c23c28524f72272a88475097",
+    "data.sby": "5159822049fb63f08ce6e66349733d310582b5abea372f8f25befab3a9b56062"
+  },
+  "routed": {
+    "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+    "files": {
+      "mimic_regs.vh": "249c0e6b4f06cc95f706d3682772a1336bc9cc7ff8aa00e9f0062b7471603df8",
+      "mimic_store.v": "e19cc134ba57330c0eaa562a667776ad11d7369a2125f40241e9ac0cef0a663e"
+    },
+    "correct": {
+      "result": "PASS",
+      "log_sha256": "9c3085ac33deaffd12c4aa098affbb9b6a0394cb73d11acd38eb831852177408",
+      "induction": true,
+      "depth": 12
+    },
+    "cross": {
+      "result": "PASS",
+      "log_sha256": "25a84c44fb71177ebc0ae0a83535770c7267480dfe92bdc76222ee9ef67c3a46",
+      "traces": [
+        {
+          "index": 0,
+          "bound": 3,
+          "sha256": "d36a78aaf8a146011f8b08ad097b2db112d0401a923d22b8a3fc52aec86331d3"
+        },
+        {
+          "index": 1,
+          "bound": 46,
+          "sha256": "a1148d73367bb6558689fbc8e8e361a079e2a5bc3e45b9d8249c9840efcd45eb"
+        },
+        {
+          "index": 2,
+          "bound": 44,
+          "sha256": "3c81937b67960a634ee617d92759e398c8bc08aefa20d1f2e57b0e382b416bfd"
+        },
+        {
+          "index": 3,
+          "bound": 44,
+          "sha256": "b52c66dd4804bdd9a5887153958d8771af5fc436d886882e04459d4db8e51ae3"
+        },
+        {
+          "index": 4,
+          "bound": 45,
+          "sha256": "fa6698deaada76ce3ee1707a2af9b405332127fcc149ef8f03c17df802cb40f8"
+        }
+      ]
+    },
+    "sample": {
+      "result": "FAIL",
+      "log_sha256": "8d8da86305e3b1170056c2c9634a2fbcc49f68e999dd471154c5fc9e24ed2da4",
+      "traces": [
+        {
+          "index": 31,
+          "bound": 46,
+          "sha256": "184888e5ea19624f9bace79587b9b3552372a3fb67828bcfb9a01a115fd46660"
+        }
+      ]
+    },
+    "half": {
+      "result": "FAIL",
+      "log_sha256": "af1c576a560f5e4b4060d28892e759049ce01f63560175141bac8e8f2332c9bf",
+      "traces": [
+        {
+          "index": 15,
+          "bound": 44,
+          "sha256": "f84c0836632242a4776e917e3f07ab2ea9ccf1aa35df184a5232137574d55f5e"
+        }
+      ]
+    }
+  },
+  "base": {
+    "src": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+    "files": {
+      "mimic_regs.vh": "4599c0e6b6a77fde362553e0af4817edca3280f7ba0103ed8be64ccc5681caeb",
+      "mimic_store.v": "e19cc134ba57330c0eaa562a667776ad11d7369a2125f40241e9ac0cef0a663e"
+    },
+    "correct": {
+      "result": "PASS",
+      "log_sha256": "5fe5109c9406e806a80ecd7129c5eed96dd7b3b505fb9edd93e2f01aad56e4f5",
+      "induction": true,
+      "depth": 12
+    },
+    "cross": {
+      "result": "PASS",
+      "log_sha256": "774fe5425bce754693bcb3be6e1f4d4ac6892730fab07cf0cce875b047399880",
+      "traces": [
+        {
+          "index": 0,
+          "bound": 3,
+          "sha256": "d36a78aaf8a146011f8b08ad097b2db112d0401a923d22b8a3fc52aec86331d3"
+        },
+        {
+          "index": 1,
+          "bound": 46,
+          "sha256": "a1148d73367bb6558689fbc8e8e361a079e2a5bc3e45b9d8249c9840efcd45eb"
+        },
+        {
+          "index": 2,
+          "bound": 44,
+          "sha256": "3c81937b67960a634ee617d92759e398c8bc08aefa20d1f2e57b0e382b416bfd"
+        },
+        {
+          "index": 3,
+          "bound": 44,
+          "sha256": "b52c66dd4804bdd9a5887153958d8771af5fc436d886882e04459d4db8e51ae3"
+        },
+        {
+          "index": 4,
+          "bound": 45,
+          "sha256": "fa6698deaada76ce3ee1707a2af9b405332127fcc149ef8f03c17df802cb40f8"
+        }
+      ]
+    },
+    "sample": {
+      "result": "FAIL",
+      "log_sha256": "256fecc073342d3215daa48240c3139207af06558db0d3b52d27565f1c0df646",
+      "traces": [
+        {
+          "index": 31,
+          "bound": 46,
+          "sha256": "184888e5ea19624f9bace79587b9b3552372a3fb67828bcfb9a01a115fd46660"
+        }
+      ]
+    },
+    "half": {
+      "result": "FAIL",
+      "log_sha256": "ba9798e9ac30c35b3042a52209c805c75e1d8b484291c58f94375416d497c380",
+      "traces": [
+        {
+          "index": 15,
+          "bound": 44,
+          "sha256": "f84c0836632242a4776e917e3f07ab2ea9ccf1aa35df184a5232137574d55f5e"
+        }
+      ]
+    }
+  }
+}
