@@ -2778,3 +2778,46 @@ three routed netlists finished at 7,561,830.721 ns.
 not test the address bus on a board. The proof starts at the machine
 inputs and checks each push. It omits the input synchronizers, the
 physical queue contents and the host software.
+
+### Two full frames at once in the existing store
+
+**The chip sent one 1,514-byte reply while receiving a different
+1,514-byte request.** This is a special case. The host has to
+prepare the reply before arming the receiver. The [driver](../experiments/design2/paired/README.md)
+starts both programs in one write. It uses the same machines, flags
+and registers as the earlier sender and tracking receiver. It adds
+no cells or wires. Both full frames cannot stay in memory together.
+
+The [test](../experiments/design2/paired/check_pair.py) checks every
+read and write. At maximum length there are 500 addresses shared
+between the frames. The smallest gap was 20,442 clocks with direct
+commands and 20,631 through SPI. Both occurred at address 261.
+I first counted any read of a word. That included reads by the host
+while loading the store and made the margin look larger. The first
+test also missed the early overwrite. Counting only reads by the
+outgoing stream fixed that check. Starting the receiver 24,000
+clocks early let it overwrite outgoing data. The separate reader
+rejected the resulting frame.
+
+The ten cases passed in the model. The combined Verilog agreed on all
+1,080,935 clocks in nine simulations. One test rejected bad arguments
+before the first clock. The checks include 514 and 515 bytes, a
+partial final word, and two bad incoming checksums.
+
+The [phase sweep](../experiments/design2/paired/paired_phases.py)
+tried all 24 possible launch times relative to the sender's internal
+marks. It varied the phase of the incoming frame too, moving its
+edges by up to 5 ns at clock offsets of ±100 ppm. The smallest gap
+remained 20,442 clocks. A separate frame arrived after transmission
+had finished. These 25 simulations matched on all 1,735,899 clocks.
+
+[The pin test](../experiments/design2/paired/pair_pins.py) loaded
+the reply over SPI. Output lasted 58,617 clocks. The chip was still
+sending at an incoming transition 1,221,031.602 ns into the request.
+The RTL and the three routed netlists all finished at 12,948,586.425
+ns. Both frames passed their checksums and matched byte for byte.
+
+**What I did not check.** No gate delays were applied. I did not
+test a physical link or prove safety for an earlier start, a stopped
+transmitter or two back-to-back arrivals. The host cannot wait
+for the incoming data before deciding what to send in this exchange.

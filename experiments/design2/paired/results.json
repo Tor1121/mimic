@@ -1,0 +1,71 @@
+{
+  "base": "adcfebca886b4cbf9a88561787ac9d0c98909390",
+  "tree": "d2d56d7abd1c8721b0d5c6e9d03b6919b27d1b2c",
+  "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca",
+  "files": {
+    "check_pair.py": "ed34710edab10132652be85aca8c0d2fe173f56a59404efd865afa7c5577b174",
+    "pair48.py": "0de4d8001ab5da19ed91e38ef645c132183dd4d07b5728ec9573a7611d87ff2d",
+    "pair_pins.py": "13389b3dece49ca67f7270759a48b786f95ad9594d72ca9eb2e352efc5e6ee65",
+    "paired_phases.py": "de70426acce807193fec61d072c7342e5a78d88adf50038bedf69783557ce715",
+    "pace.pio": "589cee5907b0855c87661bd0284bce1df70d3c3d0adfcb1ee894ce008e2f779b",
+    "paced.py": "03a5311d9189463afa7f4a5c9b9a3a51635d382671d50beac0c47b45f29183a5",
+    "send.py": "55370d8800b73598e3f848423e9e06f1c7ee7c8a8cf57c02d10f6d2c5b6b80f1",
+    "line48.py": "4c49c323716ab6ad2e984f9790ba7e2807fef1b4defdab5b07c68e8378880b66"
+  },
+  "measured": {
+    "cases": 10,
+    "chips": 9,
+    "clocks": 1080935,
+    "tests_sha256": "7d3cb6a49f2f662000d198956fb92659c3cb05698473369571b5d370dde3566b",
+    "gaps": {
+      "direct": [
+        20442,
+        261
+      ],
+      "spi": [
+        20631,
+        261
+      ]
+    }
+  },
+  "phases": {
+    "cases": 2,
+    "chips": 25,
+    "clocks": 1735899,
+    "tests_sha256": "f668d8c0b2de21101af671ead0134067cbff70dc0b25bbd0125b9de51dade773",
+    "gaps": {
+      "all_24": 20442
+    }
+  },
+  "period_ps": 20834,
+  "pins": [
+    {
+      "end_ps": 12948586425,
+      "overlap_ps": 1221031602,
+      "output_clocks": 58617,
+      "tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e"
+    },
+    {
+      "end_ps": 12948586425,
+      "overlap_ps": 1221031602,
+      "output_clocks": 58617,
+      "request": 40,
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93"
+    },
+    {
+      "end_ps": 12948586425,
+      "overlap_ps": 1221031602,
+      "output_clocks": 58617,
+      "request": 47,
+      "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73"
+    },
+    {
+      "end_ps": 12948586425,
+      "overlap_ps": 1221031602,
+      "output_clocks": 58617,
+      "request": 48,
+      "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d"
+    }
+  ]
+}

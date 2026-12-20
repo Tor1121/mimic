@@ -778,3 +778,10 @@ four independent lines. It discards the message bytes.
 [The recorder](addresses/README.md) keeps 80 requests with the transmit
 queue available and 144 with both queues joined. The test runs both
 responders and the 48 MHz Ethernet receiver at the same time.
+
+### Two full frames in flight
+
+[The paired driver](paired/README.md) starts a prepared reply and
+arms the receiver at the same time. Each may be 1,514 bytes long
+before the Ethernet checksum. The test measures when the receiver
+first reuses each word of the reply.
