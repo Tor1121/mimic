@@ -65,7 +65,7 @@ and watch the pins without installing anything.
 | Unchanged PIO programs | [56 run unchanged](docs/tour.md#do-existing-pio-programs-run-unchanged), all 34 official examples and 22 others. Some of the 22 have only an instruction comparison |
 | At once | [Four protocols at once](sw/tests/test_together.py), or four machines sharing one protocol |
 | Memory | 1,024 words. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
-| Clock | 48 MHz in the worst case, with 0.833579 ns to spare. The competition requires 25 MHz |
+| Clock | 48 MHz in the worst case, with 0.833579 ns to spare. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
 | [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
 | Build | Passes the complete flow and precheck with a [separate check of every layout marker](docs/memory-waiver.md) |
 | [Evidence](docs/verification.md) | The guide distinguishes tests, proofs and board observations. We plant faults to see which ones the tests catch |

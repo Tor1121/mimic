@@ -655,8 +655,12 @@ configuration code written for a Pico carries over almost line for line.
 >   ends up costing. (3) Tuning how tightly the placement tool packs the
 >   cells (the "density" setting), which turned out to matter a great deal
 >   and unpredictably.
-> - **Speed.** The chip is built for a 48 MHz clock (20.833333 ns); 25 MHz is
->   required. The slowest signal path takes 20.000 ns in the worst case in
+> - **Speed.** We built the chip for 48 MHz (20.833333 ns) because our
+>   [full-speed USB implementation](../sw/tests/test_usb_full_speed.py)
+>   uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target.
+>   Its [FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
+>   recommends choosing a clock that meets timing and suits the protocols.
+>   The slowest signal path takes 20.000 ns in the worst case in
 >   the current build (December 17); the build of December 11, before
 >   the four changes of December 12, took 23.8 ns. The first build with the memory
 >   block took 23.2 ns; without that block it took 22.2 ns, and 24.6 ns
@@ -716,7 +720,7 @@ Yosys 0.71. The left column shows the result on December 8.
 | | December 8 flow (`gds` run 48195595475, commit 9ae2a66) | The flow before (`gds` run 47966528228, commit b164134) |
 | --- | --- | --- |
 | Cells after place and route (the tools add buffers) | 554,900 um^2, 46% of the block | 556,500 um^2, 46% |
-| Clock | 25 ns (40 MHz); the requirement is 40 ns (25 MHz) | the same |
+| Clock period used for the build | 25 ns (40 MHz) | 25 ns (40 MHz) |
 | Slack at 25 ns: slow / typical / fast corner | 2.81 / 6.0 / 6.5 ns | 0.36 / 5.8 / 6.4 ns |
 | Slowest path: worst case, typical | 22.2 ns (45 MHz), 19.0 ns | 24.6 ns (40 MHz), 19.2 ns |
 | Hold slack, fast corner | 163 ps | 166 ps |
@@ -738,13 +742,13 @@ design at a 40 ns clock before that (with the receiver, `gds` run
 corner 32.5 ns including the flow's 8 ns of assumed delay outside the
 chip, 145 ps of hold slack.
 
-The sign-off before the receiver, with the coder setting for CAN
-(`gds` run 47703655657, commit 89159bf):
+Before the receiver, the build with the coder setting for CAN used a
+40 ns clock period (`gds` run 47703655657, commit 89159bf).
 
 | | |
 | --- | --- |
 | Cells after place and route (the tools add buffers) | 562,900 um^2, 47% of the block |
-| Slowest path: slow / typical / fast corner | 27.4 / 20.1 / 15.8 ns. The requirement is 40 ns (25 MHz) |
+| Slowest path: slow / typical / fast corner | 27.4 / 20.1 / 15.8 ns |
 | Hold slack, fast corner | 125 ps |
 | DRC, LVS, antenna, precheck | all pass |
 | Whole-chip tests on the manufactured circuit's netlist | 15 of 15 |
@@ -1001,8 +1005,8 @@ Two more facts from this stage:
   through the instruction fetch, the decoder, the source multiplexer, the
   shifter and the FIFO decision. That is one instruction, end to end, as
   section 3 describes.
-- Relaxing the clock requirement from 20 ns to 40 ns did not change the
-  area. The buffers the flow adds are for hold, not for speed.
+- Changing the build's clock period from 20 ns to 40 ns left the area
+  unchanged. The buffers the flow adds are for hold, not for speed.
 
 ### Lesson 3: finding where the area is, and taking some back
 
@@ -1250,7 +1254,7 @@ exp/report -f run_id=<run> -f cases='[{"name":"none"}]'`.
 | Sign-off with Ethernet receiving, 40 ns clock | 4079130, density 40 | 47836804872 |
 | Eighteen settings towards 40 MHz (experiment) | 93b9b43 | 47753824977, 47774421836, 47782982684, 47783130962 |
 | Sign-off at 40 MHz, timing-driven placement | 8245324, density 40 | 47836899335 |
-| Sign-off with the IN rule measured on an RP2040 (current design) | b164134, density 40 | 47966528228 |
+| Sign-off with the IN rule measured on an RP2040 (25 ns clock) | b164134, density 40 | 47966528228 |
 | The same build repeated on `main` after the merge, every figure identical | 9d15b2b | 47996717517 |
 | Nine builds at a 21 ns clock, towards 48 MHz (experiment; the best reaches 45 MHz) | the signed-off sources (8245324) and branch `speed48`, 218a1c7 | 47901617262, 47902486232 |
 | The current flow (LibreLane 3.1.0rc1, Yosys 0.71): complete builds, all the same layout | 46a6a66, 1017cc0, e0485d5, 9ae2a66, density 40 | 48134690981, 48141617025, 48192289751, 48195595475 (figures: report runs 48191899317 and 48223100027) |
@@ -1996,9 +2000,9 @@ high-then-low for a 0. A bit lasts 100 ns, so the line can change every
 addresses and data, then a 32-bit CRC, and it must go out in one unbroken
 burst.
 
-**Why sending is within reach.** One tick per half-bit is a 20 MHz clock,
-and the chip was signed off for 25 MHz even then. So the speed is there. What is
-missing on a chip without a processor is the *data*: 10 million bits per
+**Why sending is within reach.** One tick per 50 ns half-bit takes 20 MHz.
+The Ethernet transmit build (`aee6edc`) met its 40 ns clock period.
+The harder part is supplying the *data* at 10 million bits per
 second, when the SPI link delivers a small fraction of that and one
 machine's FIFO holds 16 bytes. On a Pico the processor's DMA feeds the
 FIFO. Here, three things we had already built do the job together:
