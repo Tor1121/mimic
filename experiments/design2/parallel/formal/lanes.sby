@@ -1,0 +1,34 @@
+[tasks]
+always prove
+examples reach
+early broken
+shift broken
+
+[options]
+prove: mode prove
+prove: depth 5
+reach: mode cover
+reach: depth 97
+broken: mode bmc
+broken: depth 27
+broken: expect fail
+
+[engines]
+prove: smtbmc yices
+~prove: btor btormc
+
+[script]
+read_verilog -formal mimic_sm.v
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:div_frac mimic_sm/w:cod_tx_flip
+early: verilog_defines -DEARLY
+shift: verilog_defines -DSHIFT
+read_verilog -formal lanes.v
+prep -top lanes -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+program.vh
+lanes.v

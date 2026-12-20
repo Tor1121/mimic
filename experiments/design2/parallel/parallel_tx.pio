@@ -1,0 +1,23 @@
+; 8N1 on up to 15 outputs. Every line gets its own byte. One tick
+; writes a whole row of data bits. The first line is bit 0.
+; Shift right. Autopull at 32. MOV STATUS tests for 3 words in TX.
+.program parallel_tx
+.wrap_target
+    mov pins, ~null         ; first tick of stop bit, then idle
+public idle:
+    pull block              ; wait for word 0, or keep a prefetch
+check:
+    mov x, status           ; all ones if any of words 1 to 3 is missing
+    jmp !x ready
+    jmp check
+ready:
+    mov pins, null [3]      ; one start bit on every line
+    out pins, 16   [3]      ; bit 0, low half of word 0
+    out pins, 16   [3]      ; bit 1, high half of word 0
+    out pins, 16   [3]
+    out pins, 16   [3]
+    out pins, 16   [3]
+    out pins, 16   [3]
+    out pins, 16   [3]
+    out pins, 16   [3]      ; bit 7, high half of word 3
+.wrap

@@ -2492,3 +2492,50 @@ by step 330. The proof keeps all launch times and data free.
 It does not prove the entire host and chip together. The margin
 does not apply to a receiver armed early, a second packet or another
 user of the store. The result gives no electrical guarantee.
+
+### How many UARTs fit on one machine?
+
+**One machine sent 15 different messages at the same time.** This
+covers the five-transmitter demonstration with three machines to
+spare. It does not replace a fifth machine for independent programs.
+The [sender](../experiments/design2/parallel/README.md) takes 14
+instructions and the joined transmit queue. It adds no registers,
+cells or wires and the layout stays the same.
+
+All lines start a byte together. The host lays out the data by bit
+position. The program writes a row of up to 15 bits at once. Output
+11 stays with the SPI host. The machine waits until it has all the
+data for one byte on every line. If the host pauses after writing
+only three of the four words, every line stays high.
+
+The queue alone holds two bytes per line. Using the entire store
+takes this to 128 bytes each. At that length all 1,920 bytes arrived
+at four chip clocks per bit. I also sent both sets of messages from
+the fifth-machine tests at 16 clocks per bit. Another run used
+one machine for five lines and the three other machines for one
+line each at three different rates.
+
+The [19 tests](../experiments/design2/parallel/results.json) passed
+in the model and matched the Verilog for 259,081 clocks on each
+chip. Two assemblers agreed on the program.
+
+The first induction attempt allowed a Manchester transition left over
+from an earlier program. I added an assertion proving that the
+machine never requests one. A search that started with an empty
+queue could not show two characters without waiting in 97 clocks.
+Filling the queue took too long. I made its initial level free from
+zero through eight. Induction still passed. The solver reached a
+start after waiting at step 10 and the last data bit of a second
+consecutive character at step 78. Reducing the required queue level
+by one failed at step 5. Shifting eight bits in place of 16 failed at
+step 14. Both chips gave the same results.
+
+[The pin test](../experiments/design2/parallel/lanes_pins.py)
+checked five outputs and then 15, including a read of the chip ID
+over SPI during the second burst. The RTL and the three routed
+netlists all finished at 917,008.510 ns.
+
+**What I did not check.** These are digital results. I did not put
+delays on the gate tests, measure switching noise with 15 outputs,
+or connect an external UART. The proof takes the data words as
+given. It does not include the host or the memory controller.

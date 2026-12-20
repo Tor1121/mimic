@@ -1,0 +1,91 @@
+{
+  "base": "adcfebca886b4cbf9a88561787ac9d0c98909390",
+  "circuits": {
+    "frozen": {
+      "tree": "31490a649e53b241615b3e161b291650b41d626e",
+      "source": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+      "binary_sha256": "b19fa8923e5a2c8bc6fe955c7ea5dd63324170e9233d3dc438c65ac5118d1003"
+    },
+    "combined": {
+      "tree": "d2d56d7abd1c8721b0d5c6e9d03b6919b27d1b2c",
+      "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+      "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+    }
+  },
+  "files": {
+    "assemble_tx.py": "db08633982499ec4715dcf5dddd1613cf05dec153a6e28def6422b3a980ea972",
+    "check_lanes.py": "ef249be1ccbc610059a41ec8fdf89a9e31f0e918f8cc78582d65288b1a252058",
+    "five.py": "c999fc6e4447ac851036d0cdc441b53c465755dcb027268f54d2fcbe34db612c",
+    "lanes.py": "83c55502f8decd8270ab7f6da8e0fa8b1663f3a68e3927f0c27609d6a9e88f87",
+    "lanes_pins.py": "b0bce9fded8261c63a92af4834d03e261f84fad8c7dc42b65332d4ae33908087",
+    "parallel_tx.pio": "036c8631f80fbd939a095b4862b866365d703d773f025ef4ff43cfe845028178"
+  },
+  "check": {
+    "cases": 14,
+    "chips": 14,
+    "clocks": 216147,
+    "tests_sha256": "7b943084fe378b01e2e2dc8ff7c9552335c6b5335fe66e769bf9ce308dd6585b"
+  },
+  "five": {
+    "cases": 5,
+    "chips": 5,
+    "clocks": 42934,
+    "tests_sha256": "504929d92a9e186d6800f54ef9ef32538b5de52f6df3c465aad5b034e8c31d13"
+  },
+  "proof": {
+    "files": {
+      "image.py": "1c2797103a226c0ae8d5bcf3f680ab08d9e62f3cfe4312d70d3d9f18d8e214c9",
+      "lanes.sby": "1c71f5f4a749ede7c1a667947f184391df5fe7ca3827aa9bd8a9619912af7241",
+      "lanes.v": "22ea40dd629ef88426c933f126e93f8ae0072ff538b7512939ae97e63afb921a"
+    },
+    "regs_sha256": {
+      "frozen": "4599c0e6b6a77fde362553e0af4817edca3280f7ba0103ed8be64ccc5681caeb",
+      "combined": "249c0e6b4f06cc95f706d3682772a1336bc9cc7ff8aa00e9f0062b7471603df8"
+    },
+    "image_sha256": "bb04fc806b52060b8505d3bc5700320b20ebcb3687af915f63631aa701654f04",
+    "sm_sha256": "4ccb7a2710dcbc57efafdd2c046cfa8d081c62246cb1496857f7cd5413eedb5d",
+    "both": {
+      "always": "induction",
+      "early": {
+        "line": 92,
+        "step": 5
+      },
+      "shift": {
+        "line": 103,
+        "step": 14
+      },
+      "examples": [
+        {
+          "line": 141,
+          "step": 10
+        },
+        {
+          "line": 142,
+          "step": 78
+        }
+      ]
+    }
+  },
+  "pins": [
+    {
+      "end_ps": 917008510,
+      "tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e"
+    },
+    {
+      "end_ps": 917008510,
+      "request": 40,
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93"
+    },
+    {
+      "end_ps": 917008510,
+      "request": 47,
+      "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73"
+    },
+    {
+      "end_ps": 917008510,
+      "request": 48,
+      "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d"
+    }
+  ],
+  "period_ps": 20834
+}

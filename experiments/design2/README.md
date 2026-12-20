@@ -750,3 +750,9 @@ half bit and of memory service.
 [The shared memory checks](schedule/README.md) time every read and
 bound the earliest write at every address that a simultaneous
 receive could overwrite.
+
+### Five or more UART transmitters on the existing chip
+
+[The parallel sender](parallel/README.md) runs both five-line
+demonstrations with one machine. Up to 15 lines can send different
+bytes as long as their baud rate and character boundaries are the same.
