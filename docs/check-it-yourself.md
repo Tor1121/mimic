@@ -284,9 +284,14 @@ process kit including I/O, standard cell and memory models. Set `PDK_ROOT`
 to the parent of `ihp-sg13cmos5l`. From that checkout's root run
 `(cd test && cp -n /tmp/routed.v gate_level_netlist.v && make GATES=yes)`
 with no existing netlist or simulation cache. See [the gate inputs](../test/Makefile).
-For the verdict, check the generated `test/results.xml` with
-`python3 -m cocotb_tools.check_results test/results.xml` and confirm
-58 passes with zero skips. The comparison below uses the netlist and
+The run writes `results.xml` in the `test` directory. From the repository
+root, run the following command and confirm 58 passes with zero skips.
+
+```sh
+python3 -m cocotb_tools.check_results test/results.xml
+```
+
+The comparison below uses the netlist and
 the cell library without running pin tests.
 
 Use the [job's library revision](../.github/workflows/gds.yaml#L145-L148)
