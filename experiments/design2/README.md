@@ -669,3 +669,24 @@ and pass `GATES=yes` to the second `make`. The simulated clock runs at
 20,834 ps throughout. That is the closest even number of picoseconds to
 the 48 MHz period. The Ethernet peer times its own transitions in
 nanoseconds. No machine divider changes the chip clock.
+
+### How far may each Ethernet edge move?
+
+Run these from the experiment checkout with the two-feature chip
+staged in `../routed`. Keep Python assertions enabled. The first
+command checks the receiver's transition function against Verilog
+and proves a bound for the sampled input. The next commands send
+three complete frames with a sudden change in edge timing.
+
+```sh
+lab="$PWD/experiments/design2"
+(cd ../routed && PYTHONPATH=sw python3 "$lab/combined/edge_bounds.py")
+make -C ../routed/verif/replay
+(cd ../routed/sw && PYTHONPATH=../verif/replay:.:tests python3 -m pytest -q -p recorder "$lab/combined/edge_cases.py")
+(cd ../routed/test && PYTHONPATH="$lab/combined:../sw/tests" make WAVES=0 COCOTB_TEST_MODULES=edge_pins)
+```
+
+Pass `GATES=yes` to the last command with the final netlist in
+`test/gate_level_netlist.v`. The pin test scales all event times to
+the clock of the test bench. It checks the received bytes and the
+checksum verdict through SPI, including the one expected bad frame.

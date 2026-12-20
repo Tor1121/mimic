@@ -1589,3 +1589,41 @@ The two tests use different SPI rates. The register map stays the same.
 uses all four machines. This test checks neither simultaneous operation
 nor the electrical behaviour of the pads. Each bus would need suitable
 external circuitry and isolation when changing roles.
+
+### How much edge timing error can the receiver handle?
+
+**The tracking decoder tolerates up to 7.27 ns early or late on
+each edge. At 7.28 ns one waveform flips a bit.** This is a bound
+on the digital samples at 48 MHz with `MRX_CLOCK = 2`. It assumes
+quiet low before the frame, a full preamble and delimiter, and
+three high bit times followed by quiet low at the end. The sender
+can run from 9.999 to 10.001 Mbit/s. Each edge can move independently
+from its ideal time. An edge on a sample may give either value.
+
+The [check](../experiments/design2/combined/edge_bounds.py) compared
+the model with the Verilog decoder for all 18,432 valid combinations
+of state and input. It then followed every starting phase. After
+each edge it kept the range of times the ideal edge could have had.
+It widened the range whenever two paths reached the same state.
+At the middle of a bit there are 42 states to check. Either next bit
+gives the correct output and stays in that set. The check also tries
+ending the frame from every state. This covers every payload length
+in the decoder.
+
+Here is the failure. Start the sender 508.702 ns after a sample at
+9.999 Mbit/s. Advance the edges in the first 69 bits by 7.28 ns,
+then delay the rest by 7.28 ns. The decoder takes the transition
+between two zeros for the middle of a one. The first byte changes
+from `0x02` to `0x22`. At 7.27 ns it comes through intact.
+
+The [SPI replay](../experiments/design2/combined/edge_cases.py)
+and [RTL pin test](../experiments/design2/combined/edge_pins.py)
+use a 10 Mbit/s sender starting 509.375 ns after a sample. With
+7.5 ns of displacement either way the boundary arrives seven samples
+after the last midpoint. The same bit flips and the checksum flags
+it. Frames with 7.25 ns of displacement pass before and after it.
+The model and Verilog agreed over 84,476 clocks.
+
+**What I did not check.** The proof stops at the decoder output.
+The pin tests cover particular frames. They give no guarantee for
+the store, a stalled reader, metastability, the pads or a cable.
