@@ -1,0 +1,88 @@
+{
+  "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "staged_tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e",
+  "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca",
+  "decoder": {
+    "transitions": 18432,
+    "midpoints": 42,
+    "safe_ns": 7.27,
+    "counterexample_ns": 7.28
+  },
+  "cases": {
+    "long": {
+      "replay": {
+        "cases": 1,
+        "chips": 1,
+        "clocks": 366363,
+        "tests_sha256": "7222976cd350fbceb8d6b87aadd74d60b28d2e664ff806fb26d3b94a09e77b49"
+      },
+      "rtl_ns": {
+        "test_ethernet_store_chip.full_size_ethernet_frame_into_the_store": 6766435.0,
+        "long_pins.recover_and_fill_store": 7311435.0
+      }
+    },
+    "edge": {
+      "replay": {
+        "cases": 1,
+        "chips": 1,
+        "clocks": 84476,
+        "tests_sha256": "6014585d6aca8d195a30038aba0f62d183de9129d49280a7ea776e81b2d423d3"
+      },
+      "rtl_ns": {
+        "edge_pins.phase_step": 1651795.0
+      }
+    },
+    "reuse": {
+      "replay": {
+        "cases": 1,
+        "chips": 1,
+        "clocks": 249582,
+        "tests_sha256": "ec9499cbbc3aa00e365d04b028c6f2da6479fcb7c72dbcb3c47f08d6975a23c6"
+      },
+      "rtl_ns": {
+        "reuse_clock_pins.change_protocols": 6054099.975
+      }
+    }
+  },
+  "files_sha256": {
+    "long_frame.py": "4188554881f4fdbcaae1fa053ba6500b0ae3acc07ba03fd4173f3dfd7a002209",
+    "long_pins.py": "e504be2c17f079de5406ff6836f7f619a80a6ebcb6ccd650a6d18aa5af1c5e0a",
+    "edge_cases.py": "8724c0102aef5da0bbe75a3de348f80aebfdbc7038c3592bb929fe76f9ca24ba",
+    "edge_pins.py": "52bdc18621bb7a171f1e9e6da2c901613996ec271e122bfd08c317ce4db476cb",
+    "edge_bounds.py": "3b21e6ebbd2bde8e745b8c769fe3c303f9012f29f833b357126817fb426ac8ca",
+    "reuse_clock.py": "52f33c66d6186250a36fcc41cad73bf6459f7e63f4ff6c619175e5dbdc1969d1",
+    "reuse_clock_pins.py": "f35617922bddb553183ecc084b7083f7612891b20d11b688835f4d2ba1c97dae"
+  },
+  "routed": [
+    {
+      "request": 40,
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+      "passed": [
+        "edge_pins.phase_step",
+        "long_pins.recover_and_fill_store",
+        "reuse_clock_pins.change_protocols",
+        "test_ethernet_store_chip.full_size_ethernet_frame_into_the_store"
+      ]
+    },
+    {
+      "request": 47,
+      "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+      "passed": [
+        "edge_pins.phase_step",
+        "long_pins.recover_and_fill_store",
+        "reuse_clock_pins.change_protocols",
+        "test_ethernet_store_chip.full_size_ethernet_frame_into_the_store"
+      ]
+    },
+    {
+      "request": 48,
+      "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d",
+      "passed": [
+        "edge_pins.phase_step",
+        "long_pins.recover_and_fill_store",
+        "reuse_clock_pins.change_protocols",
+        "test_ethernet_store_chip.full_size_ethernet_frame_into_the_store"
+      ]
+    }
+  ]
+}

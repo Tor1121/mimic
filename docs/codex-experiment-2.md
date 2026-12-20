@@ -1920,3 +1920,21 @@ clock tree. The flow uses the usual memory exception for markers
 inside the SRAM. The KLayout rule check ran in precheck. The
 optional in-flow KLayout checks were off. These pin tests use
 digital gates without annotated delays. I did not measure a chip.
+
+### Four more checks on each routed netlist
+
+**The same four pin tests passed on all three placements.** I ran
+these separately from the 64 above. One sends a maximum-length frame
+using the original 40 MHz program. The other three check the 48 MHz
+receiver on a full frame after a damaged one, the switch between
+digital full-speed USB and Ethernet without reset, and the response
+to a sudden shift in edge times. The last test expects a bad checksum
+outside the receiver's guaranteed range and checks recovery.
+
+I matched the [netlist hashes and test names](../experiments/design2/combined/frame-results.json)
+to the three timing reports. Each test ended at the same clock as in
+RTL. The three new cases also passed model replay over 366,363,
+249,582 and 84,476 clocks respectively.
+
+**What I did not check.** These tests do not include gate or wire
+delays. Switching protocols does not test simultaneous operation.
