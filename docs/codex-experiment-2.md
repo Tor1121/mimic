@@ -2157,3 +2157,46 @@ returned successful exit codes.
 **What I did not check.** I did not repeat all the earlier physical
 builds for these page and test changes. The hardware sources are
 identical. The common recording leaves the new controls off.
+
+### What happens to the Ethernet timing allowance after routing?
+
+**Input 6 still allows ±6.02 ns in the digital model.** The
+earlier ±7.27 ns result assumes equally spaced samples. The rising
+and falling edges use different paths through the chip. I checked
+both paths on the three combined layouts at all three cell corners.
+
+The table gives the remaining allowance in picoseconds. The first
+three columns of results are for input 6 as in the ping test. The
+last gives the smallest value over all 16 inputs and all three
+corners at that density. Inputs 8 to 10 also carry the SPI signals.
+
+| Request | Fast (ps) | Typical (ps) | Slow (ps) | Least across all inputs (ps) |
+| ---: | ---: | ---: | ---: | ---: |
+| 40% | 6,583 | 6,366 | 6,023 | 5,801 |
+| 47% | 6,725 | 6,538 | 6,293 | 6,198 |
+| 48% | 6,811 | 6,686 | 6,453 | 6,181 |
+
+[OpenSTA](../experiments/design2/sampling/README.md) read the
+final netlists, constraints and extracted wires. Reloading the
+exported constraints reproduced each setup and hold slack within
+1 ps. I checked the setup and hold limits for each edge of the
+clock on every input. That makes 576 timing paths.
+
+For example, the widest interval for input 6 was at 40% in
+the slow corner. The limits from the two samples run from -1,226 to
+1,268 ps relative to their respective clock edges. A constant delay
+only shifts the phase of the frame. Allowing the sample to move
+either way from the center costs 1,247 ps. Subtracting that from
+7,270 ps leaves 6,023 ps.
+
+A [second calculation](../experiments/design2/sampling/alternate.py)
+kept separate intervals for rising and falling samples. It checked
+both starting edges, every phase of the preamble, every possible
+payload and the end pulse. It confirmed the [allowances](../experiments/design2/sampling/results.json)
+for all 144 combinations. The least was 5,801 ps. The original
+failure at 7.28 ns still applies to the ideal sampling model.
+
+**What I did not check.** I assumed a 50% duty cycle and that each
+sample settles to one value in time for the next register. Either
+value is allowed near the edge. This check cannot predict how long
+metastability lasts. It excludes pads, package, board and cable.
