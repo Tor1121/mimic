@@ -746,3 +746,7 @@ timing marks every twelve clocks. It works on the frozen and
 two-feature chips. The tests include a maximum-size ping through
 SPI, a sweep of frame lengths and proofs of the timing of each
 half bit and of memory service.
+
+[The shared memory checks](schedule/README.md) time every read and
+bound the earliest write at every address that a simultaneous
+receive could overwrite.

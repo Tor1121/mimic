@@ -2439,3 +2439,56 @@ number of routed pin tests on each layout from 68 to 69.
 **What I did not check.** I used gate logic without delay annotation
 for this ping. I did not measure network latency or connect to
 a physical Ethernet line.
+
+### Could one frame overwrite another?
+
+**The sender has at least 18,608 clocks to spare at every shared
+address if both directions start together.** That is about 388 µs
+at 48 MHz. The result applies to one transfer in each direction,
+with link pulses off. The host can read status at most once in
+four clocks. The host must leave other registers and the memory
+alone during transfer.
+
+The [new checks](../experiments/design2/schedule/README.md) first
+look at the bit count. The sender takes it within three clocks
+while parked. With twelve idle clocks after setting up the streams,
+at least two more words are in the transmit queue at launch.
+The queue stays supplied even with a request every seven clocks.
+A read of either program counter costs the controller the same
+bus slot as a read of interrupt status. Reading memory data changes
+the next state and fails that comparison.
+
+I timed the reads of the sender for all lengths from 1 to 65,536 bits.
+The first data word leaves the queue 8 to 31 clocks after the start
+write. The second follows 82 clocks later. Later gaps are 76 or 77
+clocks. The solver found examples of all five limits. Turning off
+automatic pulls broke the first check at step 5. Allowing a read every
+clock broke the queue reserve at step 24. Requiring a gap of at least
+77 clocks broke the sender check at step 330.
+
+The widest overlap covers addresses 261 through 760. At address
+760 the sender must have fetched its word by clock 38,459. Even the
+fastest input allowed by the receiver proof cannot reach that
+address before clock 57,067. Two integer solvers and a separate
+loop over all 125,250 combinations of length and shared address
+gave the same minimum difference.
+
+My first proofs allowed unreachable starting states in the induction
+step. For example, the sender could be waiting for its first word
+after three words had already gone. I added assertions tying the
+counts to the program counter. A shorter proof first counted a bit
+twice on its second half. It failed at step 29. Correcting the tick
+count fixed that proof too. The published check uses the simpler
+88-step induction. One trial could not see the divider because
+the proof tool rebuilt the machine with its parameters. Setting the
+machine number before exposing the counter fixed it.
+
+The first search for examples had found four of the five limits
+by step 211. After the proof passed, I stopped that search in favor
+of two specific launch times. The new search reached all five limits
+by step 330. The proof keeps all launch times and data free.
+
+**What I did not check.** The proof combines separate circuit bounds.
+It does not prove the entire host and chip together. The margin
+does not apply to a receiver armed early, a second packet or another
+user of the store. The result gives no electrical guarantee.

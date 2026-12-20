@@ -1,0 +1,31 @@
+[tasks]
+hold prove
+wait witness
+missing broken
+
+[options]
+prove: mode prove
+witness: mode cover
+broken: mode bmc
+broken: expect fail
+depth 16
+
+[engines]
+prove: smtbmc yices
+~prove: btor btormc
+
+[script]
+missing: verilog_defines -DNO_PULL
+read_verilog -formal mimic_sm.v
+chparam -set SM_ID 3 mimic_sm
+proc
+expose mimic_sm/w:div_cnt
+read_verilog -formal park.v
+prep -top park -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+park.v
+image.vh

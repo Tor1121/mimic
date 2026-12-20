@@ -1,0 +1,99 @@
+{
+  "frozen_src": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+  "candidate_src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "program_image": "5f068f60a8540f526078c110542636510913d39560add29fccda289b9cafe95f",
+  "files": {
+    "windows.py": "3addd5f7dd39c3ddaab59385d41da9084903a50d2d1328e12c53fa9a19180a1e",
+    "overlap.smt2": "3dfe3b35850cf180ac358da67f57351e6fd59f01af3854ec66de815cccb6fc58",
+    "poll.py": "266b5d5f06c3ab644f3e72026c736c1ba55642b9e46f156d7e2aa753d92b9243",
+    "park.v": "7a5c41eb1cdb587539904702870b7a63253bc94a2c6dd6e2385bd176b2bd06de",
+    "park.sby": "84c43a1b32909266b76c36ef00e6a0379b23071c2f93fd9ef3c37017125726a2",
+    "supply.v": "7f8308790471e4f8e1be7330c53b273568457faaaff237e8f24ab0c7bbad7a27",
+    "supply.sby": "7dc66f9558e7fcaa6aba402b136f5669fcd7379e56b16cfddd70afa59d7f78d2",
+    "spacing.v": "89445100eeea482ff1366e2b5f84e81f2c88b6f66a44e14714267ee49dedb9b5",
+    "spacing.sby": "b32c8e4701e52c26ca91dbd6d6768e1ed414de949305d00b561de72065312ac5",
+    "example.v": "4846fd5017a190dd59e72ef9b4a73feb25542b9f08026b6107e3e034da51fec2"
+  },
+  "common": {
+    "arrivals/stream/drain.v": "5172726fb05bf812c04fc0ddefa95ba0430580068b6216e65c57aa4ee0789f3e",
+    "arrivals/stream/results.json": "75194ba42e70988368e66d75062c356402183b859b49e79098af0375ecff79d0",
+    "arrivals/results.json": "9a0ce9c5b1c9763ecc42c27813991b2f4b6f35a792e5d3fd6f140112879c8bd2",
+    "prove_legacy.py": "2d5def6cab568dd4c459660ea91169f240958bf31b2959065df9a33857e4068d"
+  },
+  "cadence": "4336f1547e496e011007762cbeb4d34f9ea1055ab6d81e1a14ff0b586241fe23",
+  "same_schedule_bits": 236,
+  "proofs": {
+    "hold": "proved",
+    "wait": [
+      [
+        0,
+        7
+      ]
+    ],
+    "missing": [
+      [
+        4,
+        5
+      ]
+    ],
+    "reserve": "proved",
+    "full": [
+      [
+        1,
+        19
+      ],
+      [
+        0,
+        20
+      ]
+    ],
+    "fast": [
+      [
+        6,
+        24
+      ]
+    ],
+    "reads": "proved",
+    "limits": [
+      [
+        0,
+        18
+      ],
+      [
+        1,
+        42
+      ],
+      [
+        2,
+        100
+      ],
+      [
+        4,
+        177
+      ],
+      [
+        3,
+        330
+      ]
+    ],
+    "late": [
+      [
+        9,
+        330
+      ]
+    ]
+  },
+  "solvers": [
+    "z3",
+    "yices-smt2"
+  ],
+  "overlaps": 125250,
+  "bound": {
+    "lead": 18608,
+    "words": 763,
+    "address": 760,
+    "tx_index": 499,
+    "last_read": 38459,
+    "first_write": 57067
+  }
+}

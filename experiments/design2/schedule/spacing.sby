@@ -1,0 +1,37 @@
+[tasks]
+reads prove
+limits witness
+late broken
+
+[options]
+prove: mode prove
+prove: depth 88
+witness: mode cover
+broken: mode bmc
+broken: expect fail
+~prove: depth 510
+
+[engines]
+prove: smtbmc yices
+~prove: btor btormc
+
+[script]
+read_verilog -formal mimic_sm.v pace_check.v
+proc
+expose pace_check/w:run pace_check/w:sent pace_check/w:header pace_check/w:pending pace_check/w:pop pace_check/w:words
+expose pace_check/w:complete pace_check/w:driving pace_check/w:tpc
+~prove: chformal -cover -remove
+late: verilog_defines -DLATE
+read_verilog -formal spacing.v
+prove: prep -top spacing -flatten
+~prove: read_verilog -formal example.v
+~prove: prep -top example -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+pace_check.v
+image.vh
+spacing.v
+example.v
