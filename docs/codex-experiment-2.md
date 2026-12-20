@@ -2052,9 +2052,10 @@ with delays.
 ### What changes when the wires take time?
 
 **All 67 pin intervals passed at both timing corners.** I also
-checked a change of protocol on all three layouts. The clock ran
-continuously. The host read eight bytes from the digital full-speed
-USB device, acknowledged them and got a NAK when it tried again.
+checked a change of protocol on all three layouts at both corners.
+The clock ran continuously. The host read eight bytes from the
+digital full-speed USB device, acknowledged them and got a NAK
+when it tried again.
 It then started the Ethernet receiver and two address responders
 over SPI. The host tried all eight combinations of address and
 select five times while the receiver took in a 65-byte frame.
@@ -2069,9 +2070,12 @@ comparison even though the output looked right at both sample times.
 
 | Request | Corner | Cell paths | Wire delays | Latest change (ns) | Largest skew (ns) | Shortest time MISO was stable before a read (ns) |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 40% | Fast | 94,516 | 97,358 | 2.875 | 0.357 | 35.002 |
 | 40% | Slow | 94,516 | 97,358 | 5.682 | 0.992 | 33.630 |
 | 47% | Fast | 95,090 | 97,919 | 2.165 | 0.354 | 35.412 |
+| 47% | Slow | 95,090 | 97,919 | 4.616 | 0.605 | 34.092 |
 | 48% | Fast | 94,775 | 97,613 | 2.137 | 0.241 | 35.375 |
+| 48% | Slow | 94,775 | 97,613 | 4.790 | 0.574 | 34.006 |
 
 The latest change is measured from the rising clock edge. Skew is
 the time between the first and last output changes in the same

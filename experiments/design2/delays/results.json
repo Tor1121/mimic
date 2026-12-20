@@ -158,6 +158,150 @@
           "largest_enable_lead_ps": 0
         }
       }
+    },
+    {
+      "request": 47,
+      "corner": "slow",
+      "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+      "sdf_sha256": "3603cf1c8c5feda6b590fbdbeb32af0de20003fc65623ab84e857575a9f491b8",
+      "readback": {
+        "corner": "slow",
+        "paths_checked": 95090,
+        "extra_paths": 1,
+        "wire_delays": 97919,
+        "zero_wire_delays": 23973,
+        "ignored_conditions": 54793,
+        "ignored_check_blocks": 5574
+      },
+      "sram": {
+        "memory_output_bits": 16,
+        "test_clock_tied_low": true,
+        "test_enable_tied_low": true,
+        "clock_to_output_ps": [
+          7200,
+          7080
+        ],
+        "warnings": 60367
+      },
+      "path_report_sha256": "d15a4d05fa58d3782550721e15c2f61d66099b701b44c3dce7de4fcfe2bbd235",
+      "measurement": {
+        "rises": 175428,
+        "sampled_edges": 350840,
+        "samples_sha256": "da4d0bf3b5593a56a11af03ac8e4d0095b6e5b7f184424b438958cc500b2c63a",
+        "samples_and_host_sha256": "4eb6b72e5e6e21e27b77edb3d9523c06080c63915f04a52ad8f7ce5387f21f43",
+        "spi_samples": 20280,
+        "min_miso_stable_ps": 34092,
+        "miso_unknown_changes": 2,
+        "output_changes": 1662,
+        "max_output_delay_ps": 4616,
+        "events": {
+          "changes": 1662,
+          "cycles": 1591,
+          "transitions_sha256": "77ad8f7b7f1402889abb4bd7883165ef3ce13dc9d9db4f7c2c74b6ebc917e4d8",
+          "same_bit_changed_twice": 0,
+          "latest_ps": 4616,
+          "max_skew_ps": 605,
+          "enables_with_data": 0,
+          "enables_before_data": 0,
+          "largest_enable_lead_ps": 0
+        }
+      }
+    },
+    {
+      "request": 40,
+      "corner": "fast",
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+      "sdf_sha256": "2e44fa2b472bbdd62bf01f23a74b135e6b6dd4e26f024c805c31e5fe028fba1f",
+      "readback": {
+        "corner": "fast",
+        "paths_checked": 94516,
+        "extra_paths": 1,
+        "wire_delays": 97358,
+        "zero_wire_delays": 24983,
+        "ignored_conditions": 54793,
+        "ignored_check_blocks": 5574
+      },
+      "sram": {
+        "memory_output_bits": 16,
+        "test_clock_tied_low": true,
+        "test_enable_tied_low": true,
+        "clock_to_output_ps": [
+          2630,
+          2600
+        ],
+        "warnings": 60367
+      },
+      "path_report_sha256": "11d27960c175dd9f04ac81440a68fa030e44b4260e4a49486c3284c7812e7b5e",
+      "measurement": {
+        "rises": 175428,
+        "sampled_edges": 350840,
+        "samples_sha256": "da4d0bf3b5593a56a11af03ac8e4d0095b6e5b7f184424b438958cc500b2c63a",
+        "samples_and_host_sha256": "4eb6b72e5e6e21e27b77edb3d9523c06080c63915f04a52ad8f7ce5387f21f43",
+        "spi_samples": 20280,
+        "min_miso_stable_ps": 35002,
+        "miso_unknown_changes": 2,
+        "output_changes": 1662,
+        "max_output_delay_ps": 2875,
+        "events": {
+          "changes": 1662,
+          "cycles": 1591,
+          "transitions_sha256": "77ad8f7b7f1402889abb4bd7883165ef3ce13dc9d9db4f7c2c74b6ebc917e4d8",
+          "same_bit_changed_twice": 0,
+          "latest_ps": 2875,
+          "max_skew_ps": 357,
+          "enables_with_data": 0,
+          "enables_before_data": 0,
+          "largest_enable_lead_ps": 0
+        }
+      }
+    },
+    {
+      "request": 48,
+      "corner": "slow",
+      "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d",
+      "sdf_sha256": "81bf4abb017ec4d43712cf4a5330856aadb0c7d1af283e6e5c14dfacd354d471",
+      "readback": {
+        "corner": "slow",
+        "paths_checked": 94775,
+        "extra_paths": 1,
+        "wire_delays": 97613,
+        "zero_wire_delays": 24257,
+        "ignored_conditions": 54793,
+        "ignored_check_blocks": 5574
+      },
+      "sram": {
+        "memory_output_bits": 16,
+        "test_clock_tied_low": true,
+        "test_enable_tied_low": true,
+        "clock_to_output_ps": [
+          7210,
+          7080
+        ],
+        "warnings": 60367
+      },
+      "path_report_sha256": "05a399b2bc302de50dfa5a0cc3f5fcac6f341325b5de89b316e5aa8bf9c6b212",
+      "measurement": {
+        "rises": 175428,
+        "sampled_edges": 350840,
+        "samples_sha256": "da4d0bf3b5593a56a11af03ac8e4d0095b6e5b7f184424b438958cc500b2c63a",
+        "samples_and_host_sha256": "4eb6b72e5e6e21e27b77edb3d9523c06080c63915f04a52ad8f7ce5387f21f43",
+        "spi_samples": 20280,
+        "min_miso_stable_ps": 34006,
+        "miso_unknown_changes": 2,
+        "output_changes": 1662,
+        "max_output_delay_ps": 4790,
+        "events": {
+          "changes": 1662,
+          "cycles": 1591,
+          "transitions_sha256": "77ad8f7b7f1402889abb4bd7883165ef3ce13dc9d9db4f7c2c74b6ebc917e4d8",
+          "same_bit_changed_twice": 0,
+          "latest_ps": 4790,
+          "max_skew_ps": 574,
+          "enables_with_data": 0,
+          "enables_before_data": 0,
+          "largest_enable_lead_ps": 0
+        }
+      }
     }
   ],
   "intervals": [
