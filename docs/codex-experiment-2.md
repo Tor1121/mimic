@@ -1562,3 +1562,30 @@ for undefined bits passed.
 **What I did not check.** This is a proof for the flip-flop core.
 It says nothing about the timing of the routed queues or their behaviour
 after a program turns packing on.
+
+### Can the clock keep running when the protocol changes?
+
+**Yes. The same chip switched from full-speed USB to Ethernet and
+back at 48 MHz without another reset.** This is a digital result.
+The [test](../experiments/design2/README.md#switching-protocols-on-one-clock)
+uses the same SPI host and the same clock throughout. A USB host asks
+for eight bytes at address 11. The device returns the bytes with a CRC
+and answers NAK on the next request. The script clears the machines
+and checks that the chip has released the pins.
+
+Pad 6 changes from USB D+ to the Ethernet receive input. A separate
+sender delivers a 65-byte frame with clock error and jitter. Every byte
+and the checksum verdict come back over SPI. The script clears the chip
+again and a USB host repeats the reads at address 42, with different
+data. The USB replies start within 2 to 7.5 bit times.
+
+The [model case](../experiments/design2/combined/reuse_clock.py)
+and Verilog agreed over 249,582 clocks. The
+[whole-chip RTL case](../experiments/design2/combined/reuse_clock_pins.py)
+passed through the pins using a continuous 20,834 ps simulated clock.
+The two tests use different SPI rates. The register map stays the same.
+
+**What I did not check.** The programs take turns. The USB device
+uses all four machines. This test checks neither simultaneous operation
+nor the electrical behaviour of the pads. Each bus would need suitable
+external circuitry and isolation when changing roles.

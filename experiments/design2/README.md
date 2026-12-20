@@ -651,3 +651,21 @@ branch to compare the circuits with two and three features. This proof
 leaves both address matches and all receiver settings free. It checks
 each bit of the next state, the SRAM commands and every output while
 packing is off. It also checks a write that must switch packing on.
+
+### Switching protocols on one clock
+
+Start from the two-feature worktree at `../routed`. Run the replay and
+the whole-chip test from the experiment checkout.
+
+```sh
+lab="$PWD/experiments/design2"
+make -C ../routed/verif/replay
+(cd ../routed/sw && PYTHONPATH=../verif/replay:.:tests python3 -m pytest -q -p recorder "$lab/combined/reuse_clock.py")
+(cd ../routed/test && PYTHONPATH="$lab/combined:../sw/tests" make WAVES=0 COCOTB_TEST_MODULES=reuse_clock_pins)
+```
+
+For a routed chip put its final netlist in `test/gate_level_netlist.v`
+and pass `GATES=yes` to the second `make`. The simulated clock runs at
+20,834 ps throughout. That is the closest even number of picoseconds to
+the 48 MHz period. The Ethernet peer times its own transitions in
+nanoseconds. No machine divider changes the chip clock.
