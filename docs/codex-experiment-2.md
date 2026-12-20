@@ -1640,6 +1640,32 @@ That passed too.
 **What I did not check.** These are tests of the routing tools.
 They give no timing, area or supply result for the changed routes.
 
+### Which first routes can we reuse?
+
+**Only the receiver kept the same guides.** I ran the new routing
+step twice on each of the five earlier 40% placements. A guide tells
+the router where to look for a path. Moving a guide can change the
+wires even if every cell stays in place.
+
+| Trial | Signals diverted around memory | Old boxes | New boxes | Short links moved |
+| --- | ---: | ---: | ---: | ---: |
+| `crcroute` | 1 | 8 | 11 | 1 |
+| `queueroute` | 2 | 14 | 14 | 0 |
+| `storeroute` | 31 | 802 | 249 | 0 |
+| `fifthroute` | 22 | 442 | 194 | 2 |
+| `rxroute` | 0 | 0 | 0 | 0 |
+
+I compared the [files before and after each change](../experiments/design2/timing/first_guides.json).
+The DEF files stayed identical. They contain the cells and existing
+wires. The routing database also contains the guides. It changed on
+four designs, even on the queue with 14 boxes before and after.
+The second pass changed no database. For the receiver even the first
+pass produced the original database byte for byte.
+
+**What I did not check.** This comparison stops before detailed
+routing. It gives no new timing or power figure. It says nothing
+about a different placement of the receiver.
+
 ### Can the receiver recover and fill the store at 48 MHz?
 
 **The chip rejected a damaged frame and read the next 1,518 bytes

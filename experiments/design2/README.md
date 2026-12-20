@@ -594,6 +594,35 @@ tests. In particular, it keeps its own placement settings. The step
 that changes is `Project.RepairRouting`, after the clock tree and
 global route. The script reads no placement, wires or list of nets.
 
+For the [guide comparison](timing/first_guides.json) use the ODB input
+listed in the repair step's `state_in.json`. In a fresh directory put
+a copy of that input at `placed.odb` and a copy of the trial's
+`verif/layout/obstacle.py` beside it. Save this as `compare.py`.
+
+```python
+import openroad
+from obstacle import detour
+
+tech = openroad.Tech()
+design = openroad.Design(tech)
+design.readDb("placed.odb")
+design.writeDb("before.odb")
+design.writeDef("before.def")
+for name in ("after", "repeat"):
+    detour(design.getBlock())
+    design.writeDb(name + ".odb")
+design.writeDef("after.def")
+```
+
+Use the same version of OpenROAD as for layout. The first two ODB
+hashes must agree. Compare the last two to see if a second pass
+would change any guides.
+
+```sh
+openroad -no_init -no_splash -python -exit compare.py
+sha256sum placed.odb before.odb after.odb repeat.odb before.def after.def
+```
+
 ### A bad frame followed by a maximum-size frame
 
 With the combined chip staged in `../routed` and the tool environment
