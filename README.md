@@ -183,23 +183,23 @@ covers the separate decoder, blind trial and circuit checks.
 
 ## What the competition asks, and where the answer is
 
-The left column is the competition's own wording
-([announcement](https://blog.janestreet.com/protocol-emulator-asic-competition/)).
+This table summarizes the [announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/).
+The last row records our own limits. See the [full rules check](flow/reports/rules-check-2026-12-20.md) for the evidence and submission steps.
 
-| The competition asks | The answer in one line | Where to look |
+| Topic | The answer in one line | Where to look |
 | --- | --- | --- |
-| "Can the chip be reprogrammed to support protocols it wasn't designed for?" | The host loads programs over SPI. Each machine holds 32 instructions at a time and can swap pages. All 34 official examples and 22 other programs run unchanged. The [instruction table](docs/isa.md) lists unsupported settings. Each machine has its own 32, so one can be given another program while the other three go on without missing a clock ([test](sw/tests/test_reprogram.py)) | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
+| Can a new program add a protocol after fabrication? | The host loads programs over SPI. Each machine holds 32 instructions at a time and can swap pages. All 34 official examples and 22 other programs run unchanged. The [instruction table](docs/isa.md) lists unsupported settings. Each machine has its own 32, so one can be given another program while the other three go on without missing a clock ([test](sw/tests/test_reprogram.py)) | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
 | Which protocols are demonstrated | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. The Linux kernel pings the modelled chip | [docs/protocols.md](docs/protocols.md) |
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser with a one-instruction sampling loop and no dedicated hardware | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Design decisions, reasons and costs, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | From the assembler to the routed chip, including how pin tests exposed faults the other checks missed | [docs/verification.md](docs/verification.md) |
 | A passing GDS and precheck from the Tiny Tapeout flow | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. | [STATUS.md](STATUS.md) |
-| Gate-level simulation ("strongly recommended") | [All 58 whole-chip pin tests passed on the routed netlist](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025) | [docs/verification.md](docs/verification.md), layer 5 |
+| Gate-level simulation (strongly recommended) | [All 58 whole-chip pin tests passed on the routed netlist](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025) | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
-| An assembler with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
-| Running protocols at once; controller and target | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
+| Assembler or toolchain with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
+| Concurrent protocols and both roles (optional advantages) | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
 | How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong with what caught each mistake, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
-| What has not been shown | No silicon. An FPGA version runs on its board: it passes its self-test and its demonstrations there, a Windows laptop found its USB device and talked to it, and the laptop's network adapter got its Ethernet packets over a real cable and received a host-composed `ping` reply. That is one board, one laptop, one short cable, and nothing there has been looked at with a logic analyser | [docs/tour.md](docs/tour.md), section 5 |
+| Our limitations | No silicon. An FPGA version runs on its board: it passes its self-test and its demonstrations there, a Windows laptop found its USB device and talked to it, and the laptop's network adapter got its Ethernet packets over a real cable and received a host-composed `ping` reply. That is one board, one laptop, one short cable, and nothing there has been looked at with a logic analyser | [docs/tour.md](docs/tour.md), section 5 |
 
 <details>
 <summary>Earlier evidence for the protocol comparison</summary>

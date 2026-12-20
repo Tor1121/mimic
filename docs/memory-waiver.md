@@ -40,9 +40,9 @@ VPWR and VGND.
 
 ## What the published guidance says
 
-[Tiny Tapeout's CMOS5L memory example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example/blob/15ac9bc8560384d1ca7b24e5df0b7b82357d98db/src/config.json#L73-L75)
-sets `RUN_MAGIC_DRC` to 0, skipping Magic DRC entirely. It relies on
-precheck's KLayout deck.
+The competition FAQ says precheck and shuttle sign-off use KLayout DRC.
+Tiny Tapeout's example turns off Magic DRC for the SRAM markers. Here
+Magic runs over the whole layout and the supply job checks every box.
 
 The [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/),
 under “Magic DRC reports errors inside the SRAM macro. Is that a problem?”,

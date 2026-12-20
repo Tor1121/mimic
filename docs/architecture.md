@@ -40,10 +40,10 @@ instruction do most of the work of making protocols compact:
   instruction is;
 - *delay* makes the instruction last a chosen number of extra ticks.
 
-It has been used for hundreds of protocols, and programs already exist for
-the competition's own stretch goals (USB, CAN and Ethernet transmitters have
-all been written for PIO). A new instruction set would throw that library
-away and would have to earn trust from zero.
+PIO transmitters already exist for USB, CAN and Ethernet. The competition
+lists **low-speed USB and 10 Mbit Ethernet** as stretch goals. It suggests
+CAN as another protocol to consider. A new instruction set would give up
+that library and would have to earn trust from zero.
 
 **Second: PIO was designed to sit next to a processor, and our chip has
 none.** On an RP2040, a 133 MHz dual-core processor is one bus cycle away
@@ -534,9 +534,9 @@ self-test: it tells us the logic works before any wiring is involved.
 
 ### The pin assignment
 
-The pins are chosen to match the Tiny Tapeout demo board. The host SPI pins
-land on a hardware SPI port of the board's own microcontroller, and
-`ui_in[3]` and `uo_out[4]` are its usual UART pins.
+Our host uses `ui_in[0..2]` and `uo_out[3]` for SPI. We use
+`ui_in[3]` and `uo_out[4]` for UART by convention. Check the board's
+routing and peripheral assignments before connecting it.
 
 ## 5. Host interface
 
@@ -789,8 +789,8 @@ space reduce those rows, and routing can add buffers. The target and
 the measured area fraction answer different questions.
 
 A chip's wires run in stacked layers of metal, and by convention each layer
-runs in one direction only. This process gives a Tiny Tapeout design three
-layers for signals. Metal2 and Metal4 run vertically. **Metal3 is the only
+runs in one direction only. Our layout uses three layers for signals.
+Metal2 and Metal4 run vertically. **Metal3 is the only
 horizontal layer**, and the block is two and a half times wider than it is
 tall. One row of cells is only nine Metal3 tracks high.
 
@@ -1267,7 +1267,7 @@ lengths are 40 ns minus the reported slack.
 
 ## 7. Extensions for USB, Ethernet and CAN
 
-> **In short.** USB was the stretch goal that showed what was still
+> **In short.** Low-speed USB was the stretch goal that showed what was still
 > missing. A PIO program can wiggle the USB lines, but on a Pico the
 > processor does the hard parts. We moved four of them into the chip:
 >

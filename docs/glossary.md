@@ -110,7 +110,7 @@ Words used in this repository, in plain language. If you are new, read
 | Term | Meaning |
 | --- | --- |
 | **ASIC** | A chip made for one purpose (as opposed to an FPGA, which is reconfigurable). |
-| **Tiny Tapeout** | A service that puts many small designs on one shared chip, so that individuals can afford to have a design manufactured. |
+| **Tiny Tapeout** | The service whose design flow and shuttle the competition uses. |
 | **Tile** | Tiny Tapeout's unit of area. Mimic uses a block of 8 by 4 tiles, about 1.7 by 0.7 mm. |
 | **Process, PDK** | The manufacturing technology (here IHP's 130 nm process) and the kit of files that describes it to the design tools. |
 | **Standard cell** | A ready-made gate (an AND, a flip-flop, ...) from the factory's catalogue. The chip is built from about 28,000 of them. |

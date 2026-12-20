@@ -3,6 +3,11 @@
 Read the chip's identity first, then test one more part at a time so you can
 locate the first fault. Nothing on this page has been done with a real Mimic chip.
 
+**After deselection, reload the program.** The [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq)
+says the design powers down and loses state. Select it again, reset it,
+restore the settings and reload any program and store data before enabling
+the machines. Steps 1 and 2 show how to start again.
+
 ## 1. Power the board, start the clock and read the identity
 
 Power the demo board and open the MicroPython prompt on its RP2 controller.
@@ -31,9 +36,10 @@ the console, interrupt it with Ctrl-C. Ctrl-] exits the serial console.
 
 The RP2 is the **host**, the controller that gives Mimic work. It uses SPI
 (Serial Peripheral Interface) to read a **register**, a numbered 32-bit
-word. The board already carries the four signals. Input `ui_in[0]` selects
-the chip when low, `ui_in[1]` carries the serial clock (SCK), `ui_in[2]`
-takes data in (MOSI) and `uo_out[3]` sends data back (MISO).
+word. Check the controller wiring against [our pin map](../info.yaml)
+before use. Input `ui_in[0]` selects the chip when low, `ui_in[1]` carries
+the serial clock (SCK), `ui_in[2]` takes data in (MOSI) and `uo_out[3]`
+sends data back (MISO).
 
 ```python
 import tt_demo
@@ -232,6 +238,14 @@ or replies. Check the 24 MHz clock and look for the first request at the
 new address in the log. Disconnect USB before reusing pad 6.
 
 ## 8. Send Ethernet packets to a computer
+
+**Clock accuracy for steps 8 and 9.** The examples request a clock from the
+board controller. For tight accuracy such as ±100 ppm for 10BASE-T, the
+[competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq) advises driving the clock
+pin from a dedicated oscillator. Its +92 ppm measurement was on one board
+at 60 MHz. Check your own source. If using an external clock, disable the
+controller's clock output and omit the PWM call in `tt_demo.connect()`
+before connecting the oscillator. Never drive the pin from both sources.
 
 The [send record](../flow/fpga/de10_standard/witness/2026-12-13-ethernet-send.txt)
 used a short cable to a dedicated computer adapter. There was no transformer

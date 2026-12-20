@@ -54,6 +54,7 @@ logic only. They do not establish electrical performance of the pads.
 
 ## External hardware
 
-None required. Protocol pins are on the bidirectional PMOD (`uio[7:0]`), the
-output PMOD and the input PMOD; connect whatever device you want to talk to.
-I2C needs external pull-up resistors.
+The loopback test needs no external parts. For a real bus, verify the
+Pmod wiring against the project's pin map and provide the interface
+parts the bus needs. I2C needs external pull-up resistors. See the
+[external parts guide](external-parts.md).

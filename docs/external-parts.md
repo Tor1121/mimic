@@ -1,6 +1,6 @@
 # From the pads to the bus
 
-Mimic makes the timing in software, but its pads (the chip’s electrical connections) only read and drive 3.3 V digital signals. Use short wires and a shared ground for compatible logic, and add the parts below when a bus needs different voltages, more current or an analog signal.
+Mimic makes the timing in software, but the demo board provides 3.3 V digital I/O. Use short wires and a shared ground for compatible logic, and add the parts below when a bus needs different voltages, more current or an analog signal.
 
 ## Just wires to a 3.3 V device
 
@@ -20,7 +20,12 @@ Mimic makes the timing in software, but its pads (the chip’s electrical connec
 
 ## Finding the pins
 
-I could open Tiny Tapeout’s [GPIO specifications](https://tinytapeout.com/specs/gpio/), [demo board guide](https://tinytapeout.com/specs/pcb/) and [recommended pinouts](https://tinytapeout.com/specs/pinouts/). **Inputs cannot take 5 V.** A Pmod is a plug-in connector. On its bidirectional header Tiny Tapeout suggests SPI select, controller data, reply and clock on 0–3, UART TX/RX on 1/2 and I2C clock/data on 2/3. Check the program before plugging in a module. Both the SPI target above and I2C below use a different order.
+The [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq) points to example
+Pmods and [recommended pinouts](https://tinytapeout.com/specs/pinouts/).
+A Pmod is a plug-in module. Use one for pull-ups, transceivers or level
+shifting as needed. **Keep 5 V off the 3.3 V I/O.** Check the program,
+the board header and the module together before plugging it in. In
+particular, check the order of the SPI target and I2C signals.
 
 Follow [Mimic’s pin map](../info.yaml). General-purpose pin numbers 0–7 are `uio[0..7]`, the pins that can change direction. For 8–15 subtract eight to find the separate input (`ui`) or output (`uo`) connector position. Reserve `ui[0..2]` and `uo[3]` for the host SPI port and check [shared pins](registers.md) if using interrupts or four-line transfers. Pin assignments come from the [drivers](../sw/mimic/drivers/), [programs](../sw/examples/) and [tests](../sw/tests/). Unless fixed in the program, choose the pin numbers when setting it up.
 
