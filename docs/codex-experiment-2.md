@@ -80,8 +80,15 @@ the control. I did not repeat their synthesis or run new silicon tests.
 
 ## More hold margin on the frozen chip
 
-**The target is +0.300 ns of fast hold on each placement.** The quoted
-+0.177 ns belongs to the 40% request. The other two start much closer
+**All three routes now give at least +0.311 ns of fast hold and
++0.613 ns of slow setup at 48 MHz.** The hold target was +0.300 ns.
+The largest cost was 0.79% more cell area and 0.16% more wire. The
+largest setup loss was 0.0083 ns, too small to infer a speed change.
+The final rows are the first two under [the first routing
+trial](#what-changed-after-routing) and the last one under
+[the fanout repair](#split-the-overloaded-signal).
+
+The quoted +0.177 ns belongs to the 40% request. The other two start much closer
 to zero. The comparison uses `main` at `9c0d8b7`. Its `src` tree
 `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb` matches the frozen chip
 above. The clock, the register map and all files under `src/` stay
@@ -197,6 +204,39 @@ four diodes still brought one driver's load count to ten.
 **What I did not check.** I stopped this 48% version after timing,
 IR drop and the independent grid check. It has no GDS or pin test
 result. No electrical limit was relaxed.
+
+### Split the overloaded signal
+
+**The 48% route now passes the hold target and the fanout check.**
+Only this placement needed a retry. The first two placements still
+use the same routing results.
+
+The [retry](../experiments/design2/reserve/retry.py) reads the reports
+at all three corners. It checks that extra diodes explain the failure,
+then returns to the original placement. It puts the four most distant
+loads behind one small buffer. That leaves room for four diodes on
+either branch. A first dry run misread the placement status as a
+coordinate. I fixed the reader before routing.
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Setup (ns) | Hold (ns) | Grid | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [48%](../experiments/design2/reserve/results/split-48.json) | 48% | 41,636 | 605,498 | 3,025,521 | +0.634982 | +0.317873 | 0 | 0.268 | 0.204 |
+
+| Request | Change in cells | Change in area (µm²) | Change in wire (µm) | Change in setup (ns) | Change in hold (ns) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 48% | +311 | +4,728 | +4,769 | -0.003094 | +0.288791 |
+
+The driver now feeds two loads and the buffer. The buffer feeds the
+other four loads. The router needed no diode on either branch and
+added two elsewhere. I checked that all 41,224 original cells stayed
+in place. The 625 selected pins share 252 branches. Of these, 57
+need two delay cells in series. The final route has zero timing,
+slew, capacitance, fanout, antenna and routing violations. Both supplies
+passed a fresh connectivity check and all 22 stripes reach the SRAM.
+
+**What I did not check.** This table covers routing, timing and supply
+checks. The GDS and pin checks are still running. I did not change
+the default build or test a board.
 
 ## What the programs see
 

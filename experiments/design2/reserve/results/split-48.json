@@ -1,0 +1,169 @@
+{
+  "request": 48,
+  "initial": 48.0,
+  "least_congested": 59.57,
+  "setup_ns": 0.6349818628410453,
+  "hold_ns": 0.3178730701964062,
+  "cells": 41636,
+  "area_um2": 605498,
+  "macro_um2": 79673.7,
+  "wire_um": 3025521,
+  "drc": 0,
+  "antenna": 0,
+  "antenna_pins": 0,
+  "open": 0,
+  "disconnected": 1,
+  "slew": 0,
+  "cap": 0,
+  "fanout": 0,
+  "setup_fail": 0,
+  "hold_fail": 0,
+  "grid": 0,
+  "VPWR_mV": 0.267736,
+  "VPWR_connected": true,
+  "VGND_mV": 0.203718,
+  "VGND_connected": true,
+  "nl_sha256": "2e6d9064fa81e299e286030f434a7887b07dce082be9151e3c7da5a25c6771d2",
+  "def_sha256": "e7a78b944bc6000721634f24547771d623e39d8f18ecbe2c733662ce4730a3fa",
+  "scope": "through_ir",
+  "librelane_status": 0,
+  "selection": {
+    "guard_ns": 0.33,
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 524,
+    "selected": 625,
+    "delay_types": {
+      "medium": 118,
+      "short": 128,
+      "long": 216,
+      "small": 6,
+      "pair": 157
+    },
+    "ports": {
+      "RESET_B": 22,
+      "D": 565,
+      "GATE": 18,
+      "A_ADDR": 9,
+      "A_DIN": 7,
+      "A": 2,
+      "A1": 2
+    },
+    "reset_guard_ns": 0.4,
+    "base": "9c0d8b7eda14f6f720f01067e29c2f855fd0c61e",
+    "src": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+    "request": 48,
+    "inputs_sha256": {
+      "odb": "a75969aba297ec7c12949c957ab9aaf21193afe685bef22967fbd87d7b2a8b0b",
+      "def": "dd16af7299bfc0fe8f53074603b228099edc45af4396db3ce0868605bc4933c8",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "nl": "947479fb699d109068bdf53fad362484a92095c32b6792831767f47ccfc5bd9b",
+      "pnl": "c12f788f883f7d6fcd3ca76844f9257f88592d74de311ad9b5d8b8850b2bc687",
+      "json_h": "fb222e2f3c0adaefe5e838db856c459f257538eece972e39728e0f5c67c07eed",
+      "vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8"
+    },
+    "selection_sha256": "2d248b329afc18f55f1499298086f00ea7a83906622b4133715e40749bd9f04f",
+    "retry": {
+      "previous_nl_sha256": "fd8f117936600fdee7aa2d05cad054aca91f25d28769c73425f40883eadbc8c6",
+      "previous_selection_sha256": "8c77a3792e4c09fe54470a13d70b52ac20acb196894d3aca343cc6810522337e",
+      "checks_sha256": {
+        "nom_fast_1p32V_m40C": "ae093454d09b2e45475556b095ba177162f45855e744d5ea0dcce0c98fd29f7e",
+        "nom_slow_1p08V_125C": "d09c5a978e22979009fe0d3d14f37756177b086bba0942248637daf6627b5072",
+        "nom_typ_1p20V_25C": "09153b5c2cea4b23f17fd7621b79cb057abc653f02be36312e154535893c444b"
+      },
+      "groups": [
+        {
+          "loads": 6,
+          "diodes": 4,
+          "limit": 8,
+          "moved": 4
+        }
+      ]
+    }
+  },
+  "compare": {
+    "positions_checked": 41224,
+    "original_cells_checked": 41224,
+    "pins_checked": 625,
+    "added": {
+      "sg13cmos5l_buf_2": 2,
+      "sg13cmos5l_dlygate4sd1_1": 59,
+      "sg13cmos5l_dlygate4sd2_1": 114,
+      "sg13cmos5l_dlygate4sd3_1": 134
+    }
+  },
+  "corners": {
+    "sta_sha256": "c175ad11796e83f3f6372ff6cabf1c0e1d8fa7b5391fd68fbfe05de5376efe92",
+    "nl_sha256": "2e6d9064fa81e299e286030f434a7887b07dce082be9151e3c7da5a25c6771d2",
+    "unused_clock_outputs": 23,
+    "nom_slow_1p08V_125C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 0.6349818628410453,
+      "hold_ns": 1.1250929395475775
+    },
+    "nom_typ_1p20V_25C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 4.86451825922798,
+      "hold_ns": 0.6223197688870868
+    },
+    "nom_fast_1p32V_m40C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 5.371637953152806,
+      "hold_ns": 0.3178730701964062
+    }
+  },
+  "change": {
+    "cells": 311,
+    "area_um2": 4728,
+    "wire_um": 4769,
+    "setup_ns": -0.0030944137017512308,
+    "hold_ns": 0.2887914433776804
+  },
+  "diodes_before": 102,
+  "diodes_after": 104,
+  "remaining_below_target": 0,
+  "remaining_already_delayed": 0,
+  "worst_setup": {
+    "pin": "D",
+    "cell": "sg13cmos5l_dfrbpq_1",
+    "delay": null
+  },
+  "worst_hold": {
+    "pin": "D",
+    "cell": "sg13cmos5l_dfrbpq_1",
+    "delay": null
+  },
+  "checks": {
+    "supply_stripes": 22,
+    "over_empty_space": 9
+  },
+  "grid_recheck": {
+    "odb_sha256": "dae990fc736531422a3ec9be9d9e374faf31c5b267a36917df7dd9bcc7ef1495",
+    "sdc_sha256": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "VPWR": 0,
+    "VGND": 0,
+    "grid": 0
+  },
+  "branches": {
+    "long": 77,
+    "medium": 57,
+    "pair": 57,
+    "short": 59,
+    "small": 2
+  }
+}

@@ -104,3 +104,32 @@ The check compares the database and constraints to those used for
 timing. It requires both rails to connect, both error reports to be
 empty and the flow to restore the original memory outline. The
 independent geometry check of the actual supply stripes still applies.
+
+## If antenna protection pushes a driver over the limit
+
+Run this step only when the second route reports excess fanout from
+added diodes. A diode protects a gate while the chip is being made.
+It also loads the signal. The electrical checker counts those loads.
+
+Keep that failed build as `previous`. Make a fresh copy of the same
+source and tools in `work` as in the first example. Stage the same
+settings on the same original placement. Before starting the layout
+run, ask the script to read all three reports from the failed route.
+
+```sh
+python3 "$lab/reserve/stage.py" "$base" "$work" --threshold 0.330 --reset-threshold 0.400
+python3 "$lab/reserve/retry.py" "$work" "$previous" "$previous/runs/wokwi"
+```
+
+Continue with the same LibreLane command and checks as above. The
+retry verifies the earlier selection, placement hashes, configuration
+and timed netlist. It requires the same original driver and functional
+loads. It leaves room for the observed diode count on either branch,
+then connects the farthest loads through a small buffer. The router
+chooses the new wires and adds diodes again if it needs them. No
+instance, net or position is specified by hand. If more than one
+new buffer would be needed on a signal, the script stops.
+
+A dry run on the first 48% result checked the grouping. The first
+version misread the placement status as a coordinate and stopped.
+After correcting the reader it chose four of the six loads.
