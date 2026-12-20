@@ -135,3 +135,21 @@ new buffer would be needed on a signal, the script stops.
 A dry run on the first 48% result checked the grouping. The first
 version misread the placement status as a coordinate and stopped.
 After correcting the reader it chose four of the six loads.
+
+## Trying the same rule on the combined chip
+
+[The comparison](overlap.py) reads the three combined layouts. It
+checks the final netlists and the worst setup and hold times against
+the routed results, then tries both thresholds for reset. It lists
+all pins at which the selector would stop. These are observations
+from the layouts. The script creates no changes to the chip.
+
+Pass the three final `OpenROAD.STAPostPNR` directories in density
+order. Keep their sibling `final/nl` directories in place.
+
+```sh
+python3 experiments/design2/reserve/overlap.py "$sta40" "$sta47" "$sta48"
+```
+
+[The saved comparison](overlap.json) includes the checksums
+of all six timing reports.

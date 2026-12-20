@@ -1,0 +1,90 @@
+[
+  {
+    "request": 40,
+    "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+    "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+    "fast_report_sha256": "7056927c23eee3bad00592018f9a3ad9e18fb32d495ef1dc3aa63a7e1bb83a21",
+    "slow_report_sha256": "a1dfac556fac337e5c47c49b7c3f88b4e1c01ad22237bc5d5efe9661be4e9d88",
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 86,
+    "cases": [
+      {
+        "reset_guard_ns": null,
+        "rejected": [],
+        "selected": 133
+      },
+      {
+        "reset_guard_ns": 0.4,
+        "rejected": [],
+        "selected": 133
+      }
+    ]
+  },
+  {
+    "request": 47,
+    "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+    "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+    "fast_report_sha256": "316e9512576050d3fa6dd033e3a9735eced1932098624ff2f7d58aae7b49fc3a",
+    "slow_report_sha256": "1b2daf29026bda2b343f92d990fd88bb3e63fd24c3435cd269153458d90d2d39",
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 54,
+    "cases": [
+      {
+        "reset_guard_ns": null,
+        "rejected": [],
+        "selected": 87
+      },
+      {
+        "reset_guard_ns": 0.4,
+        "rejected": [],
+        "selected": 87
+      }
+    ]
+  },
+  {
+    "request": 48,
+    "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+    "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d",
+    "fast_report_sha256": "b20e1a76e6926a4f25d92327c8c8ab3acef34d39af4fdbad0de3c88d5e47bcc7",
+    "slow_report_sha256": "27d1f7c303e3d7e9e48728920dab538fa1d941da6c1f2b2880d04c5c4e18f394",
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 229,
+    "cases": [
+      {
+        "reset_guard_ns": null,
+        "rejected": [
+          {
+            "pin": "_50108_/D",
+            "hold_ns": 0.231743,
+            "setup_ns": 1.119704
+          },
+          {
+            "pin": "_50076_/D",
+            "hold_ns": 0.263249,
+            "setup_ns": 1.096657
+          }
+        ],
+        "selected": null
+      },
+      {
+        "reset_guard_ns": 0.4,
+        "rejected": [
+          {
+            "pin": "_50108_/D",
+            "hold_ns": 0.231743,
+            "setup_ns": 1.119704
+          },
+          {
+            "pin": "_50076_/D",
+            "hold_ns": 0.263249,
+            "setup_ns": 1.096657
+          }
+        ],
+        "selected": null
+      }
+    ]
+  }
+]

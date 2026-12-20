@@ -2598,3 +2598,34 @@ routed netlists finished at 6,514,213.865 ns.
 not test transceivers, parity or every kind of serial error. This
 uses machines for the second checksum and is specific to this
 polynomial. The proof assumes the host drains the queues in time.
+
+### Can the same hold rule help the combined chip?
+
+**Two pins stop it at 48%.** They share a driver. A delay on that
+wire would help hold, but it would also use some of the time left
+for setup. The rule stops at any pin with less than 0.275 ns of hold
+and less than 1.200 ns of setup. Both of these pins are below both
+limits.
+
+| Request | Pins below 0.300 ns hold | Pins selected at 0.330 ns | Hold and setup at the stopping pins (ns) |
+| ---: | ---: | ---: | --- |
+| 40% | 86 | 133 | None |
+| 47% | 54 | 87 | None |
+| 48% | 229 | Stopped | +0.231743 and +1.119704, +0.263249 and +1.096657 |
+
+I checked the [same six extracted reports](../experiments/design2/reserve/overlap.json)
+with the reset threshold set first to 0.330 ns and then to 0.400 ns.
+The answers were the same. Each report covers 2,000 different
+endpoints. The larger reset threshold needs a reset path above it
+to show that the report goes far enough. The first synthetic test
+left that path out and the selector rejected the input. Adding it
+let the test check both stopping pins.
+
+My first report went into the directory for completed layouts.
+Three checks tried to read it as another build. I moved the
+comparison out of that directory and kept all build checks intact.
+
+**What I did not check.** This was a test of the selection rule.
+I did not change the combined layout or measure a new timing,
+area, wire or power result. Only the frozen design has demonstrated
+at least +0.300 ns of hold at all three densities.
