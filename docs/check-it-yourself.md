@@ -11,13 +11,15 @@ the [glossary](glossary.md) defines the terms.*
 
 | Time | What you need | Do this |
 | --- | --- | --- |
-| None | A browser that can reach the page | Open the [page that runs the chip's model in your browser](https://tor1121.github.io/mimic/play/), pick an example and press Run. Nothing is installed and nothing is sent anywhere |
+| None | A browser that can reach the page | Open the [page that runs the chip's model in your browser](https://tor1121.github.io/mimic/play/), pick an example and press Run. The model runs locally after loading. [The web checks](#web-examples) do not monitor live traffic |
 | A minute | Python 3.9 or later and `pytest`. Allow 1–3 minutes after installation | `git clone https://github.com/Tor1121/mimic && cd mimic && python3 check.py quick` ([step by step](#quick-check)) |
-| Several hours | An x86-64 Linux machine, 3.2 GB for setup plus build space. Budget about 11 hours for the measured checks plus setup and separate runs | `tools/setup_env.sh`, then `source ~/mimic-tools/env.sh` and `python3 check.py` ([step by step](#more-checks)) |
+| Several hours | An x86-64 Linux machine, 3.2 GB for setup plus build space. Budget about 11 hours for the measured checks plus setup and separate runs | `tools/setup_env.sh`, `source ~/mimic-tools/env.sh`, `make -C verif/replay` and `python3 check.py` ([step by step](#more-checks)) |
 
 Pick one route. The table assumes a fresh clone for the quick command.
 If you already have a copy, start at its root (`cd ..` from `sw/`).
-The first two quick groups took 18 and 27 seconds on a fresh four-core run.
+If cloning fails, check access to the repository and retry only the clone
+from the parent directory. After a successful clone, run the group from
+its root. The first two quick groups took 18 and 27 seconds on a fresh four-core run.
 The runner budgets 45 and 102 seconds, plus 8 for compatibility.
 The sample below shows another run with all three groups available.
 
@@ -75,7 +77,14 @@ Stop at the first error unless a block explicitly tests for failure.
 ### Quick check
 
 The [Python package](../sw/pyproject.toml) lists Python 3.9 or later.
-Use Bash to make a virtual environment, a private place to install packages.
+Install Git and Python with virtual environment support first (on Debian,
+`git python3 python3-venv`). Use Bash to make a private environment for packages.
+The shortcut at the top assumes pytest is already installed.
+
+[Quick](../check.py#L75-L88) runs six demos and selected document checks
+including picture regeneration, local links and counts. With the assembler
+and example paths set, it adds the compatibility subset described below.
+It does not run the outside decoders, blind trials or circuit suite.
 
 ```bash
 python3 -m venv ../mimic-venv
@@ -138,7 +147,8 @@ needs `sigrok-cli`, the board scripts need `micropython`, a test of the
 build's scripts needs `tclsh`, and the replay test needs the
 `make -C verif/replay` line above. pytest prints the
 number it skipped. This diagnostic **repeats the whole suite** with
-the active tools and shows why tests skipped. Use
+one active environment and shows why tests skipped. It cannot reproduce
+the two decoder passes below. Use
 `(cd sw && python3 -m pytest -q -rs tests)`. The `software` job fetches the
 full history and third-party programs and builds the replay simulator.
 It runs the device tests with `MIMIC_DECODERS` set to the
@@ -151,8 +161,11 @@ Verilog replay and rejects skips there too.
 ### Complete software suite with both sets of decoders
 
 After setup and `make -C verif/replay`, run this block from the root.
-It uses the packaged tools first and builds the pinned tools in a fresh
-directory for the remaining files. Like the [automatic job](../.github/workflows/verify.yaml),
+It builds the pinned tools **before either pass**. A failed build stops
+the block. The first pass uses packaged tools and excludes the files in
+the Bash array `devices`. The second runs just those files. `PATH` chooses
+the command, `LD_LIBRARY_PATH` its library and `MIMIC_DECODERS` its scripts.
+The parentheses keep these settings inside the block. Like the [automatic job](../.github/workflows/verify.yaml),
 it requires both successful exits and zero skips. Expected failures
 (`xfail`) are reported separately. Disabling bytecode writes keeps
 archived trial directories free of generated files.
@@ -185,21 +198,21 @@ Give names in the last column to `check.py`, for example
 
 | Claim | Automatic job | Here |
 | --- | --- | --- |
-| Programs written for the Raspberry Pi Pico run as they are: 34 of Raspberry Pi's own and 22 by other people, and the assembler gives the same words as Raspberry Pi's | [`verify`, job software](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml?query=branch%3Amain) | `pico`. It runs both sets, and compares the words for Raspberry Pi's own; [one more command](#pico-programs) compares them for the 22 |
-| The model of the chip behaves as a real RP2040 does: against an emulator written by other people, on random programs and on the official ones | `verify`, job software: `make oracle CASES=10000 SEED=1`, and runs of all the examples | `emulator`, which tries 3,000 random cases by default and not the examples |
+| Programs written for the Raspberry Pi Pico run as they are: 34 of Raspberry Pi's own and 22 by other people, and the assembler gives the same words as Raspberry Pi's | [`verify`, job software](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml?query=branch%3Amain) | `pico`. [Add the I2C controller and the separate word comparison for the 22](#pico-programs) |
+| The model agrees with a separate emulator on the compared steps of the random and example runs | `verify`, job software: `make oracle CASES=10000 SEED=1`, and runs of all the examples | `emulator`, which tries 3,000 random cases by default and not the examples |
 | The core and model agree at the register bus on the tested clocks. Architectural registers are compared each cycle under random programs and host traffic, with flip-flops and with the process's latch cell | `verify`, job lockstep: 20 seeds of 5,000 cycles each (a seed starts a repeatable random sequence) | `lockstep` (with flip-flops; `make -C verif/lockstep STORAGE=latch` for the latch cell). Both default to 20 seeds of 4,000 cycles before the extra checks |
-| Ten blocks are right for every sequence of inputs their rules allow, not only the simulated ones | `verify`, job formal | `formal`. It also proves deliberately broken copies wrong, so lines with `FATAL` are printed on a successful run too: read the final result |
+| Ten blocks satisfy the stated properties for every sequence of inputs their assumptions allow | `verify`, job formal | `formal`. It also proves deliberately broken copies wrong, so lines with `FATAL` are printed on a successful run too: read the final result |
 | The Verilog has nothing Verilator's lint objects to | `verify`, job formal | `lint` |
-| The whole chip works through its pins and its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
+| The whole chip passes the pin tests through its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
 | **64 wire families**, 24 of them also read by sigrok's decoders. Sigrok also reads all **39** [device protocols](protocols.md#device-trials-on-december-18). We chose these devices and the [latest wire trials](protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. Try the [original wire tables](protocols.md#the-first-35-families-through-december-14). | `verify`, jobs software and replay | `software` and [the pinned decoder run](protocols.md#repeat-the-device-tests) |
-| The host composes Ethernet replies. The register-bus test requires all pings. The SPI test allows only the first to be lost. A separate check receives UDP datagrams | `verify`, job linux | `linux` |
-| The chip can be manufactured as designed: layout rules, layout against circuit, timing at every corner, Tiny Tapeout's precheck. The layout check covers the whole chip. Its automatic stop is disabled globally. The [replacement check](memory-waiver.md) found all 115,239 boxes inside SRAM and none naming Metal4. Only power connectivity, voltage drop and extraction use a temporary outline. | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds, supply and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
-| The placed and routed chip passes the 58 whole-chip pin tests, cell by cell, and every latch opens only when it should | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
-| The netlist that is laid out is the circuit of the Verilog, for every input and every state; and the comparison fails when one gate is changed | `gds`, job equiv | [comparison and control](#routed-circuit) on the routed netlist of a build |
-| The FPGA version is the same chip and passes the board's own scripts in simulation | `verify`, job fpga | `fpga` |
-| The six demonstrations print what [demo.md](demo.md) shows, and their pictures are drawn from those runs | `verify`, job software | `demos`, `docs` |
-| The numbers in the documents are the repository's: links inside the repository, files named, program sizes, counts of tests and of protocol families ([test_docs.py](../sw/tests/test_docs.py), [test_protocol_count.py](../sw/tests/test_protocol_count.py), [test_protocol_totals.py](../sw/tests/test_protocol_totals.py), [test_device_counts.py](../sw/tests/test_device_counts.py), [test_target_counts.py](../sw/tests/test_target_counts.py), [test_batch_counts.py](../sw/tests/test_batch_counts.py) and [test_reserve_counts.py](../sw/tests/test_reserve_counts.py) give the checks. Links to other sites are not followed) | `verify`, job software | `docs` |
-| The page in the browser runs every example it offers | `gds`, job play on main only. Failure is allowed | [four commands](#web-examples) |
+| The host composes Ethernet replies. The register-bus test requires all pings. The SPI test allows only the first to be lost. A separate check receives UDP datagrams | `verify`, job linux | `linux` runs five ordinary pings. [Run the other three cases](#network-checks) separately |
+| The routed design passed layout rules, layout against circuit, timing at three corners and Tiny Tapeout's precheck. The layout check covers the whole chip. Its automatic stop is disabled globally. The [replacement check](memory-waiver.md) found all 115,239 boxes inside SRAM and none naming Metal4. Only power connectivity, voltage drop and extraction use a temporary outline. | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds, supply and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
+| The placed and routed chip passes the 58 whole-chip pin tests, cell by cell, and [the structural check](../verif/netlist/check_latches.py) covers all 2,931 latch enables | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
+| The cut circuits agree for every input and every state under [the comparison rules](verification.md). Changing one gate makes the comparison fail | `gds`, job equiv | [comparison and control](#routed-circuit) on the routed netlist of a build |
+| The FPGA wrapper passes the board scripts in simulation | `verify`, job fpga | `fpga` |
+| [The six demonstrations](../sw/tests/test_demos.py) print what [demo.md](demo.md) shows, and their pictures are drawn from those runs | `verify`, job software | `demos`, `docs` |
+| Selected checks cover links inside the repository, files named, program sizes, counts of tests and of protocol families ([test_docs.py](../sw/tests/test_docs.py), [test_protocol_count.py](../sw/tests/test_protocol_count.py), [test_protocol_totals.py](../sw/tests/test_protocol_totals.py), [test_device_counts.py](../sw/tests/test_device_counts.py), [test_target_counts.py](../sw/tests/test_target_counts.py), [test_batch_counts.py](../sw/tests/test_batch_counts.py) and [test_reserve_counts.py](../sw/tests/test_reserve_counts.py) give the checks. Links to other sites are not followed) | `verify`, job software | `docs` |
+| The web build runs the bundled examples outside the browser | `gds`, job play on main only. Failure is allowed | [four commands](#web-examples) |
 
 <details>
 <summary>Replay the earlier milestones</summary>
@@ -217,12 +230,36 @@ brought that to **34** device protocols.
 
 Setup sets `PIOASM` to the assembler, `PIO_EXAMPLES` to the official
 examples and `PIO_THIRD_PARTY` to programs from other projects.
-`pico` tests how both sets behave. It compares the instruction words
-from the two assemblers for local and official files. To compare words
-for the other projects too, run this extra check.
+`pico` includes [official examples](../sw/tests/test_official_examples.py),
+[more examples](../sw/tests/test_official_examples_more.py), [the extra
+programs](../sw/tests/test_third_party.py) when available and [word comparisons](../sw/tests/test_asm_vs_pioasm.py)
+for local examples and the official tree. Run the [I2C controller](../sw/tests/test_i2c.py)
+separately. Then point the comparison at the 22 extra programs.
+For instruction-by-instruction execution of the complete example sets,
+also run the two [example comparisons](../.github/workflows/verify.yaml#L71-L77)
+after `make oracle` has installed the emulator.
 
 ```sh
+(cd sw && python3 -m pytest -q tests/test_i2c.py)
 (cd sw && PIO_EXAMPLES="$PIO_THIRD_PARTY" python3 -m pytest -q tests/test_asm_vs_pioasm.py)
+```
+
+```sh
+(cd verif/oracle && python3 differential.py --examples "$PIO_EXAMPLES" --cases 3400)
+(cd verif/oracle && python3 differential.py --examples "$PIO_THIRD_PARTY" --cases 3000)
+```
+
+### Network checks
+
+With the [network prerequisites](#more-checks), run the four cases in
+[the job](../.github/workflows/verify.yaml#L181-L187). Only the first runs
+under `python3 check.py linux`. The second allows background IPv6 traffic.
+
+```sh
+sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5
+sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --ipv6
+sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 4 --spi 8
+sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --udp
 ```
 
 ### Routed circuit
@@ -235,11 +272,32 @@ for this build is `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb`.
 Get the netlist, the file listing the cells and their connections.
 Download `GDS_logs` from the linked December 17 build. Extract the archive
 outside the checkout. Find the file matching `final/nl/*.nl.v` within it
-and copy it to `/tmp/routed.v`. If the download fails, this check is blocked.
+and copy it to an unused `/tmp/routed.v`. Check its digest against
+[the build log](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780003) with `sha256sum /tmp/routed.v`. If the download fails, this check is blocked.
 Local gates come from a different synthesis. The December 14 report cites
 49179121327 and `tt_submission/` as history only.
 
-Start with unused temporary paths. Both comparisons must succeed, first
+For the 58 routed pin tests, see [the pin job](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025).
+To run them locally, use a clean checkout of the build revision with the
+[test dependencies](../test/requirements.txt), simulator and complete
+process kit including I/O, standard cell and memory models. Set `PDK_ROOT`
+to the parent of `ihp-sg13cmos5l`. From that checkout's root run
+`(cd test && cp -n /tmp/routed.v gate_level_netlist.v && make GATES=yes)`
+with no existing netlist or simulation cache. See [the gate inputs](../test/Makefile).
+The run writes `results.xml` in the `test` directory. From the repository
+root, run the following command and confirm 58 passes with zero skips.
+
+```sh
+python3 -m cocotb_tools.check_results test/results.xml
+```
+
+The comparison below uses the netlist and
+the cell library without running pin tests.
+
+Use the [job's library revision](../.github/workflows/gds.yaml#L145-L148)
+inside the subshell. The setup default differs. Start with unused temporary
+paths. For a repeat, move your previous `/tmp/wrong14` directory and
+`/tmp/wrong14.v` file to your own archive first. Leave unfamiliar files alone. Both comparisons must succeed, first
 with undefined bits filled with zero, then one. The last comparison
 deliberately changes a gate in a copy. Expect exit 1 **and** a mismatch
 in the new log. A tool error or an old log cannot establish a catch.
@@ -248,7 +306,11 @@ in the new log. A tool error or an old log cannot establish a catch.
 (
   set -e
   test -s /tmp/routed.v
+  PDK_LIB=$(mktemp)
+  curl -fsSL --retry 3 -o "$PDK_LIB" https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
   test -s "$PDK_LIB"
+  echo "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad  $PDK_LIB" | sha256sum -c -
+  echo "7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7  /tmp/routed.v" | sha256sum -c -
   test ! -e /tmp/wrong14
   test ! -e /tmp/wrong14.v
   verif/equiv/run.sh /tmp/routed.v "$PDK_LIB" "$(mktemp -d)"
@@ -264,7 +326,7 @@ in the new log. A tool error or an old log cannot establish a catch.
 ### Web examples
 
 Use a fresh temporary directory. Pyodide runs Python in the browser.
-The last line tests the examples in Node. See the [web instructions](../web/README.md)
+The last line tests the examples in Node. [Runner and source checks](../sw/tests/test_web.py) also look for external resource loads in two source files. It does not open the deployed page or click Run. Keep this shell open to reuse `$work`. See the [web instructions](../web/README.md)
 to open the page locally.
 
 ```sh
@@ -281,7 +343,7 @@ node web/check.mjs "$work/site"
 | Would the tests notice a wrong chip? [Compare the planted faults with the results](../verif/mutation/unnoticed/results.md) | Hours on twelve machines | The `mutation` workflow, started by hand (`gh workflow run mutation.yaml -f n=2000` plants every one there is); its recorded runs and every survivor read one by one are in [verification.md](verification.md), layer 8. One fault can be tried here, for example a constant in the FIFO changed from 0 to 1: `python3 verif/mutation/mutate.py one mimic_fifo.v:61:53` |
 | A real RP2040 agrees with the model where the datasheet is silent | It needs a Pico | `verif/silicon/pio_corner_cases.py` runs on one under MicroPython; what ours printed is in [verification.md](verification.md), layer 3 |
 | The chip's Verilog works on a real FPGA board; a Windows computer found it as a USB device, and got its Ethernet packets and answers to `ping` | It needs the board | The scripts are in `sw/board/`; what the board and the computer printed is kept in `flow/fpga/de10_standard/witness/` and checked against the scripts by `sw/tests/test_witness.py` (part of `software`) |
-| The held-out protocols came from public draws | The round is run once, by rules fixed beforehand | [First round](held-out.md), [second](held-out-2.md) and [third](held-out-3.md) give rules and results |
+| Public draws chose the first 16 protocols. The last round took all 23 still eligible | The round is run once, by rules fixed beforehand | [First round](held-out.md), [second](held-out-2.md) and [third](held-out-3.md) give rules and results |
 | The manufactured chip works | It has not been manufactured | Nothing. Every result here is a simulation, a proof, or the FPGA |
 
 ## If a check fails on your machine

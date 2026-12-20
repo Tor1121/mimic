@@ -61,7 +61,7 @@ Ethernet it is the *Manchester receiver*.
 
 `src/mimic_mrx.v`, about 120 lines.
 
-**Sampling.** The chip's clock is 40 MHz, one edge every 25 ns. That is
+**Sampling.** The chip clock is 40 MHz, one rising edge every 25 ns. That is
 only four looks at a bit, and four are not enough (see "How many samples",
 below). So the receiver looks on *both* edges of the clock: every 12.5 ns,
 eight times a bit. One flip-flop in the whole chip is clocked on the

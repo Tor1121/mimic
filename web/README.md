@@ -19,7 +19,11 @@ node web/check.mjs "$work/site"
 ```
 
 The last line runs every example under the page's own Python without a
-browser. To look at the page, run this in the same shell and open
+browser. [Software checks](../sw/tests/test_web.py) exercise the runner
+and scan the page and worker for external loads. Neither command observes
+network traffic in a browser. Keep this shell open because it holds `$work`.
+Only the package installation changes directory inside parentheses.
+To look at the page, run this in the same shell and open
 [localhost:8000](http://localhost:8000/).
 
 ```sh

@@ -201,3 +201,15 @@ the score. The round measures simulation only. Earlier examples are
 visible, and isolation of the writer's prior knowledge cannot be proved.
 
 ## Results
+
+**No result yet.** To use the registered commands, run `round` from the
+repository root and check the chain identifier, round and timestamp.
+Use a signature-verifying client configured for that chain and compare
+its verified round and randomness with the archived response. Stop on
+a mismatch or missing verification. The local script ranks names and
+does not authenticate the response.
+
+In the same Bash shell, use `read -r randomness` and paste just the verified
+64 lowercase hex characters. Run the registered `draw` command. Use
+`IFS= read -r name` and paste one exact output line before `task`.
+Repeat for the four selected names. Quotes preserve spaces and case.

@@ -148,6 +148,15 @@ last item is the most useful one: it says what to build next.
 
 ## Results
 
+[Check the selection, frozen files and run records](../sw/tests/test_heldout.py).
+The same AI model that built the chip wrote rounds one and two in fresh
+sessions, one per protocol. Each received the frozen checkout (including
+docs, examples and tests), [a brief](../verif/heldout/BRIEF.md) and one public specification. It could
+run the pinned decoder but was told not to read its source. It received
+no prior working history or access to sibling sessions. Round two could
+read the first round's archived runs. The session rules describe the experiment. Replaying a waveform cannot
+establish what a writer saw. See [the comparison](held-out-3.md#the-three-rounds-side-by-side).
+
 The round was drawn and run on December 10, 2026. **Of the eight, four
 speak the protocol, three speak part of it, and one row does not count,
 through a failure of the organising session and not of the chip. None was

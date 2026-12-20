@@ -26,7 +26,9 @@ design. No verdict depends on a proof run only on the older design.
 
 Count each hardware edit in `python3 verif/mutation/mutate.py list`
 once. Match the file, line, column and change in the job logs, keeping
-the last result in the order below. The columns show the outcome before
+the last result in the order below. For instance, an edit that first
+timed out and later failed a pin test counts once as caught. [The ledger
+test](../../../sw/tests/test_fault_figures.py) checks the arithmetic. The columns show the outcome before
 the new pin tests. A survivor finished all checks. A timeout did not.
 
 | Run key | Actions run | Hardware faults | Do not build | Caught | Survivors | Timed out |
@@ -137,7 +139,7 @@ python verif/mutation/unnoticed/step.py
 All 19 [window proofs](../window/README.md#proof-scope) passed here.
 The planted negative control at store 263:17 failed the output
 comparison. The nine [earlier proofs](README.md#reproduce) and ten
-additional proofs in `review.py` also passed.
+additional proofs in [the review script](review.py) also passed.
 
 [`step.py`](step.py) checks the 30 edits previously judged by inspection.
 For each site it uses the mutation tool to plant just that edit in a

@@ -12,7 +12,7 @@ Words used in this repository, in plain language. If you are new, read
 | **PIO** | "Programmable I/O", the block in the Raspberry Pi Pico's RP2040 chip that this design is compatible with. |
 | **State machine (SM)** | Here: one of the four tiny processors in the chip. Each runs its own program. Often called "machine 0" to "machine 3". |
 | **Instruction** | One step of a program. There are nine kinds (`jmp`, `wait`, `in`, `out`, `push`, `pull`, `mov`, `irq`, `set`). Each is stored as a 16-bit number. |
-| **Tick** | One step of a machine’s divided clock. Allow a tick per instruction plus delays and retries during stalls. |
+| **Tick** | One step of a machine’s divided clock. Allow a tick for an ordinary instruction plus delays and retries. An instruction supplied via EXEC takes its own tick and delay. |
 | **Clock divider** | The setting that says how many chip clocks make one tick. A divider of 40 with the chip's 40 MHz clock gives 1 tick per microsecond. It can be fractional. |
 | **Bit time** | How long one bit stays on the wire. At 115,200 bits per second it is 8.68 microseconds. |
 | **Baud rate** | Bits (strictly: signal changes) per second on a serial line. 115,200 baud is 115,200 bit times a second. |
@@ -30,7 +30,7 @@ Words used in this repository, in plain language. If you are new, read
 | **TX FIFO / RX FIFO** | The queue of words from the host to a program (TX) and from a program to the host (RX). Four words each. |
 | **Pull / push** | `pull` moves a word from the TX FIFO into the OSR. `push` moves the ISR into the RX FIFO. |
 | **Autopull / autopush** | A setting that makes pull or push happen automatically when the shift register has been used up or filled. Saves an instruction. |
-| **Stall** | A machine waiting: for data in an empty FIFO, for room in a full one, or for a pin to change. Time stands still for that machine. |
+| **Stall** | A machine waits for data in an empty FIFO, for room in a full one, or for a pin to change. The machine retries while its clock keeps ticking. |
 | **Side-set** | A field of every instruction that sets pins at the same moment the instruction runs. Lets a program change a pin "for free". |
 | **Delay** | The `[N]` after an instruction: wait N more ticks before the next one. |
 | **IRQ flag** | One of eight single bits shared by the machines. One machine raises a flag, another waits for it. Used to coordinate machines. Also readable by the host. |
@@ -53,6 +53,11 @@ Words used in this repository, in plain language. If you are new, read
 | **Virtual pin** | A numbered internal signal. Inputs 24 and 25 show CRC status, 26 reports pad match, 27 reads zero unless `PAIR_EN` enables frame arrival (`MANCH`) or pair activity. Outputs 24–26 control the CRC and 27–31 can request a page. |
 | **DLC** | Data length code. The four bits in a classical CAN frame that tell the receiver how many data bytes to expect, up to eight. |
 | **FCS** | Frame check sequence. The four checksum bytes at the end of an Ethernet frame. |
+| **ARP** | Address Resolution Protocol. A computer asks which local device has an IPv4 address. The reply gives the hardware address to use for Ethernet frames. |
+| **JTAG** | A serial test interface used here to find and program the FPGA on the board. Its test access port shifts commands and data one bit at a time. |
+| **PLL** | Phase-locked loop. A circuit that keeps an output clock in step with a reference. The display design derives 48 MHz from the board’s 50 MHz clock. |
+| **DAC** | Digital-to-analogue converter. The display DAC samples digital colour values at a clock edge and produces voltages for the monitor. |
+| **Decoder** | A program that reads sampled wire levels and reports fields such as addresses and data. Check which fields it actually reports. |
 | **Network TAP** | A virtual network interface. The operating system sends Ethernet frames through it to the simulation. A JTAG TAP is a test access port for shifting commands and data through pins. |
 | **Watchdog** | A timer that rescues a program stuck waiting on a pin: after a set time it jumps to a recovery instruction. |
 | **Loopback** | A switch that makes every pad read what the chip itself is driving. A transmitter can then be tested against a receiver with no wires. |
@@ -66,7 +71,7 @@ Words used in this repository, in plain language. If you are new, read
 | **Line coder** | Mimic's hardware that does NRZI, bit stuffing and Manchester coding as bits pass through a machine's shift instructions. |
 | **Manchester code** | A way of putting bits on a wire in which every bit has a change of level in its middle: low then high for a 1, high then low for a 0 (Ethernet's convention). The receiver finds its timing from those changes. |
 | **Manchester receiver** | Mimic's small fixed block that finds the bits of an arriving 10 Mbit Ethernet frame, which is too fast for a program, and hands them to one. |
-| **EDGESYNC** | A setting that makes a machine's clock divider restart whenever its input pin changes, so that the machine stays in step with a sender whose clock is slightly different. |
+| **EDGESYNC** | An external edge on the first IN pin realigns the clock divider to track a sender. Self-driven edges are ignored. A simultaneous host divider restart wins. |
 | **Low-speed USB** | The slowest USB variant (1.5 million bits per second), used by keyboards and mice. The board demonstrated low speed. Full speed has separate digital tests. |
 | **Token, SETUP, IN, OUT, ACK, NAK, STALL** | Kinds of USB packets. A token says who should speak next; SETUP starts a request; IN asks the device for data; ACK means "received"; NAK means "not ready, ask again"; STALL means "I do not support that". |
 | **Enumeration** | What a computer does when a USB device is plugged in: reset it, ask what it is, give it an address. |
@@ -86,7 +91,7 @@ Words used in this repository, in plain language. If you are new, read
 | **`rp2040js`** | An existing software emulator of the real RP2040. We compare our model with it. |
 | **sigrok** | Open-source logic analyser software. Its protocol decoders, written by other people for recordings of real hardware, read the waveforms our tests produce. |
 | **Replay** | Feed the simulated circuit the same pad inputs and register accesses as a model test. Compare driven levels, output enables and read answers each clock. Lockstep also compares internal state. |
-| **Lockstep** | Running the Verilog and the model side by side on the same inputs and comparing every register after every clock. |
+| **Lockstep** | Run the RTL core and model side by side. Compare the architectural registers after each tested clock at the register bus. |
 | **Seed** | The starting number for a random generator. One seed gives one repeatable random test. |
 | **Coverage** | A count of which situations the random tests actually reached. A situation never reached has not been tested. |
 | **Testbench** | The code that drives a simulated circuit and checks its outputs. |
@@ -115,7 +120,9 @@ Words used in this repository, in plain language. If you are new, read
 | **Place and route** | Deciding where each cell goes and drawing the wires. |
 | **Flow** | The whole chain of tools from Verilog to a manufacturable layout. Ours is LibreLane, run by Tiny Tapeout's build action on GitHub. |
 | **GDS** | The file format of the final layout that goes to the factory. The `gds` build is the full flow. |
-| **Density** | How full the placement tool packs the cells, in percent. A setting we tune. |
+| **Die** | The full rectangle of silicon, including the border outside the core. |
+| **Core area** | The area inside that border. In a layout report this is the denominator for cell utilization. |
+| **Density** | The placement target for how much space cells should use in available rows. Final cell area divided by core area measures the built layout. |
 | **Metal layer** | One level of wiring. This process gives us three for signals, and only one of them runs horizontally. |
 | **Congestion, overflow** | More wires wanting to pass through a region than there is room for. "Overflow" is the tool's count of how much. |
 | **DRC** | Design rule check: can the factory make these shapes? |

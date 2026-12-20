@@ -3,9 +3,10 @@
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
 > **In short.** A state machine understands nine instructions. Each is one
-> 16-bit word. Count one tick to execute it, plus any delay ticks and
+> 16-bit word. For ordinary instructions count one tick, plus delay and
 > ticks spent retrying a stalled instruction. A blocking pull can wait
-> indefinitely. Supported PIO encodings are unchanged. The table below
+> indefinitely. MOV and OUT to EXEC take a separate tick for the supplied
+> instruction. Only its delay applies. Supported PIO encodings are unchanged. The table below
 > lists missing settings and later operations. This page covers two things
 > that catch people out, where Mimic differs from the Pico, and what Mimic
 > does in the corners the Pico's datasheet leaves open.
@@ -29,7 +30,7 @@ Every instruction has three parts:
 - The **argument** says what to act on: a pin, a register, a count, an
   address.
 - The **delay/side-set** field does two small jobs that would otherwise
-  cost extra instructions. *Delay* is a number of ticks to do nothing
+  cost extra instructions. *Delay* is a number of ticks to wait
   after the instruction, which is how `out pins, 1 [6]` holds a bit for
   seven ticks. *Side-set* writes up to five pins at the same time as the
   instruction runs, which is how a program moves a clock line while it
@@ -57,16 +58,20 @@ is opcode 000, delay 6, condition `x--` (010) and address 2:
 
 ## What a tick does
 
-1. If the delay counter is non-zero: count it down. Nothing else happens.
+1. On a delay tick count down without starting a program instruction.
+   Background refill still runs (step 4).
 2. Otherwise evaluate the instruction at the program counter (or a pending
    EXEC'd instruction). Side-set is applied on every tick the instruction is
    evaluated, including ticks on which it stalls.
 3. If it stalls, the program counter does not move and it is evaluated again
-   on the next tick. If it completes, the delay counter is loaded and the
-   program counter advances (to the jump target, to `WRAP_BOTTOM` if it was at
+   on the next tick. When it completes, load its delay except for
+   `mov exec` and `out exec`. Those schedule another instruction with its
+   own delay. A host force bypasses the divider and keeps its own delay.
+   For an ordinary instruction the program counter advances (to the jump target, to `WRAP_BOTTOM` if it was at
    `WRAP_TOP`, else by one).
-4. With autopull enabled, an empty OSR is refilled from the TX FIFO at the end
-   of any tick, including delay and stalled ticks.
+4. [Background autopull](../src/mimic_sm.v#L658-L664) can refill the OSR
+   at the end of a tick, including delay and stalled ticks, when the
+   threshold is reached and a word is available. See [the timing checks](../sw/tests/test_defined_behaviour.py).
 
 ## Two things that catch people out
 
@@ -140,7 +145,7 @@ above as a test on the reference model.
 | Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24 and 25 read CRC status, 26 reads pad match. Pin 27 reads zero unless `PAIR_EN` is set. It then reports an arriving frame with `MANCH` or pair activity without it. Pins 28..31 read zero. Written with `set pins` or side-set from base 27, pins 27..31 name a page of the store for a machine with `EXTCTRL.PAGES` (`docs/registers.md`, "The store") |
 | `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported |
 | Stall watchdog | none | `EXTCTRL.WDT_*` |
-| Staying in step with a transmitter that has its own clock | resynchronise in the program (`wait` on an edge, then count), per bit or per byte | `EXTCTRL.EDGESYNC`: the clock divider restarts on every edge of the first IN pin; a two-instruction receive loop then holds hundreds of bits at a few percent of clock difference |
+| Staying in step with a transmitter that has its own clock | resynchronise in the program (`wait` on an edge, then count), per bit or per byte | `EXTCTRL.EDGESYNC`: an external edge on the first IN pin realigns the divider. Self-driven edges are ignored and a simultaneous host divider restart wins. [A two-instruction loop](../sw/tests/test_edgesync.py) tracks a sender over hundreds of bits at the tested offsets |
 | NRZI and bit stuffing | in the program (Pico-PIO-USB: 15 instructions to decode) or on the CPU before sending | `EXTCTRL.CODER`: done on the machine's one-bit shifts; a stuff bit is one uncounted turn of the bit loop |
 | CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: one shared bit-serial unit, any width to 32, controlled through outputs 24..26 and read through inputs 24 and 25 (`docs/registers.md`) |
 | Moving words from one machine to another | a loop on the CPU | `EXTCTRL.TXLINK`: the TX FIFO is fed by the RX FIFO of the machine before |
@@ -150,7 +155,7 @@ above as a test on the reference model.
 | Instruction written to `SMx_INSTR` | executes immediately | executes on the next clock, whether or not the machine is enabled and whatever the divider; its delay then counts in ticks as usual |
 
 Reserved encodings are meant to execute as no-ops and take one tick (and
-then any delay their delay field asks for, as every instruction does).
+then any delay their delay field asks for).
 Not all of them do. Where a reserved value sits in one field of an
 instruction that is otherwise a real one, the model and the Verilog (they
 agree with each other) run the instruction around it. Three such words
@@ -190,9 +195,9 @@ reference model (`sw/mimic/model.py`) is the precise statement.
    The word that is then pushed holds the source as it is at that moment,
    so pins that changed during the wait show their new level. This is not
    our reading of the datasheet but a measurement on an RP2040
-   (`verif/silicon/pio_in_stall.py`, replayed on the model by
-   `sw/tests/test_silicon.py`). Until December 7 the model sampled once,
-   when the IN first ran. The rp2040js emulator made the same mistake
+   ([December 7 measurement](../verif/silicon/pio_in_stall.py),
+   [model check](../sw/tests/test_silicon.py)). The model and RTL changed
+   on December 8. Previously they sampled once when the IN first ran. The rp2040js emulator made the same mistake
    until release 1.4.4.
 2. **OUT with autopull, OSR empty.** The OUT stalls for at least one tick while
    the refill happens, as in the datasheet's pseudocode.

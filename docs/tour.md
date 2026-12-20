@@ -15,11 +15,19 @@ the short dip on the bottom line is Mimic saying “message received”.
 1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
    [tested at the pins](protocols.md#read-by-a-decoder-nobody-here-wrote)
    and all **39** [device protocols](protocols.md#device-trials-on-december-18) on those buses.
-2. **Blind trials.** In a separate experiment, writers got [39 protocols nobody here chose](held-out-3.md#the-three-rounds-side-by-side).
-   Public draws picked eight [in round one](held-out.md) and eight
-   [in round two](held-out-2.md). A different AI tool took the 23 still eligible
-   [in round three](held-out-3.md). Decoders read 30 in full and 7 in
-   part. One document would not open and one described the wrong format.
+2. **Blind trials.** [39 separate trials](held-out-3.md#the-three-rounds-side-by-side)
+   yielded 30 full and 7 partial results. One document would not open
+   and one described the wrong format.
+   The same AI model that built the chip wrote rounds one and two in fresh
+   sessions, one per protocol. Each had the frozen checkout (docs, tests
+   and examples), a brief and one public specification. It could run the
+   pinned decoder but was told not to read its source. No working history
+   or sibling sessions were supplied. Round two could read round one's
+   archived runs. A different tool in round three could read both rounds.
+   Public draws picked 16. Of the 24 left, MDIO had since been tried here,
+   leaving 23 eligible.
+   See [first draw](../sw/tests/test_heldout.py), [second draw](../sw/tests/test_heldout_2.py)
+   and [round three checks](../sw/tests/test_heldout_3_results.py).
 3. **Checks against the specification.** For the remaining wire families,
    a checker written from the specification or reference driver reads
    the pin signals. In the [latest wire trials](protocols.md#wire-trials-on-december-19)
@@ -48,9 +56,16 @@ time. The 56 tested PIO programs run unchanged.
 [Start here](start-here.md) explains the terms in twenty minutes.
 To run the model now, all you need is Python 3.9 or later. Nothing is installed.
 
-```
-# Already cloned? From the root use cd sw. Inside sw skip this line.
+Already cloned? From the root use `cd sw`. Inside `sw` go straight to the
+demo commands. Only for a new checkout, run this first.
+
+```sh
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
+```
+
+Run from `sw/`.
+
+```sh
 python3 examples/demos.py
 ```
 
@@ -63,13 +78,13 @@ python3 examples/demos.py
 | `clone` | The chip records I2C traffic. The host supplies learned replies while the chip holds the clock low |
 | `uart` | Four instructions send two letters. Follow the timing by counting instructions |
 
-Each prints what the other end of the wire made of the chip's signals, and
-stops with an error if that is not what was sent. [demo.md](demo.md) has
+[The demo tests](../sw/tests/test_demos.py) compare the printed results
+and regenerated pictures with the page. [demo.md](demo.md) has
 the output and a picture of the wires for each, drawn from these runs.
 
-The same Python host library, unchanged, drives the simulation of the
-Verilog and of the gate-level circuit (`test/test.py`), and is what a
-microcontroller next to the real chip will run (`sw/board/`).
+[Whole-chip simulations](../test/test.py) use the host library over SPI.
+[Board tests](../sw/tests/test_board.py) compare the self-test traffic
+under two interpreters. A manufactured chip remains untested.
 
 ## 3. What the tests show
 
@@ -87,7 +102,8 @@ and [CAN notes](can-notes.md).
 
 **Low-speed USB.** Four programs handle tokens, data with CRC16 and
 handshakes. The host supplies the contents over SPI. The chip meets the
-deadline for each reply.
+[reply deadline](../sw/tests/test_paths.py#L196-L209) at 16 tested
+phases and three clock rates.
 
 - A [simulated computer](../sw/tests/test_usb_device.py) resets the device,
   reads its descriptors and sets its address and configuration. This
@@ -105,7 +121,7 @@ The frame check sequence (FCS) is the checksum at the end of a frame.
 | Where the bytes wait | Send | Receive |
 | --- | --- | --- |
 | Linked queues (FIFOs) | Send only at 20 MHz, 144 bytes before FCS (148 with it), plus preamble. While listening at 40 MHz, 104 bytes before FCS | Up to 100 bytes before FCS |
-| The store | One machine sends a full-size frame of 1,518 bytes | Up to 1,518 bytes including FCS |
+| The store, separate tests | [One machine sends 1,518 bytes](../sw/tests/test_store.py#L209-L242) using 763 words | [Receives up to 1,518 bytes including FCS](../sw/tests/test_ethernet_store_rx.py) |
 
 For [ping](../sw/tests/test_ping_store.py) the host reads the request, rearms reception, composes the reply and supplies its FCS. The chip can receive one frame during a
 reply of up to 100 bytes before FCS. The host must then read the frame
@@ -132,13 +148,12 @@ A writable register image is optional.
 
 | Evidence | Where |
 | --- | --- |
-| All 34 official examples run as `pioasm` assembles them. Each has a test of the pin signals | `sw/tests/test_official_examples*.py` |
-| 22 other existing programs, including an SWD debug probe and a full-speed USB transceiver | `sw/tests/test_third_party.py`, [verification.md](verification.md) |
-| The model and an RP2040 emulator ran 100,000 random programs (11.8 million instructions) with no unexplained difference at any step | `make oracle` and [verification](verification.md), layer 3 |
-| A real RP2040 answered six questions the datasheet leaves open. Five answers agreed with the model. The sixth exposed the same mistake in the model and emulator. Mimic changed to match the silicon. Release 1.4.4 fixed the emulator too | [Silicon tests](../sw/tests/test_silicon.py) and [recorded runs](../verif/silicon/) |
+| All 34 official examples run as `pioasm` assembles them. Checks include pin signals and computed results | [Base set](../sw/tests/test_official_examples.py), [eight more](../sw/tests/test_official_examples_more.py), [I2C](../sw/tests/test_i2c.py) and [word comparison](../sw/tests/test_asm_vs_pioasm.py) |
+| 22 other existing programs, including an SWD debug probe and a full-speed USB transceiver | [Protocol tests for selected programs](../sw/tests/test_third_party.py), [emulator comparison](../verif/oracle/differential.py) for all 22 and [separate encoding check](check-it-yourself.md#pico-programs) |
+| The model and an RP2040 emulator ran 100,000 random programs (11.8 million instructions) with no unexplained difference in compared steps. About 42% stopped early at a known difference | [Recorded run](verification-log.md#instruction-comparisons-on-december-20) and [comparison](../verif/oracle/differential.py) |
+| A real RP2040 answered six questions the datasheet leaves open. Five answers agreed with the model. The sixth exposed the same mistake in the model and emulator. Mimic changed to match the silicon. | [Model regression](../sw/tests/test_silicon.py), [hardware probes](../verif/silicon/pio_corner_cases.py) and [recorded runs](verification-log.md) |
 
-[protocols.md](protocols.md) lists every one of them, and the other
-protocols in this tour, with its program and how far it was tested.
+[The catalogue](protocols.md) separates protocol tests from instruction comparisons.
 
 ### Can you add a protocol without changing the hardware?
 
@@ -152,9 +167,9 @@ protocols in this tour, with its program and how far it was tested.
 
 | Layer | What it compares | Result |
 | --- | --- | --- |
-| Lockstep | Every register of the Verilog against the model on every clock under random programs and host traffic, once with flip-flops and once with the library’s real latch cell | No mismatch. The tests require specific coverage |
+| Lockstep | [Architectural state of the RTL core against the model](../verif/lockstep/test_lockstep.py) on every clock under random programs and host traffic, once with flip-flops and once with the library’s real latch cell | No mismatch. The tests require specific coverage |
 | Whole chip | 58 pin tests over SPI | All 58 passed on RTL and the routed netlist. The [older local gate run](../flow/reports/gates-after-host-fix-2026-12-14.md) covered 38, with one simulator crash after a standalone pass |
-| Formal | The FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store engine, configuration latches, CRC unit, Manchester receiver and a machine's control | [Proofs for ten blocks](../verif/formal/) cover all inputs their rules allow |
+| Formal | The FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store engine, configuration latches, CRC unit, Manchester receiver and a machine's control | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534896) cover all inputs their rules allow |
 | Planted faults | A tool changes one small thing in the Verilog at a time and runs the checks on each version | New pin tests catch changes the old checks missed. [See the counts and examples](../verif/mutation/unnoticed/results.md) |
 | Outside decoders | The device checks grew from [19 distinct device protocols](protocols.md#device-roles-and-replies) to **34** device protocols by December 17, before the [latest trials](protocols.md#device-trials-on-december-18) | sigrok read each back as sent |
 
@@ -171,7 +186,7 @@ The design passed precheck and the whole-chip tests on the resulting netlist.
 | --- | --- |
 | Complete build | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. ([STATUS.md](../STATUS.md)) |
 | Clock | built for 48 MHz in the slow corner (125 C, 1.08 V), where 25 MHz is required. The slowest path of this build takes 20.000 ns there, 0.833579 ns inside the 20.833333, and 15.727 ns in typical conditions (63.6 MHz) |
-| Area | cells fill 49.90% (602,818 µm²) of the 8x4-tile block, the memory block 7% |
+| Area | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
 
 The first design did not fit. [Section 6 of the architecture guide](architecture.md#6-size-speed-and-the-physical-build)
 records each experimental build on the way to one that did.

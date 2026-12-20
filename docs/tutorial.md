@@ -78,9 +78,9 @@ eleven bits at four cycles.
 The program uses 8 of the 32 words of one machine's memory. The other three
 machines and their memories are untouched.
 
-Assemble it with either assembler; the words are the same (a test compares
-every program in `sw/examples/` with the official `pioasm`). The commands
-on this page are typed in the repository's `sw` directory (`cd sw` once):
+Both assemblers produce identical words for [the local example files](../sw/tests/test_asm_vs_pioasm.py).
+From the root run `cd sw` once. Stay there for the computer commands
+on this page. The dollar sign marks the shell prompt.
 
 ```
 $ python3 -m mimic.asm examples/dmx_tx.pio
@@ -99,7 +99,20 @@ $ python3 -m mimic.asm examples/dmx_tx.pio
 
 The host side is `sw/mimic/drivers/dmx.py`. The set-up is what any PIO
 program needs (which pins, which way to shift, the divider), written with the
-same calls as the pico-sdk:
+same calls as the pico-sdk. To run this excerpt, first load the program
+as [the driver](../sw/mimic/drivers/dmx.py) does. Machine 0 drives pin 13.
+
+```python
+from mimic.asm import assemble_one
+from mimic.host import SMConfig
+from mimic.sim import Sim
+
+sim = Sim()
+host = sim.host
+sm, pin, clk_hz = 0, 13, 40_000_000
+prog = assemble_one(open("examples/dmx_tx.pio").read())
+host.load_program(prog, sm)
+```
 
 ```python
 c = SMConfig.for_program(prog)                 # wrap and side-set, from the assembler
@@ -192,15 +205,17 @@ chip's clock, which the chip also takes; the reads stay at an eighth.)
 The same driver, unchanged, then runs against the Verilog. `dmx512_frame` in
 `test/test.py` loads the program over SPI into machine 3, sends two frames and
 decodes `uo_out[5]` with the same receiver. That test is part of the
-whole-chip suite, so it runs on the RTL (`make chip`), on a gate-level netlist
-with the foundry's cell models (`make gl`) and, in the `gds` workflow, on the
-netlist that comes out of place and route.
+whole-chip suite. With [the build tools](check-it-yourself.md#more-checks)
+set up, stay in `sw/`. Run `make -C .. chip` for the RTL and
+`make -C .. gl` for local gates with the foundry’s cell models.
+The [routed job](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025)
+uses the netlist after placement and routing.
 
 | Where | What ran | Result |
 | --- | --- | --- |
-| Reference model, direct bus | `sw/tests/test_dmx.py`: timing to the cycle, a full 513-slot frame | pass |
+| Reference model, direct bus | [Transmitter tests](../sw/tests/test_dmx.py) for timing to the cycle, a full 513-slot frame | pass |
 | Reference model behind SPI | same driver at the real clock ratio | pass |
-| RTL, through the pins | `test/test.py::dmx512_frame` | pass |
+| RTL, through the pins | [dmx512_frame](../test/test.py) | pass |
 | Gate-level netlist (Yosys, IHP cells) | the same test | pass |
 | The netlist that came out of place and route | the same test, in the `gds` workflow | pass |
 
@@ -209,13 +224,15 @@ netlist that comes out of place and route.
 There is no chip yet, so this part is untested; it is what the pieces above
 were arranged for. The board that carries the chip runs MicroPython, and the
 assembler uses parts of Python that MicroPython does not have, so programs are
-assembled on the PC. From the repository root, inspect the generated
-module with `(cd sw && python3 -m mimic.asm -f py examples/dmx_tx.pio)`.
+assembled on the PC. Still in `sw/`, inspect the generated
+module with `python3 -m mimic.asm -f py examples/dmx_tx.pio`.
 This prints to the terminal. Leave the collected programs in
 `sw/board/programs.py` intact. The host library,
-the SPI bus and the driver run on MicroPython as they are; a test runs the
-board's self-test under MicroPython and checks that it puts byte for byte the
-same traffic on the wire as under CPython.
+the SPI bus and the driver run on the controller.
+[The self-test](../sw/tests/test_board.py) produces identical traffic
+under both interpreters. For the next block follow [board setup](first-day.md)
+and enter the lines at the controller prompt. Return to the computer's
+`sw/` shell for section 7.
 
 ```python
 >>> import tt_demo, programs

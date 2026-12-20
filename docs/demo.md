@@ -4,12 +4,19 @@ Each demonstration below runs on your own computer with nothing but
 Python 3.9 or later. Each one loads programs into the software model of the chip,
 puts a model of *the other end of the wire* next to it (a computer, another
 CAN node, a lighting desk), and prints what that other end made of the
-chip's signals. If the other end did not get exactly what was sent, the
-script stops with an error.
+chip's signals. [Tests](../sw/tests/test_demos.py) check the printed results and pictures.
+[The six scripts](../sw/examples/demos.py) check specific exchanges.
 
-```
-# Already cloned? From the root use cd sw. Inside sw skip this line.
+Already cloned? From the root use `cd sw`. Inside `sw` go straight to the
+demo commands. Only for a new checkout, run this first.
+
+```sh
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
+```
+
+Run from `sw/`.
+
+```sh
 python3 examples/demos.py                 # all six, about fifteen seconds
 python3 examples/demos.py usb can         # or some of them
 python3 examples/demos.py --vcd out       # also write out/<name>.vcd for a waveform viewer
@@ -17,7 +24,7 @@ python3 examples/demos.py --vcd out       # also write out/<name>.vcd for a wave
 
 Three things to know before reading on:
 
-- **The pictures are not drawn by hand.** `docs/img/make_waves.py` runs
+- **The pictures are not drawn by hand.** [The picture generator](img/make_waves.py) runs
   these same demonstrations and draws what was on the pins. An automatic
   test fails if a picture in this repository no longer matches a fresh run.
 - **The other end is not ours to bend.** The computer, the CAN node, the
@@ -79,17 +86,25 @@ STALL, as USB asks) and two transfers it abandons halfway ("first packet",
 
 ![The computer's SETUP token and request on the two USB wires, followed 3.2 bit times later by the chip's ACK](img/wave_usb.svg)
 
+Read the first string with text, `0c 03 4d 00 …`. Its length is 12
+bytes, type 3 means string and `4d 00` encodes M with the low byte first.
+The IRQ numbers below identify individual flags the programs share.
+
 The USB host is the computer sending SETUP and the request. The SPI
 host is the controller polling the chip’s registers. Measure the orange
 gap from the end of the request data packet to the start of ACK. The
 device must begin its answer within 6.5 bit times, about 4 microseconds.
 Whether the answer is "got it" (ACK) depends on whether the packet was
 addressed to this device and whether its checksum (CRC-16) is right. The
-chip's host sits on the far side of a slow serial link and cannot possibly
-decide that in time; in this run it looked at the chip once every forty bit
-times. So the chip decides by itself: the CRC unit checks the checksum as
+[polling loop](../sw/examples/demos.py#L128-L217) waits forty bit times
+between checks. That interval exceeds the deadline. The same code offsets
+the simulated computer’s clock by 0.25% and measures the pictured 3.2
+bit times from the packet edges. The chip decides by itself. Its CRC unit checks the checksum as
 the bits arrive, and the programs compare the address.
 
+[The program size test](../sw/tests/test_fresh_reader.py) checks both counts.
+[Timing tests](../sw/tests/test_paths.py#L124-L209) check instruction paths
+and 16 starting phases at three clock rates.
 The source file `sw/examples/usb_device.pio` contains four programs of
 17, 26, 32 and 16 instructions, one on each machine (91 in the source). For this low-speed
 demo the driver uses the token machine’s wrap to free a slot and adds
@@ -147,8 +162,8 @@ who has 169.254.77.77?  ->  169.254.77.77 is at 02:00:4d:69:6d:63
 
 ![The first eighty bits of an Ethernet frame from the chip: the alternating preamble, the start-of-frame pattern and the first address byte, on the two wires of the pair](img/wave_ethernet.svg)
 
-This is 10 Mbit/s Ethernet (10BASE-T), the kind every network socket
-still accepts. A computer on the cable asks which device has the address
+This is 10 Mbit/s Ethernet (10BASE-T). [One adapter](../sw/tests/test_witness.py)
+was used in the separate cable experiment. Here a simulated computer asks which device has the address
 169.254.77.77, gets the host's answer through the chip, and pings it three times.
 
 Three things about it are hard for a chip like this one, and each has its
@@ -157,7 +172,7 @@ own answer:
 | Difficulty | What the chip does |
 | --- | --- |
 | A bit lasts 100 nanoseconds, four clocks at 40 MHz. A program cannot find the middle of a bit that short | A small fixed receiver (about 120 lines of Verilog) finds the bits by sampling on both edges of the clock; a 17-instruction program takes them from there |
-| The reply must leave in one burst. One machine's queue holds 16 | The queues of the machines are linked into one long queue |
+| The reply must leave in one burst. One ordinary transmit queue holds 16 bytes (four 32-bit words) | The queues of the machines are linked into one long queue |
 | Every frame ends in a checksum (CRC-32) over all of it | The same CRC unit that serves USB and CAN makes it on the way out and checks it on the way in |
 
 The host reads the request and composes the reply for the chip to send. This demo keeps the
@@ -220,8 +235,8 @@ I2C is the two-wire bus that small sensors and memories hang on. A
 with an address answers. Here both are models, and the chip does two jobs
 one after the other.
 
-First it **listens**. Two machines watch the wires and hand the host every
-byte that passes, with the acknowledgement that followed it, and drive
+First it **listens**. Two machines watch the wires and hand the host the
+bytes in the exchange, with the acknowledgement that followed it, and drive
 nothing. From that the host makes a table: which bytes the device gave
 after which bytes were written to it.
 
@@ -234,7 +249,10 @@ answer depends on what the controller has just written, so the answer
 cannot be prepared: the host has to look it up. Under each bracket the
 chip holds the clock wire low itself, asks the host for the next byte, and
 lets go only when it has it. I2C allows this (slow devices do it), and a
-controller has to wait. So however long the host takes, no bit is late.
+controller that supports stretching waits until release or its timeout.
+[The stand-in](../sw/tests/test_i2c_clone.py) stretches reads only.
+Service the host between writes (about twenty bit times) and before
+the four-byte queue fills.
 
 The default replay returns 0xFF for an unknown read. Writes leave
 the answers unchanged. With `registers=True` the driver instead maintains
@@ -249,9 +267,9 @@ target programs of `i2c_target.pio` unchanged. Driver:
 
 The demonstrations above run on the *model*: a Python description of the
 chip, clock by clock. The model is what the Verilog is checked against
-(every register, every clock, on random programs:
-[verification.md](verification.md), layer 4), which checks agreement on those sequences. The table distinguishes
-which demonstrations also ran through the circuit’s pins.
+([architectural registers on each tested clock](../verif/lockstep/test_lockstep.py) at the core register bus), which checks agreement on those sequences. The [routed job](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025)
+checks the named pin tests below. See also [decoder assertions](../sw/tests/test_sigrok.py)
+and [saved board observations](../sw/tests/test_witness.py).
 
 | Demonstration | On the Verilog, and on the circuit after place and route | Read by a decoder nobody here wrote | On hardware |
 | --- | --- | --- | --- |

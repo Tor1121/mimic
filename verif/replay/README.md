@@ -7,7 +7,7 @@ changing the test.
 
 ## How
 
-`recorder.py` is a plugin for pytest. With it loaded, every model a test
+`recorder.py` is a plugin for pytest. With it loaded, each eligible model a test
 makes gets a compiled simulation of the chip's Verilog of its own
 (Verilator; `replay_top.v` is the core with its ports brought out,
 `replay.cpp` the loop around it). On every clock that the model is
@@ -28,7 +28,10 @@ Verilog differed fails, whatever the test itself found.
 
 From the repository root with a C++ compiler and Verilator installed,
 run the following block. The search path lets pytest find the recorder
-plugin alongside the software. The subshell returns you to the root.
+plugin alongside the software. In `PYTHONPATH` the colon separates
+two directories. After `cd sw`, `../verif/replay` contains the plugin
+and `.` means the current software directory. That assignment applies
+to one command. The subshell returns you to the root.
 
 ```sh
 make -C verif/replay && (

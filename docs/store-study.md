@@ -801,6 +801,10 @@ the copy for the check and back on the foundry's outline after it. All
 
 ## What is still open
 
+These were open questions in the proposal. The implemented swap
+[starts at word zero](registers.md#the-store), as the [page test](../sw/tests/test_store.py)
+checks. See the register map for the current pin functions.
+
 1. **Where a swapped machine continues.** The plan says address 0 of the
    new page. An alternative is the address after the one it left, which
    would make a page a subroutine. Address 0 is simpler to explain and to

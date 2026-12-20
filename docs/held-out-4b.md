@@ -189,3 +189,20 @@ and missing hardware. These trials measure selected digital exchanges
 in simulation. They cannot establish whole-device interoperability.
 
 ## Results
+
+**No result yet.** To use the registered commands, run `round` from the
+repository root and check the chain identifier, round and timestamp.
+Use a signature-verifying client configured for that chain and compare
+its verified round and randomness with the archived response. Stop on
+a mismatch or missing verification. The local script ranks names and
+does not authenticate the response.
+
+In the same Bash shell, use `read -r randomness` and paste just the verified
+64 lowercase hex characters. Run the registered `draw` command. Use
+`IFS= read -r name` and paste one exact output line before `task`.
+Repeat for the four selected names. Quotes preserve spaces and case.
+
+For a capture byte `0x05` (binary `00000101`), channels 0 and 2 are
+high and the other six are low for one model clock. [The adapter](../verif/heldout/capture4.c#L53-L65)
+packs successive samples of each channel together. Only the decoder
+can say whether they form a valid message.
