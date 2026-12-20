@@ -48,16 +48,23 @@ def allowed(pin, cell):
     return False
 
 
-def select(early, late, threshold):
+def select(early, late, threshold, reset_threshold=None):
     if not 0.300 <= threshold <= 0.400:
         raise ValueError("Expected a selection threshold from 0.300 to 0.400 ns")
     if not early or max(t for t, _ in early.values()) <= threshold:
         raise ValueError("Need more hold paths")
     if not late or max(t for t, _ in late.values()) < 1.5:
         raise ValueError("Need more setup paths")
+    if reset_threshold is not None:
+        if not threshold <= reset_threshold <= 0.400:
+            raise ValueError("Expected the reset threshold between the ordinary threshold and 0.400 ns")
+        reset_slacks = [t for pin, (t, _) in early.items() if pin.endswith("/RESET_B")]
+        if not reset_slacks or max(reset_slacks) <= reset_threshold:
+            raise ValueError("Need more reset paths")
     result = {}
     for pin, (slack, cell) in early.items():
-        if slack >= threshold:
+        reset = reset_threshold is not None and pin.endswith("/RESET_B")
+        if slack >= (reset_threshold if reset else threshold):
             continue
         if not allowed(pin, cell):
             raise ValueError(f"Unexpected short path to {pin} at {cell}")
@@ -71,9 +78,11 @@ def select(early, late, threshold):
             code = "small"
         elif slack < 0.135:
             code = "pair"
-        elif slack < 0.240:
+        # Joining several reset loads behind a delay speeds up the
+        # remaining branches. Budget for a loss of up to 0.100 ns.
+        elif slack < (0.285 if reset else 0.240):
             code = "long"
-        elif slack < 0.285:
+        elif reset or slack < 0.285:
             code = "medium"
         else:
             code = "short"
@@ -81,7 +90,7 @@ def select(early, late, threshold):
     return result
 
 
-def plan(sta, threshold):
+def plan(sta, threshold, reset_threshold=None):
     metrics = json.loads(read(sta / "state_out.json"))["metrics"]
 
     def slacks(corner, mode, check):
@@ -90,8 +99,11 @@ def plan(sta, threshold):
 
     early = slacks(FAST, "min", "hold")
     late = slacks(SLOW, "max", "setup")
-    choice = select(early, late, threshold)
-    return choice, dict(guard_ns=threshold, hold_paths=len(early), setup_paths=len(late),
-                        below_target=sum(x < 0.300 for x, _ in early.values()),
-                        selected=len(choice), delay_types=dict(Counter(choice.values())),
-                        ports=dict(Counter(p.split("/")[-1].split("[")[0] for p in choice)))
+    choice = select(early, late, threshold, reset_threshold)
+    record = dict(guard_ns=threshold, hold_paths=len(early), setup_paths=len(late),
+                  below_target=sum(x < 0.300 for x, _ in early.values()),
+                  selected=len(choice), delay_types=dict(Counter(choice.values())),
+                  ports=dict(Counter(p.split("/")[-1].split("[")[0] for p in choice)))
+    if reset_threshold is not None:
+        record["reset_guard_ns"] = reset_threshold
+    return choice, record

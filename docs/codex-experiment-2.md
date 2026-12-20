@@ -168,6 +168,36 @@ timing and supply analysis. I did not take the failing 48% route
 through GDS. The power estimates use the flow's default supply
 locations. I did not measure a board.
 
+### Give reset branches more room
+
+**Hold passed at all three densities. One fanout error still rules
+out this version.** The [next rule](../experiments/design2/reserve/choose.py)
+allows for reset paths speeding up by as much as 0.100 ns. It selects
+reset pins below 0.400 ns and uses longer delays for some of them.
+The other pins still use 0.330 ns.
+
+At 40% and 47% the full list of pins and delays stayed byte for byte
+the same. So did the seven inputs, the configuration and the routing
+script. Their costs and results are the two rows above. I did not
+route those identical jobs again. At 48% three more reset pins got a
+delay. Eleven moved to a longer one. That made 621 pins on 251 branches.
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Setup (ns) | Hold (ns) | Grid | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [48%](../experiments/design2/reserve/results/reset400-48.json) | 48% | 41,640 | 605,516 | 3,025,564 | +0.632442 | +0.308418 | 0 | 0.268 | 0.204 |
+
+| Request | Change in cells | Change in area (µm²) | Change in wire (µm) | Change in setup (ns) | Change in hold (ns) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 48% | +315 | +4,746 | +4,812 | -0.005635 | +0.279337 |
+
+The shortest path now ends on a data input. All 41,224 original
+placements matched. The grid and stripe checks passed. The same
+four diodes still brought one driver's load count to ten.
+
+**What I did not check.** I stopped this 48% version after timing,
+IR drop and the independent grid check. It has no GDS or pin test
+result. No electrical limit was relaxed.
+
 ## What the programs see
 
 Every model agreed with the Pico emulator (rp2040js 1.4.4) on 10,000

@@ -59,6 +59,16 @@ The script rejects an unexpected pin, clock connection, special net
 or excessive fanout. It also rejects a list of paths too short to
 cover the chosen threshold.
 
+The next trial adds `--reset-threshold 0.400` to the same command
+in a fresh directory. It still selects other pins below 0.330 ns.
+Sharing a delay can remove enough load from the reset tree to speed
+up its other branches by nearly 0.1 ns. For a reset pin the revised
+rule uses a pair below 0.135 ns, delay 3 from there to below 0.285 ns
+and delay 2 up to the new threshold. The setup guard still applies.
+Comparing the two `reserve-pins.txt` files shows whether a reroute
+would change anything. The files and all layout inputs were identical
+at the 40% and 47% requests.
+
 The first route removed the three routing obstructions over memory.
 The extra step restores them before making the new branches. It locks
 the old logic in place, adds the delays near the loads, places the

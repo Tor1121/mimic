@@ -1,0 +1,150 @@
+{
+  "request": 48,
+  "initial": 48.0,
+  "least_congested": 59.57,
+  "setup_ns": 0.6324416724888614,
+  "hold_ns": 0.3084184106513024,
+  "cells": 41640,
+  "area_um2": 605516,
+  "macro_um2": 79673.7,
+  "wire_um": 3025564,
+  "drc": 0,
+  "antenna": 0,
+  "antenna_pins": 0,
+  "open": 0,
+  "disconnected": 1,
+  "slew": 0,
+  "cap": 0,
+  "fanout": 1,
+  "setup_fail": 0,
+  "hold_fail": 0,
+  "grid": 0,
+  "VPWR_mV": 0.267712,
+  "VPWR_connected": true,
+  "VGND_mV": 0.203672,
+  "VGND_connected": true,
+  "nl_sha256": "fd8f117936600fdee7aa2d05cad054aca91f25d28769c73425f40883eadbc8c6",
+  "def_sha256": "290bc37fbb2e9a5fa1cc29df5b14f7ce87ae2313d124325cae854a50a03be19a",
+  "scope": "through_ir",
+  "librelane_status": 0,
+  "selection": {
+    "guard_ns": 0.33,
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 524,
+    "selected": 621,
+    "delay_types": {
+      "pair": 157,
+      "long": 216,
+      "medium": 118,
+      "short": 128,
+      "small": 2
+    },
+    "ports": {
+      "D": 565,
+      "A_DIN": 7,
+      "A_ADDR": 9,
+      "GATE": 18,
+      "RESET_B": 22
+    },
+    "reset_guard_ns": 0.4,
+    "base": "9c0d8b7eda14f6f720f01067e29c2f855fd0c61e",
+    "src": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+    "request": 48,
+    "inputs_sha256": {
+      "odb": "a75969aba297ec7c12949c957ab9aaf21193afe685bef22967fbd87d7b2a8b0b",
+      "def": "dd16af7299bfc0fe8f53074603b228099edc45af4396db3ce0868605bc4933c8",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "nl": "947479fb699d109068bdf53fad362484a92095c32b6792831767f47ccfc5bd9b",
+      "pnl": "c12f788f883f7d6fcd3ca76844f9257f88592d74de311ad9b5d8b8850b2bc687",
+      "json_h": "fb222e2f3c0adaefe5e838db856c459f257538eece972e39728e0f5c67c07eed",
+      "vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8"
+    },
+    "selection_sha256": "8c77a3792e4c09fe54470a13d70b52ac20acb196894d3aca343cc6810522337e"
+  },
+  "compare": {
+    "positions_checked": 41224,
+    "original_cells_checked": 41224,
+    "pins_checked": 621,
+    "added": {
+      "sg13cmos5l_buf_2": 1,
+      "sg13cmos5l_dlygate4sd1_1": 59,
+      "sg13cmos5l_dlygate4sd2_1": 114,
+      "sg13cmos5l_dlygate4sd3_1": 134
+    }
+  },
+  "corners": {
+    "sta_sha256": "f74e000a558650f6e3611d28f98cb4f3e3d71a9f1c2a5d9ac0b2e3b1c5fd9b8f",
+    "nl_sha256": "fd8f117936600fdee7aa2d05cad054aca91f25d28769c73425f40883eadbc8c6",
+    "unused_clock_outputs": 23,
+    "nom_slow_1p08V_125C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 1,
+      "unexplained": 0,
+      "setup_ns": 0.6324416724888614,
+      "hold_ns": 1.1214443024962588
+    },
+    "nom_typ_1p20V_25C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 1,
+      "unexplained": 0,
+      "setup_ns": 4.881295950050621,
+      "hold_ns": 0.6217382340503413
+    },
+    "nom_fast_1p32V_m40C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 1,
+      "unexplained": 0,
+      "setup_ns": 5.38712245615979,
+      "hold_ns": 0.3084184106513024
+    }
+  },
+  "change": {
+    "cells": 315,
+    "area_um2": 4746,
+    "wire_um": 4812,
+    "setup_ns": -0.005634604053935122,
+    "hold_ns": 0.2793367838325766
+  },
+  "diodes_before": 102,
+  "diodes_after": 109,
+  "remaining_below_target": 0,
+  "remaining_already_delayed": 0,
+  "worst_setup": {
+    "pin": "D",
+    "cell": "sg13cmos5l_dfrbpq_1",
+    "delay": null
+  },
+  "worst_hold": {
+    "pin": "D",
+    "cell": "sg13cmos5l_dfrbpq_1",
+    "delay": "pair"
+  },
+  "checks": {
+    "supply_stripes": 22,
+    "over_empty_space": 9
+  },
+  "grid_recheck": {
+    "odb_sha256": "c2169d88159ce773cc84af02b3ea991e4ee8ede4b398ab7223e795dfb732cc44",
+    "sdc_sha256": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "VPWR": 0,
+    "VGND": 0,
+    "grid": 0
+  },
+  "branches": {
+    "long": 77,
+    "medium": 57,
+    "pair": 57,
+    "short": 59,
+    "small": 1
+  }
+}

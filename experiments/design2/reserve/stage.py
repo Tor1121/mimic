@@ -55,7 +55,7 @@ def copy_input(run, key, old, work):
     return target
 
 
-def prepare(base, work, threshold):
+def prepare(base, work, threshold, reset_threshold=None):
     run = base / "runs/wokwi"
     sta, = run.glob("*-openroad-stapostpnr")
     config = json.loads(read(base / "src/config_merged.json"))
@@ -82,7 +82,7 @@ def prepare(base, work, threshold):
         expected = subprocess.check_output(["git", "show", f"{MAIN}:{name}"], cwd=ROOT)
         if (base / name).read_bytes() != expected or (work / name).read_bytes() != expected:
             raise ValueError(f"Different source file {name}")
-    pins, record = plan(sta, threshold)
+    pins, record = plan(sta, threshold, reset_threshold)
     state = json.loads(read(sta / "state_out.json"))
     initial = {"metrics": state["metrics"]}
     # An archived run may have moved or compressed its intermediate views.
@@ -124,5 +124,6 @@ if __name__ == "__main__":
     parser.add_argument("base", type=Path, help="original build with runs/wokwi")
     parser.add_argument("work", type=Path, help="fresh copy of the same sources and tt directory")
     parser.add_argument("--threshold", type=float, default=0.330, help="select paths below this many ns")
+    parser.add_argument("--reset-threshold", type=float, help="allow more margin on reset branches, in ns")
     args = parser.parse_args()
-    print(json.dumps(prepare(args.base.resolve(), args.work.resolve(), args.threshold), indent=2))
+    print(json.dumps(prepare(args.base.resolve(), args.work.resolve(), args.threshold, args.reset_threshold), indent=2))
