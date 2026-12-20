@@ -1938,3 +1938,20 @@ RTL. The three new cases also passed model replay over 366,363,
 
 **What I did not check.** These tests do not include gate or wire
 delays. Switching protocols does not test simultaneous operation.
+
+### Routing the revised CRC with the new repair
+
+**The first attempt stopped before timing.** At the 40% density request,
+the computer ran out of working memory while another build was
+checking voltage drop. The detailed router stopped after 1 hour,
+49 minutes and 55 seconds of build time. I kept the [ten input
+hashes](../experiments/design2/failed/crcroute-interrupted-40.json)
+for a repeat with the same placement, configuration and routing code.
+
+The last report was 30% of the way through optimization round 3.
+It showed 20,411 violations while the router was still moving wires.
+That count cannot tell us how many would remain at the end.
+
+**What I did not check.** This attempt gives no final area, wire
+length, slack, grid, voltage drop or GDS result. The earlier timing
+numbers for the original CRC do not describe this circuit.

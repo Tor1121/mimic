@@ -1,0 +1,26 @@
+{
+  "request": 40,
+  "clock_ns": 20.833333,
+  "source": "f6bcef3cba2ac37cf1d0942d2e4ccaf2678ebbf4",
+  "initial": "Project.RepairRouting",
+  "inputs_sha256": {
+    "h.json": "5162af74c09fe69b188a1be2d0c57411c9505533ac5ebab0fa649cb53f89b738",
+    "nl.v": "2c4239abe139a878857cbc5f4d296dfdfc1d1e910b1fd235249e4ca6b4c1c710",
+    "nom_fast_1p32V_m40C.sdf": "2a75a8155995e94a358856720faddbaa564315d7ea63830cebece18cb037a408",
+    "nom_slow_1p08V_125C.sdf": "55cad3ff8542a02ea560d70e8cef72f7a6975c17bb1384402da1cb17a70b8f35",
+    "nom_typ_1p20V_25C.sdf": "237bff9452b2d57724f2536a36ca791d37402bb408109ac8980b9227ee7a0558",
+    "odb": "594fde09b8d5017b570f8efc1c47623ceb55edf8ad1f20a6e5c892a7507b6d93",
+    "def": "b2f7198ddfc5a15de74beb23d128f8d3f54aa110bb7befc62557dacb2a3af0da",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "pnl.v": "43dd0d3578b5302c30f6e96e82ca3b08a39df23a110016a85689204f8ea6cdc8",
+    "vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8"
+  },
+  "log_sha256": "4e28eabbb6885ef872a3faee4aa6f2f486e9092ef82c284f7e5b72c69e475dab",
+  "stage": "OpenROAD.DetailedRouting",
+  "iteration": 3,
+  "percent": 30,
+  "transient_violations": 20411,
+  "elapsed_s": 6595,
+  "exit_code": 1,
+  "finished_route": false
+}
