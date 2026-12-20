@@ -1,9 +1,12 @@
 # Trying a single change
 
+**For Monday use the [board plan](bench.md).** On `exp/design2-fpga`
+the combined patch is already in `src/`. Both the 48 MHz FPGA revision
+and the GitHub GDS job build the candidate. Do not apply the patch again.
+
 The [notebook](../../docs/codex-experiment-2.md) has the measurements and
-decisions. Every patch starts from the same frozen source. The checkout
-keeps the build of record and its tests intact. The GitHub GDS job on
-this branch therefore builds the control. The variant results are local.
+decisions. Every patch starts from the same frozen source. The original
+`exp/codex-design-2` checkout keeps that source and builds the control.
 
 ## Read just the combined change
 
