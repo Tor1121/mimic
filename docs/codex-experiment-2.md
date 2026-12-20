@@ -1474,3 +1474,25 @@ That passed too.
 
 **What I did not check.** These are tests of the routing tools.
 They give no timing, area or supply result for the changed routes.
+
+### Can the receiver recover and fill the store at 48 MHz?
+
+**The chip rejected a damaged frame and read the next 1,518 bytes
+correctly.** I changed one bit of a 64-byte frame, leaving its original
+checksum in place. The [test](../experiments/design2/combined/long_frame.py)
+checked all the bytes and the bad verdict, asked the receiver to listen
+again, then checked every byte and the good verdict on the long frame.
+The host stayed silent during each frame. It used SPI for both reads.
+
+The first sender ran 100 parts per million slow, the second 100 fast.
+Both moved individual transitions randomly by up to 12.5 ns. The model
+and Verilog agreed for 366,363 clocks. My first test connected the
+sender to pad 9 and listened on pad 6. It saw no frame. I connected
+both ends to pad 6 and repeated it. The [whole-chip test](../experiments/design2/combined/long_pins.py)
+then passed through the actual Verilog pins, as did the existing
+40 MHz test. The test bench scales the digital signals to 4.8 and
+four clocks per bit respectively.
+
+**What I did not check.** These results use RTL. Two fixed sequences
+of edge times do not cover all possible jitter. I did not test a
+transceiver or the electrical behaviour of the pads.

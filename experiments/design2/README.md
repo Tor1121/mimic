@@ -593,3 +593,21 @@ combined chip. The original trial keeps its own RTL, configuration and
 tests. In particular, it keeps its own placement settings. The step
 that changes is `Project.RepairRouting`, after the clock tree and
 global route. The script reads no placement, wires or list of nets.
+
+### A bad frame followed by a maximum-size frame
+
+With the combined chip staged in `../routed` and the tool environment
+active, keep the shell variable `lab` set to the absolute path of
+`experiments/design2` in the experiment checkout. Run the software
+case with replay, then drive the pins. The second command runs the
+existing 40 MHz receive test and the new 48 MHz one.
+
+```sh
+make -C ../routed/verif/replay
+(cd ../routed/sw && PYTHONPATH=../verif/replay:.:tests python3 -m pytest -q -p recorder "$lab/combined/long_frame.py")
+(cd ../routed/test && PYTHONPATH="$lab/combined:../sw/tests" make WAVES=0 COCOTB_TEST_MODULES=test_ethernet_store_chip,long_pins)
+```
+
+To test a routed chip use its final netlist in `test/gate_level_netlist.v`
+and pass `GATES=yes` to the last Make command. The tests scale the
+sender's edge times to the clock of the test bench.
