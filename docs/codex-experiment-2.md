@@ -73,6 +73,10 @@ voltage drops on power and ground at 1.20 V and 25 °C. The flow uses its
 default supply locations. Board wiring and activity on a particular bus
 can change the voltage drop.
 
+The capacitance column counts loads above the maximum allowed by
+the library. The [extra check for loads below the minimum](#do-the-extra-load-checks-flag-any-connected-signals)
+shows the counts for unused outputs and the unused enable input.
+
 ## Frozen chip
 
 The smallest margin is **29.1 ps of hold**. All three routes meet timing.
@@ -2012,7 +2016,7 @@ and DEF file matched the earlier build byte for byte. At
 | 47% | 11, 6, 1 | 13 | 115,235 | 0 |
 | 48% | 10, 10, 3 | 17 | 115,234 | 0 |
 
-After repair there were zero timing, slew, capacitance, fanout,
+After repair there were zero timing, slew, maximum capacitance, fanout,
 routing and antenna violations. The unused clock outputs have
 no load. No other driver lacked a wire delay. Only the unused
 enable input remains open. Both supply rails connected. All 22
@@ -2339,6 +2343,65 @@ failure at 7.28 ns still applies to the ideal sampling model.
 sample settles to one value in time for the next register. Either
 value is allowed near the edge. This check cannot predict how long
 metastability lasts. It excludes pads, package, board and cable.
+
+### What if one half of the clock lasts longer?
+
+**The combined chip still cleared the required margins when the
+clock was high for 45%, 50% or 55% of each period.** The receiver
+samples on both edges of a 48 MHz clock. At 45% the second sample
+comes about 1.042 ns early. At 55% it comes that much later.
+The tightest pulse still had 8.848 ns to spare.
+
+| Request | Time high | Setup (ns) | Hold (ns) | Pulse margin (ns) | Input 6 (ps) | Least of 16 inputs (ps) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | 45% | +0.836044 | +0.190503 | +8.8475 | 5,502 | 5,280 |
+| 40% | 50% | +0.836044 | +0.190503 | +9.8892 | 6,023 | 5,801 |
+| 40% | 55% | +0.836044 | +0.190503 | +9.1440 | 6,462 | 6,321 |
+| 47% | 45% | +0.973166 | +0.188119 | +8.8588 | 5,772 | 5,677 |
+| 47% | 50% | +0.973166 | +0.188119 | +9.9005 | 6,293 | 6,198 |
+| 47% | 55% | +0.973166 | +0.188119 | +9.0300 | 6,152 | 6,152 |
+| 48% | 45% | +0.865564 | +0.179285 | +8.8557 | 5,932 | 5,660 |
+| 48% | 50% | +0.865564 | +0.179285 | +9.8974 | 6,453 | 6,181 |
+| 48% | 55% | +0.865564 | +0.179285 | +9.0386 | 6,168 | 6,168 |
+
+I used the same final wires and libraries in all
+[27 timing runs](../experiments/design2/sampling/shapes.json).
+Each row gives the least margin across the three corners.
+The exported constraints give the period to four decimal places.
+That accounts for the small difference from the original setup
+figures. At 50% all slacks repeated within 1 ps.
+
+The last two columns show how far a line transition may move either
+way in the digital Ethernet check. I repeated the [proof](../experiments/design2/sampling/bounds.py)
+for each input. Allowing both the earliest and latest samples from
+all three clock shapes in the same calculation left at least
+5,404 ps on input 6 and 5,280 ps across all inputs.
+
+**What I did not check.** These are three fixed clock shapes. The
+input result assumes the same limits on line rate and the receiver
+start as the earlier proof. It gives no guarantee for a clock that
+changes shape while a frame is arriving.
+
+### Do the extra load checks flag any connected signals?
+
+**No.** The normal build checks for too much capacitance. I also
+asked for loads below the 0.001 pF minimum. In order of increasing
+placement request, this produced 16, 14 and 18 flags on the combined
+chip. All three clock shapes and corners gave the same counts.
+The original and higher-hold layouts both had 15, 12 and 24 flags at
+50% high time. This added eighteen control runs.
+
+The [netlist check](../experiments/design2/sampling/loadcheck.py)
+identified the external driver assigned to the unused enable input
+and the open outputs of cells that balance the clock tree. Their
+inputs load the clock. Their outputs drive nothing. All reported loads
+were exactly zero. A connected gate or an unexpected driver fails
+the check. The separate queries for minimum period and clock gating
+gave no paths to measure.
+
+**What I did not check.** I did not change a driver or its load.
+There is no measurement of a board clock, metastability or pad
+timing here.
 
 ### From 117 to 1,514 bytes at 48 MHz
 

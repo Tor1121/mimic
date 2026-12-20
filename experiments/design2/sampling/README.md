@@ -93,3 +93,57 @@ and the sampler assumption above. It does not measure metastability,
 duty cycle error, package or board delays, a physical receiver or
 the level on a cable. The calculation does not establish a failure
 threshold outside the stated interval.
+
+## When the clock is high for 45%, 50% or 55% of the period
+
+The receiver samples on both edges. If the clock spends longer
+high, the second sample moves later. [The sweep](duty.py) changes
+only the falling edge. It checks slow, typical and fast conditions
+on all three combined layouts. For comparison, it also checks the
+original and extra-hold layouts with a 50% duty cycle.
+
+[The report reader](report.py) checks the clock time in the timing
+paths. A 5% shift of a 48 MHz clock moves the falling sample by
+1,041⅔ ps. [The calculation](bounds.py) rounds both ends of each
+sampling interval outwards. The last allowance for each pin covers
+all three measured intervals together at that pin and corner.
+It does not establish a bound for clocks that change duty cycle
+while in use.
+
+Start as for the nominal run, with the same chip, libraries and
+an empty directory `work`. Use a different directory for each corner
+and each final layout. Set `mode=combined` or `mode=control`. The
+input timing calculation needs the two-feature model even if the
+control reports cover just the internal timing and clock drivers.
+
+```sh
+export PYTHONPATH="$lab:$lab/combined:$chip/sw"
+times="50"
+if [ "$mode" = combined ]; then times="45 50 55"; fi
+for high in $times
+do
+    mkdir "$work/$high" || exit 1
+    (
+        cd "$work/$high" || exit 1
+        python3 "$lab/sampling/duty.py" "$final" "$tech" "$corner" "$high" || exit 1
+        if [ "$mode" = control ]; then
+            sed -i '/^report_checks -from/d' observe.tcl || exit 1
+        fi
+        sta -no_init -exit observe.tcl > sta.log || exit 1
+    ) || exit 1
+done
+python3 "$lab/sampling/report.py" "$final" "$work" "$mode"
+```
+
+Each row in [the record](shapes.json) has one design, placement
+and corner. Under `timing`, each entry has the same six fields as
+the nominal check, then the number of states reached in the separate
+check of alternate edges. Under `envelope`, the three fields are
+input number, remaining allowance in ps and state count. Control
+runs omit the receiver paths.
+
+The extra load report checks the lower limit on capacitance. The
+standard electrical check covers the upper limit. [The reader](loadcheck.py)
+matches every lower-limit flag to a zero load on an unused output
+in that specific netlist. It rejects any connected load. No minimum
+period or clock gating path was reported by the separate queries.
