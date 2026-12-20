@@ -408,7 +408,7 @@ Setup is hardest in the slow corner, hold in the fast one.
 | | |
 | --- | --- |
 | Cells | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
-| Slowest path, slow corner | 20.000 ns. The chip is built for a 48 MHz clock (a period of 20.833333 ns), so 0.833579 ns are to spare; the competition requires 25 MHz (a period of 40 ns) |
+| Slowest path, slow corner | 20.000 ns, leaving 0.833579 ns to spare in a 20.833333 ns clock period. We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
 | Hold slack, fast corner | 177.135 ps (a ps is a thousandth of a ns) |
 | DRC, LVS, precheck | Passed. The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. [Details](memory-waiver.md) |
 
