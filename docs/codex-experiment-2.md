@@ -2033,3 +2033,30 @@ paths and 5,574 timing-check blocks. The adapter uses one extreme
 delay for the memory output vector and drops one unsupported memory
 timing-check block. Static timing is still needed. I used a period
 of 20,834 ps for equal half cycles. There is no pad or cable model.
+
+### How fast could the receiver fill a queue?
+
+**The receiver can deliver ten bits every 47 clocks.** Planning for
+the nominal ten bits in 48 clocks can underestimate the traffic.
+In any C clocks, the number of successful bit reads is at most
+`(10 × C + 101) / 47`, rounded down. This includes any bit left
+waiting when the interval starts.
+
+I searched the model first. The [search](../experiments/design2/arrivals/README.md)
+closed over 6,303 states that determine the time of a read.
+The first formal run rejected the two clock edges. I enabled the
+solver's two-edge check. An attempt to expose an internal signal
+on the parameterized receiver failed, but the proof using the
+ordinary ports finished without it.
+
+The [proof](../experiments/design2/arrivals/results.json) covers
+arbitrary input samples, including noise. The solver found three
+reads in four clocks. Changing the divisor to 48 failed on the
+same step. I checked both the short burst and a repeating sequence
+of ten reads in the Verilog. With the second sequence the receiver
+returns to exactly the same state after 47 clocks.
+
+**What I did not check.** The receiver stays on in tracking mode
+from reset. The examples permit arbitrary digital inputs and read
+times. I did not require the inputs to describe a valid frame or
+the reads to come from a particular program.

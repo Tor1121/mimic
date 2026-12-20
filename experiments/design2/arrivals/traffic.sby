@@ -1,0 +1,25 @@
+[tasks]
+rate
+tight
+nominal
+
+[options]
+multiclock on
+rate: mode prove
+tight: mode cover
+nominal: mode bmc
+nominal: expect fail
+~rate: depth 256
+
+[engines]
+rate: abc pdr
+~rate: btor btormc
+
+[script]
+nominal: verilog_defines -DNOMINAL
+read_verilog -formal mimic_mrx.v traffic.v
+prep -top traffic -flatten
+
+[files]
+src/mimic_mrx.v
+traffic.v

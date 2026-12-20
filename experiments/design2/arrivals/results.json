@@ -1,0 +1,26 @@
+{
+  "base": "9c0d8b7eda14f6f720f01067e29c2f855fd0c61e",
+  "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "design": {
+    "src/mimic_mrx.v": "c52db9faa07a6413e466695382d5f8046f6c0bb25d127df42967fffc670c283e",
+    "sw/mimic/__init__.py": "10bd3a9dfef6b8bf931fb2c2eb61d43ebf03195024c420b875f629c5d2bc6584",
+    "sw/mimic/model.py": "354d2c72f65faf4608b56ead888be41638278d27133e947e60b8febad01a8c41",
+    "sw/mimic/isa.py": "c9ff8c966a981adf5b72f9b20a6046e1cd7a1bfb3e2dfb89daa18e1d9116ecd4",
+    "sw/mimic/regs.py": "831f5081ac12dec9442c362c11004a06a5f2960e321cd932d288a24a6465ac8e"
+  },
+  "checks": {
+    "traffic.sby": "bdaf398d2e314266098bfc86aa83ba698361e9f125cbb4fdef38d6f5c64cf0b6",
+    "traffic.v": "c6ca3deb10c63ce4f2f0bd8fce19f3feea12e0fd28d700487f108eec95b3e66e",
+    "bound.py": "4dbf01fe30979885157a1aaa053d706517422955eb5be430f01bd92106d46fdc",
+    "samples.v": "317828b63163446745ad0986d5e2d770ee8bd054a3a583eb072206d1027c0cc0"
+  },
+  "proof": "proved",
+  "tight": {
+    "step": 99,
+    "peak": 101
+  },
+  "nominal": {
+    "step": 99,
+    "peak": 104
+  }
+}
