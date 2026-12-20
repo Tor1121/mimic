@@ -1377,8 +1377,9 @@ The three complete builds must include the short link fix as well.
 ### Did any trial break the new tests of programs running together?
 
 **All eight designs agreed with the frozen chip on 197,881 more
-clocks each.** Commit `528f20e` on main added ten tests in
-`sw/tests/test_together.py`. It changed no hardware, model or driver.
+clocks each.** Main added ten tests in `test_together.py`. Read
+them with `git show 528f20e:sw/tests/test_together.py`. That commit
+changed no hardware, model or driver.
 I ran each test with the frozen model and Verilog and replayed those
 same inputs on all eight Verilog designs. I then ran the tests with
 each design's own model beside its Verilog. All 80 runs passed.
