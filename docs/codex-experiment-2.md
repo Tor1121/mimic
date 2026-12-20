@@ -239,9 +239,40 @@ need two delay cells in series. The final route has zero timing,
 slew, capacitance, fanout, antenna and routing violations. Both supplies
 passed a fresh connectivity check and all 22 stripes reach the SRAM.
 
-**What I did not check.** This table covers routing, timing and supply
-checks. The GDS and pin checks are still running. I did not change
-the default build or test a board.
+**What I did not check.** I did not apply the split to placements
+with no fanout error, or retry the two discarded routes through GDS.
+
+### Final cost on the frozen chip
+
+**The higher hold margin passed the complete build at all three
+densities.** The changes below compare each repair with its own
+original route. The area excludes the unchanged memory. The other
+tables above include every retry and the supply estimates.
+
+| Request | Setup (ns) | Hold (ns) | Setup change (ns) | Extra area (µm²) | Extra wire (µm) | Boxes inside SRAM |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | +0.833399 | +0.311212 | -0.000179 | +1,388 | +1,744 | 115,239 |
+| 47% | +0.613985 | +0.317381 | -0.008319 | +2,673 | +2,212 | 115,243 |
+| 48% | +0.634982 | +0.317873 | -0.003094 | +4,728 | +4,769 | 115,232 |
+
+For each GDS build I restored the 14 outputs of the supply analysis
+by hash. The layout, constraints, netlist and all timing numbers
+matched when the flow resumed. Each placement passed all ten prechecks,
+layout versus schematic, both equivalence checks, the check of 2,931
+latches and the same 58 routed pin tests. A separate test caught a
+planted logic error in each netlist.
+
+The last column counts the known layout markers inside the memory.
+There were zero outside it and zero overlaps. I checked all 22 stripes
+on the memory and reran the connectivity check on the final database.
+The unused enable is still open. The timing audit found 14, 11
+and 23 unused clock outputs respectively. No other driver
+was missing wire delay.
+
+**What I did not check.** I did not rebuild the first placement or
+combine this extra hold step with new hardware. The default layout
+has not changed. The voltage drops are estimates, and the pin tests
+do not include package or board delays.
 
 ## What the programs see
 

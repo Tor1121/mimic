@@ -2,8 +2,10 @@
 
 The [notebook](../../../docs/codex-experiment-2.md#more-hold-margin-on-the-frozen-chip)
 gives the costs. This trial keeps the clock at 48 MHz and leaves the
-entire source directory alone. It uses two routes at **each** requested
-density. The second one starts from that placement's own first route.
+entire source directory alone. Each placement needs its original
+route and a second route with the extra delays. At 48% I retried that
+second step twice, once to protect the reset signal and once to fix
+fanout. Each attempt starts from that placement's own first route.
 It needs no list of nets from a different build.
 
 ## How to run it

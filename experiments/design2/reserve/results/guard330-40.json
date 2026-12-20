@@ -25,7 +25,7 @@
   "VGND_connected": true,
   "nl_sha256": "ec8a70bf7a3ce4e74907ac88fadc8aab1a7f3c86cccc5c364b921c852e042257",
   "def_sha256": "b1846570c205e502fec23219ca660d4e4836adea1fedfc723cc06f4c36b26435",
-  "scope": "through_ir",
+  "scope": "gds",
   "librelane_status": 0,
   "selection": {
     "guard_ns": 0.33,
@@ -121,9 +121,44 @@
     "cell": "sg13cmos5l_dfrbpq_1",
     "delay": null
   },
+  "design__lvs_error__count": 0,
+  "magic__drc_error__count": 115239,
+  "magic__illegal_overlap__count": 0,
+  "gds_resume": {
+    "stage": "Magic.StreamOut",
+    "results_through_ir": 0,
+    "ir_state_sha256": "6ec6a3ccdc243406440f88e10d6d226a5c87ddd331baa16424fa219a993a87c3",
+    "restored_sha256": {
+      "odb/<top>.odb": "6b579162e04919e21e35360bbf28629b727d01535e57343b9c69f93d3887f34b",
+      "def/<top>.def": "b1846570c205e502fec23219ca660d4e4836adea1fedfc723cc06f4c36b26435",
+      "sdc/<top>.sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "nl/<top>.nl.v": "ec8a70bf7a3ce4e74907ac88fadc8aab1a7f3c86cccc5c364b921c852e042257",
+      "pnl/<top>.pnl.v": "25944b7129c81580b0a6355d6af7cb9c5c704c6cfa68f2b30e10b957a3815074",
+      "json_h/<top>.h.json": "ad08ccd2fffa5d6b3d402f2a375f386dab34f980105ad94ac378a355c01f68ee",
+      "vh/<top>.vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8",
+      "spef/nom/<top>.nom.spef": "32f1cf66e09e3d564d3ed47449c441d88a336c87b60d52f0e4905671db8f1be0",
+      "sdf/nom_fast_1p32V_m40C/<top>__nom_fast_1p32V_m40C.sdf": "e846b0c4c1ca1e25babce4041b6594179f549e70f6d2df80660c9befbaab499f",
+      "sdf/nom_slow_1p08V_125C/<top>__nom_slow_1p08V_125C.sdf": "66ae6a097bd64b6b24955d5ef92c05f9c164ff007662f693ad545c36e72ff5c9",
+      "sdf/nom_typ_1p20V_25C/<top>__nom_typ_1p20V_25C.sdf": "0b28a70b4686aac16b2c1a000f22d06b6825df51dab67594bc89c6a7c2bc1966",
+      "lib/nom_fast_1p32V_m40C/<top>__nom_fast_1p32V_m40C.lib": "3390101973038ba9ef6ffe76202c7d155abdd0eaff3ea20af799da85d5ecbf8a",
+      "lib/nom_slow_1p08V_125C/<top>__nom_slow_1p08V_125C.lib": "7410c05fd0c45f092d552e1fb74738c1378bb7e43d8bc347489034ad73e4b2ab",
+      "lib/nom_typ_1p20V_25C/<top>__nom_typ_1p20V_25C.lib": "6daaa8cf6e938b36db4126101fc8e8ccbd16964a42a30d4de6d544f4b58132bb"
+    }
+  },
+  "gds_sha256": "f68be0fdfa0fdd0531aa3aa9c65462cae3cb8f8b343181e79816ec5087a32a49",
   "checks": {
     "supply_stripes": 22,
-    "over_empty_space": 9
+    "over_empty_space": 9,
+    "magic_inside": 115239,
+    "magic_outside": 0,
+    "overlap_entries": 0,
+    "latches": 2931,
+    "equivalent_zero": true,
+    "equivalent_one": true,
+    "mutant_rejected": true,
+    "original_pin_list_sha256": "c92aef52445b1583fced56de94593bc8ae0a3fe40666ae1d6b8d4a0aadc62614",
+    "routed_gate": 58,
+    "precheck": 10
   },
   "grid_recheck": {
     "odb_sha256": "6b579162e04919e21e35360bbf28629b727d01535e57343b9c69f93d3887f34b",
