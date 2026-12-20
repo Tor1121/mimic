@@ -645,3 +645,9 @@ registers in the host driver and sets up the three-feature test. It also
 keeps all 30 fault sites and their controls on the lines the existing
 proofs use. The queue model, queue tests and queue proof come from the
 [single-feature patch](queue.patch).
+
+Run `python3 experiments/design2/prove_packing.py` at the top of this
+branch to compare the circuits with two and three features. This proof
+leaves both address matches and all receiver settings free. It checks
+each bit of the next state, the SRAM commands and every output while
+packing is off. It also checks a write that must switch packing on.

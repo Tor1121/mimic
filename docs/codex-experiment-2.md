@@ -1543,3 +1543,22 @@ flip-flops and latches. All 44 layout script tests passed.
 **What I did not check.** This is a third feature on the combined
 chip. None of the timing or power figures for the two features apply to it.
 I have not established that the three fit together at 48 MHz.
+
+### Does adding the queue change a frame in flight?
+
+**It cannot while packing stays off.** The [proof](../experiments/design2/prove_packing.py)
+compares the chip with two features against the same chip with the
+queue option added. Both start with matching reset values. All 5,418
+bits of shared state may take any matching values, including a frame
+part way through reception. The four new bits start at zero.
+
+On each clock without an effective write to turn packing on, all shared
+bits still agree at the next edge. So do the output pins, the host
+response and every memory command. The four new bits stay zero. This
+includes reads of `0x65` and writes with invalid high bits. Writing
+1 to `0x65` after reset breaks the comparison as expected. Both choices
+for undefined bits passed.
+
+**What I did not check.** This is a proof for the flip-flop core.
+It says nothing about the timing of the routed queues or their behaviour
+after a program turns packing on.
