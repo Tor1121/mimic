@@ -1,0 +1,72 @@
+{
+  "base": "9c0d8b7eda14f6f720f01067e29c2f855fd0c61e",
+  "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "tested_tree": "0a0f3b8ecf2d76d953cddca8c3af1c8593152721",
+  "programs": "ccfcd952d78c427377fc52139b79ac5bb38fcc17",
+  "table_sha256": "4268e6a19a197738aec49ce7aad8867eb28c88b683f1c000f646181a755c042b",
+  "groups": {
+    "aud": {
+      "cases": 16,
+      "chips": 23,
+      "clocks": 138138,
+      "tests_sha256": "35f0abd23812ed4cce7b75cad3672c4d295fd95dd5ebdaf996422f25c7c0d3fa"
+    },
+    "caliper": {
+      "cases": 10,
+      "chips": 13,
+      "clocks": 622710,
+      "tests_sha256": "b175dc9aa93e2d0f5ff03f7d2e0b64287ab62fe5bf9ba3b8d7243a41ebd81d07"
+    },
+    "cjtag": {
+      "cases": 4,
+      "chips": 7,
+      "clocks": 19293,
+      "tests_sha256": "0a5a739a8f838d237ef8e86e4a2165c0c0b9e2fee1cf288cc4ae33e981cf53ed"
+    },
+    "ir_irmp": {
+      "cases": 51,
+      "chips": 81,
+      "clocks": 6196618,
+      "tests_sha256": "7a94e5af2af14e7ce671521d8475ebcc26a8d4c42e8f3e248bafcd234b57b74f"
+    },
+    "lfast": {
+      "cases": 15,
+      "chips": 15,
+      "clocks": 180129,
+      "tests_sha256": "90d7c3f55c3c77b873a1cd38a414ba39151bc3189000ef6ceb1ea9023ad7b44d"
+    },
+    "lpc": {
+      "cases": 12,
+      "chips": 12,
+      "clocks": 63585,
+      "tests_sha256": "70ea99dce93d35195b52026c65d4dea91586b096d8ab97a8a9e2fa5ceddd2fa9"
+    },
+    "seven_segment": {
+      "cases": 9,
+      "chips": 9,
+      "clocks": 46428,
+      "tests_sha256": "22380d1ddfefae388108db85048c52829cfc32f0a9ee2ff55bb6ae144454abe5"
+    },
+    "z80": {
+      "cases": 18,
+      "chips": 18,
+      "clocks": 46200,
+      "tests_sha256": "fad93fa931104d5e9ec6e1e398b6a352af3a8baca086a8c09139670e21bfbe08"
+    }
+  },
+  "totals": {
+    "cases": 135,
+    "chips": 178,
+    "clocks": 7313101,
+    "tests_sha256": "7191a7659be0960b958573ebc28ecd8c22127db36c8945e7d272bafde647805c"
+  },
+  "frozen": {
+    "test_rows": 135,
+    "chips": 178,
+    "clocks": 7313101,
+    "differences": 0,
+    "stream_manifest_sha256": "c6d3cf2d319d8c311f58f68a5638eb036891366874b5d2e02f8e44b6c10c4029",
+    "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+  },
+  "mutation_unit_tests": 5
+}

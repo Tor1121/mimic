@@ -1955,3 +1955,34 @@ That count cannot tell us how many would remain at the end.
 **What I did not check.** This attempt gives no final area, wire
 length, slack, grid, voltage drop or GDS result. The earlier timing
 numbers for the original CRC do not describe this circuit.
+
+### Did the follow-up programs still work?
+
+**All 135 tests passed on the frozen chip and on the two-feature
+chip.** These are second attempts at eight problems. They are
+separate from the three blind rounds. Each run matched the original
+replay table in `verif/heldout/second` at `9c0d8b7` byte for byte.
+
+| Program directory | Tests | Simulations | Clocks |
+| --- | ---: | ---: | ---: |
+| `aud` | 16 | 23 | 138,138 |
+| `caliper` | 10 | 13 | 622,710 |
+| `cjtag` | 4 | 7 | 19,293 |
+| `ir_irmp` | 51 | 81 | 6,196,618 |
+| `lfast` | 15 | 15 | 180,129 |
+| `lpc` | 12 | 12 | 63,585 |
+| `seven_segment` | 9 | 9 | 46,428 |
+| `z80` | 18 | 18 | 46,200 |
+| Total | 135 | 178 | 7,313,101 |
+
+I saved the control inputs, ran those same inputs through the
+combined Verilog and found zero differences. The [record](../experiments/design2/combined/followups.json)
+includes the input and binary hashes. A [test](../experiments/design2/test_followups.py)
+rebuilds the counts from the original table and checks the program
+tree. The five unit tests for the fault tool passed on both checkouts
+as well.
+
+**What I did not check.** These are digital simulations. Running
+the same cases again does not increase the number of independent
+examples. I did not take these follow-up programs through gates
+with delays.
