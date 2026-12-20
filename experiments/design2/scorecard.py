@@ -8,6 +8,7 @@ from prepare import HERE, OPTIONS
 from combine import SPEC as COMBINED
 from guided import SPEC as GUIDED
 from routed import SPEC as ROUTED
+from repair_trial import TRIALS as REPAIRED
 
 # SHA-256 of the 58 original test names, in run order, one per line.
 PIN_LIST = "c92aef52445b1583fced56de94593bc8ae0a3fe40666ae1d6b8d4a0aadc62614"
@@ -30,6 +31,8 @@ def design(trial):
         return GUIDED
     if trial == "routed":
         return ROUTED
+    if trial in REPAIRED:
+        return REPAIRED[trial]
     if trial in LAYOUT_OPTIONS:
         case, timing = LAYOUT_OPTIONS[trial]
         return OPTIONS[case]["timing"][timing]
@@ -49,7 +52,8 @@ def check_identity(row, trial, density):
     if row["src"] != spec["source"]:
         raise ValueError("Wrong hardware")
     # A repair implemented outside src/ can keep the same source ID.
-    if trial in ("combined", "guided", "routed") or trial in LAYOUT_OPTIONS or "staged_tree" in row:
+    if (trial in ("combined", "guided", "routed") or trial in LAYOUT_OPTIONS or
+            trial in REPAIRED or "staged_tree" in row):
         if row.get("staged_tree") != spec["staged_tree"]:
             raise ValueError("Wrong layout scripts")
 
@@ -102,7 +106,8 @@ def blockers(row):
         issues.append("precheck")
     joint = {source("combined"): COMBINED, source("guided"): GUIDED,
              source("routed"): ROUTED}.get(row.get("src"))
-    pin_count = 64 if joint else 61 if row.get("src") == source("rxfast") else 59
+    receiver = row.get("src") in {source("rxfast"), source("rxroute"), source("rxmargin")}
+    pin_count = 64 if joint else 61 if receiver else 59
     if joint in (GUIDED, ROUTED) and not verified(row):
         issues.append("timing reports")
     if joint:

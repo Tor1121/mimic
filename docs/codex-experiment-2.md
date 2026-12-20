@@ -1456,3 +1456,21 @@ planted error in a separate run. The latch check found the expected
 **What I did not check.** Only the 40% placement got through GDS.
 The supply drops are estimates. The pin tests are digital simulations.
 This is a local build with no board measurements.
+
+### Can the same routing fixes help the separate trials?
+
+The [new command](../experiments/design2/README.md#trying-the-same-routing-repair-on-one-feature)
+lets us try the repair from the combined chip on one feature at a time.
+The revised CRC has a guide over the memory and a short connection
+between adjacent columns of pins. The original routing code had trouble
+with both kinds of connection on the combined chip.
+
+I checked that the [five versions](../experiments/design2/timing/individual.json)
+keep their original logic and settings. The only files changed in
+`src/` are the repair plugin and its routing script. The new code
+reads each design's own placement. All 43 tests of the layout tools
+passed on each version. The queue has one more test for pin names.
+That passed too.
+
+**What I did not check.** These are tests of the routing tools.
+They give no timing, area or supply result for the changed routes.

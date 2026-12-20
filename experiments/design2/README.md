@@ -573,3 +573,23 @@ a driver without an extracted wire delay, the script looks for it in
 the netlist. It accepts the unused enable and the unconnected outputs
 of clock tree loads. Adding a wire to one of those outputs without
 accounting for its delay fails the check.
+
+### Trying the same routing repair on one feature
+
+To repeat just the routing changes on an individual design, use one
+of the [recorded trials](timing/individual.json). For example, to try
+the revised CRC, start at the top of the experiment checkout.
+
+```sh
+python3 experiments/design2/repair_trial.py crcroute ../two-crcs
+git -C ../two-crcs diff --cached --stat
+(cd ../two-crcs && python3 -m unittest discover -s verif/layout)
+```
+
+The other choices are `fifthroute`, `storeroute`, `queueroute` and
+`rxroute`. Follow [Layout](#layout) in the new directory. This script
+stages the repair plugin, its Tcl script and layout helpers from the
+combined chip. The original trial keeps its own RTL, configuration and
+tests. In particular, it keeps its own placement settings. The step
+that changes is `Project.RepairRouting`, after the clock tree and
+global route. The script reads no placement, wires or list of nets.
