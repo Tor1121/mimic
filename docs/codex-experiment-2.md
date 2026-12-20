@@ -1522,3 +1522,24 @@ left out 43 models that the tests deliberately changed. Their tests ran.
 **What I did not check.** The common input recording leaves each new
 feature off. It checks compatibility. The 35 additional tests cover the
 two features together and separately. This replay measures no wire delay.
+
+### Can one chip record eight addresses while receiving an Ethernet frame?
+
+**It can in simulation.** The host leaves the bus alone while machine 0
+receives a 128-byte Ethernet frame. Machines 1 and 2 reply to different
+addresses. Machine 3 records every request, even those that go
+unanswered. The ordinary queue stalls on request five. With the eight
+halfword slots selected it records all eight, in order. The other
+machines still reply correctly and every frame byte reads back.
+
+The [test](../experiments/design2/README.md#logging-addresses-while-receiving-a-frame)
+runs with and without packing, over SPI and over the register bus. It
+sets bit 3 of `PACK_RX` at `0x65`. The other two controls keep their
+addresses `0x67` and `0x69`. No extra register is needed. All 51 focused
+tests passed in the model first, then again with 977,494 clocks replayed
+on the Verilog. All five feature tests passed in lockstep with both
+flip-flops and latches. All 44 layout script tests passed.
+
+**What I did not check.** This is a third feature on the combined
+chip. None of the timing or power figures for the two features apply to it.
+I have not established that the three fit together at 48 MHz.

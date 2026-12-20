@@ -1,0 +1,335 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 845c12c8633150c12e93cca889acc344d3e84788..ebeda0e344745ddcc34edbf7ffc9998a21c77385 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -53,8 +53,7 @@ module mimic_core #(
+     localparam IMEM_SIZE = 32;       // instruction words per machine
+ 
+     // ------------------------------------------------------ global registers
+-    reg [N_SM-1:0] sm_enable;
+-    reg [N_SM-1:0] pack_rx;
++    reg [N_SM-1:0] sm_enable, pack_rx;
+     reg [7:0]      irq;
+     reg [N_SM-1:0] dbg_rxstall, dbg_rxunder, dbg_txover, dbg_txstall, dbg_wdt;
+     wire [15:0]    inte;
+@@ -97,7 +96,6 @@ module mimic_core #(
+     wire        rd_sel_sm = (h_addr >= A_SM_BASE) && (rd_index < N_SM);
+     wire        wr       = bus_we;
+     wire        wr_glob  = bus_we & ~sel_sm;
+-    // A malformed mask must never flush a queue.
+     wire pack_wr = wr_glob && bus_addr == A_PACK_RX && !(|bus_wdata[31:N_SM]);
+ 
+     // the same decode of the sequencer's address
+@@ -130,14 +128,13 @@ module mimic_core #(
+                           & (cod_manch ? mrx_frame : (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]));
+     // Pins 26 and 30 report masked matches one clock later. Empty masks give zero.
+     // Register both results to keep the comparisons out of the pad-to-pad path.
+-    wire [31:0] pin_match;
++    wire [31:0] pin_match, pin_match_b;
+     reg         match_q;
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) match_q <= 1'b0;
+         else        match_q <= (pin_match[31:16] != 16'd0)
+                                && ((phys ^ pin_match[15:0]) & pin_match[31:16]) == 16'd0;
+     end
+-    wire [31:0] pin_match_b;
+     reg match_b_q;
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) match_b_q <= 1'b0;
+@@ -183,7 +180,7 @@ module mimic_core #(
+             wire        force_v   = wr && mine && (sm_off == A_SM_INSTR);
+             wire        host_push = wr && mine && (sm_off == A_SM_TXF);
+             wire        host_pop  = bus_re && mine && (sm_off == A_SM_RXF);
+-            // a change of the FIFO join bits empties both FIFOs as it lands
++            // A change of either format empties both queues of this machine.
+             wire        flush     = (sw_setup && sw_mine && (sw_off == A_SM_SHIFTCTRL)
+                                      && (sw_data[31:30] != r_shiftctrl[31:30]))
+                                     || (pack_wr && bus_wdata[g] != pack_rx[g]);
+@@ -254,11 +251,9 @@ module mimic_core #(
+                 .join_rx(r_shiftctrl[SHIFTCTRL_FJOIN_RX_LSB]),
+                 .tx_push(host_push | link_move[g]),
+                 .tx_wdata(link_move[g] ? rx_head[32*PREV +: 32] : bus_wdata), .tx_pop(sm_pop),
+-                .tx_rdata(tx_rdata), .tx_empty(tx_empty[g]), .tx_full(tx_full[g]),
+-                .tx_level(txl),
++                .tx_rdata(tx_rdata), .tx_empty(tx_empty[g]), .tx_full(tx_full[g]), .tx_level(txl),
+                 .rx_push(sm_push), .rx_wdata(sm_push_data), .rx_pop(host_pop | link_move[NEXT]),
+-                .rx_rdata(rx_rdata), .rx_empty(rx_empty[g]), .rx_full(rx_full[g]),
+-                .rx_level(rxl)
++                .rx_rdata(rx_rdata), .rx_empty(rx_empty[g]), .rx_full(rx_full[g]), .rx_level(rxl)
+             );
+ 
+             // only machine 0, the head of the FIFO chain, is wired to the
+@@ -462,8 +457,7 @@ module mimic_core #(
+     // ------------------------------------------------------------- registers
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+-            sm_enable <= {N_SM{1'b0}};
+-            pack_rx <= {N_SM{1'b0}};
++            sm_enable <= {N_SM{1'b0}};  pack_rx <= {N_SM{1'b0}};
+             irq <= 8'd0;
+             dbg_rxstall <= 0;  dbg_rxunder <= 0;  dbg_txover <= 0;
+             dbg_txstall <= 0;  dbg_wdt <= 0;
+@@ -472,8 +466,7 @@ module mimic_core #(
+             imem_ptr <= 5'd0;
+             imem_mask <= {N_SM{1'b1}};
+         end else begin
+-            sync0 <= raw_in;
+-            sync1 <= sync0;
++            sync0 <= raw_in;  sync1 <= sync0;
+             pad_out <= pad_out_n;
+             pad_oe  <= pad_oe_n;
+             irq <= (irq & ~(irq_clr_all | host_irq_clr)) | irq_set_all | host_irq_force; // Set wins.
+@@ -484,8 +477,7 @@ module mimic_core #(
+             dbg_txstall <= (dbg_txstall & ~(fdebug_wr ? bus_wdata[FDEBUG_TXSTALL_LSB +: N_SM] : {N_SM{1'b0}})) | sm_txstall;
+             dbg_wdt     <= (dbg_wdt     & ~(fdebug_wr ? bus_wdata[FDEBUG_WDT_LSB     +: N_SM] : {N_SM{1'b0}})) | sm_wdt_fire;
+ 
+-            if (pack_wr)
+-                pack_rx <= bus_wdata[N_SM-1:0];
++            if (pack_wr) pack_rx <= bus_wdata[N_SM-1:0];
+             if (wr_glob) begin
+                 case (bus_addr)
+                     A_CTRL:              sm_enable <= bus_wdata[N_SM-1:0];
+diff --git a/src/mimic_fifo.v b/src/mimic_fifo.v
+index 468d6dcea380ee9a23e2911c5ff977cc8a7ff1af..5b6381cda15f71585a302784de9c3975c7fb2ed0 100644
+--- a/src/mimic_fifo.v
++++ b/src/mimic_fifo.v
+@@ -22,14 +22,11 @@
+ `default_nettype none
+ 
+ module mimic_fifo #(
+-    parameter PACKABLE = 0,
+-    parameter DEPTH_LOG2 = 2                 // DEPTH = 4 words per FIFO
++    parameter DEPTH_LOG2 = 2,                // DEPTH = 4 words per FIFO
++    parameter PACKABLE = 0
+ ) (
+-    input  wire        clk,
+-    input  wire        rst_n,
+-    input  wire        flush,
+-    input  wire        join_tx,
+-    input  wire        join_rx,
++    input  wire        clk, rst_n, flush,
++    input  wire        join_tx, join_rx,
+     input  wire        pack_rx,      // two samples per RX word, unjoined only
+     input  wire        take_top,     // right-shifting IN fills the top first
+ 
+@@ -56,9 +53,10 @@ module mimic_fifo #(
+     reg [AW-1:0] tx_wr, tx_rd, rx_wr, rx_rd;
+     reg [AW:0]   tx_cnt, rx_cnt;             // 0 .. 2*DEPTH
+ 
+-    wire half_rx = (PACKABLE != 0) && pack_rx && !join_tx && !join_rx;
+     wire [AW:0] tx_depth = join_rx ? {(AW+1){1'b0}} : (join_tx ? 2*DEPTH : DEPTH);
+-    wire [AW:0] rx_depth = join_tx ? {(AW+1){1'b0}} : ((join_rx || half_rx) ? 2*DEPTH : DEPTH);
++    wire [AW:0] rx_depth = join_tx ? {(AW+1){1'b0}} : (join_rx ? 2*DEPTH : DEPTH);
++    wire half_rx = (PACKABLE != 0) && pack_rx && !join_tx && !join_rx;
++    wire [AW:0] rx_capacity = half_rx ? 2*DEPTH : rx_depth;
+ 
+     // pointers wrap inside the region each FIFO owns
+     wire [AW-1:0] tx_wrap = join_tx ? {AW{1'b1}} : {1'b0, {DEPTH_LOG2{1'b1}}};
+@@ -68,7 +66,7 @@ module mimic_fifo #(
+     assign tx_empty = (tx_cnt == 0);
+     assign tx_full  = (tx_cnt >= tx_depth);
+     assign rx_empty = (rx_cnt == 0);
+-    assign rx_full  = (rx_cnt >= rx_depth);
++    assign rx_full  = (rx_cnt >= rx_capacity);
+ 
+     wire do_tx_push = tx_push & ~tx_full;
+     wire do_tx_pop  = tx_pop  & ~tx_empty;
+@@ -96,30 +94,21 @@ module mimic_fifo #(
+     wire [31:0]   a_rdata = mem[{1'b0, a_raddr}];
+     wire [31:0]   b_rdata = mem[{1'b1, b_raddr}];
+ 
+-    assign tx_rdata = (join_tx &  tx_rd[AW-1])    ? b_rdata : a_rdata;
+-    // Slots 0..3 are the lower halves of bank B, slots 4..7 the upper.
+-    wire [15:0] half_head = rx_rd[AW-1] ? b_rdata[31:16] : b_rdata[15:0];
+-    assign rx_rdata = half_rx ? {2{half_head}} :
+-                      (join_rx & ~rx_raddr[AW-1]) ? a_rdata : b_rdata;
+-
+     // levels are reported in 4 bits (DEPTH_LOG2 <= 2 keeps them exact)
+     wire [AW+4:0] tx_cnt_w = {4'd0, tx_cnt};
+     wire [AW+4:0] rx_cnt_w = {4'd0, rx_cnt};
+     assign tx_level = tx_cnt_w[3:0];
+     assign rx_level = rx_cnt_w[3:0];
+ 
+-    // Only the RX bank needs two enables. A full word write opens both
+-    // gates together. Each clock gate follows its enable
+-    // while clk is low, so a write passes one whole rising edge even if
+-    // the pointer moves at that edge. Reset still reaches every bit.
++    // Only the RX bank needs two enables. Full words open both gates.
++    // The gates sample while clk is low, so each write gets a whole edge.
+     genvar w, part;
+     generate
+         for (w = 0; w < 2*DEPTH; w = w + 1) begin : g_word
+             wire we = (w < DEPTH) ? a_we & (a_waddr == w[LW-1:0])
+                                   : b_we & (b_waddr == w[LW-1:0]);
+             wire [31:0] data = (w < DEPTH) ? a_wdata : b_wdata;
+-            localparam PARTS = (PACKABLE != 0 && w >= DEPTH) ? 2 : 1;
+-            localparam BITS = 32 / PARTS;
++            localparam PARTS = (PACKABLE != 0 && w >= DEPTH) ? 2 : 1, BITS = 32 / PARTS;
+             wire [31:0] word;
+             for (part = 0; part < PARTS; part = part + 1) begin : g_part
+                 wire load_part = we & ((w < DEPTH) | ~half_rx | (rx_wr[AW-1] == part[0]));
+@@ -157,14 +146,10 @@ module mimic_fifo #(
+             tx_wr <= 0;  tx_rd <= 0;  tx_cnt <= 0;
+             rx_wr <= 0;  rx_rd <= 0;  rx_cnt <= 0;
+         end else begin
+-            if (do_tx_push)
+-                tx_wr <= (tx_wr + 1'b1) & tx_wrap;
+-            if (do_rx_push)
+-                rx_wr <= (rx_wr + 1'b1) & rx_wrap;
+-            if (do_tx_pop)
+-                tx_rd <= (tx_rd + 1'b1) & tx_wrap;
+-            if (do_rx_pop)
+-                rx_rd <= (rx_rd + 1'b1) & rx_wrap;
++            if (do_tx_push) tx_wr <= (tx_wr + 1'b1) & tx_wrap;
++            if (do_rx_push) rx_wr <= (rx_wr + 1'b1) & rx_wrap;
++            if (do_tx_pop)  tx_rd <= (tx_rd + 1'b1) & tx_wrap;
++            if (do_rx_pop)  rx_rd <= (rx_rd + 1'b1) & rx_wrap;
+             tx_cnt <= tx_cnt + {{AW{1'b0}}, do_tx_push} - {{AW{1'b0}}, do_tx_pop};
+             rx_cnt <= rx_cnt + {{AW{1'b0}}, do_rx_push} - {{AW{1'b0}}, do_rx_pop};
+             if (flush) begin
+@@ -174,6 +159,12 @@ module mimic_fifo #(
+         end
+     end
+ 
++    assign tx_rdata = (join_tx &  tx_rd[AW-1])    ? b_rdata : a_rdata;
++    // Slots 0..3 are the lower halves of bank B, slots 4..7 the upper.
++    wire [15:0] half_head = rx_rd[AW-1] ? b_rdata[31:16] : b_rdata[15:0];
++    assign rx_rdata = half_rx ? {2{half_head}} :
++                      (join_rx & ~rx_raddr[AW-1]) ? a_rdata : b_rdata;
++
+ `ifdef FORMAL_GATES
+     // The source and its enable meet setup. Let them change freely
+     // between rising edges, and let reset reach even stopped clocks.
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index a65fafee3da6045cd8d0db80c736972796647552..d8182415cc5836f5fa7a2da8e9eaa7d420ea41c0 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -44,6 +44,7 @@ localparam [6:0]  A_CRC_INIT_A = 7'h61;
+ localparam [6:0]  A_CRC_INIT_B = 7'h62;
+ localparam [6:0]  A_PIN_MATCH_B = 7'h67;
+ localparam [6:0]  A_MRX_CLOCK = 7'h69;
++localparam [6:0]  A_PACK_RX = 7'h65;
+ localparam [31:0] ID_VALUE = 32'h4D494D43;
+ localparam [6:0]  A_IMEM_WORDS = 7'h20;
+ localparam integer IMEM_PTR_ADDR_LSB = 0;
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index aa2d2007116b247a21024d425d2a791cc7fc6801..c39c1058897fa637bd8db4253cad9425921530d9 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -166,6 +166,7 @@ class Host:
+         self._enable = 0
+         self._second_match = False
+         self._rx48 = False
++        self._packed_rx = False
+ 
+     # ---- programs ---------------------------------------------------------
+     def load_program(self, prog, sm=None, offset=0):
+@@ -227,6 +228,8 @@ class Host:
+         self.set_enabled(every, False)
+         if self._second_match:    # keep the old sequence of bus clocks until first use
+             self.pin_match(second=True)
++        if self._packed_rx:    # keep the old sequence of bus clocks until first use
++            self.pack_rx(0)
+         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
+             self.bus.write(reg, 0)
+@@ -379,6 +382,13 @@ class Host:
+         """The CRC register, as a `width`-bit number."""
+         return self.bus.read(R.CRC_REG) >> (32 - width)
+ 
++    def pack_rx(self, mask):
++        """Eight halfwords in unjoined RX. Changing a bit clears both queues of that machine."""
++        if not 0 <= mask < (1 << self.n_sm):
++            raise ValueError("invalid RX packing mask")
++        self.bus.write(R.PACK_RX, mask)
++        self._packed_rx = bool(mask)
++
+     def tx_level(self, sm):
+         return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF
+ 
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index 2697f4cbcec5770862e0291b0505371e99fd1204..2519515b004b9d0beb114053264b141f4cc9c8c5 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -51,6 +51,7 @@ CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT take
+ CRC_INIT_B = 0x62
+ PIN_MATCH_B = 0x67        # same format and delay as PIN_MATCH, read on input pin 30
+ MRX_CLOCK = 0x69         # 0 for 40 MHz, 1 for 48 MHz, 2 for 48 MHz with tracking. Bit 0 wins.
++PACK_RX = 0x65           # [3:0] split each selected RX word into two samples when unjoined
+ 
+ ID_VALUE = 0x4D494D43
+ 
+diff --git a/sw/tests/test_address_log.py b/sw/tests/test_address_log.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..47f797cb739911a5a706cf10d0730d84459f5361
+--- /dev/null
++++ b/sw/tests/test_address_log.py
+@@ -0,0 +1,68 @@
++"""Answer two addresses, log eight bus requests and receive a frame at 48 MHz."""
++import pytest
++
++from mimic import regs as R
++from mimic.drivers.ethernet import StoreEthernet
++from test_ethernet_rx import RD, TD, TX
++from test_ethernet_store_rx import RX, packet
++from test_mrx_track import Wire
++from util import Bench, example, start
++
++LOG = """
++.program address_log
++    wait 0 gpio 7
++    in pins, 2
++    wait 1 gpio 7
++"""
++
++
++@pytest.mark.parametrize("spi", [False, True])
++@pytest.mark.parametrize("packed", [False, True])
++def test_address_log(spi, packed):
++    line = Wire()
++    idle = 1 << 7
++    request = idle
++
++    def sample():
++        return request | line.sample()
++
++    b = Bench(spi=spi, pads=sample, mid=sample)
++    h = b.host
++    h.manchester_rx_clock(48, follow=True)
++    port = StoreEthernet(h, TX, RX, TD, RD, pulse_log2=None)
++    h.set_enabled(14, False)
++    h.pack_rx(8 if packed else 0)
++    for sm, flag in enumerate((R.VPIN_MATCH, R.VPIN_MATCH_B), 1):
++        h.pin_match({2: sm & 1, 3: sm >> 1, 7: 0}, second=sm == 2)
++        start(b, example("address_match"), sm=sm, enable=False,
++              in_pins=(flag,), set_pins=(sm - 1, 1))
++        h.sm_set_pindirs(sm, sm, sm)
++    start(b, LOG, sm=3, enable=False, in_pins=(2,), in_shift=(False, True, 2))
++    h.enable_in_sync(14)
++    port.listen()
++
++    # The host is absent throughout the frame. Include unselected addresses.
++    raw = packet(128)
++    ticks = line.send(raw, phase=4, ppm=100, jitter=12.5, seed=18)
++    b.run(512)
++    addresses = (1, 0, 2, 3, 0, 2, 1, 3)
++    for address in addresses:
++        request = address << 2
++        b.run(12)
++        assert b.model.pads_oe & 3 == 3
++        assert b.model.pads_out & 3 == (address if address in (1, 2) else 0)
++        request |= idle
++        b.run(12)
++        assert b.model.pads_out & 3 == 0
++    b.run(ticks - 512 - 24 * len(addresses))
++    assert port.poll_raw() == (raw, True)
++    assert h.rx_level(3) == (8 if packed else 4)
++    stalled = 1 << (R.FDEBUG_RXSTALL_LSB + 3)
++    assert bool(b.bus.read(R.FDEBUG) & stalled) == (not packed)
++    for address in addresses[:8 if packed else 4]:
++        assert h.get(3) == (address * 0x10001 if packed else address)
++    if packed:
++        assert h.rx_empty(3)
++    h.clear()
++    for reg in (R.PACK_RX, R.MRX_CLOCK, R.PIN_MATCH, R.PIN_MATCH_B):
++        assert b.bus.read(reg) == 0

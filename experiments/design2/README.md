@@ -611,3 +611,37 @@ make -C ../routed/verif/replay
 To test a routed chip use its final netlist in `test/gate_level_netlist.v`
 and pass `GATES=yes` to the last Make command. The tests scale the
 sender's edge times to the clock of the test bench.
+
+### Logging addresses while receiving a frame
+
+Use this separate worktree to try the eight-slot receive queue with
+both address registers and the receiver at 48 MHz. The same repair
+runs on this chip. Its routes need their own measurements.
+
+```sh
+lab="$PWD/experiments/design2"
+python3 "$lab/packing.py" ../packed
+cd ../packed
+python3 -m unittest discover -s verif/layout
+make -C verif/replay
+(
+    cd sw
+    PYTHONPATH=../verif/replay:. python3 -m pytest -p recorder -q \
+        tests/test_address_log.py tests/test_packed_rx.py \
+        tests/test_match_while_receiving.py tests/test_two_matches.py \
+        tests/test_mrx48.py tests/test_mrx_track.py tests/test_mrx_select.py
+)
+for storage in ff latch
+do
+    for module in packed_rx address_and_frame two_matches mrx48 mrx_track
+    do
+        make -C verif/lockstep STORAGE="$storage" MODULE="$module" COCOTB_TEST_MODULES="$module"
+    done
+done
+```
+
+The [integration patch](combined/packing.patch) keeps the other two
+registers in the host driver and sets up the three-feature test. It also
+keeps all 30 fault sites and their controls on the lines the existing
+proofs use. The queue model, queue tests and queue proof come from the
+[single-feature patch](queue.patch).
