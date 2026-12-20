@@ -1,0 +1,139 @@
+{
+  "base": "adcfebca886b4cbf9a88561787ac9d0c98909390",
+  "circuits": {
+    "frozen": {
+      "tree": "31490a649e53b241615b3e161b291650b41d626e",
+      "source": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+      "binary_sha256": "b19fa8923e5a2c8bc6fe955c7ea5dd63324170e9233d3dc438c65ac5118d1003"
+    },
+    "combined": {
+      "tree": "d2d56d7abd1c8721b0d5c6e9d03b6919b27d1b2c",
+      "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+      "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+    }
+  },
+  "files": {
+    "assemble_burst.py": "2d5d60a4f261d044602de98da041a3fcd1bf635972e927b91fa7c1a68dd18595",
+    "burst.py": "c6baabba766fc98b874c5f5e9f47e659cff5fe7d56bf04e0856a2417050398d5",
+    "burst_pins.py": "e2f0684f6700f2cf5bed5c478905412bb7c575383171a57b46d911f40c5a1e94",
+    "check_burst.py": "257c2ff4a81347818972b6f7cfe7349174ddbc8dd807a8648e8742b5f2bb5f29",
+    "edges.py": "2ba0fcf640b7f5ebe2af6c6ac4355cbc0efd5fcee88da541852969daef201084",
+    "spi_burst.pio": "4954bbce623e61f8e8ac0d321c2c36a4d35943d9c9ab4d2e92b2efd639311355",
+    "timing.py": "3ed899a637185491cc12169734188543855dc03f625476e9bbaddb61c913e5a2",
+    "history/manual.pio": "c7fffdcaa376468f44ea2f28db07136dcf36b56cfc00dba9cae4bc40f3ebdf52",
+    "history/refill.pio": "184b15512995218788c5c466147f8f62ea14785f3a145c962077d42c6fd8baad"
+  },
+  "first": {
+    "cases": 14,
+    "chips": 14,
+    "clocks": 613939,
+    "tests_sha256": "f0e317194fd21471e4f46dd598dbe6277399f6b74178f6e1b2e723b5723041c3"
+  },
+  "revised": {
+    "cases": 14,
+    "chips": 14,
+    "clocks": 608931,
+    "tests_sha256": "3a3aa2fd84370a796327a90d7fc2b756632df0e3bf43a7f79dfee9f9f5fba1c1"
+  },
+  "final": {
+    "cases": 14,
+    "chips": 14,
+    "clocks": 608931,
+    "tests_sha256": "3a3aa2fd84370a796327a90d7fc2b756632df0e3bf43a7f79dfee9f9f5fba1c1"
+  },
+  "edges": {
+    "cases": 11,
+    "chips": 11,
+    "clocks": 836144,
+    "tests_sha256": "47a96abea1bf91c5879039b2c04a0df58862f276f028d31444067d3d35c350bb"
+  },
+  "proof": {
+    "files": {
+      "burst.sby": "77dc7d67c58c6e7b3cf30e3164e0926e9d1899bd697ab2ce7cde237f2ecdfa0e",
+      "burst.v": "3010497072b439ce927c99d1e20c3a76bbfdc456595a072b558b45a7d59ffb3b",
+      "image.py": "08f42341ee7f8bddb530a969d06d60cb90f28c531f137cf73073c24aed9c602d",
+      "steps.py": "2d68c9c4e41fac195f17ae931b7e3c1c6b5019cc6771b6df75f4f87f7f4dddb5",
+      "sweep.py": "5b3fb0c5bedd23e2b0158c39f90676f6502049259a1a42998771cf0e77ecbc0b"
+    },
+    "regs_sha256": {
+      "frozen": "4599c0e6b6a77fde362553e0af4817edca3280f7ba0103ed8be64ccc5681caeb",
+      "combined": "249c0e6b4f06cc95f706d3682772a1336bc9cc7ff8aa00e9f0062b7471603df8"
+    },
+    "image_sha256": "41e3275939b4d6b98575a7850a6e7fc26b8fc83ccbc52744d4c79b3b6aaae968",
+    "steps_sha256": "d53317c538382493e13c8f59208a5c170e5e11c1a381b94f559ea57e02b9ae29",
+    "sm_sha256": "4ccb7a2710dcbc57efafdd2c046cfa8d081c62246cb1496857f7cd5413eedb5d",
+    "both": {
+      "transfer": "pass",
+      "bit": {
+        "line": 95,
+        "step": 1
+      },
+      "refill": {
+        "line": 92,
+        "step": 1
+      }
+    }
+  },
+  "timing": {
+    "complete": {
+      "half": 8,
+      "lead": 3,
+      "select": 12,
+      "states": 6276,
+      "releases": 6595,
+      "earliest": 2,
+      "latest": 28
+    },
+    "limit": {
+      "half": 7,
+      "lead": 2,
+      "select": 12,
+      "states": 6282,
+      "releases": 6600,
+      "earliest": 2,
+      "latest": 28
+    },
+    "missed": [
+      {
+        "half": 8,
+        "lead": 4,
+        "rises": 1,
+        "pc": 4
+      },
+      {
+        "half": 7,
+        "lead": 3,
+        "rises": 1,
+        "pc": 4
+      },
+      {
+        "half": 6,
+        "lead": 2,
+        "rises": 1,
+        "pc": 4
+      }
+    ]
+  },
+  "pins": [
+    {
+      "end_ps": 1651245755,
+      "tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e"
+    },
+    {
+      "end_ps": 1651245755,
+      "request": 40,
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93"
+    },
+    {
+      "end_ps": 1651245755,
+      "request": 47,
+      "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73"
+    },
+    {
+      "end_ps": 1651245755,
+      "request": 48,
+      "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d"
+    }
+  ],
+  "period_ps": 20834
+}

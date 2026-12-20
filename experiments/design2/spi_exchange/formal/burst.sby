@@ -1,0 +1,29 @@
+[tasks]
+transfer
+bit broken
+refill broken
+
+[options]
+mode bmc
+depth 2
+broken: expect fail
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal mimic_sm.v
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:wdt_cnt mimic_sm/w:cod_tx_flip
+bit: verilog_defines -DWRONG
+refill: verilog_defines -DNOHOLD
+read_verilog -formal burst.v
+prep -top burst -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+burst.v
+program.vh
+steps.vh

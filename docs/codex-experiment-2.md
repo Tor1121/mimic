@@ -2629,3 +2629,55 @@ comparison out of that directory and kept all build checks intact.
 I did not change the combined layout or measure a new timing,
 area, wire or power result. Only the frozen design has demonstrated
 at least +0.300 ns of hold at all three densities.
+
+### One SPI target can exchange 20 bytes each way
+
+**A controller sent and received 20 bytes without waiting for the
+host.** The shipped SPI target puts each byte in a word, so each
+queue holds four bytes. The [burst target](../experiments/design2/spi_exchange/README.md)
+packs four bytes per word. Four words in a queue and one in a
+shift register make 20 bytes. It uses 27 instructions on one
+machine. It changes no register, cell, wire or timing path.
+
+The cost is that the host has to arm it before each exchange and
+prepare the entire reply. It works down to a single bit. It can
+also report an empty selection. A 161st bit is an error.
+
+The first version loaded the next word by instruction. With a
+12-clock pause before bit 32 and eight clocks per half bit, bit 33
+appeared two clocks late. With nine clocks per half bit the worst
+case arrived just on the edge. Ten gave two clocks to spare.
+
+Automatic refill gave three clocks at the word boundary with eight
+clocks per half bit. Then [a test](../experiments/design2/spi_exchange/edges.py)
+found the second version could miss an extra bit with seven clocks
+per half bit. A pause of 13 or 37 clocks made the watchdog return
+too late. Moving one jump fixed that case. Both failures still
+reproduce on the earlier programs.
+
+At 48 MHz the final program allows **3 MHz SPI** in the digital
+model. The [pause search](../experiments/design2/spi_exchange/formal/sweep.py)
+checked 6,276 states at the ends of high and low intervals and
+6,595 ways to stop. It allows arbitrarily long pauses. With eight
+clocks per half bit there is one clock to spare after the two input
+synchronizers. Seven can use it all. Allow 12 clocks after
+selecting and 32 after releasing select.
+
+On each chip the [machine check](../experiments/design2/spi_exchange/formal/burst.v)
+matched a step of the search for arbitrary data and failed when
+I reversed the outgoing bit order or disabled refill. The first two
+programs passed 14 tests in 613,939 and 608,931 clocks respectively
+before the edge tests exposed their limits. The final program and
+[the edge tests](../experiments/design2/spi_exchange/results.json)
+gave 25 passes and 1,445,075 matching clocks on each chip.
+
+The [pin test](../experiments/design2/spi_exchange/burst_pins.py)
+used a separate SPI port to arm and read the chip. It tried 160,
+155, 161 and 160 bits in that order. It checked each valid reply
+bit a clock early and again at the edge. The RTL and all three
+routed netlists finished at 1,651,245.755 ns.
+
+**What I did not check.** There were no gate delays on the pin
+tests. I did not measure the pad timing or try a bus shared with
+another target. The proof starts with a loaded machine. It does
+not prove the host software or the synchronizers.

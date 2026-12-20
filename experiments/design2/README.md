@@ -761,3 +761,9 @@ bytes as long as their baud rate and character boundaries are the same.
 
 [This program](line_crc/README.md) checks two independent messages and
 keeps the bytes of both. It uses three machines and one hardware CRC.
+
+### Twenty bytes each way on one SPI target
+
+[The burst target](spi_exchange/README.md) uses both shift registers
+and both queues of one machine. The host arms it for each exchange.
+The tests include every length from zero through 160 bits.

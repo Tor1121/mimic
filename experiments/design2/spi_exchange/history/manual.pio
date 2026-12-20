@@ -1,0 +1,55 @@
+; A single mode 0 transaction, up to 160 bits both ways.
+; The first reply word is in OSR. Each FIFO holds four full words.
+; Shift left. No auto transfers. MOV STATUS tests for RX level < 4.
+; MOSI, SCK and active-low select are consecutive inputs. JMP on select.
+; OUT writes MISO. Side set enables or releases that same pin.
+.program spi_burst
+.side_set 1 opt pindirs
+
+idle:
+    jmp pin idle
+    set x, 31 side 1
+.wrap_target
+next_bit:
+    set y, 0
+fall:
+    wait 0 pin 1
+    mov pins, ::osr
+high:
+    set y, 1
+    wait 1 pin 1
+    in pins, 1
+    out null, 1
+    jmp x-- next_bit
+    mov y, status
+    jmp !y full
+    push noblock
+    pull noblock
+    set x, 31
+.wrap
+
+; A watchdog timeout means idle clock or a pause. Return to the
+; interrupted wait while select is still low. Y identifies the wait.
+public check:
+    jmp pin finished
+    jmp !y fall
+    jmp y-- inspect
+inspect:
+    jmp !y high
+    jmp !x last_low
+    jmp last_high
+
+; Keep word five in ISR. Any extra rising edge is an error.
+full:
+    set x, 0 side 0
+last_low:
+    set y, 2
+    wait 0 pin 1
+    set x, 1
+last_high:
+    set y, 2
+    wait 1 pin 1
+public overflow:
+    jmp overflow side 0
+public finished:
+    jmp finished side 0

@@ -1,0 +1,53 @@
+; Mode 0. Up to 160 bits each way. Load word 0 into OSR and words 1
+; through 4 into TX before enabling. Shift left, autopull at 32.
+; MOSI, SCK and active-low select are consecutive inputs. JMP on select.
+; OUT writes MISO. Side set enables or releases that same pin.
+.program spi_burst
+.side_set 1 opt pindirs
+
+idle:
+    jmp pin idle
+    set x, 31 side 1
+.wrap_target
+next_bit:
+    mov y, ~null
+fall:
+    wait 0 pin 1
+    mov pins, ::osr
+    set y, 0
+rise:
+    wait 1 pin 1
+    in pins, 1
+    out null, 1
+    jmp x-- next_bit
+    jmp !osre save
+
+; Word five stays in ISR. Release the pin and watch for a 161st bit.
+    set x, 1 side 0
+last_low:
+    set y, 1
+    wait 0 pin 1
+    set x, 2
+last_high:
+    set y, 2
+    wait 1 pin 1
+public overflow:
+    jmp overflow side 0
+public finished:
+    jmp finished side 0
+
+; A pause can outlast the watchdog. Return to the interrupted wait.
+; On the first 160 bits X is 0 to 31. Y is zero on a rising wait,
+; all ones on a falling wait. Then X and Y are both 1 or both 2.
+public check:
+    jmp pin finished
+    jmp !y rise
+    jmp x!=y fall
+    jmp y-- inspect
+inspect:
+    jmp !y last_low
+    jmp last_high
+save:
+    push noblock
+    set x, 31
+.wrap
