@@ -534,9 +534,23 @@ self-test: it tells us the logic works before any wiring is involved.
 
 ### The pin assignment
 
-Our host uses `ui_in[0..2]` and `uo_out[3]` for SPI. We use
-`ui_in[3]` and `uo_out[4]` for UART by convention. Check the board's
-routing and peripheral assignments before connecting it.
+The [ETR demo board](https://tinytapeout.com/specs/pcb-etr/) routes all four host signals to the
+RP2350's **SPI0** pins. The [board pinout](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/README.md#rp2-pinout)
+and [firmware map](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/pins/gpio_map_dbv3.py#L90-L122) agree.
+
+| Mimic pin | Signal at Mimic | Controller pin | Hardware function |
+| --- | --- | --- | --- |
+| `ui_in[0]` | Chip select, active low | GPIO17 | SPI0 CS |
+| `ui_in[1]` | Serial clock | GPIO18 | SPI0 SCK |
+| `ui_in[2]` | MOSI in | GPIO19 | SPI0 TX |
+| `uo_out[3]` | MISO out | GPIO36 | SPI0 RX |
+| `ui_in[3]` | UART RX | GPIO20 | UART1 TX |
+| `uo_out[4]` | UART TX | GPIO37 | UART1 RX |
+
+[The host driver](../sw/board/tt_demo.py) uses `SoftSPI` on those pins
+and drives select itself. The UART pair follows one of the
+[recommended serial connections](https://tinytapeout.com/specs/pinouts/#uart-to-usb).
+A program must assign the UART signals to those pins to use it.
 
 ## 5. Host interface
 

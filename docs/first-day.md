@@ -34,12 +34,13 @@ Substitute the port you found. Check available storage and existing files
 before copying. At `>>>` enter the Python below. If a running script has
 the console, interrupt it with Ctrl-C. Ctrl-] exits the serial console.
 
-The RP2 is the **host**, the controller that gives Mimic work. It uses SPI
-(Serial Peripheral Interface) to read a **register**, a numbered 32-bit
-word. Check the controller wiring against [our pin map](../info.yaml)
-before use. Input `ui_in[0]` selects the chip when low, `ui_in[1]` carries
-the serial clock (SCK), `ui_in[2]` takes data in (MOSI) and `uo_out[3]`
-sends data back (MISO).
+The [ETR demo board](https://tinytapeout.com/specs/pcb-etr/) already wires the four host SPI
+signals. No jumpers are needed. The RP2350 reads a **register**, a
+32-bit word, over this link. Its [SPI0 pins](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/README.md#rp2-pinout)
+are GPIO17 to `ui_in[0]` (active-low select), GPIO18 to `ui_in[1]`
+(SCK), GPIO19 to `ui_in[2]` (MOSI) and GPIO36 from `uo_out[3]` (MISO).
+The [driver](../sw/board/tt_demo.py) uses software SPI. Leave the input switches off to avoid
+[conflicting drives](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/pins/pins.py#L234-L251).
 
 ```python
 import tt_demo
@@ -58,6 +59,34 @@ Each read of [register 0x0E](registers.md#global) should print `4D494D43`
 and clock generation first. With a clock but a wrong ID, suspect reset or
 the SPI port. Run `tt, host = tt_demo.connect(spi_hz=100000)` and repeat
 just the read. Inspect the four signals below before loading a program.
+
+### Project clocks on the ETR board
+
+Pass the project rate in Hz, for example `tt_demo.connect(clk_hz=48000000)`.
+The [SDK](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L340-L392) sets the controller system clock
+and drives GPIO16 with pulse-width modulation (PWM). The project clock
+is separate from SPI's SCK.
+
+| Project (MHz) | RP2350 system (MHz) | PWM divide by | High / low ticks | Duty | Divider error |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 48 | 96 | 2 | 1 / 1 | 50% | 0 ppm |
+| 40 | 80 | 2 | 1 / 1 | 50% | 0 ppm |
+| 24 | 96 | 4 | 2 / 2 | 50% | 0 ppm |
+| 20 | 120 | 6 | 3 / 3 | 50% | 0 ppm |
+| 10 | 120 | 12 | 6 / 6 | 50% | 0 ppm |
+
+**All five rates are exact at 50% duty with a nominal 12 MHz crystal.**
+The [frequency search](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L449-L495) starts at 133 MHz
+for these rates and takes the first exact even divisor. For example,
+120 MHz divided by three would give 40 MHz with unequal half cycles.
+The SDK chooses 80 MHz divided by two. The PWM prescaler stays at one.
+The table counts system ticks in each full period.
+
+The crystal's own frequency error still passes through. Check
+`machine.freq()` after `import machine` and `tt.auto_clocking_freq`
+for the configured rates in Hz. Use a scope for the waveform.
+The [clock calculations](../flow/reports/rules-check-2026-12-20.md#clock-calculations)
+trace the PLL and PWM settings.
 
 ## 2. Run one instruction on machine 0
 
@@ -170,9 +199,13 @@ before wiring. Skip any circuit you cannot verify. The `assert` lines
 check the ID at each new clock rate. If an assertion fails, stop and
 return to step 1 before testing the circuit.
 
-[peer_demo.py](../sw/board/peer_demo.py) also needs free pins on the
-controller running it. Only if those pins are available at 3.3 V, connect
-pad 0 to GP5 (receive), pad 1 to GP4 (transmit) and share ground.
+**Steps 5 and 6 use the separate test controller's wiring.** On ETR,
+[GPIO4–7 are management pins](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/pins/gpio_map_dbv3.py#L123-L130).
+Skip these two examples on the stock ETR board. The
+[UART1 pair](architecture.md#the-pin-assignment) is wired to different
+Mimic pins. The [peer script](../sw/board/peer_demo.py) assumes free
+GPIO4–7 on the controller running it. Only on a compatible setup,
+connect pad 0 to GP5 (receive), pad 1 to GP4 (transmit) and share ground.
 
 ```python
 import peer_demo
@@ -243,9 +276,10 @@ new address in the log. Disconnect USB before reusing pad 6.
 board controller. For tight accuracy such as ±100 ppm for 10BASE-T, the
 [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq) advises driving the clock
 pin from a dedicated oscillator. Its +92 ppm measurement was on one board
-at 60 MHz. Check your own source. If using an external clock, disable the
-controller's clock output and omit the PWM call in `tt_demo.connect()`
-before connecting the oscillator. Never drive the pin from both sources.
+at 60 MHz. Check your own source. For step 9, the
+[40 MHz oscillator option](external-parts.md#optional-40-mhz-oscillator-for-ethernet)
+explains how to release the line before enabling an external clock.
+Never drive the pin from both sources.
 
 The [send record](../flow/fpga/de10_standard/witness/2026-12-13-ethernet-send.txt)
 used a short cable to a dedicated computer adapter. There was no transformer

@@ -28,8 +28,10 @@ programs. The USB device has also been found and used by a real computer,
 with the chip's Verilog on an FPGA board, and there the Ethernet station
 and its host answered a real ping over a cable.
 
-A host (the RP2 on the demo board) loads programs and exchanges data through an
-SPI slave interface on `ui_in[2:0]` and `uo_out[3]`.
+The [ETR board's RP2350](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/README.md#rp2-pinout)
+loads programs over SPI. GPIO17, 18 and 19 drive `ui_in[0]` (select),
+`ui_in[1]` (clock) and `ui_in[2]` (data). GPIO36 reads `uo_out[3]`.
+These pins support SPI0. The supplied driver uses software SPI.
 
 The chip meets 48 MHz (20.833333 ns). `main`'s build of this source passed on
 December 17 (`gds` run 50136308829, commit `e8f5b9d`). Verilog replay
@@ -54,7 +56,8 @@ logic only. They do not establish electrical performance of the pads.
 
 ## External hardware
 
-The loopback test needs no external parts. For a real bus, verify the
-Pmod wiring against the project's pin map and provide the interface
-parts the bus needs. I2C needs external pull-up resistors. See the
-[external parts guide](external-parts.md).
+The loopback test needs no external parts. The ETR board has
+[separate Pmod headers](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/README.md#pmods)
+for inputs (`ui_in`), outputs (`uo_out`) and bidirectional pins
+(`uio[7:0]`). Use [3.3 V logic](https://tinytapeout.com/specs/gpio/#limitations).
+I2C needs external pull-up resistors. See the [external parts guide](external-parts.md).
