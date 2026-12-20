@@ -1,0 +1,73 @@
+# More hold margin on the existing chip
+
+The [notebook](../../../docs/codex-experiment-2.md#more-hold-margin-on-the-frozen-chip)
+gives the costs. This trial keeps the clock at 48 MHz and leaves the
+entire source directory alone. It uses two routes at **each** requested
+density. The second one starts from that placement's own first route.
+It needs no list of nets from a different build.
+
+## How to run it
+
+Use the [same environment](../README.md#layout) and a checkout containing
+`9c0d8b7`. Start with the ordinary 40%, 47% or 48% build of that commit.
+Keep its merged configuration, run folder and timing reports. The code
+also accepts compressed views and an archive with `raw-checksums` in
+the build directory. In the following commands `base` is the absolute
+path to the original build, `work` is an unused directory outside the
+repository, and both are on disk visible to the layout tools.
+
+```sh
+lab="$PWD/experiments/design2"
+mkdir "$work"
+git archive 9c0d8b7 | tar -x -C "$work"
+cp -a "$base/tt" "$work/tt"
+python3 "$lab/reserve/stage.py" "$base" "$work" --threshold 0.330
+cd "$work"
+mkdir -p runs/wokwi
+python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk ihp-sg13cmos5l \
+  --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar -j 4 \
+  reserve.json --from Project.RestoreObstructions --with-initial-state "$PWD/initial.json"
+python3 "$lab/reserve/verify.py" "$work" "$work/runs/wokwi"
+python3 "$lab/measure.py" runs/wokwi --placement-run "$base/runs/wokwi"
+python3 "$lab/corners.py" runs/wokwi
+```
+
+The short run adds `--to Mimic.OpenROAD.IRDropReport`. It gives the
+final routed timing and supply estimates. GDS checks and the routed
+pin tests are separate. Do not count a short run as a complete build.
+
+## What the numbers mean
+
+The original placement and global routing margins are 0.30 and 0.25 ns.
+They use estimated wire delays. A 0.330 ns **selection threshold** here
+means that any endpoint with less hold slack than that in the extracted
+fast report is a candidate for delay. It allows 30 ps of change from
+rerouting before an untouched path reaches 0.300 ns.
+
+| Fast hold before the second route | Cell on the new branch |
+| --- | --- |
+| Below 0.135 ns | Delay 2 followed by delay 3 |
+| 0.135 to below 0.240 ns | Delay 3 |
+| 0.240 to below 0.285 ns | Delay 2 |
+| 0.285 ns to below the threshold | Delay 1 |
+
+The numbers refer to the library's `dlygate4sd` variants. A pin with
+less than 1.2 ns of slow setup slack gets only a small buffer. If that
+pin also has less than 0.275 ns of hold, selection stops for review.
+Selected pins on the same signal share the longest requested delay.
+The script rejects an unexpected pin, clock connection, special net
+or excessive fanout. It also rejects a list of paths too short to
+cover the chosen threshold.
+
+The first route removed the three routing obstructions over memory.
+The extra step restores them before making the new branches. It locks
+the old logic in place, adds the delays near the loads, places the
+new cells and updates the routing guides. Ordinary detailed routing,
+antenna repair, filling, extraction and timing follow.
+
+`stage.py` checks all source files and the seven views it takes from the
+first route. `verify.py` compares the two DEF files and both netlists.
+It traces each new delay back to the original net and checks that
+exactly the selected inputs pass through it. It checks the type,
+position and orientation of every original logic cell and the SRAM.
+Filler cells and antenna diodes can change during routing.

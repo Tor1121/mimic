@@ -78,6 +78,42 @@ supply shapes. It does not excuse an error elsewhere.
 **What I did not check.** I reused the existing placements and routes for
 the control. I did not repeat their synthesis or run new silicon tests.
 
+## More hold margin on the frozen chip
+
+**The target is +0.300 ns of fast hold on each placement.** The quoted
++0.177 ns belongs to the 40% request. The other two start much closer
+to zero. The comparison uses `main` at `9c0d8b7`. Its `src` tree
+`63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb` matches the frozen chip
+above. The clock, the register map and all files under `src/` stay
+the same. This trial includes none of the new features.
+
+### Selecting paths below 0.330 ns
+
+A short path can change its data too soon after a clock edge.
+I added a [layout step](../experiments/design2/reserve/README.md)
+that puts a delay in front of the inputs at risk. The first layout
+uses the normal 0.30 ns placement and 0.25 ns global routing hold
+settings. The new step reads the delays after routing that placement.
+It selects paths below 0.330 ns to leave room for changes in wire
+length. It also reads the slow setup report to protect the longer paths.
+
+| Request | Start | Pins below 0.300 ns | Selected pins | Branches | Delay cells and buffers placed |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | 46% | 52 | 126 | 95 | 95 |
+| 47% | 47% | 187 | 246 | 153 | 175 |
+| 48% | 48% | 524 | 618 | 249 | 306 |
+
+Each report covered 2,000 endpoints. Several loads on one signal can
+share a delay. The shortest paths need two cells in series. At 48%,
+two pins with little setup time left share one small buffer. I checked
+the hashes of the seven layout inputs for each restart against its own
+timing run. The first launch stopped before placement because the run
+directory was absent. Creating it fixed that. The placement check then
+passed at all three densities.
+
+**What I did not check.** These are placement counts. They do not give
+the new hold slack or the cost after rerouting.
+
 ## What the programs see
 
 Every model agreed with the Pico emulator (rp2040js 1.4.4) on 10,000
