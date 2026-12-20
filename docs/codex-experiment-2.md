@@ -2681,3 +2681,29 @@ routed netlists finished at 1,651,245.755 ns.
 tests. I did not measure the pad timing or try a bus shared with
 another target. The proof starts with a loaded machine. It does
 not prove the host software or the synchronizers.
+
+### Four lines while the host is away
+
+**All four machines checked a separate Modbus line and saved eight
+results each.** The [monitor](../experiments/design2/monitor/README.md)
+runs the 31-instruction checker on every machine. Each line can use
+its own baud rate. There is no cost in cells, wires, timing or
+registers. The hardware CRC unit and the store are both idle.
+
+The [six tests](../experiments/design2/monitor/results.json) ran
+first on the model, then with the Verilog of both designs. Each
+replay matched on 339,720 clocks. The tests include four different
+bit lengths, four simultaneous 256-byte frames, eight results per
+line before the first read, and an error on the ninth unchecked
+frame. Each result matches a separate calculation.
+
+[At the pins](../experiments/design2/monitor/pins.json), four
+senders used different phases and slightly different rates from
+the programmed ones. The host read 32 results and then left a
+queue full to check the overrun warning. The RTL and each routed
+netlist finished at 3,395,864.081 ns.
+
+**What I did not check.** These checks used no gate delays. I did
+not measure input timing on a board or try a second polynomial.
+The four-line monitor discards the data. It cannot tell the host
+which byte was bad.

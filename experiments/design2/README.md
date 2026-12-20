@@ -767,3 +767,8 @@ keeps the bytes of both. It uses three machines and one hardware CRC.
 [The burst target](spi_exchange/README.md) uses both shift registers
 and both queues of one machine. The host arms it for each exchange.
 The tests include every length from zero through 160 bits.
+
+### Record the verdicts on four Modbus lines
+
+[The monitor](monitor/README.md) keeps eight checksums on each of
+four independent lines. It discards the message bytes.

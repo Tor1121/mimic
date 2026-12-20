@@ -1,0 +1,28 @@
+{
+  "base": "adcfebca886b4cbf9a88561787ac9d0c98909390",
+  "circuits": {
+    "frozen": {
+      "tree": "31490a649e53b241615b3e161b291650b41d626e",
+      "source": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+      "binary_sha256": "b19fa8923e5a2c8bc6fe955c7ea5dd63324170e9233d3dc438c65ac5118d1003"
+    },
+    "combined": {
+      "tree": "d2d56d7abd1c8721b0d5c6e9d03b6919b27d1b2c",
+      "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+      "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+    }
+  },
+  "files": {
+    "check_both.py": "92061482b0163fec38a97ade1a7566564d80e961a42d8699c9bbedcc09b476fe",
+    "second.pio": "c3b5411c5d65c0d7ea5d5874475d50c8f37006770b276d39d8037365a73e52cb",
+    "twolines.py": "cdade2f94437e824ecbb9e518150f00b263aae51f66277b3bb1596c34282b602",
+    "monitors.py": "644c3266cd6325c53be044be26a8a137cbf3fe2f597e00e27fba656b1abe52cd",
+    "watch_lines.py": "df7bc79573bf2477130eed569e98f01f81c5298dabbfd83442d28a9acf31d973"
+  },
+  "replay": {
+    "cases": 6,
+    "chips": 5,
+    "clocks": 339720,
+    "tests_sha256": "928b1c5ca9413eebb350c162b1b74e7fc72b3f36443e45b446a987b4417ca7f0"
+  }
+}
