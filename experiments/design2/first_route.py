@@ -8,6 +8,35 @@ from congestion import shared
 from prepare import TRIALS
 
 
+def iterations(route):
+    """Keep the reported numbers, including explicit skips, in log order."""
+    started, skipped, counts = [], [], []
+    for line in route.splitlines():
+        if "DRT-0199]" in line:
+            item = re.search(r"DRT-0199\]\s+Number of violations = (\d+)\.", line)
+            if not item or len(started) != len(counts) + 1:
+                raise ValueError("Missing iteration or extra count")
+            counts.append(int(item[1]))
+        elif "DRT-0195]" in line or "DRT-0200]" in line:
+            number = len(started) + len(skipped)
+            if "DRT-0195]" in line:
+                item = re.search(r"DRT-0195\] Start (\d+)\w+ "
+                                 r"(?:optimization|guides tiles|stubborn tiles) iteration", line)
+                series = started
+            else:
+                item = re.search(r"DRT-0200\] Skipping iteration (\d+)\s*$", line)
+                series = skipped
+            if not item or int(item[1]) != number or len(started) != len(counts):
+                raise ValueError("Missing iteration")
+            series.append(number)
+    if not counts or started[0] != 0 or len(started) != len(counts):
+        raise ValueError("Missing iteration")
+    record = dict(violations_by_iteration=counts)
+    if skipped:
+        record.update(measured_iterations=started, skipped_iterations=skipped)
+    return record
+
+
 def first_route(log):
     # The next invocation of detailed_route can print the same counters.
     # Mixing its last wire length with the first set of shorts is misleading.
@@ -16,11 +45,8 @@ def first_route(log):
     route = route.partition(command)[0]
     if not start or "+ check_antennas" not in route:
         raise ValueError("No completed first route with antenna check")
-    rounds = re.findall(r"DRT-0195\] Start (\d+)\w+ "
-                        r"(?:optimization|guides tiles|stubborn tiles) iteration", route)
-    counts = [int(n) for n in re.findall(r"DRT-0199\]\s+Number of violations = (\d+)\.", route)]
-    if not counts or list(map(int, rounds)) != list(range(len(counts))):
-        raise ValueError("Missing iteration")
+    passes = iterations(route)
+    counts = passes["violations_by_iteration"]
     last = route.rsplit("DRT-0199]", 1)[1]
     table = {}
     if counts[-1]:
@@ -48,7 +74,7 @@ def first_route(log):
     # Each printed length is rounded to a whole micrometre.
     if not by_layer or abs(length - sum(by_layer.values())) > len(by_layer):
         raise ValueError("Wire lengths disagree")
-    return dict(violations_by_iteration=counts, final_violations=table,
+    return dict(**passes, final_violations=table,
                 wire_um=length, by_layer_um=by_layer,
                 vias=last_value(r"Total number of vias = (\d+)\."),
                 antenna_nets=last_value(r"ANT-0002\] Found (\d+) net violations\."),

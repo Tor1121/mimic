@@ -2707,3 +2707,21 @@ netlist finished at 3,395,864.081 ns.
 not measure input timing on a board or try a second polynomial.
 The four-line monitor discards the data. It cannot tell the host
 which byte was bad.
+
+### Did the router report a result for every round?
+
+**No.** On the revised CRC it explicitly skipped rounds 22, 28,
+29 and 36. The first version of [the reader](../experiments/design2/first_route.py)
+rejected any gap in the numbering. The new test showed that this
+also rejected a complete log.
+
+The reader now requires a start and one result in order, or an
+explicit skip. It records both series of round numbers when there
+are skips. It never puts a zero in for a missing result. The first
+46 rounds numbered 0 through 45 contained 42 measurements and
+four skips. The last of those measurements still showed five errors.
+All eight tests passed, including checks for a missing round, a
+duplicate skip and a count that comes after a skip.
+
+**What I did not check.** These are intermediate routing counts.
+They give no timing, wire length or power result.
