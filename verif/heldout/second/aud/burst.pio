@@ -1,0 +1,27 @@
+; Non-blind second attempt. One 16-bit count followed by two AUD units
+; per word. Side-set takes precedence over bit 4 of OUT (AUDCK).
+; The last unit is always idle. Keep the clock running indefinitely.
+.program rising
+.side_set 1
+    out x, 16       side 0
+    nop             side 0  ; give autopull a tick before the first unit
+unit:
+    out pins, 8     side 1
+    jmp x-- unit    side 0
+.wrap_target
+    nop             side 1
+    nop             side 0
+.wrap
+
+; Round one's clock check requires data to change on falling edges.
+.program falling
+.side_set 1
+    out x, 16       side 0
+    nop             side 0  ; give autopull a tick before the first unit
+unit:
+    out pins, 8     side 0
+    jmp x-- unit    side 1
+.wrap_target
+    nop             side 0
+    nop             side 1
+.wrap

@@ -1,4 +1,4 @@
-# Ethernet receiving: the chip answers a ping
+# Ethernet reception and host-composed ping replies
 
 **In `main` since December 7**, after the complete build below passed. The
 project owner asked for it on December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
@@ -9,13 +9,25 @@ tests show, and what the trial builds say about putting it in the chip.
 "Ethernet, sending" in [architecture.md](architecture.md) explains the
 signal.*
 
-> **In short.** A block of about twenty flip-flops finds the bits of an
+> **Original linked queues.** The host composes each ping reply.
+> A block of about twenty flip-flops finds the bits of an
 > arriving frame, a 17-instruction program takes them, the CRC unit checks
 > them, and the FIFO chain holds the frame until the host has read it. The
 > transmitter goes on beside it. In simulation a computer asks "who has
 > 169.254.77.77?", gets an answer, pings, and gets its reply. It needs a
 > 40 MHz clock, which the chip guarantees in the worst case since
 > December 7.
+
+## Ping with the store · December 17
+
+The rest of this notebook records the original FIFO path and its limits.
+The host reads the request, rearms reception and composes the reply.
+The board default and Linux ping now use `ethernet_store_rx` with the CRC
+unit for reception and `ethernet_tx_fcs` with a host-computed FCS for
+transmission. One frame (up to 1,518 bytes including FCS) can arrive
+while the chip sends a reply (up to 100 bytes before FCS). Further
+frames pass by until readout and rearming. The [overlap tests](../flow/reports/ping-second-reply-2026-12-17.md)
+are digital. The December 13 cable results below used the FIFO path.
 
 ## Where it stands
 
@@ -49,7 +61,7 @@ Ethernet it is the *Manchester receiver*.
 
 `src/mimic_mrx.v`, about 120 lines.
 
-**Sampling.** The chip's clock is 40 MHz, one edge every 25 ns. That is
+**Sampling.** The chip clock is 40 MHz, one rising edge every 25 ns. That is
 only four looks at a bit, and four are not enough (see "How many samples",
 below). So the receiver looks on *both* edges of the clock: every 12.5 ns,
 eight times a bit. One flip-flop in the whole chip is clocked on the
@@ -402,6 +414,14 @@ met it with 0.29 ns to spare; and 48 MHz stays on the far side of a
 change to the architecture.
 
 ## What it does not do
+
+These are limits of the linked queues in this experiment. The
+[later store drivers](program-limits.md#ten-more-limits-in-priority-order)
+let an armed receiver keep a 1,518-byte frame including FCS while
+transmitting a reply of up to 100 bytes before FCS, or keep 15 minimum
+frames at the minimum gap before host service. The host computes
+the reply FCS. The new modes assume full duplex and finite storage.
+Neither handles collisions or makes slow host service lossless.
 
 - **It has met one cable.** The modelled line is digital. A real one
   arrives through a transformer as a signal of a few volts either way, and

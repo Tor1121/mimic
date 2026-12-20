@@ -2,7 +2,12 @@
 
 [Layer 8 of verification](verification.md#8-faults-planted-in-the-verilog-verifmutation)
 asks whether a test would notice if the chip were wrong. Here the change
-is to one instruction of one program in a scratch copy.
+is to one instruction of one program in a scratch copy. [Generator
+checks](../sw/tests/test_program_faults.py) verify that the assembled
+words change. “Left” means the tests did not distinguish that edit.
+It does not prove that the edit is harmless. For the first row, 81
+planted minus 57 caught after additions leaves 24. The first 55 catches
+are already included in the 57.
 
 | Program file | Planted | Caught at first | Tests added | Caught afterwards | Left | Why they can pass |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |

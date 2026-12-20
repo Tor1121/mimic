@@ -19,7 +19,11 @@ node web/check.mjs "$work/site"
 ```
 
 The last line runs every example under the page's own Python without a
-browser. To look at the page, run this in the same shell and open
+browser. [Software checks](../sw/tests/test_web.py) exercise the runner
+and scan the page and worker for external loads. Neither command observes
+network traffic in a browser. Keep this shell open because it holds `$work`.
+Only the package installation changes directory inside parentheses.
+To look at the page, run this in the same shell and open
 [localhost:8000](http://localhost:8000/).
 
 ```sh
@@ -27,8 +31,8 @@ python3 -m http.server --bind 127.0.0.1 --directory "$work/site"
 ```
 
 [The play job](../.github/workflows/gds.yaml) of the build workflow does
-the same on every change, and publishes the page beside the layout
-viewer. [The Python tests](../sw/tests/test_web.py) run `runner.py`
+this on main after the viewer job. Branch builds skip it. The
+workflow allows this job to fail, so check its output separately. [The Python tests](../sw/tests/test_web.py) run `runner.py`
 under ordinary Python.
 
 Pyodide (Python compiled to WebAssembly, MPL-2.0) is copied into the

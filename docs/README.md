@@ -9,7 +9,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | If you have | Open | What it is |
 | --- | --- | --- |
 | 5 minutes | [demo.md](demo.md) | Six demonstrations on the model of the chip, each with its output and a picture of the wires |
-| 15 minutes | [tour.md](tour.md) | Each claim the project makes, with the evidence for it, and what has not been shown |
+| 15 minutes | [tour.md](tour.md) | Evidence for the main claims and what remains untested |
 | 20 minutes and one digital logic course | [start-here.md](start-here.md) | What the chip is for and how it works, from the beginning |
 | A Tiny Tapeout demo board and the chip | [first-day.md](first-day.md) | What to connect, run and measure, starting with the identity register |
 
@@ -19,17 +19,22 @@ page is [../README.md](../README.md); where the project stands today is in
 | --- | --- |
 | [tutorial.md](tutorial.md) | One protocol (DMX512, stage lighting) built from its timing diagram to a tested program |
 | [architecture.md](architecture.md) | The whole design, and the reason and the cost of each decision. Every section starts with a short summary |
-| [glossary.md](glossary.md) | Every term used in these pages, in plain language |
+| [glossary.md](glossary.md) | Common terms used in these pages, in plain language |
 
 ## Look something up
 
 | Page | What it is |
 | --- | --- |
+| [memory-waiver.md](memory-waiver.md) | Which memory errors can pass and what checks the rest of the chip |
+| [timing-margins.md](timing-margins.md) | Setup and hold at all three corners of the frozen layout |
+| [running-together.md](running-together.md) | Protocol resources, five simultaneous combinations and two page experiments |
 | [protocols.md](protocols.md) | Every protocol, the program that speaks it, and how far each was tested |
+| [program-limits.md](program-limits.md) | 25 program and driver changes, timing measurements, the [latest ten](program-limits.md#third-batch-in-priority-order) and the remaining limits |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
 | [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
 | [isa.md](isa.md) | The instruction set, precisely, and where it differs from the Pico's |
 | [registers.md](registers.md) | Every setting of the chip, with a worked example |
+| [debugger.md](debugger.md) | Stop one machine, inspect its registers and queues, step or run to an address |
 | [logic-analyser.md](logic-analyser.md) | How the chip records its own pins with a one-instruction program |
 | [info.md](info.md) | The short datasheet that Tiny Tapeout prints for the chip |
 
@@ -37,7 +42,7 @@ page is [../README.md](../README.md); where the project stands today is in
 
 | Page | What it is |
 | --- | --- |
-| [check-it-yourself.md](check-it-yourself.md) | Each claim with the command that checks it on your machine and the automatic run that checks it on every change; one script runs them all |
+| [check-it-yourself.md](check-it-yourself.md) | Local checks, separate commands for decoder, routed and web tests, and the automatic jobs |
 | [codex-experiment.md](codex-experiment.md) | Design trials on the window branch, with timing, area, wire length and checks for each change |
 | [codex-experiment-2.md](codex-experiment-2.md) | What fits at 48 MHz when one feature at a time is added to the frozen chip |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
@@ -45,8 +50,10 @@ page is [../README.md](../README.md); where the project stands today is in
 | [program-faults.md](program-faults.md) | Faults planted in eleven protocol programs, the tests that caught them and the timing fixes |
 | [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Run on December 10: four speak it, three in part, one row void |
 | [held-out-2.md](held-out-2.md) | The same test a second time, on the chip with its memory, with eight other protocols. Run on December 11: seven speak it, one in part; and what the chip would have needed this time |
-| [held-out-3.md](held-out-3.md) | The same test a third time: every protocol the first two left over, 23 of them, each written by a second AI tool in one task. Run on December 14: nineteen speak it, three in part, one not done |
-| [verification-log.md](verification-log.md) | The record of every run, with its date and result |
+| [held-out-3.md](held-out-3.md) | Of 24 left, MDIO had already been tried. A different AI tool took the 23 eligible protocols with access to both earlier rounds. Run on December 14: nineteen speak it, three in part, one not done |
+| [held-out-4.md](held-out-4.md) | Registration for a fourth round. A future public draw selects four infrared codes from an external catalogue |
+| [held-out-4b.md](held-out-4b.md) | Separate draw of four wire protocols from DSView, with its own decoders |
+| [verification-log.md](verification-log.md) | Selected dated runs and their results |
 | [ai-usage.md](ai-usage.md) | What the AI did, what the owner decided, and why the result does not rest on the AI's word |
 | [ai-usage-log.md](ai-usage-log.md) | The same, day by day, with what went wrong |
 
@@ -58,10 +65,10 @@ pages above say what is true now.
 
 | Page | What it is |
 | --- | --- |
-| [usb-notes.md](usb-notes.md) | The low-speed USB device, why it cannot be a keyboard, and its first evening with a real computer |
+| [usb-notes.md](usb-notes.md) | Historical notes on the low-speed control device and its first evening with a real computer |
 | [can-notes.md](can-notes.md) | The CAN node on three machines, and the trial builds for its one hardware setting |
-| [store-study.md](store-study.md) | A plan, not in the chip: a memory macro that holds extra program pages and long streams of data, what it would cost, and the test it has to pass before it goes in |
-| [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, how the chip reached 40 MHz, and why it stops short of 48 |
+| [store-study.md](store-study.md) | The shared memory in the chip, from the first proposal to the build and its checks |
+| [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, how the early build reached 40 MHz and why reception uses that clock |
 
 The FPGA version of the chip and the steps for its board are in
 [../flow/fpga/de10_standard/README.md](../flow/fpga/de10_standard/README.md).

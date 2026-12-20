@@ -1,0 +1,15 @@
+# DSView directory	Reason and evidence at the frozen base
+0-i2c	I2C instance, touched.tsv and docs/protocols.md
+1-i2c	I2C instance, touched.tsv and docs/protocols.md
+0-spi	SPI instance, touched.tsv and docs/protocols.md
+1-spi	SPI instance, touched.tsv and docs/protocols.md
+0-uart	UART instance, touched.tsv and docs/protocols.md
+1-uart	UART instance, touched.tsv and docs/protocols.md
+can-fd	Conservative CAN family exclusion, docs/protocols.md explicitly leaves FD open
+cjtag-oscan0	ID cjtag_oscan1, runs3/cjtag and second/cjtag
+eth_an	Ethernet family, docs/architecture.md link pulses and sw/examples/ethernet_tx.pio. No claim of fast link pulse negotiation
+gpib	IEEE-488 parallel bus, runs2/ieee488
+mipi_dsi	Prior MIPI DSI wire review and deferral in docs/protocols.md. Different from ballast runs3/dsi
+qspi	SPI family including flash, docs/protocols.md. No claim of quad mode
+smart qspi	Same quad SPI family as qspi
+st7789	ST7789 display already used, touched.tsv st7735 and docs/protocols.md

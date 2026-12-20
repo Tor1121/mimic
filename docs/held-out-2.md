@@ -150,6 +150,25 @@ need. In addition:
 
 ## Results
 
+[Check the selection, frozen files and run records](../sw/tests/test_heldout_2.py).
+The same AI model that built the chip wrote rounds one and two in fresh
+sessions, one per protocol. Each received the frozen checkout (including
+docs, examples and tests), [a brief](../verif/heldout/BRIEF2.md) and one public specification. It could
+run the pinned decoder but was told not to read its source. It received
+no prior working history or access to sibling sessions. Round two could
+read the first round's archived runs. The session rules describe the experiment. Replaying a waveform cannot
+establish what a writer saw. See [the comparison](held-out-3.md#the-three-rounds-side-by-side).
+
+**After the round.** The read-only Z80 trial below remains part of the
+original result. The [writable RAM](../sw/mimic/drivers/z80_ram.py)
+now has an optional `banked=True` mode. It maps 32 bytes at once from
+up to 32 banks. With the processor disconnected, `select_bank(n)`
+changes the window. On a read it waits until clock ten to enable the
+requested data. The original writable profile drives the previous
+byte briefly and supplies the new byte at clock nine. The
+[bank tests](../sw/tests/test_limit_extensions.py) use 18-clock read
+strobes. Neither mode adds address pins or changes the blind score.
+
 ### The draw (December 11, 22:00 UTC)
 
 drand's quicknet chain, round 34,741,012, gave this randomness:
@@ -343,6 +362,13 @@ used by seven of the eight sessions, unprompted.
   (`sda2506`, `dcf77` say so themselves). Both say they opened nothing.
 
 The round is closed.
+
+### Maple after the round
+
+The [replacement sender](../sw/examples/maple_tx.pio) preloads the
+two outputs while waiting for SDCKB. Neither pad changes data and
+enable together in the [follow-up](program-limits.md). The sender still
+drives highs. The round and its recordings below use the original sender.
 
 ### Afterwards: the same tests with the Verilog beside the model
 

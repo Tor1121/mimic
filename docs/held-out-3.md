@@ -1,15 +1,20 @@
-# The held-out round, a third time: everything that is left
+# The third held-out round · 23 eligible protocols
 
-**In one sentence:** the test of December 10 and 11, in which protocols
-nobody here chose are given to a writer that has not built the chip, is
-run once more on the chip as it is now, with every protocol the first two
-rounds left over, 23 of them, and with a different AI tool as the writer.
+**Round three tested all 23 eligible protocols with a different AI tool.**
+The same AI model that built the chip wrote rounds one and two in fresh
+sessions, one per protocol. Each had the frozen checkout (docs, tests
+and examples), a brief and one public specification. It could run the
+pinned decoder but was told not to read its source. No working history
+or sibling sessions were supplied. Round two could read round one's
+archived runs. A different tool in round three could read both rounds.
+Public draws picked 16. Of the 24 left, MDIO had since been tried here,
+leaving 23 eligible.
 
-This page is the registration. It is written before any task of the round
-is started, and nothing above the heading "Results" changes after that.
-The first two rounds, their rules and what they found are in
-[held-out.md](held-out.md) and [held-out-2.md](held-out-2.md); this page
-repeats a rule only where the third round differs.
+This corrects the summary in the [original registration](https://github.com/Tor1121/mimic/blob/1178ea673a2eee4aeb5bd96f73d98eeaa5780531/docs/held-out-3.md).
+The rules below stand as registered. See [round one](held-out.md#results)
+and [round two](held-out-2.md#results) for their results. Compare the
+[first brief](../verif/heldout/BRIEF.md), [second brief](../verif/heldout/BRIEF2.md)
+and [MDIO exclusion](../verif/heldout/touched3.tsv).
 
 ## Why a third round, and why all of it
 
@@ -190,6 +195,20 @@ requests shows both times.
 
 ## Results
 
+[Check the selection, frozen files and run records](../sw/tests/test_heldout_3.py).
+The session rules describe the experiment. Replaying a waveform cannot
+establish what a writer saw. See [the comparison](#the-three-rounds-side-by-side).
+
+**After the round.** [Two new formats](../sw/examples/readouts.pio)
+address the 9 read as q and the incompatible caliper encoding. The
+[follow-up tests](../sw/tests/test_board_limits.py) drive all ten digits
+at both polarities and send the original six positions as separate
+sign-magnitude measurements. The pinned decoders read 9 with the bottom
+bar and the distances rounded to 0.0005 inch. The alternate caliper
+uses a rising sampling edge. It cannot make the two-word scale format
+agree with that decoder. The archived tests and scores below are unchanged.
+
+
 ### How it came out
 
 The round was run on December 14, 2026. The tasks that delivered were
@@ -333,9 +352,9 @@ eight times in 25 ns.
 
 ### The second role
 
-Every run tried the other side of its protocol where there is one. As
-registered, this changes no verdict. Where both ends are in the judged
-exchange already, the row says so.
+The table records which other roles were tried. The matching decoder
+for `rc_encode` was untried. Some exchanges already include both roles.
+These attempts change no verdict.
 
 | Protocol | The other side | How far it got |
 | --- | --- | --- |
@@ -413,8 +432,7 @@ Less came out of this round than out of the first two.
 ### The judge task, and what the organising session checked itself
 
 **The judge task** (a separate task of the same tool, pull request 105;
-its log is `verif/heldout/judge3/REPORT.md` and its table
-`verif/heldout/judge3/results.tsv`). It checked out each of the 23 runs
+see [the log](../verif/heldout/judge3/REPORT.md), [23 rows](../verif/heldout/judge3/results.tsv) and [result checks](../sw/tests/test_heldout_3_results.py)). It checked out each of the 23 runs
 afresh and ran its test with the pinned decoders: **184 tests passed, six
 failed as their runs say they do** (three of `caliper`, three of `cjtag`:
 the cases above), none was skipped. With an empty directory in the
@@ -517,8 +535,8 @@ the same three totals. The record, a line a test, is
 | | First round | Second round | Third round |
 | --- | --- | --- | --- |
 | Date | December 10 | December 11 | December 14 |
-| Protocols | 8, drawn | 8, drawn | 23, all that were left |
-| Writer | Claude, the model that built the chip, without its history | The same | Codex, another company's tool, which has worked in this repository |
+| Protocols | 8, drawn | 8, drawn | 23 eligible after excluding MDIO |
+| Writer | The model that built the chip, fresh session per protocol | Same model, fresh sessions | A different tool with prior work here |
 | Could read earlier runs | No | The first round's | Both rounds' |
 | Time allowed, and used | 90 min; 18 to 42 | 90 min; 21 to 50 | No limit; 4 to 15 |
 | The chip | As of December 10 | With the store as well: streams, looking up, pages | With the four changes of December 12 as well, among them writing the store at an address and the comparison of pads |
@@ -539,3 +557,25 @@ have a part that does not: the Z80's bus has more lines than the chip
 has pads, and LFAST's high speed is eight times the clock. The two rows
 without a result are both the organising session's: a document that
 would not open and a document for another format.
+
+## Second attempts with knowledge of the first results
+
+Every row below is a **non-blind second attempt**, excluded from the
+three rounds' totals. The chip stayed frozen. The [reports and replay
+record](../verif/heldout/second/README.md) use the original tests and
+sigrok `71f4514`. A passing test can confirm a decoder failure. Four
+registered links returned HTTP 403. Supplied copies allowed three
+more runs. Neither XY2-100 document defines the parity bit the decoder
+checks, so that attempt stopped at the documents.
+
+| Round | Protocol | Second attempt | Tests passed | What the decoder read or why the attempt stopped |
+| --- | --- | --- | --- | --- |
+| 1 | `aud` | Speaks part of it | 16 | The decoder recovers the completed addresses even when a new branch interrupts a trace. RAM monitor mode still has no independent judge. |
+| 1 | `ir_irmp` | Speaks part of it | 51 | 30 of 49 codes, including the original 12. This reruns the existing second attempt. |
+| 1 | `lpc` | Speaks part of it | 12 | At 5 MHz the decoder recognizes both I/O and memory read cycles. It still labels write data as turnaround. Generating 33 MHz LCLK needs at least a 66 MHz chip clock. |
+| 1 | `xy2-100` | Skipped | — | ScannerMAX Mach-DSP User's Manual, pages 12–14, says no parity is used. AN00006 covers conversion to GSBus and gives no parity rule. |
+| 2 | `z80` | Speaks part of it | 18 | All five cycle types decode with external waits at 4 MHz. The full bus still needs 29 driven lines and the chip has 16. |
+| 3 | `caliper` | Not done | 10 | The decoder reads the converted positions in mm and inches, but still misreads the original scale. |
+| 3 | `cjtag` | Speaks part of it | 4 | All three OScan1 exchanges decode after six selection changes. The article requires seven and the decoder still fails there. |
+| 3 | `lfast` | Speaks part of it | 15 | At 5 Mbit/s the judge reads three payloads each of 4, 8, 12 and 36 bytes. The headers are inferred and one additional payload loses sync. At 320 Mbit/s the pad would need eight changes per chip clock. |
+| 3 | `seven_segment` | Speaks part of it | 9 | All ten digits decode with a closed 9. The tutorial's open 9 still reads as q. |

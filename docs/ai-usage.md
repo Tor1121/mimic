@@ -30,7 +30,7 @@ work on real hardware, and brought in outside criticism.
 | Dec 7 | A logic analyser as a program, with no new hardware |
 | Dec 7 | The plan for speed: finish and test this design on the FPGA board first, try a redesign afterwards on a branch |
 | Dec 7 | The rule his Pico measurement showed to be wrong is changed in the chip, once its build has passed (it passed on December 8) |
-| Dec 8 | Demonstrations with pictures of the wires before more features; a check whether the USB device could be a keyboard (it cannot, as programs alone); every document read through for mistakes before anything else is added |
+| Dec 8 | Demonstrations with pictures of the wires before more features; a check of keyboard support in the original low-speed control device (the later digital keyboard uses full speed); every document read through for mistakes before anything else is added |
 | Dec 8 | Of three ways on for the USB device, the one that changes no hardware: a program on a computer reads a board's switches and sets its lights through it. And `info.yaml` to name the 40 MHz the build guarantees |
 | Dec 9 | A memory macro for the chip is studied, on branches outside `main`. When one of the flow's checks stopped that build on the macro itself, he was shown what it reported and decided how to go on: past it, with an exact check of our own in its place |
 | Dec 9 | The measurement led to a report about the RP2040 emulator. Release 1.4.4 fixed it |
@@ -57,21 +57,22 @@ from those reviews.
 
 ## Why the result does not rest on the AI's word
 
-Everything the AI wrote is checked by something it did not write.
+The checks below provide evidence for particular results. The roles
+and approval rules above are the project account. Test results cannot
+establish authorship or document each approval.
 
 | Checked by | What |
 | --- | --- |
-| Raspberry Pi's assembler | every program's encoding |
-| An emulator of the RP2040, and a real RP2040 | what each instruction does |
-| sigrok's decoders, the Linux kernel | the protocols |
-| Proofs, and a comparison on every clock | that the circuit is the model |
-| A tool that plants faults | that the tests would notice a wrong chip |
-| Tiny Tapeout's flow | that it can be manufactured |
+| Raspberry Pi's assembler | [Instruction words and metadata](../sw/tests/test_asm_vs_pioasm.py) for the example sets, with [a separate pass](check-it-yourself.md#pico-programs) for 22 programs |
+| An emulator of the RP2040, and a real RP2040 | [Compared steps](../verif/oracle/differential.py) and [hardware corner cases](../verif/silicon/pio_corner_cases.py) |
+| sigrok's decoders, the Linux kernel | [24 wire families and 39 device protocols](protocols.md), plus [network exchanges](../verif/linux/tap_ping.py) |
+| Formal checks and clock-by-clock comparisons | Proofs cover stated properties. Random runs compare core and model on the tested clocks |
+| A tool that plants faults | [Which planted changes were caught](../verif/mutation/unnoticed/results.md) |
+| Tiny Tapeout's flow | [Layout, timing, routed tests and precheck](https://github.com/Tor1121/mimic/actions/runs/50136308829) |
 
 ## What the AI got wrong, and what caught it
 
-A selection; the log has all of it. The last column is the point: none of
-these was caught by the AI reading its own work again.
+These selected entries from the dated log identify the check that found each problem.
 
 | What was wrong | What caught it | Whose check |
 | --- | --- | --- |
@@ -88,8 +89,8 @@ these was caught by the AI reading its own work again.
 | It added a sixth example to the page in the browser and not to the test that lists what each example must print, and offered the change for merging while the full suite was still running (Dec 9). The main branch's software job then failed | The automatic run on the main branch, read some hours later while working on something else. The page's own check had passed; the list in the test had not been looked for | The automatic runs |
 | In the first days it took decisions of its own and merged additions without the owner's review (the build's repair margin, the units added for USB) | Ended by the owner's rule of December 6: nothing goes into the chip without his agreement. The log marks each earlier case | The owner |
 
-Three more are from a hardware branch that is not in the chip (a study of
-a memory macro, December 9), and belong here because each was caught by a
+Three more are from the December 9 memory study. The store was later adopted.
+These examples belong here because each was caught by a
 different kind of check on the same night:
 
 | What was wrong | What caught it | Whose check |

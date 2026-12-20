@@ -4,11 +4,16 @@ This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
 
+For colour bars followed by stored text on the board's VGA connector,
+see the [48 MHz VGA demonstration](vga/README.md). It has its own revision,
+`de10_mimic_vga`. It has only been tried in simulation.
+
 **Status: the five original steps have run on the board. Steps 1 to 3 on
 December 8, 2026: the self-test and both demonstrations pass, and a
 Windows laptop found the USB device and talked to it. Steps 4 and 5 on
 December 13: the chip sent Ethernet packets to a real network adapter
-over a real cable, and answered its `ping`, 299 times of 300.**
+over a real cable. The host composed ping replies and the earlier linked
+queues carried 299 of 300.**
 
 - *Compiled:* Quartus Prime 19.1 Lite built the project at the first
   attempt on December 7 ("Built", near the end). On December 8 the slide
@@ -118,7 +123,11 @@ on a wrong pin the resistor keeps the mistake harmless.
 2. Processing > Start Compilation. It takes a few minutes. The design uses
    about 15% of the FPGA.
 3. Look at the timing summary: the clock from the PLL should have positive
-   slack at 24 MHz (about 13 ns of it).
+   slack at 24 MHz (about 13 ns of it). For this revision look for a
+   generated clock period of 41.667 ns. Check setup and hold. Stop for
+   missing clocks, unconstrained required paths or nonpositive margins.
+   Select the USB programming cable attached to this board in Hardware
+   Setup. Keep the serial port for the controller prompt.
 4. Tools > Programmer. Click "Auto Detect" and pick `5CSXFC6D6`. Two devices
    appear, because the board's chip contains a processor as well as the
    FPGA. Select the FPGA one (`5CSXFC6D6`), "Change File", choose
@@ -794,6 +803,8 @@ Honest limits of this wiring:
 
 ## Step 5: answering a ping
 
+The host reads the request and composes the reply. The chip sends it.
+
 *Run on the board on December 13, 2026, with the circuit below as drawn
 and no Schmitt trigger: 299 pings of 300 answered ("On the board"). Measure
 the resting level before you plug the cable in. On that evening it was
@@ -843,7 +854,9 @@ resistors): its two switching points on either side of the resting level
 keep noise on a silent line from looking like edges. That is the better
 circuit.
 
-Copy `board/eth_ping.py` to the Pico as well (step 2), then:
+Copy `board/eth_ping.py` to the Pico as well (step 2). Update
+`board/programs.py` and `mimic/drivers/ethernet.py` together with it.
+Then run
 
 ```python
 >>> import pico_fpga, eth_ping
@@ -864,10 +877,11 @@ ping 169.254.77.77
 themselves after about a minute; `ping 169.254.77.77` then works as it
 is.)
 
-What you should see: `64 bytes from 169.254.77.77: icmp_seq=2 ...` once a
-second. The first ping is usually lost: the computer sends it the moment
-it has learnt the chip's address, and the chip is deaf for a moment after
-each frame of its own, until the Pico has told it to listen again.
+Look for a reply once a second. The current script rearms reception
+before composing each reply, including the ARP answer. It can receive
+one frame during transmission. The [new path](../../reports/ping-second-reply-2026-12-17.md)
+has been checked in the model and Verilog replay. The cable results
+below used the earlier FIFO path (`store=False`).
 
 What can go wrong, most likely first:
 
@@ -884,8 +898,10 @@ What can go wrong, most likely first:
   computer's clock for longer, and a line that is nearly good enough
   shows here first. `eth.poll()` returns `(frame, False)` for a frame that
   arrived damaged; count those.
-- **Pings are lost now and then.** Expected: one frame at a time, and other
-  traffic (the computer looking for printers and routers) gets in the way.
+- **Some pings go unanswered.** The store holds one frame of up to
+  1,518 bytes including FCS. Even a frame for somebody else occupies
+  it until the host reads and rearms. Replies must fit 100 bytes before
+  FCS. Use the default ping size.
 
 ## Built
 
@@ -1119,7 +1135,7 @@ make -C flow/fpga/de10_standard/sim        # about twenty minutes
 | `talk_demo_through_the_header` | `sw/board/talk_demo.py`, unchanged but for DALI's speed (sixteen times faster, to keep the simulation short) | The chip's Verilog plays both ends of SPI, DMX512 and DALI through its loopback, and each end gets what the other sent |
 | `usb_demo_meets_a_computer` | `sw/board/usb_demo.py`, unchanged, with `attach=6`; a modelled computer on `GPIO[12]` and `GPIO[13]`; `SW9` up and a pattern on `SW0` to `SW4` | The pads are released and driven through the header as they should be; the pull-up pad switches; the computer reads this device's descriptors, gives it an address and configures it; asks what Windows asks and is told "WinUSB"; reads the switches, sets the lights, and `LEDR5` to `LEDR9` show them |
 | `eth_demo_sends_udp` | `sw/board/eth_demo.py`, unchanged; what leaves `GPIO[14]` and `GPIO[15]` decoded as a network card would | Two frames with preamble and a right CRC-32, each a UDP packet with a right IP checksum and the expected text; the pair let go in between |
-| `eth_ping_answers_a_computer` | `sw/board/eth_ping.py`, unchanged, at 40 MHz; a modelled computer on the receive line that leaves only the standard's gap between frames | The computer's question for the chip's address is answered, and then its ping |
+| `eth_ping_answers_a_computer` | the FIFO path of `sw/board/eth_ping.py` at 40 MHz; a modelled computer on the receive line that leaves only the standard's gap between frames | The computer's question for the chip's address is answered, and then its ping |
 
 What is real in it: `de10_mimic.v`, the chip's Verilog, the header's pin
 numbers, the SPI framing, the scripts. What is not: the PLL (replaced by

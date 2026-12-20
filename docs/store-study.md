@@ -6,34 +6,31 @@ proofs and tests, and complete builds of the chip with the macro in it.
 The project owner decided on December 10 that the store goes into the
 chip, in the form of the section "A trimmed outline" and, since the same
 evening, with Tiny Tapeout's own step laying the power stripes over the
-macro ("Tiny Tapeout's step in place of ours"), knowing the one
-point in which the gate at the end of this page is not met (one of the
-flow's checks stays switched off for the macro; that section and "The
-gate" say which and why). Most of the page is written as the work went,
-so it speaks of "the branch" and of `main` as two things; the sections are
-dated.
+macro. The study below preserves the proposal and branch comparisons
+as history. For the current build see [the memory waiver](memory-waiver.md).
+The layout check runs globally. Its automatic stop is disabled globally.
+A separate check rejects any box outside SRAM or naming Metal4.
 
 *New here? [start-here.md](start-here.md) explains the chip, and the
 [glossary](glossary.md) defines the terms.*
 
-> **In short.** Today each of the four machines has 32 instructions, and
-> data waits in queues four words deep. The plan adds one block of ready-made
-> memory, 1,024 words of 16 bits, called **the store**. It does two jobs.
-> It holds up to 32 **pages** (a page is one 32-instruction program), and a
-> machine can swap its program for another page by itself in about 2.5
-> microseconds, so a program can be longer than 32 instructions. And it
+> **In short.** This is the original proposal, now implemented. Each
+> machine has room for 32 resident instructions. The shared store has
+> 1,024 words of 16 bits. It holds up to 32 pages of 32 instructions.
+> An uncontended page change takes 100 clocks, or 2.5 microseconds
+> at 40 MHz. Simultaneous requests take turns. The same memory also
 > holds **streams**: up to 2,048 bytes that the chip feeds to a machine, or
 > collects from one, at the machine's own pace: a whole Ethernet frame, or
-> 1,024 samples of all sixteen pads, where today's limits are 156 bytes and
-> one pad.
-> The machines themselves do not change: an instruction still takes one
-> clock, and a program that fits today runs exactly as it does today.
+> 1,024 samples of all sixteen pads. The earlier linked queues held
+> 156 raw bytes, including space needed for framing. The FIFO analyser
+> holds 38 words, or 1,216 single-pin samples.
+> A machine still issues one instruction per tick unless delayed or stalled.
 
 ## Why
 
-Three things the chip cannot do today, each with an example.
+These were the three limits before the store was added.
 
-| Limit today | Example | With the store |
+| Earlier limit | Example | With the store |
 | --- | --- | --- |
 | A program is at most 32 instructions | The USB device is four programs on four machines, and the one that answers the computer fills its 32 instructions exactly; deciding what to answer is left to the host | A program made of several pages: the machine goes from one to the next by itself |
 | A queue holds 4 words (8 if both directions are joined) | To send an Ethernet frame, all four machines' queues are chained into one of 39 words (156 bytes), and three machines do nothing but pass words along. A full-size frame is 1,518 bytes | The frame waits in the store and one machine sends it; the other three are free |
@@ -136,7 +133,7 @@ Who asks for a swap:
   like those, the page pins exist only for a machine that has the
   feature switched on (one new bit in `EXTCTRL`).
 
-What 2.5 microseconds means in practice: at 115,200 baud a bit lasts 8.7
+What an uncontended swap at 40 MHz (2.5 microseconds) means in practice: at 115,200 baud a bit lasts 8.7
 microseconds, so a UART program can change page between two bits. At 1 MHz
 or above it cannot, and a swap belongs between frames or phases (after the
 address of an I2C transfer, between a USB packet and its answer when the
@@ -803,6 +800,10 @@ the copy for the check and back on the foundry's outline after it. All
 38 tests through the pins pass on the routed circuit.
 
 ## What is still open
+
+These were open questions in the proposal. The implemented swap
+[starts at word zero](registers.md#the-store), as the [page test](../sw/tests/test_store.py)
+checks. See the register map for the current pin functions.
 
 1. **Where a swapped machine continues.** The plan says address 0 of the
    new page. An alternative is the address after the one it left, which

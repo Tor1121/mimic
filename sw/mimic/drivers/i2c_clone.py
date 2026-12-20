@@ -6,7 +6,8 @@ bus without driving it. `learn()` turns what it took down into a table of
 what each device answered. `I2CClone` makes the chip be one of those
 devices: a target at the same address that gives the same answers.
 
-What a clone is and is not. It replays. After the bytes a controller
+By default the clone replays. With registers=True it models an 8-bit
+pointer device instead. In replay mode, after the bytes a controller
 wrote to the device, it answers the bytes the device was seen to answer
 after those same bytes, in the order it gave them. It knows nothing the
 listener did not see and it does not model what is inside the device:
@@ -56,17 +57,32 @@ class I2CListener:
         host.bus.write(R.FDEBUG, 1 << (R.FDEBUG_RXSTALL_LSB + self.sm))
         host.set_enabled((1 << self.sm_watch) | (1 << self.sm))
 
+    _capture = None
+
+    def buffer(self, count=1023):
+        """Reserve one store word per START or byte. Read once after STOP."""
+        from ._capture import Capture
+        if self._capture is not None:
+            raise RuntimeError("finish the previous capture first")
+        self._capture = Capture(self.host, self.sm, count)
+
     def read(self):
         """What has passed since the last call: "S" for a START, and
         (byte, acknowledged) for each byte, in order. Raises Overrun if the
         chip had to wait for the host at any time since the start."""
-        out = []
-        while not self.host.rx_empty(self.sm):
-            w = self.host.get(self.sm) & 0xFFFF
-            out.append("S" if w == 0xFFFF else ((w >> 1) & 0xFF, not w & 1))
-        if (self.host.bus.read(R.FDEBUG) >> (R.FDEBUG_RXSTALL_LSB + self.sm)) & 1:
-            raise Overrun("the listener's queue filled: bytes were lost")
-        return out
+        if self._capture is not None:
+            capture, self._capture = self._capture, None
+            try:
+                words = capture.finish()
+            except OverflowError as error:
+                raise Overrun(str(error)) from error
+        else:
+            words = []
+            while not self.host.rx_empty(self.sm):
+                words.append(self.host.get(self.sm) & 0xFFFF)
+            if (self.host.bus.read(R.FDEBUG) >> (R.FDEBUG_RXSTALL_LSB + self.sm)) & 1:
+                raise Overrun("the listener's queue filled: bytes were lost")
+        return ["S" if w == 0xFFFF else ((w >> 1) & 0xFF, not w & 1) for w in words]
 
 
 def transfers(events):
@@ -135,14 +151,28 @@ class I2CClone:
     takes the two writes for one and has no answer for them: about twenty
     bit times, 0.2 ms at 100 kHz.
 
+    With registers=True, learn an 8-bit pointer device instead. One-byte
+    keys seed consecutive registers, wrapping at 256. Missing bytes start
+    at FF. Writes set the pointer and replace successive bytes. The host
+    may also change registers between transactions. The same host service
+    interval and four-byte receive limit apply.
+
     `written`: the bytes of the last write. `log`: every write, in order.
     """
 
-    def __init__(self, host, target_progs, answer_wait, sda, address, answers, sms=(0, 1, 2)):
+    def __init__(self, host, target_progs, answer_wait, sda, address, answers, sms=(0, 1, 2), registers=False):
         """target_progs: i2c_target.pio, assembled. answer_wait:
         `i2c_answer_wait` of i2c_clone.pio."""
         self.host = host
         self.answers = {bytes(k): bytes(v) for k, v in answers.items()}
+        self.registers = None
+        if registers:
+            self.registers = bytearray(b"\xff" * 256)
+            for key, values in self.answers.items():
+                if len(key) == 1:
+                    for offset, byte in enumerate(values):
+                        self.registers[(key[0] + offset) & 255] = byte
+            self.pointer = 0
         self.written, self.log = b"", []
         self._fresh = True               # the next byte written begins a new write
         self._at = 0                     # how many bytes of the answer have been given
@@ -157,6 +187,13 @@ class I2CClone:
             if self._fresh:
                 self.written = b""
                 self.log.append(b"")
+            if self.registers is not None:
+                for i, byte in enumerate(new):
+                    if self._fresh and i == 0:
+                        self.pointer = byte
+                    else:
+                        self.registers[self.pointer] = byte
+                        self.pointer = (self.pointer + 1) & 255
             self.written += new
             self.log[-1] = self.written
             self._fresh, self._at = False, 0
@@ -165,9 +202,13 @@ class I2CClone:
             self.host.bus.write(R.IRQ, 1 << t.STOP)
             self._fresh = True
         if (flags >> t.NEED) & 1:
-            answer = self.answers.get(self.written, b"")
-            byte = answer[self._at] if self._at < len(answer) else 0xFF
-            self._at += 1
+            if self.registers is not None:
+                byte = self.registers[self.pointer]
+                self.pointer = (self.pointer + 1) & 255
+            else:
+                answer = self.answers.get(self.written, b"")
+                byte = answer[self._at] if self._at < len(answer) else 0xFF
+                self._at += 1
             self.host.bus.write(R.IRQ, 1 << t.NEED)                      # first the flag, then the byte:
             t.queue(bytes([byte]))                                       # the chip cannot ask again before it has this one
             self._fresh = True                                           # after a read, whatever is written is a new write

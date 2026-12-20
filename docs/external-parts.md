@@ -24,18 +24,23 @@ I could open Tiny Tapeout’s [GPIO specifications](https://tinytapeout.com/spec
 
 Follow [Mimic’s pin map](../info.yaml). General-purpose pin numbers 0–7 are `uio[0..7]`, the pins that can change direction. For 8–15 subtract eight to find the separate input (`ui`) or output (`uo`) connector position. Reserve `ui[0..2]` and `uo[3]` for the host SPI port and check [shared pins](registers.md) if using interrupts or four-line transfers. Pin assignments come from the [drivers](../sw/mimic/drivers/), [programs](../sw/examples/) and [tests](../sw/tests/). Unless fixed in the program, choose the pin numbers when setting it up.
 
+For example, [the transmitter](../README.md#try-it) writes logical 12.
+Subtract 8 for output 4, marked `uo_out[4]`. With power off connect that
+signal to a compatible 3.3 V receiver input and connect grounds. Check
+the header labels, since logical 12 does not mean connector pin 12.
+
 ## Lines that need a high level when released
 
 A **pull-up** is a resistor from a wire to its supply, here 3.3 V on the chip side. An **open-drain** output pulls low or disconnects, so the resistor supplies the high level. Count any resistors already on the module. These ranges are starting points for short wires. Too much resistance makes the rise slow, too little draws too much current when low. A **buffer** repeats a logic signal using its own supply to drive the load. A **level shifter** translates voltages between the two sides.
 
 | Family | Program pins | Parts | Why | Source |
 | --- | --- | --- | --- | --- |
-| I2C | SDA data then SCL clock on the next pin, both bidirectional | 2.2–4.7 kΩ each, check rise time at the chosen speed | Either end can pull a line low and the pull-up restores high when everyone releases it. | [UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) §§3.1.1 and 7.1 for wiring and sizing, range is usual practice, not checked against a document |
+| I2C | SDA data then SCL clock on the next pin, both bidirectional | 2.2–4.7 kΩ each, check rise time at the chosen speed | [I2C48](program-limits.md) releases both lines from reset and sinks lows. The original Pico controller setup briefly drives both high. | [UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) §§3.1.1 and 7.1 for wiring and sizing, range is usual practice, not checked against a document |
 | 1-Wire | One bidirectional data pin for controller or device | 2.2–4.7 kΩ | The controller and device take turns pulling the same wire low. | usual practice, not checked against a document |
 | DHT sensors | One bidirectional data pin, host for DHT11 or sensor for AM2302 (DHT22) | 4.7–10 kΩ, shift if pulled to 5 V | The host releases the line after starting a reading so the sensor can send timed pulses. | usual practice, not checked against a document |
-| MDIO | MDC clock out and bidirectional MDIO data | 1.5–2.2 kΩ on MDIO for a compatible 3.3 V interface | The controller releases data so the Ethernet interface chip can answer a read. | IEEE 802.3 Clause 22 for the handover, range is usual practice, not checked against a document |
+| MDIO | MDC clock out and bidirectional MDIO data | 1.5–2.2 kΩ on MDIO for a compatible 3.3 V interface | The controller releases MDIO for a read. With `open_drain=True` it also releases every transmitted one in Clause 22 and Clause 45. Verify rise time on the board. | IEEE 802.3 Clause 22 for the handover, range is usual practice, not checked against a document |
 | PS/2 | Data and clock, consecutive in that order for receive | Bidirectional open-drain shifter for a 5 V keyboard, 2.2–10 kΩ per line on each side to its own supply | Both ends can hold a line low and the keyboard’s high level can exceed 3.3 V. | usual practice, not checked against a document |
-| Wiegand | D0 then D1 on adjacent pins | 2.2–10 kΩ each for open-drain lines, shift higher voltages and use non-inverting open-drain buffers for TX | The reader pulses one line low per bit, but this transmitter actively drives both lines high between pulses. | usual practice, not checked against a document |
+| Wiegand | D0 then D1 on adjacent pins | 2.2–10 kΩ each for open-drain lines, shift higher voltages | [WiegandReader](program-limits.md) with `open_drain=True` sinks pulses and releases highs on adjacent bidirectional pads. The default drives highs and still needs open-drain buffers on a shared line. | usual practice, not checked against a document |
 | SWD | SWCLK clock and bidirectional SWDIO data, test pins 5 and 4 | Check target pull-up on SWDIO, add 10–100 kΩ if absent, use a direction-controlled buffer for the split input/output variant | The probe and target exchange control of one wire and the buffer’s enable pin disconnects the sender during replies. | usual practice, not checked against a document |
 | SD card, bus mode | CLK out, bidirectional CMD and DAT0 or DAT0–3 | 10–100 kΩ each on CMD and DAT0–3 to 3.3 V, including unused data lines | The card and host release command and data lines between transfers. | usual practice, not checked against a document |
 

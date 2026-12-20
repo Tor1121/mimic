@@ -6,13 +6,14 @@
 # with pioasm on them (PIO_EXAMPLES=<dir> pytest sw/tests/test_asm_vs_pioasm.py)
 # and the model with rp2040js (verif/oracle/differential.py --examples <dir>).
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/retry_download.sh"
 OUT="${1:?usage: fetch_third_party.sh <dir>}"
 TMP="$(mktemp -d)"
 mkdir -p "$OUT"
 fetch() {   # <owner/repo> <commit>
     local name; name="$(basename "$1")"
     git init -q "$TMP/$name"
-    git -C "$TMP/$name" fetch -q --depth 1 "https://github.com/$1.git" "$2"
+    retry_download git -C "$TMP/$name" fetch -q --depth 1 "https://github.com/$1.git" "$2"
     git -C "$TMP/$name" checkout -q FETCH_HEAD
     while IFS= read -r f; do
         cp "$f" "$OUT/${name}__$(basename "$f")"

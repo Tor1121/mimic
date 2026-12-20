@@ -15,10 +15,9 @@
 
 How to read this page: the table below is the whole story in nine rows.
 Each layer then has its own section, which starts with a short summary
-and ends with what that layer does *not* show. The dates, run numbers and
-results of every run are kept apart, in
-[verification-log.md](verification-log.md); rerun any layer with the
-`make` target in its heading.
+and ends with what that layer does *not* show. [Selected historical runs](verification-log.md) give dates and results.
+The [check guide](check-it-yourself.md) separates local targets from
+checks that need saved artifacts or a board.
 
 Three words used throughout:
 
@@ -34,15 +33,15 @@ Three words used throughout:
 
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
-| 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Done: every `.pio` file of pico-examples and of this repository, identical output |
+| 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Identical instruction words and metadata in the official example tree and `sw/examples/*.pio`. [Separate comparison for the extra 22](check-it-yourself.md#pico-programs) |
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
-| 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | 11.8 million instructions over 100,000 random programs, plus the 34 official example programs: no unexplained difference |
-| 4. Lockstep, RTL vs model | Is the RTL the model, cycle for cycle? | n/a (equivalence) | Clean after every change to the RTL: 40 seeds of 5,000 cycles with flip-flop storage and 20 of 4,000 with the foundry's latch cell model; mutation-checked (layer 8). And every test of the model runs the Verilog beside it: 69.0 million clocks of the software suite on the chip as it is now, and 58.0 million of the held-out rounds on the chip of December 12 (not yet repeated on this one), pads and host answers identical on every clock of every test whose model is the chip (`verif/replay`) |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 58 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py`): RTL, a gate-level netlist, and the netlist that came out of place and route (the newest on the first and the last of these); through the SPI bus class that the board uses |
-| 6. Formal properties | Do invariants hold for all inputs, not just the simulated ones? | Yes: a solver, not a test | Ten proofs: the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
+| 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | No unexplained difference over 11.8 million compared instructions in 100,000 random programs or in the 34 official examples. About 42% of random runs stopped at a known difference |
+| 4. Lockstep, RTL vs model | Do core states agree on each tested clock? [Job](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534197) | Random comparison at the register bus | Both storage modes use 20 seeds of 5,000 cycles in CI and 20 seeds of 4,000 cycles locally by default. The optional long run uses 40 seeds of 5,000 cycles. Protocol replay compares external signals separately |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 58 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py`) passed on RTL and the routed netlist. The December 14 local gate rerun covered 38 |
+| 6. Formal properties | Do the stated properties hold for all inputs allowed by each proof? | Yes: a solver, not a test | [Proof job for ten blocks](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534896) including the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,931 latches pass on the netlist of the current build and of run 49671923461; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | A tool picks each small change to the circuit | New pin tests catch wrong page selections and missing stuffing bits that the earlier checks missed. [Results](../verif/mutation/unnoticed/results.md) |
-| 9. The routed netlist against the Verilog | Is the chip that will be made, after synthesis, placement and routing have had their way, still the circuit of the Verilog? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 19,265 outputs over 5,572 inputs; all 2,931 latches and all 2,559 registers accounted for; a netlist with one gate changed fails |
+| 9. The routed netlist against the Verilog | Does the routed netlist compute the same next state and outputs as the RTL? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 19,265 outputs over 5,572 inputs; all 2,931 latches and all 2,559 registers accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
 
@@ -51,7 +50,7 @@ Three words used throughout:
 > testing the wrong program. So its output is compared, word for word,
 > with the official assembler's.
 
-`sw/tests/test_asm_vs_pioasm.py` assembles every `.pio` file in the official
+[test_asm_vs_pioasm.py](../sw/tests/test_asm_vs_pioasm.py) assembles every `.pio` file in the official
 pico-examples tree (24 files, 34 programs) and our own examples with both
 `pioasm` and `mimic-asm` and requires identical instruction words, wrap
 points, origin, side-set settings and public symbols.
@@ -63,17 +62,18 @@ tools ([isa.md](isa.md), "Some words cannot be names").
 > **In short.** The model is run on real programs, and what comes out of
 > its pins is read by something that knows the *protocol* and not the
 > program: a UART decoder, an I2C device, a USB host. All 34 of Raspberry
-> Pi's example programs run unchanged. For 24 protocol families the
-> waveforms also go to sigrok's decoders, which nobody here wrote, and for
-> Ethernet the other end is the Linux kernel.
+> Pi's example programs run unchanged. We check **64 wire families**.
+> Sigrok reads **24** of those and all **39** [device protocols](protocols.md#device-trials-on-december-18),
+> from the first [19 distinct device protocols](protocols.md#device-roles-and-replies) through **34** device protocols on December 17 to the latest [device trials](protocols.md#device-trials-on-december-18).
+> For Ethernet the other end is the Linux kernel.
 
 `sw/mimic/model.py` is a cycle-accurate model of the whole core, written
-before the RTL. `test_model_programs.py` runs complete programs: UART transmit
+before the RTL. [test_model_programs.py](../sw/tests/test_model_programs.py) runs complete programs: UART transmit
 (waveform decoded independently), UART transmit to receive across two machines
 through the loopback, SPI loopback, a different program in each machine's memory, one load to all four, read-back
 including one that wraps, the stall watchdog, and the joined 8-deep FIFO.
 
-`test_official_examples.py` takes programs from the official pico-examples
+[test_official_examples.py](../sw/tests/test_official_examples.py) takes programs from the official pico-examples
 tree as `pioasm` would emit them, configures the machine the way each
 example's C init function does, and checks the pins with a checker that knows
 the protocol and not the program: addition, hello, blink, the three
@@ -81,11 +81,11 @@ squarewaves, pwm, ws2812 and ws2812_parallel (decoded by pulse width), uart_tx
 into uart_rx and uart_rx_mini on two machines, the four SPI programs (bytes
 recovered from SCK and MOSI, chip select framing each byte), st7789_lcd,
 manchester and differential manchester transmitter into receiver,
-clocked_input, apa102_mini, and quadrature_encoder, which fills all 32 words
+clocked_input, apa102_mini, and quadrature_encoder, which occupies 24 words
 and must sit at address 0, beside another machine's program. With the two
 I2C programs below that is 26 of the 34 official programs.
 
-`test_official_examples_more.py` runs the other eight:
+[test_official_examples_more.py](../sw/tests/test_official_examples_more.py) runs the other eight:
 
 - the three IR programs together (carrier bursts, the NEC frame timer that
   triggers them through an IRQ flag, and the receiver), joined by a model of
@@ -107,12 +107,12 @@ I2C programs below that is 26 of the 34 official programs.
 
 **All 34 programs in pico-examples/pio run unmodified.**
 
-`test_i2c.py` runs the official I2C master, driven by a line-for-line port of
+[test_i2c.py](../sw/tests/test_i2c.py) runs the official I2C master, driven by a line-for-line port of
 its C driver, against an I2C slave model, with every transaction also decoded
 from the SCL and SDA waveforms: write, read back, a missing slave, a bus scan,
 and a slave that holds the clock low forever, with and without the watchdog.
 
-`test_own_protocols.py` covers the programs written for this project
+[test_own_protocols.py](../sw/tests/test_own_protocols.py) covers the programs written for this project
 (`sw/examples`): a PS/2 receiver against a PS/2 device model, including a
 frame abandoned half way, received with and without the watchdog (without it
 every later frame is garbled); and a JTAG master against a model of an IEEE
@@ -151,21 +151,20 @@ pins; that the unit belongs to the machine that switched it on. The two
 example programs (`sw/examples/crc.pio`) then run as a pair through the
 loopback: the receiver's verdict for a good packet and for five damaged ones.
 
-`test_defined_behaviour.py` has one directed test for each numbered rule under
+[test_defined_behaviour.py](../sw/tests/test_defined_behaviour.py) has one directed test for each numbered rule under
 "Defined behaviour" in [isa.md](isa.md): the corners the datasheet leaves
 open, where a silent change would break programs that rely on them. Three
 more tests there hold what an `out` does at the end of a FIFO word.
 
 **A decoder nobody here wrote.** The decoders and device models used above
 were written for this project from the specifications, so a misreading
-could sit on both sides of a test. `sw/tests/test_sigrok.py` therefore
-and `test_more_protocols.py` give the waveforms of twenty-one protocol
-families to [sigrok](https://sigrok.org)'s decoders, written by other
-people for real captures: UART, SPI (both roles), I2C (both roles), WS2812,
-APA102, 1-Wire, NEC infrared, PWM, JTAG, SWD, DMX512, CAN (both
-directions), a whole USB enumeration, I2S, S/PDIF, MIDI, Modbus, LIN, DALI
-and Wiegand. Each test reruns a scenario from another test
-file and compares what sigrok reads with what was sent.
+could sit on both sides of a test. **Outside decoders read 24 families.**
+[The first suite](../sw/tests/test_sigrok.py) checks 15 families counting
+both roles once. [Five more](../sw/tests/test_more_protocols.py) are MIDI,
+Modbus, LIN, DALI and Wiegand. Four have separate checks for
+[MDIO](../sw/tests/test_mdio.py), [AM2302](../sw/tests/test_am2302.py),
+[EM4100](../sw/tests/test_em4100.py) and [RC5](../sw/tests/test_rc5.py).
+The tests compare decoded fields with the expected traffic.
 [protocols.md](protocols.md#read-by-a-decoder-nobody-here-wrote) has the
 table and what sigrok's decoders could not do. The waveforms are still the
 model's, not a real wire's.
@@ -180,9 +179,15 @@ answer, sends echo requests and checks the replies, and `ping` prints
 modelled line as soon as the standard allows, so the chip gets no more time
 than a real computer would give it. The other direction is checked too:
 datagrams the chip sends arrive in an ordinary UDP socket. It runs in the
-automatic tests on every change. [eth-rx-notes.md](eth-rx-notes.md) has
-the results, including the one case that fails by design (a slow host
-loses the first ping).
+automatic tests on every change. The register-bus check requires all
+replies. Only the SPI check permits loss of just the first ping, an
+allowance from the [FIFO version](eth-rx-notes.md).
+
+For board and Linux ping the chip receives into the store. The host reads
+the request, rearms reception and composes the reply including the CRC. The [old schedules](../sw/tests/test_ping_second_reply.py) still
+show the FIFO loss. The [store tests](../sw/tests/test_ping_store.py)
+replay the same inputs on the model and Verilog. One request can arrive
+during a reply. Another goes by if the host has yet to read and rearm.
 
 ### 3. Model against rp2040js (`make oracle`), and against a real RP2040
 
@@ -194,7 +199,7 @@ loses the first ping).
 > the model. The Pico found one, which the emulator shared, and the chip
 > was changed to match the silicon.
 
-Layer 4 proves the RTL is the model. It cannot say whether the model is PIO.
+Layer 4 compares the RTL and model on the clocks it exercises. It cannot say whether the model is PIO.
 For that the model is compared with [rp2040js](https://github.com/wokwi/rp2040js),
 the RP2040 emulator behind Wokwi, whose PIO was written by other people from
 the same datasheet. A misreading would have to be shared by both to get
@@ -211,7 +216,7 @@ with their own wrap and side-set settings and everything else random. The
 environment (when data arrives, when a waited-for pin changes) follows one
 fixed policy, implemented once in JavaScript and once in Python.
 
-**What it found.** No error in the Mimic model. It found ten kinds of
+**What it found.** No unexplained difference in the compared steps. The test found ten kinds of
 disagreement, and each was settled by going back to the datasheet:
 
 | Difference | Who follows the datasheet |
@@ -231,30 +236,30 @@ While reading rp2040js for this test, one rule in the model was re-read and
 changed before the first run: PULL with autopull on used to be a no-op
 whenever the OSR was not empty. It is now a no-op only when the OSR is full,
 so a `pull` in the middle of a word still discards the rest of it, as it does
-without autopull. This is our reading of one sentence in the datasheet and is
-the first thing to check on real RP2040 hardware (see "Not done yet").
+without autopull. The December 7 hardware check below confirmed both the partial-word
+and just-refilled cases.
 
-**How the differences are handled.** Two are corrected inside the emulator
+**How [the comparison](../verif/oracle/differential.py) handles differences.** Two are corrected inside the emulator
 wrapper and counted (the 32-bit OUT and the 16-bit EXEC). For the others, the
 run is compared up to the instruction that would hit the difference and then
-stopped, and the reason is counted. The summary prints how every run ended,
-so the filter cannot hide anything: in the recorded run 56% of the random
-programs ran their full 200 instructions, 42% were cut short by a known
-difference after being compared up to that point, and the rest ended in a
-state neither side can leave (starved of data or waiting on a pin that reads
-a constant), which must and does happen at the same instruction in both.
+stopped, and the reason is counted. The [December 20 rerun](verification-log.md#instruction-comparisons-on-december-20)
+found zero mismatches over 11,801,645 compared instructions. Of 100,000
+random programs, 55,765 (about 56%) ran the full 200 instructions,
+41,735 (about 42%) stopped at a known difference and 2,500 stalled
+at the same instruction on both sides. This checks only the steps
+before a known difference.
 
 **Programs by other people.** A second corpus, fetched at pinned commits by
 `tools/fetch_third_party.sh`: the Raspberry Pi Debug Probe's SWD and baud
 detection programs, Pico-PIO-USB's USB transmitter and receivers, and from
 pico-extras I2S, PWM audio, S/PDIF, the SD card interface and the video
 timing and scanline programs. 22 programs in 11 files. The assembler's output
-is identical to `pioasm`'s on all of them, and 500,226 instructions over
+is identical to `pioasm`'s on all of them, and [500,226 instructions](verification-log.md#22-extra-programs) over
 3,000 random set-ups compare with rp2040js without an unexplained
 difference. (One file in pico-extras, `control.pio`, is left out: `pioasm`
 itself rejects it.) These are compared instruction by instruction.
 
-One of them is also run against its protocol (`test_third_party.py`): the
+One of them is also run against its protocol ([test_third_party.py](../sw/tests/test_third_party.py)): the
 Debug Probe's `probe.pio`, driven the way `probe.c` drives it (command words
 taken with `out pc`), talks to a model of a Serial Wire Debug target on a
 pulled-up line. It performs a line reset, reads the ID code, writes and
@@ -337,9 +342,9 @@ it.
 ### 4. Lockstep (`make lockstep`)
 
 > **In short.** The Verilog and the model are given the same random
-> inputs, and after *every clock* every register of the one must equal the
-> other's. A single wrong bit anywhere stops the run. This is what lets
-> everything shown on the model (layers 1 to 3) count for the Verilog.
+> inputs. After *every clock*, [the comparison](../verif/lockstep/test_lockstep.py)
+> checks the architectural state. One mismatched bit there stops the run. The result covers
+> the tested core states and input sequences at the register bus.
 
 The RTL core and the model receive identical inputs every clock: random
 instruction memory (including reserved encodings and pure noise), random
@@ -355,7 +360,7 @@ comparison is made once while reset is held, before the first clock: a
 register with the wrong reset value that the first clock happens to
 overwrite would otherwise never be seen.
 
-The run also counts functional coverage and fails if any of these was never
+[The run](../verif/lockstep/test_lockstep.py#L447-L495) also counts functional coverage and fails if any of these was never
 seen: every opcode; a stall on each instruction that can stall; all 8 jump
 conditions; all 4 wait sources; all 8 OUT and MOV destinations; autopull
 refill; EXEC; a watchdog firing; a two-phase instruction in its second phase.
@@ -378,22 +383,21 @@ never saw: the unit enabled, a data step, a step in send mode, `CRC_OK`
 high, parameter set B in use, a shift by a machine that does not own the unit, and the
 controls written by `set pins` and by side-set.
 
-**Is the checker alive?** Four bugs were planted in the RTL one at a time.
+**Is the checker alive?** In a historical manual check four bugs were planted in the RTL one at a time.
 Three were caught within 350 cycles. The fourth (dropping one term from the
-autopull condition) survived, which showed that term to be redundant: it is
-implied by another term in the same expression.
+autopull condition) survived. Reading the expression showed that the term is
+implied by another term in the same expression. This is an inspection
+argument. A missed fault on its own cannot establish equivalence.
 
-Honest limit: this proves RTL = model. It says nothing about whether the model
-is right; that is what layers 1, 2 and 3 are for.
+A match covers the inputs and clocks exercised. Untested sequences can
+still differ. Layers 1 to 3 check the model against outside evidence.
 
 #### The model's own tests, with the Verilog beside the model (`verif/replay`)
 
 > **In short.** Lockstep uses random programs. The protocols are tested
-> on the model, by tests that never touch the Verilog. Here every such
-> test runs the Verilog as well, unchanged: each model gets a compiled
-> simulation of the Verilog beside it, which is given the same pads and
-> the same host accesses on every clock and must drive the same pads and
-> give the same answers.
+> on the model. Replay gives a compiled core the same pad inputs
+> and register accesses each clock, where the test can be reproduced
+> through that interface. Directly setting internal state bypasses it.
 
 A plugin for pytest does it ([verif/replay](../verif/replay/README.md)), so
 no test had to be rewritten. What it compares is what a chip shows to the
@@ -401,17 +405,39 @@ world: the level on every pad it drives, which pads it drives, and the
 answer to every read by the host. It does not look at the registers
 inside; lockstep does.
 
-| What was replayed | Tests | Chips simulated | Clocks | Tests in which the Verilog differed |
+These are historical measurements. Test selection and model exclusions
+change between revisions. The [release candidate](codex-experiment.md)
+compared 90,588,066 clocks across 5,323 chips with 43 exclusions.
+The December 13 window branch recorded 68,983,016 clocks with 11
+exclusions. Neither figure is a measurement of this checkout.
+
+**The three saved records show zero circuit mismatches.** Their test
+populations differ.
+
+- [December 12 software](../verif/replay/suite-2026-12-12.tsv) covered
+  1,180 tests with eligible models. It excluded five models and lacked
+  the official examples.
+- [Rounds one and two](../verif/replay/heldout-2026-12-12.tsv) covered
+  538 tests from 16 runs. [Five long cases were skipped](held-out.md#results).
+  A separate [December 13 replay](../verif/replay/heldout-2026-12-13.tsv)
+  on the revised chip produced the identical record.
+- [Round three](../verif/replay/heldout3-2026-12-14.tsv) covered all 190
+  tests from 23 runs. [Six failed their protocol checks](../verif/heldout/judge3/results.tsv).
+  A matching replay of a failure means the circuit reproduced the model's
+  behaviour. It earns no extra protocol credit.
+
+The following table quotes the original labels for comparison with
+[the first two records](../sw/tests/test_replay.py#L79-L93) and
+[the third](../sw/tests/test_heldout_3_results.py). “Every test” here
+refers only to the recorded cases after the exclusions above.
+
+| Historical label within the saved record | Tests | Chips simulated | Clocks | Tests in which the Verilog differed |
 | --- | --- | --- | --- | --- |
 | The software suite (`sw/tests`), every test that makes a model of the chip | 1,180 | 2,544 | 60,367,975 | 0 |
 | The 16 runs of the two held-out rounds, every test | 538 | 688 | 58,009,781 | 0 |
 | The 23 runs of the third held-out round, every test (December 14) | 190 | 223 | 55,620,948 | 0 |
 
-The second row was run again on December 13, on the chip with the four
-changes of December 12, by a second AI tool on its own machine: the same
-table, line for line (`verif/replay/heldout-2026-12-13.tsv`).
-
-Five models in the suite are not the chip, on purpose, and are left out:
+The December 12 suite deliberately excluded five models:
 two whose memory a test breaks (a stuck bit, two addresses on one word),
 two of the chip as it was before it could look words up, and one of a
 chip without its store that is asked for one of the store's registers. Before
@@ -436,16 +462,14 @@ ties those two together).
 
 > **In short.** Layer 4 checks the core from the inside. These 58 tests
 > use nothing but the chip's pins, the way a board will: programs go in
-> over SPI and the protocol comes out of the pads. The same tests then run
-> on the chip as gates, including the netlist that came out of place and
-> route, which is the closest thing to the manufactured chip that exists.
+> over SPI and the protocol comes out of the pads. All 58 passed on
+> RTL and the routed netlist from `main`'s build of this source on
+> December 17 (`gds` run 50136308829, commit `e8f5b9d`).
 
-`test/test.py` drives the pins only: a Python SPI master running the same
-host library that drives the model. `make gl` turns the chip into gates
-with Yosys and the foundry's cell models and runs the same tests on that
-circuit. The build of this source before the merge passed on December 16
-(`gds` run 49873259871, commit `60e8fc9`). It ran the tests a third time
-on the routed netlist.
+`make gl` synthesizes local gates. The [December 14 rerun](../flow/reports/gates-after-host-fix-2026-12-14.md)
+recorded 38 passes. One simulator crashed on exit after an isolated pass.
+The table below covers the first file. Its SPI master uses the same host
+library as the model.
 
 | Test (`test/test.py`, 27) | What goes through the pins |
 | --- | --- |
@@ -470,7 +494,7 @@ on the routed netlist.
 | `dmx_to_led_strip` | One machine sends DMX512; two linked machines receive it and send each level down a WS2812 line, with the host idle |
 | `fifo_link_relay` | Three machines pass UART bytes along through a FIFO link, with the host idle |
 | `crc_unit_sends_and_checks` | A packet whose CRC-16 the chip appends, decoded from `uo_out[5]`; then a good packet and two damaged ones received, with the verdict read from the IRQ flags |
-| `usb_control_read` | A low-speed USB control transfer on `uio[2]` and `uio[3]`, by a host written from the specification whose clock is a quarter of a percent off. The four machines answer; the driver on SPI only reads the request and queues the answer |
+| `usb_control_read` | A low-speed USB control transfer on `uio[2]` and `uio[3]`, by a USB host written from the specification whose clock is a quarter of a percent off. The four machines answer; the driver on SPI only reads the request and queues the answer |
 | `ethernet_frame` | An Ethernet frame in one burst, with link pulses, and the pad beside the pair held high |
 | `can_node` | Frames to and from another CAN node, acknowledged in the slot |
 | `ethernet_both_ways` | A frame received by the Manchester receiver and one sent |
@@ -653,7 +677,8 @@ right) and under MicroPython. What this does not cover is the dozen lines of `tt
 touch the board's SDK and `machine`; those cannot be run without the board.
 `SpiModel`, which puts the reference model behind an SPI port for these
 tests, works a transaction at a time; it is not a cycle-accurate model of
-`mimic_spi.v`, which is checked by the whole-chip tests only.
+`mimic_spi.v`. The pin tests exercise that block and layer 6 proves
+its sampled behaviour under the stated timing assumptions.
 
 **The host's side of the four lines, before there is a board to try it
 on.** A host needs four lines out and four lines in to use the four data
@@ -746,7 +771,7 @@ changes only through a host access (which is what makes "the right bit"
 well defined; a FIFO level that moves under a read is the model's and the
 lockstep test's business).
 
-**Spikes.** The port has a spike filter on SCK and on chip select
+**Spikes.** [The SPI proof](../verif/formal/spi.sby) and [its assumptions](../verif/formal/spi_props.vh) describe sampled inputs. The port has a spike filter on SCK and on chip select
 ([registers.md](registers.md), "SPI framing"), and the proof is run with
 it on. So the master's wires may misbehave: SCK, chip select, MOSI and
 the three other data lines may each show the wrong level for one sample,
@@ -767,7 +792,7 @@ cases, and the ones the filter does not survive, are tried one by one
 in the tests above (`test/filter_frames.py`,
 `sw/tests/test_spike_filter_rule.py`).
 
-`verif/formal/mutate_spi.py` asks whether the proof can fail. It plants
+[The SPI negative control](../verif/formal/mutate_spi.py) asks whether the proof can fail. It plants
 twenty-nine faults in the block, one at a time (read strobe a bit late, narrow
 write not repeated, bytes swapped, wrong word width for the program memory,
 a stray write strobe, status byte not frozen, SCK taken a synchroniser
@@ -883,7 +908,7 @@ and the properties stand outside the design.
 **Four more blocks** (`cfg.sby`, `crc.sby`, `mrx.sby`, `sm.sby`; written
 by a second AI tool from what [registers.md](registers.md) and
 [isa.md](isa.md) promise, without the tests in front of it; its notes
-are `verif/formal/unit_proofs.md`):
+are in [the proof notes](../verif/formal/unit_proofs.md)):
 
 | Block | What is proven |
 | --- | --- |
@@ -893,7 +918,7 @@ are `verif/formal/unit_proofs.md`):
 | A machine's control (`mimic_sm.v`, machine 0) | The program counter holding and wrapping; the conditions of `JMP` and its decrement; delays; instructions written by the host; waiting for a flag and for the receiver; a full RX FIFO; `OUT` and its refill; sending from the CRC unit. Not the whole instruction set: what each instruction computes is the business of layers 3 and 4 |
 
 All four pass, and twelve cover statements are reached. Three faults
-were planted in each block (`mutate_units.py`: a mask reversed, the
+were planted in each block ([fault script](../verif/formal/mutate_units.py), a mask reversed, the
 lowest machine losing the unit to a higher one, a frame starting after
 five alternations where six are needed, a delay counting by two, and
 eight more): each of the twelve makes its proof fail.
@@ -921,7 +946,7 @@ through paths of one polarity with no XOR and no multiplexer select (so one
 edge of `sw_go` makes at most one edge of the enable), and otherwise only on
 a small set of flip-flops (the address registers); that every data input
 comes from one 32-bit register of flip-flops; and that all latch resets are
-one signal. On the Yosys netlist: 2,554 latches, 154 distinct enables, 16
+one signal. On an earlier synthesis netlist, 2,554 latches, 154 distinct enables, 16
 address flip-flops, 32 data flip-flops, pass. Three planted faults (an
 enable taken from an unrelated net, an XOR in front of an enable, data taken
 from elsewhere) are each reported.
@@ -943,8 +968,8 @@ with the cell model says the chip then behaves like the model.
 > we added pin tests.** Time limits hid 9 of them. The old tool counted a
 > timeout as a catch. The last fault passed every old check. Of 1,900
 > hardware faults, 14 do not build. Standing checks now catch 1,814. The
-> other 72 cannot change behaviour. Machine-checked proofs cover 42 of
-> those. The other 30 rely on reading the code.
+> other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts
+> and 0 rely on reading the code.
 
 A standing check runs automatically on each change. A time limit only
 tells us the check stopped. To count a catch we need evidence, such as a
@@ -1108,8 +1133,8 @@ simulation here reaches; the watchdog proof does. So the reading was
 wrong about one in 61, in the direction that matters, and it took a proof
 to say so.
 
-**The count today: 1,278 of 1,338 make a check fail, and the other 60
-change nothing a program or a host can see.**
+**Historical tally.** Checks caught 1,278 of 1,338. The other 60 were
+judged by inspection. See the 1,900-fault campaign above for current results.
 
 Honest limits: the mutants are single small changes; a fault that needs
 two changes at once is not tried. "Makes no difference" for the 60 is a
@@ -1315,18 +1340,25 @@ in every situation, they stay the same for ever.
 | 3 | Every memory element is cut out of both, and its pins get the same names on both sides | `verif/equiv/cut_registers.py` |
 | 4 | Both are written as circuits of AND gates and inverters, and compared output by output, matched by name | ABC, `cec` |
 
+Think of cutting a register as exposing two wires. Supply the same
+current value on each side, then check what each would store next.
+The solver can vary that current value. A [replay](../verif/replay/recorder.py)
+instead compares a particular sequence at pins and bus reads.
+
 **Matching the registers** is the part that is ours, and where it could
 go wrong. A latch is easy: the Verilog names the library's latch cell
 itself, so the netlist has it under the same name. A flip-flop has lost
 its name in the netlist; what survives is the name of the wire it drives.
-Four cases, in the order the script tries them:
+The [comparison job](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780003)
+accounts for 2,559 flip-flops. These are the four cases in search order.
+The log gives exception counts, without a separate count for name matches.
 
 | Case | How many, on the chip of `main` | How it is matched |
 | --- | --- | --- |
-| The wire carries a name of the register's signal (its own, or another name of the same signal; place and route may have put a buffer in between) | 2,304 | By name, through every name the signal has |
-| The register resets to 1, the library's flip-flop resets to 0, so synthesis stores it inverted and no wire carries its name | 11 | Both sides are run side by side on the same random inputs; the flip-flop that is always the opposite of the register is the one |
-| Synthesis gave a small state machine another code (the Manchester receiver's state: two bits in the Verilog, three flip-flops in the netlist) | 2 register bits, 3 flip-flops | The code is found the same way, by running both sides. The comparison then gets the code as a claim to check: it holds at reset, it still holds after any step, and neither side can reach a value that is not listed |
-| A register of the Verilog has no flip-flop at all, because nothing reads it | 0 here (4 bits on the store's branch) | Its value is made a free input on both sides, so the comparison passes only if no output depends on it |
+| The wire carries a name of the register's signal (its own, or another name of the same signal; place and route may have put a buffer in between) | Included in total | By name, through every name the signal has |
+| The netlist stores the bit inverted | 13 | Compare opposite values across runs or trace dependencies. [The matching script](../verif/equiv/cut_registers.py) proposes pairings that the solver then checks |
+| Synthesis changed the state encoding | 5 register bits in 2 recoded states | The code is found the same way, by running both sides. The comparison then gets the code as a claim to check: it holds at reset, it still holds after any step, and neither side can reach a value that is not listed |
+| A register of the Verilog has no flip-flop at all, because nothing reads it | 3 absent | Its value is made a free input on both sides, so the comparison passes only if no output depends on it |
 
 Nothing rests on how a match was found. A wrong match, a wrong code or a
 register wrongly called unread makes the comparison fail, because the
@@ -1337,19 +1369,22 @@ element different things.
 the next clock, its clock, its reset and the value reset gives it; for a
 latch its data, its enable and its reset; and the chip's own outputs.
 
-**Result** (the `equiv` job of the `gds` workflow, on every build; in CI
+**Earlier results** (the `equiv` job of the `gds` workflow, on every build; in CI
 first in `gds` run 48524836615, where the comparison itself took 14
 seconds and the job with its three comparisons five minutes):
 
-| | Chip of `main` | With the store (on its branch) |
+The current design includes the store. Its comparison covers 5,572 inputs
+and 19,265 outputs. The figures below predate adoption.
+
+| | Before the store | Store trial branch |
 | --- | --- | --- |
 | Inputs of the cut circuit | 5,061 | 5,270 |
 | Outputs compared | 17,478 | 18,336 |
 | Verdict | equivalent | equivalent |
 | Time | about two minutes | about two and a half |
 
-Three controls keep the verdict honest. **One gate changed** (a NAND made
-a NOR, by `verif/equiv/plant.py`): the job runs this on every build and
+The job checks one control automatically. The other two are historical observations. **One gate changed** (a NAND made
+a NOR, by [the control script](../verif/equiv/plant.py)): the job runs this on every build and
 fails unless the comparison fails. Two more were tried by hand on
 December 10 and fail as they should: **a flip-flop's input rewired** to
 another signal, and **the state machine's code with two values swapped**.
@@ -1368,9 +1403,11 @@ another signal, and **the state machine's code with two values swapped**.
   open value reaches an output, not a proof of it.
 - It trusts Yosys to read the Verilog. The chip's own synthesis is also
   Yosys, so a fault in the way Yosys reads Verilog would be on both
-  sides. The lockstep comparison and the whole-chip tests on the netlist
-  do not share that weakness, since they run the netlist against the
-  model.
+  sides. [Lockstep](../verif/lockstep/test_lockstep.py) compares the RTL core
+  with the model at the register bus, including a run with the library
+  latch. [Routed pin tests](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025)
+  exercise the netlist through its pins. They check selected behaviours
+  independently of the equivalence reader.
 - It is tied to one version of the tools. The scripts read the text form
   in which Yosys writes a design, as the tools of 2026-06-01 write it,
   and the job installs exactly those. The job's first runs in CI showed
@@ -1382,16 +1419,19 @@ another signal, and **the state machine's code with two values swapped**.
 
 ## On real hardware
 
-The layers above are simulation and proof, with one exception (the
-questions put to a real RP2040 in layer 3). Three things have run on real
-hardware, all done by the project's owner, and each found something that
-the simulations had passed:
+The first hardware trials caught errors missed in simulation.
 
 | What | What it showed | What it found |
 | --- | --- | --- |
 | Six questions and then 300 random programs on a real RP2040 (a Raspberry Pi Pico, nothing wired) | The model does what the silicon does, for those programs | One rule of the model was wrong, and the emulator shared the mistake (layer 3) |
-| The chip's Verilog on an FPGA board (a DE10-Standard), driven by a Pico over SPI: the self-test, the logic analyser, and SPI, DMX512 and DALI with the chip at both ends | The SPI port, the registers, four machines and the pads work as a circuit at 24 MHz | The SPI clock input takes a one-sample spike for an edge (a change to the chip, proposed and not made); the board scripts failed when run one after another (fixed) |
+| The chip's Verilog on an FPGA board (a DE10-Standard), driven by a Pico over SPI: the self-test, the logic analyser, and SPI, DMX512 and DALI with the chip at both ends | The SPI port, the registers, four machines and the pads work as a circuit at 24 MHz | The original SPI input took a one-sample spike for an edge. The [filter](registers.md) now defaults on; the board scripts failed when run one after another (fixed) |
 | The USB device on that board, with a Windows laptop | A real computer enumerates the device, loads its own driver for it, and a program on it reads five switches and sets five lights | The device took its new address too late for a real computer (fixed in the program and the driver; a test now has the driver at a Pico's pace) |
+
+The [December 13 records](../flow/fpga/de10_standard/witness/README.md)
+include external UART and I2C peers, four-line SPI, store and pin-match
+tests, USB enumeration and cable traffic. The host composed ping replies.
+The earlier linked queues returned 299 of 300. The SPI link was too quiet
+that day to establish filter effectiveness. The pin tests inject spikes.
 
 What this is not: the FPGA is not the chip (no latches, another clock
 tree, other pads), nothing was measured on the wires, and one laptop
@@ -1419,5 +1459,5 @@ through one hub is one case. The page for the board
 
 ## Recorded runs
 
-The record of every run, with dates, run numbers and results, is in
+Selected historical runs, with dates and results, appear in
 [verification-log.md](verification-log.md).

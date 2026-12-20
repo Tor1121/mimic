@@ -20,19 +20,24 @@ Pico's datasheet describes them.
 
 The front page starts a UART transmitter on machine 0 with four calls of
 the host library. These are the register writes behind them, in order.
-(Machine 0's registers start at address 0x20.)
+Machine 0's registers start at address 0x20. For its divider, put
+52 in bits 31–16 and 21 in bits 15–8. The low eight bits are zero.
+`(52 << 16) + (21 << 8)` gives `0x00341500`. With the write bit set
+the command is `0x80 + 0x20`. Send `A0 00 15 34 00`, low data byte
+first. [The example test](../sw/tests/test_fresh_reader.py) captures
+the register writes.
 
 | Call | Address | Register | Value | What it does |
 | --- | --- | --- | --- | --- |
 | `load_program` | 0x0F | `IMEM_PTR` | 0x00000100 | The next program words go to machine 0's memory, from word 0 |
 | | 0x10 | `IMEM_DATA` | 0x9FA0, 0xF727, 0x6001, 0x0642 | The four instructions, one write each |
 | `sm_init` | 0x00 | `CTRL` | 0 | Machine 0 stopped while it is set up |
-| | 0x20 | `SM0_CLKDIV` | 0x002B6700 | A tick every 43.4 clocks: 8 ticks a bit at 115,200 baud from 40 MHz |
+| | 0x20 | `SM0_CLKDIV` | 0x00341500 | At 48 MHz, 8 ticks per bit at 115,200 baud require 52.0833 clocks per tick. The divider stores 52 + 21/256 |
 | | 0x21 | `SM0_EXECCTRL` | 0x40003000 | The program wraps from word 3 to word 0; side-set is optional |
 | | 0x22 | `SM0_SHIFTCTRL` | 0x000C0000 | Shift out to the right (low bit first), no automatic refill |
 | | 0x25 | `SM0_PINCTRL` | 0x4010300C | OUT and side-set both on pin 12, one pin each |
 | | 0x28 | `SM0_EXTCTRL` | 0 | None of Mimic's additions |
-| | 0x22 | `SM0_SHIFTCTRL` | twice | The FIFOs emptied (by switching a join bit on and off) |
+| | 0x22 | `SM0_SHIFTCTRL` | 0x800C0000, 0x000C0000 | The FIFOs emptied (by switching a join bit on and off) |
 | | 0x02 | `FDEBUG` | 0x11111111 | Old error flags cleared |
 | | 0x00 | `CTRL` | 0x10, then 0x100 | Machine 0 restarted, its clock divider too |
 | | 0x24 | `SM0_INSTR` | 0x0000 | `jmp 0`: start at the first instruction |
@@ -161,7 +166,7 @@ a period before its next tick: `(INT - 1) / 2` clocks, fraction cleared.
 The ticks then follow the edges of the line, so a receive loop of a fixed
 number of ticks per bit stays in step with a transmitter whose clock is
 not the chip's. Edges on a pad the chip is driving itself are ignored. A
-host `CLKDIV_RESTART` in the same clock wins.
+host `CLKDIV_RESTART` in the same clock wins. See [the priority logic](../src/mimic_sm.v#L743-L770) and [edge tests](../sw/tests/test_edgesync.py).
 
 **`STATIRQ`: a second reason to say "not ready".** A program asks "is my
 FIFO ready?" with `mov x, status`. With `STATIRQ`, `STATUS` is all-ones
@@ -361,8 +366,10 @@ has none; that wait counts for the stall watchdog exactly as a `WAIT` does,
 which is how a program learns that a frame is over (a watchdog of 2^3
 ticks: two bit times without a bit). And pin 27 reads 1 from the start of
 a frame to its end. A bit that no machine takes before the next one comes
-is lost. `sw/examples/ethernet_rx.pio` is the program, and
-[eth-rx-notes.md](eth-rx-notes.md) the story.
+is lost. [The FIFO receiver](eth-rx-notes.md) uses `sw/examples/ethernet_rx.pio`.
+The ping path uses `sw/examples/ethernet_store_rx.pio` and `STREAM_RX`
+to store one frame. The host supplies the outgoing FCS so the receiver
+can keep using the CRC unit during transmission.
 
 **Levels (`LEVELS`).** For CAN, whose
 stuffing counts equal levels of either kind. With `NRZI` off and `LEVELS`
@@ -418,8 +425,8 @@ words to the store are 128 clocks apart at the fastest.)
 4. The hold is released.
 
 From the instruction that names a page to the first instruction of that
-page is 100 clocks, 2.5 us at 40 MHz (`sw/tests/test_store.py` pins the
-number). X, Y, both shift registers, the FIFOs and every setting
+page is [100 clocks without contention](../sw/tests/test_store.py#L64-L78),
+2.5 us at 40 MHz. X, Y, both shift registers, the FIFOs and every setting
 of the machine stay as they are, so one page can hand values to the next.
 A swap is asked for in one of two ways:
 
@@ -800,16 +807,16 @@ exchange; `Sim(spi=True)` models it.
 What it is for, in one example: the held-out round's audio session could
 keep its stream fed at a third of the rate of the specification's own
 example, because 8 channels of 32 bits at 48 kHz are 12.3 Mbit/s. A
-32-bit word is then due every 104 clocks; on one line it takes 256 to
-send, on four lines 64. `sw/tests/test_heldout_followup.py` runs that
+32-bit word is then due about every 104 clocks at 40 MHz; on one line it takes 256 to
+send, on four lines 64. [The audio comparison](../sw/tests/test_heldout_followup.py#L86-L110) runs that
 session's program at the full rate with the host behind the port: on four
 lines the clock on the wire never pauses and sigrok's decoder reads every
 sample; on one line it pauses.
 
 What this rests on. For each rule in the table, a proof on the Verilog
 for every master that keeps it (tasks `prove`, `fastwrite` and
-`fastwrite_off` of `verif/formal/spi.sby`), and a whole-chip test through
-the pins (`spi_clock_at_any_phase`, `spi_writes_at_a_sixth_of_the_clock`,
+`fastwrite_off` of [the SPI proof](../verif/formal/spi.sby)), and a [whole-chip test through
+the pins](../test/test.py) (`spi_clock_at_any_phase`, `spi_writes_at_a_sixth_of_the_clock`,
 `spi_writes_at_a_quarter_of_the_clock`). For the filter, the same proofs,
 in which every wire of the port may show a wrong level for one sample,
 and `spikes_on_the_host_port`, which fails with the filter switched off.

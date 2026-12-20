@@ -23,7 +23,7 @@ what the other pages say about those runs can be checked against something.
 | `2026-12-13-usb-computer.txt` | What the program on the laptop printed in that run |
 | `2026-12-13-ethernet-send.txt` | Ethernet sending on a real cable, seen from the computer: a link at 10 Mbit/s, frames counted with none in error, and the text of five packets |
 | `2026-12-13-ethernet-receive.txt` | Ethernet receiving: fifteen frames the chip took in from the computer, each with its length, the CRC unit's verdict and its first fourteen bytes |
-| `2026-12-13-ethernet-ping.txt` | The chip answering `ping`: the computer's replies and statistics (69 of 70), the Pico's side, and the statistics of a longer run (299 of 300) |
+| `2026-12-13-ethernet-ping.txt` | The chip sending host-composed `ping` replies via the earlier linked queues. the computer's replies and statistics (69 of 70), the Pico's side, and the statistics of a longer run (299 of 300) |
 
 Lines that begin with `#` were added here and say when, by whom, with
 what wiring and with which commit of the code. Everything else is the
@@ -61,9 +61,9 @@ to Russian; the record of the ping gives its lines in English as well.
 - **The files on the Pico on December 11 were this repository's.** Every
   digest printed that evening is the SHA-256 of that file at the commit
   the record names, with the line endings a Windows checkout gives it
-  (the files went to the Pico from a Windows computer). This one needs
-  the repository's history; the automatic runs fetch only the newest
-  commit and skip it, so it is run by hand.
+  (the files went to the Pico from a Windows computer). The `software`
+  job fetches the full Git history to check both December 11 and
+  December 13 against the original commits.
 - **The records of December 11 say what the pages say they do**: wrong
   reads at all three speeds before two wires were moved and none after;
   every line of the UART, I2C, store and four-line runs ending as it

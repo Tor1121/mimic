@@ -1,35 +1,52 @@
 # Status
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-20.
 
 Where the project stands today, what is next, and what is known to be
-missing. The dated record of every check is in
-[docs/verification-log.md](docs/verification-log.md); the reasons for the
+missing. [The log](docs/verification-log.md) records selected checks. The reasons for the
 design are in [docs/architecture.md](docs/architecture.md).
 
 ## Where it stands
 
+For the frozen chip, see [the memory waiver](docs/memory-waiver.md),
+[timing at each corner](docs/timing-margins.md) and
+[what runs together](docs/running-together.md).
+
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. Beside the machines, since December 10, a memory of 1,024 words ("the store", a macro from the process's library): it holds further 32-instruction pages that a machine can swap in by itself, and streams of data that the chip feeds to a machine's queue or collects from one ([docs/store-study.md](docs/store-study.md)). An SPI port is the only way in |
-| Can it be made? | The build of this source before the merge passed on December 16 (`gds` run 49873259871, commit `60e8fc9`). The build used LibreLane 3.1.0rc1 and Yosys 0.71. Verilog replay also passed on that commit. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **The one thing: one of the flow's own checks is switched off for the memory block.** Magic's design-rule check reports 115,239 boxes, every one inside the foundry's memory block, whose inner layout Magic's rules for ordinary cells do not fit. The check still runs; it no longer stops the build, and a check of our own requires that every box lies inside the block and none is on the one layer where the chip has shapes over it. The owner decided this on December 10 ([docs/store-study.md](docs/store-study.md), "The gate"). **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
-| Clock | Built for 48 MHz in the worst case (125 C, 1.08 V); 25 MHz is required. In the current build the slowest path takes 20.000 ns there, so 0.833579 ns of the 20.833333 are to spare (the chip before the store had 2.81 ns, with the store 1.76, with the four data lines as well 1.49, the build of December 11 1.24; in typical conditions the path takes 15.727 ns). In the builds up to December 11 the slowest path was the one it had been since the CRC unit went in, from that unit's settings to the pads, with no part of the store on it; which path is the slowest in the December 13 build has not been traced. The margin moves from one layout to the next: by a few tenths of a nanosecond between complete builds, and by more than one between trial builds of nearly the same design (December 12), so the December 11–13 drop from 1.24 to 0.51 is not all the four changes' doing. Hold slack in the fast corner: 177.135 ps (250 ps in the December 11 build). The first build of the store and the four lines together failed that check on one path by 1.6 ps; the margin by which the flow repairs hold was raised and the chip built again ([docs/verification-log.md](docs/verification-log.md), December 11). The margin moves with the tools: the same sources without the store had 0.36 ns with the flow of December 7 |
-| Size | Cells fill 49.90% (602,818 µm²) of the 8x4-tile block and the memory block another 7%; 2.993470 m of wire |
+| Can it be made? | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The build used LibreLane 3.1.0rc1 and Yosys 0.71. Verilog replay also passed on that commit. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **Magic still checks the whole layout.** Its errors alone no longer stop the flow. The [replacement check](docs/memory-waiver.md) found all 115,239 boxes inside the foundry memory and none naming the power stripe layer. **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
+| Clock | The 48 MHz build (20.833333 ns period) passes all three corners. The smallest setup margin is 0.833579 ns at 1.08 V and 125 °C. The smallest hold margin is 177.135 ps at 1.32 V and −40 °C. [The reports](docs/timing-margins.md) include 0.25 ns of clock uncertainty. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
+| Size | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471). 2.993470 m of wire |
 | Violations | Setup / hold 0 / 0, slew / capacitance / fanout 0 / 0 / 0, routing / antenna / LVS 0 / 0 / 0 |
-| Protocols | **42 protocol families**. The 35 protocol families tested against the protocol itself by December 14 and the [seven added on December 15](docs/protocols.md#seven-families-added-on-december-15) all have checks on the pin signals. 34 programs of the official pico-examples and 22 by other people run unchanged. [docs/protocols.md](docs/protocols.md) has every one |
-| Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. When an IN instruction waits for room in the receive queue, it reads the pin when space opens. Release 1.4.4 of rp2040js fixed this on the emulator too |
-| Is the circuit the model? | The netlist that is laid out is proved to be the circuit of the Verilog, for every input and every state, on every build ([verification.md](docs/verification.md), layer 9). The Verilog is compared with the model on every clock under random programs, with flip-flops and with the process's latch cell; every test of the model also runs the Verilog beside it and compares pads and host answers on every clock, 69.0 million clocks of the software suite on the `hw/window` chip, and 58.0 million of the 16 held-out runs, replayed again on this chip on December 13 with the same table to the last clock, without a difference in any test whose model is the chip (`verif/replay`); 27 whole-chip tests through the pins pass on the Verilog, on a gate-level netlist and on the routed netlist (the December 11 test, a Raspberry Pi Pico's PIO as the host, on the Verilog and on the routed netlist); ten parts of the chip are proven for every input their rules allow (the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver, a machine's control); the store has fifteen more tests through the pins and the spike filter four (`test_experiment.py`, twelve), which also pass on the routed netlist: 58 in all |
-| Would the tests notice a fault? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 42 of those. The other 30 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
-| Witnesses nobody here wrote | sigrok's decoders read the waveforms of 24 protocol families; the Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11 and 13). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and its `ping` was answered 299 times of 300. On a real RP2040, 300 random programs came out as the model says |
+| Protocols | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. We chose these devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. 34 programs of the official pico-examples and 22 by other people run unchanged. |
+| Is the model a PIO? | Checked against the official assembler, [an emulator](verif/oracle/differential.py) on the compared steps of 100,000 random programs (about 42% stopped early at known differences), and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. When an IN instruction waits for room in the receive queue, it reads the pin when space opens. Release 1.4.4 of rp2040js fixed this on the emulator too |
+| Is the circuit the model? | [Verification](docs/verification.md) separates random core comparison, eligible protocol replay, ten formal proofs and routed equivalence for every input and state at the cut boundary. Both storage modes use 20 seeds of 5,000 cycles in CI. The release candidate replay compared 90,588,066 clocks with 43 exclusions. Earlier runs covered 68,983,016 clocks with 11 exclusions on the window branch and 58,009,781 for the first 16 held-out runs. The 58 pin tests (27 + 15 store + 4 filter + 12 experiment) passed on RTL and the routed netlist |
+| Would the tests notice a fault? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts and 0 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
+| Witnesses nobody here wrote | Sigrok reads all device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#device-trials-on-december-18), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote). The Linux kernel pings the modelled chip over Ethernet |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11 and 13). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and the host composed ping replies. The earlier linked queues carried 299 of 300. On a real RP2040, 300 random programs came out as the model says |
+
+<details>
+<summary>Protocol counts through the second batch</summary>
+
+Wire protocols span **42 protocol families** at this milestone. The
+35 protocol families tested against the protocol itself by December 14
+grew by [seven on December 15](docs/protocols.md#seven-families-added-on-december-15).
+The first batch covered **15 device protocols** and the second brought
+the count to **19 distinct device protocols**. By December 17 we had
+**34** device protocols.
+
+</details>
 
 ## What is next
 
 1. **The held-out round: done** (December 10). A public random number
    picked eight protocols from sigrok's list of decoders, and each got a
-   program written in one try by a new AI session that was given the
-   documents and the protocol's specification, and nothing of the chip's
-   history. Four speak the protocol (a humidity sensor's bus, multi-channel
+   program in one try. The same AI model that built the chip wrote
+   rounds one and two in fresh sessions, one per protocol. Each got the
+   frozen checkout with docs, examples and tests, a brief and one public
+   specification. It could run the pinned decoder but was told not to
+   read its source. No working history or sibling sessions were supplied. Four speak the protocol (a humidity sensor's bus, multi-channel
    audio, an 8048's memory bus, a 125 kHz identity card), three speak part
    of it (a debug port, infrared remotes, the PC's LPC bus at 20 of its 33
    MHz), and one row does not count because the organising session named
@@ -42,7 +59,7 @@ design are in [docs/architecture.md](docs/architecture.md).
    GPIB, FlexRay, the German time signal, the Z80's bus, Atmel's
    programming interface). Seven speak the protocol and one speaks part
    of it (the Z80's bus has more lines than the chip has pads). Seven of
-   the eight sessions used the store, unprompted. The sessions could read
+   the eight sessions used the store. The brief named it. The sessions could read
    the first round's runs, so the two results are not to be compared as
    if nothing else had changed. What they missed this time: a program
    cannot write the store at an address (three sessions), and a machine
@@ -55,13 +72,14 @@ design are in [docs/architecture.md](docs/architecture.md).
    the host silent ([docs/registers.md](docs/registers.md), "The store",
    writing at an address). The complete build includes the two new flip-flops.
    The model and Verilog agree on every clock tested.
-   The first item on it, a faster way in for data than SPI at 6 Mbit/s,
+   At 48 MHz the first item, a faster way in for data than SPI at 6 Mbit/s,
    has a first answer that changes nothing in the chip: a transaction that
    only writes may run at a sixth of the chip's clock, 8 Mbit/s, and at
    a quarter, 12 Mbit/s, with the port's spike filter switched off, which
    is proven and tested but not yet measured on a board
    ([docs/registers.md](docs/registers.md), "SPI framing"). The chip also moves
-   FIFO data on four lines at 24 Mbit/s at the ordinary SPI clock. With it the audio stream that the
+   FIFO data on four lines at 24 Mbit/s at the ordinary SPI clock. Even at a 40 MHz chip
+   clock, the audio stream that the
    round's session could feed at a third of its rate runs unbroken at the
    full rate, 8 channels of 32 bits at 48,000 frames a second, with that
    session's program unchanged and sigrok's decoder reading every sample
@@ -96,7 +114,8 @@ design are in [docs/architecture.md](docs/architecture.md).
    all of it ran again on the chip with the four changes of December 12,
    the corrected SPI example right both times; a script tried the four
    changes themselves; and Ethernet went onto a real cable: packets to a
-   network adapter on a laptop, and its `ping` answered, 299 of 300. Next:
+   network adapter on a laptop and 299 of 300 host-composed ping replies
+   over the earlier linked queues. Next:
    a logic analyser on the wires. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
    has the steps. Whatever this finds comes before everything else.
 3. **The current design meets 48 MHz.** Each clock period lasts
@@ -116,9 +135,10 @@ design are in [docs/architecture.md](docs/architecture.md).
    and kept the chip at 40 MHz [at the time](docs/verification-log.md).
 4. **Freeze** of the hardware in early January, then the final build and
    the write-up.
-   **A third round was run on December 14**: every protocol the two
-   rounds left over, 23, each written by a second AI tool in one task,
-   with no draw because nothing was picked. Nineteen speak the protocol
+   **Round three covered 23 eligible protocols on December 14.**
+   The first two draws left 24. MDIO had since been tried here.
+   A different tool took one task per protocol and could read both
+   earlier rounds. Nineteen speak the protocol
    and three speak part of it. One was not done, because the organising
    session named a document that describes another format than the
    decoder reads. None was shown not to fit.
@@ -128,10 +148,9 @@ design are in [docs/architecture.md](docs/architecture.md).
 
 Hardware:
 
-- **One of the flow's checks is switched off for the memory block**, as
-  the table above says: Magic's design-rule check. Three others that had
-  been off while the store was a trial are back on and pass. Tiny
-  Tapeout's precheck, which decides whether a design is accepted, passes.
+- **The [memory waiver](docs/memory-waiver.md) covers only Magic markers
+  inside the foundry block.** A marker that crosses the edge fails the
+  build. Tiny Tapeout's precheck passed on the final layout.
 - **The 48 MHz build includes the pin comparator.** Since December 12,
   a program can wait for a combination of pads using `PIN_MATCH` and
   input pin 26 ([registers.md](docs/registers.md)). It is one
@@ -161,9 +180,9 @@ Hardware:
   [that page](docs/held-out.md).
 - **The timing margin changes with placement and tools.** At 48 MHz,
   [three layouts](docs/codex-experiment.md) requested 40%, 47% and 48%
-  placement density. The smallest margin for a signal arriving late
-  was +0.6223 ns (setup at 47%). For a signal arriving early it was
-  +0.0291 ns (hold at 48%). The build uses 40% because it gave the
+  placement density. The two unused trials gave the smallest margins,
+  +0.6223 ns for late arrival (setup at 47%) and +0.0291 ns for early
+  arrival (hold at 48%). The build uses 40% because it gave the
   largest hold margin. A hardware change may need a different density.
   Repeat the complete build after each change and for final submission.
 
@@ -222,50 +241,63 @@ Hardware:
   program stated a twelfth of the chip's clock and in truth needed a
   twentieth. The program of December 12 goes back to its wait in two or
   three instructions where the old one took six, is 19 instructions
-  where the old one was 22, and keeps a twelfth at every length of pause
-  (a sixteenth with the chip as the controller); the tests now try every
-  one. The chip is not involved.
+  where the old one was 22. The [later timing proof](flow/reports/spi-target-deadline.md)
+  requires 12 clocks between rises inside a byte and 14 across a byte
+  boundary with arbitrary pauses. Allow 16 with this chip as controller.
 
-What the chip does not do:
+### What the chip does not do
+
+The [review of program limits](docs/program-limits.md) separates the limits
+of the loaded programs from those of the hardware.
 
 - `OUT_STICKY` and `INLINE_OUT_EN`, two rarely used PIO settings, are not
   implemented.
-- One CRC unit: a protocol that needs a CRC sends or receives, not both at
-  once.
-- **I2C at exactly 100 kHz, by the letter of the standard.** The
-  controller is Raspberry Pi's program, run unchanged. With Raspberry
-  Pi's driver as it is, a START holds the data line low for 10 of the 32
-  ticks of a clock period before the clock falls, and a STOP and a
-  repeated START have the same 10 ticks: 3.125 us at 100 kHz, where
-  standard-mode I2C asks for 4.0 and 4.7 (at 400 kHz, where 0.6 us is
-  asked, it is met with 0.78). A real RP2040 running this program does
-  the same. **Our driver has a standard mode for it** (`standard_mode` of
-  `I2CMaster`): the program stays as it is, and the driver sends the
-  instruction that holds the lines a second time, which gives 20 ticks.
-  What is left is in the program itself: between two bytes the clock is
-  low for 15 ticks, 4.69 us at exactly 100 kHz where 4.70 is asked. So
-  the standard-mode speed of this chip is 96.2 kHz (a divider of 13 at 40
-  MHz), not 100.0, and at that speed every time in the standard's table
-  is met; `sw/tests/test_i2c.py` measures all eight on the wires, and
-  finds the three short ones when standard mode is off.
-- A long protocol takes several machines (the USB device all four, the CAN
-  node three), so fewer things run at once.
-- **Ethernet reception needs a 40 MHz board clock.** The linked queues
-  hold up to 100 bytes in and 144 out (104 out while listening).
-  A slow host can lose the first `ping` after an address request
-  ([timing notes](docs/eth-rx-notes.md)). The store can hold one
-  [1,518-byte frame](sw/tests/test_ethernet_store_rx.py) including its
-  checksum. The host must rearm reception for the next frame.
+- One hardware CRC at a time. Ethernet ping leaves it with the receiver
+  while the host composes the reply and computes its frame check sequence (FCS).
+- **I2C depends on the loaded program.** At 48 MHz the
+  [I2C48 controller](sw/mimic/drivers/i2c.py) clocks data and ACK at
+  400 kbit/s (65 clocks low, 55 high) or 100 kbit/s (228 low, 252 high).
+  After a modelled 1 µs rise there are 12 spare high clocks at 100 kbit/s.
+  At 40 MHz `I2C40` gives both rates, with no spare low time at 400 kbit/s.
+  Both lines float during setup. The driver reports a final write NACK
+  and still ends a read with a NACK. The [wire tests](sw/tests/test_lift_limits.py)
+  cover one controller with pull-ups and a modelled target. Host stalls
+  can lengthen a transfer. The unchanged Pico program still drives high
+  briefly at setup and its shortest low lasts only 15 of 32 ticks.
+  Its standard-mode driver uses 96.2 kbit/s at 40 MHz.
+- The shipped USB device takes all four machines. The standard 11-bit
+  CAN node takes three. [Concurrent tests and smaller trials](docs/running-together.md)
+  show what can share the chip and which features the trials left out.
+- **Ethernet reception needs a 40 MHz board clock.** The [ping driver](sw/board/eth_ping.py)
+  can receive one frame into the store (1,518 bytes including FCS) while
+  replying (100 bytes before FCS). New frames pass by until the host reads
+  and rearms. [Model and Verilog results](flow/reports/ping-second-reply-2026-12-17.md)
+  cover this overlap. For short bursts, [BurstEthernet](docs/program-limits.md#ten-more-limits-in-priority-order)
+  kept 15 minimum frames without host service at the minimum gap. It
+  cannot hold a full-size frame. The earlier FPGA trial used linked FIFOs
+  (100 bytes in and 104 out before FCS). Send-only mode allows 144 bytes
+  before FCS.
 - **USB.** The [low-speed device](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)
   uses one endpoint to read switches and set lights. It worked through
   a hub on one laptop on two days. The full-speed device needs a 48 MHz
   board clock. Its [keyboard tests](sw/tests/test_usb_keyboard.py) are
-  digital. They do not measure the pads.
-- **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. Error
-  handling is [partial](docs/protocols.md#what-is-missing). No CAN FD.
-- **DALI.** The lamp handles three queries and five commands. No
-  addressing by search. **1-Wire** supports READ ROM and SEARCH ROM,
-  with no overdrive or conditional search.
+  digital. The driver keeps up to 16 sampled switch changes behind a
+  pending report. Pulses between samples can still disappear.
+- **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. With
+  `full_dlc=True` the four-machine 11-bit node supports all remote
+  DLCs and caps data at eight bytes. The mixed-ID node still expects
+  remote DLC zero. Error handling is [partial](docs/protocols.md#what-is-missing).
+  The error node can retry a missing ACK while error-active if the host
+  polls it and specifies a retry count. No CAN FD.
+- **DALI.** The lamp retains three ordinary queries and five commands.
+  The [host can commission an unaddressed lamp](sw/mimic/drivers/dali.py)
+  by search. The address is volatile.
+- **1-Wire.** READ ROM with `fast_recovery=True` allows a 1 µs recovery
+  on two machines. With three, the [discovery program](sw/examples/onewire_discovery.pio)
+  supports SEARCH ROM and conditional search using a host-set alarm.
+  The discovery program supports neither overdrive nor device-specific
+  commands. Separate [1-Wire targets](docs/protocols.md#device-trials-on-december-18)
+  handle scratchpad and register commands.
 
 What has not been checked:
 
@@ -283,9 +315,9 @@ What has not been checked:
   the gate-level tests.
 - **Reading the code can miss a fault.** In the December 8 study, one
   of the 61 changes first judged harmless altered the watchdog timeout
-  for a setting outside its range. A later proof caught it. Some of the
-  [current verdicts](verif/mutation/unnoticed/results.md) still depend
-  on reading the code.
+  for a setting outside its range. A later proof caught it. Proofs now cover all
+  [72 current verdicts](verif/mutation/unnoticed/results.md). None depends
+  on inspection alone.
 
 ## For whoever continues the work
 

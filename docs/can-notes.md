@@ -46,8 +46,14 @@ A frame, for reference:
 ```
  start | identifier | RTR IDE r0 | length | data          | CRC  | del | ACK | del | end
    0   |  11 bits   |  3 bits    | 4 bits | 0 to 8 bytes  | 15   |  1  |     |  1  | 1111111
-       |<---------------- stuffed, and covered by the CRC ------>|
+ |<------------------- bit stuffing applies -------------------->|
+ |<----------- input to the CRC calculation ----->|
 ```
+
+Compute the checksum from the original bits from start through the
+last data bit. Include the control fields even with no data bytes.
+Stuffing applies through the checksum itself. The delimiter is separate.
+See [the frame tests](../sw/tests/test_can.py).
 
 ## The one change to the hardware
 
@@ -392,6 +398,13 @@ latch check (2,726 latches), and all fifteen whole-chip tests, the CAN
 node among them, on the netlist that came out of place and route.
 
 ## What it does not do
+
+The list below describes the original three-machine node. The later
+[11-bit receiver](../sw/examples/can_dlc.pio) uses a helper to keep the
+raw DLC and count the actual payload. All 16 codes work on data and
+remote frames with `CanNode(..., full_dlc=True)`. This mode needs
+four machines and does not handle 29-bit identifiers or error frames.
+
 
 - **Error frames.** A real node that sees a broken frame says so by
   sending six dominant bits. Ours stays silent and does not acknowledge.
