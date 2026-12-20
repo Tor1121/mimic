@@ -1986,3 +1986,50 @@ as well.
 the same cases again does not increase the number of independent
 examples. I did not take these follow-up programs through gates
 with delays.
+
+### What changes when the wires take time?
+
+**All 67 pin intervals passed at both timing corners.** I also
+checked a change of protocol on all three layouts. The clock ran
+continuously. The host read eight bytes from the digital full-speed
+USB device, acknowledged them and got a NAK when it tried again.
+It then started the Ethernet receiver and two address responders
+over SPI. The host tried all eight combinations of address and
+select five times while the receiver took in a 65-byte frame.
+There was no reset between protocols.
+
+The [long exchange](../experiments/design2/delays/README.md) matched
+RTL on 350,840 rising and falling edges, starting at reset release.
+I checked 20,280 SPI sampling instants. The same 1,662 individual
+output changes occurred in the same 1,591 clocks. No bit changed
+twice in one clock. A test with an extra 10 ps pulse failed the
+comparison even though the output looked right at both sample times.
+
+| Request | Corner | Cell paths | Wire delays | Latest change (ns) | Largest skew (ns) | Shortest time MISO was stable before a read (ns) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 40% | Slow | 94,516 | 97,358 | 5.682 | 0.992 | 33.630 |
+| 47% | Fast | 95,090 | 97,919 | 2.165 | 0.354 | 35.412 |
+| 48% | Fast | 94,775 | 97,613 | 2.137 | 0.241 | 35.375 |
+
+The latest change is measured from the rising clock edge. Skew is
+the time between the first and last output changes in the same
+clock. MISO is the reply wire to the host. It changed to or from
+an unknown value twice in each run, including RTL. It was known at
+every SPI sample. The model and ordinary Verilog replay also agreed
+on this workload over 178,553 clocks. That test allows a fixed time
+for USB. The pin test moves on when the live USB peer finishes.
+
+For the [67 shorter tests](#can-more-of-the-software-tests-run-through-the-pins)
+I used slow at 40% and fast at 48%. I checked the same 605,456
+clocks out of 3,178,560 in each run. Both used the original input
+recording. The [results](../experiments/design2/delays/results.json)
+match each netlist to its timing file. All 16 memory output bits
+appear in the wire log. The extra memory path in the simulation
+starts on a test clock tied low.
+
+**What I did not check.** The simulator applies unconditional cell
+paths and nominal extracted wire delays. It ignores 54,793 conditional
+paths and 5,574 timing-check blocks. The adapter uses one extreme
+delay for the memory output vector and drops one unsupported memory
+timing-check block. Static timing is still needed. I used a period
+of 20,834 ps for equal half cycles. There is no pad or cable model.

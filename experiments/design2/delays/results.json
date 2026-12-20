@@ -1,0 +1,229 @@
+{
+  "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "staged_tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e",
+  "period_ps": 20834,
+  "replay": 178553,
+  "rtl": {
+    "rises": 175428,
+    "sampled_edges": 350840,
+    "samples_sha256": "da4d0bf3b5593a56a11af03ac8e4d0095b6e5b7f184424b438958cc500b2c63a",
+    "samples_and_host_sha256": "4eb6b72e5e6e21e27b77edb3d9523c06080c63915f04a52ad8f7ce5387f21f43",
+    "spi_samples": 20280,
+    "min_miso_stable_ps": 36668,
+    "miso_unknown_changes": 2,
+    "output_changes": 1662,
+    "max_output_delay_ps": 0
+  },
+  "exchange": [
+    {
+      "request": 48,
+      "corner": "fast",
+      "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d",
+      "sdf_sha256": "fca2a6fd98f0cba739d2ad27585fdf3e91817ddcd900f6888b53a6a92149e71b",
+      "readback": {
+        "corner": "fast",
+        "paths_checked": 94775,
+        "extra_paths": 1,
+        "wire_delays": 97613,
+        "zero_wire_delays": 25334,
+        "ignored_conditions": 54793,
+        "ignored_check_blocks": 5574
+      },
+      "sram": {
+        "memory_output_bits": 16,
+        "test_clock_tied_low": true,
+        "test_enable_tied_low": true,
+        "clock_to_output_ps": [
+          2630,
+          2600
+        ],
+        "warnings": 60367
+      },
+      "path_report_sha256": "24ba8d614906126d729929d6d7cc15cdaaddf8bc5d64ba6b34b643519aa70854",
+      "measurement": {
+        "rises": 175428,
+        "sampled_edges": 350840,
+        "samples_sha256": "da4d0bf3b5593a56a11af03ac8e4d0095b6e5b7f184424b438958cc500b2c63a",
+        "samples_and_host_sha256": "4eb6b72e5e6e21e27b77edb3d9523c06080c63915f04a52ad8f7ce5387f21f43",
+        "spi_samples": 20280,
+        "min_miso_stable_ps": 35375,
+        "miso_unknown_changes": 2,
+        "output_changes": 1662,
+        "max_output_delay_ps": 2137,
+        "events": {
+          "changes": 1662,
+          "cycles": 1591,
+          "transitions_sha256": "77ad8f7b7f1402889abb4bd7883165ef3ce13dc9d9db4f7c2c74b6ebc917e4d8",
+          "same_bit_changed_twice": 0,
+          "latest_ps": 2137,
+          "max_skew_ps": 241,
+          "enables_with_data": 0,
+          "enables_before_data": 0,
+          "largest_enable_lead_ps": 0
+        }
+      }
+    },
+    {
+      "request": 47,
+      "corner": "fast",
+      "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+      "sdf_sha256": "f43fd9c2b704daf8519e457360af8c3ce4ce493e90dfdc767ad1bf073f0efc00",
+      "readback": {
+        "corner": "fast",
+        "paths_checked": 95090,
+        "extra_paths": 1,
+        "wire_delays": 97919,
+        "zero_wire_delays": 25093,
+        "ignored_conditions": 54793,
+        "ignored_check_blocks": 5574
+      },
+      "sram": {
+        "memory_output_bits": 16,
+        "test_clock_tied_low": true,
+        "test_enable_tied_low": true,
+        "clock_to_output_ps": [
+          2630,
+          2600
+        ],
+        "warnings": 60367
+      },
+      "path_report_sha256": "b815eb0169ece15c4db730752932802743d384883e910bf28a1cf863958120d3",
+      "measurement": {
+        "rises": 175428,
+        "sampled_edges": 350840,
+        "samples_sha256": "da4d0bf3b5593a56a11af03ac8e4d0095b6e5b7f184424b438958cc500b2c63a",
+        "samples_and_host_sha256": "4eb6b72e5e6e21e27b77edb3d9523c06080c63915f04a52ad8f7ce5387f21f43",
+        "spi_samples": 20280,
+        "min_miso_stable_ps": 35412,
+        "miso_unknown_changes": 2,
+        "output_changes": 1662,
+        "max_output_delay_ps": 2165,
+        "events": {
+          "changes": 1662,
+          "cycles": 1591,
+          "transitions_sha256": "77ad8f7b7f1402889abb4bd7883165ef3ce13dc9d9db4f7c2c74b6ebc917e4d8",
+          "same_bit_changed_twice": 0,
+          "latest_ps": 2165,
+          "max_skew_ps": 354,
+          "enables_with_data": 0,
+          "enables_before_data": 0,
+          "largest_enable_lead_ps": 0
+        }
+      }
+    },
+    {
+      "request": 40,
+      "corner": "slow",
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+      "sdf_sha256": "06ecf0f41291fdc5291fea6b021594be0bb5710067b3fc3b62516a59e5921f75",
+      "readback": {
+        "corner": "slow",
+        "paths_checked": 94516,
+        "extra_paths": 1,
+        "wire_delays": 97358,
+        "zero_wire_delays": 23852,
+        "ignored_conditions": 54793,
+        "ignored_check_blocks": 5574
+      },
+      "sram": {
+        "memory_output_bits": 16,
+        "test_clock_tied_low": true,
+        "test_enable_tied_low": true,
+        "clock_to_output_ps": [
+          7190,
+          7070
+        ],
+        "warnings": 60367
+      },
+      "path_report_sha256": "50dda28cf9ff23d8dbd9141799a3fbe47e4a922c6ee3badff2ab77f068ff0214",
+      "measurement": {
+        "rises": 175428,
+        "sampled_edges": 350840,
+        "samples_sha256": "da4d0bf3b5593a56a11af03ac8e4d0095b6e5b7f184424b438958cc500b2c63a",
+        "samples_and_host_sha256": "4eb6b72e5e6e21e27b77edb3d9523c06080c63915f04a52ad8f7ce5387f21f43",
+        "spi_samples": 20280,
+        "min_miso_stable_ps": 33630,
+        "miso_unknown_changes": 2,
+        "output_changes": 1662,
+        "max_output_delay_ps": 5682,
+        "events": {
+          "changes": 1662,
+          "cycles": 1591,
+          "transitions_sha256": "77ad8f7b7f1402889abb4bd7883165ef3ce13dc9d9db4f7c2c74b6ebc917e4d8",
+          "same_bit_changed_twice": 0,
+          "latest_ps": 5682,
+          "max_skew_ps": 992,
+          "enables_with_data": 0,
+          "enables_before_data": 0,
+          "largest_enable_lead_ps": 0
+        }
+      }
+    }
+  ],
+  "intervals": [
+    {
+      "request": 48,
+      "corner": "fast",
+      "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d",
+      "sdf_sha256": "fca2a6fd98f0cba739d2ad27585fdf3e91817ddcd900f6888b53a6a92149e71b",
+      "readback": {
+        "corner": "fast",
+        "paths_checked": 94775,
+        "extra_paths": 1,
+        "wire_delays": 97613,
+        "zero_wire_delays": 25334,
+        "ignored_conditions": 54793,
+        "ignored_check_blocks": 5574
+      },
+      "sram": {
+        "memory_output_bits": 16,
+        "test_clock_tied_low": true,
+        "test_enable_tied_low": true,
+        "clock_to_output_ps": [
+          2630,
+          2600
+        ],
+        "warnings": 60367
+      },
+      "path_report_sha256": "24ba8d614906126d729929d6d7cc15cdaaddf8bc5d64ba6b34b643519aa70854",
+      "measurement": {
+        "episodes": 67,
+        "clocks": 3178560,
+        "measured": 605456,
+        "vectors_sha256": "956b92f8727b709427041511340a32836ded049dab2839fdccb83276fc3c163b"
+      }
+    },
+    {
+      "request": 40,
+      "corner": "slow",
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+      "sdf_sha256": "06ecf0f41291fdc5291fea6b021594be0bb5710067b3fc3b62516a59e5921f75",
+      "readback": {
+        "corner": "slow",
+        "paths_checked": 94516,
+        "extra_paths": 1,
+        "wire_delays": 97358,
+        "zero_wire_delays": 23852,
+        "ignored_conditions": 54793,
+        "ignored_check_blocks": 5574
+      },
+      "sram": {
+        "memory_output_bits": 16,
+        "test_clock_tied_low": true,
+        "test_enable_tied_low": true,
+        "clock_to_output_ps": [
+          7190,
+          7070
+        ],
+        "warnings": 60367
+      },
+      "path_report_sha256": "50dda28cf9ff23d8dbd9141799a3fbe47e4a922c6ee3badff2ab77f068ff0214",
+      "measurement": {
+        "episodes": 67,
+        "clocks": 3178560,
+        "measured": 605456,
+        "vectors_sha256": "956b92f8727b709427041511340a32836ded049dab2839fdccb83276fc3c163b"
+      }
+    }
+  ]
+}
