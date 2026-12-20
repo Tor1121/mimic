@@ -1,0 +1,36 @@
+[tasks]
+always prove
+wide broken
+early broken
+examples reach
+
+[options]
+prove: mode prove
+prove: depth 5
+reach: mode cover
+reach: depth 1164
+broken: mode bmc
+broken: expect fail
+wide: depth 9
+early: depth 530
+
+[engines]
+prove: smtbmc yices
+~prove: btor btormc
+
+[script]
+read_verilog -formal mimic_sm.v
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:cod_tx_flip
+wide: verilog_defines -DWIDE
+early: verilog_defines -DEARLY -DFIXED
+examples: verilog_defines -DEXAMPLES -DFIXED
+read_verilog -formal capture.v
+prep -top capture -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+program.vh
+capture.v

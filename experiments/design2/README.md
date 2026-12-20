@@ -772,3 +772,9 @@ The tests include every length from zero through 160 bits.
 
 [The monitor](monitor/README.md) keeps eight checksums on each of
 four independent lines. It discards the message bytes.
+
+### Record requests on the two-bit address bus
+
+[The recorder](addresses/README.md) keeps 80 requests with the transmit
+queue available and 144 with both queues joined. The test runs both
+responders and the 48 MHz Ethernet receiver at the same time.

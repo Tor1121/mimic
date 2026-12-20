@@ -2725,3 +2725,56 @@ duplicate skip and a count that comes after a skip.
 
 **What I did not check.** These are intermediate routing counts.
 They give no timing, wire length or power result.
+
+### How many bus requests fit without the extra queue hardware?
+
+**One machine kept 80 addresses with the ordinary four-word queues,
+or 144 with both queues used for input.** This covers the eight
+requests in the packed-queue demonstration on the two-feature
+chip. Each request here needs only two bits. A program needing a
+separate word or a flag after every request would still benefit
+from a deeper queue.
+
+[The recorder](../experiments/design2/addresses/README.md)
+uses ten instructions and no store space. It packs 16 requests
+into each word. Four or eight words fit in the queue. Another
+16 requests fit in the input shift register. The next request
+sets a loss indication without overwriting data. The host stops
+the recorder to read it. There are no new registers, cells or wires.
+
+On the frozen and combined chips, [15 tests](../experiments/design2/addresses/results.json)
+passed on the model and matched the Verilog for 676,760 clocks on
+each. I tried every length up to one past each limit, every machine
+and a full transmit queue. Both assemblers agreed. The address must
+be stable for two clocks while the strobe is low. The strobe needs
+at least six clocks high between requests. Cutting either interval
+by one changed the first address after a full word.
+
+[The proof](../experiments/design2/addresses/formal/capture.v)
+counts requests and checks each bit saved by the machine. Induction
+passed with arbitrary pauses and data. Taking three bits instead of
+two failed at step 5. Testing for three words instead of four failed
+at step 512. I stopped an earlier search for the latter error at
+step 80 after a fixed-rate input had exposed it. Only that fault
+and the examples use the fixed input timing. The examples reached
+overrun after 80 and 144 records at steps 644 and 1,156.
+
+I also tried [12 cases](../experiments/design2/addresses/record_bus.py)
+while two more machines answered requests and one received an
+Ethernet frame at 48 MHz. The first replay used input 9, one of the
+host SPI lines on the whole chip. The pin test caught the error
+when I tried to drive that bit on the eight-bit port. I moved the
+test input to pad 6, repeated the model run and matched the Verilog
+on all 577,294 clocks again.
+
+[Through the pins](../experiments/design2/addresses/capture_pins.py)
+the SPI host armed the four machines and then waited. The test sent
+80, 144 and 145 requests in three runs. At 145 the logger kept
+the first 144 and indicated that it had lost data. Both address
+responders and the frame receiver kept working. The RTL and all
+three routed netlists finished at 7,561,830.721 ns.
+
+**What I did not check.** These pin tests have no gate delays. I did
+not test the address bus on a board. The proof starts at the machine
+inputs and checks each push. It omits the input synchronizers, the
+physical queue contents and the host software.

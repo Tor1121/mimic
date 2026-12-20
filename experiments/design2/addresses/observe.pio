@@ -1,0 +1,21 @@
+; Strobe on pad 7, active low. Read a two-bit address on pads 2 and 3.
+; Shift left. MOV STATUS is all ones while there is room to push.
+.program observe
+.wrap_target
+    set x, 15
+public ready:
+    wait 0 gpio 7
+    in pins, 2
+    wait 1 gpio 7
+    jmp x-- ready
+    mov y, status
+    jmp !y full
+    push noblock
+.wrap
+
+; The last sixteen addresses stay in ISR. Remember even a short excess
+; transfer until the host comes back. Never overwrite a saved word.
+public full:
+    wait 0 gpio 7
+public excess:
+    jmp excess
