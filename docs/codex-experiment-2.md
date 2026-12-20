@@ -35,6 +35,24 @@ all 108,602,708 clocks of its recording.
 and the chip on `main` are unchanged. I did not test a board or pad
 timing.
 
+### Which change helps my program?
+
+Only the first two rows are in the combined candidate. The other
+four are **not adopted**. For those four rows, the last column shows
+how a program can do part of the job without the new hardware.
+
+| Hardware trial | New registers | What a program can do |
+| --- | --- | --- |
+| [Second address match](#a-second-address-comparison) | `PIN_MATCH_B` at `0x67` | Answer either of two masked addresses on the same clock |
+| [Ethernet at 48 MHz](#receiving-10base-t-at-the-usb-clock-rate) | `MRX_CLOCK` at `0x69` | [Switch protocols](#can-the-clock-keep-running-when-the-protocol-changes) without resetting the chip or changing its clock |
+| [Second CRC](#two-live-crcs) | `CRC_ROUTE` and `CRC_AUX` at `0x63–0x64` | With no extra CRC hardware, [check two Modbus requests](#two-complete-modbus-receivers-using-the-original-chip) using three machines |
+| [Fifth machine](#a-fifth-machine) | `FIFTH` at `0x68` and machine registers at `0x70–0x7F` | With one machine, [send 15 serial messages](#how-many-uarts-fit-on-one-machine) at a shared rate and start time |
+| [Twice the storage](#two-frame-buffers) | `STORE_BANK` at `0x66` | In the original space, [send and receive a full frame at once](#two-full-frames-at-once-in-the-existing-store) if the reply is ready in advance |
+| [Eight short receives](#eight-narrow-receives) | `PACK_RX` at `0x65` | With the original queues, [exchange 20 bytes each way over SPI](#one-spi-target-can-exchange-20-bytes-each-way) in one burst |
+
+**What I did not check.** These programs use the machines in
+different ways. I did not run all six examples at the same time.
+
 ## Reading the results
 
 A clock at 48 MHz lasts 20.833333 ns. Positive setup slack means the data
