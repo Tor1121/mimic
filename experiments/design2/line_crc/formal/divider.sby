@@ -1,0 +1,36 @@
+[tasks]
+crc0 check
+crc1 check
+crc2 check
+crc3 check
+bytes
+
+[options]
+mode bmc
+depth 2
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal mimic_sm.v
+copy mimic_sm reference_sm
+check: chparam -set SM_ID 1 reference_sm
+bytes: chparam -set SM_ID 2 reference_sm
+crc0: chparam -set SM_ID 0 mimic_sm
+crc1: chparam -set SM_ID 1 mimic_sm
+crc2: chparam -set SM_ID 2 mimic_sm
+crc3: chparam -set SM_ID 3 mimic_sm
+bytes: chparam -set SM_ID 2 mimic_sm
+proc
+expose */w:div_cnt */w:div_frac */w:wdt_cnt
+bytes: verilog_defines -DCAPTURE
+read_verilog -formal divider.v
+prep -top divider -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+divider.v
+line.vh

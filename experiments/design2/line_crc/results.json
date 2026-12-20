@@ -1,0 +1,106 @@
+{
+  "base": "adcfebca886b4cbf9a88561787ac9d0c98909390",
+  "circuits": {
+    "frozen": {
+      "tree": "31490a649e53b241615b3e161b291650b41d626e",
+      "source": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+      "binary_sha256": "b19fa8923e5a2c8bc6fe955c7ea5dd63324170e9233d3dc438c65ac5118d1003"
+    },
+    "combined": {
+      "tree": "d2d56d7abd1c8721b0d5c6e9d03b6919b27d1b2c",
+      "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+      "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca"
+    }
+  },
+  "files": {
+    "assemble_second.py": "7a76142bb8201c0be90fde619ab733c103d8a09a9b6cca5fbd3a73cafe621660",
+    "check_both.py": "92061482b0163fec38a97ade1a7566564d80e961a42d8699c9bbedcc09b476fe",
+    "disjoint.py": "887eb89b10e32295efcd023e69c60dc53bf72862b98f65383edea804e07abcc4",
+    "dual_pins.py": "f1b5351909e622f64d9f536cd9667484b9120b5a811f9c5df2827cff98ede815",
+    "positions.py": "01a5908921af1f36899270ea558003ddb163c20396a15862a795086211d67db3",
+    "second.pio": "c3b5411c5d65c0d7ea5d5874475d50c8f37006770b276d39d8037365a73e52cb",
+    "twolines.py": "cdade2f94437e824ecbb9e518150f00b263aae51f66277b3bb1596c34282b602"
+  },
+  "first": {
+    "cases": 8,
+    "chips": 8,
+    "clocks": 1162369,
+    "tests_sha256": "6e99b172315466ebe5f3127437095683ff8aae4c06d6ade10e7499fda0055d1d"
+  },
+  "positions": {
+    "cases": 3,
+    "chips": 7,
+    "clocks": 849666,
+    "tests_sha256": "dce182194e5fa05127b03e9cad50e026c6a29cef239c2652bf17583bbc130bc5"
+  },
+  "pins": [
+    {
+      "end_ps": 6514213865,
+      "tree": "b06032fa2defc2b9c8e01ffc9579eb1ba22b654e"
+    },
+    {
+      "end_ps": 6514213865,
+      "request": 40,
+      "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93"
+    },
+    {
+      "end_ps": 6514213865,
+      "request": 47,
+      "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73"
+    },
+    {
+      "end_ps": 6514213865,
+      "request": 48,
+      "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d"
+    }
+  ],
+  "period_ps": 20834,
+  "proof": {
+    "files": {
+      "divider.sby": "3590f83b053e9dec2b841de98283ab30293583f7a2cc37e53528f9c274f5f01f",
+      "divider.v": "6e08437373c090ac1f1b26674e3b61658f9a7ee147abcbc9ac528d124b0900c6",
+      "image.py": "bc84a07828fa4a9375b3c075f94bc1a12c538a3f0b39aedc084b7151f674d0f4",
+      "show.v": "b2fa2e4c0ba63f4ac825fea12f804b15b8a157e99cf5627b07057ca2c32733f1",
+      "two.sby": "da8f194d401751ca06a9a32a453e9aef9b7100641055b001d4a5fc28f3f9a924",
+      "two.v": "c28cd1e822f68662a3ed1f4bc27e65e0cd11b1a66604948d5f59a54c2e15e869"
+    },
+    "sm_sha256": "4ccb7a2710dcbc57efafdd2c046cfa8d081c62246cb1496857f7cd5413eedb5d",
+    "image_sha256": "79c292ca38c4ed991db16d26f5006e5b162628b2d1a5c6f83be1429a82fcc674",
+    "regs_sha256": {
+      "frozen": "4599c0e6b6a77fde362553e0af4817edca3280f7ba0103ed8be64ccc5681caeb",
+      "combined": "249c0e6b4f06cc95f706d3682772a1336bc9cc7ff8aa00e9f0062b7471603df8"
+    },
+    "both": {
+      "stream": "induction",
+      "examples": [
+        {
+          "line": 199,
+          "step": 281
+        },
+        {
+          "line": 201,
+          "step": 1338
+        },
+        {
+          "line": 200,
+          "step": 1658
+        }
+      ],
+      "tap": {
+        "line": 169,
+        "step": 72
+      },
+      "skew": {
+        "line": 160,
+        "step": 54
+      },
+      "divider": {
+        "crc0": "pass",
+        "crc1": "pass",
+        "crc2": "pass",
+        "crc3": "pass",
+        "bytes": "pass"
+      }
+    }
+  }
+}

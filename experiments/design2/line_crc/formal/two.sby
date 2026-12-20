@@ -1,0 +1,40 @@
+[tasks]
+stream proof
+examples witness
+tap broken
+skew broken
+
+[options]
+proof: mode prove
+proof: depth 24
+witness: mode cover
+witness: depth 1680
+broken: mode bmc
+broken: depth 90
+broken: expect fail
+
+[engines]
+proof: smtbmc yices
+~proof: btor btormc
+
+[script]
+tap: verilog_defines -DTAP
+skew: verilog_defines -DSKEW
+read_verilog -formal mimic_sm.v
+copy mimic_sm capture_sm
+chparam -set SM_ID 1 mimic_sm
+chparam -set SM_ID 2 capture_sm
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:wdt_cnt capture_sm/w:div_cnt capture_sm/w:wdt_cnt
+read_verilog -formal two.v
+~witness: prep -top two -flatten
+witness: read_verilog -formal show.v
+witness: prep -top show -flatten
+async2sync
+
+[files]
+src/mimic_sm.v
+src/mimic_regs.vh
+two.v
+show.v
+line.vh

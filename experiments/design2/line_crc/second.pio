@@ -1,0 +1,66 @@
+; CRC-16/MODBUS on a second receive line. No CRC unit, SRAM or host
+; calculation. The low 16 bits of OSR hold the remainder. The shift
+; directions are right. Leave both automatic FIFO transfers off.
+.program second_crc
+public end:
+    jmp !y idle             ; no byte since the last timeout
+    mov isr, osr
+    push noblock            ; zero if the frame including the CRC was good
+public start:
+    mov osr, ~null
+    out null, 16            ; 0x0000ffff
+    set y, 0
+.wrap_target
+idle:
+    wait 0 pin 0 [31]       ; start bit, tick zero
+    set y, 7 [13]
+bit:
+    out x, 1                ; tick 46, then every 32
+    jmp !x even_crc
+    jmp pin same            ; sample at tick 48
+    jmp feedback
+same:
+    jmp next_bit [15]
+even_crc:
+    jmp pin feedback [1]    ; also tick 48
+    jmp next_bit [14]
+feedback:
+    ; The two bits differed. Invert bits 0, 13 and 15 as we copy
+    ; the shifted remainder from OSR into ISR in five groups.
+    mov osr, ~osr
+    in osr, 1
+    out null, 1
+    mov osr, ~osr
+    in osr, 12
+    out null, 12
+    mov osr, ~osr
+    in osr, 1
+    out null, 1
+    mov osr, ~osr
+    in osr, 1
+    mov osr, ~null
+    in osr, 1
+    in null, 16
+    mov osr, isr
+next_bit:
+    jmp y-- bit [12]        ; after the last bit Y is all ones
+.wrap
+
+; Capture bytes beside second_crc. The two programs visit both
+; the wait and each sample on exactly the same ticks.
+.program second_bytes
+public end:
+    jmp !y idle
+    mov isr, ~null
+    push noblock            ; separate frame marker
+public start:
+    set y, 0 [2]
+.wrap_target
+idle:
+    wait 0 pin 0 [31]
+    set x, 7 [13]
+bit:
+    set y, 1 [1]
+    in pins, 1              ; shift right, push automatically after eight
+    jmp x-- bit [28]
+.wrap

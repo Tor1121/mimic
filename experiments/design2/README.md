@@ -756,3 +756,8 @@ receive could overwrite.
 [The parallel sender](parallel/README.md) runs both five-line
 demonstrations with one machine. Up to 15 lines can send different
 bytes as long as their baud rate and character boundaries are the same.
+
+### Two Modbus receivers at once
+
+[This program](line_crc/README.md) checks two independent messages and
+keeps the bytes of both. It uses three machines and one hardware CRC.

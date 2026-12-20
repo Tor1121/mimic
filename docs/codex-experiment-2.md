@@ -2539,3 +2539,58 @@ netlists all finished at 917,008.510 ns.
 delays on the gate tests, measure switching noise with 15 outputs,
 or connect an external UART. The proof takes the data words as
 given. It does not include the host or the memory controller.
+
+### Two complete Modbus receivers using the original chip
+
+**The frozen chip checked two Modbus requests at the same time
+and kept the bytes of both.** The [second checker](../experiments/design2/line_crc/README.md)
+is a program. It works on the combined chip too. It costs 31
+instructions on machine 1 and nine on machine 2. Machine 0 uses the
+original receiver and the hardware CRC. Machine 3 stays free.
+There is no change to the register map, cell count, wires or timing.
+
+The new program keeps the 16-bit remainder in the output shift
+register. If the next bit changes the checksum, it must invert
+bits 0, 13 and 15 after shifting right. It copies the word in five
+groups, changing the polarity between groups. That fits in 32 ticks
+per data bit. A second program takes the same samples and keeps the
+bytes. The host reads the bytes and the verdicts. It does no
+checksum calculation.
+
+I checked all 131,072 combinations of a remainder and an input bit.
+Two assemblers agreed on all 40 instructions, wrap positions and
+public labels. My first version had used a reserved name for a
+label. Changing it let the second assembler read the program.
+
+The 11 [software tests](../experiments/design2/line_crc/results.json)
+passed in the model and matched the Verilog of each chip on
+2,012,035 clocks. They include every single-bit error in either
+eight-byte request, 256-byte frames, timing differences between the
+two senders and a queue overrun. The driver stops on an overrun
+because it may have lost the link between a frame and its checksum.
+
+The [proof](../experiments/design2/line_crc/formal/two.v) checks
+the two new programs with every input sample free and room for
+every push. The first attempt at induction allowed a one in a
+part of the byte that no sample had filled. Proving those bits
+were zero made induction pass. A separate comparison covers
+fractional dividers and all 16 input choices.
+
+Removing a tick before the byte sample failed at step 54.
+Dropping one inversion failed at step 72. The search for examples
+hit a memory limit one step short of the last result. With more
+space it reached a byte at step 281, a nonzero remainder at 1,338
+and a zero remainder at 1,658. Both versions of the chip gave the
+same results.
+
+The [pin test](../experiments/design2/line_crc/dual_pins.py)
+used an SPI host and two transmitters with bit times of 8,773.021
+and 8,596.153 ns. Each pair of requests overlapped. Both passed,
+then only the second, then only the first, then neither. Both
+passed again after the errors. The RTL and each of the three
+routed netlists finished at 6,514,213.865 ns.
+
+**What I did not check.** The pin tests used no gate delays. I did
+not test transceivers, parity or every kind of serial error. This
+uses machines for the second checksum and is specific to this
+polynomial. The proof assumes the host drains the queues in time.
