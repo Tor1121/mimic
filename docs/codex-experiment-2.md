@@ -1697,6 +1697,35 @@ pass produced the original database byte for byte.
 routing. It gives no new timing or power figure. It says nothing
 about a different placement of the receiver.
 
+### Does taking the long way round the larger memory help?
+
+**At round 13 the 2,424 shorts on Metal4 were gone.** There were
+still 36 errors, all on Metal2. I compared the first sixteen rounds
+of detailed routing on the 49% placement. The input database, DEF,
+constraints and both netlists matched by hash. The new route diverted
+31 signals. The router used seed 42 in both runs. Round 0 is its
+first attempt to fit the wires.
+
+| Round | All errors before | After | Metal4 shorts before | After | All Metal2 errors before | After |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 59,992 | 55,661 | 2,951 | 291 | 41,583 | 41,209 |
+| 3 | 4,959 | 2,573 | 2,888 | 50 | 1,865 | 2,280 |
+| 4 | 2,945 | 420 | 2,780 | 7 | 119 | 349 |
+| 13 | 2,451 | 36 | 2,424 | 0 | 12 | 36 |
+| 15 | 2,421 | 11 | 2,396 | 0 | 12 | 11 |
+
+The [comparison](../experiments/design2/route_layers.py) reads
+[each layer](../experiments/design2/timing/store-layers.json)
+separately. It checks that their counts add up to the reported total.
+My first reader treated the router's own preparation times as rounds
+of routing. The count check caught it. The reader now starts at the
+first numbered round. At round 15 the remaining eleven errors were
+all wires too close together on Metal2.
+
+**What I did not check.** This compares the first wires before
+antenna repair. It does not establish a clean final route, a clock
+speed or a voltage drop for the larger memory.
+
 ### Can the receiver recover and fill the store at 48 MHz?
 
 **The chip rejected a damaged frame and read the next 1,518 bytes
