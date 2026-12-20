@@ -71,3 +71,26 @@ It traces each new delay back to the original net and checks that
 exactly the selected inputs pass through it. It checks the type,
 position and orientation of every original logic cell and the SRAM.
 Filler cells and antenna diodes can change during routing.
+
+## Checking the finished grid from scratch
+
+The ordinary grid check runs before detailed routing. Its result can
+remain in the later reports. Run the same check once more with only
+the final database and timing constraints. This starts with an empty
+set of measurements and leaves the database unchanged. In the second
+build directory use the same environment as above.
+
+```sh
+python3 "$lab/reserve/grid.py" prepare runs/wokwi grid-input
+mkdir -p runs/grid
+python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk ihp-sg13cmos5l \
+  --run-tag grid --force-run-dir runs/grid --hide-progress-bar -j 4 \
+  reserve.json --from Mimic.SRAMCheckPowerGrid --to Mimic.SRAMCheckPowerGrid \
+  --with-initial-state "$PWD/grid-input/state.json"
+python3 "$lab/reserve/grid.py" check runs/wokwi runs/grid
+```
+
+The check compares the database and constraints to those used for
+timing. It requires both rails to connect, both error reports to be
+empty and the flow to restore the original memory outline. The
+independent geometry check of the actual supply stripes still applies.

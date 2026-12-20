@@ -111,8 +111,62 @@ timing run. The first launch stopped before placement because the run
 directory was absent. Creating it fixed that. The placement check then
 passed at all three densities.
 
-**What I did not check.** These are placement counts. They do not give
-the new hold slack or the cost after rerouting.
+### What changed after routing
+
+**Two placements reached +0.300 ns. The 48% request missed it
+at two reset inputs and had one fanout violation.** All three
+still meet the clock. This first rule fails the stricter hold target.
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Setup (ns) | Hold (ns) | Grid | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [40%](../experiments/design2/reserve/results/guard330-40.json) | 46% | 41,319 | 604,206 | 2,995,214 | +0.833399 | +0.311212 | 0 | 0.297 | 0.154 |
+| [47%](../experiments/design2/reserve/results/guard330-47.json) | 47% | 41,435 | 605,948 | 3,018,329 | +0.613985 | +0.317381 | 0 | 0.259 | 0.214 |
+| [48%](../experiments/design2/reserve/results/guard330-48.json) | 48% | 41,638 | 605,483 | 3,025,505 | +0.632321 | +0.261868 | 0 | 0.268 | 0.204 |
+
+Each change below is relative to the frozen route at the same density.
+The setup differences are too small to call a change of speed.
+
+| Request | Change in cells | Change in area (µm²) | Change in wire (µm) | Change in setup (ns) | Change in hold (ns) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | +95 | +1,388 | +1,744 | -0.000179 | +0.134077 |
+| 47% | +175 | +2,673 | +2,212 | -0.008319 | +0.281044 |
+| 48% | +313 | +4,713 | +4,753 | -0.005755 | +0.232786 |
+
+I compared every original logic cell and the memory before and after
+placement of the delays. Their types, positions and orientations
+matched in all three cases. Tracing the connections through the new
+cells led back to the original signal at every pin. I also ran the
+[grid check again](../experiments/design2/reserve/README.md#checking-the-finished-grid-from-scratch)
+on each final database with the old counts cleared. Both rails
+connected, the reports were empty and all 22 supply stripes lined up.
+
+At 48% the worst reset input started at +0.347979 ns. When some
+loads began sharing a delay, an upstream buffer went from seven
+loads to four. The other branches got faster. This input finished
+at +0.261868 ns. Another went from +0.339951 to +0.296378 ns.
+Neither was in the original selection.
+
+The router found four antenna violations and cleared them by adding
+seven diodes. Four went on the same signal. Its driver already had
+six loads and the limit was eight. All three timing corners report
+that one fanout failure. The diodes count in the 313 extra cells.
+No route had any remaining antenna, routing, slew or capacitance
+violations or any critical open pin. The unused enable stays open.
+
+I also counted how many inputs each threshold would select in the
+original fast reports. These are counts only. I routed the 0.330 ns
+column above.
+
+| Request | 0.300 ns | 0.320 ns | 0.330 ns | 0.340 ns | 0.350 ns | 0.360 ns | 0.380 ns | 0.400 ns |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | 52 | 99 | 126 | 168 | 226 | 272 | 382 | 508 |
+| 47% | 187 | 227 | 246 | 285 | 316 | 368 | 447 | 541 |
+| 48% | 524 | 585 | 618 | 658 | 713 | 756 | 846 | 952 |
+
+**What I did not check.** These measurements go through extraction,
+timing and supply analysis. I did not take the failing 48% route
+through GDS. The power estimates use the flow's default supply
+locations. I did not measure a board.
 
 ## What the programs see
 
