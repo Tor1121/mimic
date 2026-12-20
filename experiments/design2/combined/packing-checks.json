@@ -1,0 +1,105 @@
+{
+  "staged_tree": "059e83d323d99c9abd0dabdbdf0bbc46c8403132",
+  "source": "4671a3839119bbc343002f302916fa4b6121f890",
+  "replay": {
+    "cases": 51,
+    "chips": 84,
+    "clocks": 977494,
+    "tests_sha256": "a62e71d66a579fc15cf3143db938a2d5a80b816c67af5df3b5287a4afb303634"
+  },
+  "binary_sha256": "c48e424f705a71fd32cc5536133f1ba13be992c73a57718aeb5602f2b837b3a0",
+  "unchanged": {
+    "base": "528f20edd10a28d5156057d93ea4ce68aa71f836",
+    "test_rows": 2891,
+    "chips": 7167,
+    "clocks": 108594361,
+    "differences": 0,
+    "stream_manifest_sha256": "c730c261bf48024ca2c54ecebb14330dfb8ecf61cbd7519ef5b14e4e08b33394"
+  },
+  "queue_proofs": [
+    "b0",
+    "b1",
+    "b2",
+    "b3",
+    "b4",
+    "b5",
+    "b6",
+    "b7",
+    "b8",
+    "b9",
+    "b10",
+    "b11",
+    "b12",
+    "b13",
+    "b14",
+    "b15",
+    "cover"
+  ],
+  "lockstep": {
+    "ff": {
+      "original": {
+        "passed": 15,
+        "time_ns": 6962295.01
+      },
+      "contract": {
+        "passed": 36,
+        "time_ns": 202172.04
+      },
+      "packed_rx": {
+        "passed": 1,
+        "time_ns": 43161.0
+      },
+      "address_and_frame": {
+        "passed": 1,
+        "time_ns": 68261.0
+      },
+      "mrx48": {
+        "passed": 1,
+        "time_ns": 130801.0
+      },
+      "mrx_track": {
+        "passed": 1,
+        "time_ns": 92381.0
+      },
+      "two_matches": {
+        "passed": 1,
+        "time_ns": 60141.0
+      }
+    },
+    "latch": {
+      "original": {
+        "passed": 15,
+        "time_ns": 6962295.01
+      },
+      "contract": {
+        "passed": 36,
+        "time_ns": 202172.04
+      },
+      "packed_rx": {
+        "passed": 1,
+        "time_ns": 43161.0
+      },
+      "address_and_frame": {
+        "passed": 1,
+        "time_ns": 68261.0
+      },
+      "mrx48": {
+        "passed": 1,
+        "time_ns": 130801.0
+      },
+      "mrx_track": {
+        "passed": 1,
+        "time_ns": 92381.0
+      },
+      "two_matches": {
+        "passed": 1,
+        "time_ns": 60141.0
+      }
+    }
+  },
+  "rtl": {
+    "time_ns": 4630455.0,
+    "test": "log_pins.log_while_replying",
+    "test_sha256": "9f96b330167b22ae36a0ae94901b0f054e493584a4010ae63389b0246c0e384c"
+  }
+}

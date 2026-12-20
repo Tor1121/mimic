@@ -652,6 +652,17 @@ leaves both address matches and all receiver settings free. It checks
 each bit of the next state, the SRAM commands and every output while
 packing is off. It also checks a write that must switch packing on.
 
+The [pin test](combined/log_pins.py) runs the address log with the
+ordinary and packed queues in turn. The proof compares one data bit
+at a time with an independent queue while the transmit side stays busy
+or idle. Run both on the three-feature chip from the experiment checkout.
+
+```sh
+lab="$PWD/experiments/design2"
+(cd ../packed/test && PYTHONPATH="$lab/combined:../sw/tests" make WAVES=0 COCOTB_TEST_MODULES=log_pins)
+(cd ../packed/verif/formal && sby -f -j 1 packed_rx.sby)
+```
+
 ### Switching protocols on one clock
 
 Start from the two-feature worktree at `../routed`. Run the replay and

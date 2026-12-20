@@ -1627,3 +1627,26 @@ The model and Verilog agreed over 84,476 clocks.
 **What I did not check.** The proof stops at the decoder output.
 The pin tests cover particular frames. They give no guarantee for
 the store, a stalled reader, metastability, the pads or a cable.
+
+### What happens at the pins when the host stops reading?
+
+**The extra four slots preserve the last four requests.** The
+[pin test](../experiments/design2/combined/log_pins.py) drives the
+same 128-byte frame and eight requests twice. The host waits for the
+end of the frame before reading anything. The SPI reads show four
+entries and a stall with the ordinary queue, then eight entries in
+order and no stall with packing on. Both runs gave the right address
+replies, all 128 bytes and a good checksum. Clearing the chip left
+all four control registers at zero.
+
+The [three-feature circuit](../experiments/design2/combined/packing-checks.json)
+matched all 108,594,361 clocks from the same 7,167 original chip
+instances used in the eight-circuit comparison. Each storage version
+passed 15 lockstep tests, 36 further checks of pins, collisions,
+waits and bus accesses, and five feature tests. For each of the
+16 data bits the proof compared the packed queue with an independent
+eight-entry queue. Both cover statements were reached.
+
+**What I did not check.** The pins here are RTL. The replay used
+the inputs from the frozen model. These checks do not establish
+timing, voltage drop or behaviour on a board.
