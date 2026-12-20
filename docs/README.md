@@ -19,7 +19,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | --- | --- |
 | [tutorial.md](tutorial.md) | One protocol (DMX512, stage lighting) built from its timing diagram to a tested program |
 | [architecture.md](architecture.md) | The whole design, and the reason and the cost of each decision. Every section starts with a short summary |
-| [glossary.md](glossary.md) | Every term used in these pages, in plain language |
+| [glossary.md](glossary.md) | Common terms used in these pages, in plain language |
 
 ## Look something up
 
@@ -49,7 +49,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [program-faults.md](program-faults.md) | Faults planted in eleven protocol programs, the tests that caught them and the timing fixes |
 | [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Run on December 10: four speak it, three in part, one row void |
 | [held-out-2.md](held-out-2.md) | The same test a second time, on the chip with its memory, with eight other protocols. Run on December 11: seven speak it, one in part; and what the chip would have needed this time |
-| [held-out-3.md](held-out-3.md) | The same test a third time: every protocol the first two left over, 23 of them, each written by a second AI tool in one task. Run on December 14: nineteen speak it, three in part, one not done |
+| [held-out-3.md](held-out-3.md) | Of 24 left, MDIO had already been tried. A different AI tool took the 23 eligible protocols with access to both earlier rounds. Run on December 14: nineteen speak it, three in part, one not done |
 | [held-out-4.md](held-out-4.md) | Registration for a fourth round. A future public draw selects four infrared codes from an external catalogue |
 | [held-out-4b.md](held-out-4b.md) | Separate draw of four wire protocols from DSView, with its own decoders |
 | [verification-log.md](verification-log.md) | Selected dated runs and their results |

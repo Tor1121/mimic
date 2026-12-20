@@ -46,8 +46,14 @@ A frame, for reference:
 ```
  start | identifier | RTR IDE r0 | length | data          | CRC  | del | ACK | del | end
    0   |  11 bits   |  3 bits    | 4 bits | 0 to 8 bytes  | 15   |  1  |     |  1  | 1111111
-       |<---------------- stuffed, and covered by the CRC ------>|
+ |<------------------- bit stuffing applies -------------------->|
+ |<----------- input to the CRC calculation ----->|
 ```
+
+Compute the checksum from the original bits from start through the
+last data bit. Include the control fields even with no data bytes.
+Stuffing applies through the checksum itself. The delimiter is separate.
+See [the frame tests](../sw/tests/test_can.py).
 
 ## The one change to the hardware
 

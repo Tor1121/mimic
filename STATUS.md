@@ -1,10 +1,9 @@
 # Status
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-20.
 
 Where the project stands today, what is next, and what is known to be
-missing. The dated record of every check is in
-[docs/verification-log.md](docs/verification-log.md); the reasons for the
+missing. [The log](docs/verification-log.md) records selected checks. The reasons for the
 design are in [docs/architecture.md](docs/architecture.md).
 
 ## Where it stands
@@ -18,10 +17,10 @@ For the frozen chip, see [the memory waiver](docs/memory-waiver.md),
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. Beside the machines, since December 10, a memory of 1,024 words ("the store", a macro from the process's library): it holds further 32-instruction pages that a machine can swap in by itself, and streams of data that the chip feeds to a machine's queue or collects from one ([docs/store-study.md](docs/store-study.md)). An SPI port is the only way in |
 | Can it be made? | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The build used LibreLane 3.1.0rc1 and Yosys 0.71. Verilog replay also passed on that commit. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **Magic still checks the whole layout.** Its errors alone no longer stop the flow. The [replacement check](docs/memory-waiver.md) found all 115,239 boxes inside the foundry memory and none naming the power stripe layer. **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
 | Clock | The 48 MHz build (20.833333 ns period) passes all three corners. The smallest setup margin is 0.833579 ns at 1.08 V and 125 °C. The smallest hold margin is 177.135 ps at 1.32 V and −40 °C. [The reports](docs/timing-margins.md) include 0.25 ns of clock uncertainty. The competition requires 25 MHz. |
-| Size | Cells fill 49.90% (602,818 µm²) of the 8x4-tile block and the memory block another 7%; 2.993470 m of wire |
+| Size | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471). 2.993470 m of wire |
 | Violations | Setup / hold 0 / 0, slew / capacitance / fanout 0 / 0 / 0, routing / antenna / LVS 0 / 0 / 0 |
 | Protocols | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. We chose these devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. 34 programs of the official pico-examples and 22 by other people run unchanged. |
-| Is the model a PIO? | Checked against the official assembler, an emulator of the RP2040 on 100,000 random programs, and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. When an IN instruction waits for room in the receive queue, it reads the pin when space opens. Release 1.4.4 of rp2040js fixed this on the emulator too |
+| Is the model a PIO? | Checked against the official assembler, [an emulator](verif/oracle/differential.py) on the compared steps of 100,000 random programs (about 42% stopped early at known differences), and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. When an IN instruction waits for room in the receive queue, it reads the pin when space opens. Release 1.4.4 of rp2040js fixed this on the emulator too |
 | Is the circuit the model? | [Verification](docs/verification.md) separates random core comparison, eligible protocol replay, ten formal proofs and routed equivalence for every input and state at the cut boundary. Both storage modes use 20 seeds of 5,000 cycles in CI. The release candidate replay compared 90,588,066 clocks with 43 exclusions. Earlier runs covered 68,983,016 clocks with 11 exclusions on the window branch and 58,009,781 for the first 16 held-out runs. The 58 pin tests (27 + 15 store + 4 filter + 12 experiment) passed on RTL and the routed netlist |
 | Would the tests notice a fault? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts and 0 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
 | Witnesses nobody here wrote | Sigrok reads all device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#device-trials-on-december-18), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote). The Linux kernel pings the modelled chip over Ethernet |
@@ -43,9 +42,11 @@ the count to **19 distinct device protocols**. By December 17 we had
 
 1. **The held-out round: done** (December 10). A public random number
    picked eight protocols from sigrok's list of decoders, and each got a
-   program written in one try by a new AI session that was given the
-   documents and the protocol's specification, and nothing of the chip's
-   history. Four speak the protocol (a humidity sensor's bus, multi-channel
+   program in one try. The same AI model that built the chip wrote
+   rounds one and two in fresh sessions, one per protocol. Each got the
+   frozen checkout with docs, examples and tests, a brief and one public
+   specification. It could run the pinned decoder but was told not to
+   read its source. No working history or sibling sessions were supplied. Four speak the protocol (a humidity sensor's bus, multi-channel
    audio, an 8048's memory bus, a 125 kHz identity card), three speak part
    of it (a debug port, infrared remotes, the PC's LPC bus at 20 of its 33
    MHz), and one row does not count because the organising session named
@@ -58,7 +59,7 @@ the count to **19 distinct device protocols**. By December 17 we had
    GPIB, FlexRay, the German time signal, the Z80's bus, Atmel's
    programming interface). Seven speak the protocol and one speaks part
    of it (the Z80's bus has more lines than the chip has pads). Seven of
-   the eight sessions used the store, unprompted. The sessions could read
+   the eight sessions used the store. The brief named it. The sessions could read
    the first round's runs, so the two results are not to be compared as
    if nothing else had changed. What they missed this time: a program
    cannot write the store at an address (three sessions), and a machine
@@ -134,9 +135,10 @@ the count to **19 distinct device protocols**. By December 17 we had
    and kept the chip at 40 MHz [at the time](docs/verification-log.md).
 4. **Freeze** of the hardware in early January, then the final build and
    the write-up.
-   **A third round was run on December 14**: every protocol the two
-   rounds left over, 23, each written by a second AI tool in one task,
-   with no draw because nothing was picked. Nineteen speak the protocol
+   **Round three covered 23 eligible protocols on December 14.**
+   The first two draws left 24. MDIO had since been tried here.
+   A different tool took one task per protocol and could read both
+   earlier rounds. Nineteen speak the protocol
    and three speak part of it. One was not done, because the organising
    session named a document that describes another format than the
    decoder reads. None was shown not to fit.
@@ -313,9 +315,9 @@ What has not been checked:
   the gate-level tests.
 - **Reading the code can miss a fault.** In the December 8 study, one
   of the 61 changes first judged harmless altered the watchdog timeout
-  for a setting outside its range. A later proof caught it. Some of the
-  [current verdicts](verif/mutation/unnoticed/results.md) still depend
-  on reading the code.
+  for a setting outside its range. A later proof caught it. Proofs now cover all
+  [72 current verdicts](verif/mutation/unnoticed/results.md). None depends
+  on inspection alone.
 
 ## For whoever continues the work
 

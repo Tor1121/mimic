@@ -1,7 +1,8 @@
 # What runs together?
 
 **UART, SPI, DMX512 and PS/2 ran together. A standard CAN node
-leaves one machine free. The shipped USB device and Ethernet drivers each take all four.**
+leaves one machine free. The shipped USB device and Ethernet drivers each take all four.
+A separate full-size Ethernet send test uses just one.**
 The two trials below use fewer machines for a limited set of messages.
 
 ## How to count
@@ -27,7 +28,8 @@ on one chip. Read “each” as one choice per named role.
 | CAN mixed IDs, extended node, full DLC or error signalling | 4 each | 0 | Yes |
 | USB device low or full speed, including full-speed retry | 4 | 0 | Yes |
 | USB full speed with [interrupt IN](../sw/mimic/drivers/usb_reports.py) or keyboard | 4 | 71 (0–63 and 1017–1023) | Yes |
-| [Ethernet](../sw/mimic/drivers/ethernet.py) send or linked queues / single-frame store or ping / burst | 4 | 0 / 761 / 1,023 | Yes |
+| [Ethernet](../sw/mimic/drivers/ethernet.py) driver with linked queues / single-frame store or ping / burst | 4 | 0 / 761 / 1,023 | Yes |
+| [Ethernet full-size send alone](../sw/tests/test_store.py#L209-L242), 1,514 bytes plus FCS | 1 | 763 | Yes |
 | DMX512 to WS2812 bridge, NEC infrared send, HUB75 row + data | 2 each | 0 | No |
 | Store-backed JTAG target / cJTAG / SWD target | 1 / 2 / 4 | 256 / 258 / 128 | No / No / Yes |
 | SDA 2506 / Z80 memory / BCD display | 1 each | 192 / 32 per bank / 32 | No |
@@ -69,6 +71,13 @@ Add rows up to four machines and 1,024 **non-overlapping** words.
 Check pins, clock, interrupt flags, line coder and pin comparator too.
 Only one stream runs each way. Lookup shares the receive channel.
 Some drivers need the store or host bus to themselves.
+
+For example, [the four-way model test](../sw/tests/test_together.py#L31-L44)
+uses UART output 8, SPI outputs 9 and 10 with input 6, lighting output
+11 and keyboard pins 0 and 1. Check the [physical map](architecture.md#the-pin-assignment)
+before wiring it. Output 11 is also the host's SPI reply. The model
+uses a direct register bus here. For a board, move the lighting output
+to a free pin such as 12 and check for four-line bus use first.
 
 - **Fits on paper.** A DALI lamp plus two-way UART uses 2 + 2 machines.
   Replace UART with SPI and MIDI send for 2 + 1 + 1.

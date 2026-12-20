@@ -123,7 +123,11 @@ on a wrong pin the resistor keeps the mistake harmless.
 2. Processing > Start Compilation. It takes a few minutes. The design uses
    about 15% of the FPGA.
 3. Look at the timing summary: the clock from the PLL should have positive
-   slack at 24 MHz (about 13 ns of it).
+   slack at 24 MHz (about 13 ns of it). For this revision look for a
+   generated clock period of 41.667 ns. Check setup and hold. Stop for
+   missing clocks, unconstrained required paths or nonpositive margins.
+   Select the USB programming cable attached to this board in Hardware
+   Setup. Keep the serial port for the controller prompt.
 4. Tools > Programmer. Click "Auto Detect" and pick `5CSXFC6D6`. Two devices
    appear, because the board's chip contains a processor as well as the
    FPGA. Select the FPGA one (`5CSXFC6D6`), "Change File", choose

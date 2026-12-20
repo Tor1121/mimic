@@ -24,6 +24,11 @@ I could open Tiny Tapeout’s [GPIO specifications](https://tinytapeout.com/spec
 
 Follow [Mimic’s pin map](../info.yaml). General-purpose pin numbers 0–7 are `uio[0..7]`, the pins that can change direction. For 8–15 subtract eight to find the separate input (`ui`) or output (`uo`) connector position. Reserve `ui[0..2]` and `uo[3]` for the host SPI port and check [shared pins](registers.md) if using interrupts or four-line transfers. Pin assignments come from the [drivers](../sw/mimic/drivers/), [programs](../sw/examples/) and [tests](../sw/tests/). Unless fixed in the program, choose the pin numbers when setting it up.
 
+For example, [the transmitter](../README.md#try-it) writes logical 12.
+Subtract 8 for output 4, marked `uo_out[4]`. With power off connect that
+signal to a compatible 3.3 V receiver input and connect grounds. Check
+the header labels, since logical 12 does not mean connector pin 12.
+
 ## Lines that need a high level when released
 
 A **pull-up** is a resistor from a wire to its supply, here 3.3 V on the chip side. An **open-drain** output pulls low or disconnects, so the resistor supplies the high level. Count any resistors already on the module. These ranges are starting points for short wires. Too much resistance makes the rise slow, too little draws too much current when low. A **buffer** repeats a logic signal using its own supply to drive the load. A **level shifter** translates voltages between the two sides.

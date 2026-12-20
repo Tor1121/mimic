@@ -43,7 +43,9 @@ logic only. They do not establish electrical performance of the pads.
 1. For this example, clock the design at 48 MHz and release reset.
 2. Over SPI (mode 0, SCK at most clk/8; clk/6 for transactions that only
    write), read register `0x0E`: it returns
-   `0x4D494D43`.
+   `0x4D494D43`. Hold chip select low for `0E 00 00 00 00`, then release.
+   The first returned byte is status. The next four are `43 4D 49 4D`,
+   low byte first. See [the bus implementation](../sw/mimic/spi.py).
 3. Set `SYSCFG.LOOPBACK`, load the UART transmit and receive programs into two
    state machines and send bytes from one to the other: no external hardware
    is needed. `sw/board/selftest.py` in the repository does exactly this from

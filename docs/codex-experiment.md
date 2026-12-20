@@ -76,6 +76,12 @@ Setup is slow at 1.08 V and 125 °C. Hold is fast at 1.32 V and −40 °C.
 | 47% | 47% | 61.82% | +0.6223 | +0.0363 | 603,275 | 3,016,117 | 0/0/0 | 0/0/0 |
 | 48% | 48% | 59.57% | +0.6381 | +0.0291 | 600,770 | 3,020,752 | 0/0/0 | 0/0/0 |
 
+For the selected row, the request was 40%, placement started at 46%
+and congestion was lowest at 61.81%. Those are placer settings.
+The final cells occupy 49.90% of the core (49.20% of the die).
+[Build measurements](timing-margins.md) cover the selected design.
+The other two rows record local trials.
+
 ### What the repair changes
 
 The temporary route of each build gave these results before the step selected any changes.
@@ -542,7 +548,7 @@ With extracted parasitics and resolved constraints at all three corners
 the 40 clock gate enables had at least +4.354 ns setup and +0.378 ns
 hold. The worst pulse width slack was +9.911 ns. Compared with the
 starting layout, standard cell area changed by -5.62% and wire
-by -2.93%. The cells occupy 49.90% of the core.
+by -2.93%. The cells occupy 49.90% of the core (49.20% of the die). See the [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) and [the two denominators](architecture.md#6-size-speed-and-the-physical-build).
 Detailed routing reported zero DRC errors, antenna violations and
 critical disconnected pins. The maximum counts across corners were
 0 slew, 0 capacitance and 0 fanout violations.

@@ -13,7 +13,8 @@ Each row has one verdict. Of **101 entries**, **25 are lifted here**,
 **47 could be lifted by a program** and **29 need hardware**. See
 [the second batch](#ten-more-limits-in-priority-order) and
 [the latest ten](#third-batch-in-priority-order).
-These counts use the original baseline. The first Ethernet change also
+The 47 proposals and 29 hardware judgments are engineering assessments.
+The 25 changes have targeted tests. These counts use the original baseline. The first Ethernet change also
 landed on `main` in [the ping fix](../flow/reports/ping-second-reply-2026-12-17.md).
 It counts once. Both receive modes now use that transmitter.
 
@@ -108,7 +109,7 @@ intentionally checks the old traces.
 
 Run from the root with the Pico examples and assembler configured as
 in [the check guide](check-it-yourself.md). The first test commit
-`b2b9137` exercises the old paths. All 13 cases failed there, with
+[b2b9137](https://github.com/Tor1121/mimic/commit/b2b9137) exercises the old paths. All 13 cases failed there, with
 the model and Verilog agreeing for 431,089 clocks. With the replacements
 and added recovery, pad, SPI and comparison checks, all 21 tests passed.
 Replay compared 19 chip instances for 520,193 clocks without a difference.
@@ -187,9 +188,9 @@ does not count again.
   Read after `la.done()` or call `la.stop()` to free the match unit.
 
 [The second batch](../sw/tests/test_board_limits.py) first ran on the
-old drivers in `4a127f0`. All 15 cases failed, with agreement over
+old drivers in [4a127f0](https://github.com/Tor1121/mimic/commit/4a127f0). All 15 cases failed, with agreement over
 247,846 clocks. [The separate margin test](../sw/tests/test_i2c_margin.py)
-first failed in `914c47b` at exactly 4,000 ns, with 58,868 clocks
+first failed in [914c47b](https://github.com/Tor1121/mimic/commit/914c47b) at exactly 4,000 ns, with 58,868 clocks
 identical. With the replacements, all **65 tests** across those two
 files passed. Model and Verilog agreed on 65 chip instances over
 **1,528,466 clocks**. The checks cover pads, decoded results, bad
@@ -245,10 +246,10 @@ capture is finite and does not wrap.
 ### Replaying the third batch
 
 [The regression file](../sw/tests/test_limit_extensions.py) first ran at
-`84718c3` against the old drivers. All ten tests failed while the model
+[84718c3](https://github.com/Tor1121/mimic/commit/84718c3) against the old drivers. All ten tests failed while the model
 and Verilog agreed over 136,248 clocks. With the I2C controller moved
 off chip to leave the store bus free, the four-byte target still lost
-the fifth byte at `182dfb6` (85,752 matching clocks). The new tests
+the fifth byte at [182dfb6](https://github.com/Tor1121/mimic/commit/182dfb6) (85,752 matching clocks). The new tests
 select the optional paths and check the original wire expectations,
 malformed traffic, overflow and recovery. All 35 cases passed on 36
 chip instances over **1,194,734 matching clocks**.

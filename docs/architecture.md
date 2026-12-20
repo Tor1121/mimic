@@ -450,8 +450,8 @@ next packet" instruction.
 > tests "pin 24" with the ordinary jump-if-pin-high instruction and is
 > really asking the CRC unit a question. The section also covers three
 > conveniences: inverting a pad (some standard programs need it), a
-> synchroniser on every input (so an outside signal changing at a bad
-> moment cannot confuse the logic), and loopback (outputs wired to inputs
+> synchroniser on ordinary pad inputs by default (to reduce the risk
+> of sampling an unsettled signal), and loopback (outputs wired to inputs
 > inside the chip, for testing without hardware).
 
 A program sees 32 pin numbers:
@@ -515,8 +515,8 @@ rewritten. The official SPI program gets its clock polarity the same way.
 
 An outside signal can change at any moment, including the instant a
 flip-flop is sampling it, which can leave the flip-flop briefly undecided.
-Every input therefore passes through two flip-flops in a row (a
-*synchroniser*) before any logic sees it. That costs two clocks of delay.
+Ordinary pad inputs default to two flip-flops in a row (a
+*synchroniser*). This costs two clocks. The [host SPI clock](registers.md#spi-framing) has its own path.
 For a signal that is already timed by the chip's own clock (the data line
 of an SPI device we are clocking, for example) the delay is unnecessary and
 harmful, so each pin has a bypass setting.
@@ -684,7 +684,7 @@ filter and writes to the store at an address chosen by a program.
 
 | | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 17) |
 | --- | --- | --- | --- |
-| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 602,818 um^2, 49.90%; 79,673.7 um^2, 7% |
+| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
 | Clock period | 25 ns | 25 ns | 20.833333 ns |
 | Setup slack: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns | 0.51 / 5.8 / 6.5 ns | 0.833579 / 5.106772 / 5.592595 ns |
 | Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns | 24.5 ns (40.8 MHz), 19.2 ns | 20.000 ns, 15.727 ns |
@@ -776,8 +776,13 @@ argument here:
 
 ### The block, and why wires were the limit
 
-The block we may use is 8 by 4 Tiny Tapeout tiles: 1,724 by 711 um, which
-is 1.21 mm^2.
+The 8 by 4 tiles measure about 1,724 by 711 µm. The [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471)
+gives 1,225,260 µm² for the full die (1.22526 mm²) and 1,208,170 µm²
+for the core inside its border. Divide the final standard cell area by
+the core area for utilization. A placement density target tells the
+placer how tightly to pack cells in available rows. Memory and reserved
+space reduce those rows, and routing can add buffers. The target and
+the measured area fraction answer different questions.
 
 A chip's wires run in stacked layers of metal, and by convention each layer
 runs in one direction only. This process gives a Tiny Tapeout design three
@@ -1301,10 +1306,10 @@ USB is a good test of a protocol emulator because it is strict about
 *time*. When a computer sends a packet to a device, the device must start
 its answer between 2 and 6.5 bit times later. At low speed (1.5 million
 bits per second) that is no later than about 4 microseconds after the
-packet ends. A processor on
-the same chip can make that. A host at the far end of an SPI link cannot
-come close. So the answer has to be decided and sent by the state machines
-themselves.
+packet ends. In [the demonstration](../sw/examples/demos.py#L128-L217)
+the host runs only after each 640 clocks, about 40 bit times. Polling
+that slowly cannot guarantee the deadline. The machines decide and send
+the answer themselves.
 
 The reference for USB on PIO is the open-source project Pico-PIO-USB.
 Reading it shows exactly what a processor normally contributes:
@@ -1456,12 +1461,14 @@ A PIO program can wait for an edge. What it cannot do is wait "for an edge
 signal with long runs of equal bits needs. Pico-PIO-USB spends its first 13
 instructions working around this.
 
-**What we built.** With `EDGESYNC` set, whenever the machine's first input
-pin changes, its clock divider is restarted so that the next tick comes
+**What we built.** With `EDGESYNC` set, an external edge on the first IN pin
+realigns the divider so that the next tick comes
 half a tick period later. The machine's ticks are thereby tied to the
 line's edges, and no instruction is spent on it. A receive loop of two
 ticks per bit then samples three quarters of the way through each bit, and
-every edge corrects any drift.
+each qualifying edge corrects drift. The chip ignores self-driven
+edges and a [host divider restart](../src/mimic_sm.v#L743-L770) wins
+on the same clock.
 
 One thing it does not do by itself: it lines up the *ticks* with the edges,
 not the *program* with the ticks. If a tick happens to fall on the very

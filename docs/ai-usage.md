@@ -57,21 +57,22 @@ from those reviews.
 
 ## Why the result does not rest on the AI's word
 
-Everything the AI wrote is checked by something it did not write.
+The checks below provide evidence for particular results. The roles
+and approval rules above are the project account. Test results cannot
+establish authorship or document each approval.
 
 | Checked by | What |
 | --- | --- |
-| Raspberry Pi's assembler | every program's encoding |
-| An emulator of the RP2040, and a real RP2040 | what each instruction does |
-| sigrok's decoders, the Linux kernel | the protocols |
+| Raspberry Pi's assembler | [Instruction words and metadata](../sw/tests/test_asm_vs_pioasm.py) for the example sets, with [a separate pass](check-it-yourself.md#pico-programs) for 22 programs |
+| An emulator of the RP2040, and a real RP2040 | [Compared steps](../verif/oracle/differential.py) and [hardware corner cases](../verif/silicon/pio_corner_cases.py) |
+| sigrok's decoders, the Linux kernel | [24 wire families and 39 device protocols](protocols.md), plus [network exchanges](../verif/linux/tap_ping.py) |
 | Formal checks and clock-by-clock comparisons | Proofs cover stated properties. Random runs compare core and model on the tested clocks |
-| A tool that plants faults | that the tests would notice a wrong chip |
-| Tiny Tapeout's flow | that it can be manufactured |
+| A tool that plants faults | [Which planted changes were caught](../verif/mutation/unnoticed/results.md) |
+| Tiny Tapeout's flow | [Layout, timing, routed tests and precheck](https://github.com/Tor1121/mimic/actions/runs/50136308829) |
 
 ## What the AI got wrong, and what caught it
 
-A selection; the log has all of it. The last column is the point: none of
-these was caught by the AI reading its own work again.
+These selected entries from the dated log identify the check that found each problem.
 
 | What was wrong | What caught it | Whose check |
 | --- | --- | --- |

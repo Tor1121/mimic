@@ -446,10 +446,29 @@ of wire families read by a protocol decoder in sigrok stays at 24.
 > open-source logic analyser software, whose decoders nobody here wrote:
 > it reads what was sent ([below](#read-by-a-decoder-nobody-here-wrote)).
 
+[Family counts](../sw/tests/test_protocol_count.py) group directions and
+related devices. [Batch totals](../sw/tests/test_protocol_totals.py) include
+the later additions. A checked field in a row does not imply full error recovery.
+
 ## Written for this project
 
 Programs are in `sw/examples/`; "size" is in instructions (a machine holds
 32).
+
+Follow the tests behind the Model column by group.
+
+- [UART and SPI](../sw/tests/test_model_programs.py), [SPI target](../sw/tests/test_spi_target.py),
+  [I2C target](../sw/tests/test_i2c_target.py) and [capture and replay](../sw/tests/test_i2c_clone.py).
+- [PS/2 and JTAG](../sw/tests/test_own_protocols.py), [JTAG target](../sw/tests/test_jtag_target.py),
+  [1-Wire device](../sw/tests/test_onewire_device.py), [DHT11](../sw/tests/test_dht11.py),
+  [HX711](../sw/tests/test_hx711.py) and [ST7920](../sw/tests/test_st7920.py).
+- [MIDI, Wiegand, PS/2, LIN, Modbus and DALI](../sw/tests/test_more_protocols.py),
+  [HDLC](../sw/tests/test_hdlc.py), [lighting bridge](../sw/tests/test_dmx.py),
+  [CRC](../sw/tests/test_crc.py), [queue links](../sw/tests/test_fifo_link.py)
+  and [recorder](../sw/tests/test_logic_analyser.py).
+- [USB](../sw/tests/test_usb_device.py), [Ethernet send](../sw/tests/test_ethernet.py)
+  and [receive](../sw/tests/test_ethernet_rx.py), [CAN](../sw/tests/test_can.py),
+  [mixed identifiers](../sw/tests/test_can_mixed.py) and [errors](../sw/tests/test_can_errors.py).
 
 | Protocol | Role | Program (size) | What the program and driver do | Model | Chip | Board |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -506,8 +525,11 @@ All 34 programs of the official `pico-examples` collection, exactly as the
 official assembler emits them, configured as each example's own C code
 configures the Pico. They were written for another chip by other people;
 that they run here is the evidence for "existing programs run unchanged".
-Every one has both Model and Emulator evidence
-(`sw/tests/test_official_examples*.py`, `test_i2c.py`).
+All 34 have model and [emulator](../verif/oracle/differential.py) evidence.
+See [the first set](../sw/tests/test_official_examples.py),
+[eight more](../sw/tests/test_official_examples_more.py) and
+[the two I2C programs](../sw/tests/test_i2c.py). The RGB555 check follows
+the instructions. Its output differs from our reading of the header comment.
 
 | Protocol | Programs (size) | How it is checked |
 | --- | --- | --- |
@@ -530,7 +552,11 @@ Every one has both Model and Emulator evidence
 
 Fetched at pinned commits by `tools/fetch_third_party.sh`. The assembler's
 output is identical to the official assembler's on all 22, and all are
-compared with the emulator.
+compared with the [emulator](../verif/oracle/differential.py).
+Use the [extra word comparison](check-it-yourself.md#pico-programs).
+A blank Model cell means only instruction comparisons here. See
+[the probe and USB exchanges](../sw/tests/test_third_party.py) and
+[audio checks](../sw/tests/test_sigrok.py).
 
 | Protocol | From | Programs (size) | Model | Emulator |
 | --- | --- | --- | --- | --- |
@@ -548,13 +574,17 @@ The decoders and device models in the tables above were written for this
 project, from the specifications. If the specification was misread, it was
 probably misread on both sides, and the test would pass all the same.
 [sigrok](https://sigrok.org)'s protocol decoders were written by other
-people, for captures from real hardware. `sw/tests/test_sigrok.py` reruns
-scenarios from the other test files and hands the waveforms to
+people, for captures from real hardware. [The first 15 families](../sw/tests/test_sigrok.py) use
+scenarios from the other test files and send the waveforms to
 `sigrok-cli` (version 0.7.2, decoders 0.5.3). It runs in the automatic
-tests on every change. (The protocols added on December 13 have their
-sigrok tests in their own test files, `sw/tests/test_mdio.py` and so
-on.) The search, extended CAN, CAN error and JTAG
-target tests also call the decoders directly. The replay plugin compares
+tests. [Another five families](../sw/tests/test_more_protocols.py)
+are MIDI, Wiegand, LIN, Modbus and DALI. [MDIO](../sw/tests/test_mdio.py),
+[AM2302](../sw/tests/test_am2302.py), [EM4100](../sw/tests/test_em4100.py)
+and [RC5](../sw/tests/test_rc5.py) bring the total to 24. Additional
+roles include [search](../sw/tests/test_onewire_search.py),
+[extended CAN](../sw/tests/test_can_extended.py), [CAN errors](../sw/tests/test_can_errors.py),
+[JTAG target](../sw/tests/test_jtag_target.py), [Modbus](../sw/tests/test_modbus.py),
+[LIN](../sw/tests/test_lin.py) and [DALI](../sw/tests/test_dali_rx.py). The replay plugin compares
 pad levels, enables and host reads with Verilog on every clock. These
 runs are in the Model column. They do not exercise the whole-chip SPI
 and gate-level paths required for the Chip column.
@@ -599,11 +629,11 @@ Notes, so that nothing here is read as more than it is:
 - **The waveforms are still the model's.** sigrok replaces the project's
   decoder, not the project's model of the chip and not real wires.
 - **Two decoders needed the recording to start in a particular place.**
-  sigrok's DMX512 decoder takes any quiet stretch of 88 microseconds for a
+  [The DMX512 decoder](../sw/tests/test_sigrok.py#L235-L253) takes any quiet stretch of 88 microseconds for a
   break, and loses its place on slots sent with no pause between them
   (which the standard allows and our transmitter does); it is used for the
   break, mark and start code, and the slots are read with the UART
-  decoder. Its S/PDIF decoder measures its first pulse from the first
+  decoder. [The 22-of-24 audio check](../sw/tests/test_sigrok.py#L404-L445) accounts for how the decoder measures its first pulse from the first
   sample; the recording is cut so that this is a true pulse, which costs
   the first subframe.
 - **sigrok found one thing we had not:** CAN identifiers whose seven

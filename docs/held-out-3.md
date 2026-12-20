@@ -1,15 +1,20 @@
-# The held-out round, a third time: everything that is left
+# The third held-out round · 23 eligible protocols
 
-**In one sentence:** the test of December 10 and 11, in which protocols
-nobody here chose are given to a writer that has not built the chip, is
-run once more on the chip as it is now, with every protocol the first two
-rounds left over, 23 of them, and with a different AI tool as the writer.
+**Round three tested all 23 eligible protocols with a different AI tool.**
+The same AI model that built the chip wrote rounds one and two in fresh
+sessions, one per protocol. Each had the frozen checkout (docs, tests
+and examples), a brief and one public specification. It could run the
+pinned decoder but was told not to read its source. No working history
+or sibling sessions were supplied. Round two could read round one's
+archived runs. A different tool in round three could read both rounds.
+Public draws picked 16. Of the 24 left, MDIO had since been tried here,
+leaving 23 eligible.
 
-This page is the registration. It is written before any task of the round
-is started, and nothing above the heading "Results" changes after that.
-The first two rounds, their rules and what they found are in
-[held-out.md](held-out.md) and [held-out-2.md](held-out-2.md); this page
-repeats a rule only where the third round differs.
+This corrects the summary in the [original registration](https://github.com/Tor1121/mimic/blob/1178ea673a2eee4aeb5bd96f73d98eeaa5780531/docs/held-out-3.md).
+The rules below stand as registered. See [round one](held-out.md#results)
+and [round two](held-out-2.md#results) for their results. Compare the
+[first brief](../verif/heldout/BRIEF.md), [second brief](../verif/heldout/BRIEF2.md)
+and [MDIO exclusion](../verif/heldout/touched3.tsv).
 
 ## Why a third round, and why all of it
 
@@ -190,6 +195,10 @@ requests shows both times.
 
 ## Results
 
+[Check the selection, frozen files and run records](../sw/tests/test_heldout_3.py).
+The session rules describe the experiment. Replaying a waveform cannot
+establish what a writer saw. See [the comparison](#the-three-rounds-side-by-side).
+
 **After the round.** [Two new formats](../sw/examples/readouts.pio)
 address the 9 read as q and the incompatible caliper encoding. The
 [follow-up tests](../sw/tests/test_board_limits.py) drive all ten digits
@@ -343,9 +352,9 @@ eight times in 25 ns.
 
 ### The second role
 
-Every run tried the other side of its protocol where there is one. As
-registered, this changes no verdict. Where both ends are in the judged
-exchange already, the row says so.
+The table records which other roles were tried. The matching decoder
+for `rc_encode` was untried. Some exchanges already include both roles.
+These attempts change no verdict.
 
 | Protocol | The other side | How far it got |
 | --- | --- | --- |
@@ -423,8 +432,7 @@ Less came out of this round than out of the first two.
 ### The judge task, and what the organising session checked itself
 
 **The judge task** (a separate task of the same tool, pull request 105;
-its log is `verif/heldout/judge3/REPORT.md` and its table
-`verif/heldout/judge3/results.tsv`). It checked out each of the 23 runs
+see [the log](../verif/heldout/judge3/REPORT.md), [23 rows](../verif/heldout/judge3/results.tsv) and [result checks](../sw/tests/test_heldout_3_results.py)). It checked out each of the 23 runs
 afresh and ran its test with the pinned decoders: **184 tests passed, six
 failed as their runs say they do** (three of `caliper`, three of `cjtag`:
 the cases above), none was skipped. With an empty directory in the
@@ -527,8 +535,8 @@ the same three totals. The record, a line a test, is
 | | First round | Second round | Third round |
 | --- | --- | --- | --- |
 | Date | December 10 | December 11 | December 14 |
-| Protocols | 8, drawn | 8, drawn | 23, all that were left |
-| Writer | Claude, the model that built the chip, without its history | The same | Codex, another company's tool, which has worked in this repository |
+| Protocols | 8, drawn | 8, drawn | 23 eligible after excluding MDIO |
+| Writer | The model that built the chip, fresh session per protocol | Same model, fresh sessions | A different tool with prior work here |
 | Could read earlier runs | No | The first round's | Both rounds' |
 | Time allowed, and used | 90 min; 18 to 42 | 90 min; 21 to 50 | No limit; 4 to 15 |
 | The chip | As of December 10 | With the store as well: streams, looking up, pages | With the four changes of December 12 as well, among them writing the store at an address and the comparison of pads |

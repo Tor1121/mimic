@@ -39,7 +39,10 @@ This models an ideal monitor with centred sampling.
    in [the revision](../de10_mimic_vga.qsf). Check the timing report for a
    50 MHz input, 48 MHz PLL output (20.833 ns) and the inverted forwarded
    clock VGA_DAC. Require positive setup and hold slack, including the
-   constrained DAC paths. Stop if a constraint has no target, a clock is
+   constrained DAC paths. Data launched on the internal rising edge has
+   about half a period (10.417 ns) before the rising edge of the inverted
+   clock samples it. The actual timing report must include output delays.
+   Stop if a constraint has no target, a clock is
    missing or a path fails. This fit is unverified. The earlier 40 MHz
    build reported a maximum of only 45.7 MHz.
 4. In Tools > Programmer use Auto Detect, select the FPGA (5CSXFC6D6),

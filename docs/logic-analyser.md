@@ -17,23 +17,35 @@ chip is.*
 
 ## Using it
 
-This fragment assumes a connected `host` and a source driving pin 2
-from high to low after arming. For a complete example see
-[the board script](../sw/board/la_demo.py).
+Run this from `sw/` in Python. The model starts pin 2 high, then drives
+it low while raising pin 3. With a board, use [the UART example](../sw/board/la_demo.py)
+for a real source of edges.
 
 ```python
 from mimic.drivers.logic_analyser import LogicAnalyser, to_vcd
+from mimic.sim import Sim
+
+sim = Sim()
+host = sim.host
+sim.pads_in = 1 << 2
 
 # With a 40 MHz chip clock, dividing by two gives a 50 ns sample period.
 la = LogicAnalyser(host, first_pin=2, pins=2, div=2)   # pins 2 and 3, every second clock
 la.arm("falling", 2)                                   # start when pin 2 falls
-...                                                    # whatever makes the pins move
-if la.done():
-    samples = la.read()                                # numbers, two bits each, oldest first
-    open("capture.vcd", "w").write(to_vcd(samples, pins=2, period_ns=50, first_pin=2))
+sim.run(20)
+sim.pads_in = 1 << 3
+sim.run(2000)
+if not la.done():
+    raise RuntimeError("capture incomplete, check the trigger and clock")
+samples = la.read()                                    # oldest first
+assert len(samples) == 608 and samples[0] == 2
+with open("capture.vcd", "w") as output:
+    output.write(to_vcd(samples, pins=2, period_ns=50, first_pin=2))
 ```
 
-The VCD file opens in GTKWave, Surfer or PulseView.
+[Queue capacity](../sw/tests/test_logic_analyser.py#L40-L51) is 8 words
+plus 10 per relay. With three relays that is 38 × 32 = 1,216 bits,
+or 608 two-pin samples. The VCD file opens in GTKWave, Surfer or PulseView.
 
 | Setting | Choices |
 | --- | --- |
@@ -106,13 +118,16 @@ from before the trigger.
   the sampling machine's own 8 words can be used. The driver refuses the
   combination that would lose samples.
 - **The machines it uses do nothing else** until the words are read.
-- **A pad is seen two clocks late**, like every input of the chip (the
-  synchroniser). All pins are late by the same amount.
+- **Ordinary pad inputs arrive two clocks late** unless their individual
+  synchronisers are bypassed. The host SPI clock has a separate path.
+  In [this one-sample-per-clock test](../sw/tests/test_logic_analyser.py#L146-L160),
+  an edge at clock 0 ends the wait at clock 2. The sample at clock 3
+  contains the pad levels from clock 1. That calculation assumes no bypass.
 
 ## How it was tested
 
-Mostly on the software model of the chip (`sw/tests/test_logic_analyser.py`,
-72 tests). The Verilog is compared with that model clock by clock under
+Mostly on the software model of the chip ([sample, relay and trigger checks](../sw/tests/test_logic_analyser.py)
+in `sw/tests/test_logic_analyser.py`, 72 tests). The Verilog is compared with that model clock by clock under
 random programs ([verification.md](verification.md), "Lockstep").
 
 One run goes through the chip's Verilog itself. `sw/board/la_demo.py` is a
@@ -134,7 +149,7 @@ of step 2.
 | An I2C transfer recorded | Raspberry Pi's own I2C controller writes to a modelled target; the recording, started by SDA falling, is read by the I2C decoder and says the same as the wires |
 | Eight pins of a running chip | A counter on eight pads, recorded every clock |
 | A slow host on the real bus | Through the SPI port, with the host looking thousands of clocks late: the words wait |
-| Are the tests alive? | 20 faults planted in the driver one at a time (`sw/tests/plant_la_faults.py`): all 20 make a test fail |
+| Are the tests alive? | 20 faults planted in the driver one at a time ([fault script](../sw/tests/plant_la_faults.py)): all 20 make a test fail |
 
 One thing the tests showed that was not planned: a relay's pace. The first
 design note said "the relays must keep up" without a number. The tests gave

@@ -26,9 +26,21 @@ print(s["pc"], s["rx"], h.get(2))
 d.resume()
 ```
 
+Read `0x6002` from [the encoding table](isa.md#the-nine-instructions).
+The top three bits `011` mean OUT, destination `000` means pins and
+the low five bits `00010` mean two bits. With the default right shift,
+23 is binary `10111`. The low `11` drives the pins (3), leaving `101`
+(5) in the output register. MOV copies 5 to the input register.
+At address 4 the push has yet to run, so RX holds zero words. After
+stepping it holds one word, 5. [Debugger tests](../sw/tests/test_debugger.py)
+check isolation, unsafe breakpoints, timeout cleanup and blocked steps.
+
 For the SPI port, omit the simulation import and use `h = Host(SpiBus(xfer))`
 with your [byte exchange function](registers.md#spi-framing), or use the
-host already driving the chip. The commands are identical. The example
+host already driving the chip. [The bus](../sw/mimic/spi.py) calls
+`xfer(tx_bytes)` once per transaction. Lower chip select, exchange all
+bytes in mode 0, most significant bit first, then raise chip select.
+Return one received byte per sent byte, including the first status byte. The example
 replaces machine 2's program and drives pads 0 and 1.
 
 ## What you can see

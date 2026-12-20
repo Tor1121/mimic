@@ -17,6 +17,13 @@ while Quartus runs.
   clock and worst setup and hold slack in `timing.txt`. Load only a
   successful fit with the right clocks and positive slack on both checks.
 
+For example, at 48 MHz the clock period is 1,000 / 48 = 20.833 ns.
+Find that generated clock in the timing report, then its worst setup
+and hold slack. A setup margin of +0.3 ns and hold of −0.1 ns would
+fail. The 50 MHz board input alone does not show that the generated
+clock was checked. For [VGA](../flow/fpga/de10_standard/vga/README.md)
+also check the paths to the converter on the forwarded clock.
+
 **If 48 MHz misses timing or is unverified**, save the failing report,
 record MISSES or UNKNOWN and use the passing 40 MHz build with `link(40)`
 for self-test. Leave the 48 MHz loopback and full-speed keyboard OPEN. Go straight to store ping.
