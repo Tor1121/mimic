@@ -164,6 +164,8 @@ class Host:
         self.bus = bus
         self.n_sm = n_sm
         self._enable = 0
+        self._second_match = False
+        self._rx48 = False
 
     # ---- programs ---------------------------------------------------------
     def load_program(self, prog, sm=None, offset=0):
@@ -223,9 +225,13 @@ class Host:
         uses them until a script has loaded its own."""
         every = (1 << self.n_sm) - 1
         self.set_enabled(every, False)
+        if self._second_match:    # keep the old sequence of bus clocks until first use
+            self.pin_match(second=True)
         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
             self.bus.write(reg, 0)
+        if self._rx48:
+            self.manchester_rx_clock(40)
         self._crc_ctrl = 0
         for sm in range(self.n_sm):
             self.sm_init(sm, SMConfig())
@@ -304,17 +310,19 @@ class Host:
     def rx_empty(self, sm):
         return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
 
-    def pin_match(self, levels=None):
-        """Pin 26 reads 1 when every pad named in `levels` (pad -> 0 or 1) had
+    def pin_match(self, levels=None, second=False):
+        """Pin 26 (30 for the second comparison) reads 1 when each named pad had
         its level a clock ago: a program can then `wait` or `jmp pin` on a
-        combination of pads. None or nothing named: pin 26 reads 0."""
+        combination of pads. An empty selection reads zero."""
         mask = value = 0
         for pad, level in (levels or {}).items():
             if not 0 <= pad < R.N_PADS:
                 raise ValueError("pad %r: the chip has pads 0 to %d" % (pad, R.N_PADS - 1))
             mask |= 1 << pad
             value |= (1 if level else 0) << pad
-        self.bus.write(R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
+        self.bus.write(R.PIN_MATCH_B if second else R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
+        if second:
+            self._second_match = bool(mask)
 
     def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False, init=None):
         """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a
@@ -336,6 +344,18 @@ class Host:
         flags = int(init_ones) | (int(send_inverted) << 1) | (int(init is not None) << 2)
         self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(7 << (8 * which))) | (flags << (8 * which))
         self.bus.write(R.CRC_CTRL, self._crc_ctrl)
+
+    def manchester_rx_clock(self, mhz, *, follow=False):
+        """Select the 10BASE-T receive window. Set the board clock separately."""
+        if mhz not in (40, 48):
+            raise ValueError("the receive clock must be 40 or 48 MHz")
+        if follow and mhz != 48:
+            raise ValueError("clock tracking is for 48 MHz")
+        flag = 2 if follow else int(mhz == 48)
+        self.bus.write(R.MRX_CLOCK, flag)
+        if self.bus.read(R.MRX_CLOCK) != flag:
+            raise RuntimeError("disable the receiver before changing its clock setting")
+        self._rx48 = bool(flag)
 
     def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None, manchester=False, levels=False):
         """Settings of the machines' line coders: NRZI or plain levels, a

@@ -83,7 +83,7 @@ def verify_buffers(before, after, nets, sizes=None, delays=None):
             loaded.update(buffers.keys() & links.values())
             for port, net in links.items():
                 if buffers.get(net) in delays:
-                    delayed.add(f"{name}/{port}")
+                    delayed.add(name.removeprefix("\\") + "/" + port)
     if loaded != buffers.keys():
         raise ValueError("A new branch has no original logic load")
     if delayed != {pin for group in delays.values() for pin in group}:
@@ -96,9 +96,9 @@ def routed_netlist(run):
     return Path(json.loads(state.read_text())["nl"]).read_text()
 
 
-def plan(build, strengthen, hold, follow):
+def plan(build, strengthen, hold, follow, *, reserve=False):
     nets = explain(build)
-    delays = choose_delays(build) if hold else {}
+    delays = choose_delays(build, reserve=reserve) if hold else {}
     if delays.keys() & set(nets):
         raise ValueError("A single net would need two types of repair")
     nets.extend(delays)

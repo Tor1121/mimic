@@ -49,6 +49,8 @@ PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads
 PIN_MATCH_MASK_LSB = 16
 CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
 CRC_INIT_B = 0x62
+PIN_MATCH_B = 0x67        # same format and delay as PIN_MATCH, read on input pin 30
+MRX_CLOCK = 0x69         # 0 for 40 MHz, 1 for 48 MHz, 2 for 48 MHz with tracking. Bit 0 wins.
 
 ID_VALUE = 0x4D494D43
 
@@ -178,7 +180,7 @@ def is_sequenced(addr, n_sm=4):
             return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL, SM_WDT_LIMIT)
     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
                     IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_INIT_A, CRC_INIT_B,
-                    CRC_CTRL, CODER_CTRL, PIN_MATCH)
+                    CRC_CTRL, CODER_CTRL, PIN_MATCH, PIN_MATCH_B)
 
 
 # Number of bytes the host interface transfers per access (default 4).
@@ -207,6 +209,7 @@ CODER_PAIR_LSB = 6                 # [9:6] the pad of the pair's first line; the
 CODER_MANCH_LSB = 10               # Manchester: a sent bit is two ticks, the pair inverted for the second (1: low, then high)
 CODER_LEVELS_LSB = 11              # stuffing counts equal levels of either kind, and the stuff bit is the opposite level (CAN)
 VPIN_LINE = 27
+VPIN_MATCH_B = 30
 VPIN_MATCH = 26        # in: the pads named in PIN_MATCH all had their levels, a clock ago
 
 

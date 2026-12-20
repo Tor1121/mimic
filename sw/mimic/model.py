@@ -159,15 +159,15 @@ class _Effects:
 MRX_IDLE, MRX_PRE, MRX_DATA = 0, 1, 2
 
 
-def mrx_sample(state, x):
-    """The Manchester receiver, one sample of the line (eight to a bit).
+def mrx_sample(state, x, clock48=False):
+    """The Manchester receiver, one half-clock sample of the line.
 
     state: (prev, st, q, seen, alt, last). Returns the next state, what the
     sample brought: None, "start" (the start of a frame has been seen: what
     follows is its bits), ("bit", value), or "end"; and which way q was moved
     to follow the sender: "early", "late" or None.
 
-    q counts the samples of a bit; the edge in the middle of a bit belongs at
+    At 40 MHz q counts the samples of a bit; the edge in the middle of a bit belongs at
     q = 0 or 1. An edge seen there, or one sample to either side (q = 7, 2),
     is that edge, and gives the bit: the level after it. One sample to either
     side also moves q a sample towards the edge, which is how the receiver
@@ -175,14 +175,32 @@ def mrx_sample(state, x):
     edge between two bits. A bit with no edge in its middle ends the frame.
     A frame starts with a 1 after a 1 at the end of at least six bits that
     alternate (IEEE 802.3: 62 of them, then 1 1)."""
+    # In mode 1, (seen, q) counts half clocks from one midpoint to
+    # the next. In mode 2, q counts in fifths of a half clock modulo
+    # 48. Its three extra bits are saved separately by the core.
+    tracking = clock48 == 2
     prev, st, q, seen, alt, last = state
     edge, what = x != prev, None
     if st == MRX_IDLE:
         if edge:
-            st, q, seen, alt, last = MRX_PRE, 1, 1, 0, x
+            st, q, seen, alt, last = MRX_PRE, 5 if tracking else 1, int(clock48 != 1), 0, x
         return (x, st, q, seen, alt, last), None, None
-    take = edge and not seen and q in (7, 0, 1, 2)
-    if q == 3:
+    age = (seen << 3) | q
+    take = edge and (7 <= age <= 12 if clock48 else not seen and q in (7, 0, 1, 2))
+    if tracking:
+        # The beginning of the alternating preamble has no extra edges.
+        # After the first six bits use a half-bit-wide window.
+        radius = 18 if st == MRX_PRE and alt < 6 else 12
+        in_window = q <= radius or q >= 48 - radius
+        take = edge and not seen and in_window
+        if not in_window:
+            if not seen and q <= radius + 5:
+                what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
+            seen = 0
+    elif clock48:
+        if not take and age >= 12:
+            what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
+    elif q == 3:
         if not seen:
             what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
         seen = 0
@@ -197,6 +215,15 @@ def mrx_sample(state, x):
         else:
             st = MRX_IDLE
         last = x
+    if tracking:
+        # Follow slow changes of clock. One badly displaced edge moves
+        # the estimated centre at most one fifth of a sample.
+        adjust = 1 if 24 <= q < 44 else -1 if 4 < q < 24 else 0
+        q = (q + 5 + (adjust if take else 0)) % 48
+        return (x, st, q, seen, alt, last), what, None
+    if clock48:
+        age = 1 if take else (age + 1) & 15
+        return (x, st, age & 7, age >> 3, alt, last), what, None
     moved = None if not take else "late" if q == 2 else "early" if q == 7 else None
     q = (q + (0 if moved == "late" else 2 if moved == "early" else 1)) & 7
     return (x, st, q, seen, alt, last), what, moved
@@ -234,6 +261,7 @@ class Mimic:
         self.oe_inv = 0
         self.in_inv = 0
         self.pin_match = 0          # PIN_MATCH: [15:0] levels, [31:16] which pads count
+        self.pin_match_b = self.match_b_q = 0
         self.match_q = 0            # pin 26: they all had their levels, a clock ago
         self.pad_out = 0            # 16 output latches
         self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
@@ -255,6 +283,7 @@ class Mimic:
         # Manchester receiver: the line sampled on the falling edge of the
         # clock too, the decoder's state (mrx_sample), and the bit it holds
         # for a machine's coded IN
+        self.mrx_clock = self.mrx_phase_hi = 0
         self.mrx_n1 = 0
         self.mrx = (0, MRX_IDLE, 0, 0, 0, 0)
         self.mrx_valid = self.mrx_bit = 0
@@ -293,7 +322,7 @@ class Mimic:
         phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
         v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
              | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT)
-             | (self.match_q << R.VPIN_MATCH))
+             | (self.match_q << R.VPIN_MATCH) | (self.match_b_q << R.VPIN_MATCH_B))
         # pin 27: the pair is driven (not both of its lines low); with
         # Manchester, a frame is arriving
         if self.cod_pair is not None:
@@ -377,8 +406,12 @@ class Mimic:
         pins = self.pin_vector(pads_in)
         # pin 26 of the next clock: the pads as the machines see them in this one
         # (through the synchronisers and PAD_IN_INV), against PIN_MATCH as it is now
-        match_mask = self.pin_match >> R.PIN_MATCH_MASK_LSB
-        match_next = int(match_mask != 0 and (pins ^ self.pin_match) & match_mask == 0)
+        def matches(config):
+            mask = config >> R.PIN_MATCH_MASK_LSB
+            return int(mask != 0 and (pins ^ config) & mask == 0)
+
+        match_next = matches(self.pin_match)
+        match_b_next = matches(self.pin_match_b)
         oe_start = self.pads_oe             # which pads the chip is driving, as this clock begins
         cod_idle, cod_levels = self.cod_idle, self.cod_levels
         irq_now = self.irq
@@ -570,10 +603,11 @@ class Mimic:
             self.inte = host["inte"]
         if "syscfg" in host:
             self.syscfg = host["syscfg"]
-        for name in ("out_inv", "oe_inv", "in_inv", "pin_match"):
+        for name in ("out_inv", "oe_inv", "in_inv", "pin_match", "pin_match_b"):
             if name in host:
                 setattr(self, name, host[name])
         self.match_q = match_next
+        self.match_b_q = match_b_next
         if "sync_bypass" in host:
             self.sync_bypass = host["sync_bypass"]
         # instruction-memory write sequencer: the word and its address are
@@ -599,9 +633,11 @@ class Mimic:
         # Manchester receiver: two samples of its pad a clock, the one the
         # synchroniser holds and the one taken half a clock after it
         st, did = self.mrx, []
+        if self.mrx_clock == 2:
+            st = st[:2] + (st[2] | self.mrx_phase_hi << 3,) + st[3:]
         got = None
         for x in ((self.sync1 >> mrx_pair) & 1, self.mrx_n1):
-            st, what, moved = mrx_sample(st, x)
+            st, what, moved = mrx_sample(st, x, self.mrx_clock)
             did.append(moved)
             if what:
                 did.append(what if isinstance(what, str) else "bit")
@@ -613,8 +649,12 @@ class Mimic:
             self.mrx_valid, self.mrx_bit = 1, got[1]
         if not mrx_on:
             st, self.mrx_valid = (st[0], MRX_IDLE) + st[2:], 0
-        self.mrx, self.mrx_did = st, [d for d in did if d]
+        self.mrx_phase_hi = st[2] >> 3
+        self.mrx = st[:2] + (st[2] & 7,) + st[3:]
+        self.mrx_did = [d for d in did if d]
         self.mrx_n1 = (raw_mid >> mrx_pair) & 1
+        if "mrx_clock" in host and not mrx_on:
+            self.mrx_clock = host["mrx_clock"]
 
         # input synchronisers
         self.sync1 = self.sync0
@@ -1149,6 +1189,10 @@ class Mimic:
             return self.cod_ctrl
         if addr == R.PAD_IN_INV:
             return self.in_inv
+        if addr == R.PIN_MATCH_B:
+            return self.pin_match_b
+        if addr == R.MRX_CLOCK:
+            return self.mrx_clock
         if addr == R.PIN_MATCH:
             return self.pin_match
         if addr == R.PINS:
@@ -1217,6 +1261,10 @@ class Mimic:
             host["cod_ctrl"] = data & R.CODER_CTRL_WMASK
         elif addr == R.PAD_IN_INV:
             host["in_inv"] = data & 0xFFFF
+        elif addr == R.PIN_MATCH_B:
+            host["pin_match_b"] = data & MASK32
+        elif addr == R.MRX_CLOCK:
+            host["mrx_clock"] = 2 if data == 2 else data & 1
         elif addr == R.PIN_MATCH:
             host["pin_match"] = data & MASK32
         elif addr == R.IMEM_PTR:

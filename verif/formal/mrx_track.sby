@@ -1,0 +1,25 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 12
+cover: mode cover
+cover: depth 116
+multiclock on
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal mimic_mrx.v
+chparam -set SUPPORT_48 1 mimic_mrx
+proc
+expose mimic_mrx/w:a mimic_mrx/w:b mimic_mrx/w:prev mimic_mrx/w:st mimic_mrx/w:q mimic_mrx/w:seen mimic_mrx/w:alt mimic_mrx/w:last mimic_mrx/w:n1 mimic_mrx/w:phase_hi mimic_mrx/w:first_hi mimic_mrx/w:next_hi
+read_verilog -formal mrx_track_props.v
+prep -top tracking_check
+
+[files]
+../../src/mimic_mrx.v
+mrx_track_props.v

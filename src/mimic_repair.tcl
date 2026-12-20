@@ -62,8 +62,13 @@ proc hold_branch {loads selected} {
     set sy 0
     foreach load $loads {
         lassign $load pin u v diode
-        if {$pin in $selected} {
-            if {$diode || ![string match "*/D" $pin]} { error "not a register data input" }
+        # Reports omit Verilog escapes. Keep the original OpenDB pin
+        # name for insert_buffer and compare only the normalized spelling.
+        set label [string map [list "\\" ""] $pin]
+        if {$label in $selected} {
+            if {$diode || ![regexp {(/D|/GATE|^hold[0-9]+/A)$} $label]} {
+                error "not a data or enable input"
+            }
             lappend pins $pin
             incr sx $u
             incr sy $v
@@ -73,6 +78,40 @@ proc hold_branch {loads selected} {
     if {!$n} { return {} }
     if {$n > 8 || [llength $loads]-$n+1 > 8} { error "delay branch would exceed fanout" }
     return [list $pins [expr {$sx/double($n)}] [expr {$sy/double($n)}]]
+}
+
+# Some load names contain escaped indices. The pin-list parser in
+# insert_buffer escapes them again. Resolve each name once, then pass
+# the pin objects. Check the returned names before moving any load.
+proc load_pin_objects {pins} {
+    set objects {}
+    foreach name $pins {
+        set pin [sta::find_pin $name]
+        if {$pin eq "NULL" || $pin eq ""} { error "no pin for $name" }
+        set unescape [list "\\" ""]
+        if {[string map $unescape [get_full_name $pin]] ne [string map $unescape $name]} {
+            error "pin lookup changed $name"
+        }
+        lappend objects $pin
+    }
+    return $objects
+}
+
+# Only the location of a functional input is useful for a buffer.
+# The macro origin can be hundreds of micrometres from that input.
+proc memory_load {master port term} {
+    if {![regexp {^RM_IHPSG13_1P_1024x(16|32)_c2_bm_bist$} $master -> width] ||
+        [$term getIoType] ne "INPUT" || [$term getSigType] ne "SIGNAL"} {
+        error "unexpected macro terminal"
+    }
+    if {[regexp {^A_(ADDR|DIN)\[([0-9]+)\]$} $port -> bus index]} {
+        if {$index >= ($bus eq "ADDR" ? 10 : $width)} { error "pin out of range" }
+    } elseif {$port ni {A_REN A_WEN A_MEN}} {
+        error "unexpected memory pin"
+    }
+    lassign [$term getAvgXY] found x y
+    if {!$found} { error "missing memory pin location" }
+    return [list $x $y]
 }
 
 proc split_signal {net} {
@@ -86,8 +125,11 @@ proc split_signal {net} {
     foreach term [$net getITerms] {
         set inst [$term getInst]
         set master [[$inst getMaster] getName]
-        if {![string match sg13cmos5l_* $master]} { error "macro on $name" }
-        lassign [$inst getLocation] u v
+        if {[string match sg13cmos5l_* $master]} {
+            lassign [$inst getLocation] u v
+        } else {
+            lassign [memory_load $master [[$term getMTerm] getName] $term] u v
+        }
         switch [$term getIoType] {
             OUTPUT { lappend drivers [list $u $v] }
             INPUT {
@@ -109,8 +151,49 @@ proc split_signal {net} {
     }
     set location [list [expr {$bx/$::dbu}] [expr {$by/$::dbu}]]
     puts "Splitting $name at $location for $pins"
-    insert_buffer -buffer_cell $buffer -load_pins $pins -location $location \
+    insert_buffer -buffer_cell $buffer -load_pins [load_pin_objects $pins] -location $location \
         -buffer_name bridge -net_name split
+}
+
+# Project the inverter onto the rectangle between its two buffers.
+# Every location in that rectangle gives the shortest Manhattan path.
+# Leave small detours alone. Moving a gate can slow its other receivers.
+proc land_inverter {source old target dbu} {
+    set move 0
+    set result {}
+    foreach a $source b $old c $target {
+        set p [expr {min(max($a,$c),max(min($a,$c),$b))}]
+        incr move [expr {abs($b-$p)}]
+        lappend result $p
+    }
+    if {$move < 400*$dbu} { return {} }
+    return $result
+}
+
+# Look only at cells whose wires are already being redone for timing.
+# Require one unambiguous buffer on each side. Ignore unrelated loads.
+proc shorten_turn {cell movable} {
+    if {![string match sg13cmos5l_inv_* [[$cell getMaster] getName]]} { return }
+    foreach {port direction} {A OUTPUT Y INPUT} {
+        set net [[$cell findITerm $port] getNet]
+        if {$net eq "NULL" || [$net getSigType] ne "SIGNAL"} { return }
+        set buffers {}
+        foreach term [$net getITerms] {
+            if {[$term getIoType] ne $direction} { continue }
+            set other [$term getInst]
+            if {$other in $movable && [string match sg13cmos5l_buf_* [[$other getMaster] getName]]} {
+                lappend buffers $other
+            }
+        }
+        if {[llength $buffers] != 1} { return }
+        set location($port) [[lindex $buffers 0] getLocation]
+    }
+    set old [$cell getLocation]
+    set new [land_inverter $location(A) $old $location(Y) $::dbu]
+    if {[llength $new]} {
+        puts "Shorten turn at [$cell getName] from $old to $new between $location(A) and $location(Y)"
+        $cell setLocation {*}$new
+    }
 }
 
 proc repair_signals {names sizes} {
@@ -160,6 +243,7 @@ proc repair_signals {names sizes} {
         puts "Strengthening $name from $old to $new"
         replace_cell $name $new
     }
+    foreach cell $movable { shorten_turn $cell $movable }
     detailed_placement -max_displacement [list \
         $::env(PL_MAX_DISPLACEMENT_X) $::env(PL_MAX_DISPLACEMENT_Y)]
     foreach cell $locked { $cell setPlacementStatus PLACED }
