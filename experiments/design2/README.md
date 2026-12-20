@@ -5,6 +5,38 @@ decisions. Every patch starts from the same frozen source. The checkout
 keeps the build of record and its tests intact. The GitHub GDS job on
 this branch therefore builds the control. The variant results are local.
 
+## Read just the combined change
+
+The [review command](review.py) gives one diff against the frozen
+version at `adcfebc`. It includes the chip, layout code, model, proofs
+and tests. No alternative trial or notebook is in the diff. Run it in
+a full checkout with that revision available.
+
+```sh
+python3 experiments/design2/review.py
+python3 experiments/design2/review.py --patch > ../combined.patch
+```
+
+The first command prints the revisions and the line counts for all
+40 files. The second writes the patch. Both use a temporary index.
+They build the chip from the individual changes, check the full tree
+used for layout and apply the diff to the revision used for the most
+recent software replay. The resulting tree must match the replay
+record. The source under `src/` must match all three routed builds.
+
+To examine or test that exact version, use a new detached worktree.
+
+```sh
+git worktree add --detach ../review-chip adcfebca886b4cbf9a88561787ac9d0c98909390
+git -C ../review-chip apply --index ../combined.patch
+git -C ../review-chip write-tree
+git -C ../review-chip diff --cached --stat
+```
+
+The tree printed here should equal the tested tree from the first
+command. These commands change no branch. To rebuild at the earlier
+revision used for layout, see [the routing instructions](#routing-the-combined-chip-around-the-memory).
+
 ## Scope
 
 See the “Needs hardware” rows of

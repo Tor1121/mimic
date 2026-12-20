@@ -2069,6 +2069,32 @@ That count cannot tell us how many would remain at the end.
 length, slack, grid, voltage drop or GDS result. The earlier timing
 numbers for the original CRC do not describe this circuit.
 
+### Which files would change on the chip?
+
+**Six files in `src/` differ from the frozen chip.** The
+[review command](../experiments/design2/README.md#read-just-the-combined-change)
+reconstructs one patch containing both features and the routing
+repair. In the candidate, the model, register definitions, driver,
+proofs and tests travel with that patch. It changes no existing test.
+
+| File in `src/` | Added lines | Removed lines | Purpose |
+| --- | ---: | ---: | --- |
+| `mimic_core.v` | 38 | 36 | Connect both features and decode the new registers |
+| `mimic_mrx.v` | 97 | 37 | Choose where to sample a 10 Mbit/s signal at 48 MHz |
+| `mimic_regs.vh` | 3 | 0 | Name the two registers and the virtual pin |
+| `config.json` | 3 | 0 | Turn on timing repair after global routing |
+| `librelane_plugin_mimic_repair.py` | 16 | 3 | Select the repair steps |
+| `mimic_repair.tcl` | 89 | 5 | Place the changes and update the wiring |
+
+The diff has 40 files in all. I checked that it produces the same
+`src/` tree as the three complete layouts. Applied to `adcfebc`, it
+produces the full tree used in the latest software comparison.
+The standalone experiments, measurements and notebook stay separate.
+
+**What I did not check.** I did not apply the patch to a branch for
+tapeout or run a remote layout. Adopting the design would require
+a new build of record.
+
 ### Did the follow-up programs still work?
 
 **All 135 tests passed on the frozen chip and on the two-feature
