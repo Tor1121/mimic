@@ -26,9 +26,14 @@ fast hold on each placement, with every existing program, test and
 proof unchanged. The [extra hold margin on the frozen chip](#more-hold-margin-on-the-frozen-chip)
 is a separate layout trial.
 
-**What I did not check.** The latest software replay is in progress.
-These local builds leave the default build and the chip on
-`main` unchanged. I did not test a board or pad timing.
+The [software replay](#does-the-latest-software-use-the-same-clocks)
+at `9c0d8b7` gave **2,906 passes**, 32 expected failures and no skips
+on the combined chip. The same circuit matched the frozen chip on
+all 108,602,708 clocks of its recording.
+
+**What I did not check.** These are local builds. The default build
+and the chip on `main` are unchanged. I did not test a board or pad
+timing.
 
 ## Reading the results
 
@@ -2119,3 +2124,36 @@ limits together and checks the order of the memory addresses.
 change, lookup or host access to memory. The tests count queue
 entries and check addresses. They do not say it is safe to reuse
 a memory location before the other stream has finished with it.
+
+### Does the latest software use the same clocks?
+
+**The chip with both changes matched every clock of the frozen
+software tests.** I repeated the full software suite for the two new
+groups of examples and page checks. These include the register log
+of a serial port, making a waveform and setting up the lighting bus.
+I tested each revision with its own pages and without changing its
+programs or tests.
+
+| Revision | Chip | Passed | Expected failures | Skipped | Chips simulated | Clocks compared |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [`1178ea6`](../experiments/design2/combined/reader.json) | Frozen | 2,863 | 32 | 0 | 7,168 | 108,600,402 |
+| [`1178ea6`](../experiments/design2/combined/reader.json) | Both features | 2,898 | 32 | 0 | 7,236 | 109,329,146 |
+| [`9c0d8b7`](../experiments/design2/combined/reader2.json) | Frozen | 2,871 | 32 | 0 | 7,170 | 108,602,708 |
+| [`9c0d8b7`](../experiments/design2/combined/reader2.json) | Both features | 2,906 | 32 | 0 | 7,238 | 109,331,452 |
+
+The runs above use the model and Verilog of the same chip. The two
+changes add 35 tests. I also kept the frozen chip's input and answer
+recordings and replayed them on the new Verilog. All 108,602,708
+clocks of the latest recording agreed. All eight variants matched
+the new examples. The 32 expected open-drain failures stayed the same.
+As before, 43 deliberately altered models ran in Python only.
+
+At `1178ea6` the terminal closed before saving one exit status.
+I checked the frozen run's final summary of 2,740 passes and 32
+expected failures against all 2,772 test identifiers and 104,740,371
+clocks. I ran the 123 device cases separately. Both later suites
+returned successful exit codes.
+
+**What I did not check.** I did not repeat all the earlier physical
+builds for these page and test changes. The hardware sources are
+identical. The common recording leaves the new controls off.
