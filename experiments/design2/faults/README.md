@@ -277,3 +277,50 @@ On the falling edge of reset, the edited block tries to decide what
 to store from a bus transaction. The asynchronous reset needs a
 constant. A simulator can run this circuit and the new clock test
 can distinguish it. In the table it counts only as a build failure.
+
+## Would the receiver's output actually change?
+
+```sh
+python3 "$d/test_outputs.py"
+python3 "$d/outputs.py" "$out/outputs.json"
+python3 "$d/outputs.py" "$out/edge-other.json" --extra
+```
+
+[The pin driver](outputs.py) generates a single stream of rising and
+falling samples. Each trace starts in reset with a fixed rate. First it
+steps the model's two samples in each clock. The [simulation](outputs.sv)
+connects one clean receiver and 103 edited copies to the same single
+wire. The rising sample passes through two registers. Each copy has
+its own falling-edge sampler. The clean receiver must agree with the
+model, even for the data bit when valid is zero.
+
+For edited copies the observer sees only the frame flag, the valid
+flag and the data bit **when valid**. It cannot see a counter change
+or an unused bit. An unknown output fails the run. Up to each copy's
+first difference a reader consumes the same bits on the same clocks.
+Each difference is a witness for one edit. No result depends on a
+second fault happening at the same time.
+
+The first run always takes a valid bit on the next clock. It tries
+a 64-byte packet, a short marker with four data bits, individual
+early or late edges, a displaced group of edges and a gap. Both
+starting phases run in all applicable clock modes. The second run
+adds three cases, again in both phases.
+
+| Case | Half clocks with a transition | Why this input |
+| --- | --- | --- |
+| Reader waiting | 0, 8, 16, 24, 32, 40, 48, 52, 56, 64 | Leave one bit for the reader in mode 0. |
+| Phase 19 | 0, 8, 18, 27, 36, 51, 55, 59, 64 | Reach phase 19 with no midpoint yet in mode 2. |
+| Phase 5 | 0, 10, 18, 27, 39, 44, 54, 58, 64 | Accept a late edge exactly one sample from zero in mode 2. |
+
+The last two are deliberately damaged preambles. I searched for a
+short sequence where the two decisions differ, then tried continuations
+with at least four samples between edges. The step at phase 19 is
+outside the initial acceptance window. At phase 5 the receiver should
+slow its counter by one fifth of a sample. Getting either decision
+wrong lets a false start through. The listed samples drive the actual
+Verilog. A search in the model alone earns no credit.
+
+The first run exposed 95 changes. The second exposed three more.
+The five quiet rows must match the list of complete induction proofs
+exactly. This extra comparison does not increase the detection count.

@@ -3387,3 +3387,32 @@ configuration for the synthesis check.
 
 **What I did not check.** I stopped after the synthesis front end.
 I did not place or route a faulty chip.
+
+### Which changes would a reader of the Ethernet bits see?
+
+**Of 103 edits in the receiver, 98 changed an output.** The five
+others match the five equality proofs, including edit 57 which a
+standing check of internal state detects. These observations are an
+extra check on the counts. No row earns a second catch.
+
+I first tried the paired proof on all 103 edits. Alongside the five
+proofs it gave 74 traces. Of those, 72 reached an internal difference
+first. Another 24 attempts gave no decision. A change on a counter
+alone does not tell us what the reader sees.
+
+The [output test](../experiments/design2/faults/README.md#would-the-receivers-output-actually-change)
+compares just the frame flag, the valid flag and the data bit while
+valid. It drives one wire. In 38,136 clocks per copy it exposed 95
+edits. I repeated that run and got the same file byte for byte.
+Another 432 clocks per copy exposed the last three below. The first
+clock of each waveform is zero.
+
+| Edit | Input | Clock | Clean | Edited |
+| ---: | --- | ---: | --- | --- |
+| 58 | Reader leaves one bit pending | 34 | Bit valid | No valid bit |
+| 72 | Broken preamble reaching phase 19 | 33 | Idle | Frame starts |
+| 105 | Broken preamble reaching phase 5 | 33 | Idle | Frame starts |
+
+**What I did not check.** These are receiver outputs before the
+machine reads them. An extra frame indication can be only one clock
+wide. The test does not require it to persist to the end of a packet.
