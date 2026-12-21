@@ -3152,3 +3152,17 @@ edit returned 1 instead of 0 at release.
 bus. A complete external SPI read takes longer than the error lasts.
 The reset check alone also missed a moved `MRX_CLOCK` address. Both
 the real register and the unused address read zero after reset.
+
+### When may a program change the receive clock setting?
+
+**Both enable bits must be set to block a write.** Edit 40 used
+either bit. The [new host test](../experiments/design2/faults/clock.sv)
+sets only the pair enable, writes `0xfffffffe` and reads back the old
+value 2 on that edit. It should read 0. The test also tries the other
+three combinations and reads both new addresses after writing them.
+It caught both moved addresses. It passed without an edit and detected
+14 of 14 selected faults in each storage mode.
+
+**What I did not check.** These are core bus reads and writes. The
+test does not change the frequency of the physical clock or measure
+clock drift.

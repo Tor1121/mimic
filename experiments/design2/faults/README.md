@@ -85,3 +85,18 @@ The driver runs clean first. It records only a fatal assertion from
 the selected bench as a witness. Case 161 illustrates the limit of the
 reset check. Reading zero from a register at reset cannot distinguish
 it from an unused address which also reads zero.
+
+## Change clock modes with each enable combination
+
+```sh
+python3 "$d/bus.py" "$out/bus" clock $(seq 40 50) 56 160 161
+```
+
+[The mode check](clock.sv) writes distinct words through fixed addresses.
+It checks `0x67` and `0x69` independently of the generated header.
+For `CODER_CTRL` it tries `0`, `0x20`, `0x400` and `0x420`.
+Only the last combination enables Manchester reception and blocks
+a write to `MRX_CLOCK`. The test also checks an even word ending in
+binary 10, exact 2 and an odd word. Only exact 2 selects tracking.
+The 14 planted edits above each fail a specific readback in both
+storage modes. An edit with several witnesses still counts once.
