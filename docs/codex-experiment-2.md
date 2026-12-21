@@ -3283,3 +3283,26 @@ Inverting the second sample in the control still failed the check.
 
 **What I did not check.** This proves equality to the clean digital
 receiver. It does not measure how much variation a cable introduces.
+
+### What the short proofs left open
+
+**All 21 incomplete proofs led to reachable failures on planted
+chips.** I kept the assertions unchanged and [searched forward
+from reset](../experiments/design2/faults/README.md#when-induction-stops-short).
+This used a different solver with a limit of 128 half steps. The clean
+receiver passed first in every mode.
+
+| Receiver | Incomplete proofs | Short depth | First failures in the longer search |
+| --- | ---: | ---: | --- |
+| Original 40 MHz | 3 | 10 | Step 13 |
+| 48 MHz with a fixed window | 3 | 12 | Step 15 |
+| 48 MHz with tracking | 15 | 12 | Steps 13 through 73 |
+
+For example, the short tracking proof left edit 91 undecided. The
+longer search found a wrong end of preamble at step 27. The pin
+test saw the false frame on a different waveform. These are two
+ways to see one change. Only the pin test earns a new catch.
+
+**What I did not check.** I did not assume a failure of induction
+was reachable or use a bounded pass as an equivalence proof. The
+extra solver runs do not count as failures of the standing jobs.

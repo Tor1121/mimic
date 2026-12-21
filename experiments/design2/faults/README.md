@@ -205,3 +205,25 @@ It makes no claim about the contents of a packet read from memory.
 The first draft of the SPI generator assumed every write had 40 bits.
 Loading a 16-bit instruction uses 24 bits including the command. The
 generator now takes each transfer's length from the host driver.
+
+## When induction stops short
+
+```sh
+python3 "$d/longer.py" "$out/bounded" 68 70 72 76 77 78 79 80 87 91 92 102 104 105 111
+python3 "$d/longer.py" "$out/bounded48" --task mrx48 123 125 128
+python3 "$d/longer.py" "$out/bounded40" --task mrx 136 146 147
+```
+
+[The deeper search](longer.py) starts from reset and follows the
+standing assertions for up to 128 half steps. The original proofs try
+10 steps for `mrx` or 12 for `mrx48` and `mrx_track`. A failure of
+the induction step can start in an unreachable state. It is a reason
+to look further. It says nothing on its own about the chip.
+
+This search uses bounded model checking with a different solver. It
+keeps the design, the assumptions and the assertions from the prove
+task. Each clean run has to pass first. For a failure we require the
+planted receiver in the solver's input, a failing assertion, a step
+number and a trace from reset. The 21 witnesses are extra evidence.
+We never give the standing tests credit for a result that needed
+different settings. A pass at this depth cannot prove equality.
