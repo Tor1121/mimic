@@ -3182,3 +3182,17 @@ go broke the latch comparison.
 **What I did not check.** This extra proof allows arbitrary write
 requests and checks values at clock boundaries from the reset state.
 It does not measure the electrical timing of a latch.
+
+### Why check a line with only a spacing change?
+
+**The first two checks missed edit 53.** I included the interrupt
+update because it sits on a changed line. Replacing OR with AND makes
+a machine clear and a host clear wait for each other. A simultaneous
+set in the collision test hides this. A [second run with the unchanged
+instruction test](../experiments/design2/faults/README.md#look-at-another-standing-check)
+found a real mismatch at clock 12. The model cleared the interrupt.
+The edited Verilog left it at 1.
+
+**What I did not check.** This is a single instruction witness with
+flops. The issue is in the planted edit. This test passed on the
+unedited candidate.

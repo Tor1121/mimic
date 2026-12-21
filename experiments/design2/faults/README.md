@@ -122,3 +122,18 @@ use go, which the edit leaves alone. Induction took two steps for
 flops and one for latches at clock boundaries. As separate controls
 the script reverses the second match address test on setup and on go.
 Each change must break the comparison in its respective storage mode.
+
+## Look at another standing check
+
+```sh
+python3 "$d/test_uncertain.py"
+python3 "$d/campaign.py" "$out/irq" 53 --task test_isa_encodings.irq_index_aliases.flop
+```
+
+A state-machine clear and a host clear should each work on their own.
+In edit 53 both are required at once. The flag collision test sets a
+flag at the same time as the clear, and setting wins either way.
+The instruction test runs a waiting machine without a competing set.
+It sees the uncleared bit on cycle 12. It passed first on the clean
+chip. A failed induction step with no failing base case is inconclusive.
+In that case the runner can try the next test.

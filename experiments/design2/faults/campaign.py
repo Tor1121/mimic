@@ -13,12 +13,18 @@ from xml.etree import ElementTree as ET
 import inventory
 
 
+class Undecided(ValueError):
+    """A real check finished, but neither proved nor refuted the property."""
+
+
 def formal_result(code, log, trace):
     if code == 0 and "DONE (PASS, rc=0)" in log:
         return None
     match = re.search(r"Assert failed in [^\n]*?: (\w+_props\.v:\d+(?:\.\d+)?)", log)
     if code == 2 and trace and match and "DONE (FAIL, rc=2)" in log:
         return match[1]
+    if code == 4 and "DONE (UNKNOWN, rc=4)" in log:
+        raise Undecided("Induction did not close")
     raise ValueError("Missing formal verdict or counterexample")
 
 
@@ -126,18 +132,24 @@ def check(root, mutate, output, index, m, tasks):
             return dict(row, verdict="invalid", check="build", detail=failure)
         for task in tasks:
             test = lockstep if "." in task else formal
-            failure = test(src, root, task, log)
+            try:
+                failure = test(src, root, task, log)
+            except Undecided:
+                row.setdefault("undecided", []).append(task)
+                continue
             if failure:
                 return dict(row, verdict="caught", check=task, detail=failure)
             row["passed"].append(task)
         return dict(row, verdict="review")
 
 
-def run(output, ids):
+def run(output, ids, extra=None):
     output.mkdir(parents=True, exist_ok=True)
     with inventory.candidate() as (root, mutate):
         new = list(inventory.changed(mutate))
-        plan = {i: tests(m) for i, m in enumerate(new, 1) if not ids or i in ids}
+        plan = {i: extra or tests(m) for i, m in enumerate(new, 1) if not ids or i in ids}
+        if not plan or set(ids) - plan.keys():
+            raise ValueError("No such fault in this diff")
         controls = sorted(set(task for series in plan.values() for task in series))
         for index in [0, *plan]:
             m = mutate.NONE if not index else new[index-1]
@@ -156,5 +168,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("ids", type=int, nargs="*")
+    parser.add_argument("--task", action="append", help="run just this check (repeatable)")
     args = parser.parse_args()
-    run(args.output.resolve(), args.ids)
+    run(args.output.resolve(), args.ids, args.task)
