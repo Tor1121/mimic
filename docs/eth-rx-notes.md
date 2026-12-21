@@ -347,9 +347,9 @@ case**, 1.3 ns short of 48. What is slowest now is no longer the path from
 the program counter. Eighteen of the twenty paths that miss start at one
 input pin, `ui_in[2]` (the host's MOSI, which is also machine pin 10),
 and go through the synchroniser bypass into a machine and on to a pad's
-direction control. Tiny Tapeout says an input may arrive 20% of the clock
-period late (4.2 ns here), and that is part of the path whatever we do
-inside.
+direction control. In this timing analysis the input delay consumes
+20% of the period (4.2 ns here). That leaves less time for the path
+inside the chip.
 
 No other way of running synthesis helped: `DELAY 0` gains 0.4 ns on the
 signed-off sources and loses 0.7 ns on the branch, which is the noise of

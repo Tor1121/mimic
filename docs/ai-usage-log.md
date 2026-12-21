@@ -936,12 +936,12 @@ is taken into the chip.
   all right to pass over a check, the AI answered that the open point was
   whether Tiny Tapeout accept the memory and advised him to ask them. The
   owner pasted the FAQ's answer and told the AI to read the page again.
-  The page settles what the AI had left open (memory macros are allowed;
-  Magic's check may fail inside one) and names Tiny Tapeout's own step for
-  the power. Two trial builds followed, both with the owner's yes: their
-  way to the letter, which stops in the voltage-drop report for a reason
-  the trimmed outline removes, and their step with the trimmed outline,
-  which builds the same chip as the AI's own step had. The AI recommended
+  The FAQ allows IHP memory macros that fit and pass precheck. Magic
+  errors may be non-fatal if all markers are inside the macro. The FAQ
+  names Tiny Tapeout's stripe step. With the owner's agreement, the AI
+  tested that step with the original outline, which stopped in the
+  voltage-drop report, then with the trimmed outline, which built the
+  same chip as the AI's step had. The AI recommended
   their step; the owner asked whether it really thought so, heard what
   would be given up, and decided for it. The branch now uses theirs, and
   the AI's step and its tests are out of the tree;

@@ -40,8 +40,9 @@ There is also a plain reason of size. A latch (the cell a program word is
 kept in today) takes 27.2 um^2 a bit, before the logic that selects a word.
 The macro takes 79,674 um^2 for 16,384 bits: 4.9 um^2 a bit. The four
 program memories together are 2,048 bits; the macro holds eight times that
-in about 1.4 times the area of their latches alone. The competition's own
-brief says the same in general terms.
+in about 1.4 times the area of their latches alone. That comparison is
+ours. The competition brief compares SRAM with flip-flops and says
+SRAM can be more area-efficient for instruction memory.
 
 ## What stays as it is
 
@@ -218,10 +219,9 @@ The flow does not do that by itself. Its power-grid step reads the macro's
 *abstract* (the simplified outline the tools place and route with), sees
 the layer occupied, and **cuts every stripe that would cross the macro**,
 leaving the piece above it. Twelve stripes are cut, and the macro is then
-connected to nothing. The flow's answer for macros is a second grid layer
-above them, which a Tiny Tapeout block does not have: left as it comes,
-the flow stops with two errors (PDN-0232, PDN-0233; explore run
-48406759052).
+connected to nothing. The flow asks for a second grid layer above
+the macro. Our grid has no such layer. The unmodified configuration
+stopped with PDN-0232 and PDN-0233 in explore run 48406759052.
 
 Two files of ours deal with it:
 
@@ -243,9 +243,8 @@ credited on the trial branch. The step here was then written from the
 idea and from the layout database's interface, with none of that code,
 and is tested apart from the flow (20 tests in
 `test_macro_stripes.py`, among the software tests then, on stripes and columns given as plain
-numbers). The stripe spacing, the macro's place on the grid and its power
-connections follow the same entry and Tiny Tapeout's own example project
-for these memories.
+numbers). Our trial also adopted the stripe spacing, placement and power
+connections used in that earlier work.
 
 **Does it do what the copied script did?** Both were run on the same
 database, the one the flow's power-grid step leaves (explore runs
@@ -614,25 +613,21 @@ three are at the flow's defaults and pass.
 
 ## Tiny Tapeout's step in place of ours (December 10 and 11)
 
-**Why look again.** The competition's page answers the question in its
-FAQ: a memory macro that fails the power-pin check or is left without
-power is to be fixed with the `ExtendPowerStripes` step of Tiny Tapeout's
-CMOS5L SRAM example, and afterwards the comparison of layout with circuit
-must match and the voltage-drop report must say that all shapes of the two
-supply nets are connected. The same FAQ says that errors of Magic's
-design-rule check inside the macro are no problem, because precheck and
-the shuttle's sign-off use the process's own check. So the one setting
-this branch switches off is one the organisers allow, and the step they
-name is not the one this branch had.
+**Why look again.** The [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq)
+names the `ExtendPowerStripes` step in Tiny Tapeout's CMOS5L SRAM example
+for a macro that fails power-pin checks or loses power. A custom
+`pdn_cfg.tcl` still needs that step. Afterwards, check that LVS matches
+and the IR-drop report shows all VPWR and VGND shapes connected.
+Precheck and shuttle sign-off use KLayout DRC. The FAQ allows non-fatal
+Magic DRC if all markers are inside the macro. We check that condition
+in the `supply` job.
 
-**The first trial: their way to the letter** (`gds` run 48611416406).
-Their step, the process's own abstract, and the power-grid check and the
-overlap check switched off as in their example. (Their example also does
-not run Magic's check at all; here it ran and was allowed to fail.)
+**The first trial with the original outline** (`gds` run 48611416406).
+We used the named stripe step and disabled the power-grid and overlap
+checks for this trial. We ran Magic with its automatic stop disabled.
 
-- Their step ran cleanly on our macro, which is nearly three times as tall
-  as the example's: it replaced the six supply and six ground stripes that cross
-  the macro by eleven of each on the macro's own columns.
+- The step replaced the six supply and six ground stripes that cross
+  our macro with eleven of each on the macro's own columns.
 - The router finished without an error, and the timing was this branch's
   to the hundredth of a nanosecond.
 - Then the build stopped in the voltage-drop report. OpenROAD took the
@@ -641,10 +636,8 @@ not run Magic's check at all; here it ran and was allowed to fail.)
   (`PSM-0043`, at the height of the gaps), and so the connectivity check
   failed (`PSM-0069`).
 
-That band is the one "A trimmed outline" cuts away, and the layout has no
-metal there. The example's own, smaller macro has the same band in its
-abstract. Whether the example still builds with today's tools could not
-be looked up from here.
+That band is the one "A trimmed outline" cuts away. Our layout has no
+metal there.
 
 **The second trial: their step, our trimmed outline, every check on**
 (`gds` run 48660543458). Their step; then this project's power-grid check
@@ -678,12 +671,10 @@ check after the step; and the `supply` job, which looks at the routed
 layout and the macro's real shapes and does not care which step drew the
 stripes.
 
-**Why theirs.** It is the step the organisers name, and Tiny Tapeout
-maintain it: their example says the scheme has not been in silicon yet,
-and a fault found there will be fixed there. What our own step had and
-theirs has not is its refusals (it stopped if a supply pin of the macro
-would be left without a stripe) and its tests; the checks that run after
-it catch the same faults later in the build.
+**Why theirs.** The FAQ names this step, and our trial showed it
+produces the same layout. Our step stopped immediately if a supply
+pin would be left without a stripe. With the named step, the checks
+that follow catch that fault later in the build.
 
 **What it does not change.** `ERROR_ON_MAGIC_DRC` is still off, for the
 reason in "A trimmed outline", and the gate's first row is still not met
@@ -702,25 +693,18 @@ which the flow repairs hold were raised once more, from 0.25 and 0.2 to
 0.30 and 0.25 ns, after a first build of the two together failed hold on
 one path between two flip-flops of a machine by 1.6 ps.
 
-**What Tiny Tapeout say** (their Discord, read on December 10). Another
-entrant had reported the same stop in the voltage-drop report a day
-earlier, with the unchanged example. Tiny Tapeout answered that the
-example is being updated; the author of the stripe step wrote that the fix
-will probably have to be a trimmed copy of the macro's abstract, which is
-what this branch has. One of Tiny Tapeout's team added a caution worth
-keeping: the macro was meant to be fed from the metal layer above, which a
-tile may not use, so stripes on this layer over the macro are a use its
-makers did not plan, and the band in the abstract is theirs to fill in a
-later version. The `supply` job would catch that: it compares the stripes
-with the macro's real shapes at the version the build used. When the
-example is updated, this branch should take its way of trimming.
+**What could change.** The temporary outline depends on the gaps
+being empty. A later macro revision could put metal there. The
+`supply` job checks the stripes against the shapes in the version used
+for each build. The temporary outline is our workaround.
 
 ## The foundry's outline throughout the build (December 14)
 
-**Why look again.** The competition's FAQ warns against changing a LEF
-to pass a check. The question here is whether the chip can be built with
-the foundry's outline as it comes, and the gaps shown to just the checks
-that take the band across them for metal.
+**Why look again.** The FAQ says “Please don’t edit only the LEF to
+get past precheck”. Top-level vias follow the power pins in the LEF.
+If those pins disagree with the GDS, the design can lose power.
+Can we keep the foundry outline for the build and show the gaps only
+to the checks that take the band across them for metal?
 
 **Which checks need it.** All three. For the control we left out the
 three new steps and ran each check separately on the files from the

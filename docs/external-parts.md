@@ -1,6 +1,10 @@
 # From the pads to the bus
 
-Mimic makes the timing in software, but its pads (the chip’s electrical connections) only read and drive 3.3 V digital signals. Use short wires and a shared ground for compatible logic, and add the parts below when a bus needs different voltages, more current or an analog signal.
+The demo board uses **3.3 V digital I/O**. Tiny Tapeout's
+[GPIO guide](https://tinytapeout.com/specs/gpio/#limitations) warns that inputs are **not 5 V
+tolerant**. Use level shifting for 5 V signals. This is board wiring
+guidance. The guide's pad table describes a different process, so it
+cannot establish CMOS5L pad ratings. Use short wires and a shared ground.
 
 ## Just wires to a 3.3 V device
 
@@ -20,7 +24,22 @@ Mimic makes the timing in software, but its pads (the chip’s electrical connec
 
 ## Finding the pins
 
-I could open Tiny Tapeout’s [GPIO specifications](https://tinytapeout.com/specs/gpio/), [demo board guide](https://tinytapeout.com/specs/pcb/) and [recommended pinouts](https://tinytapeout.com/specs/pinouts/). **Inputs cannot take 5 V.** A Pmod is a plug-in connector. On its bidirectional header Tiny Tapeout suggests SPI select, controller data, reply and clock on 0–3, UART TX/RX on 1/2 and I2C clock/data on 2/3. Check the program before plugging in a module. Both the SPI target above and I2C below use a different order.
+The [ETR board](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/README.md#pmods) has separate input, output
+and bidirectional Pmod headers. Tiny Tapeout suggests these assignments
+on the **top row of the bidirectional header**. Each row below is an
+alternative. The indices refer to signals on the chip.
+
+| Interface | `uio[0]` | `uio[1]` | `uio[2]` | `uio[3]` |
+| --- | --- | --- | --- | --- |
+| [SPI](https://tinytapeout.com/specs/pinouts/#spi) | CS | MOSI | MISO | SCK |
+| [UART](https://tinytapeout.com/specs/pinouts/#uart-optional-hardware-flow-control) | optional CTS | TXD | RXD | optional RTS |
+| [I2C](https://tinytapeout.com/specs/pinouts/#i2c-optional-interrupt-and-reset) | optional INT | optional RESET | SCL | SDA |
+
+Check before plugging in a module. Our [SPI target](../sw/mimic/drivers/spi_target.py)
+expects MOSI, SCK and CS in that order on consecutive pins. Our
+[I2C driver](../sw/mimic/drivers/i2c.py) puts SDA before SCL. Both differ from the suggested row. The
+[host SPI connection](architecture.md#the-pin-assignment) uses separate
+input and output pins.
 
 Follow [Mimic’s pin map](../info.yaml). General-purpose pin numbers 0–7 are `uio[0..7]`, the pins that can change direction. For 8–15 subtract eight to find the separate input (`ui`) or output (`uo`) connector position. Reserve `ui[0..2]` and `uo[3]` for the host SPI port and check [shared pins](registers.md) if using interrupts or four-line transfers. Pin assignments come from the [drivers](../sw/mimic/drivers/), [programs](../sw/examples/) and [tests](../sw/tests/). Unless fixed in the program, choose the pin numbers when setting it up.
 
@@ -59,6 +78,36 @@ A **transceiver** combines a transmitter and receiver that translate between log
 | USB, low speed | D+ then D− on adjacent bidirectional pins, optional attach output | Device pull-up 1.5 kΩ from D− to 3.3 V, series resistor on each data line (33 Ω on the FPGA), keep 5 V power off pads | The pull-up announces low speed and the series resistors reduce reflections. | USB 2.0 §7.1.5.1 for attachment, [board record](../flow/fpga/de10_standard/README.md) for resistance |
 | USB, full speed | D+ and D− on 2 and 3 in the packet test | For a device, 1.5 kΩ from D+ to 3.3 V and series resistors sized for the driver, typically 22–33 Ω each | The opposite pull-up position announces full speed and the faster edges need controlled drive. | USB 2.0 §§7.1.1.1 and 7.1.5.1, resistor range is usual practice, not checked against a document |
 | Ethernet, 10BASE-T | TD+ then TD− out and one digital RD input | Line driver and differential receiver for the encoded pulses, isolation transformers and matched 100 Ω pair termination | The cable needs balanced pulses and the program expects the received voltage difference converted to one logic bit. | IEEE 802.3 Clause 14, especially §14.3 |
+
+### Optional 40 MHz oscillator for Ethernet
+
+For 10BASE-T reception and ping, choose a **40 MHz, 3.3 V logic
+oscillator** with 50% nominal duty and total frequency error within
+±100 ppm (±4 kHz), including temperature and aging. The
+[competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq) advises a dedicated source for tight accuracy.
+The [20 MHz send-only example](first-day.md#8-send-ethernet-packets-to-a-computer)
+uses a different clock.
+
+On the [ETR revision 3.3 layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/tinytapeout-demo.kicad_pcb#L10-L13),
+[J9 pin 3](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/tinytapeout-demo.kicad_pcb#L24128-L24138)
+reaches the project clock through [JP1](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/tinytapeout-demo.kicad_pcb#L9990-L10009).
+Verify the revision and link on your board. Share ground, keep the clock
+lead short and use an oscillator whose output can be held high impedance.
+
+1. Leave the external output disabled through power-up and project
+   selection. Run `tt, host = tt_demo.connect(clk_hz=40000000)` once.
+2. Hold reset with `tt.reset_project(True)`. If
+   `tt.manual_project_clock is not None`, [disable its timer](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/pins/manual_clock.py#L16-L29)
+   with `tt.manual_project_clock.monitoring = False`. Call
+   [`tt.clock_project_stop()`](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L394-L403) to stop PWM
+   and [release GPIO16](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/pins/pins.py#L279-L285).
+3. Confirm the controller has released the line before enabling the
+   oscillator. Check the clock at the pin, then run `tt.reset_project(False)`.
+   Continue [step 9](first-day.md#9-add-ethernet-reception-and-try-ping)
+   at the ID check, using the same host. Import `eth_ping` and **skip the second connect call.**
+
+Disable the external output before reconnecting, selecting a project,
+changing modes or rebooting. Those operations can drive the clock again.
 
 ## Light, radio, displays and sound
 

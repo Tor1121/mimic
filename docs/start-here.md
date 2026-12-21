@@ -384,7 +384,7 @@ The checks have names you will see everywhere in the other documents:
 | **DRC** (design rule check) | Can the factory physically make these shapes? (wires not too thin, not too close together, ...) |
 | **LVS** (layout versus schematic) | Is the drawn layout the same circuit as the netlist? |
 | **Timing** (also STA, static timing analysis) | Do signals arrive on time? See below |
-| **Precheck** | Does the design meet the submission requirements? |
+| **Precheck** | Does the layout pass Tiny Tapeout's checks, including KLayout DRC? |
 
 When all of them pass for a particular version of the design, we call that
 version **signed off**.

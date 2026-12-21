@@ -36,7 +36,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [registers.md](registers.md) | Every setting of the chip, with a worked example |
 | [debugger.md](debugger.md) | Stop one machine, inspect its registers and queues, step or run to an address |
 | [logic-analyser.md](logic-analyser.md) | How the chip records its own pins with a one-instruction program |
-| [info.md](info.md) | The short datasheet that Tiny Tapeout prints for the chip |
+| [info.md](info.md) | The chip's short datasheet and a loopback test |
 
 ## Check the evidence
 

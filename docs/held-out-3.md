@@ -58,9 +58,8 @@ One difference from the second round: the build's settings (`config.json`,
 the memory block's outline file, the supply grid) are not frozen. They do
 not change what any program does, the laid-out circuit is proved equal to
 the Verilog on every build ([verification.md](verification.md), layer 9),
-and a question about the memory block's outline file is open with the
-shuttle's maintainers and may need a different setting while the round
-runs.
+and the build may need a different setting for the memory block's
+outline file while the round runs.
 
 ## The pool
 
