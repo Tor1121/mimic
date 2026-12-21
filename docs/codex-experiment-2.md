@@ -3022,3 +3022,65 @@ hold. Compare area and wire with the same placement before the change.
 
 **What I did not check.** These are plans. No performance, fit, timing
 or hardware result is inferred from this ranking.
+
+## The first Ethernet sample after reset
+
+**The board simulation left an input open.** Header `GPIO[10]` feeds
+`uio_in[0]`. It was Z before rising edge 1. The Ethernet wire on pad 6
+was already driven low. Until the driver selects that wire, the input
+multiplexer selects pad 0. Even with reception off, the sampler still
+runs. The reset holds its registers at zero, then the first sample of
+the open pin puts an X into the circuit.
+
+These times count rising edges from one with a 10,417 ps half clock.
+The [test](../experiments/design2/startup/README.md) repeats the first
+four observations on the routed netlist from GDS run `50691903293`,
+attempt 2, commit `33cdce2`. Its SHA-256 starts with `edc025a03d15`,
+the same as the 40% local route. The later events come from watching
+the full board script with the same gates.
+
+| Edge | Time (ns) | Observation |
+| --- | ---: | --- |
+| Rise 1 | 10.417 | `u_core.u_mrx.line` is X. The sample registers still read 0. |
+| Fall after rise 98 | 2,041.732 | Internal reset released on rise 98. `n0` captures X on the falling edge. |
+| Rise 99 | 2,052.149 | `n1` becomes X. Its Q is called `b[10]` in the netlist. |
+| Rise 100 | 2,072.983 | `prev` and `seen` become X. |
+| Rise 554,304 | 11,548,359.119 | Transfer 294 sets `CODER_CTRL` to `0x5a0`. `mrx_frame` becomes X. |
+| Rise 645,035 | 13,438,648.773 | Transfer 347 arms reception. The store's `rx_run` becomes X. |
+
+Transfer 348 still read `MRX_CLOCK = 2`. On transfer 349 the active
+bit of `STREAM_RX` was X. The board test treated an unknown MISO bit
+as zero. The script stopped at its check for an active store.
+
+The controlled reruns changed only the simulated pin drivers. One
+added weak lows on header positions 10–15, 17 and 20–24. The other
+added one weak high on position 10, leaving the rest as before. The
+first 349 SPI requests and their times were identical in all three
+runs. Both controls read `0x82f90000` as expected. Leaving only pad 0
+open reproduced the bad frame indication. Driving only that pad either
+way prevented it. The original 40 MHz mode showed the same dependence
+on the old pad.
+
+**Both fully driven gate runs passed.** Each ran for 56,422 rising
+edges with pad 0 held either low or high. Every output, all 2,571
+flip-flops and all 2,963 latches had known values at both half clocks.
+The test caught an X deliberately forced into `seen` on rise 150.
+It checked a full 64-byte reception, 34 consecutive store writes, the
+CRC verdict and SPI readback. The SRAM has no reset. Every word read
+by the test, including read-ahead, had already been written. No change
+to the circuit, register map, area, wires or timing was needed.
+
+A separate [proof](../experiments/design2/startup/handoff.v) allowed
+the old pad to change on every sample. After switching to an idle low
+wire for 13 clocks, all three clock settings agreed with a receiver
+started on that wire for any later input. The proof passed by induction.
+It reached a frame carrying a one in all three modes. Shortening the
+quiet interval to one clock failed the internal state comparison.
+This does not show a wrong frame at that shorter interval. Replaying
+the board commands with the old pad low, high and changing gave the
+same replies and no model differences in 9,168,480 clocks.
+
+**What I did not check.** This is a digital test without annotated
+gate delays. It checks after each edge has settled. It gives no
+guarantee for an electrically floating pin, a read of unwritten SRAM,
+an arbitrary handover interval or a physical board.
