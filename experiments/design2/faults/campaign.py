@@ -20,7 +20,10 @@ class Undecided(ValueError):
 def formal_result(code, log, trace):
     if code == 0 and "DONE (PASS, rc=0)" in log:
         return None
-    match = re.search(r"Assert failed in [^\n]*?: (\w+_props\.v:\d+(?:\.\d+)?)", log)
+    # An induction trace can start in an unreachable state. A FAIL
+    # may mention it before the base case, even at a different line.
+    base = "\n".join(line for line in log.splitlines() if ".induction:" not in line)
+    match = re.search(r"Assert failed in [^\n]*?: (\w+_props\.v:\d+(?:\.\d+)?)", base)
     if code == 2 and trace and match and "DONE (FAIL, rc=2)" in log:
         return match[1]
     if code == 4 and "DONE (UNKNOWN, rc=4)" in log:
@@ -82,7 +85,7 @@ def formal(src, root, task, log):
     proof = work / (task + "_prove")
     if ((proof / "src/mimic_mrx.v").read_bytes() != (src / "mimic_mrx.v").read_bytes()):
         raise ValueError("The proof did not use the planted receiver")
-    traces = [f for f in proof.glob("engine_*/trace*.vcd") if f.stat().st_size]
+    traces = [f for f in proof.glob("engine_*/trace*.vcd") if "induct" not in f.name and f.stat().st_size]
     return formal_result(code, text, bool(traces))
 
 

@@ -3196,3 +3196,24 @@ The edited Verilog left it at 1.
 **What I did not check.** This is a single instruction witness with
 flops. The issue is in the planted edit. This test passed on the
 unedited candidate.
+
+### What can a receiver fault change?
+
+**Four edits leave every receiver output unchanged.** I compared
+the clean and edited receivers [on both clock edges](../experiments/design2/faults/receiver.v)
+with arbitrary samples, requests and legal clock changes. For edits
+99 and 108 the phase threshold moves from 24 to 25. At phase 24 the
+decoder already discards the edge. Edits 57 and 159 affect unused
+upper phase bits which the receiver replaces before it needs them.
+Induction passed on all four edits. The standing tracking test can
+still see edit 57 by looking directly at those internal bits. It
+counts once as detected.
+
+The identical pair passed. Inverting the second sample result failed
+the comparison. With the same assumptions the two clean copies both
+reached a valid one inside a frame at half steps 59, 61 and 77 in
+modes 0, 1 and 2 respectively. These are reachability witnesses.
+
+**What I did not check.** This proof starts at the two digital sample
+streams. It leaves the analog input and pad synchronizer outside the
+comparison. The witness lengths do not measure a packet's latency.

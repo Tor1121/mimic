@@ -137,3 +137,30 @@ The instruction test runs a waiting machine without a competing set.
 It sees the uncleared bit on cycle 12. It passed first on the clean
 chip. A failed induction step with no failing base case is inconclusive.
 In that case the runner can try the next test.
+
+## Can two receivers ever disagree?
+
+```sh
+python3 "$d/test_trace.py"
+python3 "$d/receiver.py" "$out/miter" 57 99 108 159 --cover
+```
+
+[The comparison](receiver.v) runs two copies of the Verilog receiver
+with 48 MHz support enabled, starting in reset. Both see the same
+inputs. Either sample stream can change arbitrarily. The consumer
+may take a bit at any time. A clock-setting write can occur on any
+rising edge with reception off. As in the core only the word 2 selects
+tracking. The other words use bit zero.
+
+At **every half clock**, compare the frame flag, valid, data bit
+(even while invalid) and receiver state. Compare the three upper phase
+bits while tracking outside idle. When tracking is off the decoder
+ignores them. When it starts a new preamble it replaces them before
+using them. The check never assumes they agree during idle.
+
+The [driver](receiver.py) demands an unbounded induction proof. The
+two identical copies must pass. Inverting the second sampler in one
+copy must produce a trace from reset. A separate reachability run must
+see the frame flag, valid and data all high in every mode. A failure of
+induction alone can come from unreachable starting states and gives no
+witness.
