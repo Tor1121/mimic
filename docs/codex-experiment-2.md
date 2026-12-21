@@ -3115,3 +3115,22 @@ passed 15 selector and staging tests.
 
 **What I did not check.** These are choices from the first route.
 The counts alone cannot establish the new margins or their cost.
+
+## Can a mistake in either new feature escape the checks?
+
+**There are 161 single edits to try.** The [inventory and
+runner](../experiments/design2/faults/README.md) compare the same
+two-feature source used for layout to main at `c4a2562`. The hardware
+fault tool offers 56 edits to the core and 103 to the receiver. I also
+included the two register addresses in the header. The list includes
+lines that changed only in spacing.
+
+All 14 selected checks passed without an edit. A catch needs an actual
+failing assertion on a separately planted copy. A test of the runner
+rejects time limits, missing traces, skipped tests and tool errors.
+The 72 earlier harmless edits form a separate list. All 72 still have
+an exact match for their text and operation. The global setup signal
+moved from line 401 to 400 of the core.
+
+**What I did not check.** The count of sites says nothing yet about
+whether they matter. No faults were planted in the layout scripts.

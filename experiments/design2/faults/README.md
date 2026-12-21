@@ -1,0 +1,71 @@
+# Which faults in the two-feature chip would we notice?
+
+Plant **one edit in a fresh copy**, then run an unchanged check against
+it. A catch needs a failing assertion. A failure to build is a separate
+result. A time limit, missing report, broken tool or incomplete proof
+gets no credit.
+
+Start at the root of a clone with history. Use the same simulator,
+synthesis, proof and Python tools as the lockstep and formal jobs.
+Set `PDK_CELLS` and `PDK_SRAM` to the Verilog directories of the
+standard cells and SRAM in the layout kit. The commands below write
+temporary copies outside the checkout.
+
+```sh
+d=experiments/design2/faults
+out=$(mktemp -d)
+python3 "$d/test_inventory.py"
+python3 "$d/test_verdicts.py"
+python3 "$d/inventory.py"
+python3 "$d/campaign.py" "$out/all"
+```
+
+To repeat selected rows, append their numbers to the last command.
+For example, `python3 "$d/campaign.py" "$out/pair" 2 158` also runs
+the unedited controls needed by those two rows.
+
+## What was planted
+
+[The candidate](../combined/reader3.json) includes both the second pin
+comparison and the 48 MHz receiver. The scripts rebuild the same Git
+tree from the staged patches if needed. Its `src` is
+`9ee3be291a15e3c1265f8ba729b41dde86263eca`.
+The base for the fault count is `c4a2562` on main. Its mutation tools
+and earlier 72 verdicts are byte-identical to those in the tested tree.
+
+[The inventory](inventory.py) takes every edit offered by the original
+hardware fault generator whose replacement touches an added or changed
+line in the Verilog. It includes expressions spanning lines, reformatting
+and the two addresses in the generated header. There is no random sample.
+The test counts the lines again using patch context and checks the
+contents of each planted file. The layout settings and scripts are
+outside the hardware fault generator.
+
+| File | Added or replaced lines | Edits |
+| --- | ---: | ---: |
+| mimic_core.v | 38 | 56 |
+| mimic_mrx.v | 97 | 103 |
+| mimic_regs.vh | 3 | 2 |
+| Total | 138 | 161 |
+
+## What counts
+
+[The runner](campaign.py) first compiles the top level and checks the
+synthesized processes. It chooses relevant tests by site. For a setup
+signal the flop implementation reads it. For a go signal the latch
+implementation reads it. For a change inside the receiver it starts
+with a property for that rate. An edit can stop at the first witness.
+
+Every selected check must pass on the clean source first. A formal
+catch needs an assertion location, a failing verdict and a nonempty
+counterexample trace. A simulation catch needs the named test and an
+assertion failure in its results. The script saves the changed file's
+SHA-256, the checks that passed before the first failure and the failure
+itself. A row marked `review` still needs a witness or a proof.
+The controls include the tests that ship **with** the two features.
+This is a test of the candidate's checks, not a measurement of what an
+older test suite would have found without them.
+
+**What I did not check.** The inventory covers individual hardware
+edits. It does not model two simultaneous faults, radiation, analog
+pin behaviour, bad wiring or the software changing with the hardware.
