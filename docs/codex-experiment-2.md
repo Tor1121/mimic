@@ -3306,3 +3306,30 @@ ways to see one change. Only the pin test earns a new catch.
 **What I did not check.** I did not assume a failure of induction
 was reachable or use a bounded pass as an equivalence proof. The
 extra solver runs do not count as failures of the standing jobs.
+
+### The last clock of a frame matters too
+
+**A missed timing correction can cost one clock at the output.**
+Two edits to the 40 MHz logic, 146 and 147, made the receiver
+advance normally when a late midpoint should hold the phase.
+The existing short lockstep case with 3.5 ns jitter did not notice.
+The [new pin test](../experiments/design2/faults/README.md#which-edge-ends-the-frame)
+sends a short marker, one data bit and silence. Each of three edge
+patterns starts at both sampling phases. The original receiver
+matched all 384 clocks in each storage mode.
+
+| Edit | Movement after the first edge | Phase | First wrong clock | Output 4, expected then observed |
+| ---: | --- | ---: | ---: | --- |
+| 146 | Two samples later | 1 | 40 | 1 then 0 |
+| 147 | Two samples later | 1 | 40 | 1 then 0 |
+| 150 | One sample earlier | 0 | 39 | 0 then 1 |
+| 151 | One sample earlier | 1 | 39 | 1 then 0 |
+
+All four failures repeated with both flops and latches. The existing
+phase assertions also caught 150 and 151. No write selected a new
+clock mode. These lines are in the list because the surrounding
+decoder changed.
+
+**What I did not check.** This test isolates the timing correction
+in the digital receiver. The very short sequence is not a complete
+Ethernet packet. It cannot establish a cable jitter limit.

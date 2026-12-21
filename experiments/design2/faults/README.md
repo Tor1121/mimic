@@ -227,3 +227,35 @@ planted receiver in the solver's input, a failing assertion, a step
 number and a trace from reset. The 21 witnesses are extra evidence.
 We never give the standing tests credit for a result that needed
 different settings. A pass at this depth cannot prove equality.
+
+## Which edge ends the frame?
+
+```sh
+python3 "$d/skew.py" "$out/bus" 146 147 150 151
+```
+
+[The 40 MHz test](skew_pins.py) leaves the rate register alone.
+It uses the same one-instruction program as the broken preamble test.
+Start with edges at half clocks 0, 8, 16, 24, 32, 40, 48, 52, 56
+and 64. Hold the first edge fixed. Move the rest **two samples later**
+to put the next midpoint at phase 2, or **one sample earlier** to put
+it at phase 7. The receiver should give back one sample in each case.
+The external symptom of a missed correction can be as small as one
+clock on the frame signal.
+
+The test checks the model against fixed output intervals before
+starting the SPI transfers. Each wave carries a start marker and one
+bit. It must finish with a single end indication. It runs again shifted
+by half a clock. Each pair below gives the first and last clock when
+output 4 is high, counting from zero.
+
+| Movement after first edge | First phase | Second phase |
+| --- | --- | --- |
+| None | 30 through 39 | 31 through 39 |
+| Two samples later | 31 through 39 | 32 through 40 |
+| One sample earlier | 30 through 38 | 30 through 39 |
+
+[The runner](skew.py) checks the receiver path in each compiled image.
+The edited and clean chips see identical SPI writes and input edges.
+A failure of the model, compilation, setup or simulator does not
+count as a change on output 4.
