@@ -355,3 +355,38 @@ premise for another job, such as a condition at SPI reset. The audit
 requires all the jobs, matches the result to the job name and checks
 the controls before accepting the 72 rows. The original store control
 is a known visible difference. It is outside the 72.
+
+## Can edit 2 escape to the package pins?
+
+The direct host read sees a difference. [This extra proof](release.py)
+asks a second question. Can anything in the complete chip use the wrong
+value before it clears?
+
+```sh
+python3 "$d/test_release.py"
+python3 "$d/release.py" "$out/release"
+```
+
+1. Elaborate the unedited and edited chips separately, including the SPI
+   interface. Check they are structurally identical apart from the one
+   reset value on the second match bit.
+2. Start each storage element at its reset value. Leave both stages of
+   the reset synchronizer free and shared between copies. This includes
+   the interval after internal reset rises and before the next rising
+   edge. External inputs, clock gate outputs, the memory's data output
+   and unspecified logic inputs are also free and shared.
+3. Cut the circuit at each storage element. Compare **every** input
+   of the flip-flops, latches, clock gates and SRAM. Compare the 24
+   package output and enable bits as well. Check that every data
+   latch stays closed and the next match bit is zero.
+4. Check that the comparison fails if output enable 0 exposes the bit,
+   and again if the match register keeps its old value. Each control
+   changes the same connection in both copies.
+
+The match register uses the ungated rising clock. All the other state
+begins equal, receives equal inputs, and the one differing bit becomes
+equal on that edge. From then on both copies have the same state and
+the same update rules until another reset. This reasoning assumes the
+same initial memory and clock gate state on both sides. No memory
+contents are specified. The proof covers digital behaviour at reset,
+with no analogue model of reset release or time between gates.

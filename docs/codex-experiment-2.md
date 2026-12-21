@@ -3436,3 +3436,26 @@ comparison covering all 16 global words passed on both storage types.
 **What I did not check.** These proofs keep their original assumptions,
 including disabled SRAM self-test. I did not rerun the entire first
 campaign or combine two planted faults.
+
+### How much of the reset error reaches a pin?
+
+**The core read detects edit 2. The package pins cannot see it after
+a proper reset.** I compared the two complete digital circuits at
+reset release with arbitrary shared pin inputs. The register that
+starts high by mistake has an ungated clock and takes zero on the
+first rising edge. The other storage starts equal and has equal
+inputs. In both runs the 24 output and enable bits agreed.
+
+| Storage | Inputs to storage, gates and memory compared | Equality | Expose bit on OE0 | Keep the wrong bit |
+| --- | ---: | --- | --- | --- |
+| Flops | 12,030 | Proved | Detected | Detected |
+| Latches | 12,110 | Proved | Detected | Detected |
+
+The [comparison](../experiments/design2/faults/README.md#can-edit-2-escape-to-the-package-pins)
+also proves all 2,963 data latches closed at release. It checks the
+next value even on unused paths. This is extra evidence about the
+scope of the error. The fault still counts once as caught.
+
+**What I did not check.** This assumes the same memory and clock
+gate state on both sides. I did not model metastability or a reset
+pulse too short for the cells.
