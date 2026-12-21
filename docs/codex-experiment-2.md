@@ -3246,3 +3246,27 @@ just below the limits.
 **What I did not check.** This tests how to read the results. It
 does not give the cost of the extra delay cells until the new routes
 have finished.
+
+### One instruction catches a false frame
+
+**A missing midpoint must break a short preamble.** Edit 91 kept
+counting across a gap of 20 half clocks. It joined two short pieces
+and announced a frame. Both existing receiver simulations finished
+without noticing it. The tracking proof did not close. That alone
+gave no verdict.
+
+I used [one instruction](../experiments/design2/faults/README.md#a-gap-in-the-preamble-must-break-the-sequence)
+to copy the frame indication to output 4 every clock. The
+[pin test](../experiments/design2/faults/preamble.sv) loads it by SPI
+and sends the damaged preamble, a complete 64-byte frame and a short
+start and end sequence. Each starts at both half-clock offsets. The
+clean chip matched all 6,088 model clocks with flops and again with
+latches. Edit 91 raised the output at clock 40 of the damaged wave.
+It should stay low. Edit 92 held the output high at clock 2,819
+of the complete frame when it should go low. The standing lockstep
+test also caught 92. Each edit produced the same pin failure with
+both storage types.
+
+**What I did not check.** These are digital pin tests of frame
+recognition in the Verilog. They do not check the physical link or
+compare the data inside the frame.

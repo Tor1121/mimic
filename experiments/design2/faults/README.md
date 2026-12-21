@@ -164,3 +164,37 @@ copy must produce a trace from reset. A separate reachability run must
 see the frame flag, valid and data all high in every mode. A failure of
 induction alone can come from unreachable starting states and gives no
 witness.
+
+## A gap in the preamble must break the sequence
+
+```sh
+python3 "$d/preamble.py" "$out/bus" 91 92
+```
+
+[The program and model](preamble.py) put one instruction on machine
+zero, `mov pins, pins`, wrapping to itself. Its input base is 27 and
+its output base is 12 with a width of one bit. With tracking enabled,
+virtual input 27 says that a frame is arriving. Each clock the program
+copies that bit to pad 12, visible on output 4. The
+[whole-chip test](preamble.sv) connects only to external pins.
+It sets up the program through SPI, then compares the output on each
+clock against the model. The following counts start at zero within
+each wave. Every wave runs again starting half a clock later.
+
+| Input on pad 6 | First phase, output high | Second phase, output high |
+| --- | --- | --- |
+| Broken preamble | Never | Never |
+| 60 bytes plus four FCS bytes | Clocks 355 through 2,818 | Clocks 356 through 2,819 |
+| Short start marker and three data bits | Clocks 36 through 56 | Clocks 36 through 56 |
+
+The broken preamble changes at half clocks 0, 9, 19, 28, **48**, 57,
+67, 72, 76 and 81. There is a 20-sample gap between 28 and 48. After
+that gap there are too few alternating bits to start a frame. The
+full-frame case uses the independent sender with a 1,000 ns initial
+gap and an FCS calculated from the data. The short case isolates just
+the start and end conditions. The test measures frame recognition.
+It makes no claim about the contents of a packet read from memory.
+
+The first draft of the SPI generator assumed every write had 40 bits.
+Loading a 16-bit instruction uses 24 bits including the command. The
+generator now takes each transfer's length from the host driver.
