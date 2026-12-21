@@ -61,3 +61,20 @@ pin. The separate gate simulations show the effect of that input.
 **What I did not check.** The 13 quiet clocks are a sufficient interval
 for this proof. I did not find the shortest interval, simulate analog
 pin behaviour or check a physical link.
+
+## Compare different routes
+
+Save the output of the four runs. Check it against the routed
+layout record for exactly that netlist. For example, for the
+initial 47% layout use the following commands.
+
+```sh
+python3 -B "$here/check.py" "$candidate" "$netlist" > receive.log
+python3 -B "$here/observe.py" "$here/../results/routed-47.json" receive.log
+```
+
+[The transcript check](observe.py) looks for the netlist hash, both
+controls and the two runs with opposite input levels. For each run it
+checks 18 observations around reset. It computes the expected levels
+from the pad value, clock edge and reset length. This is a check on
+the reported events. The simulator checks every edge while it runs.

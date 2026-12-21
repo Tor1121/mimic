@@ -3333,3 +3333,32 @@ decoder changed.
 **What I did not check.** This test isolates the timing correction
 in the digital receiver. The very short sequence is not a complete
 Ethernet packet. It cannot establish a cable jitter limit.
+
+### Does changing the placement affect the startup result?
+
+**All six driven runs passed.** The three original routes each saw
+a complete 64-byte packet with pad 0 low and again with it high.
+The test checked 5,534 stored bits and all outputs after both edges
+of each clock. The floating-pad control reproduced the same first
+bad sample. The monitor caught the injected X on every route.
+
+| Requested density | Routed Verilog SHA-256 prefix | Rises with pad 0 low | Rises with pad 0 high | First X in n0 when open | Injected X caught |
+| ---: | --- | ---: | ---: | --- | --- |
+| [40%](../experiments/design2/results/routed-40.json) | `edc025a03d15` | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+| [47%](../experiments/design2/results/routed-47.json) | `f6e591fd5e14` | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+| [48%](../experiments/design2/results/routed-48.json) | `e29f9891e3e6` | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+
+The [transcript check](../experiments/design2/startup/README.md#compare-different-routes)
+matched the full netlist hashes. The 72 printed edge observations
+per route were identical, with SHA-256 prefix `50b947c517a4`. A
+wrong netlist, a changed reset edge, two low runs, a wrong injection
+time, an unknown frame bit and an extra fatal error each failed this
+check on all three logs.
+
+My first 47% compilation ran out of memory under a 540,000 kB limit
+I had set. It supplied no simulation result. I lifted the process
+limit and reran the same source and test.
+
+**What I did not check.** These are the original three routes with
+zero-delay gates. The extra hold cells require a separate check.
+This test says nothing about the voltage on a physically open pin.
