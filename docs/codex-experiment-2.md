@@ -2989,3 +2989,36 @@ ns. Both frames passed their checksums and matched byte for byte.
 test a physical link or prove safety for an earlier start, a stopped
 transmitter or two back-to-back arrivals. The host cannot wait
 for the incoming data before deciding what to send in this exchange.
+
+## Plan to January 2 · ranked before the next builds
+
+**The first question is whether we can trust the receiver from reset.**
+Then measure the same candidate with more hold margin at all three
+densities and plant faults in its changed hardware. Keep the board image
+fixed. These three checks take priority over the demonstrations below.
+
+I ranked the demonstrations by what a reader could see at the pins.
+Sharing a clock is useful. Sharing one chip while two deadlines overlap
+would be a stronger result. Each row is a proposal. The costs are
+budgets to test. Program trials would add no gates.
+
+| Rank | What to try | What a judge could see that the current demonstration does not show | Change | Cost or reason to stop |
+| ---: | --- | --- | --- | --- |
+| 1 | Receive Ethernet during a full-speed USB exchange | The host gets a timely digital USB reply while a 10 Mbit/s frame is still arriving. Check both payloads on the routed gates. Today we switch protocols between transactions. | Programs first | Four machines, one line coder setting and one CRC unit. Count the machines and check whether the two receivers can share the decoder. Stop short of a simultaneous-device claim if either side needs a pause. |
+| 2 | Reply without a host transaction | A request selects a reply in memory while chip select stays high. Change the request and require the right bytes and checksum. Distinguish a fixed template from a general ping responder. | Programs | Store words for replies, a receiver, a sender and timing marks. A template only covers requests it can distinguish. |
+| 3 | Two addressed devices behind one set of pins | Two addresses return different live readings. Try an address between them, then change one match while leaving the other service alone. | Programs using the two comparators | Two match registers and shared bus drivers. Reject overlapping replies. |
+| 4 | Learn a rate and report a fault on the next bus | Measure an unknown bit time on one line, use it to read a second line and mark the first bad bit with a pulse while the host sleeps. | Programs | Counters, pin samples and queue space. Bound the training pattern, ambiguity and speed error. |
+| 5 | A recorder that explains a missed deadline | A trigger on one bus freezes a short history on a second bus. The reader can order the two events from a shared clock even if the host reads them much later. | Programs | Split the store and budget writes. Test a wrap, a tie and a lost sample. |
+| 6 | Bit-error tester with a controlled bad symbol | Inject one selected error on an isolated digital peer link and count it at the far end. Show the first error position and recovery alongside a clean control. | Programs | A source, a checker, a fault output and a repeatable reference stream. Keep all faults inside the simulation. |
+| 7 | Extra queue room from the existing store | Let a busy input borrow unused memory and return it without disturbing another input. Compare a burst that overflows the present queue. | Programs first, then optional hardware | Memory traffic and arbitration. Try hardware only if it changes the limit reached with packing and the existing stream engine. |
+| 8 | A second CRC using saved state | Check interleaved frames with distinct residues without duplicating a full width update circuit. | Optional hardware | A second context and scheduling logic. A shared updater cannot serve two requests on the same edge without buffering. Count any missed bit as a failure. |
+
+Before each implementation, write the test that would distinguish success
+from a plausible wrong answer. Keep a failed test and its limit in this
+record. Any hardware proposal must be opt-in and preserve the original
+clock-by-clock behaviour when disabled. Require clean checks on all three
+placements at 48 MHz with at least +0.50 ns slow setup and +0.30 ns fast
+hold. Compare area and wire with the same placement before the change.
+
+**What I did not check.** These are plans. No performance, fit, timing
+or hardware result is inferred from this ranking.
