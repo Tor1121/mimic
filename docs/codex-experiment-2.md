@@ -3270,3 +3270,16 @@ both storage types.
 **What I did not check.** These are digital pin tests of frame
 recognition in the Verilog. They do not check the physical link or
 compare the data inside the frame.
+
+### Can a midpoint arrive one sample later?
+
+**A fifth edit leaves the three outputs unchanged.** Edit 122 in
+mode 1 accepts an age up to 13 instead of 12. A midpoint at 12
+restarts the counter at 1. No midpoint at 12 takes the receiver
+back to idle. So 13 cannot decide a midpoint. The existing age
+assertion passed. The [two-receiver comparison](../experiments/design2/faults/receiver.v)
+also passed by induction, including mode changes with reception off.
+Inverting the second sample in the control still failed the check.
+
+**What I did not check.** This proves equality to the clean digital
+receiver. It does not measure how much variation a cable introduces.

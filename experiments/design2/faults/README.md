@@ -142,7 +142,7 @@ In that case the runner can try the next test.
 
 ```sh
 python3 "$d/test_trace.py"
-python3 "$d/receiver.py" "$out/miter" 57 99 108 159 --cover
+python3 "$d/receiver.py" "$out/miter" 57 99 108 122 159 --cover
 ```
 
 [The comparison](receiver.v) runs two copies of the Verilog receiver
@@ -164,6 +164,13 @@ copy must produce a trace from reset. A separate reachability run must
 see the frame flag, valid and data all high in every mode. A failure of
 induction alone can come from unreachable starting states and gives no
 witness.
+
+One result is less obvious than it looks. Edit 122 lets an edge at
+age 13 count as a midpoint in mode 1. The comparison passes. If no
+midpoint arrives by age 12, the receiver goes idle. If a midpoint
+arrives at 12, the count starts again at 1. The receiver never uses
+13 to choose a midpoint. The existing age check also asserts the
+upper bound at both samples.
 
 ## A gap in the preamble must break the sequence
 
