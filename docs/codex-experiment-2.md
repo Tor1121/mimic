@@ -3373,9 +3373,9 @@ bad sample. The monitor caught the injected X on every route.
 
 | Requested density | Routed Verilog SHA-256 prefix | Rises with pad 0 low | Rises with pad 0 high | First X in n0 when open | Injected X caught |
 | ---: | --- | ---: | ---: | --- | --- |
-| [40%](../experiments/design2/results/routed-40.json) | `edc025a03d15` | 56,422 | 56,422 | Fall after 98 | Rise 150 |
-| [47%](../experiments/design2/results/routed-47.json) | `f6e591fd5e14` | 56,422 | 56,422 | Fall after 98 | Rise 150 |
-| [48%](../experiments/design2/results/routed-48.json) | `e29f9891e3e6` | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+| 40% | [`edc025a03d15`](../experiments/design2/results/routed-40.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+| 47% | [`f6e591fd5e14`](../experiments/design2/results/routed-47.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+| 48% | [`e29f9891e3e6`](../experiments/design2/results/routed-48.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
 
 The [transcript check](../experiments/design2/startup/README.md#compare-different-routes)
 matched the full netlist hashes. The 72 printed edge observations
@@ -3387,6 +3387,11 @@ check on all three logs.
 My first 47% compilation ran out of memory under a 540,000 kB limit
 I had set. It supplied no simulation result. I lifted the process
 limit and reran the same source and test.
+
+My first table linked the density just like the timing table.
+The notebook test found two apparent timing rows for each route.
+I linked the netlist hash instead. A [separate test](../experiments/design2/test_startup.py)
+checks these rows against the complete saved transcripts.
 
 **What I did not check.** These are the original three routes with
 zero-delay gates. The extra hold cells require a separate check.

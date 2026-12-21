@@ -78,3 +78,15 @@ controls and the two runs with opposite input levels. For each run it
 checks 18 observations around reset. It computes the expected levels
 from the pad value, clock edge and reset length. This is a check on
 the reported events. The simulator checks every edge while it runs.
+
+The [saved runs](receipts.json) share one [transcript](startup.txt).
+The first line of each run is `Netlist ` followed by that run's full
+netlist hash. Every remaining line matched byte for byte after taking
+out the local directory before `receive.sv` and dropping the final
+blank line. [The test](../test_startup.py) rebuilds each transcript,
+checks its full hash, repeats the edge checks and tries six deliberate
+errors, including the wrong netlist and a bad reset edge.
+
+```sh
+python3 experiments/design2/test_startup.py
+```
