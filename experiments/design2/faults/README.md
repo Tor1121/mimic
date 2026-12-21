@@ -324,3 +324,34 @@ Verilog. A search in the model alone earns no credit.
 The first run exposed 95 changes. The second exposed three more.
 The five quiet rows must match the list of complete induction proofs
 exactly. This extra comparison does not increase the detection count.
+
+## Do the earlier proofs survive both features together?
+
+Use the same output directory as for the extra register check above.
+
+```sh
+python3 "$d/test_historical.py"
+python3 "$d/historical.py" "$out/historical"
+```
+
+[The runner](historical.py) uses a fresh copy of the combined chip.
+It first runs the four original scripts with no edits to the checks.
+The fourth script needs the SRAM functional model. Skipping that part
+does not count as a pass. Finally it repeats the receiver comparison
+and negative control with the 48 MHz logic present in both copies.
+
+| Unchanged script in `verif/mutation` | Passing jobs | Control |
+| --- | ---: | --- |
+| `window/prove.py` | 19 | A changed page comparison must give a counterexample. |
+| `unnoticed/prove.py` | 9 | — |
+| `unnoticed/review.py` | 10 | — |
+| `unnoticed/step.py` | 30 | Each comparison must also detect a second, deliberately wrong version. |
+
+Count **sites**, not jobs. Of the 72 earlier edits, 60 have a proof
+run named after that exact edit. For the other 12, one property covers
+several edits. Checks of register loading cover three, machine properties
+cover six and store properties cover three. Some jobs establish a
+premise for another job, such as a condition at SPI reset. The audit
+requires all the jobs, matches the result to the job name and checks
+the controls before accepting the 72 rows. The original store control
+is a known visible difference. It is outside the 72.

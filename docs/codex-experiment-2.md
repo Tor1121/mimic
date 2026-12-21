@@ -3416,3 +3416,23 @@ clock of each waveform is zero.
 **What I did not check.** These are receiver outputs before the
 machine reads them. An extra frame indication can be only one clock
 wide. The test does not require it to persist to the end of a packet.
+
+### Do the 72 earlier proofs still hold?
+
+**Yes, all 72.** I reran the four
+[original proof scripts](../experiments/design2/faults/README.md#do-the-earlier-proofs-survive-both-features-together)
+on the combined source, including the functional SRAM model.
+There were 19, 9, 10 and 30 passing jobs. A job can cover more
+than one site or establish a condition for another proof. The audit
+matched 60 edits by exact job name and 12 by the shared property.
+Every changed file matched the expected hash for that edit.
+
+The deliberate store error failed as expected. All 30 comparisons
+detected their own bad controls. The extra receiver comparison
+with 48 MHz support present passed and detected its control too.
+Only one old site moved, from core line 401 to 400. The extra
+comparison covering all 16 global words passed on both storage types.
+
+**What I did not check.** These proofs keep their original assumptions,
+including disabled SRAM self-test. I did not rerun the entire first
+campaign or combine two planted faults.
