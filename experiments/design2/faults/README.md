@@ -390,3 +390,22 @@ the same update rules until another reset. This reasoning assumes the
 same initial memory and clock gate state on both sides. No memory
 contents are specified. The proof covers digital behaviour at reset,
 with no analogue model of reset release or time between gates.
+
+## Which of the shorter test failures are already covered?
+
+```sh
+python3 "$d/traffic.py" "$out/traffic" 40 2
+python3 "$d/drift.py" "$out/drift" 146 147 150 151
+```
+
+[Random traffic](traffic.py) runs the existing reset and random
+lockstep tests starting at seed 1, with 20 seeds and 5,000 random
+cycles per seed. The total includes the test's setup and transfers.
+The first failure on an edit ends its run. Both clean runs must finish.
+
+[The full-size frame](drift.py) is the unchanged chip pin test. It
+sends 1,518 bytes including the frame check sequence (FCS). It uses
+the original four-clock mode with jitter and a rate offset. SPI is
+idle during the frame. A catch requires the packet comparison itself
+to fail. A short frame, a wrong byte or a bad FCS is observable. A
+missing tool or a test that never finishes earns nothing.

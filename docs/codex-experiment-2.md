@@ -3459,3 +3459,22 @@ scope of the error. The fault still counts once as caught.
 **What I did not check.** This assumes the same memory and clock
 gate state on both sides. I did not model metastability or a reset
 pulse too short for the cells.
+
+### What did the longer standing tests catch?
+
+**Three edits that looked like gaps in the first pass already had a
+test.** I ran the [unchanged long tests](../experiments/design2/faults/README.md#which-of-the-shorter-test-failures-are-already-covered)
+on clean copies first, then on one fault at a time. None of these
+three catches counts towards the extra coverage from the new tests.
+
+| Standing check | Edit | Result |
+| --- | ---: | --- |
+| Random lockstep | 40 | State mismatch at seed 1, cycle 481 with flops. |
+| Random lockstep | 2 | All 109,379 clocks agreed in each storage mode, as on the clean chip. |
+| Full-size packet | 146 and 147 | Each returned 30 bytes and a bad FCS instead of 1,518 bytes with a good FCS. |
+| Full-size packet | 150 | Correct packet. The existing phase assertion and the new short pin test both caught this edit. |
+| Full-size packet | 151 | Zero bytes and a bad FCS. The existing phase assertion had already caught it. |
+
+**What I did not check.** I stopped the random run on edit 40 after
+its first failure. The full-size packet test used flops and the
+original four-clock mode. I did not try it with every planted edit.
