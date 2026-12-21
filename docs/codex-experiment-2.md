@@ -3134,3 +3134,21 @@ moved from line 401 to 400 of the core.
 
 **What I did not check.** The count of sites says nothing yet about
 whether they matter. No faults were planted in the layout scripts.
+
+### The first clock can hide a reset fault
+
+**Edit 2 sets virtual pin 30 high at reset.** The empty mask should
+give zero. The first rising edge calculates the right answer and hides
+the mistake. The pin, two-address and configuration sampling tests
+passed on this edit with both storage types.
+
+[The new check](../experiments/design2/faults/reset.sv) reads `PINS`
+through the core host port before that edge and again after it. It
+also checks a match, a miss and another reset in the middle of a match.
+The clean chip passed twice. Both the flop and latch versions of the
+edit returned 1 instead of 0 at release.
+
+**What I did not check.** This distinguishes the change on the core
+bus. A complete external SPI read takes longer than the error lasts.
+The reset check alone also missed a moved `MRX_CLOCK` address. Both
+the real register and the unused address read zero after reset.

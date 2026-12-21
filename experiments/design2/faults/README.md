@@ -63,9 +63,25 @@ assertion failure in its results. The script saves the changed file's
 SHA-256, the checks that passed before the first failure and the failure
 itself. A row marked `review` still needs a witness or a proof.
 The controls include the tests that ship **with** the two features.
-This is a test of the candidate's checks, not a measurement of what an
-older test suite would have found without them.
+The count therefore includes detections by those tests.
 
 **What I did not check.** The inventory covers individual hardware
 edits. It does not model two simultaneous faults, radiation, analog
 pin behaviour, bad wiring or the software changing with the hardware.
+
+## On the first edge out of reset
+
+```sh
+python3 "$d/bus.py" "$out/bus" reset 2 4 9 10 11 42 56 160 161
+```
+
+[The reset check](reset.sv) reads `PINS` on the core host bus at reset
+release, then tests a one-bit match, a miss, a match and another reset.
+The documented empty mask gives zero on virtual pin 30. Edit 2 gives a
+one up to the first rising edge. The test samples in time to see it in
+both storage modes. A stuck-low output also fails.
+
+The driver runs clean first. It records only a fatal assertion from
+the selected bench as a witness. Case 161 illustrates the limit of the
+reset check. Reading zero from a register at reset cannot distinguish
+it from an unused address which also reads zero.
