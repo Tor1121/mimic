@@ -29,6 +29,11 @@ the [extra margin from the frozen chip](#more-hold-margin-on-the-frozen-chip).
 The January 2 decision also requires clean checks and unchanged
 programs, tests and proofs.
 
+The [fault campaign](#can-a-mistake-in-either-new-feature-escape-the-checks)
+now accounts for every single edit offered on changed hardware lines.
+The [startup check](#the-first-ethernet-sample-after-reset) traced an
+unknown receive bit to an open simulator input.
+
 The [software replay](#does-the-latest-software-use-the-same-clocks)
 at `adcfebc` gave **2,917 passes**, 32 expected failures and no skips
 on the combined chip. The same circuit matched the frozen chip on
@@ -3135,22 +3140,40 @@ The counts alone cannot establish the new margins or their cost.
 
 ## Can a mistake in either new feature escape the checks?
 
-**There are 161 single edits to try.** The [inventory and
+**Two planted faults needed new tests.** Of 161 edits, one did not
+build, 154 failed standing checks and the two new catches bring the
+total to 156. Four cannot change behaviour. All four have machine
+proofs and none rely on reading code. No timeout earned credit.
+The [results](../experiments/design2/faults/results.md) give a
+witness or a verdict for each site and a separate line for each
+of the 72 earlier proofs. All 72 still hold.
+
+| Scope | Planted | Do not build | Standing catches | New catches | Proved harmless | Unresolved |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two-feature diff | 161 | 1 | 154 | 2 | 4 | 0 |
+
+The new bus test reads virtual pin 30 before the first active clock
+can hide a reset error. The pin test catches a false Ethernet frame
+on a damaged preamble. Only the latter reaches a package pin.
+
+The [inventory and
 runner](../experiments/design2/faults/README.md) compare the same
 two-feature source used for layout to main at `c4a2562`. The hardware
 fault tool offers 56 edits to the core and 103 to the receiver. I also
 included the two register addresses in the header. The list includes
 lines that changed only in spacing.
 
-All 14 selected checks passed without an edit. A catch needs an actual
+All 14 initial checks and six further standing checks passed without
+an edit. A catch needs an actual
 failing assertion on a separately planted copy. A test of the runner
 rejects time limits, missing traces, skipped tests and tool errors.
 The 72 earlier harmless edits form a separate list. All 72 still have
 an exact match for their text and operation. The global setup signal
 moved from line 401 to 400 of the core.
 
-**What I did not check.** The count of sites says nothing yet about
-whether they matter. No faults were planted in the layout scripts.
+**What I did not check.** These are single edits on the changed
+hardware lines. No faults were planted in the layout scripts. I did
+not rerun every edit on the unchanged lines.
 
 ### The first clock can hide a reset fault
 

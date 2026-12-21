@@ -409,3 +409,25 @@ the original four-clock mode with jitter and a rate offset. SPI is
 idle during the frame. A catch requires the packet comparison itself
 to fail. A short frame, a wrong byte or a bad FCS is observable. A
 missing tool or a test that never finishes earns nothing.
+
+## Check the counts
+
+The [results](results.md) come from the [per-edit evidence](evidence.json).
+From the root of a full clone, run the first two commands to check the
+recorded data and tables without running the tools that prove or simulate
+the chip. The third command additionally reads the completed jobs above.
+
+```sh
+python3 "$d/report.py"
+python3 -m unittest discover -s "$d"
+python3 "$d/report.py" --collect "$out"
+```
+
+Use `--collect "$out" --write` only to regenerate the evidence and page.
+A different solver order can give a different first failed assertion.
+The report ties each edit to the actual changed file, checks that the
+scheduled tests ran through their first failure, requires a clean run of
+each standing check and checks that the edited copy really failed that
+check. For a short proof without a conclusion it requires the separate
+deeper run. Neither the failure to finish induction nor the deeper run
+earns credit in the original count.
