@@ -100,3 +100,25 @@ a write to `MRX_CLOCK`. The test also checks an even word ending in
 binary 10, exact 2 and an odd word. Only exact 2 selects tracking.
 The 14 planted edits above each fail a specific readback in both
 storage modes. An edit with several witnesses still counts once.
+
+## Did the moved edit acquire a new effect?
+
+```sh
+python3 "$d/repeated.py" "$out/historical"
+```
+
+At the old core line 401, replacing AND with OR could repeat a write to
+the address the sequencer was still holding. The earlier proof works
+with any global register bit. [This extra comparison](repeated.py)
+plants the same fault at line 400 and keeps the real decoding logic,
+sequencer and all 16 global configuration words, including the new
+second match. It cuts the request, address and data free of the host
+and store. It compares every word plus setup, go, address and data at
+the sequencer output. The extra global setup pulse itself can differ.
+
+All these registers start at zero. A repeated write presents the same
+address and data. A new address arrives with setup asserted. Latches
+use go, which the edit leaves alone. Induction took two steps for
+flops and one for latches at clock boundaries. As separate controls
+the script reverses the second match address test on setup and on go.
+Each change must break the comparison in its respective storage mode.

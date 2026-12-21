@@ -3166,3 +3166,19 @@ It caught both moved addresses. It passed without an edit and detected
 **What I did not check.** These are core bus reads and writes. The
 test does not change the frequency of the physical clock or measure
 clock drift.
+
+### One older fault moved next to the new logic
+
+**The repeated-write edit is still harmless.** Replacing AND by OR
+in the core at `400:35` can repeat a load, but the sequencer is
+still holding the same word. It presents new data only with a new
+setup. The old comparison covers an arbitrary bit. I also planted the
+edit in [a comparison of all 16 actual global configuration
+words](../experiments/design2/faults/repeated.py), including the new
+address. Both storage types passed induction. Inverting the second
+address decode for setup broke the flop comparison. Inverting it for
+go broke the latch comparison.
+
+**What I did not check.** This extra proof allows arbitrary write
+requests and checks values at clock boundaries from the reset state.
+It does not measure the electrical timing of a latch.
