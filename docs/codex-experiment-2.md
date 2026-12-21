@@ -3072,6 +3072,12 @@ open reproduced the bad frame indication. Driving only that pad either
 way prevented it. The original 40 MHz mode showed the same dependence
 on the old pad.
 
+Both controls went on to finish the board script. Each answered
+one ARP request and five pings. All 20 console events in each run
+matched the Verilog reference, with a largest timestamp difference
+of 0.00 ns. Both gate simulations ended at 63,336,218.82 ns. These
+controls isolate the cause. The next test drives **every** pin.
+
 **Both fully driven gate runs passed.** Each ran for 56,422 rising
 edges with pad 0 held either low or high. Every output, all 2,571
 flip-flops and all 2,963 latches had known values at both half clocks.
