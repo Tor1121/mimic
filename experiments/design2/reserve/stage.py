@@ -1,4 +1,4 @@
-"""Start a separate layout run from the frozen chip's own extracted route."""
+"""Start a separate layout run from the selected chip's own extracted route."""
 import argparse
 import gzip
 import hashlib
@@ -55,7 +55,15 @@ def copy_input(run, key, old, work):
     return target
 
 
-def prepare(base, work, threshold, reset_threshold=None):
+def design(combined):
+    if not combined:
+        return MAIN, SRC
+    record = json.loads((HERE.parent / "combined/near-pins.json").read_bytes())
+    return record["staged_tree"], record["source"]
+
+
+def prepare(base, work, threshold, reset_threshold=None, *, combined=False):
+    revision, source = design(combined)
     run = base / "runs/wokwi"
     sta, = run.glob("*-openroad-stapostpnr")
     config = json.loads(read(base / "src/config_merged.json"))
@@ -72,17 +80,17 @@ def prepare(base, work, threshold, reset_threshold=None):
         raise ValueError("Use a separate, fresh directory for the second route")
     # Compare the actual files, including the scripts outside src.
     names = subprocess.check_output(
-        ["git", "ls-tree", "-r", "--name-only", MAIN, "--", "src", "verif/layout",
+        ["git", "ls-tree", "-r", "--name-only", revision, "--", "src", "verif/layout",
          "librelane_plugin_mimic.py", "librelane_plugin_route.py", "librelane_plugin_sram_pdn.py",
          "odb_stripes.py", "flow/trim_macro_lef.py", "info.yaml"], cwd=ROOT, text=True).splitlines()
     if not names or subprocess.check_output(
-            ["git", "rev-parse", f"{MAIN}:src"], cwd=ROOT, text=True).strip() != SRC:
-        raise ValueError("Expected the frozen hardware")
+            ["git", "rev-parse", f"{revision}:src"], cwd=ROOT, text=True).strip() != source:
+        raise ValueError("Unexpected hardware revision")
     for name in names:
-        expected = subprocess.check_output(["git", "show", f"{MAIN}:{name}"], cwd=ROOT)
+        expected = subprocess.check_output(["git", "show", f"{revision}:{name}"], cwd=ROOT)
         if (base / name).read_bytes() != expected or (work / name).read_bytes() != expected:
             raise ValueError(f"Different source file {name}")
-    pins, record = plan(sta, threshold, reset_threshold)
+    pins, record = plan(sta, threshold, reset_threshold, paired=combined)
     state = json.loads(read(sta / "state_out.json"))
     initial = {"metrics": state["metrics"]}
     # An archived run may have moved or compressed its intermediate views.
@@ -101,12 +109,14 @@ def prepare(base, work, threshold, reset_threshold=None):
         original = run / relative.removeprefix("runs/wokwi/")
         expected = hashes.get(relative)
         if expected is None:
-            expected = sha(original)
+            # When placement was resumed, unchanged headers may still
+            # refer to the checked input instead of a generated file.
+            expected = sha(original if "/runs/wokwi/" in str(old) else old)
         if expected != digest:
             raise ValueError(f"Different {key} file in the timing step")
         initial[key] = str(new)
         inputs[key] = digest
-    record.update(base=MAIN, src=SRC, request=config["PL_TARGET_DENSITY_PCT"], inputs_sha256=inputs)
+    record.update(base=revision, src=source, request=config["PL_TARGET_DENSITY_PCT"], inputs_sha256=inputs)
     for name in ("librelane_plugin_reserve.py", "reserve.tcl"):
         shutil.copyfile(HERE / name, work / name)
     with (work / "reserve-pins.txt").open("x") as f:
@@ -125,5 +135,7 @@ if __name__ == "__main__":
     parser.add_argument("work", type=Path, help="fresh copy of the same sources and tt directory")
     parser.add_argument("--threshold", type=float, default=0.330, help="select paths below this many ns")
     parser.add_argument("--reset-threshold", type=float, help="allow more margin on reset branches, in ns")
+    parser.add_argument("--combined", action="store_true", help="two-feature source and narrow data-pin window")
     args = parser.parse_args()
-    print(json.dumps(prepare(args.base.resolve(), args.work.resolve(), args.threshold, args.reset_threshold), indent=2))
+    print(json.dumps(prepare(args.base.resolve(), args.work.resolve(), args.threshold, args.reset_threshold,
+                             combined=args.combined), indent=2))

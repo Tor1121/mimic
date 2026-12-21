@@ -153,3 +153,37 @@ python3 experiments/design2/reserve/overlap.py "$sta40" "$sta47" "$sta48"
 
 [The saved comparison](overlap.json) includes the checksums
 of all six timing reports.
+
+## Routing the two-feature candidate with the same hold target
+
+First make the ordinary [combined layout](../README.md#routing-the-combined-chip-around-the-memory).
+Use the revision for layout, whose tree is recorded in
+`combined/near-pins.json`. Keep the inputs to the post-route timing
+step. The first route has to finish before the next step can choose
+the pins. A fresh checkout can recreate the synthetic tree by running
+`python3 experiments/design2/review.py`.
+
+The recipe above also works on the two-feature chip. Make the fresh
+second copy from that same tree instead of the frozen chip. Use these
+commands for the staging step, with `work` a new empty directory and
+`base` pointing to this density's ordinary build.
+
+```sh
+lab="$PWD/experiments/design2"
+tree=$(python3 -c 'import json; print(json.load(open("experiments/design2/combined/near-pins.json"))["staged_tree"])')
+git archive "$tree" | tar -x -C "$work"
+cp -a "$base/tt" "$work/tt"
+python3 "$lab/reserve/stage.py" "$base" "$work" \
+    --threshold 0.330 --reset-threshold 0.400 --combined
+```
+
+Continue with the run from `Project.RestoreObstructions`, the original
+placement comparison and the independent grid check described above.
+Always compute a new selection from the current build. The
+[recorded counts and checksums](paired.json) are for comparison.
+
+The only change in selection is for a data pin with between 0.225 ns
+(inclusive) and 0.275 ns (exclusive) of hold and at least 1.080 ns
+but less than 1.200 ns of setup. Try delay 2 there. The guard still
+stops below either lower limit. A reset pin cannot use this exception.
+The final requirements remain 0.300 ns of hold and 0.500 ns of setup.

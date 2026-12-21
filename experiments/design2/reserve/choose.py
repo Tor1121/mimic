@@ -48,7 +48,7 @@ def allowed(pin, cell):
     return False
 
 
-def select(early, late, threshold, reset_threshold=None):
+def select(early, late, threshold, reset_threshold=None, *, paired=False):
     if not 0.300 <= threshold <= 0.400:
         raise ValueError("Expected a selection threshold from 0.300 to 0.400 ns")
     if not early or max(t for t, _ in early.values()) <= threshold:
@@ -72,7 +72,13 @@ def select(early, late, threshold, reset_threshold=None):
         # In the other bands use the library's three delay cells. For
         # more than a single cell can reliably add, put two in series.
         setup, _ = late.get(pin, (float("inf"), None))
-        if setup < 1.2:
+        # A data pin can be close to both limits. In this narrow band
+        # try the middle delay, leaving at least 0.580 ns for its cost.
+        # This is a trial. Only the next extracted report decides.
+        if (paired and pin.endswith("/D") and 0.225 <= slack < 0.275
+                and 1.080 <= setup < 1.2):
+            code = "medium"
+        elif setup < 1.2:
             if slack < 0.275:
                 raise ValueError(f"Short and late at {pin}")
             code = "small"
@@ -90,7 +96,7 @@ def select(early, late, threshold, reset_threshold=None):
     return result
 
 
-def plan(sta, threshold, reset_threshold=None):
+def plan(sta, threshold, reset_threshold=None, *, paired=False):
     metrics = json.loads(read(sta / "state_out.json"))["metrics"]
 
     def slacks(corner, mode, check):
@@ -99,11 +105,13 @@ def plan(sta, threshold, reset_threshold=None):
 
     early = slacks(FAST, "min", "hold")
     late = slacks(SLOW, "max", "setup")
-    choice = select(early, late, threshold, reset_threshold)
+    choice = select(early, late, threshold, reset_threshold, paired=paired)
     record = dict(guard_ns=threshold, hold_paths=len(early), setup_paths=len(late),
                   below_target=sum(x < 0.300 for x, _ in early.values()),
                   selected=len(choice), delay_types=dict(Counter(choice.values())),
                   ports=dict(Counter(p.split("/")[-1].split("[")[0] for p in choice)))
     if reset_threshold is not None:
         record["reset_guard_ns"] = reset_threshold
+    if paired:
+        record["paired_window"] = True
     return choice, record

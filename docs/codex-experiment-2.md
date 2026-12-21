@@ -3084,3 +3084,34 @@ same replies and no model differences in 9,168,480 clocks.
 gate delays. It checks after each edge has settled. It gives no
 guarantee for an electrically floating pin, a read of unwritten SRAM,
 an arbitrary handover interval or a physical board.
+
+## More hold margin on the two-feature chip
+
+**The original selector stopped at 48%.** Its two difficult data
+inputs share a signal. A long delay could consume their remaining
+setup time. I tried the middle delay in a narrow range instead.
+In the frozen chip's extracted reports a delay 2 driving two loads
+took 0.118 to 0.169 ns in the fast corner and 0.315 to 0.567 ns in
+the slow corner. These are cell delays. The cost also depends on
+the new wire and the load removed from the old driver.
+
+The [revised rule](../experiments/design2/reserve/README.md#routing-the-two-feature-candidate-with-the-same-hold-target)
+keeps the previous 0.330 ns threshold for data and 0.400 ns for reset.
+It tries delay 2 on data pins with 0.225 to below 0.275 ns of hold
+and 1.080 to below 1.200 ns of setup. That leaves at least 0.580 ns
+to spend on the change before setup reaches the 0.500 ns limit.
+
+| Requested density | Pins below 0.300 ns | Selected | Delay 1 | Delay 2 | Delay 3 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | 86 | 133 | 63 | 40 | 30 |
+| 47% | 54 | 87 | 45 | 32 | 10 |
+| 48% | 229 | 340 | 154 | 133 | 53 |
+
+[These counts](../experiments/design2/reserve/paired.json) are pins,
+before sharing a cell among loads. The first two selections match
+the original rule exactly. Neither the SRAM nor the register map
+changes. The new stop limits, reset exclusion and old behaviour
+passed 15 selector and staging tests.
+
+**What I did not check.** These are choices from the first route.
+The counts alone cannot establish the new margins or their cost.

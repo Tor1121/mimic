@@ -1,0 +1,76 @@
+[
+  {
+    "guard_ns": 0.33,
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 86,
+    "selected": 133,
+    "delay_types": {
+      "long": 30,
+      "medium": 40,
+      "short": 63
+    },
+    "ports": {
+      "D": 123,
+      "GATE": 10
+    },
+    "reset_guard_ns": 0.4,
+    "paired_window": true,
+    "request": 40,
+    "report_hashes": [
+      "7056927c23eee3bad00592018f9a3ad9e18fb32d495ef1dc3aa63a7e1bb83a21",
+      "a1dfac556fac337e5c47c49b7c3f88b4e1c01ad22237bc5d5efe9661be4e9d88"
+    ],
+    "selection_sha256": "59bb64926f23bb68833f4340bd06ebf82a3b11999fee31181736272d5cea50d5"
+  },
+  {
+    "guard_ns": 0.33,
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 54,
+    "selected": 87,
+    "delay_types": {
+      "long": 10,
+      "medium": 32,
+      "short": 45
+    },
+    "ports": {
+      "D": 86,
+      "GATE": 1
+    },
+    "reset_guard_ns": 0.4,
+    "paired_window": true,
+    "request": 47,
+    "report_hashes": [
+      "316e9512576050d3fa6dd033e3a9735eced1932098624ff2f7d58aae7b49fc3a",
+      "1b2daf29026bda2b343f92d990fd88bb3e63fd24c3435cd269153458d90d2d39"
+    ],
+    "selection_sha256": "e7c40e46181e28d7f65b3ad10d0dd4684baba518e2582e2c25ec473a58bae1f6"
+  },
+  {
+    "guard_ns": 0.33,
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 229,
+    "selected": 340,
+    "delay_types": {
+      "long": 53,
+      "medium": 133,
+      "short": 154
+    },
+    "ports": {
+      "GATE": 18,
+      "D": 314,
+      "A_DIN": 6,
+      "A_ADDR": 2
+    },
+    "reset_guard_ns": 0.4,
+    "paired_window": true,
+    "request": 48,
+    "report_hashes": [
+      "b20e1a76e6926a4f25d92327c8c8ab3acef34d39af4fdbad0de3c88d5e47bcc7",
+      "27d1f7c303e3d7e9e48728920dab538fa1d941da6c1f2b2880d04c5c4e18f394"
+    ],
+    "selection_sha256": "617db2d2eecaa2e47895e15a5e85ebc733aecfdcd031b7a2621653171146cacd"
+  }
+]
