@@ -3506,3 +3506,23 @@ three catches counts towards the extra coverage from the new tests.
 **What I did not check.** I stopped the random run on edit 40 after
 its first failure. The full-size packet test used flops and the
 original four-clock mode. I did not try it with every planted edit.
+
+### Can a reader check the tables in a fresh clone?
+
+**Yes.** I copied just the history of the experiment and main into
+an empty repository. I checked that the candidate tree was absent.
+The [report command](../experiments/design2/faults/README.md#check-the-counts)
+rebuilt it, recovered the same 161 edits and verified the earlier
+72 sites. The review patch had SHA-256 prefix `261a74ac54a8`. All
+31 fault checks and 194 experiment checks passed. The documentation
+suite separately passed all 219 cases.
+
+My first existence check asked for the type of the missing object
+and printed a fatal Git message before successfully rebuilding it.
+I changed the order. The reader now tests for the exact object first,
+then checks its type and source. A second empty clone passed all the
+same checks without that message.
+
+**What I did not check.** The fresh clones checked the saved evidence
+and the source. I did not repeat the entire fault campaign or layout
+from each clone. Both need the history of main as well as this branch.

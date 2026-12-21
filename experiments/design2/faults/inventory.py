@@ -43,11 +43,15 @@ def new_lines(name):
 @contextmanager
 def candidate():
     # In a fresh clone the synthetic tree need not exist yet.
-    if subprocess.call(["git", "cat-file", "-e", TESTED + "^{tree}"], cwd=REPO):
+    if subprocess.call(["git", "cat-file", "-e", TESTED], cwd=REPO):
         sys.path.insert(0, str(LAB))
-        import review
-        review.build(SPEC)
-    if git("rev-parse", TESTED + ":src").strip() != SPEC["source"]:
+        try:
+            import review
+            review.build(SPEC)
+        finally:
+            sys.path.pop(0)
+    if (git("cat-file", "-t", TESTED).strip() != "tree" or
+            git("rev-parse", TESTED + ":src").strip() != SPEC["source"]):
         raise RuntimeError("Wrong candidate")
     if git("diff", "--name-only", CONTROL, TESTED, "--", "verif/mutation"):
         raise RuntimeError("Use exactly the original mutation suite")
