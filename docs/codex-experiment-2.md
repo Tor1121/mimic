@@ -12,7 +12,7 @@ change and inspect its Verilog, model and tests.
 
 ## What passed at 48 MHz
 
-**Two changes cleared the timing margins together.** Two machines
+**Two changes cleared the original timing margins together.** Two machines
 can recognize different masked addresses on the same clock. The
 chip can also receive a 10 Mbit/s Ethernet frame at the clock rate
 used for digital full-speed USB. Both settings are off after reset.
@@ -21,19 +21,30 @@ The other hardware trials remain outside the candidate.
 The [combined build](#the-same-two-features-at-three-densities) gives
 at least **+0.836076 ns setup** and **+0.179285 ns hold** at 48 MHz.
 All three layouts passed the physical and routed pin checks.
-The January 2 rule requires at least +0.50 ns slow setup and +0.15 ns
-fast hold on each placement, with every existing program, test and
-proof unchanged. The [extra hold margin on the frozen chip](#more-hold-margin-on-the-frozen-chip)
-is a separate layout trial.
+The original minimum was +0.15 ns fast hold. **The new target is
++0.30 ns fast hold and +0.50 ns slow setup on every layout.**
+None of those three first routes meets the new hold target. The
+[next three routes](#more-hold-margin-on-the-two-feature-chip) try
+the [extra margin from the frozen chip](#more-hold-margin-on-the-frozen-chip).
+The January 2 decision also requires clean checks and unchanged
+programs, tests and proofs.
 
 The [software replay](#does-the-latest-software-use-the-same-clocks)
 at `adcfebc` gave **2,917 passes**, 32 expected failures and no skips
 on the combined chip. The same circuit matched the frozen chip on
 all 108,602,708 clocks of its recording.
 
-**What I did not check.** These are local builds. The default build
-and the chip on `main` are unchanged. I did not test a board or pad
-timing.
+The separate board staging commit `33cdce2` has the same hardware.
+GDS run `50691903293`, attempt 2, reproduced the ordinary 40% route.
+Its software replay matched all 109,331,452 clocks in 7,238 chip
+instances. There were 2,922 passes, 32 expected failures and **one
+failure**. The unchanged test of the build of record requires the
+frozen source tree. That check still blocks a fully green result
+when the new source is checked in.
+
+**What I did not check.** That GDS run used the earlier hold setting.
+The default build and the chip on `main` are unchanged. I did not
+test a physical board or pad timing.
 
 ### Which change helps my program?
 
@@ -3217,3 +3228,21 @@ modes 0, 1 and 2 respectively. These are reachability witnesses.
 **What I did not check.** This proof starts at the two digital sample
 streams. It leaves the analog input and pad synchronizer outside the
 comparison. The witness lengths do not measure a packet's latency.
+
+### How to decide between the three layouts
+
+**Use full precision before rounding the numbers on this page.**
+[The decision check](../experiments/design2/reserve/decision.py)
+requires one complete build at each of 40%, 47% and 48%. It compares
+each result with its own ordinary route, checks the grid and both
+nets, checks the placement and the three timing corners, and requires
+the same list of pin tests. If every layout clears both margins, take
+the one with the greatest fast hold, breaking a tie by slow setup.
+All three original layouts passed the physical checks in this test
+and all three fell below the new hold threshold. The tests also
+reject a missing density, a duplicate, a partial build and slacks
+just below the limits.
+
+**What I did not check.** This tests how to read the results. It
+does not give the cost of the extra delay cells until the new routes
+have finished.
