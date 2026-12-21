@@ -259,3 +259,21 @@ output 4 is high, counting from zero.
 The edited and clean chips see identical SPI writes and input edges.
 A failure of the model, compilation, setup or simulator does not
 count as a change on output 4.
+
+## A source file can simulate and still fail synthesis
+
+```sh
+export PDK_LIB="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
+python3 "$d/reset_build.py" "$out/reset-check"
+```
+
+[The synthesis check](reset_build.py) reads the two implementation
+defines and the SRAM library name from the candidate configuration.
+It reads both nominal cell libraries, elaborates the complete chip
+and converts the processes to logic. The clean control must pass.
+Edit 41 must fail on the asynchronous reset of `mrx_clock`.
+
+On the falling edge of reset, the edited block tries to decide what
+to store from a bus transaction. The asynchronous reset needs a
+constant. A simulator can run this circuit and the new clock test
+can distinguish it. In the table it counts only as a build failure.

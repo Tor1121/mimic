@@ -3362,3 +3362,22 @@ limit and reran the same source and test.
 **What I did not check.** These are the original three routes with
 zero-delay gates. The extra hold cells require a separate check.
 This test says nothing about the voltage on a physically open pin.
+
+### Why one edit does not build
+
+**Edit 41 removes the inversion of reset on the receiver clock
+setting.** The edited block tries to load a value from the bus on
+the falling edge of reset. Synthesis rejects a nonconstant
+asynchronous reset. The simulator can still run that Verilog and
+the register read fails. I count this edit once as a build failure.
+
+The first synthesis check used the array and flops. I [repeated the
+check with the configured latches and SRAM](../experiments/design2/faults/reset_build.py).
+The clean chip gave zero problems. The edit gave the same diagnostic
+on `mrx_clock`. My first attempt to read the SRAM simulation model
+stopped at a timing check in that model, even without an edit. That
+run gave no verdict. I used the nominal SRAM library named in the
+configuration for the synthesis check.
+
+**What I did not check.** I stopped after the synthesis front end.
+I did not place or route a faulty chip.
