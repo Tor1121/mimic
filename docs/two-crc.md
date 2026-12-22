@@ -297,3 +297,22 @@ original macro LEF. The pilot is still running. No dev4 timing result.
 stage reproduced the pilot tree and src digests. All 43 unchanged
 layout tests, three SRAM pin regressions and the combined 89 reader
 and flow tests passed. The pilot reached clock-tree synthesis.
+
+22:19. Push 25ab219 started no layouts. Checked the dev4 database
+bindings for the guide, terminal, jumper, congestion and special-net
+methods. All are present. The pilot is in global routing at step 41.
+The router disabled nondefault spacing on pairs of clock nets and
+repeated the congestion iterations. No step 47 result yet.
+
+Compared the saved reference DEF to both pilot DEFs, after
+Project.ExtendPowerStripes (step 22) and post-CTS repair (step 39).
+The complete section from `SPECIALNETS ` through `END SPECIALNETS`
+inclusive was identical in all three files, 1,734,610 bytes, SHA-256
+`5d861ae8547e37dc93bf34c54bd811e35e3356633ce0ade0e550220032bf64aa`.
+The shape reader found the same 10,895 VPWR and 10,745 VGND shapes,
+including vias. The step 39 geometry check found 22 supply stripes
+and nine gaps. Replaying the **reference** feedback on that DEF again
+placed all 12 entries on the nine gaps. The pilot has yet to produce
+its own extraction. Keep the other densities and extra hold pass on
+hold pending resolution of the overlap checker. The preliminary 51%
+rc1 route remains active.
