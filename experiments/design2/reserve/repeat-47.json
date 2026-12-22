@@ -1,0 +1,67 @@
+{
+  "request": 47,
+  "interrupted": {
+    "from_ir_state": "95656d6968888fa8e1925b4f3ffd4c5bd86455c1e6cb37a299d1d1af8641c646",
+    "nl_sha256": "b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d",
+    "route": {
+      "setup_ns": 0.97473143426719,
+      "hold_ns": 0.3305631417713764,
+      "cells": 42957,
+      "area_um2": 624816,
+      "macro_um2": 79673.7,
+      "wire_um": 3147559,
+      "drc": 0,
+      "antenna": 0,
+      "antenna_pins": 0,
+      "open": 0,
+      "disconnected": 1,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "setup_fail": 0,
+      "hold_fail": 0,
+      "grid": 0,
+      "VPWR": 0.196099,
+      "VGND": 0.206815
+    },
+    "routing_violations": [
+      295,
+      255,
+      251,
+      28,
+      0
+    ]
+  },
+  "repeated": {
+    "from_ir_state": "d42a5fdbf0d74f9f5eb17fb2b07822115e5e3541ea8dd9dec9c334200de2f31e",
+    "nl_sha256": "b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d",
+    "route": {
+      "setup_ns": 0.97473143426719,
+      "hold_ns": 0.3305631417713764,
+      "cells": 42957,
+      "area_um2": 624816,
+      "macro_um2": 79673.7,
+      "wire_um": 3147559,
+      "drc": 0,
+      "antenna": 0,
+      "antenna_pins": 0,
+      "open": 0,
+      "disconnected": 1,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "setup_fail": 0,
+      "hold_fail": 0,
+      "grid": 0,
+      "VPWR": 0.196099,
+      "VGND": 0.206815
+    },
+    "routing_violations": [
+      295,
+      255,
+      251,
+      28,
+      0
+    ]
+  }
+}

@@ -3175,8 +3175,16 @@ after 2,025 cases. I restarted both suites at the beginning. A partial
 run never counts as a pass. All seven layout inputs and 47 source
 files still matched their original hashes.
 
-**What I did not check.** I have not yet compared the saved timing
-netlist with the final GDS build or completed the other two routes.
+The [second run at 47%](../experiments/design2/reserve/repeat-47.json)
+started with the same seven views. Both runs went from 295 routing
+violations to 255, 251, 28 and finally zero. The two extracted
+netlists matched byte for byte. All 19 recorded values, including
+the two voltage drops, were equal. The complete state files had
+different checksums. Only the first file's checksum and the recorded
+fields survived, so I cannot tell what else changed.
+
+**What I did not check.** This comparison ends at voltage drop.
+It cannot count as two finished GDS builds.
 
 ## Can a mistake in either new feature escape the checks?
 
