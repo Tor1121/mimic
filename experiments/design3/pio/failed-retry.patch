@@ -1,0 +1,28 @@
+diff --git b/src/mimic_core.v a/src/mimic_core.v
+index 3b5f61e0852c0826fc522a0d45980ec37cd07790..2984f7a1cffcff634f896a9210f2d6c11f310d5f 100644
+--- b/src/mimic_core.v
++++ a/src/mimic_core.v
+@@ -563,12 +563,10 @@ module mimic_core #(
+     // Reset preserves old images, including writes to formerly unused bits.
+     // Capture only enabled EXECCTRL writes on the same edge as the FF variant
+     // of mimic_cfg. Disabling also discards these fields on every machine.
+-    // Only a direct host transaction may enable features. A replay of a
+-    // pending sequencer write must never interpret idle inputs as a command.
+-    wire wr_compat = h_we && (h_addr == A_PIO_COMPAT);
++    wire wr_compat = wr_glob && (bus_addr == A_PIO_COMPAT);
+     always @(posedge clk or negedge rst_n)
+         if (!rst_n)         pio_compat <= 4'd0;
+-        else if (wr_compat) pio_compat <= h_wdata[3:0];
++        else if (wr_compat) pio_compat <= bus_wdata[3:0];
+
+     generate
+         for (g = 0; g < N_SM; g = g + 1) begin : g_output_mode
+@@ -577,7 +575,7 @@ module mimic_core #(
+                 if (!rst_n)
+                     mode <= 7'd0;
+                 else if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] ||
+-                         (wr_compat && !h_wdata[PIO_COMPAT_OUTPUTS_LSB]))
++                         (wr_compat && !bus_wdata[PIO_COMPAT_OUTPUTS_LSB]))
+                     mode <= 7'd0;
+                 else if (sw_setup && sw_sel_sm && (sw_index == g) && (sw_off == A_SM_EXECCTRL))
+                     mode <= sw_data[23:17];

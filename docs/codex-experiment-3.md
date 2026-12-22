@@ -43,3 +43,97 @@ layout from a new routed chip. Keep existing tests byte for byte.
   compatibility before writing the ordinary EXECCTRL word. Programs and
   instruction encodings need no changes. Treat unmeasured silicon corners
   as questions, even if the model and Verilog agree.
+
+### From a single report to a stream · plan before the next build
+
+* 09:17–09:28 UTC. Opened one draft and built the archived control and
+  two-feature replay simulators. Both builds succeeded. An invalid
+  multi-file `tail` option made the wrapper exit 1. An early assisted
+  transfer needed four SPI reads and 148 writes. A new one-shot program
+  used zero SPI transactions after arming. Two independent eight-byte
+  reports reached UDP, with 70 clocks of overlapping USB ACK and Ethernet
+  drive. Separately, a USB device answered IN and NAK while Ethernet sent
+  and received. All 476 USB drive clocks fell within both frame bodies.
+  Further damage, phase and pin checks pending.
+* **Rank 3 extension, before implementation.** Prefer indefinitely
+  repeating fresh reports with a silent host to a larger one-shot
+  payload. Read the fixed Ethernet prefix from SRAM, then hand the line
+  to a queue-fed transmitter on a precise bit edge. Reassign the other
+  machines after USB receive. Budget eight code pages and 192 prefix
+  words. Reject a gap, duplicated report or hidden host reload.
+* The high-priority transparency test failed against the starting chip at
+  sample 2 as intended. A first physical-mask model passed 15 tests.
+  The other test sampled EXEC_STALLED before the initial forced JMP
+  finished. Corrected only the new test. The pin mapper follows the state
+  register in the datasheet, so retain logical data and use the current
+  map. An incomplete state conversion caused three failures. After fixing
+  both write sites all 16 tests and 38 scanline cases passed. No physical
+  result for this design yet.
+* Locally preparing the pinned decoders exposed a signature-tool option
+  error and unavailable development packages. Corrected the verification
+  command, extracted verified development files into scratch, then hit
+  missing autoconf platform scripts. The bundled decoder alone lacks
+  the required infrared decoder.
+
+### First hardware and a counterexample
+
+* 09:29–09:31. New source `60a1916260bef2d1566e6594d48e457d39dfca66`
+  passed chip lint and the replay simulator built. Prepared the 40%
+  placement input with the original 20.833333 ns period. A host-only
+  revision then followed the SDK by temporarily disabling sticky writes
+  around a pin-setting helper. Multicast loading already exists in
+  `Host.load_program`. It needs one mask and one transfer per word,
+  with no hardware change. A fresh stage reproduced the entire trial
+  tree `584fb55745320d8423815641cad414d0c7293809`.
+* This version passed 19 directed tests, 19 chips and 65,850 Verilog
+  clocks. A separate 44 tests passed with 42 chips and 45,940 clocks.
+  These include 38 scanlines, both real program layers and the timing
+  machine. The emulator stored the new bits but disagreed on 23 of 41
+  isolated cases. It has no working equivalent of all three features.
+  A model-based host rehearsal is distinct from a new measurement on a Pico.
+* 09:38. The first unrestricted one-edge comparison found a failing
+  **invariant**, with the old outputs and state still equal. The store
+  repeats a pending sequencer write using the address and data still on
+  the host lines. If these change with no new write strobe, a replay can
+  look like a write to 0x6a. Ordinary SPI holds the lines. To remove that
+  assumption the next design enables these fields on a **direct host
+  write** only. The [reverse change](../experiments/design3/pio/failed-retry.patch)
+  recreates the failure on the initial version of the new design. No
+  route is claimed for the rejected version.
+* 09:39. Prepared source `bb532ef0c14df4c74bd9536776b20f5ee37d6a81`
+  under the same constraints. The proof compares 5,418 state bits by
+  name, width, clock edge and reset, the full old memory interface,
+  all pad outputs, read replies and interrupts. The 32 new control bits
+  start at zero. Leave 140 new data and claim bits arbitrary. Try every
+  host address including 0x6a, excluding only explicit writes enabling
+  a new mode. Inject an enabling write from reset as a negative control.
+* Separate replay milestones on the original two-feature source.
+  The one-shot bridge passed 85 tests on 85 chips and 497,518 clocks.
+  Both assemblers agreed on 90 resident instructions and 28 in a
+  replacement page. Overlap passed 24 phases × six peer combinations.
+  The 27-test sweep used 147 chips and 827,675 clocks. A redesigned
+  one-machine sender used 55 words in place of 225 on the 98-byte case.
+  It passed nine tests and 179,471 clocks. The repeated relay's first ACK
+  lasted one clock too long. Moving the jump inside the final bit fixed
+  it. The initial model then carried two unknown reports in succession.
+
+### Reproduction notes
+
+* The missing package providing config.guess and config.sub was
+  autotools-dev. A later CLI configure needed libsepol development
+  metadata. Built the pinned decoder at `71f4514` and CLI at `f44dd91`
+  from source. The infrared probe passed. A first PyPy trial needed the
+  library search path of its extracted package. A warm 20,000-clock
+  four-machine loop took 0.49 CPU seconds there, 8.83 under the installed
+  system Python. This is simulator throughput only.
+* Recovered the 40% board submission from run `50691903293`, artifact
+  `17411426066`. Each RTL file matched. Its netlist hash equals the
+  archived ordinary 40% result, `edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93`.
+  The GDS file hash differs. Claim only netlist identity. These gates
+  cannot test the new EXECCTRL bits.
+* The default container copies a large filesystem on startup. The first
+  scratch ACL attempt failed with an invalid argument. Prepared a second
+  method using the two exact layers of the preinstalled layout image.
+  The default sandbox blocked mapping a test user namespace. A private
+  network namespace outside it had TAP and ip but lacked ping. Extracted
+  the signed distribution package for the network tests.
