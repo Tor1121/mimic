@@ -203,3 +203,17 @@ rim problem. No physical improvement is assumed for either.
 two-rim, tree 77349115. Source eaa793b2, clock and final checks remain
 unchanged. Connectivity of guides is preliminary. Require the final
 antenna, route, LVS, supply, timing and other checks before acceptance.
+
+19:51–19:53. Run 51154017100 accepted just the 50% and 52% retries
+at ccdd6fd. The 51% job in 51106160343 was still running. Do not
+repeat it unless it fails in the same guide guard.
+
+The actual step-47 callback completed on the local copy and wrote
+ODB 14d1470b. The first independent readback rejected a via in the
+last grid row on net15758. This row is 12,240 units tall. The second
+attempt used the grid lines but missed the upper die edge 710640.
+Including that edge as the last boundary fixed the reader. No further
+planner change. [All 20 edited nets](../experiments/two_crc/evidence/50-readback.json)
+had a single connected guide component before and after. For net17931
+the edit replaced three interior guides with seven, and for net17941
+seven with seven. See [reproduction](../experiments/two_crc/guides).
