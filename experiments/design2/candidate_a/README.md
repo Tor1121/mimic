@@ -77,7 +77,7 @@ python3 -B "$a/saved_switch.py" "$trial" --gates "$g40" > "$work/live-40.log"
 python3 -B "$a/saved_switch.py" "$trial" --gates "$g47" > "$work/live-47.log"
 python3 -B "$a/saved_switch.py" "$trial" --gates "$g48" > "$work/live-48.log"
 python3 -B "$a/switch_records.py" "$trial" "$work/live" "$work/live-rtl.log" \
-  "$work/live-40.log" "$work/live-47.log" "$work/live-48.log"
+  "$work/live-40.log" "$work/live-47.log" "$work/live-48.log" | diff -u "$a/switch.json" -
 ```
 
 The pin test starts four SPI commands 10 µs into each packet.

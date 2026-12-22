@@ -4564,6 +4564,17 @@ launch. RTL then passed at 104,848 clocks with 268 transfers,
 16 setting reads and no unwritten read. The monitor detected
 both short unknowns injected in separate runs on rising edge 150.
 
+**All three layouts with extra hold gave the same replies.**
+The [pin results](../experiments/design2/candidate_a/switch.json)
+cover all 268 transfers and 104,848 clocks per layout. Each
+returned `0 2222 0 1111 0 2222 0` in the 16 reads of
+`MRX_CLOCK`. Zero selects the original window, one the fixed
+48 MHz window and two the tracking window. The zeros here are
+between packets with the decoder off. No unknown reached an
+output or any of the 5,534 stored bits in the driven runs.
+The separate pin and state injections both tripped the monitor
+on each layout.
+
 **What I did not check.** These three frames use the 48 MHz clock
 throughout. The check samples one interval during the payload.
 It does not try every phase or a clock change during reception.

@@ -1,0 +1,181 @@
+{
+  "gates": {
+    "40": {
+      "clocks": 104848,
+      "commands_sha256": "da47c74764c4894ed88f0b69f064f588e21eeecbfb17ffa2501c255dce4b71bc",
+      "injected_x": [
+        "pin",
+        "state"
+      ],
+      "nl": "6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da",
+      "packets": [
+        [
+          65,
+          false
+        ],
+        [
+          65,
+          true
+        ],
+        [
+          64,
+          true
+        ]
+      ],
+      "readback": [
+        0,
+        2,
+        2,
+        2,
+        2,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        2,
+        2,
+        2,
+        2,
+        0
+      ],
+      "state": 5534,
+      "transfers": 268
+    },
+    "47": {
+      "clocks": 104848,
+      "commands_sha256": "da47c74764c4894ed88f0b69f064f588e21eeecbfb17ffa2501c255dce4b71bc",
+      "injected_x": [
+        "pin",
+        "state"
+      ],
+      "nl": "b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d",
+      "packets": [
+        [
+          65,
+          false
+        ],
+        [
+          65,
+          true
+        ],
+        [
+          64,
+          true
+        ]
+      ],
+      "readback": [
+        0,
+        2,
+        2,
+        2,
+        2,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        2,
+        2,
+        2,
+        2,
+        0
+      ],
+      "state": 5534,
+      "transfers": 268
+    },
+    "48": {
+      "clocks": 104848,
+      "commands_sha256": "da47c74764c4894ed88f0b69f064f588e21eeecbfb17ffa2501c255dce4b71bc",
+      "injected_x": [
+        "pin",
+        "state"
+      ],
+      "nl": "308bde23768a207a764702546be97e0fb48bf9aa0d9757b1ba4725834a7eea59",
+      "packets": [
+        [
+          65,
+          false
+        ],
+        [
+          65,
+          true
+        ],
+        [
+          64,
+          true
+        ]
+      ],
+      "readback": [
+        0,
+        2,
+        2,
+        2,
+        2,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        2,
+        2,
+        2,
+        2,
+        0
+      ],
+      "state": 5534,
+      "transfers": 268
+    }
+  },
+  "replay": {
+    "clocks": 181024,
+    "replay_sha256": "0ad11e5a2746c89b05d1aea10847becfb11f9d6b99b37858e3f4d3d1e96960ac",
+    "tests": 2
+  },
+  "rtl": {
+    "clocks": 104848,
+    "commands_sha256": "da47c74764c4894ed88f0b69f064f588e21eeecbfb17ffa2501c255dce4b71bc",
+    "injected_x": [
+      "pin",
+      "state"
+    ],
+    "nl": "rtl",
+    "packets": [
+      [
+        65,
+        false
+      ],
+      [
+        65,
+        true
+      ],
+      [
+        64,
+        true
+      ]
+    ],
+    "readback": [
+      0,
+      2,
+      2,
+      2,
+      2,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      2,
+      2,
+      2,
+      2,
+      0
+    ],
+    "state": 60,
+    "transfers": 268
+  }
+}
