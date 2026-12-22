@@ -51,8 +51,8 @@ before returning to mask zero.
 
 ## Physical runs
 
-Stage variant `two` with the [C2 layout instructions](../design3/layout).
-The branch workflow starts only for a commit prefixed `[route two-crc]`.
+Stage variant `two-rim` for the pin repair or `two` for the original route with the [C2 layout instructions](../design3/layout).
+The branch workflow starts only for a commit prefixed `[guides two-crc]`.
 The ordinary route and hold jobs archive their evidence separately.
 Match each held route to the ordinary archive with the same density and
 source. Check actual initial densities and all three corners. Never

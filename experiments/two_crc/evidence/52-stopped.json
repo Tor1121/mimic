@@ -1,0 +1,34 @@
+{
+  "archive": {
+    "run": 51106160343,
+    "head": "412c0ef6ac7520ff6ba0e1cbcfe834cdbf6d8c33",
+    "artifact": 17584349857,
+    "name": "two-52-reports",
+    "archive_sha256": "cb97ca05259b9203ba49ae32e733c42381865bcb6164ff705c825f73f17ef99c"
+  },
+  "variant": "two",
+  "source": "eaa793b2095f5c0273dabaca43a5a32078ac0ae8",
+  "staged_tree": "c9343a0ad304a21df86a59c6b0b954764590d4d1",
+  "requested": 52,
+  "clock_ns": 20.833333,
+  "stage_seconds": 2378,
+  "tool_exit": 1,
+  "reported_checks": {
+    "measure": 1,
+    "corners": 1,
+    "completion": 1,
+    "latches": 1,
+    "supply": 1,
+    "macro_drc": 1,
+    "overlaps": 1
+  },
+  "last_step": "47-project-repairrouting",
+  "phase": "incomplete",
+  "intermediate_only": {
+    "design__instance__count__stdcell": 45407,
+    "design__instance__area__stdcell": 666904,
+    "design__instance__area__macros": 79673.7,
+    "timing__setup__ws__corner:nom_typ_1p20V_25C": 5.35943,
+    "timing__hold__ws__corner:nom_typ_1p20V_25C": 0.462783
+  }
+}

@@ -1,0 +1,1968 @@
+{
+  "first": "net17931",
+  "geometry": {
+    "instance": "u_core.u_store.u_sram",
+    "sram_box": [
+      3360,
+      3780,
+      240160,
+      340240
+    ],
+    "dbu_per_micron": 1000,
+    "right": 244800,
+    "top": 345600,
+    "pitch": 7200
+  },
+  "protected_crossings": {
+    "net17931": {
+      "kind": "SIGNAL",
+      "special": false,
+      "action": "preserve",
+      "deep": true,
+      "iterms": [
+        [
+          "hold17935",
+          "X"
+        ],
+        [
+          "u_core.u_store.u_sram",
+          "A_ADDR[2]"
+        ]
+      ],
+      "bterms": [],
+      "blocked": [
+        {
+          "box": [
+            122400,
+            338400,
+            129600,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            122400,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            201600,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            201600,
+            360000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            223200,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            216000,
+            316800,
+            223200,
+            324000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            216000,
+            316800,
+            223200,
+            345600
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            216000,
+            316800,
+            259200,
+            324000
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            216000,
+            338400,
+            223200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        }
+      ],
+      "all_guides_sha256": "bbc20d1987c38694d7b7120e87580e73932e1bb80a2afcac4a18f25caf99ab30",
+      "guides": [
+        {
+          "box": [
+            122400,
+            338400,
+            129600,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            122400,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            345600,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            345600,
+            172800,
+            352800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            165600,
+            345600,
+            172800,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            165600,
+            345600,
+            172800,
+            360000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            165600,
+            352800,
+            172800,
+            360000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            165600,
+            352800,
+            201600,
+            360000
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            194400,
+            352800,
+            201600,
+            360000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            201600,
+            360000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            201600,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            223200,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            216000,
+            338400,
+            223200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            216000,
+            316800,
+            223200,
+            345600
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            216000,
+            316800,
+            223200,
+            324000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            216000,
+            316800,
+            259200,
+            324000
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            252000,
+            316800,
+            259200,
+            324000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            252000,
+            309600,
+            259200,
+            324000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            252000,
+            309600,
+            259200,
+            316800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            252000,
+            309600,
+            280800,
+            316800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            273600,
+            309600,
+            280800,
+            316800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            273600,
+            309600,
+            280800,
+            331200
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            273600,
+            324000,
+            280800,
+            331200
+          ],
+          "layers": [
+            1,
+            2
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false
+        }
+      ],
+      "trigger": {
+        "box": [
+          122400,
+          338400,
+          129600,
+          345600
+        ],
+        "layers": [
+          2,
+          3
+        ],
+        "terminal": true,
+        "jumper": false,
+        "congested": false
+      },
+      "after_sha256": "246d596c4e1ee61f8969af821a0a6029f9288e8eb2e29b57cb593cb394e2e5a3",
+      "after": [
+        {
+          "box": [
+            302400,
+            316800,
+            309600,
+            453600
+          ],
+          "layers": [
+            4,
+            4
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            302400,
+            446400,
+            309600,
+            453600
+          ],
+          "layers": [
+            3,
+            4
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            302400,
+            316800,
+            309600,
+            324000
+          ],
+          "layers": [
+            3,
+            4
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            237600,
+            316800,
+            309600,
+            324000
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            216000,
+            446400,
+            309600,
+            453600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            216000,
+            446400,
+            223200,
+            453600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            216000,
+            338400,
+            223200,
+            453600
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            122400,
+            338400,
+            129600,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            122400,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            345600,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            345600,
+            172800,
+            352800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            165600,
+            345600,
+            172800,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            165600,
+            345600,
+            172800,
+            360000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            165600,
+            352800,
+            172800,
+            360000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            165600,
+            352800,
+            201600,
+            360000
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            194400,
+            352800,
+            201600,
+            360000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            201600,
+            360000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            201600,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            194400,
+            338400,
+            223200,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            216000,
+            338400,
+            223200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            252000,
+            316800,
+            259200,
+            324000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            252000,
+            309600,
+            259200,
+            324000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            252000,
+            309600,
+            259200,
+            316800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            252000,
+            309600,
+            280800,
+            316800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            273600,
+            309600,
+            280800,
+            316800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            273600,
+            309600,
+            280800,
+            331200
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            273600,
+            324000,
+            280800,
+            331200
+          ],
+          "layers": [
+            1,
+            2
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false
+        }
+      ]
+    },
+    "net17941": {
+      "kind": "SIGNAL",
+      "special": false,
+      "action": "preserve",
+      "deep": true,
+      "iterms": [
+        [
+          "hold17945",
+          "X"
+        ],
+        [
+          "u_core.u_store.u_sram",
+          "A_ADDR[5]"
+        ]
+      ],
+      "bterms": [],
+      "blocked": [
+        {
+          "box": [
+            122400,
+            338400,
+            129600,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            158400,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            151200,
+            338400,
+            158400,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            151200,
+            338400,
+            158400,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": false
+        },
+        {
+          "box": [
+            158400,
+            316800,
+            165600,
+            324000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            158400,
+            316800,
+            165600,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            158400,
+            316800,
+            180000,
+            324000
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            172800,
+            288000,
+            180000,
+            295200
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            172800,
+            288000,
+            180000,
+            324000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            172800,
+            288000,
+            273600,
+            295200
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        },
+        {
+          "box": [
+            172800,
+            316800,
+            180000,
+            324000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false,
+          "deep": true
+        }
+      ],
+      "all_guides_sha256": "f9315f29adc79ad08cc80b0c3fa178e713e7a547b4d02a5310b9284faa59b30b",
+      "guides": [
+        {
+          "box": [
+            122400,
+            338400,
+            129600,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            122400,
+            345600,
+            129600,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            122400,
+            345600,
+            151200,
+            352800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            345600,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            158400,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            151200,
+            338400,
+            158400,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            151200,
+            338400,
+            158400,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            151200,
+            345600,
+            158400,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            151200,
+            345600,
+            165600,
+            352800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            158400,
+            345600,
+            165600,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            158400,
+            316800,
+            165600,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            158400,
+            316800,
+            165600,
+            324000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            158400,
+            316800,
+            180000,
+            324000
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            172800,
+            316800,
+            180000,
+            324000
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            172800,
+            288000,
+            180000,
+            324000
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            172800,
+            288000,
+            180000,
+            295200
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            172800,
+            288000,
+            273600,
+            295200
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            266400,
+            288000,
+            273600,
+            295200
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            266400,
+            288000,
+            273600,
+            309600
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            266400,
+            302400,
+            273600,
+            309600
+          ],
+          "layers": [
+            1,
+            2
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false
+        }
+      ],
+      "trigger": {
+        "box": [
+          122400,
+          338400,
+          129600,
+          352800
+        ],
+        "layers": [
+          2,
+          2
+        ],
+        "terminal": true,
+        "jumper": false,
+        "congested": false
+      },
+      "after_sha256": "f9869704593c2814f43b9f6a3c276475712cf25358b18573e6191d491d07a482",
+      "after": [
+        {
+          "box": [
+            309600,
+            288000,
+            316800,
+            388800
+          ],
+          "layers": [
+            4,
+            4
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            309600,
+            381600,
+            316800,
+            388800
+          ],
+          "layers": [
+            3,
+            4
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            309600,
+            288000,
+            316800,
+            295200
+          ],
+          "layers": [
+            3,
+            4
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            237600,
+            288000,
+            316800,
+            295200
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            158400,
+            381600,
+            316800,
+            388800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            158400,
+            381600,
+            165600,
+            388800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            158400,
+            338400,
+            165600,
+            388800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            122400,
+            338400,
+            129600,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            122400,
+            345600,
+            129600,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            122400,
+            345600,
+            151200,
+            352800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            345600,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            151200,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            144000,
+            338400,
+            158400,
+            345600
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            151200,
+            338400,
+            158400,
+            345600
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            151200,
+            338400,
+            158400,
+            352800
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            151200,
+            345600,
+            158400,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            151200,
+            345600,
+            165600,
+            352800
+          ],
+          "layers": [
+            3,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            158400,
+            345600,
+            165600,
+            352800
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            266400,
+            288000,
+            273600,
+            295200
+          ],
+          "layers": [
+            2,
+            3
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            266400,
+            288000,
+            273600,
+            309600
+          ],
+          "layers": [
+            2,
+            2
+          ],
+          "terminal": false,
+          "jumper": false,
+          "congested": false
+        },
+        {
+          "box": [
+            266400,
+            302400,
+            273600,
+            309600
+          ],
+          "layers": [
+            1,
+            2
+          ],
+          "terminal": true,
+          "jumper": false,
+          "congested": false
+        }
+      ]
+    }
+  },
+  "counts": {
+    "outside": 45228,
+    "rim": 40,
+    "detour": 18,
+    "preserve": 110,
+    "special": 0,
+    "reject": 0
+  },
+  "rerouted": 20,
+  "anchors_checked": 132063,
+  "nets_checked": 45396,
+  "terminals_checked": 241150,
+  "connections_sha256": "9800b5927aa44092f449caee435fd8c8f3fee924d749975973545c68498f87f7",
+  "original": "9da3023ce52425440c76007128e79e48a0826af9dc2309d220415d3052b40065",
+  "input_odb": "1e8f89f5a211826585e2876cc8dd7e5e53182e3356432af3c0dbccf4dcb8c011",
+  "fixed": "f32df2e8ff60b629c290dac5b22452e4cdab481204a151482b6d098c2740ffad"
+}

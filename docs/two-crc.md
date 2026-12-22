@@ -137,3 +137,69 @@ it rejected Ethernet and delivered the exact ACK on time. Repeated
 all 487 C2 cases with the exact split required, again 1,791,010 clocks.
 The five final trial controls also passed for 18,224 clocks. The three
 layout jobs are still queued. No physical result yet.
+
+## December 22 · first 50% placement stopped before detailed routing
+
+17:08:42 UTC. Run 51106160343, job 157814000279, step 47.
+Mimic.AvoidSRAM raised “a special net or a pin would be disturbed”
+in detour(). This is an incomplete layout with **no post-route
+timing result**. The [report receipt](../experiments/two_crc/evidence/50-stopped.json)
+identifies the original archive. The six jumper insertions on five
+nets in the antenna log cannot identify the responsible guide.
+
+18:59 UTC. The archive contained hashes of the five repair inputs but
+no ODB. The command-line download failed. Retrieved artifact 17570979430
+through the repository connection and verified the staged source and
+merged configuration against the local 50% preparation. Started a local
+rebuild using the pinned image, process files, four threads and the same
+48 MHz configuration through Project.RepairRouting. Left the two other
+jobs running.
+
+19:24. The local metrics matched through step 40. Only runtime fields
+differed through 44. Neither the initial global guides nor those after
+antenna repair showed any deep protected crossing. The first lookup
+assumed a flat step 44 directory. Read its nested ODB from the following
+step's input manifest instead.
+
+19:33:46. The [52% attempt](../experiments/two_crc/evidence/52-stopped.json)
+in the same run, job 157814000468, stopped at exactly the same check at
+step 47, line 141. Its database digest begins 1c18eec4. The error alone
+does not identify its net. 51% remains in progress.
+
+19:47:56. **Reproduced 50%.** All five hashes match the archived
+repair input, including ODB
+`1e8f89f5a211826585e2876cc8dd7e5e53182e3356432af3c0dbccf4dcb8c011`.
+The old callback raised on the first of these two ordinary signal nets.
+Both flags are terminal only. Neither net is special and neither guide
+is a jumper. Coordinates are in database units, 1,000 per micrometre.
+
+| Net | Driver to SRAM input | Layers | Terminal rectangle (x, y, X, Y) |
+| --- | --- | --- | --- |
+| net17931 | hold17935/X to A_ADDR[2] | Metal2–Metal3 | 122400, 338400, 129600, 345600 |
+| net17941 | hold17945/X to A_ADDR[5] | Metal2 | 122400, 338400, 129600, 352800 |
+
+The post-global timing repair introduced these crossings. The old test
+inspected the entire blocked rectangle on any net reaching the interior.
+It caught a legitimate pin on the rim because another part of that
+net crossed the interior. The [new planner](../experiments/two_crc/guides/rim.patch)
+keeps the rim objects, retains one grid cell of each approach and bends
+the interior path outside the macro. Each protected plan must keep all
+exterior layer cells and form one connected graph using explicit vias.
+If this fails, or the net is special, a supply, has a jumper or has
+a deep terminal, neither guide pass touches the net. Diagnostics give
+net, layers, box and all three flags. No underlying wire or pin changes.
+
+19:50. [Database replay](../experiments/two_crc/evidence/50-guides.json)
+found 20 detours including both address nets, 365 boxes replaced by 140,
+zero short links moved. All 241,150 terminal associations across
+45,396 nets and 132,063 terminal or jumper guides matched. The new
+regression failed on the original planner. All three new tests and all
+43 unchanged layout tests passed. The independent graph check covers
+32 bend indices and both actual output paths. This fix is reusable by
+C2 and the double store where they share the same planner, grid and
+rim problem. No physical improvement is assumed for either.
+
+19:51. Retrying 50% and 52% only, with repair inputs archived, variant
+two-rim, tree 77349115. Source eaa793b2, clock and final checks remain
+unchanged. Connectivity of guides is preliminary. Require the final
+antenna, route, LVS, supply, timing and other checks before acceptance.
