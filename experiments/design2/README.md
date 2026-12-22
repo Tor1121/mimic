@@ -1,5 +1,10 @@
 # Trying a single change
 
+**For the finished two-feature candidate, start with the
+[staging commands](candidate_a/README.md)** and the
+[results for candidate A](../../docs/codex-experiment-2.md#candidate-a-results).
+The [handover](HANDOVER.md) gives the history and costs of the other trials.
+
 The [notebook](../../docs/codex-experiment-2.md) has the measurements and
 decisions. Every patch starts from the same frozen source. The checkout
 keeps the build of record and its tests intact. The GitHub GDS job on

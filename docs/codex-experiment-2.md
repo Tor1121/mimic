@@ -1,5 +1,11 @@
 # A second design experiment at 48 MHz
 
+**[Candidate A](#candidate-a-results) cleared all five checks on
+the pinned design.** Use the [staging commands](../experiments/design2/candidate_a/README.md)
+to build it. The branch and tag keep the control at the top level.
+The [newer core job on main](#what-did-the-later-checks-on-main-find)
+needs a separate verification step.
+
 The single-feature trials add **one feature to the same chip** at
 commit `e8f5b9d`. I measured the cost of each change alone, then
 routed the combination separately. The reference chip stays frozen.
@@ -4935,3 +4941,40 @@ case had the same name and simulated duration as before.
 
 **What I did not check.** This repeat used RTL. It does not add
 a new placement or another full suite to the counts above.
+
+## Candidate A results
+
+**Use the 47% request with both options and the extra hold pass.**
+The `candidate-A` tag freezes the experiment. Its top-level
+`src/` is the control. From a full clone at the tag, use a new
+directory for the [measured chip](../experiments/design2/candidate_a/README.md).
+
+```sh
+python3 experiments/design2/candidate_a/stage.py ../trial
+git -C ../trial write-tree --prefix=src/
+```
+
+Expect `9ee3be291a15e3c1265f8ba729b41dde86263eca`. The tag includes
+the patch, model, new tests and layout method. The [handover](../experiments/design2/HANDOVER.md)
+records the earlier checkpoint. These results replace its list of
+open checks from the morning of December 22. Both options start off.
+
+| Question | Answer on the measured chip |
+| --- | --- |
+| [How much hold margin?](#measured-cost-of-the-extra-hold-margin) | All three local layouts passed. The 47% request gives +0.330563 ns hold and +0.974731 ns setup. The extra pass alone costs 51 cells, 753 µm² and 659 µm of wire there. |
+| [Which faults escaped?](#can-a-mistake-in-either-new-feature-escape-the-checks) | Of 161 edits, one failed to build, 154 failed standing checks and two needed new tests. Four were proved harmless. All 72 earlier proofs still hold. |
+| [What went unknown?](#the-first-ethernet-sample-after-reset) | An open pad fed the first bad sample. A separate read ran past written memory. [Saving the verdict](#keep-the-last-crc-result-in-the-machine) instead closes that gap with one changed instruction. [Both timing corners](#does-the-saved-verdict-still-work-with-wire-delays) passed on all six routes with all inputs driven. |
+| [Does the second comparator matter?](#can-two-endpoints-share-a-bus-without-the-host) | In each set of 18,432 requests it gave every correct reply on edge 5, using two machines. The two-machine control missed 96. A four-machine control answered all of them. |
+| [Does the new clock setting work?](#do-the-receivers-deliver-the-same-bytes-at-40-and-48-mhz) | The receivers agreed on 2,301,810 bytes and 2,910 verdicts. [Writes during reception](#can-a-host-change-the-clock-setting-in-the-middle-of-a-frame) had no effect. The [continuous trial](#does-the-previous-packet-leave-a-dangerous-pointer) switched modes over 5,820 frames and 184,120,222 clocks without a chip reset. |
+
+A [fresh checkout](#can-another-checkout-reproduce-these-tests) reproduced the staged chip.
+The [full software run](#does-the-pinned-candidate-still-run-all-the-programs)
+uses the pinned base `e25d5a3`. The [later checks](#what-did-the-later-checks-on-main-find)
+at `21c88f7` are separate. Their core job needs a verification copy
+because it counts unused local variables as stored bits and assumes
+input 30 is always zero. A separate proof checks the actual input
+map on the measured source.
+
+**What I did not check.** The default hosted build still uses the
+control. I did not run the two-pass layout there, route the proof
+copy, operate the board myself or test the electrical pins.

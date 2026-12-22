@@ -27,6 +27,31 @@ For the physical results, reproduce the [two passes](../reserve/README.md#routin
 at each density. The second uses the output of the first to choose
 delay cells. A single ordinary build stops after the first pass.
 
+## Check the saved results first
+
+From the experiment checkout, use a full clone with `main` fetched,
+Python, Git and the Verilog simulator used for the gate tests.
+The commands below use saved observations. They check consistency,
+the fault and layout records, the pin signatures and the expected
+packet bytes. They do not run a new layout or a full replay.
+
+```sh
+lab="$PWD/experiments/design2"
+python3 -B "$lab/faults/report.py"
+python3 -B "$lab/reserve/decision.py" "$lab"/reserve/combined/*.json
+python3 -B -m unittest discover -s "$lab/faults"
+python3 -B -m unittest discover -s "$lab/candidate_a"
+python3 -B -m unittest discover -s "$lab"
+```
+
+To repeat the measurements, use the [source and tools](../HANDOVER.md#get-the-actual-circuit)
+and the [five checks](../HANDOVER.md#repeat-the-five-candidate-checks).
+The [final results](../../../docs/codex-experiment-2.md#candidate-a-results)
+supersede the handover's progress table. Run the
+[driven receive tests](../startup/README.md) with both the ordinary and
+extra hold netlists. For the [delay checks](../startup/README.md#read-three-frames-with-extracted-delays)
+use the two timing files extracted from that exact netlist.
+
 ## Check the archived cable trial
 
 The [receipt](cable.json) ties the hardware source to the 13 file

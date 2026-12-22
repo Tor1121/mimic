@@ -1,5 +1,11 @@
 # Design 2 handover
 
+**The five candidate checks are now complete.** Start at
+[the tagged results](../../docs/codex-experiment-2.md#candidate-a-results)
+and [how to reproduce them](candidate_a/README.md). They include
+the later checks on main and their limits. The rest of this page
+records the earlier handover at `46ad7cf`.
+
 **Start with the two-feature chip.** It has a second masked address
 comparison and can receive 10 Mbit/s Ethernet at 48 MHz. It still has
 four machines, one CRC unit, one shared line coder and a 1,024 × 16
