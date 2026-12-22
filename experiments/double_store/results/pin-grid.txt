@@ -1,0 +1,15 @@
+DEF SHA-256 89b5985c9b16754af12c7803249d66d606348095301634aa44ddb168c097ff24
+Metal2 X tracks in DEF units 480 3591 480 units per micron 1000
+190 pins covered by macro Metal2 and listed once in the DEF
+102 on a track, 88 off track, exact warning set match
+A_ADDR 6
+A_BIST_ADDR 4
+A_BIST_BM 14
+A_BIST_DIN 12
+A_BIST_EN 1
+A_BIST_WEN 1
+A_BM 18
+A_DIN 16
+A_DOUT 14
+A_REN 1
+A_WEN 1

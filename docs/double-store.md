@@ -199,3 +199,26 @@ It rejected a 1 nm crossing at each edge, a wholly external box,
 both Metal4 and M4 rules inside, a wrong count and an empty report.
 The final reader repeats these controls on the final DEF before
 checking the actual whole-chip report. That report is still pending.
+
+### 20:34 · Signal pins during the provisional route
+
+The original run is active. All ten recorded input digests still
+match. Violations fell to 771 at round 16, rose to 2,451 at round
+17 and fell to 630 at round 22. That last completed round had
+524 shorts and 106 spacing errors. Round 23 is in progress.
+
+The router warned that 88 SRAM signal pins have no pin on the
+routing grid. The [pin check](../experiments/double_store/pin_grid.py)
+used the kit LEF and GDS with the step 45 placement. All 190 signal
+rectangles are covered by the macro's own Metal2. Each signal pin
+appears once in the DEF connections. With vertical tracks every
+0.48 µm, 102 rectangles contain a track centreline, counting their
+edges. The [other 88](../experiments/double_store/results/pin-grid.txt)
+match the warning list pin for pin. This explains the warnings.
+Actual contact still depends on the routed geometry and LVS.
+
+From the build root, with the kit root and layout bindings set, run
+`python3 -B "$lab/double_store/pin_grid.py" runs/wokwi/45*/*.def runs/wokwi/warning.log`
+with the build root on PYTHONPATH. The check rejected a copy missing
+the DIN bit 16 warning and a separate copy of the DEF naming DIN bit
+15 in place of bit 16.
