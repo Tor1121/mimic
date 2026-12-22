@@ -9,7 +9,7 @@ permissions:
 # The existing workflows and their tests always run independently.
 jobs:
   design3-routes:
-    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[parallel design3]') || startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
+    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[parallel design3]') || startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]') || contains(github.event.head_commit.message, '[density design3]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:
@@ -23,6 +23,9 @@ jobs:
           {"variant":"fair","density":48,"plan":"original"}]'
           || startsWith(github.event.head_commit.message, '[probe design3]')
           && '[{"variant":"d1","density":49,"plan":"preserve"}]'
+          || contains(github.event.head_commit.message, '[density design3]')
+          && '[{"variant":"d2","density":52,"plan":"original"},
+          {"variant":"d2","density":53,"plan":"original"}]'
           || '[{"variant":"d2","density":40,"plan":"original"},
           {"variant":"d2","density":49,"plan":"original"},
           {"variant":"d2","density":50,"plan":"original"},
@@ -89,6 +92,11 @@ jobs:
         with:
           name: d3-${{ matrix.variant }}-${{ matrix.density }}-parasitics
           path: trial/chip/runs/wokwi/final/spef/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-delays
+          path: trial/chip/runs/wokwi/final/sdf/
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -217,13 +225,13 @@ jobs:
             !evidence/dmx.vcd
 
   design3-interfaces:
-    if: startsWith(github.event.head_commit.message, '[verify design3]')
+    if: startsWith(github.event.head_commit.message, '[verify design3]') || contains(github.event.head_commit.message, '[board design3]')
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     strategy:
       fail-fast: false
       matrix:
-        variant: [d2]
+        variant: [c2, d2]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -350,11 +358,9 @@ jobs:
       fail-fast: false
       matrix:
         route:
-          - {variant: c2, density: 40, run: '51035967233', archive: d3-c2-40}
-          - {variant: c2, density: 49, run: '51035967233', archive: d3-c2-49}
-          - {variant: c2, density: 50, run: '51035967233', archive: d3-c2-50}
-          - {variant: c2, density: 51, run: '51035967233', archive: d3-c2-51}
-        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[reserve design3]') && '["reserve"]' || '["physical","logic","gate","inherited","precheck","links","additional","return","pair","overlay"]') }}
+          - {variant: d2, density: 50, run: '51047489862', archive: d3-d2-50}
+          - {variant: d2, density: 51, run: '51047489862', archive: d3-d2-51}
+        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[reserve design3]') && '["reserve"]' || '["physical","logic","gate","inherited","precheck","links","additional","return","pair","overlay","timed-slow","timed-fast"]') }}
     name: '${{ matrix.route.variant }} at ${{ matrix.route.density }} · ${{ matrix.suite }}'
     env:
       PDK_ROOT: ${{ github.workspace }}/process
@@ -373,7 +379,7 @@ jobs:
           persist-credentials: false
           path: tools3
       - uses: YosysHQ/setup-oss-cad-suite@v3
-        if: matrix.suite == 'logic'
+        if: matrix.suite == 'logic' || startsWith(matrix.suite, 'timed-')
         with:
           version: '2026-06-01'
           github-token: ${{ github.token }}
@@ -410,6 +416,11 @@ jobs:
         if: matrix.suite == 'overlay'
         working-directory: trial/chip
         run: bash "$LAB/checks/pico_tools.sh"
+      - name: Install the timed workload dependencies
+        if: startsWith(matrix.suite, 'timed-')
+        run: |
+          python3 -m pip install --retries 3 pytest
+          command -v iverilog iverilog-vpi vvp x86_64-linux-gnu-gcc
       - name: Run the selected check
         if: matrix.suite != 'reserve'
         run: bash "$LAB/layout/verify_route.sh" "$SUITE"
@@ -459,6 +470,11 @@ jobs:
         with:
           name: held-${{ matrix.route.archive }}-parasitics
           path: second/chip/runs/wokwi/final/spef/
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.suite == 'reserve'
+        with:
+          name: held-${{ matrix.route.archive }}-delays
+          path: second/chip/runs/wokwi/final/sdf/
       - uses: actions/upload-artifact@v7
         if: always() && matrix.suite == 'reserve'
         with:

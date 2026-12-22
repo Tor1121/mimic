@@ -3130,3 +3130,13 @@ have a SAT witness. The combined step is still running.
 * The new domain checks passed all 17 synthetic cases. The D2 cell
   proof is running. Captured compiler diagnostics separately from
   the delay simulation. All 28 timing wrapper controls passed again.
+
+### 18:48 UTC · Two distinct backup geometries
+
+The D2 placement log at lines 180–182 says the 40% request was
+automatically raised to **49%**. C2 had used 48%. The 49% request
+already running could see the very same congestion. Prefer 52% next,
+then 53% for its independent placement. Each costs a full route.
+Launch both and start repair only for the two completed D2 inputs.
+Reconsider 49% once the final database and timing are available.
+The two board reruns use the named recovery callback tested locally.
