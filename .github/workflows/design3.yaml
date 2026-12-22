@@ -173,6 +173,9 @@ jobs:
         run: |
           python3 -B experiments/design3/stage.py --variant "${{ matrix.variant }}" trial
           python3 -m pip install --retries 3 pytest==8.4.2
+      - name: Tcl for the original layout tests
+        if: matrix.suite == 'formal'
+        run: command -v tclsh || (sudo apt-get update && sudo apt-get install -y tcl)
       - name: Pinned assemblers and original test dependencies
         if: matrix.suite != 'formal'
         working-directory: trial
@@ -198,3 +201,85 @@ jobs:
           path: |
             evidence/
             !evidence/dmx.vcd
+
+  design3-interfaces:
+    if: startsWith(github.event.head_commit.message, '[verify design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [d2]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Reconstruct and record the interface under test
+        run: |
+          set -o pipefail
+          mkdir evidence
+          python3 -B experiments/design3/stage.py --variant "${{ matrix.variant }}" trial | tee evidence/stage.txt
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          python3 -m pip install -r trial/test/requirements.txt
+      - name: Host faults and store edge cases
+        working-directory: trial
+        shell: bash
+        run: |
+          exec > >(tee ../evidence/edges.log) 2>&1
+          PYTHONPATH=sw python3 verif/store_edges.py model
+          python3 verif/store_edges.py rtl
+          python3 verif/mutation/unnoticed/host.py
+          python3 verif/mutation/window/host.py
+          python3 verif/mutation/unnoticed/more.py
+      - name: Kernel ICMP, unsolicited IPv6, SPI and UDP
+        working-directory: trial
+        shell: bash
+        run: |
+          exec > >(tee ../evidence/host.log) 2>&1
+          sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5
+          sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --ipv6
+          sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 4 --spi 8
+          sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --udp
+      - name: Original board wrapper at 24 and 48 MHz
+        shell: bash
+        run: |
+          dir=trial/flow/fpga/de10_standard/sim
+          make -C "$dir" 2>&1 | tee evidence/board.log
+          cp "$dir/results.xml" evidence/24.xml
+          cp "$dir/sim_build/48/results.xml" evidence/48.xml
+          python3 -m cocotb_tools.check_results evidence/24.xml
+          python3 -m cocotb_tools.check_results evidence/48.xml
+      - name: Store programs with the fabrication kit RAM model
+        shell: bash
+        run: |
+          export PDK_ROOT="$PWD/process"
+          bash experiments/design3/layout/install_pdk.sh "$PDK_ROOT"
+          s="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/verilog"
+          make -C trial/test COCOTB_TEST_MODULES=test_store_chip \
+            MACRO_ARGS="-DMIMIC_SRAM_MACRO $s/RM_IHPSG13_1P_core_behavioral_bm_bist.v $s/RM_IHPSG13_1P_1024x16_c2_bm_bist.v" \
+            COCOTB_RESULTS_FILE="$PWD/evidence/ram.xml" 2>&1 | tee evidence/ram.log
+          python3 -m cocotb_tools.check_results evidence/ram.xml
+          python3 -B - <<'PY'
+          import xml.etree.ElementTree as ET
+          for name, count in (("24", 6), ("48", 3), ("ram", 15)):
+              cases = ET.parse(f"evidence/{name}.xml").findall(".//testcase")
+              assert len({case.get("name") for case in cases}) == len(cases) == count
+              assert not any(len(case) for case in cases)
+          PY
+          git -C trial diff --exit-code
+          git -C trial write-tree >evidence/tree
+      - name: Corrected overlaid ACK and literal board image at the package
+        run: python3 -B experiments/design3/checks/pins.py trial evidence/repair recover image
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.variant }}-interface-checks
+          path: |
+            evidence/
+            !evidence/repair/package

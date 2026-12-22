@@ -963,3 +963,137 @@ Deleting the failed copy required first making its directories writable.
 
 The display work can proceed while physical checks run. Passing all
 checks at three distinct initial densities remains the selection test.
+
+### 11:59 UTC. Clean page history, missing replies and a first panel
+
+* Repeated the page proof on D2. Reset and arbitrary host induction
+  passed, then the idle-host induction, all eight extreme ranks and
+  the expected counterexample for fixed priority. The [two-fill store
+  comparison](../experiments/design3/fair/evidence/store-equivalent.txt)
+  was byte-identical. The [actual loops](../experiments/design3/fair/evidence/d2-cycles.txt)
+  cover 3,481 register vectors in each snapshot. All 12 releases
+  alternated 0 and 1 with priority, but cycled 0, 1, 2, 3 with fair
+  order. A separate example from reset reached both maxima, including
+  the 496-clock duplicate. The [12 original programs](../experiments/design3/fair/evidence/d2-programs.json)
+  matched D2 for 2,294,158 clocks per policy. Add a stronger assertion
+  to detect a disappearing duplicate of the same page before the first
+  service ends, even if the grant points at that page.
+* C2 [package checks](../experiments/design3/checks/evidence/c2-package.json)
+  passed 73/73 on [run 51035967233](https://github.com/Tor1121/mimic/actions/runs/51035967233).
+  Rechecked the archive digest, stage identity, XML case sets, durations
+  and log hashes. Using SPI and actual pads, the first release was
+  29,193 with either policy. At 29,391 and 29,490 machines 2 and 3 were
+  visible only with fairness. No fifth request overtook them.
+* The repaired [30-poll trace](../experiments/design3/report/attempts.md)
+  passed all 1,489,719 clocks on both C2 and D2. SHA256
+  `12b9953d18eacd70e3058fe2efe7fb32511804bc54e1b720ce3564a0f8630d4a`.
+  D2 on the broken setup failed at exactly 913,760, driving 0x08 in
+  place of 0x04, with enables 0x0c. For the repaired setup, 25 negative
+  events gave no frame, duplicates produced ACK only, and the final
+  fresh report reached the network. C2 serial and fair-on profiles
+  also passed their shorter replays, 289,719 and 289,722 clocks.
+* In the two-package RTL simulation with flip-flop storage the first
+  live transfer returned 7fc3ff018000a601 through the second USB port.
+  It took 45,352 clocks including the SPI setup, with 71 clocks of
+  simultaneous transmissions. Separately the [C2 endpoint](../experiments/design3/overlap/attempts.md)
+  passed both further package cases, including 55,900 host-silent
+  clocks for unmirrored UDP and 26,064 for six transfer modes.
+* D1 passed [whole-chip induction](../experiments/design3/immediate/d1-off.txt)
+  with all switches at reset, both fills. D2 completed the [94 probe
+  checks](../experiments/design3/pico/replay.tsv) on 81 instances in
+  244,659 clocks. Per-case results match D1. No physical Pico result.
+  The coverage script still finds 101 program rows, 25 earlier
+  capabilities, 47 program choices and 29 hardware constraints.
+* A coverage review found an absent example collection silently
+  turns a differential run into random tests and an unavailable
+  decoder can remove four optional checks. Require the exact collections
+  and a second run with both decoders. Local rehearsal found 34
+  programs in 24 files and 22 in 11. All 70 external-plus-bundled
+  assembly checks passed. All four [conditional tests](../experiments/design3/checks/evidence/conditional-decoders.tsv)
+  passed on [A, C2 and D2](../experiments/design3/checks/evidence/three.json)
+  with 108,557 clocks per chip. Count those as repeats. Ensure a Tcl
+  interpreter is available to formal jobs and include the four pin
+  plan proofs there.
+* Archive recovery passed 17 synthetic tests, then 19 after adding
+  live input hashes and a tiny delay selection. The same parser
+  selected a medium delay for +0.250 hold and +1.125 setup on a
+  data input. All 25 tests passed after requiring the exact ten
+  technology prechecks, including five rejected results. This does
+  not qualify a layout. Keep the original timing report inputs,
+  corner logs and rule checker completion log in all subsequent
+  archives. Earlier ordinary runs included the combined flow log
+  and the rule report. Check for actual completion there too.
+* First [display](../experiments/design3/panel/panel.pio) assembly
+  failed on three reserved label names. Renaming next, left and right
+  produced matching 32/21/13/20-word images. Add three blank clocks
+  after latch fall, now 21 words on the fourth machine. The first
+  scratch launcher imported an unrelated local benchmark called
+  bench.py. Use the experiment modules in a clean directory. The
+  next run showed 64 rising edges per line and a tile after the
+  initial blank scan. The final 87 words matched the SDK assembler.
+  Two tests on two D2 RTL instances passed 22,620 clocks. The pin
+  reconstruction read 7fc3ff018000a601, with no differing pixels
+  and three clocks of data setup and hold at the pixel clock. This
+  is a digital interface measurement, independent of the physical
+  path slacks.
+
+### Next display checks, in order
+
+1. Change the report only after both chips are armed. Use identical
+   instructions with each output option withheld and point the
+   selector at the wrong bit. Cut the link, corrupt one Ethernet
+   symbol without recomputing FCS and send a USB CRC error.
+2. Use the SOF sender for successive images, altering one header
+   count to accept its additional eight bytes. Exercise a repeated
+   toggle, network damage and silence in one continuous scan.
+   A judge should see the image persist through a lost report and
+   change at the following fresh one. No extra receiving slots.
+3. Expose the exact captured clocks and rendered rows in the offline
+   viewer. Retain an independent decoder and bad-capture tests.
+
+### 12:03 UTC. Whole panel pixels and duplicate pages
+
+* The first [panel controls](../experiments/design3/panel/replay.tsv)
+  passed, 8 checks, 22 chip instances and 248,819 clocks on top of
+  the first two checks. Valid traffic with the previous output
+  semantics lost 320 pixels, as did inline alone and the wrong
+  selector. Sticky alone hid 16 blue pixels while the green channel
+  still carried all eight bytes. All three broken transfers left the
+  screen black. Four post-setup choices at phases 0, 7, 13 and 23
+  with offsets of 0, +100, −100 and 0 ppm produced different pad
+  digests with a single setup. On to the repeated, timed run.
+* The stronger idle-host induction passed, including the same-page
+  duplicate. The original priority policy failed it as intended.
+  Local package simulation also saw identical release pulses to
+  the runner. D2 versus A passed its first fill with each instruction
+  selector observed separately.
+* B1 official examples passed 3,400 cases over 609,513 compared
+  instructions. As in the original harness, known divergences and
+  model corrections are separate. C2's remote device replay had
+  byte-identical per-case results to our paired run.
+* On the shared USB pair the early page-status read failed after
+  493,248 combined clocks even though transfer and the wire-only
+  NAK were correct. The next receive image was still loading. Allow
+  a bounded, silent gap, and check the exact next token queue too.
+* The branch-only interface run covers three original host mutation
+  benches, the two store edge benches, the wrapper at 24 and 48 MHz,
+  four kernel network cases, the process RAM and two corrected retry
+  uploads. The simulator XML tool accepts a single path, so call it
+  separately per file. Check counts as well. The branch workflow
+  and all its shell blocks passed syntax checks. No existing test or
+  standing workflow changed.
+
+### 12:04 UTC. End-to-end repeated delivery
+
+* The [repeated display capture](../experiments/design3/panel/pins.json)
+  passed on D2, 526,749 RTL clocks including both setups. Each chip
+  ran 262,140 clocks on the quiet host bus. One sender continuously
+  produced SOF and IN at 48,000-clock intervals. The receiver scanned
+  30 times, 30,720 sampled columns. Preserve the actual pad records,
+  not a rendering of expected bytes. Only scans 6 and 28 changed the
+  initial blank state. The repeated toggle, a flipped wire symbol and
+  silence all preserved the first image. The first display boundary
+  followed Ethernet release by 783 clocks and the second by 995.
+  Every fresh transfer overlapped the ACK by 65 clocks. The
+  [11 display checks](../experiments/design3/panel/replay.tsv) together
+  cover 26 chip instances and 798,188 clocks.
