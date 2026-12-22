@@ -91,3 +91,48 @@ last read finishes before the frame ends.
 48 MHz throughout. It reads zero between frames with decoding
 disabled. The separate software tests check reception at 40 MHz.
 The functional gate run applies no wire delays.
+
+## Alternate long and short packets on one chip
+
+A receiver that starts fresh at each length might miss an error
+when the last read pointer survives into a much shorter packet.
+[Run the saved-bit program](check_live.py) on one chip without a reset
+between frames. Use the staged candidate, a new directory and the
+control packet file from the [handover](../HANDOVER.md#repeat-the-five-candidate-checks).
+
+```sh
+bash "$a/live_replay.sh" "$trial" "$work/live-store"
+python3 -B "$a/live_store.py" "$work/live-store" "$work/main40.bin"
+```
+
+The first job **must** fail at word 34 in frame 1. The script looks
+for that specific complaint from the Verilog [port monitor](watch_reads.sv)
+on the original reader. Then it uses the saved-bit reader for a
+16-frame trial before running every size. Only the simulator has
+the monitor. It taps the address and enables going to SRAM. It
+also sees when the driver arms a new receive. Every arm invalidates
+all old words, even words containing known data from an earlier frame.
+The monitor requires writes in order starting at zero. Every read
+must stay inside the written part.
+
+Send two copies of each length, first damaged and then intact,
+with setting 1. Read zero with decoding off, repeat with setting 2,
+then return to zero before the next length. The clock stays at
+48 MHz. Alternate between the shortest and longest sizes left.
+The first four lengths are 64, 1,518, 65 and 1,517 bytes. The last
+is 791. The host reads each packet and rearms the receiver. The test
+keeps no second waveform in memory. The replay plug-in still passes
+each clock to the Verilog.
+
+The [checker](live_store.py) puts each window's packets back in
+ascending order. It compares them with the original receiver's
+data and flags and checks the CRC independently. For every frame
+it predicts the number of reads. Count the words holding bytes,
+one read ahead, and one refresh if the writes reached the pointer
+left by the last packet.
+
+**What I did not check.** This uses the core bus directly with
+the usual two-state RTL replay. The monitor catches invalid
+addresses even when the simulated RAM begins full of zeroes.
+It cannot detect electrical unknowns. The separate four-state
+pin tests use a smaller set of frames.

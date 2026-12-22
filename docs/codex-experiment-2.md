@@ -4519,3 +4519,26 @@ both short unknowns injected in separate runs on rising edge 150.
 **What I did not check.** These three frames use the 48 MHz clock
 throughout. The check samples one interval during the payload.
 It does not try every phase or a clock change during reception.
+
+### Does the previous packet leave a dangerous pointer?
+
+**The original program read beyond the last write.** A new
+[monitor on the Verilog memory port](../experiments/design2/candidate_a/watch_reads.sv)
+stopped at word 34 of the first 65-byte frame. This reproduces
+the hazard even when the simulator fills RAM with zeroes. It checks
+the address before relying on the data. Each time the host arms
+reception, every word needs a fresh write before any read.
+
+With the [saved verdict](#keep-the-last-crc-result-in-the-machine)
+the same check passed a 16-frame trial. At each of 65, 1,518, 64
+and 1,517 bytes it tried a damaged frame and the original in each
+48 MHz mode. All 6,356 writes and 6,363 reads passed, including
+15 automatic refreshes of the word at the old pointer. The model
+and Verilog agreed for 506,446 clocks. I stopped the first long
+run to correct a width warning on the monitor's file handle. Both
+controls gave the same results on the repeat. The existing replay
+wrapper leaves the optional filter output unconnected.
+
+**What I did not check.** This first result covers four lengths.
+The [full sweep](../experiments/design2/candidate_a/README.md#alternate-long-and-short-packets-on-one-chip)
+also uses the core bus. The monitor adds no hardware to the layouts.
