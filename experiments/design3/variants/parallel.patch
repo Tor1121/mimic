@@ -1,0 +1,33 @@
+diff --git a/src/mimic_sm.v b/src/mimic_sm.v
+index 106d47c882b3b789c074b5dc41848872cb43dd72..86c69172cc3e09271a82c5fe4043c64d6885b970 100644
+--- a/src/mimic_sm.v
++++ b/src/mimic_sm.v
+@@ -222,7 +222,7 @@ module mimic_sm #(
+     wire do_delay = active & ~inject & ~forced & (delay != 5'd0);
+     wire evaluate = active & ~do_delay;
+
+-    wire [15:0] instr = inject ? direct_instr : exec_valid ? exec_instr : mem_instr;
++    wire [15:0] instr = ({16{inject}} & direct_instr) | ({16{!inject && exec_valid}} & exec_instr) | ({16{!inject && !exec_valid}} & mem_instr);
+     wire [2:0]  op  = instr[15:13];
+     wire [4:0]  ds  = instr[12:8];
+     wire [7:0]  arg = instr[7:0];
+@@ -873,15 +873,17 @@ module mimic_sm #(
+             // Preserve a paused program's child, IRQ phase or countdown
+             // across a successful non-branch, including a direct NOP.
+             if (inject) begin
++                // Decode the new budget here, independent of the old
++                // count and the ordinary stalled-tick incrementer.
++                wdt_cnt <= stall ? {23'd0, wait_stall && !wdt_fire} :
++                    (forced || exec_new || jump) ? 24'd0 : wdt_cnt;
+                 delay <= 5'd0;
+                 if (stall && !wdt_fire) begin
+                     exec_instr <= direct_instr;
+                     exec_valid <= 1'b1;  forced <= 1'b1;
+-                    wdt_cnt <= {23'd0, wait_stall};
+                 end else if (!stall && !forced && !exec_new && !jump) begin
+                     exec_valid <= exec_valid;
+                     phase <= phase;
+-                    wdt_cnt <= wdt_cnt;
+                     delay <= delay;
+                 end
+             end else if (force_valid) begin

@@ -7,7 +7,8 @@
   "layers": {
     "variants/feedback.patch": "0c504d51c904a136e8523c3749b4882ad848debe71ca2d870aee713d17d722d9",
     "fair/order.patch": "e13da3c1a34f5590588d826d3fef5ccf5621879fd027cc3f8f4062c0c9099b51",
-    "variants/immediate.patch": "7da1d00e23e4a84d5471c8936e910fe305922eea29bcb0dbb93334c137f298af"
+    "variants/immediate.patch": "7da1d00e23e4a84d5471c8936e910fe305922eea29bcb0dbb93334c137f298af",
+    "variants/parallel.patch": "8fb65285ea2cd9ed4d1932db132aafc84d6f58feb8eed366d7c6c4fb707eb682"
   },
   "variants": {
     "b2": {
@@ -42,6 +43,17 @@
         "variants/feedback.patch",
         "fair/order.patch",
         "variants/immediate.patch"
+      ]
+    },
+    "d2": {
+      "tree": "2e0d8c937ed1583a191317cf74f95d00ef755b2b",
+      "src": "3e76f18373550e7f4598937064d26abf276e0f7a",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch",
+        "fair/order.patch",
+        "variants/immediate.patch",
+        "variants/parallel.patch"
       ]
     }
   }

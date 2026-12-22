@@ -52,11 +52,11 @@ make -C "$work/d1/verif/replay"
 (
     cd "$work/d1/sw"
     PYTHONPATH=../verif/replay:. python3 -B -m pytest -q -p recorder \
-        "$lab/immediate/check_edges.py"
+        "$lab/immediate/check_issue.py"
 )
 ```
 
-[Tests](check_edges.py) include each opcode, all four slots, divided and
+[Tests](check_issue.py) include each opcode, all four slots, divided and
 paused execution, a forced replacement and reset, IRQ phase, EXEC
 collisions, the debugger, delayed branches, nonblocking FIFOs, side-set,
 a write as a page finishes, both page policies and deterministic random
