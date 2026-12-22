@@ -205,3 +205,25 @@ final DEF with the existing macro check. Any box outside the macro
 or a finding on the stripe layer fails. The returned checksums tie the
 evidence to this report and this DEF. The separate routing error count
 must still be zero.
+
+## Which pins set the margin?
+
+Use the two `OpenROAD.STAPostPNR` directories from the same placement.
+The first is the ordinary route. The second is the route with more
+hold margin. Use a density that has a complete record in `combined`.
+
+```sh
+lab="$PWD/experiments/design2"
+python3 -B "$lab/reserve/headroom.py" 47 "$ordinary" "$extra"
+python3 -B "$lab/test_hold_paths.py"
+```
+
+The [reader](headroom.py) checks both netlist hashes, the corner
+slacks, the starting reports and the exact delay selection. It reads
+2,000 distinct endpoints per corner in each route. Counts use
+the printed values and exclude an endpoint exactly on the stated
+limit. The overall decision uses the full slack values from the
+flow. `null` for the other route's slack means that the pin did
+not appear among those 2,000. A missing delay means the selector
+did not request one at that pin. A pair of values in `both_limits`
+gives fast hold first and slow setup second, both in ns.

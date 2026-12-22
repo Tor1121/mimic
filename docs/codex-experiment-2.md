@@ -3311,6 +3311,31 @@ made the check fail.
 Its result cannot establish the other two placements or the default
 build on a server.
 
+### How many paths came close to the limit?
+
+**At 47%, none of the 2,000 reported endpoints had less than
+0.330 ns left for hold.** The shortest path before the change
+ended at `_49404_/D`. Hold there went from +0.188119 ns to
++0.439896 ns. The shortest path now ends at `_49399_/D`.
+That pin received no new delay. Its hold went from +0.334250 ns
+to +0.330563 ns. The slowest path still ends at `_50108_/D`.
+
+The [count](../experiments/design2/reserve/README.md#which-pins-set-the-margin)
+uses a strict less-than comparison on the printed slacks. The two
+hold columns at 310 and 330 ps show how many endpoints are within
+10 and 30 ps of the target or below it. The next column counts
+how many of the latter are on the selected list. The final pair
+count endpoints with less than 1 ns setup slack.
+
+| Request | Hold <300 ps before | After | After <310 ps | After <330 ps | Of those, selected | Setup <1 ns before | After |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [47%](../experiments/design2/reserve/paths-47.json) | 54 | 0 | 0 | 0 | 0 | 2 | 2 |
+
+**What I did not check.** These are the 2,000 paths in each
+corner report. A pin can move out of the list. Two paths to
+the same pin can start at different registers. The count says
+nothing about the distribution across fabricated chips.
+
 ## Can a mistake in either new feature escape the checks?
 
 **Two planted faults needed new tests.** Of 161 edits, one did not
