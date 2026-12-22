@@ -1,0 +1,160 @@
+{
+  "across_corners": {
+    "below_1p200_ns": [],
+    "by_type": {
+      "long": {
+        "hold_min_ns": 0.184763,
+        "selected": 9,
+        "setup_min_ns": null,
+        "setup_missing": 9
+      },
+      "medium": {
+        "hold_min_ns": 0.240965,
+        "selected": 22,
+        "setup_min_ns": 9.530209,
+        "setup_missing": 11
+      },
+      "short": {
+        "hold_min_ns": 0.285297,
+        "selected": 67,
+        "setup_min_ns": 2.413161,
+        "setup_missing": 31
+      }
+    },
+    "different_when_using_all_corners": [],
+    "setup_missing": 51,
+    "setup_seen": 47,
+    "tightest_setup": {
+      "delay": "short",
+      "hold_ns": 0.324784,
+      "pin": "_51324_/D",
+      "setup_ns": 2.413161
+    }
+  },
+  "checked_repair": true,
+  "initial": 48.0,
+  "reports": {
+    "nom_fast_1p32V_m40C/max.rpt": {
+      "asynchronous": {
+        "decreases": 13,
+        "max_ns": 16.815414,
+        "min_ns": 8.855303,
+        "paths": 1000
+      },
+      "clk": {
+        "decreases": 13,
+        "max_ns": 12.232784,
+        "min_ns": 5.807434,
+        "paths": 1000
+      }
+    },
+    "nom_fast_1p32V_m40C/min.rpt": {
+      "asynchronous": {
+        "decreases": 1,
+        "max_ns": 1.917085,
+        "min_ns": 0.60578,
+        "paths": 1000
+      },
+      "clk": {
+        "decreases": 0,
+        "max_ns": 0.475137,
+        "min_ns": 0.184763,
+        "paths": 1000
+      }
+    },
+    "nom_slow_1p08V_125C/max.rpt": {
+      "asynchronous": {
+        "decreases": 9,
+        "max_ns": 11.953844,
+        "min_ns": 7.346854,
+        "paths": 1000
+      },
+      "clk": {
+        "decreases": 0,
+        "max_ns": 3.906662,
+        "min_ns": 1.355931,
+        "paths": 1000
+      }
+    },
+    "nom_slow_1p08V_125C/min.rpt": {
+      "asynchronous": {
+        "decreases": 2,
+        "max_ns": 4.878174,
+        "min_ns": 1.805802,
+        "paths": 1000
+      },
+      "clk": {
+        "decreases": 0,
+        "max_ns": 1.620309,
+        "min_ns": 1.070457,
+        "paths": 1000
+      }
+    },
+    "nom_typ_1p20V_25C/max.rpt": {
+      "asynchronous": {
+        "decreases": 15,
+        "max_ns": 14.97007,
+        "min_ns": 8.316106,
+        "paths": 1000
+      },
+      "clk": {
+        "decreases": 10,
+        "max_ns": 9.654497,
+        "min_ns": 5.370154,
+        "paths": 1000
+      }
+    },
+    "nom_typ_1p20V_25C/min.rpt": {
+      "asynchronous": {
+        "decreases": 5,
+        "max_ns": 3.018363,
+        "min_ns": 1.038603,
+        "paths": 1000
+      },
+      "clk": {
+        "decreases": 2,
+        "max_ns": 0.88205,
+        "min_ns": 0.506288,
+        "paths": 1000
+      }
+    }
+  },
+  "request": {
+    "base": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+    "below_target": 54,
+    "delay_types": {
+      "long": 9,
+      "medium": 22,
+      "short": 67
+    },
+    "guard_ns": 0.33,
+    "hold_paths": 2000,
+    "inputs_sha256": {
+      "def": "45d6a13f37856dcb89e7474b828248e9579ee681606c781e707a79b77e058ac5",
+      "nl": "ec567f0470370ff32ff41c126bd263e6efa2fb5d3792fa8a9e4144843e09eae8",
+      "odb": "8f1b165e9715116a6c31ed9b166344ca5c57b3652bbf93f830f7be057be85d7e",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+    },
+    "paired_window": true,
+    "ports": {
+      "D": 83,
+      "GATE": 15
+    },
+    "report_hashes": {
+      "nom_fast_1p32V_m40C/max.rpt": "df55d2dc10bff10747fc9c675d8f65c206d7d52b1b108ab876050eb1fb1fb254",
+      "nom_fast_1p32V_m40C/min.rpt": "be0eb1e3925c08912d5f9ac1b55102514644fb60e47cd0925e04d591cf0daf7b",
+      "nom_slow_1p08V_125C/max.rpt": "8889272d872c94de6a39e4097644e197e45564cadc3de9ab543934cc3ea8a834",
+      "nom_slow_1p08V_125C/min.rpt": "9feb3a8ed389fece6f16178454a3efe74e2a57fe3bc6a409899dd07a1ab2e29c",
+      "nom_typ_1p20V_25C/max.rpt": "384bf148443ab14e388de3747d771cd8b249f9b0e61f660ecf23593331cdd172",
+      "nom_typ_1p20V_25C/min.rpt": "3d5bfde3cb0cd6324f45646c30af6ee9490a7edc6d87375abe4a256714d1779b"
+    },
+    "request": 40,
+    "reset_guard_ns": 0.4,
+    "selected": 98,
+    "selection_sha256": "e9a9a61a6a4a5212b8572c992e82ba5f43904ea3660c1cd56653b68794f370d0",
+    "setup_paths": 2000,
+    "src": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4"
+  },
+  "toolchain_version": "3.1.0rc1",
+  "variant": "c2"
+}

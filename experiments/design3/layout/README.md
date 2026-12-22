@@ -35,6 +35,32 @@ The clock and RTL are unchanged. The flow runs the following steps.
    uses the final GDS, LEF and netlist. This early review cannot
    qualify a layout for submission. That requires all twelve suites.
 
+### Which paths would get more hold margin?
+
+[The path reader](hold_paths.py) compares each corner's two
+reports with the post-route summary and checks both sets of
+1,000 endpoints. It records the full range of printed slacks
+for each path group. Slacks can decrease even within one group.
+A pin missing from a report has no individual measurement there.
+
+It reproduces the original selection using fast hold and slow
+setup, then repeats with each pin's worst printed value across
+all corners. It never writes a file to the design or starts a
+layout. For a completed hold attempt, point `repair` to the
+second route's evidence. Omit `--selection` to inspect an ordinary
+route before launching a repair.
+
+```sh
+python3 -B hold_paths.py "$record" "$paths" --selection "$repair"
+```
+
+The [historical control](hold-history.json) uses `--historical`,
+`evidence/c2-40.json`, `d3-c2-40-paths` from run 51035967233 and
+the selection from `held-d3-c2-40-reports` in run 51099195898.
+It reproduced 98 choices on the original 3.1.0rc1 placement.
+Neither the planned cells nor the incomplete second route count
+as a completed layout.
+
 ### What counts as a safe overlap?
 
 The dev4 build sets `ERROR_ON_ILLEGAL_OVERLAPS` to **false**. Magic

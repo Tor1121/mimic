@@ -4364,3 +4364,76 @@ and its original timing rows. Rank the extra checks as follows.
   required decoders installed. Their recorder table matches the
   earlier D2 one. The partial dossier for E1 correctly says
   `complete: false`. The 49% pilot was still queued at 23:12 UTC.
+
+### 23:17 UTC · Which pins can safely take more delay?
+
+All 67 checks of the digital report readers passed. The historical
+C2 rc1 netlist (40% setting, 48% start) and RTL both finished the
+three inherited receive windows and two injected unknowns. Their
+second, two-address program is still running. Do not count a whole
+suite from just the first program.
+
+#### Ranked before interpreting a hold repair
+
+1. Independently count and check every min and max endpoint in
+   all three path reports against its placement, including the
+   threshold at which a path drops out of the printed list.
+   Compare the decision from fast hold and slow setup with the
+   other corners, and measure how many short paths compete with
+   small setup margins. A short path should not be fixed blindly.
+   Start with the prior C2 data as a historical control. No
+   placement or changes to the timing engine are needed.
+2. Check selected pins, report digests and delay choices against
+   the original C2 repair request. Try one changed report and one
+   unrelated route. Repeat the analysis on actual dev4 pilot data
+   when available. Keep each tool version separate.
+3. Use the resulting per-route information to decide whether to
+   spend a layout job on a hold improvement. Only new extracted
+   results can establish the gain or cost.
+
+### 23:24 UTC · C2 physical history and a simulator limitation
+
+* **3.1.0rc1 only**, C2 40% request, 48% start. Independently
+  parsed 12,000 printed paths. Each list contains 1,000 clocked and
+  1,000 asynchronous endpoints. Some slacks decrease within a group.
+  Scan all rows and leave unprinted per-pin slack unknown.
+* The six digests, 98 pin requests and actual serialized list match
+  the hold job. All three corners together choose the same 9 long,
+  22 medium and 67 short delays. Before the repair, 54 fast paths
+  had hold below +0.30 ns. Of the 98 selected pins, 47 had setup
+  printed somewhere, with a minimum of +2.413161 ns. The remaining
+  51 have no individual setup value in the files. Twenty tests
+  passed. A changed report hash, the 49% request and an unrelated
+  D2 path report were all rejected.
+* The ongoing private timing replay on the **3.1.0rc1** D2 50%
+  slow image printed a simulator diagnostic on standard error.
+
+```text
+sorry: multi-bit module path delays are currently not fully supported.
+     : using the LSB delay for all bits.
+```
+
+This is outside the warning types checked by the existing reader.
+The original preparation already combines the 16 SRAM arcs into
+one vector arc with separate rise and fall bounds. The simulator
+can pick one direction for a whole word. The PDK model has 10 ps
+resolution. Reported this limitation before further work. No
+native dev4 pilot error has been observed.
+
+#### Ranked simulator checks
+
+1. Drive mixed-direction read transitions through the original
+   memory model in stock Icarus with a tiny testbench and the
+   extracted memory path. Include opposite transitions with bit
+   zero changing and held. Measure every output time. Compare the
+   measurements with all 16 original rise and fall arcs. Cost is
+   compiling one macro. Do not change the official tests, chip
+   or installation.
+2. Check a separate conservative timing envelope with one delay for
+   both directions, rounded outward on the actual simulator grid.
+   Test that changing the selected value by 10 ps fails the bound.
+   This is an independent diagnostic only. Static timing and both
+   original routed workloads remain mandatory.
+3. Preserve the count of the known simulator notices beside timing
+   results. Check the diagnostic separately on dev4 data once
+   available. Keep the two tool versions separate.
