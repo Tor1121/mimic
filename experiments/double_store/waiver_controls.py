@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from verif.layout.macro_supply import magic_drc, placed_macros
+from verif.layout.macro_supply import magic_drc, overlaps, placed_macros
 
 NAME = "RM_IHPSG13_1P_1024x32_c2_bm_bist"
 
@@ -14,6 +14,34 @@ def report(box, rule="Metal2 spacing", total=1):
     return f"{rule}\n--------\n{coords}\n[INFO] COUNT: {total}\n"
 
 
+def challenge_feedback(design, maps):
+    # Magic units are 5 nm. The first VPWR stripe spans x=7.62..10.43 um
+    # and crosses an empty band at y=294.775..301.415 um after mirroring.
+    kind = "Illegal overlap between obsm4 and metal4 (types do not connect)"
+
+    def entry(box, text=kind):
+        return f'box {box}\nfeedback add "{text}" medium\n'
+
+    box = "1524 59000 1800 60000"
+    valid = entry(box) + entry("1800 59000 2086 60000")
+    bad, rows = overlaps(design, maps, valid)
+    if bad or not rows[0].startswith("2 overlap entries, on 1 stretches"):
+        raise ValueError((bad, rows))
+    print("Accepted two pieces of one empty crossing")
+    for extra, reason in [
+        (entry(box, kind.replace("obsm4", "metal3")), "another kind"),
+        (entry("1524 68047 1800 68049"), "outside every macro"),
+        (entry("1523 59000 1800 60000"), "not inside one supply stripe"),
+        (entry("1524 58954 1800 60000"), "on a real shape"),
+        (entry("1524 58955 1800 60000"), "on a real shape"),
+        (entry("missing coordinates"), "3 entries in the feedback file, 2 of them read"),
+    ]:
+        failures, _ = overlaps(design, maps, valid + extra)
+        if len(failures) != 1 or reason not in failures[0]:
+            raise ValueError((extra, failures))
+        print("Rejected", extra.splitlines()[0], reason)
+
+
 def exercise(design, maps):
     macros, unknown = placed_macros(design, maps)
     expected = [("u_core.u_store.u_sram", maps[0], (3.36, 3.78), "FS")]
@@ -21,6 +49,7 @@ def exercise(design, maps):
         raise ValueError("Expected one fixed wide store at the original placement")
     if maps[0]["size"] != [416.64, 336.46] or maps[0]["layer"] != "Metal4":
         raise ValueError("Wrong wide memory map")
+    challenge_feedback(design, maps)
     # Independent coordinates in micrometres. The right-hand edge of the
     # original narrow macro would miss this legitimate internal rectangle.
     inside = (419.9, 340.14, 420.0, 340.24)

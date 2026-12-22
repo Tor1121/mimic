@@ -6,11 +6,12 @@ from pathlib import Path
 import sys
 
 here = Path(__file__).resolve().parent
+sys.path.insert(0, str(Path("audit").resolve()))
 sys.path.insert(0, str(here.parent / "design2"))
 from reserve.completion import count
-from verif.layout.macro_supply import check, magic_drc, overlaps
+from verif.layout.macro_supply import check, magic_drc
 from waiver_controls import NAME, exercise
-from dev4 import resolved
+from dev4 import feedback_check, resolved
 
 run = Path("runs/wokwi")
 final = run / "final"
@@ -45,16 +46,16 @@ field = "magic__drc_error__count"
 metrics = read(final / "metrics.json")
 n = count(log, report, read(step / "state_out.json")["metrics"][field], metrics[field])
 feedback, = run.glob("*-magic-spiceextraction/feedback.txt")
+print(feedback_check(run)["overlaps"])
 for test, args, expected in [
     (check, (), "38 supply stripes on its columns, 17 stretches"),
-    (overlaps, (feedback.read_text(),), "0 overlap entries,"),
     (magic_drc, (report,), f"{n} inside a macro's outline, 0 outside"),
 ]:
     failures, rows = test(design, maps, *args)
     print(*rows, sep="\n")
     require(not failures, failures[:10])
     require(len(rows) > 0 and expected in rows[0], expected)
-for key in ("design__lvs_error__count", "magic__illegal_overlap__count",
+for key in ("design__lvs_error__count",
             "route__drc_errors", "antenna__violating__pins", "antenna__violating__nets"):
     require(metrics[key] == 0, (key, metrics[key]))
 for path in (placement, gds, feedback, step / "reports/drc.magic.rpt", step / "magic-drc.log"):

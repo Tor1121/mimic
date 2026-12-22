@@ -3,6 +3,8 @@
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 
 from grid import check_grid
 from hashlib import sha256
@@ -10,6 +12,7 @@ from hashlib import sha256
 NAME = "RM_IHPSG13_1P_1024x32_c2_bm_bist"
 VERSION = "3.1.0.dev4"
 PDK = "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008"
+CHECKER_SHA = "9ba746a9edc5729b6dff20efd3968782539efee95637763866678b9ffe0d5887"
 
 
 def load(path):
@@ -21,7 +24,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def config():
+def config(*, launch=True):
     data = load("src/config_merged.json")
     steps = data["meta"]["substituting_steps"]
     require(steps["+OpenROAD.GeneratePDN"] == "Project.ExtendPowerStripes" and
@@ -29,6 +32,10 @@ def config():
             steps["-OpenROAD.DetailedRouting"] == "Project.RepairRouting", steps)
     require("OpenROAD.IRDropReport" not in steps and "Magic.SpiceExtraction" not in steps
             and data["RUN_IRDROP_REPORT"] and data.get("RUN_LVS", True), steps)
+    if launch:
+        require(data.get("ERROR_ON_ILLEGAL_OVERLAPS") is False, "Check the dev4 overlap setting")
+        require(sha256(Path("verif/layout/macro_supply.py").read_bytes()).hexdigest() == CHECKER_SHA,
+                "Wrong supply checker")
     pdk = Path(os.environ["PDK_ROOT"]).resolve()
     require(pdk.name == PDK, "Expected dev4 kit revision")
     relative = f"libs.ref/sg13cmos5l_sram/lef/{NAME}.lef"
@@ -42,9 +49,10 @@ def config():
 def resolved(run):
     data = load(run / "resolved.json")
     require(data["meta"]["librelane_version"] == VERSION, "Expected a dev4 layout")
-    lef = config()
+    lef = config(launch=False)
     require(data["MACROS"][NAME]["lef"] == [str(lef)], "Resolved LEF changed")
-    require(data["RUN_IRDROP_REPORT"] and data["RUN_LVS"] and data["RUN_MAGIC_DRC"],
+    require(data["RUN_IRDROP_REPORT"] and data["RUN_LVS"] and data["ERROR_ON_LVS_ERROR"]
+            and data["RUN_MAGIC_DRC"] and data["RUN_ANTENNA_REPAIR"] and data["ERROR_ON_TR_DRC"],
             "Required check disabled")
     for path in run.glob("*/config.json"):
         step = load(path)
@@ -66,6 +74,43 @@ def finished(run, name):
     return step, load(step / "state_out.json")
 
 
+def feedback_check(run):
+    data = resolved(run)
+    extraction, state = finished(run, "Magic.SpiceExtraction")
+    feedback = extraction / "feedback.txt"
+    placement, = (run / "final/def").glob("*.def")
+    source = Path(load(extraction / "state_in.json")["def"])
+    require(not data["MAGIC_EXT_USE_GDS"] and source.resolve().is_relative_to(run.resolve())
+            and source.read_bytes() == placement.read_bytes(), "Wrong extraction DEF")
+    require(feedback.resolve().parent == extraction.absolute(), "Foreign extraction feedback")
+    supply = Path(f"verif/layout/{NAME}.supply.json")
+    gds, = data["MACROS"][NAME]["gds"]
+    require(sha256(Path(gds).read_bytes()).hexdigest() == load(supply)["gds_sha256"], "GDS digest")
+    checker_path = Path("verif/layout/macro_supply.py")
+    if data["ERROR_ON_ILLEGAL_OVERLAPS"] is not False:
+        checker_path = Path("audit") / checker_path
+    require(sha256(checker_path.read_bytes()).hexdigest() == CHECKER_SHA, "Wrong supply checker")
+    result = subprocess.run([sys.executable, "-B", checker_path, "overlaps", placement,
+                             feedback, supply], text=True, stdout=subprocess.PIPE)
+    require(result.returncode == 0, result.stdout)
+    count = feedback.read_text().count("feedback add")
+    metric = "magic__illegal_overlap__count"
+    require(result.stdout.startswith(f"{count} overlap entries,") and
+            count == state["metrics"][metric] == load(run / "final/metrics.json")[metric],
+            "Incomplete overlap report")
+    # The pilot had already loaded the default. Verify its separate checker
+    # replay against that exact extraction without changing the original run.
+    checker_run = run
+    if data["ERROR_ON_ILLEGAL_OVERLAPS"] is not False:
+        checker_run = run.parent / "overlap"
+        require(resolved(checker_run) == dict(data, ERROR_ON_ILLEGAL_OVERLAPS=False),
+                "Only the overlap flag can change for the replay")
+    checker, checked = finished(checker_run, "Checker.IllegalOverlap")
+    require(load(checker / "config.json")["ERROR_ON_ILLEGAL_OVERLAPS"] is False
+            and load(checker / "state_in.json") == state == checked, "Wrong overlap checker state")
+    return dict(overlaps=result.stdout.strip(), feedback_sha256=sha256(feedback.read_bytes()).hexdigest())
+
+
 def inspect(early=False):
     run = Path("runs/wokwi")
     resolved(run)
@@ -75,6 +120,7 @@ def inspect(early=False):
     row = dict(librelane=VERSION, pdk=PDK, early_grid=check_grid(grid))
     if early:
         return row
+    row.update(feedback_check(run))
     repair, _ = finished(run, "Project.RepairRouting")
     guides = repair / "guides"
     require(load(guides / "config.json")["meta"]["step"] == "Mimic.AvoidSRAM", guides)
@@ -102,11 +148,13 @@ def inspect(early=False):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["config", "resolved", "early", "final"])
+    parser.add_argument("action", choices=["config", "resolved", "early", "overlaps", "final"])
     action = parser.parse_args().action
     if action == "config":
         print(config())
     elif action == "resolved":
         print(resolved(Path("runs/wokwi"))["meta"])
+    elif action == "overlaps":
+        print(json.dumps(feedback_check(Path("runs/wokwi")), indent=2))
     else:
         print(json.dumps(inspect(action == "early"), indent=2))

@@ -6,7 +6,8 @@
 run is in progress. The earlier rc1 run may finish for comparison.
 Keep timing for each flow in its own section. Never combine the two
 versions in one measurement or use an rc1 checkpoint for a dev4 layout.
-See [the dev4 run](#2142--dev4-compatibility-run).
+See [the dev4 run](#2142--dev4-compatibility-run) and
+[the current overlap rule](#22352240--dev4-extraction-feedback).
 
 **The extra capacity earns a layout trial. Submission remains open.**
 A service technician reading a device after an exchange needs both frames
@@ -66,7 +67,7 @@ finish its own antenna repair and extraction.
 
 Require final setup and hold, clean routing and antenna reports, both
 rails connected and measured, final grid and real stripe geometry,
-zero overlaps and matching LVS. Require completed whole-chip DRC,
+zero unaccounted overlaps and matching LVS. Require completed whole-chip DRC,
 every reported box inside this instance using the wide map and final
 DEF, no Metal4 rule, and full precheck including the foundry deck
 without suppression polygons. Only after clean results try three
@@ -273,6 +274,7 @@ corresponding views exist.
 set -e
 PYTHONPATH=".:$PYTHONPATH" python3 -B "$d/gaps.py"
 python3 -B "$d/dev4.py" early
+python3 -B "$d/dev4.py" overlaps
 python3 -B "$d/dev4.py" final
 python3 -B "$lab/design2/corners.py" runs/wokwi
 PYTHONPATH=".:$PYTHONPATH" python3 -B "$d/physical.py"
@@ -321,3 +323,56 @@ columns and 17 stretches over empty space. All nine synthetic marker
 controls were rejected and the interior box was accepted. The dev4
 reader verified the original LEF and version through the current
 step. Global routing is still working on congestion. No new run.
+
+### 22:35–22:40 · dev4 extraction feedback
+
+The updated rule permits a Magic blockage overlap only on one supply
+stripe inside the SRAM where the GDS has no Metal4. Every dev4 layout
+must pass `verif/layout/macro_supply.py overlaps` with its own final
+DEF, extraction feedback and wide supply map. The unmodified LEF,
+stripe extension, grid check, IR report, stock extraction, LVS,
+antenna, whole-chip DRC and full precheck stay in place.
+
+* The first staged change gave tree `200eabf7`. The only change to
+  the merged layout configuration is `ERROR_ON_ILLEGAL_OVERLAPS: false`.
+  The raw metric is retained. The [reader](../experiments/double_store/dev4.py)
+  requires the extraction DEF to match the final DEF byte for byte,
+  runs the checker on that extraction's feedback and compares the
+  number of entries read with both the extraction and final metrics.
+  The build records the flow and overlap exit codes separately.
+  Either failure fails the build. Final grid and precheck also require
+  a successful feedback check.
+* Synthetic feedback on the pilot's step 39 DEF rejected all four
+  specified faults. An extra control ending at the metal boundary
+  exposed a rounding error. The mirrored edge landed at
+  294.77499999999996 µm and the box began at 294.775 µm. The checker
+  accepted exact contact. The [staged fix](../experiments/double_store/dev4.patch)
+  uses the same 0.000001 µm tolerance as containment to reject contact.
+  The corrected tree is `b88db344cb8ee1c186a50ec47a09b3526548425d`.
+  [All controls](../experiments/double_store/results/dev4-overlap-controls.txt)
+  now give the expected result. All 18 existing supply tests passed
+  unchanged.
+* Two isolated dev4 checker trials used **synthetic feedback only**.
+  In `ds-dev-edges`, two pieces of a crossing passed. The
+  [negative trials](../experiments/double_store/results/dev4-overlap-gate.txt)
+  rejected another kind, a box crossing the SRAM edge, one extending
+  off the stripe, penetration and exact contact with metal, a malformed
+  entry and a missing entry. In `ds-dev-overlaps`, the replay from
+  the old setting changed just the flag and preserved the input state.
+  Neither trial ran a layout.
+
+The pilot had already loaded the old default. Dev4 defers the raw
+overlap error until after saving the final views. Keep its original
+exit code and all errors. After exit, inspect them and run the following
+once from `/workspace/ds-dev4-first` if extraction and final views exist.
+
+```sh
+bash "$d/pilot-overlap.sh" /workspace/ds-dev-audit
+```
+
+This uses only the checker from the clean staged tree and the pilot's
+own extraction state. It runs `Checker.IllegalOverlap` alone in
+`runs/overlap` with the new flag, then applies the geometry check.
+Continue with the full audit above. No other error is covered.
+At 22:40 the pilot is still in global routing. The post-extension grid
+still passes. There is no pilot feedback or density run yet.

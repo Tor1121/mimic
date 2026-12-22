@@ -98,7 +98,7 @@ index 7f44348..a7a4f3b 100644
 -        env["MACRO_LEFS"] = TclUtils.join([env["MIMIC_CHECK_LEF"]])
 -        return env
 diff --git a/src/config.json b/src/config.json
-index 573ecfb..71893a8 100644
+index 573ecfb..2c67e8e 100644
 --- a/src/config.json
 +++ b/src/config.json
 @@ -159,6 +159,5 @@
@@ -109,10 +109,11 @@ index 573ecfb..71893a8 100644
 +  "//": "Every step uses the unmodified SRAM LEF from the process kit.",
    "MACROS": {
      "RM_IHPSG13_1P_1024x32_c2_bm_bist": {
-@@ -204,12 +203,11 @@
+@@ -204,12 +203,12 @@
    "//": "Measure an initial route of this build and compute the electrical, setup and hold",
    "//": "repairs in Project.RepairRouting. The regular detailed router and all checks follow.",
 +  "RUN_IRDROP_REPORT": true,
++  "ERROR_ON_ILLEGAL_OVERLAPS": false,
    "meta": {
      "flow": "Classic",
      "substituting_steps": {
@@ -125,3 +126,15 @@ index 573ecfb..71893a8 100644
 +      "-OpenROAD.DetailedRouting": "Project.RepairRouting"
      }
    },
+diff --git a/verif/layout/macro_supply.py b/verif/layout/macro_supply.py
+index f3bdd5a..9c3a1b7 100644
+--- a/verif/layout/macro_supply.py
++++ b/verif/layout/macro_supply.py
+@@ -254,5 +254,6 @@ def overlaps(def_text, maps, feedback, unit=0.005):
+             continue
+         real = [_place(r, m["size"], origin, orient) for r in m["shapes"]]
+-        if any(_gap(box, shape) <= 0 for shape in real):
++        # Mirroring can separate coincident edges by a rounding error.
++        if any(_gap(box, shape) <= 1e-6 for shape in real):
+             bad.append("%s: an overlap at %s on a real shape of the macro" % (inst, where))
+             continue

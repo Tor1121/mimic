@@ -1,0 +1,17 @@
+Accepted two pieces of one empty crossing
+Rejected box 1524 59000 1800 60000 another kind
+Rejected box 1524 68047 1800 68049 outside every macro
+Rejected box 1523 59000 1800 60000 not inside one supply stripe
+Rejected box 1524 58954 1800 60000 on a real shape
+Rejected box 1524 58955 1800 60000 on a real shape
+Rejected box missing coordinates 3 entries in the feedback file, 2 of them read
+Accepted the inner box touching the top and right edges
+Rejected left
+Rejected bottom
+Rejected right
+Rejected top
+Rejected outside
+Rejected Metal4
+Rejected M4
+Rejected incomplete count
+Rejected empty report

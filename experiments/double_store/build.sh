@@ -31,6 +31,8 @@ p.write_text(s.replace(old, f'"PL_TARGET_DENSITY_PCT": {int(sys.argv[1])},'))
 PY
 mkdir -p runs/wokwi
 cp "$here/retain_probe.py" .
+mkdir audit
+cp "$here/dev4.py" "$here/grid.py" audit/
 python3 -B "$here/dev4.py" config
 docker run --name "$(basename "$chip")" --detach --network none "${image_args[@]}" \
     -v "$pdk:$pdk:ro" -v "$chip:$chip" -w "$chip" "$image" sh -c '
@@ -39,5 +41,12 @@ docker run --name "$(basename "$chip")" --detach --network none "${image_args[@]
         --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar -j 4 \
         src/config_merged.json >flow.log 2>&1
     rc=$?
+    echo "$rc" >flow.exit.code
+    if [ "$rc" = 0 ] || [ -s runs/wokwi/final/metrics.json ]; then
+        PDK_ROOT="$1" python3 -B audit/dev4.py overlaps >overlaps.log 2>&1
+        gate=$?
+        echo "$gate" >overlaps.exit.code
+        if [ "$rc" = 0 ]; then rc=$gate; fi
+    fi
     echo "$rc" >exit.code
     exit "$rc"' sh "$pdk"

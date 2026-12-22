@@ -1,0 +1,9 @@
+Synthetic feedback only
+2 overlap entries, on 1 stretches of supply stripe over a macro's blockage where its layout is empty
+Rejected another kind
+Rejected outside every macro
+Rejected not inside one supply stripe
+Rejected on a real shape
+Rejected on a real shape
+Rejected of them read
+Rejected Incomplete overlap report

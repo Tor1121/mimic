@@ -7,7 +7,7 @@ lab=$(realpath "$(dirname "$0")/../design3/layout")
 export PDK=ihp-sg13cmos5l
 export PDK_ROOT=${PDK_ROOT:?pinned process kit root}
 export DEV4_SCRIPT=$(realpath "$(dirname "$0")/dev4.sh")
-python3 -B "$(dirname "$DEV4_SCRIPT")/dev4.py" resolved
+python3 -B "$(dirname "$DEV4_SCRIPT")/dev4.py" overlaps
 export BUILD=$PWD
 export RESULT=$(realpath -m "${1:?new output directory under build}")
 [[ $RESULT == "$BUILD"/* ]]
