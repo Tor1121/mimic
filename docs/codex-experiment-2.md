@@ -3919,3 +3919,34 @@ with the saved bit for 64 and 65 bytes.
 queue words for the reported length, one clock for a memory response
 and exclusive use of the store. It does not prove that the queue
 or host will make progress.
+
+## Can an old program see either extra circuit?
+
+**Both storage versions passed the [options-off proof](../experiments/design2/faults/README.md#can-any-old-program-tell-the-difference).**
+After reset, leave the two new settings alone. The proof excludes writes
+to `0x67` and `0x69` on the final bus, including retries. It allows
+every read. It compares all 24 output and enable bits and all 32 bits
+returned to the host interface, on every step.
+
+The two chips start with the same 5,498 original storage bits. This
+includes both reset synchronizer bits. The solver checked every input
+to those bits and every input to the SRAM. With latches it also checked
+the inputs of 40 clock gates. All 38 added bits stay at zero. The
+saved store address starts at zero and cannot become `0x67`.
+
+| Storage | Paired signals including memory and gate outputs | Inputs compared at the state boundary, counting shared pins once per bit | Fill with zero | Fill with one |
+| --- | ---: | ---: | --- | --- |
+| Flip-flops | 5,514 | 16,588 | Pass | Pass |
+| 2,931 original latches, remaining bits in flip-flops | 5,554 | 16,668 | Pass | Pass |
+
+In each case the solver found a state that obeys the rules. It also
+found a difference for each of two controls, a write of one to each
+new register in turn. The early inspection ran out of memory and I
+stopped the first proof to leave room for routing. Neither earned a
+pass. All four complete runs used the original source at `c4a2562`
+and the candidate source tree `9ee3be2`.
+
+**What I did not check.** The proof gives both chips the same arbitrary
+memory and clock gate responses. It compares digital steps. It cannot
+show how a physical latch behaves during a clock transition, rule out
+every mixture of unknown values or establish timing on silicon.

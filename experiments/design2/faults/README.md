@@ -431,3 +431,37 @@ each standing check and checks that the edited copy really failed that
 check. For a short proof without a conclusion it requires the separate
 deeper run. Neither the failure to finish induction nor the deeper run
 earns credit in the original count.
+
+## Can any old program tell the difference?
+
+This is a separate check on the unedited pair. It does not earn any
+mutation catches. With the same environment as for `release.py`, run
+
+```sh
+python3 "$d/options_off.py" "$out/off"
+```
+
+Start with both chips reset. Give them the same pins, memory contents
+and clock gate state. The program must leave the two new registers
+alone. On the final core bus exclude writes to `0x67` and `0x69`,
+including a repeated write from the store. Reads of either are allowed.
+
+[The check](options_off.py) pairs every existing storage bit by name,
+type, position and reset value. For **every** shared state it asks if
+the two circuits produce equal pad outputs, pad enables and read data.
+It compares every input of every paired state element, including the
+clock, enable and reset pins. It also compares all inputs to the SRAM
+and the clock gates, with arbitrary shared outputs from those cells.
+
+One invariant needs a history of one write. The address saved for a
+store transfer starts at zero and must stay different from `0x67`.
+The solver checks that it stays so, and that the 38 new bits stay at
+zero. A new latch must stay closed. A new flip-flop must receive a zero.
+Equal old state and these invariants therefore hold on the next step.
+
+Run both storage choices with undefined logic filled first with zero
+and then with one. For each run require a legal state and two examples
+where the comparison fails. Each example accepts a write of one to just
+one of the new addresses with reset released. These controls exercise
+the core bus directly. They do not need an SPI message to reach that
+state. The four solver logs go in `$out/off`.
