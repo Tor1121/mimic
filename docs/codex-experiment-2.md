@@ -4428,3 +4428,70 @@ file. The hardware, drivers and proofs are unchanged.
 The log has aggregate counts for the 300 pings. The keyboard
 ran separately. FPGA timing and cable tests cannot establish
 the timing or pad behaviour of manufactured silicon.
+
+### December 22 checkpoint at 09:03 UTC
+
+**Two of the three layouts have cleared the larger margin.**
+This checkpoint keeps unfinished work available before the handover.
+It is not the candidate-A tag. The experiment branch still checks
+out the control. [Stage the two changes](../experiments/design2/candidate_a/README.md)
+to get the tested chip.
+
+| Placement request | Slow setup at 48 MHz | Fast hold | Cell area (µm²) | Wire (µm) | Checks |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 40% | pending | pending | pending | pending | Rebuilding the original route before the delay pass |
+| 47% | +0.974731 ns | +0.330563 ns | 624,816 | 3,147,559 | Complete |
+| 48% | +0.762844 ns | +0.302820 ns | 621,214 | 3,113,960 | Complete |
+
+The [fault results](#can-a-mistake-in-either-new-feature-escape-the-checks)
+account for all 161 edits. One failed to build. Checks caught 154
+immediately and two after adding tests. Four have proofs. All 72 old
+proofs passed again. No timeout earned a catch.
+
+The first bad sample came from floating `uio_in[0]` on the test
+board model. The [driven test](#the-first-ethernet-sample-after-reset)
+also runs on the two new routes. A [separate read past the frame](#a-second-unknown-after-the-last-spi-sample)
+can expose unwritten storage on main too. The saved verdict program
+avoids that read. The [extra reset probe](../experiments/design2/startup/reset_edge.py)
+is checking a few picoseconds of difference when reset starts at
+simulation time zero.
+
+**The second comparison frees two machines in this example.**
+[Two live two-bit readings](../experiments/design2/candidate_a/endpoints.py)
+share a seven-bit address bus. Addresses 42, 43, 46 and 47 select the
+first. Addresses 84 through 87 select the second. The host programs
+the machines and then stays silent. Try all 128 addresses at 24
+start phases, with the strobe low for 1, 2, 3, 4, 5 or 8 clocks.
+Count the first rising edge that samples the request as edge 1.
+
+| Program | Machines | Words | Second endpoint replies out of 576 | First edge of that reply |
+| --- | ---: | ---: | ---: | --- |
+| Control, one sampler | 2 | 11 | 480 | 7, 8 or 9 |
+| Control, three staggered samplers | 4 | 25 | 576 | 7 |
+| Candidate, two hardware comparisons | 2 | 8 | 576 | 5 |
+
+All three gave 576 first-endpoint replies on edge 5. The single
+sampler missed 64 one-clock and 32 two-clock requests. These are
+results for these programs. The first trial counted the first edge
+as zero in the trace reader. I corrected the numbering and reran
+both versions. The model and Verilog agreed for 885,770 clocks
+on the control and 1,328,547 clocks on the candidate including its
+control programs. The separate SPI pin sweep is still running.
+
+**One chip switched modes and recovered without reset.** The
+[SPI check](../experiments/design2/candidate_a/check_switch.py)
+passed 1,860,984 replay clocks. It read each setting back, tried
+two forbidden changes while enabled, then received a damaged frame
+and a good frame at each of six settings. Clearing the chip restored
+zero. Both the control at 40 MHz and tracking at 48 MHz passed
+the short, partial, oversized and bad-FCS cases with recovery.
+In the ongoing [length sweep](../experiments/design2/candidate_a/check_lengths.py)
+I compared the first 448 lengths, 64 through 511 bytes. All 257,600
+bytes including the FCS and all 896 verdicts matched. The full
+target is 1,455 lengths.
+
+**What I did not check.** At this checkpoint I have no complete 40%
+margin result, complete length comparison, routed endpoint result
+or final rerun with the new board logs. The last complete software
+replay above was on `c4a2562`. There is no simultaneous USB and
+Ethernet result here.
