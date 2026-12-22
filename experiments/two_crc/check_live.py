@@ -8,6 +8,8 @@ from mimic.sim import Sim
 from live48 import DM, DP, PAIR, PROGS, _pack, match_image
 from links import RD, _Receive
 from traffic import EXAMPLES, HALF, Traffic, Case
+from eth_10base_t import edges, frame
+from wire_ipv4 import echo
 
 DUAL = hasattr(R, "CRC_ROUTE")
 PROGRAMS = assemble(Path(__file__).with_name("out.pio").read_text())
@@ -89,12 +91,27 @@ PACKETS = list(packets())
 assert len(PACKETS) > 1
 
 
-def run(offset, fault="", dual=DUAL):
+def run(offset, fault="", dual=DUAL, varying=False):
     t = Traffic("bad_ethernet" if fault == "eth" else "both", Case(receive_size=68))
+    if varying:
+        t.rx = frame(echo(offset, 64))
+        if fault == "eth":
+            t.rx = t.rx[:-1] + bytes([t.rx[-1] ^ 1])
+        t.events = []
+        for ns, level in edges(t.rx, start=504.7, ppm=100, jitter=5, seed=offset):
+            ps = round(ns * 1000)
+            t.events.append((ps + (ps % HALF == 0), level))
     payload, original = PACKETS[offset % len(PACKETS)]
     data = original.copy()
     if fault == "usb":
-        data[-1] ^= 1
+        # Flip a CRC bit without changing the stuffed packet duration.
+        for bit in range(1, 17):
+            data[-bit] ^= 1
+            if len(symbols(data)) == 551:
+                break
+            data[-bit] ^= 1
+        else:
+            raise AssertionError("No equal-duration CRC error")
     token = TOKEN if fault != "token" else symbols(usb.token("OUT", 45, 1))
     wave = [x << DM for x in token + [2]*3 + symbols(data) for _ in range(4)]
     start = offset
@@ -127,8 +144,8 @@ def run(offset, fault="", dual=DUAL):
     live = True
     sim.run(t.rx_end + 300)
     live = False
-    trace = [(o >> DM & 3) if e else -1 for o,e in zip(sim.out[base:],sim.oe[base:])]
-    driven = [i for i,x in enumerate(trace) if x >= 0]
+    trace = [(o >> DM & 3) if e else -1 for o, e in zip(sim.out[base:], sim.oe[base:])]
+    driven = [i for i, x in enumerate(trace) if x >= 0]
     result = eth.poll_raw()
     if fault == "solo":
         assert result is None
@@ -156,7 +173,8 @@ def run(offset, fault="", dual=DUAL):
         assert bool(driven) == (fault in ("solo", "eth", "") and
                                 (dual or fault == "solo"))
     else:
-        assert good != bool(driven)
+        assert good == (offset >= 114)
+        assert bool(driven) == (offset < 114)
     print(offset, final_j, int(good), int(bool(driven)))
 
 

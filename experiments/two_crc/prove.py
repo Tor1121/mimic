@@ -1,12 +1,54 @@
 # SPDX-License-Identifier: Apache-2.0
 """Whole-core induction against C2 with only the auxiliary route disabled."""
 import json
+import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "design3"))
 from prove_off import binary, cut, extract, match, port, run, separate_instructions, spec, split
+
+from prove_seed import extract_crc
+
+
+def substitute(work, old, new):
+    """First prove the revised unit for arbitrary inputs and state, then
+    use the same implementation in both cores to simplify the large SAT job.
+    """
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=Path(__file__).resolve().parents[2],
+                                       env=dict(os.environ, GIT_INDEX_FILE=str(work / "index")),
+                                       text=True).strip()
+
+    git("read-tree", old)
+    git("update-index", "--cacheinfo", "100644", git("rev-parse", new + ":mimic_crc.v"), "mimic_crc.v")
+    intermediate = git("write-tree")
+    assert git("diff", "--name-only", old, intermediate) == "mimic_crc.v"
+    assert git("show", intermediate + ":mimic_core.v").count("mimic_crc #(.N_SM(N_SM), .LATCH(LATCH))") == 1
+
+    before = extract_crc(work, "original", old)
+    after = extract_crc(work, "revised", intermediate)
+    pairs = match(before, after)
+    assert set(pairs.values()) == set(after[1]) and len(pairs) == 236
+    for (module, state, _), bits in [(before, list(pairs)), (after, list(pairs.values()))]:
+        port(module, "past", "input", bits)
+        port(module, "future", "output", [state[q][0] for q in bits])
+    (work / "units.json").write_text(json.dumps({"modules": {"a": before[0], "b": after[0]}}))
+    for fill in ("zero", "one"):
+        run(work, f"""
+            read_json units.json
+            miter -equiv -flatten a b compare
+            hierarchy -check -top compare
+            check -assert
+            setundef -{fill}
+            opt -full
+            sat -prove trigger 0 -verify
+        """)
+        print(fill, "all CRC outputs and 236 next-state bits matched", flush=True)
+
+    return intermediate
 
 
 def build(work):
@@ -61,7 +103,8 @@ def build(work):
 
 
 def prove(work):
-    for name, tree in [("parent", spec("c2")["src"]), ("trial", spec("two")["src"])]:
+    old, new = spec("c2")["src"], spec("two")["src"]
+    for name, tree in [("parent", substitute(work, old, new)), ("trial", new)]:
         print(name, tree, flush=True)
         extract(work, name, tree)
     build(work)

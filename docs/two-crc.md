@@ -77,3 +77,63 @@ the inactive case separately. Requested 50%, 51%, 52% in parallel
 with the same 20.833333 ns clock and a second pass using thresholds
 0.330/0.400 ns. Count only distinct actual placements. Each must reach
 +0.50 ns setup and +0.15 ns hold, with +0.30 ns hold preferred.
+
+16:12–16:15. Pushed 412c0ef. Run 51106160343 accepted all three
+requests. Jobs 157814000279 (50), 157813999827 (51), 157814000468 (52)
+were queued. Local preparation reproduced all three source trees and
+periods with only the requested density changed. The hold jobs take
+the six path reports and database from each corresponding ordinary
+route. Neither preparation nor a queue entry supplies timing.
+
+The final source repeated all 487 trials and 1,791,984 clocks with
+identical observations. There are 58 distinct USB payloads and 58
+different CRC16 values in the duration class. Lint and generated
+register comparison passed. All 91 focused CRC cases matched Verilog
+on 117 chips for 70,876 clocks. The internal handover test passed for
+both latch and flip-flop storage. A separate 56-clock case drove the
+auxiliary controls and saved result nonzero, released EN and returned
+the route to zero. Both previously unused addresses and both virtual
+pins read zero again.
+
+The direct whole-core proof was still solving its first fill after
+three minutes. Stopped it after a two-step proof succeeded. Compared
+all 236 CRC state bits and outputs for arbitrary inputs, then used
+the equivalent CRC in C2. The first split run checked that the added
+header symbols were unused by the unit. Repeated with the exact C2
+header in both unit proofs. Both versions passed with zero and one
+fill. The second step matches 5,608 original state bits by alias, edge
+and reset, compares their updates, all outputs and the SRAM interface.
+It holds four route bits and three auxiliary control bits at reset,
+leaving the other 233 extra bits free. All addresses remain legal
+except a direct write setting a route bit. Each fill includes a legal
+input witness and an enabling write that breaks the invariant. This
+uses flip-flop storage and compares the instruction selectors separately
+from their consumers. See [reproduction steps](../experiments/two_crc).
+
+16:15–16:16. Added a second sweep with a new Ethernet sequence, payload,
+FCS and jitter seed at every starting clock. Run clean, with an FCS
+bit changed, and with a USB CRC bit changed at equal stuffed duration.
+Tightened the original C2 check to require the exact ownership boundary.
+
+Notes for follow-up. Keep the ordinary and held reports separate. Check
+the actual placement in the ordinary log, then use the minimum of all
+three setup and hold corners independently for its held route. A
+missing or repeated placement still needs another build. Check the
+latch census against the new netlist before qualification. The existing
+C2 certificate reader hardcodes 2,963. Do not reuse that count blindly.
+
+After timing passes, use the staged candidate-A source 9ee3be29 for
+the full mutation inventory and cross-check the CRC delta against
+5aa1621c. The tagged top-level source is the control. Preserve all
+original tests, isolate the two newly added software test files when
+reproducing the original common total, and report the new files
+separately. Require all 39 held-out files and the original six expected
+failures. No fault or full replay credit from the focused checks.
+
+16:18. All 1,446 varying-frame cases matched Verilog for 5,321,280
+clocks. Every clean pair passed. On each of 482 USB CRC errors the
+device withheld ACK and accepted Ethernet. On each of 482 FCS errors
+it rejected Ethernet and delivered the exact ACK on time. Repeated
+all 487 C2 cases with the exact split required, again 1,791,010 clocks.
+The five final trial controls also passed for 18,224 clocks. The three
+layout jobs are still queued. No physical result yet.
