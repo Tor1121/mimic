@@ -3140,12 +3140,16 @@ The counts alone cannot establish the new margins or their cost.
 
 ### Measured cost of the extra hold margin
 
-**The 47% request cleared both timing limits.** Hold rose by 0.142444 ns
+**The 47% and 48% requests cleared both timing limits.** At 47%, hold rose by 0.142444 ns
 at a cost of 51 cells, 753 µm² and 659 µm of wire. The
 0.001533 ns rise in setup is too small to call an improvement.
-This is a timing result. The other placements and checks are pending.
+At 48% the setup loss of 0.102753 ns is also within the variation
+between routes. Hold cleared the target by only 2.820 ps. At this
+stage I prefer 47% for hold. The 40% result and the final checks
+are pending.
 
-I rebuilt the original route from its ten placement inputs first.
+At each density I rebuilt the original route from its ten placement
+inputs first.
 All 26 fields in the measurement record and the results at all
 three corners matched. The seven views supplied to the delay step
 matched the original route byte for byte. The selector used that
@@ -3154,12 +3158,14 @@ route's own timing reports. The memory did not move or change.
 | Request | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) | VPWR (mV) | VGND (mV) | Netlist SHA-256 prefix |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | 47% | 42,957 | 624,816 | 3,147,559 | +0.974731 | +0.330563 | 0.196099 | 0.206815 | `b07c69514ff2` |
+| 48% | 42,756 | 621,214 | 3,113,960 | +0.762844 | +0.302820 | 0.304370 | 0.308233 | `308bde23768a` |
 
 Subtract the ordinary combined build at the same placement.
 
 | Request | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 47% | +51 | +753 | +659 | +0.001533 | +0.142444 |
+| 48% | +156 | +2,308 | +2,871 | -0.102753 | +0.123534 |
 
 These are the results of `OpenROAD.STAPostPNR` and the grid and
 voltage drop steps. Routing, antenna, slew, capacitance, fanout,
