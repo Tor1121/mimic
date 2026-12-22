@@ -4,8 +4,10 @@ import argparse
 from pathlib import Path
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 
-from restore import digest, load, require
+import dev4
+from restore import CURRENT, digest, load, require, toolchain
 from reserve import stage
 
 
@@ -15,6 +17,51 @@ def index(chip):
 
     subprocess.run(["git", "diff", "--quiet"], cwd=chip, check=True)
     return git("write-tree"), git("write-tree", "--prefix=src/")
+
+
+def adapted(index_dir):
+    """Derive the only allowed differences from the clean source index."""
+    with TemporaryDirectory() as name:
+        root = Path(name)
+        keys = (*dev4.FILES, *dev4.UNCHANGED, "src/config.json")
+        for key in keys:
+            target = root/key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(index_dir/key, target)
+        dev4.adapt(root)
+        return {key: (root/key).read_bytes() for key in keys}
+
+
+def sources(base, work, record, revision):
+    """Check both independent copies before reading any paths or choosing pins."""
+    current = toolchain(record) == CURRENT
+    changes = {}
+    if current:
+        changes = adapted(work/"index")
+        require(record["reported_checks"].get("power") == 0 and
+                record["power"]["resumed"] is False, "Need an ordinary checked dev4 layout")
+    for entry in (base, work):
+        meta = entry/"evidence"
+        require((meta/"toolchain.json").is_file() == current, "Mixed source profiles")
+        if current:
+            require(load(meta/"toolchain.json") == dev4.identify(), "Other source toolchain")
+            require(load(meta/"flow-inputs.json") == dev4.fingerprint(entry/"chip"),
+                    "Changed staged flow")
+            dev4.validate(load(entry/"chip/src/config_merged.json"))
+    files = subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", revision, "--", "src", "verif/layout",
+         "librelane_plugin_mimic.py", "librelane_plugin_route.py", "librelane_plugin_sram_pdn.py",
+         "odb_stripes.py", "flow/trim_macro_lef.py", "flow/check_power_grid.tcl", "info.yaml"],
+        cwd=work/"index", text=True).splitlines()
+    require("src/mimic_store.v" in files and changes.keys() <= set(files), "Incomplete design")
+    for name in files + ["src/config_merged.json"]:
+        if name in changes:
+            expected = changes[name]
+        elif name in files:
+            expected = (work/"index"/name).read_bytes()
+        else:
+            expected = (work/"evidence/config_merged.json").read_bytes()
+        require((base/"chip"/name).read_bytes() == (work/"chip"/name).read_bytes() == expected, name)
 
 
 def prepare(base, work, threshold=.330, reset_threshold=.400):
@@ -39,14 +86,7 @@ def prepare(base, work, threshold=.330, reset_threshold=.400):
     require(config["CLOCK_PERIOD"] == 20.833333, "Clock must be 48 MHz")
     require(config["PL_TARGET_DENSITY_PCT"] == record["requested"], "Different placement")
     require(set(stage.INPUTS) <= record["verified_sha256"].keys(), "Missing original design views")
-    files = subprocess.check_output(
-        ["git", "ls-tree", "-r", "--name-only", revision, "--", "src", "verif/layout",
-         "librelane_plugin_mimic.py", "librelane_plugin_route.py", "librelane_plugin_sram_pdn.py",
-         "odb_stripes.py", "flow/trim_macro_lef.py", "info.yaml"], cwd=work/"index", text=True).splitlines()
-    require(files and "src/mimic_store.v" in files, "Incomplete design")
-    for name in files + ["src/config_merged.json"]:
-        expected = (work/"index"/name if name in files else work/"evidence/config_merged.json").read_bytes()
-        require((original/name).read_bytes() == (next_chip/name).read_bytes() == expected, name)
+    sources(base, work, record, revision)
     pins, selection = stage.plan(sta, threshold, reset_threshold, paired=True)
     require(bool(pins), "No delay is justified by this route")
     state = load(sta/"state_out.json")
@@ -68,7 +108,10 @@ def prepare(base, work, threshold=.330, reset_threshold=.400):
         for pin in sorted(pins):
             print(pin, pins[pin], file=f)
     selection["selection_sha256"] = digest(next_chip/"reserve-pins.txt")
-    for name, obj in {"initial": initial, "reserve": stage.overlay(config), "selection": selection}.items():
+    overlay = stage.overlay(config)
+    if toolchain(record) == CURRENT:
+        dev4.validate(overlay, resume=True)
+    for name, obj in {"initial": initial, "reserve": overlay, "selection": selection}.items():
         stage.dump(next_chip/(name+".json"), obj)
     for name in ("selection.json", "reserve.json", "reserve-pins.txt"):
         shutil.copyfile(next_chip/name, work/"evidence"/name)
