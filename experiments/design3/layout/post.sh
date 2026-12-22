@@ -6,7 +6,7 @@ lab=$(realpath "$(dirname "$0")/..")
 work=$(realpath "${1:?restored trial}")
 chip="$work/chip"
 run="$chip/runs/wokwi"
-suite="${2:?logic, gate, overlay, pair or precheck}"
+suite="${2:?post-route suite}"
 out=$(realpath -m "${3:?evidence directory}")
 mkdir "$out"
 export PYTHONDONTWRITEBYTECODE=1 PDK=ihp-sg13cmos5l
@@ -29,6 +29,9 @@ for name in ("def", "nl", "gds", "lef"):
     print(digest, p)
 PY
 case "$suite" in
+    physical)
+        bash "$lab/layout/physical.sh" "$work" "$out"
+        ;;
     logic)
         lib=$base/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
         sha256sum "$nl" "$lib" >"$out/equivalence.sha256"
@@ -53,6 +56,15 @@ case "$suite" in
     overlay)
         python3 -B "$lab/pico/scan_pins.py" "$chip" --sdk --gates "$nl" | tee "$out/overlay.json"
         python3 -B "$lab/checks/pins.py" "$chip" "$out/pins" pages --gates "$nl"
+        ;;
+    links)
+        python3 -B "$lab/checks/pins.py" "$chip" "$out/pins" overlap reports --gates "$nl"
+        ;;
+    return)
+        python3 -B "$lab/checks/pins.py" "$chip" "$out/pins" retry recover return --gates "$nl"
+        ;;
+    additional)
+        python3 -B "$lab/checks/pins.py" "$chip" "$out/pins" additional --gates "$nl"
         ;;
     pair)
         python3 -B "$lab/link/pair_pins.py" "$chip" 7fc3ff018000a601 bad-7fc3ff018000a601 \

@@ -22,13 +22,27 @@ def collect(folder):
     run = chip / "runs" / "wokwi"
     out.mkdir(exist_ok=True)
     states = {}
+    audit = (out/"guide-overlay").exists()
+    failed = not (out/"exit.code").is_file() or (out/"exit.code").read_text().strip() != "0"
     for path in sorted(run.glob("*-project-repairrouting/state_*.json")):
         state = json.loads(path.read_text())
         states[path.stem] = {key: digest(Path(state[key])) for key in ("odb", "def", "nl", "pnl", "sdc")
                              if key in state and Path(state[key]).is_file()}
+        if path.stem == "state_in" and "odb" in states[path.stem] and (audit or failed):
+            original = Path(state["odb"]).resolve(strict=True)
+            if not original.is_relative_to(run) or original.suffix != ".odb":
+                raise ValueError("Unexpected source for repair input")
+            checkpoint = folder/"capture"
+            checkpoint.mkdir()
+            odb = checkpoint/"before.odb"
+            shutil.copyfile(original, odb)
+            if digest(odb) != states[path.stem]["odb"]:
+                raise ValueError("Database changed during capture")
     (out / "repair.json").write_text(json.dumps(states, indent=2) + "\n")
     for pattern in ("resolved.json", "error.log", "warning.log", "final/metrics.*", "*/runtime.txt",
                     "*/state_out.json", "*/state_in.json", "*/trial-metrics.json", "*/*repair*.log",
+                    "*-project-repairrouting/repairs.json", "*-project-repairrouting/guides/*.log",
+                    "*-project-repairrouting/guides/guide-audit.json",
                     "*-openroad-globalplacement/openroad-globalplacement.log",
                     "*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",
                     "*-openroad-stapostpnr/*/filter_unannotated.log", "*-mimic-openroad-irdropreport/irdrop.rpt",
@@ -52,6 +66,16 @@ def collect(folder):
                 if timed.get(key) and Path(timed[key]).is_file()}
         (out / "timed-hashes.json").write_text(json.dumps(sums, indent=2) + "\n")
     rc = {}
+    if audit:
+        check = Path(__file__).resolve().parent/"guides/verify.py"
+        judgements = list(out.glob("*-project-repairrouting/guides/guide-audit.json"))
+        if len(judgements) != 1:
+            rc["guides"] = 1
+        else:
+            args = [sys.executable, "-B", check, chip/"verif/layout/obstacle.py", out/"guide-overlay",
+                    judgements[0], out/"repair.json"]
+            with (out/"guide-result.json").open("w") as f, (out/"guide-result.err").open("w") as err:
+                rc["guides"] = subprocess.run(args, stdout=f, stderr=err).returncode
     for script in ("measure", "corners", "completion"):
         src = (PRIOR / "reserve" if script == "completion" else PRIOR) / (script + ".py")
         cmd = [sys.executable, "-B", src, run]

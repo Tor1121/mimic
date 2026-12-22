@@ -1,0 +1,39 @@
+{
+  "source": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+  "reference": "e25d5a3b407777420b64b6606996e36e449bc5b6",
+  "run": 51025505065,
+  "artifact": 17546564322,
+  "archive_sha256": "a482f2a593782285135871e64a7ec1c322c2f3e60fffce2c01c15156434ba4a1",
+  "requested": 40,
+  "clock_ns": 20.833333,
+  "views": {
+    "nl": "7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7",
+    "gds": "7c7966099558a32cf509e9be927c9dbde1f7e833fbdc940f309a71467ae67fe1",
+    "lef": "b3f0159e956728263446316e9982d26dd64e0d4818ca5480c9e8a3477d86d19a",
+    "spef": "89a091cccd2547ef4de437f2f4774409eee14ac6c677c56dfe15bd1fd6bb2789"
+  },
+  "metrics": {
+    "setup_ns": 0.8335785631026915,
+    "hold_ns": 0.17713520041024963,
+    "cells": 41224.0,
+    "area_um2": 602818.0,
+    "macro_um2": 79673.7,
+    "wire_um": 2993470.0,
+    "drc": 0.0,
+    "antenna": 0.0,
+    "antenna_pins": 0.0,
+    "open": 0.0,
+    "disconnected": 1.0,
+    "slew": 0.0,
+    "cap": 0.0,
+    "fanout": 0.0,
+    "setup_fail": 0.0,
+    "hold_fail": 0.0,
+    "grid": 0.0,
+    "design__lvs_error__count": 0.0,
+    "magic__drc_error__count": 115239.0,
+    "magic__illegal_overlap__count": 0.0,
+    "VPWR_mV": 0.297392,
+    "VGND_mV": 0.154296
+  }
+}

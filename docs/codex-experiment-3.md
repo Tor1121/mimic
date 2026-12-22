@@ -1140,3 +1140,438 @@ checks at three distinct initial densities remains the selection test.
   placed 56 programs at all 1,304 legal starts. The two assemblers
   agreed on 491 source words, 70 public labels and 29 constants.
   This checks placement and fields, independent of execution.
+
+### 12:14–12:19 UTC. Closing the loop and checking coverage
+
+* Both five-poll USB coupling runs passed, 994,694 clocks each
+  on A, C2 and D2 over four recorded inputs per design. The original
+  244,268-clock observation windows remain byte identical after
+  adding 2,048 idle clocks to check the queues. Hiding the first
+  ACK causes retransmission. Without loss, poll three gets NAK.
+* [The display viewer](../experiments/design3/viewer/mimic.html)
+  reads the two-chip samples directly. All 40 decoder checks passed.
+  The headless browser exercised four tabs, all five panel events,
+  slider ends, keyboard and pointer selection, the channel switch,
+  widths from 320 to 1,280 pixels and both exports. The raw panel
+  JSON matched the input. The [clock and latch reader](../experiments/design3/viewer/decode_panel.py)
+  checks the shift clocks of every column in every row, in order.
+* B1's 3,000 externally assembled runs compared 500,226 instructions.
+  That completes 2,303,768 over the three emulator runs. No unexplained
+  mismatches. The existing harness still classifies early stops,
+  corrections and known model differences. For example, only 2,443
+  of the 3,000 reached the step limit.
+* C2 passed the output-select, history and mapping proofs, including
+  all three negative controls. D2 passed the first two pairs so far.
+  The [fault inventory](../experiments/design3/faults/attempts.md) ranks
+  a separate check of the 226 single edits to the changed RTL lines.
+* B1's local 48% initial placement was exactly 48%. The minimum
+  congestion point came at 60.08%. These are placement decisions.
+  The timing test awaits routing. Remote D2 and the paired CPython
+  jobs are still queued.
+
+### 12:19 UTC. Rank the checks for the first route returns
+
+1. Reproduce each timing record and area directly from its archived
+   physical files. Use the archived rule report, the true completion
+   log and the final state. If an early job lacks a completion log,
+   repeat just that check on the verified final GDS in the identical
+   flow image. Require the same markers under each rule and preserve
+   both reports. Cost up to another rule check per selected layout.
+2. Preserve timing margin with a second routing pass when justified.
+   Choose the delay cells on that layout's own timing paths. Recheck
+   grid connectivity with no inherited counts, remeasure all corners,
+   recheck geometry, gate equivalence, precheck and all 64 routed
+   tests per qualifying density. Keep the cost in cells, area, wire
+   and timing. Never pool results from different layouts.
+3. If the new logic prevents full qualification, use measured endpoint
+   paths to revise the responsible hardware. A single positive route
+   can be reported for exploration but cannot qualify a submission.
+
+### 12:20 UTC. D2 off, and the process map
+
+* D2's [off-mode induction](../experiments/design3/immediate/d2-off.txt)
+  passed both fills against the starting chip. All 5,418 shared bits
+  agreed. Of 191 extra bits only the 35 option and mode bits needed
+  to be fixed at reset. Each run includes non-vacuity and activation.
+* Independently reconstructed the SRAM map from the physical kit at
+  `e73adb4` with KLayout 0.30.5. The original map check in the D2 tree
+  agreed on the supply geometry and the hashes of the LEF and GDS.
+
+### 12:21–12:28 UTC. Checkpoints and a faster USB turnaround
+
+* The [C2 job](https://github.com/Tor1121/mimic/actions/runs/51042662174)
+  completed the original formal, lint, 43 layout-tool tests, receiver
+  and program checks. The boundary and mutation jobs produced the
+  expected counterexamples. The run as a whole remains red because
+  its separate replay job used PyPy.
+* [USB at short gaps](../experiments/design3/overlap/attempts.md)
+  missed a legal fast request after NAK. An opt-in image preloads the
+  next constants. The first longer wait for ACK lost the following
+  poll if the ACK was very late. A changed layout recovered at 69
+  clocks, then failed at 69.001. Sampling the header one clock earlier
+  and restoring the body phase fixed that case. The two final replays
+  agreed on 861,684 clocks each for C2 and D2 and rejected the wrong
+  forecast at 6,644. All five arithmetic and assembly checks passed.
+  Seven variants of the matcher and one ACK gate matched the SDK.
+  Minimum margins at the stated digital assumptions were 0.33196598
+  clock for the token and 0.76798399 for ACK. See the
+  [assumptions and limits](../experiments/design3/overlap/README.md).
+* On B1 after clock tree insertion, independent regeneration from the
+  database gave both netlists byte for byte. The first attempt at a
+  header fixture tried to copy inaccessible generated caches. Export
+  the staged index instead. The next attempt omitted the support
+  directory containing the floorplan template. Add the pinned support
+  archive. Rebuilding the hierarchy and Verilog headers then matched
+  both files. The JSON includes absolute source names. Substituting
+  only the original root restored all 16,567,194 bytes. Require every
+  original hash in any restored run. All 52 layout-tool tests passed.
+* One of the extended package checks stopped in the Python-to-simulator
+  bridge. A bound callable lacked the thread name required by that
+  bridge. No SOF verdict. A named wrapper can supply the name without
+  changing the program or the package test.
+
+### 12:28 UTC. Rank tighter page bounds before the new checks
+
+1. The 397/496 proofs cap the wait, and the original reset traces show
+   both extremes. The earlier maximum-rank SAT queries allowed a rank
+   of 397 to refer to a duplicate, and allowed a rank of 496 with
+   empty rival slots. Those queries alone do not witness a maximum
+   wait. Distinguish a new machine request from a backlog at the
+   proof boundary. Try to establish 396 for fresh requests from 0–2
+   and 397 for 3. Drive every case from reset. Cost only proof work.
+2. Check arbitrary host capture, replacement and handoff with the
+   original one-entry rule. A changed request decoder must fail.
+   Check that an enabling write cannot change a grant on that edge.
+   Limit the differences of a contested grant to the chosen owner,
+   page and pending bits. These are stronger checks of the same RTL.
+
+### 12:29–12:39 UTC. Every requesting machine and every word
+
+* The first tighter timestamp proof passed structure, then stopped
+  printing its first witness. The solver had removed a progress-only
+  signal. Use the signals of each proof in that proof's queries.
+  [Induction](../experiments/design3/fair/progress.sv) now succeeds
+  with 12 host collision, overwrite and handoff witnesses and 16
+  request and backlog witnesses. Substituting fixed priority for fair
+  arbitration still breaks the induction. Both a first pass isolating
+  a decision and a stronger [independent winner check](../experiments/design3/fair/evidence/store-equivalent.txt)
+  passed both fills. Even a contested grant on the write enabling
+  rotation still uses the old order. From equal state only 11 old
+  next-state bits can differ on a grant, and only when the winners
+  differ. Readback at 0x6b reflects the policy.
+* [All eight reset runs](../experiments/design3/fair/evidence/d2-maxima.tsv)
+  reached their limits. For a newly captured machine request, machine
+  0, 1 or 2 starts by clock 297 and releases by 396. Machine 3 starts
+  by 298 and releases by 397. All four can take 397 to grant and
+  496 to release a host duplicate already queued for the active
+  machine. The latter uses host writes closer together than package
+  SPI can issue. [Proof and counting](../experiments/design3/fair).
+  The viewer now selects the two limits for each machine.
+* A [word proof](../experiments/design3/fair/words.svh) first failed
+  on an overstatement about a deferred host write. On the last jump,
+  a new store-window access can replace the write and leave the core
+  bus free. Added this as a positive witness and proved the condition
+  that actually holds. All four transfer witnesses passed. A changed
+  page at offset 31, changed host data on retirement and a skipped
+  offset after 7 each broke the proof. This covers arbitrarily changing
+  SRAM reads. There is no guarantee of a snapshot across other writes.
+* The separate [five-page test](../experiments/design3/fair/payload)
+  initially counted a 33rd write during a jump. Fixed the new
+  checker's offset calculation. Four clean traces of 498 samples each
+  passed for both latch and flip-flop storage and both duplicate
+  timings. All 160 words were checked in each. With a wrong bit in the
+  SRAM image, both checks found 0x4358 in place of 0x4359 on clock
+  465. Both traces agreed exactly with that one damaged input.
+
+### 12:33–12:40 UTC. Keep a failed route and check the replay counts
+
+* D1 at 49% [stopped before detailed routing](https://github.com/Tor1121/mimic/actions/runs/51042662174).
+  The inherited guide repair found a candidate region containing a
+  terminal, jumper or special net. It refused the change. Its input
+  state has 45,388 instances, 735,681 µm² total area and early timing
+  +5.72393/+0.464164 ns. These are intermediate estimates. There is
+  no routed result at this point. Preserve the safety check.
+* In that run C2 finished all 39 held-out files but the receipt
+  required 733 passes. The original files have three expected caliper
+  mismatches and three expected seven-toggle decoder limits. The
+  [corrected receipt](../experiments/design3/checks/evidence/c2-heldout-rechecked.json)
+  is a separate check of the archived log, recorder rows and tree.
+  It matches every expected failure to its node ID, every process to
+  its own totals and every TSV verdict to RTL. There are 727 passes
+  and six expected failures, 916 chips and 128,455,369 matching clocks.
+  The original job remains a failure. Ten checks of the reader passed,
+  including a moved failure with unchanged counts. Rechecking the
+  separate device suite reproduced the original receipt byte for byte.
+* [C2 latch lockstep](../experiments/design3/checks/evidence/c2-latch.json)
+  passed all 57 tests. The four-tab viewer passed 40 decoder checks.
+  The display trace is from two separate simulated chips.
+
+### 12:41 UTC. Check results and rank routing alternatives
+
+* The repaired desktop and mobile viewer reached all eight bounds
+  through the controls. Keyboard, exports and the three other tabs
+  passed. The resumed-route grid reader uses an unchanged constraint's
+  original absolute name as part of a checksum key. Match that key
+  after verifying the source digest. Tests for the resumed case,
+  damaged input, missing selection, unsafe path and newline brought
+  the layout-tool total to 57 passes.
+* C2's three emulator jobs finished 10,000 generated, 3,400 example and
+  3,000 external cases. They compared 1,194,029, 609,513 and 500,226
+  instructions respectively, without new mismatches. This is the
+  inherited scope with its original exclusions and corrections. All
+  70 external assembler tests passed. The separate output-control
+  experiment still disagrees with the emulator in documented cases.
+
+**Routing alternatives before another attempt**
+
+1. Save the pre-repair database and instrument the obstacle classification.
+   The D1 failure record has its hash, six antenna jumpers and 69 diodes.
+   It cannot tell whether any of the jumpers participates in the conflict.
+   Identify the protected geometry before choosing a fix. Keep every
+   sensitive net intact and let the detailed router try it with the
+   restored SRAM obstructions. Abort on any extra violation or outside
+   marker. Cost another detailed route, possibly longer or congested.
+2. If only a branch at the rim is protected, try a guide-only change
+   that preserves access and all original branches. Prove connectivity
+   at each layer before applying any edit. Continue to reject special,
+   ambiguous and deep protected shapes. Cost extra planning, no new
+   gates, a risk of longer wires. No supply or terminal edits.
+3. For a confirmed jumper crossing the memory, try the router's
+   diode-only antenna repair upstream. Extra loading, diode area and
+   routing pressure make this less attractive. Require the original
+   antenna, pin, rule and timing checks on the result.
+
+### 12:43 UTC. Rank new capabilities after the two-chip demonstration
+
+* D2 accepted the same repaired 1,489,719-clock 30-poll tape as C2.
+  It includes a damaged packet, a repeat and a fresh report.
+* **1. One device all the way back.** Give the chip an arbitrary
+  eight-byte USB report, observe a matching Ethernet request, change
+  the network response and see those new bytes carried to USB OUT.
+  A judge could change either peer after setup. No further SPI. Budget
+  all four machines, about 165 waveform words plus 10–14 pages and
+  the single coder, with no RTL or area change. First try one transfer
+  on a private link with configured peers. Check corruption, silence,
+  stale data, handshake completion, precisely which fields are checked,
+  and actual overlap. Combining the previous two independent images
+  would exceed the 1,024-word memory. Timed host intervention fails.
+* **2. Tolerate more clock error.** Try a different sampling phase
+  after a missed poll. Budget one page and a retry. Test worst-case
+  stuffing with ±2,500 ppm peer error. Record the measured range,
+  including any silent loss.
+* **3. Physical peers.** A reproducible input and capture checker for
+  an external loop test. Budget two peer programs and DMA. Useful for
+  hardware follow-up. No claim of a physical result from simulation.
+
+### 12:44–12:50 UTC. Make timing and release evidence reproducible
+
+* Added separate, source-checked restore and post-route jobs. A complete
+  route needs a fresh grid measurement, rule completion, both independent
+  logic fills and a changed netlist caught by the logic check, ten
+  prechecks and the entire 58+6 routed list. Each job reconstructs the
+  sources and checks the same input digests. Require the same initial
+  placement for any extra hold pass. Also exercise both packet directions,
+  the live pair, all three output layers and the page policy at the pins.
+  The new workflow parsed and passed actionlint 1.7.7.
+* The first check of the gate inventory in an ordinary checkout could
+  see the 58 tests but missed four of the six inherited features. Those
+  files come from the starting chip's staging patches. Discover cases in
+  that staged tree on the runner, and check the XML independently against
+  the archived C2 test IDs. Reproduced 58 in the original order with
+  the original digest, six inherited features, two page tests and seven
+  additional tests. This inventory verification uses RTL XML.
+* D2's full repeat passed the proof, all requested witnesses, all eight
+  maxima and the two unspecified-bit fills, then failed a byte comparison
+  on the transcript. Icarus printed an absolute source path at $finish.
+  Output buffering also put the periods at opposite ends of the C2 and
+  D2 files. The new reader checks every release tuple and both periods
+  and prints events in order. D2 then matched the original C2 trace byte
+  for byte, and every old D2 line including its exact time was present.
+* [Fault experiments](../experiments/design3/faults) started on D2.
+  Five clean build checks and 2,191 expected transitions passed. The
+  first detected faults include a reversed output selector at clock 518,
+  a stuck-low rotation mask with fair mode still enabled at 1,598 and
+  incorrect immediate eligibility at 141. Build rejections are separate.
+* The first one-chip reply image assembled in 837 words. The 21 pages
+  include 11 for checking the fixed Ethernet, IP and UDP fields. The
+  remaining 165 words carry waveform data. No transfer claim yet.
+
+### 12:51–13:10 UTC. What made it to the pins
+
+* Both C2 and D2 completed the rerun of the page proof, address,
+  word and release checks, witnesses and isolated equivalences. Fixed
+  and rotating releases now compare byte for byte between builds.
+  The [two-chip package bench](../experiments/design3/link) on B1 ran
+  45,352 clocks per case. At clock 38,904 both chips were ready.
+  [The clean run](../experiments/design3/link/b1-pair.jsonl) delivered
+  `7fc3ff018000a601`. Inverting five line samples kept the receiver
+  returning NAK on all four polls. Both transmitters had 71 clocks
+  of ACK and Ethernet overlap at the source.
+* All five C2 package report checks passed in 1,111,640 clocks in
+  two runs. The [board image](../experiments/design3/report#arm-a-board)
+  occupied 4,145 bytes. Its 833 separate SPI transactions took 265,902
+  clocks. The filter stayed on. The final 53,000 service clocks had no
+  host access. A timed six-poll check included 296,192 live clocks.
+  These are digital package simulations, with two-state storage.
+* The independent main reference matched all 20 selected metrics,
+  final netlist digest, power, Magic and LVS in the ordinary build
+  beside B1. [Receipt](../experiments/design3/layout/evidence/main-40.json).
+  The first local prepare-only retry of D1 failed when YoWASP used
+  the default home for its cache. Setting the tool home and using the
+  pinned environment matched the failed D1 stage, source and merged
+  config. The original obstacle script was unchanged. The extra
+  runtime overlay digest started `e8dabb43b3e1`. This checks preparation
+  only. Layout readers and gates passed 91 synthetic checks. Nine more
+  tested the protected-guide adaptor. The 231 documentation checks
+  also passed before these additions.
+* [One-chip return trials and failed schedules](../experiments/design3/loop/attempts.md).
+  Decoding the first output as all JSON failed on extra text.
+  A separate receive decoder initially used a full bit per half bit.
+  Counting half cells fixed its edge prediction. The final independent
+  [wire decoder](../experiments/design3/viewer/decode_turn.py) agrees
+  with all six traces. In the clean example the ACK and Ethernet TX
+  enables intersect over [578,656). The remote reply ends at 7,023,
+  the USB OUT token starts at 8,018 and the endpoint finishes its ACK
+  at 8,688, exactly 181 µs after the service starts. The 78 clocks
+  measure simultaneous enables. The first preamble cell begins at 579.
+  A changed input report, changed return word and three damaged cases
+  all used the same setup. Ethernet RX and USB OUT are sequential.
+* [Identical tapes](../experiments/design3/viewer/roundtrip.json)
+  matched A, B1, C2 and D2 for 74,346 clocks each. The three-turn
+  [repeating program](../experiments/design3/loop) also matched all
+  four, 39,808 clocks at short spacing and 146,944 clocks at 48,000
+  clocks between triggers. It alternates DATA0, DATA1, DATA0 independently
+  on each USB direction, takes turns with the links and sends no SOF.
+  Neither program relies on a new gate. The initial fifth viewer tab
+  passed control and width tests but drew the USB arrow backwards.
+  Corrected the direction, added start and stop jumps and tested all
+  71 decoder cases.
+* The [fault inventory](../experiments/design3/faults) has two early
+  survivors at edits 175 and 178. Separate the watchdog budget cases
+  before interpreting a successful run as fault detection.
+
+### Next experiments ranked before building, 13:10 UTC
+
+1. Keep polling PAGE_LOAD while all four machines request pages. Make
+   the timing guarantee useful to a controller watching for completion.
+   Try every combination of status reads that cannot request a refill
+   or seize the bus. Cost one more induction, no RTL. Reject even one
+   lost request, stale status bit or increase in the bound. Retain
+   the idle-only proof as a separate check.
+2. Show why a user would enable both fair order and the PIO changes.
+   Drive a live foreground warning over a changing background while
+   two independent page programs saturate the store. Use the same
+   state-machine words with and without the controls. Require a visible
+   starvation case, an uninterrupted priority layer and an exact release
+   edge. Budget four machines, at most eight pages and no new gates.
+   Prefer a demonstration that reacts to an external event.
+3. Try an actual CPU-side application as the responder in the one-chip
+   return path. Allow for varying IP identification. Budget two verifier
+   pages and a private local network test. Keep a fixed endpoint, verify
+   all checksums and do not relax packet acceptance on damage. See the
+   [program log](../experiments/design3/loop/attempts.md) for scheduling.
+
+### 13:11–13:22 UTC. A socket and two competing output programs
+
+* The [alarm program](../experiments/design3/alarm) requests its first
+  page at edge 46. Without rotation SM3 stayed held through sample
+  2,499. With rotation the first display write was at 300. Without
+  sticky control the background overwrote it next clock. Both controls
+  together held the warning through 659 and restored the live word at
+  660. The second code held through 1,995. This was first measured in
+  the model. C2 and D2 then replayed 23,264 identical clocks each on
+  eight simulated chips. Polling PAGE_LOAD every clock made no visible
+  difference from silence in any of the four configurations.
+* The [socket program](../experiments/design3/loop/kernel_turn.py)
+  fits in 901 words. A private kernel endpoint received
+  `7fc3ff018000a601` and returned `a403a525a45a66da` via a frame with
+  IP ID 0x5f4a. The tape matched A, B1, C2 and D2 at 12,523 clocks.
+  Another ID 0x752b also worked. Damaging the IP checksum in the case
+  with ID 0x9121 and a valid FCS stopped USB OUT. C2 and D2 matched
+  37,569 clocks each over these three cases. The first run is stored.
+  The simulator pauses for the kernel call. The 8,632 clocks through
+  the first final ACK include a scheduled 510-clock gap and exclude
+  the server's wall time. These are pin simulations with a real UDP
+  socket. See the [program notebook](../experiments/design3/loop/attempts.md).
+* The first viewer arrow test counted the lines and arrowheads together.
+  After filtering out the lines it verified both directions and found
+  a separate undefined colour on the failure paths. Restored that
+  colour. Adding the socket case first looked for decoded rows in the
+  compact file. Rebuild them from the raw tape and check the input,
+  response, IP ID, application transform and counters. Seven new tests
+  passed, 78 including the existing decoder controls.
+* A local inspection on step 39 reached the real database reader but
+  there was no routing grid yet. The first script failed on an empty
+  object. Reject this case explicitly. Ten guide controls passed.
+  Preparation with the new overlay `c20a00686ac3` matched the original
+  D1 source, config and scripts again. No full route result implied.
+* A check of the assessment code found it tested the two customary
+  timing corners and ignored a smaller positive slack at another
+  corner. It could also skip a failed extra job with no finished
+  marker. Require all six finite slacks, grade the two minima, require
+  the declared set of tests and reject any incomplete suite.
+* At 13:21 the remote main was `21c88f7`. Read its objects without
+  updating any tracked branch. Same source tree `63bf4ac` as the layout
+  reference. Still no candidate-A tag. Its only ISA change records
+  [TXSTALL on an empty nonblocking pull](https://github.com/Tor1121/mimic/blob/21c88f7e7f1ed4f8cab09aa5172944507686d4cf/verif/silicon/pio_txstall-2026-12-22.txt).
+  This answers one previously open Pico question. The no-pull and
+  data-ready controls stayed clear. No RTL change.
+
+### Next checks, ranked before starting at 13:22 UTC
+
+1. Extend the new independent instruction reference to the candidate
+   machines in separate files. Check the original contract with new
+   controls clear, then the strongest justifiable contract with the
+   controls on. Include the instruction, divider, pending and pin state
+   semantics. Budget induction per ID and counterexamples for any
+   deliberately broken copies. Neither an agreement proof nor a
+   simulator replaces the unmeasured Pico cases.
+2. Run the two added software test files on the staged sources, retaining
+   every upstream byte. Compare the independent fits survey to the
+   joint USB and network programs already running. Cost simulation time.
+3. Turn the alarm into a pin-level comparison where the user can switch
+   either option and inspect the exact intervening clocks. Cost no
+   gates, a few kilobytes and another check of captured evidence.
+4. For repeated socket replies see the [resource plan](../experiments/design3/loop/attempts.md).
+   Reserve one trigger, a variable header and both toggles. A verify
+   path that accepts a bad checksum disqualifies it.
+
+### 13:23–13:26 UTC. Check the limits before the next run
+
+* D2 passed the new status-read induction. Its 19 witnesses include
+  all 16 previous worst-case transitions with two adjacent PAGE_LOAD
+  reads, plus STORE_PTR, STREAM_TX and STREAM_RX under load. Reading
+  PAGE_ORDER continuously gave a counterexample. With word 32 due
+  for retirement a target's grant and release ranks stayed at 101 and
+  200. Read PAGE_LOAD to watch status. A new access can cancel an
+  older deferred host operation as before.
+* The fifth [viewer](../experiments/design3/viewer) panel now starts
+  with the live socket. All seven cases, the direction arrows, signal
+  zoom, slider, keyboard, other four panels, widths from 320 to 1,280
+  CSS pixels and exported JSON passed the headless browser run.
+* The first package socket run delivered all bytes but missed an
+  exact overlap assertion. SPI setup led to Ethernet drive at clock
+  579 versus 578 in the direct setup, 77 clocks instead of 78. Keep
+  this failure and compare the idle phase before changing any guard.
+* On D1 require inspection of the captured pre-adjustment database
+  and both receipts. The restore tests include 11 new rejection and
+  diagnostic cases, 27 passed. Layout suite 5 passed 104 checks before
+  the last receipt and inspection additions. On the docs run the system
+  Python lacked pytest. One attempted command from the tool environment
+  went one directory too far and found no tests. Returned to the staged
+  interpreter and the experiment checkout's sw directory.
+* The first local fault-control check exceeded the outer 110-second
+  allowance under CPU contention. With more wall time the four
+  administrative controls passed. Keep the single local worker.
+  In the next push, run the indexed 226-edit experiment on a second
+  machine, verify the evidence independently and preserve raw outputs
+  even on failure. The cost is one runner. An open result counts as
+  unresolved. Give the new protected D1 route priority over additional
+  layouts. Replay the two repaired held-out receipts and the C2 and D2
+  link package suites on this push.
+* At 13:28 the completed [layout scripts](../experiments/design3/layout)
+  passed 121 synthetic checks and the document suite passed 231 checks.
+  The updated workflow passed actionlint. The [report receipts](../experiments/design3/report/results.json)
+  identify 2,780,846 direct C2 replay clocks, 994,694 coupled clocks
+  on each of A and C2 and the separate package checks. They cover the
+  final versions only. Earlier failures remain above.

@@ -1,0 +1,366 @@
+{
+  "scope": "Digital only. A denotes candidate-A. Each tape covers inputs, outputs, enables and status. Clock counts include setup. Package uses the compiled two-state RTL with a behavioral array.",
+  "source": {
+    "candidate-A": {
+      "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+      "replay_sha256": "7f8e34300c6b9c615701db5898df74425abf589ba3a8392028283a9cedd1d8e2",
+      "compiled_package_sha256": "a41c2b1e0e26f1ec494ba26c58e749a4ebbd4548c139a332d270cc1f2e21f66e"
+    },
+    "C2": {
+      "src": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+      "replay_sha256": "e18195eba7161eb6b005028a5c6fdbb6a1bf985bc16acf2ab4718f2286efb099",
+      "compiled_package_sha256": "db50fd519b4605f01ba62bcff9bb94f7e6b9e93aaa6c13348f401ef9a6991f5f"
+    }
+  },
+  "core": {
+    "recover": {
+      "compared_on": "C2",
+      "clocks": [
+        289720
+      ],
+      "replay_sha256": [
+        "7d8c2a788e1306905350f45bae31bdaa0cf2158ab63582aa1d8663ba50d79420"
+      ],
+      "polls": 5,
+      "setup": 2071,
+      "both_enabled": [
+        [
+          48561,
+          48624
+        ],
+        [
+          144653,
+          144718
+        ],
+        [
+          240565,
+          240630
+        ]
+      ],
+      "ack_gap": [
+        19,
+        18
+      ],
+      "negative_control_clock": {
+        "missing_ack": 98674,
+        "extra_frame": 98687
+      }
+    },
+    "fair": {
+      "compared_on": "C2",
+      "clocks": [
+        289722
+      ],
+      "replay_sha256": [
+        "2559e558c8817247001080a37eef09e6c17b94ed02b6dcbf23dc8768712fb018"
+      ],
+      "polls": 5,
+      "setup": 2073,
+      "both_enabled": [
+        [
+          48561,
+          48624
+        ],
+        [
+          144653,
+          144718
+        ],
+        [
+          240565,
+          240630
+        ]
+      ],
+      "ack_gap": [
+        19,
+        18
+      ],
+      "negative_control_clock": {
+        "missing_ack": 98676,
+        "extra_frame": 98689
+      }
+    },
+    "serial": {
+      "compared_on": "C2",
+      "clocks": [
+        289719
+      ],
+      "replay_sha256": [
+        "382db20902a81e9d7906e0f8154ddd4179376aa50e5c15ac65902b1bc3921b50"
+      ],
+      "polls": 5,
+      "setup": 2071,
+      "both_enabled": [],
+      "ack_gap": [
+        18,
+        18
+      ],
+      "negative_control_clock": {
+        "missing_ack": 98674,
+        "extra_frame": 98883
+      }
+    },
+    "retried_damage": {
+      "compared_on": "C2",
+      "clocks": [
+        1489719
+      ],
+      "replay_sha256": [
+        "12b9953d18eacd70e3058fe2efe7fb32511804bc54e1b720ce3564a0f8630d4a"
+      ],
+      "polls": 30,
+      "setup": 2071,
+      "both_enabled": [
+        [
+          48561,
+          48624
+        ],
+        [
+          144653,
+          144718
+        ],
+        [
+          1440565,
+          1440630
+        ]
+      ],
+      "ack_gap": [
+        19,
+        18
+      ],
+      "negative_control_clock": {
+        "missing_ack": 98674,
+        "extra_frame": 98687
+      }
+    },
+    "test_lost_ack": {
+      "compared_on": "A+C2",
+      "clocks": [
+        248957,
+        248390
+      ],
+      "replay_sha256": [
+        "0fa27c632ebbe4595b8702eaf7d08872fde6996e41966b37b40035ad4e17b277",
+        "ee3eec8e86b699381301df866d86f39cbdc5d7d45dc486f7061f0c7c9a160367"
+      ]
+    },
+    "test_no_loss": {
+      "compared_on": "A+C2",
+      "clocks": [
+        248957,
+        248390
+      ],
+      "replay_sha256": [
+        "eac3709b4b7f2cf13bd20b989ec8694c0f40ab39f7cb131ef8cfa1a303337484",
+        "e39b23c1141f2537beb7e952e5af91b7d4c007ca9150d193aca65375d81d8f49"
+      ]
+    },
+    "rearm": {
+      "compared_on": "C2",
+      "clocks": [
+        54328,
+        54328,
+        102327
+      ],
+      "replay_sha256": [
+        "ab50aec1e517dbe6ced0e80fa2ac7503db7a64b2151043ebc9e3ac235378f07f",
+        "1a5fcdbf9fbd38c0ae77c239bb8df19c390725d4786c66543f666b845150dde0",
+        "3815b05fc9046227ce6522cce1a90645813151b610c57974ac559a2f17c0645f"
+      ],
+      "negative_control_clock": 97760,
+      "queue": [
+        1,
+        3
+      ]
+    },
+    "rearm_serial": {
+      "compared_on": "C2",
+      "clocks": [
+        54328,
+        54328,
+        102327
+      ],
+      "replay_sha256": [
+        "a9fa15a100873722596fe91c4738880d63a1e886ec6c559f13d634b0134e6b1c",
+        "222e669ea1d009a074856e987cd8fbc6c1ffdf6f13bf5da29401816bb47de73e",
+        "63d81c12829a9e335569ffe2df34e9766a3992feeef3661105c14e8122e1ac22"
+      ],
+      "negative_control_clock": 97760,
+      "queue": [
+        1,
+        3
+      ]
+    }
+  },
+  "USB_link": {
+    "missed": {
+      "clocks": 246316,
+      "dropped_ack_clocks": 77,
+      "usb_pair_sha256": "230a1c821f3662a56219447b725c514f3e3ae98cc3ced3237745b6100ca8fcc6",
+      "rd_edges_sha256": "27b084d8c4fb974e42e29dc2a05319e5bd0bcd81fc05a51bbf037c50890d1fc6",
+      "reflected_td_plus_sha256": "53d99ee3fc9486b7cea4836a65993071f8de2203f35e66215d0a117c356f4165",
+      "reports": [
+        "7fc3ff018000a601",
+        "abffffffffffffcd"
+      ],
+      "replies": [
+        "NAK",
+        "DATA0",
+        "DATA0",
+        "NAK",
+        "DATA1"
+      ],
+      "both_enabled": [
+        [
+          96573,
+          96636
+        ],
+        [
+          240597,
+          240660
+        ]
+      ]
+    },
+    "kept": {
+      "clocks": 246316,
+      "dropped_ack_clocks": 0,
+      "usb_pair_sha256": "6d8027d47db1adad0d2fc73f6b1aae723c9c6085e67aed108a383460134a94e8",
+      "rd_edges_sha256": "de5cc0767a64157798f24aefaa42a1b22b3ff2e25329e5868767b76173203817",
+      "reflected_td_plus_sha256": "b41dba6874afae503a75e1e16fdf6d19bb9096785eaf578089c9b2825fd7e456",
+      "reports": [
+        "df9f45bb143a9948",
+        "1df4ffe9701960c6"
+      ],
+      "replies": [
+        "NAK",
+        "DATA0",
+        "NAK",
+        "NAK",
+        "DATA1"
+      ],
+      "both_enabled": [
+        [
+          96573,
+          96636
+        ],
+        [
+          240573,
+          240636
+        ]
+      ]
+    },
+    "setup_sha256": [
+      "d3653bd0b8e864aa21ccbb25eedce0e9d743cbf3f413222af8da50058aa07e11",
+      "e21e01006e051d98e96823c245c116b66e7f927ff91b7b91532f19e751675b3e"
+    ]
+  },
+  "viewer": {
+    "json_sha256": "d382dc8a8176ae99f813cdb1ab52b86d366ba6bb8700c87a60b5d94469b8603b",
+    "samples": 148268,
+    "pins_sha256": "5757785068ccae0561601d8b6fd188e28b331b315599d2bb36f864bae94995b5"
+  },
+  "board_images": {
+    "single": {
+      "bytes": 1710,
+      "sha256": "296f8553ed654dbe35b631d5fa142885c62da3bd870920dc3af73bd91436f0ff"
+    },
+    "request": {
+      "bytes": 3075,
+      "sha256": "7491d33079658f11a68159c1bdb132b35c8fe1812242ac1f61f5487c0a96cd48"
+    },
+    "sof": {
+      "bytes": 3815,
+      "sha256": "7068c39178a0e75f612a94238fedb3c0516711b528868f1a68c64078654af171"
+    },
+    "recover": {
+      "bytes": 4145,
+      "sha256": "f1fe10a411070deea9cf69982dd73640bdd5f85737dedb3c60f8accbf2f112f3"
+    }
+  },
+  "compiled_package": {
+    "period_ps": 20834,
+    "candidate-A": {
+      "report_pins.report_over_udp": {
+        "clocks": 48704,
+        "samples": [
+          4032
+        ],
+        "pin_sha256": [
+          "ef3ab7cbfccc19f9ea2db051257554e9619c6f4c456920504d9f8facef896d0d"
+        ]
+      },
+      "repeat_pins.repeated_reports": {
+        "clocks": 96286,
+        "samples": [
+          4608,
+          4608,
+          4608,
+          4608
+        ],
+        "pin_sha256": [
+          "61786ca8ff64b70c7aeebb5f7de546c67496cc9dabfeb58f77106481d6dfae0c",
+          "2437e1d9edaaf02365085ba7f66501bf3f15c55eba080ef02fb354ed5deaaff4",
+          "f3e8e37db36affca9ee886abe11d0d7175ccccc3b00156cb5c340bf31bf658c1",
+          "a2e9bacaac861f2813fac2ef1eef31b842b07970733ddfdadbd2d710c92c0ddd"
+        ]
+      }
+    },
+    "C2": {
+      "report_pins.report_over_udp": {
+        "clocks": 48704,
+        "samples": [
+          4032
+        ],
+        "pin_sha256": [
+          "ef3ab7cbfccc19f9ea2db051257554e9619c6f4c456920504d9f8facef896d0d"
+        ]
+      },
+      "repeat_pins.repeated_reports": {
+        "clocks": 96286,
+        "samples": [
+          4608,
+          4608,
+          4608,
+          4608
+        ],
+        "pin_sha256": [
+          "61786ca8ff64b70c7aeebb5f7de546c67496cc9dabfeb58f77106481d6dfae0c",
+          "2437e1d9edaaf02365085ba7f66501bf3f15c55eba080ef02fb354ed5deaaff4",
+          "f3e8e37db36affca9ee886abe11d0d7175ccccc3b00156cb5c340bf31bf658c1",
+          "a2e9bacaac861f2813fac2ef1eef31b842b07970733ddfdadbd2d710c92c0ddd"
+        ]
+      },
+      "sof_retry_pins.recovered_report": {
+        "clocks": 254038,
+        "samples": [
+          148608
+        ],
+        "pin_sha256": [
+          "604236ca11e9010dfad83fb4047db7cb90e6e25be95f70285f949d54db7073c9"
+        ]
+      },
+      "timer_pins.timed_reports": {
+        "clocks": 393014,
+        "samples": [
+          296192
+        ],
+        "pin_sha256": [
+          "db3c24eeb73f02c07d7421d64cc292b696ff666a7c416880d4cd837720984914"
+        ]
+      },
+      "board_image_pins.image_over_spi": {
+        "clocks": 319598,
+        "samples": [
+          53000
+        ],
+        "pin_sha256": [
+          "8fae56c62e6c655aab9fd952010b669f027b823c0e150e5ea73448bee0b33812"
+        ],
+        "image_sha256": "f1fe10a411070deea9cf69982dd73640bdd5f85737dedb3c60f8accbf2f112f3",
+        "bytes": 4145,
+        "transactions": 833,
+        "spi_sha256": "1bf5f3e9c11b86503fd066a5b1840f2796cff57d312950fbdf4e23b919fab694",
+        "setup_clocks": 265902.0
+      }
+    }
+  }
+}

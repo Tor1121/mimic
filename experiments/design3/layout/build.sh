@@ -8,6 +8,7 @@ target="${1:?new work directory}"
 tools="$(realpath "${2:?tt-support-tools checkout}")"
 density="${3:?target density}"
 variant="${4:-b1}"
+routing="${5:-original}"
 pdk=ihp-sg13cmos5l
 pdk_ref=e73adb4045731ddec21634146d536380057f6a26
 image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
@@ -41,6 +42,20 @@ p.write_text(new)
 PY
 cp src/config_merged.json ../evidence/
 sha256sum src/*.v src/*.vh src/config*.json > ../evidence/source.sha256
+mounts=()
+case "$routing" in
+    original) ;;
+    preserve)
+        # The modified guide planner exists only in a read-only mount.
+        # Do not change a byte of the original chip checkout.
+        guide=$(realpath -m ../evidence/guide-overlay)
+        dest=$PWD/verif/layout/obstacle.py
+        python3 -B "$lab/layout/guides/stage.py" "$dest" "$guide"
+        python3 -B "$lab/layout/guides/stage.py" "$dest" "$guide" --check
+        mounts+=(--mount "type=bind,src=$guide/obstacle.py,dst=$dest,readonly")
+        ;;
+    *) echo "Unknown guide plan" >&2; exit 2 ;;
+esac
 if [[ "${PREPARE_ONLY:-0}" == 1 ]]; then exit 0; fi
 if [[ -z "${PDK_ROOT:-}" ]]; then
     export PDK_ROOT="$(realpath ..)/pdks/$pdk_ref"
@@ -59,7 +74,7 @@ mkdir -p runs/wokwi
 date -u +%FT%TZ > ../evidence/start
 rc=0
 docker run --rm --network none -v "$PDK_ROOT:$PDK_ROOT:ro" -v "$PWD:$PWD" -w "$PWD" \
-    "$image_id" python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk "$pdk" \
+    "${mounts[@]}" "$image_id" python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk "$pdk" \
     --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar -j 4 src/config_merged.json \
     > flow.log 2>&1 || rc=$?
 date -u +%FT%TZ > ../evidence/end

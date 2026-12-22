@@ -3,6 +3,8 @@
 
 Use build.sh with PREPARE_ONLY=1 in a new directory. Unpack the report,
 physical, optional database and optional timing-path archives separately.
+Guided routes also need the original repair input in the capture archive.
+Use --diagnostic to open step reports from a stopped run without certifying.
 Inputs include the original final-view digests and every saved step state.
 No post-layout check is inferred from the project name or the density.
 """
@@ -13,6 +15,7 @@ from pathlib import Path
 import re
 import shutil
 import sys
+import subprocess
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]/"design2"))
@@ -46,7 +49,7 @@ def one(folder, relative):
     return possible[0]
 
 
-def inputs(work, reports):
+def inputs(work, reports, *, diagnostic=False):
     """Require a separately recreated index and byte-for-byte matching merged file."""
     fresh = work/"evidence"
     old = one(reports, "stage.txt").parent
@@ -58,7 +61,8 @@ def inputs(work, reports):
     else:
         require(variant == "b1", "Only the first route archive had no variant label")
     require((old/"image.txt").read_text().strip() == IMAGE, "Different layout image")
-    require((old/"exit.code").read_text().strip() == "0", "Layout tool did not finish")
+    if not diagnostic:
+        require((old/"exit.code").read_text().strip() == "0", "Layout tool did not finish")
     config = load(fresh/"config_merged.json")
     require(config["CLOCK_PERIOD"] == 20.833333, "Wrong clock")
     recorded = set()
@@ -125,7 +129,8 @@ def track(run, hashes, selection=None):
         if name.count(suffix) == 1:
             rel = Path(name.split(suffix)[-1])
         else:
-            require(selection and name.endswith(f"/inputs/{k}/"+Path(name).name)
+            require(selection and Path(name).is_absolute() and ".." not in Path(name).parts
+                    and not any(ch.isspace() for ch in name) and name.endswith(f"/inputs/{k}/"+Path(name).name)
                     and selection["inputs_sha256"][k] == hashes[k],
                     f"Unrecognised timing path for {k}")
             rel = Path("inputs", k, Path(name).name)
@@ -133,12 +138,42 @@ def track(run, hashes, selection=None):
         require((run/"final"/k/rel.name).is_file(), f"Unmatched {k} name")
         for file in steps:
             require(load(file)[k] == name, f"View {k} changed at {file.parent.name}")
-        entries.append(f"{hashes[k]}  runs/wokwi/{rel}")
+        # The original grid reader indexes an unchanged resumed SDC by
+        # the full source name following the virtual runs/wokwi/ prefix.
+        # It consumes this string as a dictionary key. Never open that path.
+        key = name.split(suffix)[-1]
+        entries.append(f"{hashes[k]}  runs/wokwi/{key}")
     return "\n".join(entries)+"\n"
 
 
-def restore(work, reports, physical, database=None, paths=None):
-    folder, variant, config = inputs(work, reports)
+def guide_plan(work, folder, checks, capture):
+    """Bind both original receipts to the repair input and the two inventories."""
+    audits = list(folder.glob("*-project-repairrouting/guides/guide-audit.json"))
+    if not (audits or "guides" in checks or capture is not None or
+            any((folder/name).exists() for name in ("guide-overlay", "guide-result.json", "inspection"))):
+        return None
+    require(type(checks.get("guides")) is int and checks["guides"] == 0 and len(audits) == 1,
+            "Missing or failed guide collection")
+    require(capture is not None, "Missing repair input archive (--capture)")
+    inspection = folder/"inspection"
+    check = [sys.executable, "-B", HERE/"guides/verify.py", work/"chip/verif/layout/obstacle.py",
+             folder/"guide-overlay", audits[0], folder/"repair.json",
+             "--capture", one(capture, "before.odb"), "--inspection", inspection/"audit.json"]
+    result = subprocess.run(check, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    require(result.returncode == 0, f"Guide inspection failed: {result.stderr.strip()}")
+    receipt = json.loads(result.stdout)
+    require(receipt["checked_capture"] is True, "Unchecked repair input")
+    for saved, checked in ((folder/"guide-result.json", False), (inspection/"verified.json", True)):
+        # The first collection precedes reinspection and cannot attest to the copy.
+        expected = dict(receipt, checked_capture=checked)
+        require(json.dumps(load(saved), sort_keys=True) == json.dumps(expected, sort_keys=True),
+                f"Different guide receipt {saved}")
+    return receipt
+
+
+def restore(work, reports, physical=None, database=None, paths=None, capture=None, *, diagnostic=False):
+    require(diagnostic or physical is not None, "Need the physical archive")
+    folder, variant, config = inputs(work, reports, diagnostic=diagnostic)
     run = work/"chip/runs/wokwi"
     run.mkdir(parents=True, exist_ok=False)
     for name in ("resolved.json", "error.log", "warning.log"):
@@ -147,6 +182,15 @@ def restore(work, reports, physical, database=None, paths=None):
     for step in folder.iterdir():
         if step.is_dir() and (step.name == "final" or re.fullmatch(r"[0-9]+-[\w-]+", step.name)):
             shutil.copytree(step, run/step.name)
+    if diagnostic:
+        # A failed flow can lack final views, timestamps and even a collection.
+        # Keep its available step states and logs. Never issue a verification.
+        info = dict(variant=variant, diagnostic_only=True, reports=str(folder),
+                    capture=str(capture) if capture else None)
+        if (folder/"exit.code").is_file():
+            info["exit_code"] = (folder/"exit.code").read_text().strip()
+        (work/"evidence/diagnostic.json").write_text(json.dumps(info, indent=2)+"\n")
+        return info
     if paths:
         sta, = run.glob("*-openroad-stapostpnr")
         for name in ("min.rpt", "max.rpt"):
@@ -180,21 +224,36 @@ def restore(work, reports, physical, database=None, paths=None):
     if list(sta.glob("*/filter_unannotated.log")):
         require(corners.extract(run) == details, "Corner reports differ")
     info = dict(variant=variant, requested=m["request"], initial=m["initial"],
+                clock_ns=config["CLOCK_PERIOD"], librelane_status=int((folder/"exit.code").read_text()),
+                staged_tree=(folder/"stage.txt").read_text().splitlines()[-2].split()[-1],
                 source=(folder/"stage.txt").read_text().splitlines()[-1].split()[-1],
                 verified_sha256=verified, reported_checks=load(folder/"collection.json"),
                 timing=m, corners=details)
+    receipt = guide_plan(work, folder, info["reported_checks"], capture)
+    if receipt:
+        info["guide_plan"] = receipt
     if delayed:
-        info.update(selection=load(folder/"selection.json"), compare=load(folder/"compare.json"))
+        info.update(selection=load(folder/"selection.json"), compare=load(folder/"compare.json"),
+                    ordinary=load(folder/"placement/original.json"))
         require(info["selection"]["src"] == info["source"], "Different delay selection source")
+        base = info["ordinary"]
+        if "guides" in base["reported_checks"] or "guide_plan" in base:
+            require(base["reported_checks"].get("guides") == 0 and
+                    base.get("guide_plan", {}).get("checked_capture") is True,
+                    "Unchecked guide inspection on the original route")
     (work/"evidence/verified.json").write_text(json.dumps(info, indent=2)+"\n")
     return info
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    for name in ("work", "reports", "physical"):
+    for name in ("work", "reports"):
         p.add_argument(name, type=Path)
+    p.add_argument("physical", type=Path, nargs="?")
     p.add_argument("--database", type=Path)
     p.add_argument("--paths", type=Path)
+    p.add_argument("--capture", type=Path, help="Unpacked archive containing before.odb")
+    p.add_argument("--diagnostic", action="store_true", help="Restore step reports only, no verified.json")
     args = p.parse_args()
-    print(json.dumps(restore(**{k: v.resolve() if v else v for k, v in vars(args).items()}), indent=2))
+    paths = {k: v.resolve() if isinstance(v, Path) else v for k, v in vars(args).items()}
+    print(json.dumps(restore(**paths), indent=2))

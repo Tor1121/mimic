@@ -195,3 +195,123 @@ def test_precheck_list(tmp_path, fault):
             prechecks.check(xml)
     else:
         assert len(prechecks.check(xml)) == 10
+
+
+@pytest.mark.parametrize("damage", [None, "wrong hash", "missing proof", "path escape", "newline"])
+def test_unmodified_constraint_on_resumed_route(tmp_path, damage):
+    args = archive(tmp_path)
+    result = r.restore(*args)
+    run = args[0]/"chip/runs/wokwi"
+    original = "/prior/location/inputs/sdc/sample.sdc"
+    if damage == "path escape":
+        original = "/prior/../location/inputs/sdc/sample.sdc"
+    if damage == "newline":
+        original = "/prior/\nlocation/inputs/sdc/sample.sdc"
+    for file in run.glob("[6-8]*-*/state_*.json"):
+        write(file, dict(r.load(file), sdc=original))
+    hashes = result["verified_sha256"]
+    selection = {"inputs_sha256": dict(hashes)}
+    if damage == "wrong hash":
+        selection["inputs_sha256"]["sdc"] = "01"*32
+    if damage == "missing proof":
+        selection = None
+    if damage:
+        with pytest.raises(ValueError, match="Unrecognised timing path"):
+            r.track(run, hashes, selection)
+    else:
+        sums = r.track(run, hashes, selection)
+        write(run.parent/"raw-checksums", sums)
+        fresh = r.load(grid.prepare(run, tmp_path/"new-grid"))
+        assert fresh["metrics"] == {} and r.digest(Path(fresh["sdc"])) == hashes["sdc"]
+
+
+@pytest.fixture(scope="module")
+def guided(tmp_path_factory):
+    """Use the actual overlay and verifier on a synthetic saved inventory."""
+    import subprocess
+    import sys
+
+    root = tmp_path_factory.mktemp("guided")
+    work, reports, *_ = archive(root)
+    old = reports/"evidence"
+    source = work/"chip/verif/layout/obstacle.py"
+    source.parent.mkdir(parents=True)
+    # Reconstruct just the original planner in scratch, without a chip checkout.
+    key = b"diff --git a/verif/layout/obstacle.py "
+    for name in ("timing/edge.patch", "combined/near-pins.patch"):
+        patch = (r.HERE.parents[1]/"design2"/name).read_bytes()
+        part = key + patch.split(key, 1)[1].split(b"diff --git ", 1)[0]
+        subprocess.run(["patch", "--batch", "--fuzz=0", "-p1"], input=part, check=True, cwd=work/"chip")
+    command = [sys.executable, "-B", r.HERE/"guides/stage.py", source, old/"guide-overlay"]
+    manifest = json.loads(subprocess.check_output(command))
+    db = root/"capture/before.odb"
+    write(db, "Synthetic repair input")
+    write(old/"repair.json", {"state_in": {"odb": r.digest(db)}})
+    write(old/"collection.json", dict(r.load(old/"collection.json"), guides=0))
+    audit = old/"51-project-repairrouting/guides/guide-audit.json"
+    inspection = old/"inspection"
+    report = dict(status="applied", inspect_only=False, original=manifest["original"],
+                  overlay=manifest["overlay"], input_odb=r.digest(db), records={},
+                  geometry=dict(instance="ram", sram_box=[1, 3, 95, 99], right=100, top=100,
+                                pitch=10, dbu_per_micron=1000), net_count=1, guide_count=1,
+                  counts=dict(outside=1, rim=0, special=0, preserve=0, detour=0, reject=0))
+    write(audit, report)
+    write(inspection/"audit.json", dict(report, status="inspected", inspect_only=True))
+    receipt = dict(input_odb=r.digest(db), overlay=manifest["overlay"], counts=report["counts"],
+                   audit_sha256=r.digest(audit))
+    write(old/"guide-result.json", dict(receipt, checked_capture=False))
+    write(inspection/"verified.json", dict(receipt, checked_capture=True))
+    return root
+
+
+@pytest.mark.parametrize("damage", [None, "missing archive", "changed database", "two captures",
+                                    "missing receipt", "false receipt", "missing audit",
+                                    "different audit", "changed first receipt", "failed collection"])
+def test_guide_capture(guided, tmp_path, damage):
+    import shutil
+    shutil.copytree(guided, tmp_path, dirs_exist_ok=True)
+    work, reports, physical, capture = (tmp_path/p for p in ("work", "reports", "physical", "capture"))
+    old = reports/"evidence"
+    inspection = old/"inspection"
+    verified = work/"evidence/verified.json"
+    if damage is None:
+        result = r.restore(work, reports, physical, capture=capture)
+        assert result["guide_plan"]["checked_capture"] is True
+        assert r.load(verified)["guide_plan"] == r.load(inspection/"verified.json")
+        return
+    if damage == "missing archive":
+        capture = None
+    elif damage == "changed database":
+        write(capture/"before.odb", "Different database")
+    elif damage == "two captures":
+        write(capture/"other/before.odb", "Synthetic repair input")
+    elif damage == "missing receipt":
+        (inspection/"verified.json").rename(inspection/"unverified.json")
+    elif damage == "false receipt":
+        write(inspection/"verified.json", r.load(old/"guide-result.json"))
+    elif damage == "missing audit":
+        (inspection/"audit.json").rename(inspection/"lost.json")
+    elif damage == "different audit":
+        write(inspection/"audit.json", dict(r.load(inspection/"audit.json"), guide_count=2))
+    elif damage == "changed first receipt":
+        write(old/"guide-result.json", r.load(inspection/"verified.json"))
+    elif damage == "failed collection":
+        write(old/"collection.json", {"guides": 1})
+    with pytest.raises((ValueError, FileNotFoundError)):
+        r.restore(work, reports, physical, capture=capture)
+    assert not verified.exists()
+
+
+def test_stopped_run_is_only_diagnostic(tmp_path):
+    work, reports, *_ = archive(tmp_path)
+    old = reports/"evidence"
+    write(old/"exit.code", "1")
+    audit = "51-project-repairrouting/guides/guide-audit.json"
+    write(old/audit, {"status": "refused"})
+    (old/"final-hashes.json").rename(old/"incomplete.json")
+    with pytest.raises(ValueError, match="did not finish"):
+        r.restore(work, reports, tmp_path/"physical")
+    info = r.restore(work, reports, diagnostic=True)
+    assert info["diagnostic_only"] and info["exit_code"] == "1"
+    assert r.load(work/"chip/runs/wokwi"/audit) == {"status": "refused"}
+    assert not (work/"evidence/verified.json").exists()

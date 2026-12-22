@@ -1,0 +1,86 @@
+# Which physical builds count?
+
+The [experiment notebook](../../../docs/codex-experiment-3.md) keeps
+the trial history. Each route starts with a fresh detached worktree,
+the exact indexed source and the 48 MHz clock. Different requested
+densities can map to the same starting placement. Only distinct actual
+initial densities count. The [control record](evidence/main-40.json)
+identifies the standard submission archive and its timing, netlist,
+layout, abstract and parasitics.
+
+## Build and keep the failures
+
+Use a new directory and the pinned tool checkout, versions and
+dependencies in the [workflow](../../../.github/workflows/design3.yaml).
+Run from the experiment checkout. For example,
+
+```sh
+lab="$PWD/experiments/design3"
+work=$(mktemp -d)
+tools=/absolute/path/to/tt-support-tools
+export PDK_ROOT="$work/process"
+bash "$lab/layout/install_pdk.sh" "$PDK_ROOT"
+bash "$lab/layout/build.sh" "$work/route" "$tools" 49 d2
+bash "$lab/layout/grid.sh" "$work/route"
+python3 -B "$lab/layout/collect.py" "$work/route"
+```
+
+The workflow runs collection after failure too. A pre-routing estimate
+or a stopped job is never a signoff result. A second experiment uses
+`49 d1 preserve` to leave all sensitive guides intact. That experiment
+also saves the incoming database and runs an [independent inspection](guides).
+Its input scripts, SRAM obstructions, placement target and clock are
+unchanged. Use only the archived input when reproducing an inspection.
+
+## Reopen and check
+
+The route jobs save the reports, max/min paths, final physical views,
+database, constraints and parasitics separately. The earliest runs
+have fewer files. Each verification job starts with a new checkout
+and uses [unpack.sh](unpack.sh) to stage the original source and join
+the downloaded files by content. The [reader](restore.py) independently
+checks the digests, clock, configuration, measurement and corner data.
+For an incomplete route use `restore.py WORK REPORTS --diagnostic`
+after a fresh preparation. This path issues no certificate.
+
+The [list of suites](post-suites.json) is shipped with each verification
+archive. A missing archive, unfinished test, mismatched plan, duplicate
+record or results for two different layouts fail certification. Extract
+each result archive to its own subdirectory under one route directory.
+Preserve both `results` and the input evidence. For instance,
+
+```sh
+python3 -B "$lab/layout/certify.py" "$work/checks49" > "$work/49.json"
+python3 -B "$lab/layout/assess.py" "$work/49.json" "$work/50.json" "$work/51.json"
+```
+
+* **Physical** checks both supply rails, memory geometry, latch count,
+  overlaps and the DRC location and completion records. Any marker outside
+  memory fails. A killed run with a zero count also fails.
+* **Logic** compares both fills of unspecified bits to the final netlist
+  and demands rejection of a deliberately changed copy.
+* **Precheck** checks the exact files handed to the ten submission tests.
+* **Gate** runs the 58 original package tests and the six starting
+  candidate tests. **Overlay**, **links** and **pair** exercise the
+  additional programs on that netlist. See [post.sh](post.sh).
+
+A hold pass takes its path reports, layout database and constraints
+from the corresponding ordinary job. It records all original cell
+positions and checks every modified pin. Early archives without the
+three netlist headers require byte-identical reconstruction. Any
+difference rejects reuse. Treat the result as a new layout and repeat
+all final checks, even if the initial placement matches.
+
+Use the minimum of all three setup slacks and independently the minimum
+of all three hold slacks, with no rounding. The floor is +0.50 ns and
++0.15 ns, respectively. +0.30 ns hold is preferred. A successful set
+needs three different placements from the same source. A positive
+exploratory result below the floor still belongs in the notebook.
+The physical checks cannot by themselves establish program correctness.
+
+Reader tests create only temporary synthetic fixtures. They do not count
+as results for silicon. Run them with Python 3.11 or later.
+
+```sh
+python3 -B -m pytest -q "$lab/layout"/check_*.py
+```
