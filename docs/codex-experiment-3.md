@@ -4233,3 +4233,44 @@ software checks in 305.24 seconds. The package check is compiling.
 * Reread the configuration from the CLI and checked the draft again.
   It links to the replacement pilot. Review its actual feedback with
   the current complete-line reader before launching more placements.
+
+#### Private simulator comparison, remaining checks
+
+1. In the two runs on the same existing D2 rc1 image, compare a
+   fixed 8 MiB log prefix while the stock loader is still at work.
+   Verify every module and wire endpoint count, sampled handle
+   counts, no fallbacks, both SDF copies, the saved VPI monitor
+   and the alternate image. A prefix can only check the part
+   already read. It cannot pass a timed suite.
+2. Check the complete output of the alternate run when available.
+   Only compare entire logs once both runs have exited successfully.
+   This is separate from the standard signoff path. The controls
+   use tiny files, with no further physical tool calls.
+
+### 22:57 UTC · Additional controls and next priorities
+
+* The installed and rebuilt simulator readers matched the four tiny
+  cases and all 2,100 transitions. A changed wire failed each
+  control. Four tests for the [private reader](../experiments/design3/speed)
+  passed. On the archived rc1 D2 50% image the two loaders agree on
+  the first 8,388,608 bytes. The index found all 44,120 cells and
+  203,661 wire endpoints with no fallback. No timed verdict yet.
+* Ran the original 261 repository tests again. All passed in
+  318.36 seconds. E1 is still frozen.
+
+#### Ranked while the pilot is queued
+
+1. Restore **only the pilot** after the native steps succeed.
+   Run the existing ten-part precheck and independent physical
+   suite on those exact views. This adds two jobs, no placement.
+   Require both to pass before launching the remaining layouts.
+   An unsuccessful job keeps its original error. Use the same
+   reader on held layouts, with their own feedback and DEF.
+2. Show the unattended difference at the contested tick. Capture
+   actual per-machine write masks before each clock and the levels,
+   directions, PCs and IRQ after the clock, from unedited RTL with
+   both register implementations. Compare main, C2, E1 at reset and
+   E1 with the option enabled. Cost is eight small simulator builds.
+   Keep the existing WAIT and IRQ SET controls and mark which
+   readings are only end points on hardware. An offline display
+   adds no chip area or timing paths.

@@ -1,0 +1,20 @@
+{
+  "annotation": {
+    "cells": 44120,
+    "checked_cells": 11,
+    "checked_ends": 50,
+    "fallbacks": 0,
+    "modules": 104273,
+    "wire_ends": 203661
+  },
+  "indexed_image": "215eeb10748076c62dc420bf958bdecea5e633c9dc5585305e0902cf4b3b9376",
+  "indexed_library": "9bfa8c39ad9c3ad0e2b8af75759e0190b2a8eee92950f62a1eb765a05cc70b9a",
+  "inputs": {
+    "audit.vpi": "b30fc59786d4da723165e421c42cb39ef14ac6266246ef549a62df2fb65a7dec",
+    "image": "2e1a2df591b262d758ca90da6f64374f36ef168536154e21ff2188bf114386ac",
+    "trial.sdf": "6de076beac760963ef738b437b26b8ffe871eae6cff39734595d53078b8c294f"
+  },
+  "matched_sha256": "fbb4bdff8b8e5a00ac7be20e4d2acbdf0f559bad9cd1b85046a001850824859f",
+  "prefix_bytes": 8388608,
+  "scope": "loader prefix only"
+}
