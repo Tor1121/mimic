@@ -136,3 +136,39 @@ the usual two-state RTL replay. The monitor catches invalid
 addresses even when the simulated RAM begins full of zeroes.
 It cannot detect electrical unknowns. The separate four-state
 pin tests use a smaller set of frames.
+
+## Compare the two live endpoints on the pins
+
+First run the endpoint replays and the two RTL pin commands in
+[the handover](../HANDOVER.md#repeat-the-five-candidate-checks).
+Set `old40`, `old47` and `old48` to the three control netlists and
+`g40`, `g47` and `g48` to the corresponding candidate netlists
+with the extra hold pass. Use the same clock and inputs for all
+three pairs.
+
+```sh
+run_pair() {
+  python3 -B "$a/address_pins.py" "$control" poll three --gates "$2" > "$work/base-$1.log" &&
+  python3 -B "$a/address_pins.py" "$trial" two --gates "$3" > "$work/new-$1.log"
+}
+run_pair 40 "$old40" "$g40"
+run_pair 47 "$old47" "$g47"
+run_pair 48 "$old48" "$g48"
+python3 -B "$a/address_records.py" "$work/main40-bus.tsv" "$work/follow48-bus.tsv" \
+  "$work/base-rtl.log" "$work/new-rtl.log" \
+  --route 40 "$work/base-40.log" "$work/new-40.log" \
+  --route 47 "$work/base-47.log" "$work/new-47.log" \
+  --route 48 "$work/base-48.log" "$work/new-48.log" | diff -u "$a/endpoints.json" -
+```
+
+[Each result](endpoints.json) records the hash of the SPI setup,
+the complete response signature and the three pairs of netlist
+identities. The [checker](bus_oracle.py) lists the eight matching
+addresses directly. It computes the expected data and acknowledge
+values for every sample, without executing either machine program.
+For the polling case it allows one sampling phase for the entire
+run. If the phase changes during the run, the comparison fails.
+
+**What I did not check.** The sensor outputs remain stable during
+a request. This checks a synchronous bus without wire delays or an
+external device.

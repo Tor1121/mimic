@@ -4639,3 +4639,50 @@ timing pattern per length. The sweep uses the original reader on the
 core bus. It checks what the host receives. The [port monitor](#does-the-previous-packet-leave-a-dangerous-pointer)
 checks every memory read separately with the saved-bit reader.
 This is not a test of the pads or a bound on cable jitter.
+
+## Can two endpoints share a bus without the host?
+
+**The second comparator lets two machines watch different masked
+addresses on every clock and answer either on edge 5.** In this
+[example](../experiments/design2/candidate_a/endpoints.py) two
+sensors share two data outputs. Each sensor has its own acknowledge
+pin. A request for 42, 43, 46 or 47 reads the first. A request for
+84 through 87 reads the second. The host sends the setup over SPI
+and stays silent for the whole trial.
+
+The [pin test](../experiments/design2/candidate_a/address_pins.sv)
+gives all programs 32,768 setup clocks, including idle time. It
+tries all 128 addresses at 24 start phases and holds the strobe
+low for 1, 2, 3, 4, 5 or 8 clocks. It changes the address on
+release. The readings are different and stay stable during the
+24-clock slot. Edge 1 samples the request. Each program saw the
+same 18,432 requests over 475,159 clocks including setup.
+
+**All three pairs of layouts gave the same results as RTL.**
+Each program answered all 576 first-sensor requests on edge 5
+and ignored all 17,280 requests for other addresses. The last
+five columns count what happened on the 576 second-sensor requests.
+
+| Program | Machines | Words | Setup writes | Edge 5 | Edge 7 | Edge 8 | Edge 9 | Missed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `poll` | 2 | 11 | 39 | 0 | 192 | 160 | 128 | 96 |
+| `three` | 4 | 25 | 79 | 0 | 576 | 0 | 0 | 0 |
+| `two` | 2 | 8 | 37 | 576 | 0 | 0 | 0 | 0 |
+
+The control's second machine needs three clocks between samples
+when it sees no match. This misses 64 one-clock and 32 two-clock
+requests. Using the two spare machines to sample on the other
+clocks catches all of them. The candidate leaves both machines
+free and replies two clocks earlier than that four-machine program.
+
+[The results](../experiments/design2/candidate_a/endpoints.json)
+identify the frozen and extra hold layouts for each pair. The
+[test](../experiments/design2/test_address_layouts.py) reconstructs
+the response on every edge, including the data when selected.
+The model replay matched 885,770 clocks on the control and
+1,328,547 on the candidate, which also ran both old programs.
+
+**What I did not check.** These are functional gate simulations.
+The start times are whole clocks. I did not vary the readings
+during a slot, try asynchronous strobe edges or rule out a better
+program on the original chip.

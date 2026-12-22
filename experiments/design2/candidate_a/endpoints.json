@@ -1,0 +1,88 @@
+{
+  "candidate": {
+    "chips": 6,
+    "clocks": 1328547,
+    "sha256": "064bafe00a70f340b5f8fb2182bbc4ed86f5cf9c34985f5b75509bce9102b616",
+    "tests": 7
+  },
+  "layouts": {
+    "40": {
+      "candidate": "6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da",
+      "main": "7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7"
+    },
+    "47": {
+      "candidate": "b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d",
+      "main": "2f1a353b2fffcc2414bef57fa004ed9c4337961c20f465c8071d1dafe560bc8e"
+    },
+    "48": {
+      "candidate": "308bde23768a207a764702546be97e0fb48bf9aa0d9757b1ba4725834a7eea59",
+      "main": "947479fb699d109068bdf53fad362484a92095c32b6792831767f47ccfc5bd9b"
+    }
+  },
+  "main": {
+    "chips": 4,
+    "clocks": 885770,
+    "sha256": "7c865a2adc7501a3ed1e1dd43ebbddf337424b0662aa7d5e8210f845dd0bd1bb",
+    "tests": 5
+  },
+  "pins": [
+    {
+      "clocks": 475159,
+      "counts": {
+        "endpoint_1_edge_5": 576,
+        "endpoint_2_edge_7": 192,
+        "endpoint_2_edge_8": 160,
+        "endpoint_2_edge_9": 128,
+        "no_reply": 17376,
+        "requests": 18432
+      },
+      "first_sample_phase": 1,
+      "instructions": [
+        4,
+        7
+      ],
+      "program": "poll",
+      "setup_sha256": "23eb0167bb78dbc750dc439014e679f40ce90e20d911e795684da2503b9d8b5b",
+      "spi": 39,
+      "waveform_sha256": "24d7c4d78d4696eb681825b4bfd0d7d131cdf1d6a2f4bd1efd69a2ebae4b6678"
+    },
+    {
+      "clocks": 475159,
+      "counts": {
+        "endpoint_1_edge_5": 576,
+        "endpoint_2_edge_7": 576,
+        "no_reply": 17280,
+        "requests": 18432
+      },
+      "first_sample_phase": null,
+      "instructions": [
+        4,
+        7,
+        7,
+        7
+      ],
+      "program": "three",
+      "setup_sha256": "941f097606c67b0c36818141c63350f25bb7f7bbff211144ea09dae00dd96958",
+      "spi": 79,
+      "waveform_sha256": "ac38cbade41b9cbfc8e4a8ec2c08fcae5e483c412ce9b8951c8e85eb9a4c4af8"
+    },
+    {
+      "clocks": 475159,
+      "counts": {
+        "endpoint_1_edge_5": 576,
+        "endpoint_2_edge_5": 576,
+        "no_reply": 17280,
+        "requests": 18432
+      },
+      "first_sample_phase": null,
+      "instructions": [
+        4,
+        4
+      ],
+      "program": "two",
+      "setup_sha256": "32225610b82193d3d9163d1649f47ff76f267c351683df3af8164da6835a0fa1",
+      "spi": 37,
+      "waveform_sha256": "44fcaf758ec0b6c8423af13466a58c7346326eb25947b43a1246f60e42481165"
+    }
+  ]
+}
