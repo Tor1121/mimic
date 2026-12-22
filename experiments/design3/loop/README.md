@@ -94,7 +94,7 @@ Leave other inputs at defined levels.
 
 Both directions use fixed locally administered addresses, IPv4
 `192.0.2.1` and `192.0.2.2`, and UDP ports 47000 and 48000.
-The response reverses them. The IPv4 ID is zero, with DF set.
+The response reverses them. The basic images use IPv4 ID zero and set DF.
 Each application payload begins with version 1 and size 8. It ends
 with the first four bytes, their bitwise inverse, the second four
 bytes, then their inverse. Each pair contributes a fixed sum to UDP.
@@ -276,8 +276,8 @@ at four clocks per full-speed bit. These long gaps test the host
 timeout. A normally responding peripheral answers much earlier.
 
 Thirty rejection cases cover USB reception, the network reply and
-the final handshake. Two exchange pairs of unequal payload words
-while preserving both Internet checksums and refreshing Ethernet
+the final handshake. In two cases the peer swaps unequal payload
+words, preserves both Internet checksums and refreshes Ethernet
 FCS. Both were rejected by the complement check. With no network
 response the program waits. There is no deadline for the network
 peer. The missing-response test establishes silence only through
@@ -285,6 +285,61 @@ the capture. The ID comparison covers all 65,536 values in an
 arithmetic model. Seven complete IPv4 identifiers including ffff
 and b6bb were tested through both RTL builds with correct and
 deliberately damaged checksums.
+
+## One launch and three replies from the same Linux socket
+
+One trigger starts the first IN. A single configured chip takes
+each input to the same private UDP socket, checks the reply and
+sends the new data on USB OUT. The kernel chose different IPv4
+identifiers for the three responses. All three used the same
+program upload. There were no SPI accesses for 164,900 clocks.
+
+| First IN K | USB report | IPv4 ID | IPv4 checksum | USB OUT data | Final ACK released |
+| ---: | --- | --- | --- | --- | ---: |
+| 8 | `7fc3ff018000a601` | c078 | f642 | `a403a525a45a66da` | 10,126 |
+| 58,447 | `0000000000000000` | ed54 | c966 | `a5a5a5a5a5a5a5a5` | 68,581 |
+| 116,903 | `ffffffffffffffff` | 098c | ad2f | `5a5a5a5a5a5a5a5a` | 127,099 |
+
+The two links take turns. The 48,000-clock holdoff produces gaps
+of 58,439 and 58,456 clocks between INs once the transactions
+themselves are included. While the simulator waits for the socket,
+simulated time is stopped. The three replies begin 510, 527 and
+544 simulated clocks after TX release. These gaps are test inputs.
+
+[The extra programs](continuation.pio) let SM1 check IPv4 length,
+the ID-dependent checksum and the first half of the source address.
+It appends a single bit above the ID to mark the end of four
+nibbles. SM3 checks the other nine words. SM2 uses the same page
+for Ethernet FCS and the timer. The count register is nonzero
+when entering the FCS code and zero after OUT. The whole image
+uses **1,010 of 1,024 words**, comprising 23 pages, 256 waveform
+words and 18 expected halfwords.
+
+Inspect the [recorded exchange](kernel_series.json) locally. The
+two staged RTL simulations each matched 167,968 clocks. The earlier
+package tests used the fixed repeating image and the one-shot
+variable-ID image. This larger image has core replay coverage.
+
+```sh
+python3 -B "$lab/check_series.py" "$lab/kernel_series.json"
+gzip -dc "$lab/bdb7618704ab130c21bf0be222e28ad0ecb6eb627d1fffb08f1d6483df52fed7.gz" | "$sim"
+python3 -B "$lab/series.py" --timer --identifiers ffff,b6bb,0000 --sim "$sim"
+```
+
+With the private Linux fixture described above, the following
+uses one socket per three-turn run. The second run alters the
+last IPv4 checksum before supplying a fresh Ethernet FCS. Both
+RTL builds accepted the first two replies, suppressed the third
+OUT and stayed silent through an extra trigger. Both runs used
+identical setup bytes.
+
+```sh
+unshare --user --map-root-user --net --fork --kill-child --pid --mount-proc \
+    env PYTHONPATH="$paths" python3 -B "$lab/kernel_series.py" \
+    --suite --sim "$sim" --output "$out/kernel-series"
+python3 -B "$lab/check_series.py" "$out/kernel-series/clean.json"
+python3 -B "$lab/check_series.py" "$out/kernel-series/damaged.json"
+```
 
 The [recorded clocks and trace digests](results.json) identify the two
 RTL sources and the C2 SPI pin results. Keep the simulator and pin

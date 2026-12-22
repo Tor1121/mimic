@@ -21,9 +21,10 @@ from single import arm
 from turn import REQUEST, bundle, replay, run
 
 
-def _application(message):
+def _application(message, marker=TX_MARKER):
     """Parse the socket data, change the bytes and construct a reply payload."""
-    if len(message) != 28 or message[:12] != b"\x01\x08" + TX_MARKER:
+    head = b"\x01\x08" + marker
+    if len(message) != len(head)+16 or not message.startswith(head):
         raise ValueError("unexpected request payload")
     packet = message[-16:]
     assert all(packet[n] ^ packet[n+4] == 255 for n in (*range(4), *range(8, 12)))
@@ -35,7 +36,7 @@ def _application(message):
     return source, result, reply
 
 
-def _datagram(tap, sock, request):
+def _datagram(tap, sock, request, marker=TX_MARKER):
     # A corrupted request must reach the isolated kernel's UDP error
     # counter without reaching this socket. The good request follows.
     before = counters()
@@ -57,7 +58,7 @@ def _datagram(tap, sock, request):
     payload, address = sock.recvfrom(2048)
     if address != REMOTE:
         raise ValueError("unexpected source")
-    source, result, reply = _application(payload)
+    source, result, reply = _application(payload, marker)
     if sock.sendto(reply, REMOTE) != len(reply):
         raise RuntimeError("incomplete UDP response")
     while select.select([tap], [], [], 5)[0]:

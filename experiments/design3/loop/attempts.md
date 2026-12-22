@@ -454,3 +454,62 @@ This schedule gives up the single exchange's preamble/ACK overlap.
   plus 256 waveform and 18 expected words. Page 17 holds 30
   instructions, page 30 has 25 and page 31 has 30. Folding the
   timer into page 25 brings it from 18 to 27 instructions.
+
+### 14:25 UTC. Repeated IPv4 identification
+
+* Three reports with IP IDs ffff, b6bb and 0000 succeeded with a
+  single external-pulse setup. Input spacing was 12,288 clocks.
+  The three response checks used 23 page swaps, 64 writes, 256
+  waveform reads and 18 expected header reads per exchange.
+  The peak number of words in SM0 RX plus SM1 TX was two per
+  valid reply. An independent reader reproduced the packet
+  sequence and status. Both C2 and D2 agreed on all 39,932 clocks
+  including setup and final reads. Replay SHA256
+  `9548b010e911db52882c6477b0686b0d9ccd29933e3a16375bd9744a0d0e881d`.
+* In a second run ID ffff came last and had a bad IP checksum
+  but a correct FCS. The first two reports passed. The third OUT
+  never started. SM1 stopped consuming words and the two queues
+  filled to eight in total. The extra launch pulse produced no
+  drive. Final IRQ 0x44. Both RTLs and the independent reader
+  matched the 52,220-clock record, SHA256
+  `965748b5ac8b65bcfa7724c39c8e79e778c22a5f91c8fb6bcc1f698756c2e406`.
+* One trigger and the folded timer passed the same three changing
+  IDs. The first two rounds used 24 swaps including the next IN.
+  The last round used 23 and ended inside the timer. The first K
+  intervals were 58,495 and 58,455 clocks. All three valid replies
+  peaked at two words across SM0 RX and SM1 TX. Both RTLs and
+  the separate reader matched 168,023 clocks including 3,065
+  setup clocks. Replay SHA256
+  `3c049065c05a612131a108cd33a857354f9f3e98a9ca8416af406dc237ba8c6d`.
+* A persistent private UDP socket accepted three good requests.
+  The chip received the untouched replies with IDs c078, ed54
+  and 098c and IP checksums f642, c966 and ad2f. Their three
+  new USB OUT reports used DATA0, DATA1 and DATA0. The kernel
+  also counted three checksum errors for the deliberately damaged
+  copies of those requests. The three Ethernet responses began
+  510, 527 and 544 simulated clocks after release. Simulation
+  paused for each socket exchange. There is no real-time claim.
+* One launch gave IN K times 8, 58,447 and 116,903. Both links
+  took turns with zero overlapping enables. The first two
+  exchanges used 24 swaps and the last 23. At most two words
+  occupied the two receive queues together. C2 and D2 each
+  matched 167,968 clocks, including 164,900 with no register
+  access. Replay SHA256
+  `bdb7618704ab130c21bf0be222e28ad0ecb6eb627d1fffb08f1d6483df52fed7`.
+* With the same setup SHA256
+  `04d085d5f5f9d954090e57820d1e1891eea5d319c4baa19da9673c3c06aebdbb`,
+  the damage run accepted IDs 3e19 and 5325. Flipping a bit of
+  the checksum on ID 7029 while recomputing FCS suppressed the
+  third OUT. Final IRQ was 0x44. An extra pulse triggered no
+  transfer. Each simulator matched 215,968 clocks, replay SHA256
+  `f9e89f09aa48c00b2a05f6bafcf84c7390fedcfb5e8872631f858563161bd5a7`.
+  This gives 383,936 clocks per RTL for live kernel records plus
+  260,175 for the three synthetic ID series. The larger image
+  has no package, gate or physical test claim.
+* The independent repeated-transfer reader reconstructed the clean
+  and damaged socket tapes, including the extra pulse and silence.
+  The saved 8,014-byte manifest and 10,612-byte compressed tape
+  also passed from this directory. The original one-shot kernel
+  fixture passed again with all six tamper controls. The original
+  pulse, timer and fair setups were byte-identical at 2,941,
+  3,007 and 2,943 clocks respectively.

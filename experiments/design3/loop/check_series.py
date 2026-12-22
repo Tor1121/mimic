@@ -16,6 +16,7 @@ from peers import CLOCK, COLUMNS, Options, Peers, reply_frame
 def _kernel(item):
     data = item["kernel"]
     assert data["socket"] == item["request"] and data["answer"] == item["reply"]
+    assert data["ip_id"] == item["ip_id"]
     assert data["counters"] == dict(InDatagrams=1, OutDatagrams=1, InCsumErrors=1)
     request = bytes.fromhex(data["socket"])
     expected = bytes(x ^ 0xa5 for x in reversed(request))
@@ -47,13 +48,20 @@ def check(bundle, tape):
             assert data == flattened(item["rows"], item["clocks"])
         cfg = Options(fault=item["fault"] or "", phase=n*7 % 24,
                       ppm=-100 if n % 2 else 100, gap_net=510+17*(n % 24))
+        response = None
+        if "kernel" in item:
+            response = _kernel(item)
+        elif "ip_id" in item and cfg.fault != "reflect":
+            def response(_, rec=item, fault=cfg.fault):
+                return reply_frame(bytes.fromhex(rec["reply"]), fault, ident=rec["ip_id"])
         peer = Peers(bytes.fromhex(item["request"]), bytes.fromhex(item["reply"]), cfg,
-                     service=_kernel(item) if "kernel" in item else None,
-                     series=True, toggle=n % 2, launch=period is not None or n == 0)
+                     service=response, series=True, toggle=n % 2, launch=period is not None or n == 0)
         for i in range(0, len(data), 5):
             mid, pads, out, oe, external = data[i:i+5]
             assert peer.step(out, oe) == (mid, pads)
             assert external == peer.trace[-1]
+        if bundle.get("variable_ip") and peer.wire:
+            assert item["ip_id"] == int.from_bytes(peer.wire[18:20], "big")
         last = n+1 == len(cases)
         result = peer.finish(bundle["irq"] if last else None)
         assert all(item[k] == v for k, v in result.items() if k != "irq" or last)
@@ -86,4 +94,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     series = json.loads(args.capture.read_text())
     path = args.tape or args.capture.parent / (series["replay_sha256"]+".gz")
-    print(check(series, decompress(path.read_bytes())))
+    compressed = path.read_bytes()
+    if "gzip_sha256" in series:
+        assert sha256(compressed).hexdigest() == series["gzip_sha256"]
+    print(check(series, decompress(compressed)))

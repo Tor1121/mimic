@@ -33,7 +33,7 @@ def _last(name, destination):
     return page
 
 
-def pages(*, timer=False):
+def pages(*, timer=False, variable_ip=False):
     names = {
         9: "listen_usb", 11: "interpret_reply", 12: "next_pair", 15: "arm_input",
         16: "read_report", 17: "route_header", 21: "receive_ack", 22: "next_turn",
@@ -60,8 +60,9 @@ def pages(*, timer=False):
     tx.instructions[park+1] = isa.encode_set(isa.SET_PINS, 23)
     assert set(image) == set(range(9, 30))
     if timer:
-        tx.instructions[park+1] = isa.encode_set(isa.SET_PINS, 30)
-        image[30] = BLOCKS["holdoff"]
+        tx.instructions[park+1] = isa.encode_set(isa.SET_PINS, 25 if variable_ip else 30)
+        if not variable_ip:
+            image[30] = BLOCKS["holdoff"]
         # The live image still waits for a trigger once after power-up.
         # Only the saved page is unconditionally armed after the delay.
         for level in (0, 1):
@@ -69,6 +70,9 @@ def pages(*, timer=False):
             assert image[23].instructions[1+level] == wait
             nop = isa.encode_mov(isa.MOVD_Y, isa.MOV_OP_NONE, isa.SRC_Y)
             image[23].instructions[1+level] = nop
+    if variable_ip:
+        from continuation import install_repeated
+        install_repeated(image, BLOCKS["holdoff"] if timer else None)
     return image
 
 
@@ -79,9 +83,9 @@ def samples():
     return [sum(pairs[i+j] << (j*2) for j in range(5)) for i in range(0, len(pairs), 5)]
 
 
-def setup(host, *, timer=False):
+def setup(host, *, timer=False, variable_ip=False):
     """Request low during setup, USB idle J and Ethernet idle."""
-    image = pages(timer=timer)
+    image = pages(timer=timer, variable_ip=variable_ip)
     host.manchester_rx_clock(48, follow=True)
     host.coder_config(nrzi=True, stuff=6, pair=RD, manchester=True)
     host.crc_config(0, 32, 0x04C11DB7, residue=0xC704DD7B, init_ones=True, send_inverted=True)
@@ -126,7 +130,9 @@ def setup(host, *, timer=False):
     for index, program in image.items():
         host.store_page(index, program)
     host.store_write(64, list(reversed(samples())))
-    words = [int.from_bytes(REPLY[i:i+2], "little") for i in range(0, len(REPLY), 2)]
+    # SM1 checks words 4 and 6 itself when identification can vary.
+    checked = REPLY[:16] + REPLY[20:24] + REPLY[28:] if variable_ip else REPLY
+    words = [int.from_bytes(checked[i:i+2], "little") for i in range(0, len(checked), 2)]
     host.store_write(256, list(reversed(words)))
     host.look_up(3, writes=True)
     host.enable_in_sync(15)

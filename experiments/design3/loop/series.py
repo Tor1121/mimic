@@ -9,7 +9,7 @@ from pathlib import Path
 from mimic import regs
 from mimic.store import StoreBus, StoreHost
 
-from peers import FAULTS, Options, Peers
+from peers import FAULTS, Options, Peers, reply_frame
 from repeatable import setup
 from turn import REQUEST, ANSWER, Tape, bundle, read_words, replay
 
@@ -17,8 +17,9 @@ from turn import REQUEST, ANSWER, Tape, bundle, read_words, replay
 DEFAULT = [(REQUEST, ANSWER), (bytes(8), bytes(range(8))), (b"\xff"*8, b"\x55\xaa"*4)]
 
 
-def _interval(model, peer, duration, *, until_next=False):
+def _interval(model, peer, duration, *, until_next=False, track=False):
     writes, reads, swaps = [], [], []
+    queued = 0
     for tick in range(duration):
         # Start a fresh decoder at the next USB enable. Neither the
         # receiver nor the application uses any internal machine state.
@@ -27,6 +28,8 @@ def _interval(model, peer, duration, *, until_next=False):
         mid, pads = peer.step(model.pads_out, model.pads_oe)
         addr, word = model.rx.addr, model.rx.word
         model.step(pads, mid=mid)
+        if track and peer.rx and tick >= peer.rx["start"]:
+            queued = max(queued, len(model.fifo[0].rx) + len(model.fifo[1].tx))
         if "macro: write at an address" in model.did:
             writes.append((tick, addr))
         if "macro: look" in model.did:
@@ -35,20 +38,25 @@ def _interval(model, peer, duration, *, until_next=False):
             swaps.append(tick)
     if until_next:
         assert peer.age < duration, 'next poll missing'
-    return writes, reads, swaps
+    return writes, reads, swaps, queued
 
 
 def run_series(pairs=DEFAULT, *, period=48000, fault="", fair=False, return_traces=False,
-               configure=setup, observe=False, timer=False):
+               configure=setup, observe=False, timer=False, identifiers=None, service=None):
     model = Tape()
     bus = StoreBus(model, lambda: 8)
     host = StoreHost(bus, model.n_sm)
     if fair:
         host.page_fair(True)
         assert bus.read(regs.PAGE_ORDER) == 1
-    if timer:
-        if period != 48000:
-            raise ValueError("use the 48000-clock minimum with timer")
+    if timer and period != 48000:
+        raise ValueError("use the 48000-clock minimum with timer")
+    if identifiers is not None and service is not None:
+        raise ValueError("the external socket already supplies its own IDs")
+    changing = identifiers is not None or service is not None
+    if changing:
+        configure(host, timer=timer, variable_ip=True)
+    elif timer:
         configure(host, timer=True)
     else:
         configure(host)
@@ -59,20 +67,31 @@ def run_series(pairs=DEFAULT, *, period=48000, fault="", fair=False, return_trac
         pairs = [read_words(pair) for pair in input().split(",")]
     if len(pairs) < 2 or period < 12000:
         raise ValueError("need at least two exchanges and 12000 clocks per slot")
+    if identifiers is not None:
+        if len(identifiers) != len(pairs) or any(not 0 <= value <= 65535 for value in identifiers):
+            raise ValueError("supply one 16-bit IP identification per exchange")
     items, elapsed = [], 0
     for n, (request, reply) in enumerate(pairs):
         cfg = Options(fault=fault if n+1 == len(pairs) else "", phase=n*7 % 24,
                       ppm=-100 if n % 2 else 100, gap_net=510+17*(n % 24))
-        peer = Peers(request, reply, cfg, series=True, toggle=n % 2, launch=not timer or n == 0)
+        respond = service
+        if identifiers is not None and cfg.fault != "reflect":
+            def respond(_, data=reply, error=cfg.fault, ident=identifiers[n]):
+                return reply_frame(data, error, ident=ident)
+        peer = Peers(request, reply, cfg, series=True, toggle=n % 2, launch=not timer or n == 0,
+                     service=respond)
         advance = timer and n+1 < len(pairs)
-        writes, reads, swaps = _interval(model, peer, 2*period if advance else period,
-                                       until_next=advance)
+        writes, reads, swaps, queued = _interval(model, peer, 2*period if advance else period,
+                                                until_next=advance, track=changing)
         if observe:
             print(n, hex(model.irq), len(writes), len(reads), len(swaps),
                   [s.pc for s in model.sm], flush=True)
         item = peer.finish(model.irq)
         item.update(name="turn_%d" % (n+1), origin=elapsed,
                     waveform_writes=len(writes), lookups=len(reads), swaps=len(swaps))
+        if changing and peer.wire:
+            item["ip_id"] = int.from_bytes(peer.wire[18:20], "big")
+            item["rx_fifo_peak"] = queued
         if item["tx"]:
             assert [i for _, i in writes] == list(reversed(range(64)))
             assert [i for _, i in reads[:256]] == list(reversed(range(256)))
@@ -80,7 +99,8 @@ def run_series(pairs=DEFAULT, *, period=48000, fault="", fair=False, return_trac
             assert reads[255][0] < item["tx"]["stop"]
             item.update(last_write=writes[-1][0], first_read=reads[0][0])
         if item["completed"]:
-            assert [i for _, i in reads[256:]] == list(reversed(range(256, 278)))
+            end = 274 if changing else 278
+            assert [i for _, i in reads[256:]] == list(reversed(range(256, end)))
             assert reads[256][0] >= item["tx"]["stop"]
             assert model.irq == (2 if n%2 == 0 else 0)
             item["last_swap" if timer else "next_ready"] = swaps[-1]
@@ -117,6 +137,8 @@ def run_series(pairs=DEFAULT, *, period=48000, fault="", fair=False, return_trac
                   flevel=levels, pending=pending, replay_sha256=sha256(model.raw).hexdigest())
     if timer:
         result.update(period=None, holdoff=period, intervals=intervals)
+    if changing:
+        result["variable_ip"] = True
     return result, model.raw
 
 
@@ -129,6 +151,7 @@ def main():
     ending = ap.add_mutually_exclusive_group()
     ending.add_argument("--loss", action="store_true", help="omit last ACK and give one extra pulse")
     ending.add_argument("--fault", choices=FAULTS, default="", help="damage last and pulse again")
+    ap.add_argument("--identifiers", help="comma-separated hexadecimal IPv4 IDs, one per exchange")
     ap.add_argument("--fair", action="store_true")
     ap.add_argument("--sim", type=Path, action="append", default=[])
     ap.add_argument("--wires", type=Path)
@@ -141,7 +164,8 @@ def main():
         pairs = [read_words(" ".join(args.words[n:n+2])) for n in range(0, len(args.words), 2)]
     else:
         pairs = DEFAULT
-    result, tape = run_series(pairs, period=12288 if args.stress else 48000,
+    identifiers = None if args.identifiers is None else [int(v, 16) for v in args.identifiers.split(",")]
+    result, tape = run_series(pairs, period=12288 if args.stress else 48000, identifiers=identifiers,
                               fault="no_ack" if args.loss else args.fault, fair=args.fair,
                               return_traces=bool(args.wires), observe=args.observe, timer=args.timer)
     for sim in args.sim:
