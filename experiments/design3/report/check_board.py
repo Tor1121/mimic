@@ -13,7 +13,8 @@ from mimic.spi import SpiBus
 
 from bench import Probe
 from board_image import Recorder, configure, image
-from load_report import IDLE, MODES, preflight, install_after_reset, load_after_reset
+from load_report import IDLE, MODES, STOPPED, preflight, install_after_reset, load_after_reset
+from retry_bench import RetryingEndpoint, WINDOW
 
 HERE = Path(__file__).resolve().parent
 UPY = os.environ.get("MICROPYTHON") or shutil.which("micropython")
@@ -28,11 +29,13 @@ def _setup(sim, mode):
 
 def _deliver(mode, sim):
     report = bytes.fromhex("6a7ffc7e5290b3ff")
-    framed = mode == "sof"
+    framed = mode in ("sof", "recover")
     line = Probe(report, repeat=mode != "single", frame_number=0 if framed else None)
     sim._pads = lambda: line.sample(sim.model.pads_oe, sim.model.pads_out) & (12 if framed else 13)
     sim.run(53_000 if framed else 4608)
     assert line.check(report)
+    if mode == "recover":
+        assert 62 <= line.usb_end - line.ether_start <= 65
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -50,11 +53,18 @@ def test_loader(mode, tmp_path):
     assert trace.records == reference
 
 
-def test_loader_spi():
+@pytest.mark.parametrize("mode", ["sof", "recover"])
+def test_loader_spi(mode):
     # Long setup with the real SpiBus and modeled serial transfer latency.
     sim = Sim(pads=lambda: 8, spi=True)
-    assert install_after_reset(sim.bus, image()) == "sof"
-    _deliver("sof", sim)
+    assert install_after_reset(sim.bus, image(mode)) == mode
+    if mode == "recover":
+        peer = RetryingEndpoint(first_frame=0)
+        sim._pads = lambda: peer.sample(sim.model.pads_oe, sim.model.pads_out)
+        sim.run(144_000 + WINDOW)
+        assert len(peer.rows) == 3 and peer.line is None
+    else:
+        _deliver(mode, sim)
 
 
 @pytest.mark.skipif(not UPY, reason="set MICROPYTHON to a Unix MicroPython executable")
@@ -127,7 +137,7 @@ def test_damaged_file():
 
 def test_preflight():
     blob = image()
-    for reg in (R.ID, R.CTRL, R.DBG_PADOE, R.IRQ, R.SYSCFG, R.PAGE_LOAD, R.STREAM_TX, R.STREAM_RX):
+    for reg in (R.ID,) + STOPPED:
         bus = Stub({reg: 1})
         with pytest.raises(ValueError):
             install_after_reset(bus, blob)

@@ -3,7 +3,7 @@
 These programs fit the same chip with no RTL change.
 Run from the experiment checkout after [staging the chip](../README.md).
 Use the staged chip's Python library with Python 3.10 or newer.
-The three cycle-model commands need no third-party Python packages.
+The cycle-model commands need no third-party Python packages.
 The optional VCD covers the interval with no host access. Times are in
 ps, with each period rounded to 20,834 ps for integer edge times.
 
@@ -12,6 +12,7 @@ chip="$PWD/../design3-trial"
 export PYTHONPATH="$chip/sw"
 lab=experiments/design3/overlap
 python3 "$lab/demo.py" overlap --vcd /tmp/overlap.vcd
+python3 "$lab/evidence.py" -o /tmp/overlap.json
 python3 "$lab/demo.py" checked --vcd /tmp/udp.vcd
 python3 "$lab/demo.py" filtered --report 000004007fffffc0 --vcd /tmp/return.vcd
 ```
@@ -20,6 +21,10 @@ python3 "$lab/demo.py" filtered --report 000004007fffffc0 --vcd /tmp/return.vcd
   ping and serves a USB interrupt IN, its ACK and a second, empty IN.
   Both transmitters and the Ethernet receiver work at the same time.
   The host loads both replies before the run.
+* [**evidence.py**](evidence.py) exports the simultaneous case and
+  summaries of the two quiet-peer references and three damage controls.
+  It decodes all seven packets from the recorded levels, checks their
+  bytes and retains the asynchronous receive edges.
 * **checked** replays an ordinary UDP reply from a private host
   interface. The receiving chip checks the changing IP and UDP
   checksums and offers the last eight bytes on USB. It repeats the
@@ -39,6 +44,19 @@ the peer sees them at the following falling edge, half a clock later.
 `usb_dp` show the resolved digital bus. `usb_enable` distinguishes the
 chip from its peer. `tx_p`, `tx_n` and `tx_enable` show the other pair.
 `irq` and the four program counters are model observations.
+
+In the evidence file, `signals` gives each transition as
+`[time_ps, value]`. Time zero is the first falling-edge sample, after
+24 quiet clocks. Each value lasts until the following transition.
+The low two bits of `usb` are D− and D+ in that order, and those of
+`tx` are the positive and negative transmit pads. Bit 2 marks chip
+drive on either pair. Both enables and the launch are active high.
+`rx` is the sliced asynchronous input. Packet times include USB SYNC
+and EOP, or Ethernet preamble through FCS. Packet hex omits USB SYNC
+and EOP and the Ethernet preamble, retaining all checksum fields.
+Ethernet RX times mark nominal bit boundaries. The corresponding edge
+list retains ±5 ns of jitter. The `facts` section gives conservative
+body windows in sample clocks for the overlap count.
 
 ## What overlaps
 
@@ -184,8 +202,13 @@ overlaps the initial NAK. A different frame arrives while the device
 is sending DATA0 and has no room for another report. With no ACK,
 the next poll still gets that same DATA0. Two valid ACKs advance the
 endpoint through a fresh DATA1 and back to DATA0. The final poll gets
-NAK. The first K of each digital reply is 17 clocks (NAK) or 19 clocks
-(DATA) after the first J of the IN end-of-packet.
+NAK. In the direct replay record the chip's first K appears 17 clocks
+(NAK) or 19 clocks (DATA) after the incoming IN end-of-packet's first
+J. Each record applies its input immediately before a rising edge and
+checks the output immediately after it. A directly wired second chip
+samples that reply one clock later, at 18 or 20. In the other direction
+an ACK record offset of 19 means the sending chip would put its output
+on the pins at 18, to reach the receiver's next input at 19.
 
 ## Short checks on a staged chip
 

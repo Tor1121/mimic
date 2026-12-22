@@ -11,6 +11,12 @@ The two masked input comparisons detect SE0 and SE1. The line coder
 stays in USB NRZI mode for the entire run. The Ethernet output uses
 raw pin levels.
 
+In the **recover** program, the chip sends a numbered SOF token and
+an IN token every millisecond. After a fresh report it starts Ethernet
+while sending the USB ACK. If that ACK is lost, the repeated DATA
+packet gets another ACK and no second datagram. The host computer
+can stay off the SPI bus indefinitely.
+
 ## See a report
 
 Run from the experiment checkout after [staging the chip](../README.md).
@@ -25,6 +31,8 @@ python3 "$here/show.py" 7fc3ff018000a601 --capture /tmp/report.pcap
 python3 "$here/show.py" 7fc3ff018000a601 bad-1234567890abcdef abffffffffffffcd \
     --capture /tmp/sequence.pcap --waveform /tmp/sequence.vcd
 python3 "$here/automatic.py" sof
+python3 "$here/show.py" --recover 7fc3ff018000a601 bad-retry retry abffffffffffffcd \
+    --capture /tmp/recovered.pcap --waveform /tmp/recovered.vcd
 ```
 
 These commands use the cycle model. Supply any eight bytes per
@@ -42,13 +50,22 @@ with the request pin held low. It checks SOF numbers 2,046 and 2,047
 through wrap, then zero through three. A CRC error and a missing reply
 keep the pending DATA toggle.
 
+The fourth command shows what happens after a lost host ACK. The
+peripheral repeats DATA0 first with a damaged CRC, then intact. Open
+the capture to see only the original DATA0 report and the new DATA1
+report. Replace `--recover` with `--serial` for the same recovery policy
+with a later Ethernet start. The VCD timescale is one picosecond. The
+sample time is rounded independently so every three clocks take exactly
+62,500 ps.
+
 ## What overlaps
 
 | Path | USB and Ethernet | SPI use after setup |
 |---|---|---|
 | Host reference | Wait for validation, read the two words, encode the whole frame, then start Ethernet | Four reads and 148 writes |
 | One shot | Start Ethernet while the USB ACK is leaving. Calculate the final 20 bytes while transmitting the prefix | None |
-| Repeated | Finish the ACK, then turn the USB transmitter into the tail encoder. Compute while the other machines transmit | None |
+| Repeated, including serial retry | Finish the ACK, then turn the USB transmitter into the tail encoder. Compute while the other machines transmit | None |
+| Recover | Start the preamble during ACK. Compute the tail after ACK while the prefix is still leaving | None |
 
 In each path the CRC register does one job at a time. USB uses CRC16.
 After acceptance the chip starts CRC32 from a precomputed seed for the
@@ -75,6 +92,14 @@ Changing the SPI timing can change the one-shot polling phase by two
 clocks. The receiver checks the ACK and each Ethernet sample under
 either schedule.
 
+In the five-poll direct RTL replay of the recover program, clock zero
+follows setup. SOF and IN start 323 clocks apart, with 48,000 clocks
+between successive starts of each kind. The three fresh replies produce
+simultaneous enables in [48561,48624), [144653,144718) and
+[240565,240630), or 63, 65 and 65 clocks. Both intervening retransmissions
+receive ACK. The ACK gap from return to J is 19 clocks on a fresh DATA
+packet and 18 on a repeat. With serial retry the gap is 18 for both.
+
 ## Programs and memory
 
 | Resource | One shot | Repeated |
@@ -100,6 +125,15 @@ toggle. Success advances the toggle. SM2 delivers twenty 32-bit words
 of Manchester symbols to SM3 over the next queue. The output pair
 stays enabled through the handoff. The encoder can stall on a full
 queue. Neither transmitter can wait for data once transmission begins.
+
+The two retry profiles add pages 6 and 7 to the SOF program. SM1 sends
+both legal SYNC and PID words over the same queue, followed by the
+observed header. SM2 compares them during payload reception, while
+SM1 continues checking CRC16, length and EOP. A valid header with the
+previous toggle requests ACK only. SM2 never publishes its bytes to
+Ethernet. The transmitter is responsible for resending identical bytes
+as required by USB 2.0 §8.6.4, Figure 8-47. No copy of the last payload
+is needed in this receiver.
 
 ## Wire format
 
@@ -130,9 +164,9 @@ is 64 or 72 bytes from destination address through FCS.
 
 This is one preconfigured USB IN transaction type and a unidirectional
 Ethernet frame source. There is no attach, enumeration, hub
-support or control transfer. A wrong DATA toggle gets no ACK and
-produces no frame. In particular this does not implement a general
-host's duplicate ACK policy. The one-shot program needs a fresh setup
+support or control transfer. Only the two retry profiles ACK an intact
+DATA packet with the previous toggle. All profiles suppress Ethernet
+for that packet. The one-shot program needs a fresh setup
 after success or rejection. The rearming program assumes an idle line
 between polls. A request arriving while busy is not queued.
 
@@ -157,8 +191,10 @@ during a transaction.
 | `timeout` | 48,000 idle clocks at the request WAIT after cleanup | 384 |
 | `periodic` | A 48,000-clock timer on SM3 | 384 |
 | `sof` | The same timer issues SOF and schedules IN at a fixed phase | 512 |
+| `sof`, `ack_retry=True` | ACK valid repeats without forwarding them | 576 |
+| `sof`, `ack_retry=True, early_grant=True` | Grant Ethernet during ACK on a fresh packet | 576 |
 
-Leave GPIO0 low for the last three modes. The timeout mode includes
+Leave GPIO0 low in all timer modes. The timeout mode includes
 the time spent working and rearming. The test sequence measured
 intervals of 51,421 through 52,231 clocks. The periodic mode avoids that
 variation. Its timer counts down every four clocks, including the SE1
@@ -240,7 +276,7 @@ file contains register commands and a SHA256 to detect corruption. Use
 only images you trust. The digest does not establish who made them.
 
 ```sh
-python3 "$here/board_image.py" /tmp/report.bin --mode sof
+PYTHONPATH="$trial/sw:$PWD" python3 "$here/board_image.py" /tmp/report.bin --mode recover
 ```
 
 Use the staged chip's `sw/board/pico_fpga.py` SPI wiring and copy that
@@ -255,14 +291,131 @@ the target is separate from the Pico's SPI pins.
 ```python
 import pico_fpga
 from load_report import load_after_reset
-bus = pico_fpga.connect(clk_hz=48_000_000).bus
+bus = pico_fpga.connect(spi_hz=6_000_000, clk_hz=48_000_000).bus
 load_after_reset(bus, "report.bin")
 ```
 
+The SCK limit with the input filter enabled and reads in use is
+6 MHz at a 48 MHz target clock. With a 125 MHz SPI source, a Pico's
+closest slower divider is 22, giving about 5.682 MHz. The RP2040
+datasheet §4.4.3.6.1 gives the divider as `CPSDVSR × (1 + SCR)` with
+an even prescaler. Check the actual clock and wiring on the board.
+Lower the requested SPI speed for a longer connection.
+
 The loader checks the ID, stopped state, idle inputs and both comparator
-readbacks before initializing SRAM. It checks both stream completions.
+readbacks before initializing SRAM. It also checks for non-default pad
+settings and any compatibility controls present in the installed
+register map. It checks both stream completions.
 If loading fails, reset before retrying. After success, leave SPI idle.
-The `sof` program starts at frame zero. The other image modes are
+Both `recover` and `sof` start at frame zero. The other image modes are
 `single` and `request`, which need the external trigger. Reset before
 reusing the port. A fresh host and SPI bus object are required, because
 the setup bypasses the driver's configuration cache.
+
+For the FPGA header mapping in the repository, verify the version and
+orientation on the board. The older low-speed USB example reverses the
+roles of GPIO2 and GPIO3. This full-speed profile uses the mapping below.
+The SPI control lines are separate from the bidirectional protocol pins.
+
+| Signal | Chip port | FPGA header signal | Pico |
+|---|---|---|---|
+| Chip select | ui_in 0 | GPIO[0] | GP17 |
+| SCK | ui_in 1 | GPIO[1] | GP18 |
+| MOSI | ui_in 2 | GPIO[2] | GP19 |
+| MISO | uo_out 3 | GPIO[3] | GP16 |
+| Request | uio 0 | GPIO[10] | Hold low during setup and in timer modes |
+| D− | uio 2 | GPIO[12] | External USB interface |
+| D+ | uio 3 | GPIO[13] | External USB interface |
+| TD+ | uio 4 | GPIO[14] | External Ethernet transmit interface |
+| TD− | uio 5 | GPIO[15] | External Ethernet transmit interface |
+
+Use a common ground. The digital package tests do not qualify physical
+interfaces or establish that the target board carries the required
+48 MHz design. This loader has been tested with simulations and Unix
+MicroPython. It has not been tried on a physical Pico.
+
+## Reproduce the checks
+
+Use the staged simulator with the matching software and run from the
+experiment checkout. The model and package checks here used
+Python 3.11. Include the local source root for the cold-start
+helper. Set `MICROPYTHON` to a Unix MicroPython executable or put
+`micropython` on PATH to include all the loader checks.
+
+```sh
+export PYTHONPATH="$trial/sw:$trial/sw/tests:$trial/verif/replay:$PWD:$here:$here/../link:$here/../overlap"
+export REPLAY_SIM="$trial/verif/replay/obj_dir/Vreplay_top"
+make -C "$trial/verif/replay"
+python3 "$here/assemble.py" "$PIOASM"
+(
+    cd "$here"
+    python3 -m pytest -q -p recorder check_report.py audit_report.py \
+        check_repeat.py audit_repeat.py automatic.py wires.py \
+        check_three.py check_round_trip.py check_board.py check_capture.py
+)
+python3 "$here/retry_check.py" "$REPLAY_SIM" --overlap
+python3 "$here/retry_check.py" "$REPLAY_SIM" --overlap --damage
+python3 "$here/retry_check.py" "$REPLAY_SIM"
+python3 "$here/sof_words.py" "$REPLAY_SIM"
+python3 "$here/sof_wire.py" "$REPLAY_SIM"
+python3 "$here/timed_check.py" "$REPLAY_SIM" sof --clean
+python3 "$here/timed_check.py" "$REPLAY_SIM" sof --arrival
+python3 "$here/timed_check.py" "$REPLAY_SIM" sof --lengths
+for clock in sof periodic timeout
+do
+    python3 "$here/timed_check.py" "$REPLAY_SIM" "$clock"
+done
+python3 "$here/stress.py" "$REPLAY_SIM" 1024
+python3 "$here/challenge.py" "$REPLAY_SIM" 100
+python3 "$here/clock_grid.py" "$REPLAY_SIM"
+```
+
+The pytest recorder compares driven pins, directions and register
+reads against the Verilog on every recorded edge. The direct checks
+below it use the model only to record the initial register setup. They
+predict all later clocks independently. Most include a wrong prediction
+that the simulator must catch. On a chip with the rotating page order,
+repeat the first retry command with `--fair` to write and read the
+selector before checking identical subsequent clocks.
+
+`sof_words.py` isolates SM1. `sof_wire.py` runs the ordinary SOF
+transmitter with it. Both shorten the run by manually returning to
+the start pages between frames. They check the frame counter and
+CRC and, in the second case, the actual line encoding including
+stuffing. The separate timed runs use the ordinary programs on all
+four machines with full 48,000-clock periods.
+
+### Package simulation
+
+```sh
+"$here/package.sh" "$trial" report_pins,repeat_pins
+"$here/package.sh" "$trial" timer_pins
+"$here/package.sh" "$trial" sof_retry_pins
+"$here/package.sh" "$trial" board_image_pins
+```
+
+These cocotb tests load the chip through its SPI pins and use only
+the package pins after setup. They check every sampled level, including
+gaps, and read status at the end. The wrapper reuses a single compiled
+two-state RTL design. Its explicit initialization options and behavioral
+array do not model unknown values or timing in a physical memory. The
+same test modules can also be selected in the repository's four-state
+gate simulation with the matching netlist and process models.
+
+The last test uses the literal `recover` board image with one SPI
+transaction per register access and no change to the input filter.
+One SCK period takes eight system clocks. The 20,834 ps simulation
+clock therefore gives a 166,672 ps SCK period. The other tests use
+burst writes and a faster write clock after disabling the input filter.
+
+### Reuse the waveform
+
+Run `python3 "$here/wires.py" > /tmp/wires.json` or set `D3_WIRE_TRACE`
+to a new path during the recorded pytest run. The samples cover a fresh
+DATA0, its retry and a fresh DATA1. Each row of `runs` gives a count of
+clocks followed by pin inputs, output enables and driven levels. Combine
+them using `(pads_in & ~output_enable) | (pads_out & output_enable)`.
+The `polls` list gives absolute sample indices for packet starts,
+releases and the overlap. The digest covers the uncompressed triples
+of input, enable and output bytes. All intervals exclude the final
+index.

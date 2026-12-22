@@ -10,16 +10,23 @@ import time
 from mimic import regs as R
 
 MAGIC = b"MRPT\x01"
-MODES = ("single", "request", "sof")
+MODES = ("single", "request", "sof", "recover")
 IDLE = 127
 MAX_RECORDS = 2048
 LIMIT = 8 + 5 * MAX_RECORDS + 32
+# Check the two optional controls when the staged register map has them.
+STOPPED = (R.CTRL, R.DBG_PADOE, R.IRQ, R.SYSCFG, R.PAGE_LOAD, R.STREAM_TX, R.STREAM_RX,
+           R.INPUT_SYNC_BYPASS, R.PAD_IN_INV, R.PAD_OUT_INV, R.PAD_OE_INV)
+if hasattr(R, "PIO_COMPAT"):
+    STOPPED += (R.PIO_COMPAT,)
+if hasattr(R, "PAGE_ORDER"):
+    STOPPED += (R.PAGE_ORDER,)
 
 
 def preflight(bus):
     if bus.read(R.ID) != R.ID_VALUE:
         raise ValueError("unexpected chip ID")
-    for reg in (R.CTRL, R.DBG_PADOE, R.IRQ, R.SYSCFG, R.PAGE_LOAD, R.STREAM_TX, R.STREAM_RX):
+    for reg in STOPPED:
         if bus.read(reg):
             raise ValueError("start with a freshly reset, stopped chip")
     if bus.read(R.PINS) & 13 != 8:

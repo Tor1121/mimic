@@ -46,6 +46,8 @@ def configure(host, mode):
     clear_at_power_on(host)
     if mode == "single":
         prepare(host)
+    elif mode == "recover":
+        arm(host, cadence="sof", ack_retry=True, early_grant=True)
     else:
         arm(host, cadence=mode)
 

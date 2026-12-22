@@ -6,6 +6,8 @@ capture is still needed.
 
 * Add `--interruptions` for [62 more non-driving observations](#optional-interruption-tests)
   on forced instructions, pending EXEC children and delays.
+* An independent [side-set and branch probe](#side-set-and-branch-interactions)
+  checks direction writes, transparency and EXEC through a host branch.
 * The separate [physical feedback check](#optional-physical-feedback-check)
   drives one selected GPIO. Use only a bare board with that pin isolated.
 * [Repeat the actual line on a Pico](#repeat-the-actual-line-on-a-pico)
@@ -406,6 +408,75 @@ children write immediately. The emulator does not settle these questions.
 Compare the two reports with `python3 check_force.py --emulator` and
 `python3 check_force.py --emulator --immediate`.
 
+### Side-set and branch interactions
+
+[This separate generator](check_interactions.py) uses an idle PIO0, SM0
+and SM1 and slots 0–4. It makes no GPIO mux changes. The script is
+generated locally. Use a fresh boot and the same precautions as the
+main probe. Its 50 observations have their own tag `D3P`, so earlier
+captures are unchanged.
+
+```sh
+work="$(mktemp -d)"
+python3 check_interactions.py --emit > "$work/interactions.py"
+mpremote connect /dev/ttyACM0 run "$work/interactions.py" > "$work/observed.txt"
+python3 check_interactions.py --read "$work/observed.txt"
+python3 check_interactions.py --immediate --read "$work/observed.txt"
+```
+
+**Can side-set still control direction when inline gating suppresses
+the data?** Sections 3.5.1 and 3.5.6, pp. 331–332 and 341–342, specify
+separate arbitration of direction and level and give side-set priority
+on overlap. The [SDK configuration](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_pio/include/hardware/pio.h#L529-L545)
+and Table 382 p. 376 use bits 30 and 29 for optional side-set and
+directions. Two side bits plus one optional flag take three instruction
+bits. The script compares `dirs-` and `levels-` rows by swapping the
+destinations. The low bytes always pack direction above level.
+
+| Rows | Side-set to directions | Side-set to levels | What distinguishes the cases |
+| --- | --- | --- | --- |
+| `priority` | `0001` | `0100` | Without sticky, side 0 overrides a valid OUT of 2. |
+| `split`, `separate` | `0302 0102` | `0203 0201` | Side 3 and OUT 2 update different registers. A lower machine can replace the side value alone. |
+| `transparent`, `retained` | `0301 0201` | `0103 0102` | A suppressed OUT still has side effects. A fresh OUT of 2 must hold against the lower writer. |
+| `nonpin` | `00010201` | `00010102` | OUT X with enable bit clear should put 1 in X without dropping the previous pin claim. X occupies bits 23–16. |
+| `blocked`, `released` | `80000101 0201` | `80000101 0102` | A stalled WAIT asserts side 1 on the held pins. After IRQ 4 clears, the held data should reappear. |
+| `suppressed`, `lower` | `0001 0301` | `0100 0103` | With both writers targeting the same register, a transparent OUT allows side 0 and then the lower writer's 3. |
+
+Page 332 specifies immediate side-set on a stall. Whether this wins
+again when a lower writer arrives **later** in the stall needs a
+measurement. The unmodified emulator differs on 10 of these 20
+stopped-machine observations. It allows the lower writer's 3 through
+during the stall in both directions, and has no retained pin claim.
+Use `python3 check_interactions.py --emulator` to see individual values.
+
+**What happens when a host instruction writes PC during an EXEC
+child?** Section 3.5.7 pp. 343–344 gives the normal resumption rule
+and warns that a stalling direct command overwrites the child. All
+commands here complete immediately. Compare a branch changing PC, a
+branch falling through and a MOV that writes the same PC back. The
+[SDK restart rule](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_pio/include/hardware/pio.h#L1150-L1168)
+and Table 368 p. 372 clear the pending child while preserving PC.
+For both MOV EXEC and OUT EXEC the child waits for IRQ 4 at PC 1.
+Every `before` row should be `01000000`. The high byte includes PC,
+the next byte holds IRQ and the low byte holds the output. A preserved
+child leaves `01000000` before IRQ, consumes IRQ 4 and finishes at
+`02000001`. If dropped, the program runs early and IRQ 4 stays high.
+
+| Host command | After resume | After IRQ 4 |
+| --- | --- | --- |
+| None | `01000000` | `02000001` |
+| JMP 3 | `04000002` | `04100002` |
+| JMP !X, 3 with X = 1, direct issue | `01000000` | `02000001` |
+| JMP !X, 3 with X = 1, next-clock issue | `02000001` | `02100001` |
+| MOV PC, X with X = 1, or restart | `02000001` | `02100001` |
+
+The readers differ on four rows. Each exits 1 if any observed value
+differs from its own prediction. Record discrepancies even if both
+predictions fail. A 1 in `nonpin` bits 23–16 with a lower writer's
+3 in the selected register would indicate that OUT X updated X while
+releasing the previous pin write. A value of 31 in X would indicate
+that the OUT itself did not reach X.
+
 ## Repeat on the host
 
 Use the development environment's `PIOASM` and `PIO_THIRD_PARTY` variables.
@@ -427,6 +498,7 @@ python3 -m pytest -q -s -p recorder "$demo/check_status.py" "$demo/check_latency
 python3 -m pytest -q -s -p recorder "$demo/check_board_scan.py"
 python3 -m pytest -q -s -p recorder "$demo/check_edges.py" "$demo/check_feedback.py"
 python3 -m pytest -q -s -p recorder "$demo/check_force.py"
+python3 -m pytest -q -s -p recorder "$demo/check_interactions.py"
 python3 "$demo/check_status.py" --emulator
 python3 "$demo/check_edges.py" --model
 python3 "$demo/check_edges.py" --emulator
@@ -588,7 +660,13 @@ The issued word released the counter at the same offset as IRQ_FORCE.
 All 62 interruption observations matched direct issue, including the
 21 differences from next-clock issue. All three relocated line images
 retained the complete expected traces when used with direct issue and
-the additional input stage.
+the additional input stage. All 80 prior checks matched the preceding
+combined revision in outcome and per-test clock counts with bit 5 clear.
+Together these runs passed 90 checks on 79 chip instances over 235,335
+clocks. Four more interaction checks compared both assemblers, the
+emulator and both issue paths. Each issue path used 4,662 replay clocks.
+The direct-issue revision passed **94 checks on 81 chips over 244,659
+clocks** including these follow-ups.
 
 [Five package records](package-runs.json) include the source tree for each
 run, the process model digests, transfers, launch clock, total clocks and

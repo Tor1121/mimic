@@ -52,5 +52,7 @@ It asks which stalled, delayed and EXEC instructions survive a host write.
 Two predictions
 differ on 21 rows. If neither matches all 62, the reader shows both
 predictions and the observations for affected rows and returns 1.
+The separate [side-set and branch probe](README.md#side-set-and-branch-interactions)
+checks simultaneous direction and data writes and branches during EXEC.
 [Actual layered video](README.md#repeat-the-actual-line-on-a-pico) needs the
 pinned program files and runs separately.

@@ -441,3 +441,41 @@ The default report is now the same as in the package test, so its
 USB drive hash matches that test too. The second command compared
 all 1,455 complete ping requests and all 1,455 replies to the earlier
 byte generators, including even and odd lengths. All matched.
+
+### 11 · preserve the actual simultaneous traces
+
+Prioritize a compact machine-readable record over a hand-drawn
+timing example. A reader should be able to inspect the host-silent
+interval, decode each actual packet from its wire transitions, and
+compare the simultaneous case with each quiet peer and each damaged
+control. Record the chip drive and enable levels, sliced asynchronous
+receive, the launch and the expected and observed packet bytes.
+The record is derived from the checked run. It needs no chip resources
+and costs one simulated window per case plus a few tens of kilobytes
+of JSON. Keep the existing CLI and VCD output unchanged.
+
+The first [export](evidence.py) used the C2 cycle model with no
+third-party Python packages.
+
+```sh
+PYTHONPATH="$chip/sw" python3 -B -S "$lab/evidence.py" -o /tmp/overlap.json
+```
+
+The 35,683-byte UTF-8 file including the newline has SHA-256
+`950ec3dca53b38efa99c804d0a1bb343c5cab7ee2340ab6bec1d5e15700e1176`.
+There are seven packets, 160 USB, 1,316 TX, 875 RX and three GO
+entries counting each initial value. [Reconstructing](check_evidence.py)
+the chip samples from these entries reproduced both output digests and
+the 476-clock overlap. All packets decoded and matched, including CRCs.
+Separately, the checked host script saw a valid ACK, a 65-byte
+received frame with good FCS and the transmitted 98-byte reply to
+an earlier request. No host accesses in the 4,344-clock window.
+
+One timing convention matters when connecting two chips. In the
+direct [paced](paced.py) record each input is applied before the
+rising edge, then the output is checked after it. The offsets of 17
+and 19 to the first K are record counts. A second synchronous chip
+sees that K on the following edge, at 18 and 20 respectively. With a
+host ACK at 19 in the direct record, the returning signal would have
+been produced by the other chip at 18. The evidence file uses the
+separate falling-edge observation convention of the cycle-model VCD.

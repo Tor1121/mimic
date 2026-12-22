@@ -316,3 +316,85 @@
   0x30 direction mask in the extra-frame diagnostic. The bad forecast
   is during ACK, so it must enable both pairs (0x3c). Correct that
   assertion and repeat. The interrupted board model was resumed.
+* All ten board-loader tests passed. Twenty model instances matched
+  426,480 clocks on each RTL. The timing model over a 6 MHz SPI bus
+  accounted for 299,267 clocks including image creation. Unix
+  MicroPython matched every SPI byte and wait for the three images.
+  Damaged files, wrong ID, active chip, non-idle lines and a missing
+  second comparator all failed before store setup. These are software
+  and digital checks. No hardware was connected.
+* The early-grant replay passed including both negative controls.
+  Five polls, 289,720 C2 clocks, SHA256
+  `ee26ea4ad95028346c13800e8c2f6c48ba7d299276ea184f55147a608a245584`.
+  Both pairs drove on [48561,48624), [144653,144718) and
+  [240565,240630) relative to setup return. ACK began 19 clocks
+  after J for each new packet and 18 for the two repeats. The test
+  caught a missing ACK at 98,674 and a second Ethernet frame at
+  98,687. No watchdog flag.
+* Extend the board image to include the early-grant profile as
+  `recover`, and check for stale pad inversion, synchronization and
+  optional compatibility modes before any writes. Budget another
+  66 register writes. Test all four images and include a complete
+  fresh, repeat, fresh transaction sequence after a serial upload.
+* At 289,722 clocks with fair priority the only difference was the
+  two-clock prefix. The full trace SHA256 was
+  `fef3510099e7d173e441d967c2e940f810dab640809e96504c657a9c93910cba`
+  with the same remaining bytes and all three overlap intervals.
+  The two controls failed at 98,676 and 98,689.
+* After the main checks, rank source clock tolerance above more packet
+  templates. The existing ±2,000 ppm sample grid misses the full-speed
+  function limit of ±2,500 ppm in USB 2.0 §7.1.11. In the external
+  request profile, partition a full sample clock by every edge that can
+  move between adjacent samples. Try every resulting digital pattern
+  on a short and a heavily stuffed eight-byte report. Distinguish a
+  missing transfer from an incorrect ACK or packet. No more gates.
+* The viewer trace spans 148,268 samples, SOF 2,047 through one.
+  Both pairs drove during [48561,48624) and [144565,144627). The
+  duplicate DATA0 received its ACK at 96,605. Each fresh packet had
+  16 lookups while a page was loading. The smallest lookup leads
+  were four and five clocks. The smallest linked-queue lead stayed
+  308 clocks. Moving the grant earlier absorbed encoder backpressure,
+  leaving 1,474 and 1,475 waits on the full queue. Neither transmitter
+  waited and no watchdog fired.
+* VCD review found the generic helper combines inputs from before a
+  clock with the outputs after that clock. Use a copy with output,
+  enable and PC arrays aligned to the same instant as each input.
+  Reopen the resulting VCD and pcap files, compare the absolute times
+  and re-decode the packets as a separate check.
+* After the shorter package tests, rank a run of the identical Pico
+  image as the next package check. Real SPI mode 0 transactions via
+  host pins, one register per select, one SCK period per eight chip
+  clocks for reads and writes. No filter change, burst rewrite or
+  extra initialization. Costs about 265,000 setup clocks plus one
+  framed report on the wires. Compare every loader read and check the
+  packet and statuses after arming.
+* The run-length trace passed 150,340 replayed clocks per RTL,
+  including setup and the last read. The 148,268 service samples
+  hash to `5757785068ccae0561601d8b6fd188e28b331b315599d2bb36f864bae94995b5`
+  using the inspected input, direction and output bytes in that order.
+* The first two-chip USB coupling failed a wire assertion. Both RTL
+  simulations had reproduced both models through all 493,246 clocks.
+  The direct receiver test counted record offsets. A record supplies
+  inputs before a rising edge and observes outputs after that edge.
+  When connected directly, the receiving instance samples a new
+  output on the *next* edge. Its expected gaps from IN end to reply
+  K should therefore be 18 clocks for NAK and 20 for DATA. Preserve
+  the programs, connection, input bytes and ACK loss. Recheck after
+  correcting the time reference.
+* The Pico SPI divider is even (RP2040 datasheet §4.4.3.6.1). For a
+  125 MHz peripheral clock its closest choice below the 6 MHz target
+  is 125 MHz divided by 22. The literal package fixture uses an
+  exact divide-by-eight from its 20,834 ps clock, or 5.999808 MHz.
+* The no-loss coupling control failed the same high-level check
+  after matching both RTLs for 493,246 clocks. Keep both traces
+  distinct from the successful proof once corrected.
+* After the core checks, rank a self-contained Pico bench for the
+  one-shot program over a passive logic capture. On a nominal 120 MHz
+  Pico, one state machine checks the 32-bit IN pattern and both pins
+  throughout the three EOP bits. A preloaded FIFO holds a bounded
+  reply. Two more state machines sample the pairs for DMA, with the
+  same first K as trigger. Cost three machines and two DMA channels on
+  the external board, about 3 KiB of buffers, a protected 3.3 V logic
+  connection and no additional ASIC resources. Demand a deliberately
+  wrong USB CRC gets neither ACK nor Ethernet. Keep any claim to
+  assembly, emulation and trace decoding until hardware is tried.

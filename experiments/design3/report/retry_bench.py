@@ -11,8 +11,9 @@ NEXT = bytes.fromhex("de7362cb0019bb01")
 
 
 class RetryingEndpoint:
-    def __init__(self, overlap=True):
+    def __init__(self, overlap=True, first_frame=FRAMES[0]):
         self.overlap = overlap
+        self.frames = [(first_frame + i) % 2048 for i in range(len(FRAMES))]
         self.rows = []
         self.now = 0
         self.line = None
@@ -26,7 +27,7 @@ class RetryingEndpoint:
                 assert self.now == self.rows[-1]["sof_enable"] + 48_000
             self.start = self.now
             self.data = (FIRST, FIRST, NEXT)[i]
-            self.line = Probe(self.data, repeat=True, frame_number=FRAMES[i], gap=(8, 66, 19)[i],
+            self.line = Probe(self.data, repeat=True, frame_number=self.frames[i], gap=(8, 66, 19)[i],
                               pid="DATA0" if i < 2 else "DATA1")
         pins = 8
         if self.line:
@@ -36,7 +37,7 @@ class RetryingEndpoint:
                 assert line.check(self.data, duplicate=i == 1)
                 assert line.ack_gap == (19 if self.overlap and i != 1 else 18)
                 t = self.start
-                row = dict(frame=FRAMES[i], pid="DATA0" if i < 2 else "DATA1", report=self.data.hex(),
+                row = dict(frame=self.frames[i], pid="DATA0" if i < 2 else "DATA1", report=self.data.hex(),
                            duplicate=i == 1, sof_enable=t, sof_K=t + 2, sof_release=t + line.sof_end,
                            in_enable=t + line.token_start, in_K=t + line.token_start + 2,
                            in_release=t + line.token_start + len(line.token),

@@ -108,6 +108,8 @@ class Traffic:
         start = 504.7 + (case.phase % 24) * (500 / 48 / 24)
         bit = 100 / (1 + case.ethernet_ppm / 1e6)
         self.events = []
+        self.rx_nominal_ps = [round((start + n*bit)*1000)
+                              for n in (0, 64, 64+(len(self.rx)-4)*8, 64+len(self.rx)*8)]
         if self.have_net:
             for ns, level in edges(self.rx, start=start, ppm=case.ethernet_ppm,
                                    jitter=case.jitter, seed=case.phase + 172):

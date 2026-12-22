@@ -1,5 +1,6 @@
 """Choose a report after setup. See it in a UDP datagram from the output pins."""
 import argparse
+from copy import copy
 from pathlib import Path
 from struct import pack
 
@@ -18,11 +19,17 @@ def parse(text):
 
 
 def write_vcd(sim, path):
+    # Sim logs each input before a step and its resulting outputs just
+    # after it. Align them at the pre-step instant, as Probe sees them.
+    view = copy(sim)
+    view.out = [0] + sim.out[:-1]
+    view.oe = [0] + sim.oe[:-1]
+    view.pc = [(0,) * sim.model.n_sm] + sim.pc[:-1]
     # The library's nanosecond time base rounds 48 MHz to 21 ns.
     # First ask for cycle numbers, then round each absolute time to
     # the nearest picosecond. Three cycles always take 62,500 ps.
-    sim.write_vcd(path, names={0: "request", 2: "dm", 3: "dp", 4: "tdp", 5: "tdm"},
-                  pins=[0, 2, 3, 4, 5], clk_hz=1_000_000_000)
+    view.write_vcd(path, names={0: "request", 2: "dm", 3: "dp", 4: "tdp", 5: "tdm"},
+                   pins=[0, 2, 3, 4, 5], clk_hz=1_000_000_000)
     lines = path.read_text().splitlines()
     assert lines[0] == "$timescale 1ns $end"
     lines[0] = "$timescale 1ps $end"
