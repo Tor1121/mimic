@@ -3053,3 +3053,57 @@ have a SAT witness. The combined step is still running.
   All 20 archive tests passed, including rejection of a changed ZIP
   digest and two artifacts targeting the same output. The four remaining
   digital groups for each circuit still need passing receipts.
+
+### 18:32 UTC · Rank a second off-mode proof
+
+1. Compare the starting chip with C2 and D2 at the ports of the
+   **actual** clock gates and configuration latches as well as at
+   every other register, memory command and output. The current
+   frame-by-frame proof uses a flip-flop implementation plus the
+   sequencer and generic latch proofs. A mismatched latch enable or
+   inverted input in only the fabrication build might evade it. Cut
+   the real cells out only after pairing actual instances and routing
+   every data and control input to the comparison. Check every gated
+   register belongs to the same clock. The digital proof must not
+   depend on the sampled schedule, a friendly host or a program.
+   Cost is formal runs and zero gates.
+2. Deliberately perturb a latch, a gate and a domain attachment.
+   The first two must make the combinational assertion fail. The
+   last should fail the clock check before solving. Keep layout
+   delays a separate experiment. This check cannot establish safe
+   analog behaviour or equivalence of two different cell types.
+
+### 18:41 UTC · Verify the paths and budget a backup placement
+
+* The new comparison, digital evidence and layout readers passed
+  323 checks together before the additional archive tests. A fresh
+  compilation reproduced the D2 viewer binary, packed image and
+  four random trials byte for byte. All 129 recordings matched the
+  earlier dual-simulator comparison, 427,339 clocks.
+* [Slow timing preparation](../experiments/design3/timed) from the
+  new D2 50% extraction step matched 101,852 wires and 98,856 cell
+  pairs before adapting the memory model, 98,841 pairs after.
+  The expected counts of conditional alternatives and digital timing
+  check blocks were 58,205 and 5,766. The independent count and the
+  generated input agree. The delay file includes a new date. This
+  was a preparation check on the timing step output. Simulation and
+  comparison with the final directory are separate.
+* A quick inspection attempted to read the parent JSON while Yosys
+  was still writing it and stopped on a truncated string. Reading
+  after extraction showed 2,455 flip-flops, 2,963 latches and 40
+  clock gates. Clean extraction of both cores took 8m16s. The
+  generic cut would have lost the individual clock domains. Record
+  the clock source of each bit before that cut.
+* The longest D2 route is near the 337-minute limit. Prepared
+  diagnostic reading of the timing state and its own cell, area
+  and wire counts even if the launcher cannot record the end time
+  or exit status. All 12 tests passed. Such a record cannot
+  establish a completed route.
+* **Rank the fallback before building.** First complete repair on
+  every successful D2 route, and compare against the parallel C2
+  choices. If a density is lost, try a 52% start. Its geometry
+  changes congestion and path lengths. It also risks another
+  expensive routing repair. A second request below the minimum
+  density could silently reuse the same 48% start. Count only
+  distinct completed placements. Never credit a repair on data
+  that did not reach its final views.

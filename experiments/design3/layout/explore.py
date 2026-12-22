@@ -25,14 +25,22 @@ def inspect_reports(folder):
     require((folder / "image.txt").read_text().strip() == IMAGE, "Unknown image")
     config = load(folder / "config_merged.json")
     require(config["CLOCK_PERIOD"] == 20.833333, "Wrong period")
-    start, end = (datetime.fromisoformat((folder / name).read_text().strip()) for name in ("start", "end"))
+    start = datetime.fromisoformat((folder / "start").read_text().strip())
+    # Cancellation may stop the shell itself. A later artifact upload can
+    # preserve extracted timing without ever recording an exit or end time.
+    finished = all((folder / key).is_file() for key in ("end", "exit.code"))
+    if finished:
+        end = datetime.fromisoformat((folder / "end").read_text().strip())
+        require(end >= start, "End before start")
     result = dict(variant=label, source=source["src"], staged_tree=source["tree"],
                   requested=config["PL_TARGET_DENSITY_PCT"], clock_ns=config["CLOCK_PERIOD"],
-                  stage_seconds=int((end - start).total_seconds()),
-                  tool_exit=int((folder / "exit.code").read_text().strip()),
+                  stage_seconds=int((end - start).total_seconds()) if finished else None,
+                  tool_exit=int((folder / "exit.code").read_text().strip()) if finished else None,
                   reported_checks=load(folder / "collection.json"),
                   last_step=sorted(path.name for path in folder.glob("[0-9]*-*") if path.is_dir())[-1])
     result["phase"] = "incomplete"
+    if not finished:
+        result["interrupted"] = True
     # An interrupted route can still have a valid post-route STA report.
     # Never substitute mid-route STA or early estimates for missing signoff.
     routed = list(folder.glob("*-openroad-stapostpnr/state_out.json"))
@@ -58,6 +66,12 @@ def inspect_reports(folder):
         details[corner] = row
     result["corners"] = details
     result["minima_ns"] = {key: min(case[key + "_ns"] for case in details.values()) for key in ("setup", "hold")}
+    if not finished:
+        # Preserve only observations actually present in the timing step.
+        keys = ("design__instance__count__stdcell", "design__instance__area__stdcell",
+                "design__instance__area__macros", "route__wirelength")
+        result["sta_only"] = {k: metrics[k] for k in keys if k in metrics}
+        return result
     if not all(p.is_file() and p.stat().st_size for p in (folder / "measure.json", folder / "corners.json")):
         require(result["tool_exit"] or any(result["reported_checks"].values()), "Missing final reports")
         return result

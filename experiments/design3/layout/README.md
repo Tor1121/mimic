@@ -49,6 +49,10 @@ For the first record, pass just the archive object in a JSON file,
 with the digest and IDs from the artifact listing. Retain the output
 alongside the [other attempts](evidence). The reader leaves intermediate
 estimates in `intermediate_only`. Minima appear only after post-route STA.
+If a shell stopped before recording the end time or exit code, both
+the exit status and the elapsed time are unknown. The reader marks
+the run interrupted. It preserves available extracted timing and
+counts in that case without attributing any final layout to the run.
 
 ## Reopen and check
 
