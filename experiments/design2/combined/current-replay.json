@@ -3,5 +3,82 @@
   "tested_tree": "a891c6decc88d7237b6218c7315a8ce106e9d85c",
   "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
   "patch_sha256": "261a74ac54a807464d7d01bf2345c7fd821d7f097482f6e4cef1df0623ce3203",
-  "frozen_source": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb"
+  "prior": "adcfebca886b4cbf9a88561787ac9d0c98909390",
+  "extra": {
+    "cases": 20,
+    "chips": 0,
+    "clocks": 0,
+    "tests_sha256": "e7edc7167c66084cb7e4a30377ccf67f0532fd5a553d29ef111e96528708bc1c"
+  },
+  "extra_files": {
+    "sw/tests/test_competition_pages.py": "a911a6080aa794c9c8ed4743e2ffb5d296de93a2",
+    "sw/tests/test_demo_clocks.py": "9c7013640aa7a9dd1ffeb18d3077f55a27387560"
+  },
+  "pages_and_added": 287,
+  "paired": {
+    "runner_sha256": "e14da58f93379d2a2fa96b6e5be1c6c314e5686f1233f3f41344cdecd807f631",
+    "source_sha256": "5c2180916e0cf5312a070291296f5397cad2708e7be01065744dbfa80694ec5a",
+    "frozen_sha256": "b19fa8923e5a2c8bc6fe955c7ea5dd63324170e9233d3dc438c65ac5118d1003",
+    "candidate_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca",
+    "controls": [
+      "2 clocks identical",
+      "candidate replay failed (256) clock 1: read of 0x69: the Verilog answers 0x00000002, the model answered 0x00000000",
+      "frozen replay failed (256) clock 1: read of 0x69: the Verilog answers 0x00000000, the model answered 0x00000002"
+    ],
+    "differences": 0
+  },
+  "frozen_source": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+  "control": {
+    "replay": {
+      "cases": 2934,
+      "chips": 7170,
+      "clocks": 108602708,
+      "tests_sha256": "2a75cae6adefdeae40c7b97ecc6d11751eaf17575664e4409b847eb0bf23b24a"
+    },
+    "results": {
+      "passed": 2902,
+      "expected": 32,
+      "skipped": 0
+    },
+    "deliberately_different_models": 43,
+    "batches": 16,
+    "files": 147,
+    "cases_with_chips": 2231,
+    "cases_with_clocks": 2231
+  },
+  "combined": {
+    "batches": 16,
+    "replay": {
+      "cases": 2969,
+      "chips": 7238,
+      "clocks": 109331452,
+      "tests_sha256": "742c8577cb671f8f7e7730c07d2899a1cd5a6f6d422588bfce5ed9e891c66583"
+    },
+    "results": {
+      "passed": 2937,
+      "expected": 32,
+      "skipped": 0
+    },
+    "binary_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca",
+    "deliberately_different_models": 43,
+    "files": 152,
+    "cases_with_chips": 2253,
+    "cases_with_clocks": 2253
+  },
+  "feature_cases": {
+    "replay": {
+      "cases": 35,
+      "chips": 68,
+      "clocks": 728744,
+      "tests_sha256": "ac70fef3569c7b1db4bc87e471f87a4444d249fd70dd725c785653d08d37c00f"
+    },
+    "modules": [
+      "match_while_receiving",
+      "mrx48",
+      "mrx_select",
+      "mrx_track",
+      "two_matches"
+    ]
+  },
+  "files_sha256": "072cc1dd83a5fa8d42e56c1aaef1f490e3733d5e6aa4e1b35dd78bce053d75f4"
 }

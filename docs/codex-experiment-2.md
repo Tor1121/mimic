@@ -34,10 +34,11 @@ now accounts for every single edit offered on changed hardware lines.
 The [startup check](#the-first-ethernet-sample-after-reset) traced an
 unknown receive bit to an open simulator input.
 
-The [software replay](#does-the-latest-software-use-the-same-clocks)
-at `adcfebc` gave **2,917 passes**, 32 expected failures and no skips
-on the combined chip. The same circuit matched the frozen chip on
-all 108,602,708 clocks of its recording.
+The [software replay](#the-same-recording-for-both-circuits)
+at `c4a2562` gave **2,937 passes**, 32 expected failures and no skips
+with the candidate patch applied. Both circuits matched the same
+108,602,708 clocks of the original tests. The candidate matched
+another 728,744 clocks in the new tests.
 
 The separate board staging commit `33cdce2` has the same hardware.
 GDS run `50691903293`, attempt 2, reproduced the ordinary 40% route.
@@ -3807,9 +3808,32 @@ the interrupted logs separate.
 The page check also caught a reference to the generated directory as
 if it came with the source. I named the build command that creates it.
 
-**What I did not check.** These are controls for a new comparison at
-`c4a2562`. The full comparison is running. The replay observes pad
-levels, enables and answers to reads on the RTL model of each chip.
+**Both circuits agreed on all 108,602,708 clocks of the original
+suite.** The [candidate run](../experiments/design2/combined/current-replay.json)
+used the same 147 test files plus five more. The two page test files added
+since `adcfebc` brought 20 new checks and no new chip clocks.
+Both runs finished all 16 groups. Each had 32 expected failures
+and zero skips. The recorder left out the same 43 deliberately
+modified models in each run. My first count looked for all 43
+in one group. The individual counts were 33, 1, 7 and 2.
+
+| Run | Passed | Cases with clocks | Chip instances | Clocks | Differences |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original model, both circuits | 2,902 | 2,231 | 7,170 | 108,602,708 | 0 |
+| Candidate model and circuit | 2,937 | 2,253 | 7,238 | 109,331,452 | 0 |
+
+The [file list](../experiments/design2/combined/replay-files.tsv)
+accounts for all 35 extra tests, 68 extra chips and 728,744 extra
+clocks. The old SPI target tests alone used 727 chips. The full-speed
+USB file used 972. Swapping clock counts between two cases lost no
+clocks in total and still failed the comparison.
+
+**What I did not check.** The replay observes pin levels, enables
+and reads in RTL. The build-of-record test reads the committed
+`src/` tree. Here the patch is applied to the index and working
+files, with `HEAD` still at `c4a2562`. The green result does not
+clear the [separate failure](#what-passed-at-48-mhz) on a commit
+that records the candidate hardware.
 
 ## Can delays in a cold start expose the SRAM?
 

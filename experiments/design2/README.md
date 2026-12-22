@@ -259,10 +259,10 @@ set -e
 lab="$PWD/experiments/design2"
 make -C ../control/verif/replay
 make -C ../trial/verif/replay
+work=$(mktemp -d)
 (
     export FROZEN_SIM="$PWD/../control/verif/replay/obj_dir/Vreplay_top"
     export CANDIDATE_SIM="$PWD/../trial/verif/replay/obj_dir/Vreplay_top"
-    work=$(mktemp -d)
     export REPLAY_SIM="$work/both" REPLAY_LOG="$work/compared.tsv"
     cc -std=c11 -O2 -Wall -Wextra -Werror "$lab/combined/replay_both.c" -o "$REPLAY_SIM"
     python3 -B "$lab/combined/identify.py"
@@ -290,6 +290,32 @@ matching clocks. This costs 16 bytes per recorded clock until a model
 finishes, then the file goes away. The normal recorder still decides
 which deliberately altered models to leave out. Test the launcher
 itself with `python3 -B experiments/design2/test_replay_both.py`.
+
+To include the new features, run the tests again with the candidate
+model and simulator. Use the same shell as above. The two logs must
+agree on the name, chip count and clock count of every original case.
+The [table](combined/replay-files.tsv) gives each test file its own
+line. The last column is a checksum of those counts and case names
+in sorted order. It does not cover the values at the pins. The
+simulators check those as the tests run.
+
+```sh
+(
+    export REPLAY_SIM="$PWD/../trial/verif/replay/obj_dir/Vreplay_top"
+    export REPLAY_LOG="$work/candidate.tsv"
+    cd ../trial/sw
+    PYTHONPATH=../verif/replay:. python3 -m pytest -q -rs -p recorder tests
+)
+python3 -B "$lab/replay_files.py" "$work/compared.tsv" "$work/candidate.tsv" > "$work/files.tsv"
+cmp "$work/files.tsv" "$lab/combined/replay-files.tsv"
+python3 -B "$lab/test_replay_files.py"
+```
+
+Use the same revisions and decoder setup for this comparison. If the
+suite needs to run in groups, give each group a new log file. Join only
+complete logs, once per group. The [record](combined/current-replay.json)
+includes checksums of both simulators, their two disagreement controls
+and the test totals.
 
 ## Proving compatibility on the old register map
 
