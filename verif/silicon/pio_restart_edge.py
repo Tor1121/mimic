@@ -1,4 +1,5 @@
-# RESTART-EDGE, unmeasured. Use an idle PIO0 on RP2040, no wires.
+# RESTART-EDGE, measured 2026-12-22. Use an idle PIO0 on RP2040, no wires.
+# Pico W, RP2040, CHIP_ID 20002927, 125 MHz. See pio_restart_edge-2026-12-22.txt.
 # Two identical two-word loops run every system clock. A restart which
 # cancels one issue leaves that machine one instruction behind forever.
 # The control write stops both together so the two PC reads cannot race.

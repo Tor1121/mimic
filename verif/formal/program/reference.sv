@@ -49,14 +49,9 @@ module pio_step (
     wire [8:0] sum = {1'b0,fraction} + clkdiv[15:8];
     wire pulse = remaining == 0;
     // Host latency exception. A write fills the latch for the next clock.
-    // RESTART-EDGE: the CTRL write takes effect after this instruction.
-    // This ordering is an open silicon question. Retain the earlier
-    // cancellation hypothesis for replay of the saved counterexample.
-`ifdef CANCEL_ON_RESTART
+    // RESTART-EDGE. The two-instruction loops lost alignment on restart.
+    // Model this as cancelling that issue (pio_restart_edge-2026-12-22.txt).
     assign tick = !restart && (forced || (enabled && pulse));
-`else
-    assign tick = forced || (enabled && pulse);
-`endif
     assign issue = tick && (forced || delay == 0);
     assign instruction = pending ? latch : fetched;
     wire [2:0] op = instruction[15:13];
@@ -152,7 +147,7 @@ module pio_step (
             new_pending = 0;
             new_forced = 0;
             new_waiting = 0;
-            // Host delay exception. Only EXEC producers lose their delay.
+            // Ordinary words supply delay. EXEC producers cancel their own.
             new_delay = timing & (5'h1f >> sc);
             case (op)
                 0: begin // JMP
@@ -253,6 +248,11 @@ module pio_step (
                     endcase
                 end
             endcase
+            // INJECT-DELAY. The program was still delayed after a forced
+            // NOP (pio_inject_delay-2026-12-22.txt). Preserve the interrupted
+            // countdown through the forced slot. Section 3.5.7 ignores the
+            // forced word's own delay. Program-generated EXEC is not forced.
+            if (forced) new_delay = delay;
             if (stall) begin
                 new_pc = pc; new_delay = delay;
                 new_pending = pending; new_forced = forced;
@@ -276,9 +276,7 @@ module pio_step (
             pop = 1; new_osr = tx_word; new_no = 0;
         end
         if (inject) begin
-            // INJECT-DELAY: replacing the slot discards any old delay,
-            // including one requested by the current instruction.
-            new_delay = 0;
+            // Queue the host word without changing the program's delay.
             new_pending = 1; new_forced = 1; new_latch = injected;
             new_waiting = 0;
         end

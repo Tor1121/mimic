@@ -1,19 +1,31 @@
 # Which programs match the written PIO rules?
 
-This is a proof against a written specification. It cannot prove that
-Raspberry Pi's silicon follows that specification. In particular, two
-questions about the exact clock of a host write still need measurements.
+On the RP2040, restarting one of two synchronized machines left their
+program counters out of step. Forcing a NOP during a delay left the
+program waiting on its next tick. Mimic advances in both cases. The
+uninterrupted-program proof is against a written specification. It
+cannot establish equivalence to Raspberry Pi's silicon.
 
 | Named exceptions or conditions | Result within that scope |
 | --- | --- |
 | **No word exclusions for decoding.** First issue, automatic transfers off, no pending IRQ acknowledgement. | **Proved** for all 65,536 words, every valid side-set layout, pin base and direction, and all four machine numbers. |
 | **Word exceptions for portability** are WAIT-JMPPIN, IN-4, IN-STATUS, INDEXED-FIFO, MOV-DIRS, MOV-4, MOV-3, IRQ-7 and SET-DEST. They apply to fetched, forced and EXEC words alike. | **Exhaustive partition** into 41,824 ordinary and 23,712 exceptional words. The tick checker also checks the specified Mimic behaviour of the exceptional words. |
-| **Missing settings** are OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL. **Interface differences** are PRIVATE-IMEM, PAD-MAP, DEBUG-READ, HOSTW, HOSTRX_TOP, HOST-LATENCY and HOST-DELAY. | **Proved at the machine boundary** with those settings clear, equal fetched words and equal logical inputs. Compare a host force at the specified Mimic slot. A separate core check covers the configuration masks, force selection, memory writes, fetch and pin mapping. |
-| **Extensions off** means no WDT, EDGESYNC, CODER, CRC, TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX or TX-PEEK. **Open timing assumptions** are RESTART-EDGE and INJECT-DELAY. **Measured rule** TXSTALL-EMPTY is included. | **Theorem 1, unbounded.** For any program in the stated domain, every clock from reset matches the written step, including debug events. The proof checks all words with the named behaviours. There is no further exception to equality with this checker in that domain. |
+| **Missing settings** are OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL. **Interface differences** are PRIVATE-IMEM, PAD-MAP, DEBUG-READ, HOSTW, HOSTRX_TOP, HOST-LATENCY and HOST-DELAY. | **Proved at the machine boundary** with those settings clear, equal fetched words and equal logical inputs. A separate core check covers the configuration masks, force selection, memory writes, fetch and pin mapping. |
+| **RESTART-EDGE** and **INJECT-DELAY** are measured exceptions. No SM restart or host instruction during the program. **Extensions off** means no WDT, EDGESYNC, CODER, CRC, TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX or TX-PEEK. | **Theorem 1, unbounded.** On each of the four machines, every clock from reset matches the written step under these conditions and the settings above. Program-generated EXEC, stalls, delay and debug events including TXSTALL-EMPTY are covered. |
+| **RESTART-EDGE** on an enabled PULL, **INJECT-DELAY** on a stopped machine with a pending delay. | **Equality fails.** See the [restart trace](../verif/formal/program/restart-edge.vcd) at depth 4 and [delay trace](../verif/formal/program/inject-delay.vcd) at depth 6. Each reaches a different PC. |
 | **Shared paths** are IRQ flags, FIFO links, store traffic and page loads, CRC and receiver signals, shared pins and feedback, and host writes. Match the observations listed below and keep the selected machine's incident links idle. | **Theorem 2, unbounded.** In two four-machine cores the selected machine's state, queue actions and pin requests agree. Its exclusive pad bits agree. Each of the four positions was checked. |
 | **Store service** starts with a clean sequencer and no further host traffic. The bound includes the machine's own load, counted from assertion of the hold bit. | **At most 200 clocks for machine 0 and 300 for machine 1. No finite bound for 2 or 3.** With unrestricted host traffic there is no general bound even for machine 0. |
 
 ## What the first theorem says
+
+Choose any fixed 32-word program and legal settings in the scope above.
+Start from reset. Do not issue `SM_RESTART` or write `SMx_INSTR` during
+the run, even while paused. The host can still supply TX data, drain RX, change IRQ flags
+and enable or pause the machine. A divider restart is allowed. Present
+the same logical pins, queue observations and controls to both sides.
+Then the following comparison holds for any number of clocks. A program
+can generate new instructions from data through MOV or OUT to EXEC.
+Those instructions face the same word rules as fetched instructions.
 
 Imagine pausing before a rising clock edge. Write down the current machine
 registers, its settings, the instruction in memory, pin and IRQ levels and
@@ -23,7 +35,7 @@ after the edge. I wrote that step from chapter 3 of the
 [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf)
 (build `576cee3-clean`) and [the ISA notes](isa.md) **before reading**
 `src/mimic_sm.v`. Commit `308ab48` records the first version. I added the
-reserved IRQ bit 7 guard when connecting it. The three later rule changes
+reserved IRQ bit 7 guard when connecting it. The three measurement-based rules
 and their evidence are below.
 
 The [comparison](../verif/formal/program/compare.sv) checks X and Y, both
@@ -51,9 +63,15 @@ joined queues. A zero integer divider requires a zero fraction. Pin
 counts stay within 32 for OUT and five for SET and side-set. One host
 write cannot address both CTRL and INSTR. A word at an unchanged PC stays
 put. In particular a stalled instruction cannot be patched underneath
-the machine. An injection can replace the pending instruction. The
-comparison makes no promise about a host loading a whole program while
-it runs.
+the machine. The proof allows these inputs to vary more freely than a
+fixed program requires.
+
+There is one extra case in the induction harness. To exercise the force
+latch, it also admits a host word when the machine is disabled, with no
+delay, pending word or IRQ wait and with all five timing bits of the
+injected word zero. The checker and RTL use the same next-clock slot
+here. This does not compare host bus latency with the RP2040. No
+uninterrupted program needs this extra case.
 
 ### Why two frames can establish an unbounded result
 
@@ -63,7 +81,8 @@ edge with two choices of starting state.
 1. With reset asserted, the next registers must have their reset values.
 2. Otherwise the solver can pick **any** current registers satisfying a
    short list of facts called an invariant. Both counts are at most 32.
-   A forced word is pending. A pending word has no old delay. An IRQ retry
+   If a word is forced, it is pending with a zero timing field. A pending
+   word has no old delay in this domain. An IRQ retry
    is a waiting IRQ instruction without delay. No encoded half-bit is due.
    All actions and the next registers must agree with the specification.
 
@@ -98,7 +117,7 @@ side-set. The full step adds automatic transfers, retries and later clocks.
 | PRIVATE-IMEM | Each machine fetches from its own 32 words. A sequenced write changes exactly the addressed words selected by the broadcast mask. |
 | PAD-MAP | Pins 0–7 are bidirectional, 8–15 paired inputs and outputs, 16–23 IRQ flags, 24–27 CRC status, match and line activity, 28–31 zero on read. Equal inputs mean the same logical vector after this mapping. |
 | DEBUG-READ, HOSTW, HOSTRX_TOP | Direct register reads and host word width or byte selection are local interfaces. The comparison starts with whole words. The core comparison includes private register read data and the boundary check verifies the width controls. |
-| HOST-LATENCY, HOST-DELAY | A host write occupies the next system clock even when disabled. The forced word keeps its delay. The datasheet describes immediate issue with the forced word's delay ignored. EXEC producers lose their delay. The supplied EXEC word has its own delay. |
+| HOST-LATENCY, HOST-DELAY | Mimic schedules a host word on the next system clock even when disabled and keeps the forced word’s delay. The datasheet describes immediate issue with the forced word's delay ignored. EXEC producers lose their delay. The supplied EXEC word has its own delay. |
 | WDT, EDGESYNC, CODER, CRC | No stall vector, edge realignment, line coding or checksum intervention. |
 | TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX, TX-PEEK | No linked queues, alternate STATUS, page replacement, streaming bus transfers or peek. The checker gives the machine ordinary queue inputs and sets the extension controls to zero. |
 
@@ -109,6 +128,12 @@ exhaustive list of undocumented silicon behaviour or the effects of
 turning on each extension. See [the documented differences](isa.md#differences-from-the-rp2040).
 
 ## What the traces taught us
+
+The two timing runs used a Pico W with RP2040, `CHIP_ID 20002927`, at
+125 MHz on 2026-12-22. The linked printouts are unedited. Both probes
+returned 0 and 1 for their respective controls. The probe results are
+comparisons of addresses. The PC numbers in the traces are offsets in
+short example programs.
 
 * **TXSTALL-EMPTY, settled by measurement.** The project's owner manually
   ran the [three programs](../verif/silicon/pio_txstall.py) on December
@@ -121,22 +146,38 @@ turning on each extension. See [the documented differences](isa.md#differences-f
   the earlier prediction of zero. On `0x9fc0` both replays advance to PC
   1, copy X into OSR, reset its count, load delay 31, set bit 24 and
   neither stall nor pop. The bit stays in the main comparison.
-* **RESTART-EDGE, open.** The earlier checker cancelled the instruction.
-  The [original trace](../verif/formal/program/restart-reserved.vcd) used
-  a reserved word. The [ordinary two-frame trace](../verif/formal/program/restart.vcd)
-  uses PULL BLOCK with one word ready. At the restart edge the
-  [bus replays](../verif/formal/program/restart.py) both pop it, reach PC 1
-  and keep OSR 1 with count 32. The working rule completes this clock's
-  action before the selective restart clears state. The
-  [probe](../verif/silicon/pio_restart_edge.py) uses two synchronized loops.
-  It checks for a lost issue by comparing their stopped PCs.
-* **INJECT-DELAY, open.** In the [four-frame trace](../verif/formal/program/delay.vcd)
-  a host NOP arrives as SET X, 0 requests a one-tick delay. The earlier
-  checker kept that delay until the forced slot executed. The working
-  rule discards it as the slot is loaded. The
-  [probe](../verif/silicon/pio_inject_delay.py) tests whether a forced
-  NOP interrupts an existing delay. It cannot observe the internal latch
-  directly. Both probes have required zero and one controls.
+* **RESTART-EDGE.** The [restart probe](../verif/silicon/pio_restart_edge.py)
+  runs two identical two-word loops in lockstep. The [printout](../verif/silicon/pio_restart_edge-2026-12-22.txt)
+  reports different PCs after restarting SM0 alone and after restarting
+  SM1 alone. This establishes a change of relative phase. The checker
+  models this by skipping the instruction on the restart edge. In the
+  [PULL NOBLOCK trace](../verif/formal/program/restart-edge.vcd) the
+  checker stays at PC 1. Mimic executes the PULL, wraps to PC 0 and
+  applies the selective restart. The [earlier two-frame trace](../verif/formal/program/restart.vcd)
+  and [bus replay](../verif/formal/program/restart.py) use PULL BLOCK with
+  data ready. Mimic pops a word and the checker predicts no pop. The
+  hardware probe measured phase only, so the FIFO prediction is an
+  inference. The [first search](../verif/formal/program/restart-reserved.vcd)
+  used a reserved encoding.
+* **INJECT-DELAY.** The [delay probe](../verif/silicon/pio_inject_delay.py)
+  stops after NOP [31], forces a NOP while disabled, then gives one
+  more pulse. The [printout](../verif/silicon/pio_inject_delay-2026-12-22.txt)
+  says the PC stayed put. The checker preserves the old delay through
+  both loading and executing the host word. The datasheet's section
+  3.5.7 ignores the forced word's own delay. In the
+  [new trace](../verif/formal/program/inject-delay.vcd) the checker
+  spends the pulse counting from 31 to 30 at PC 1. Mimic discards the
+  delay and wraps to PC 0. The probe establishes that a delay remained
+  on this pulse. It did not read the internal count. The
+  [earlier trace](../verif/formal/program/delay.vcd) shows a different
+  collision, a host write as SET requests a delay.
+
+The [directed comparisons](../verif/formal/program/host.sv) follow the
+reference's own PC, delay and latch after divergence. They compress idle
+clocks between pulses. The [Python and Verilog replay](../verif/formal/program/host.py)
+checks Mimic on the same short programs. The counterexamples are outside
+the induction assumptions. No register or pin equality is masked inside
+the theorem.
 
 Other real RP2040 runs include the [six cases](../verif/silicon/pio_corner_cases.py),
 [stalled IN](../verif/silicon/pio_in_stall.py), [300 programs](../verif/silicon/random/)
@@ -219,21 +260,26 @@ sh verif/formal/program/run.sh core faults
 
 The [bounded runs](../verif/formal/every.sby) include reset in their depths.
 All nine instructions completed at step 1 in the depth-4 cover run, with
-actual transfers for PUSH and PULL. First instruction and restart checks
-use depth 3, delay depth 4 and isolated debug depth 2. Covers are examples
-with allowed queue levels. They do not show how a host set up the queues.
+actual transfers for PUSH and PULL. The first-instruction check uses
+depth 3 and the isolated debug check uses depth 2. The restart and delay
+covers require the exact differences at steps 3 and 5 (depths 4 and 6).
+A successful cover finds an example. The instruction covers assume
+allowed queue levels and do not show how a host set up the queues.
 
 All 31 tick faults and all 30 wiring faults produced counterexamples.
 The [fault results](../verif/formal/program/faults.txt) list the individual
 outcomes. The [tick mutations](../verif/formal/program/tick_faults.py)
-use a temporary source copy and depth 3 from reset. The two-copy mutations
+use a temporary source copy and depth 3 from reset. Thirty have injection
+disabled. Fault 29 uses the stopped-machine NOP case above. None can
+trigger either measured exception. The two-copy mutations
 bridge a neighbour's X bit into one of ten register inputs in both copies.
 They challenge the one-edge induction property. A fault must produce a
 satisfying counterexample. Tool errors and time limits do not count.
 
 ## What remains unchecked
 
-The two open timing questions need real measurements. There is no proof
+The probes sample specific programs and clock alignments. They do not
+characterize every restart, forced word or interrupted delay. There is no proof
 of the silicon, physical latch or pad timing, external host protocol,
 correctness of enabled extensions, isolation through shared resources,
 or end-to-end FIFO storage correctness against an independent queue model.

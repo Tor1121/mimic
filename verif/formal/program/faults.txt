@@ -1,8 +1,10 @@
-December 22, 2026   RTL at e25d5a3
+December 22, 2026   RTL at 6034bc5
 FAIL means a counterexample to equality was found with this fault alone.
 No source files in src/ were changed.
 
 Theorem 1    Reset, first issue, successor (depth 3)
+No SM restart. Fault 29 forces a NOP on a stopped machine with no delay.
+The other 30 have no host injection.
 ID  Word  Mutation and result
 01 0001 JMP unconditional: FAIL (depth 3)
 02 0022 JMP X zero: FAIL (depth 3)

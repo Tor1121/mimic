@@ -14,27 +14,7 @@ module compare(input clk);
 `ifndef MACHINE
 `define MACHINE 2'd0
 `endif
-`ifdef DELAY_TRACE
-    wire [15:0] fetched = 16'he120; // SET X, 0 [1]
-    wire [31:0] clkdiv = 32'h10000, execctrl = 32'h1f000,
-                shiftctrl = 32'hc0000, pinctrl = 32'h14000000;
-    wire enabled = run, inject = run && pc == 0, restart = 0, restart_div = 0;
-    wire [15:0] injected = 16'ha042;
-    wire [31:0] pins = 0, tx_word = 0;
-    wire [3:0] tx_level = 0, rx_level = 0;
-    wire [7:0] irq = 0;
-`elsif RESTART_TRACE
-    // First enabled tick after loading PULL BLOCK and a single TX word.
-    // The bus replay reaches this divider phase while the machine is idle.
-    wire [15:0] fetched = 16'h80a0;
-    wire [31:0] clkdiv = 32'h04000000, execctrl = 32'h1f000,
-                shiftctrl = 32'hc0000, pinctrl = 32'h14000000;
-    wire enabled = run, inject = 0, restart = run, restart_div = 0;
-    wire [15:0] injected = 0;
-    wire [31:0] pins = 0, tx_word = 1;
-    wire [3:0] tx_level = 1, rx_level = 0;
-    wire [7:0] irq = 0;
-`elsif FIRST
+`ifdef FIRST
     (* anyseq *) wire [15:0] fetched;
     // One ordinary program starting from power-on settings and empty FIFOs.
     wire [31:0] clkdiv = 32'h10000, execctrl = 32'h1f000,
@@ -106,6 +86,15 @@ module compare(input clk);
     );
 
     wire [2:0] opcode = instruction[15:13];
+
+    // All uninterrupted programs. Also check the force latch on a stopped,
+    // quiescent machine, in the common slot convention of the two models.
+    // Neither exception may supply a witness for a planted fault.
+    always @* if (run) begin
+        assume (!restart);
+        if (inject) assume (!enabled && !pending && !waiting && delay == 0 &&
+                            injected[12:8] == 0);
+    end
 `ifdef COVERS
     // Require completion. In particular, use actual successful transfers
     // for both FIFO opcodes. This task asks for witnesses only.
@@ -129,7 +118,7 @@ module compare(input clk);
     end
 `else
     // At an IRQ retry the program word must still be there. The host
-    // may inject a replacement, but may not patch the running program.
+    // must not patch the running program.
     reg [15:0] old_word;
     reg [4:0] old_pc;
     reg was_running;
@@ -139,7 +128,7 @@ module compare(input clk);
         was_running <= run;
     end
     wire invariant = !flip && ni <= 32 && no <= 32 &&
-        (!forced || pending) && (!pending || delay == 0) &&
+        (!forced || (pending && exec_instr[12:8] == 0)) && (!pending || delay == 0) &&
         (!waiting || (delay == 0 && opcode == 6 && instruction[7:5] == 1));
     always @* begin
         if (valid && was_running && pc == old_pc) assume (old_word == fetched);

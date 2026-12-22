@@ -67,7 +67,11 @@ chformal -lower
 opt -full
 check -assert"""]
         for i, (label, word, *_) in enumerate(FAULTS, 1):
-            commands.append(f"sat -seq 3 -set-assumes -set dut.fault {i} -set-at 2 fetched 16'h{word} "
+            # Thirty mutations must fail without host intervention. Exercise
+            # the latch mutation with a stopped, delay-free NOP only.
+            host = ("-set enabled 0 -set-at 2 inject 1 -set-at 2 injected 16'ha042"
+                    if label == "injection latch" else "-set inject 0")
+            commands.append(f"sat -seq 3 -set-assumes {host} -set dut.fault {i} -set-at 2 fetched 16'h{word} "
                             "-prove-asserts -falsify -show dut.fault -show fetched")
         script = Path(tmp) / "faults.ys"
         script.write_text("\n".join(commands))

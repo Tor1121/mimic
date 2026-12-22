@@ -66,7 +66,9 @@ is opcode 000, delay 6, condition `x--` (010) and address 2:
 3. If it stalls, the program counter does not move and it is evaluated again
    on the next tick. When it completes, load its delay except for
    `mov exec` and `out exec`. Those schedule another instruction with its
-   own delay. A host force bypasses the divider and keeps its own delay.
+   own delay. On Mimic a host force bypasses the divider, discards any
+   remaining program delay and keeps its own delay. See INJECT-DELAY in
+   [the differences table](#differences-from-the-rp2040).
    For an ordinary instruction the program counter advances (to the jump target, to `WRAP_BOTTOM` if it was at
    `WRAP_TOP`, else by one).
 4. [Background autopull](../src/mimic_sm.v#L658-L664) can refill the OSR
@@ -152,7 +154,14 @@ above as a test on the reference model.
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
 | `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | not implemented (bits read 0) |
 | `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented. Mimic is one block and has no previous or next one. The words of `irq prev n` and `irq next n` are not no-ops, though: they act on this block's own flags by the RP2040's rule for the index (bit 4 adds the machine's number to the two low bits; bit 3 is not looked at), so `prev` reaches flag `n` itself and `next` the flag `rel` would, and `wait 1 irq prev/next n` waits on the same flags. The words of `mov rxfifo[]` (a PUSH or PULL with a non-zero index) execute as no-ops |
-| Instruction written to `SMx_INSTR` | executes immediately | executes on the next clock, whether or not the machine is enabled and whatever the divider; its delay then counts in ticks as usual |
+| Instruction written to `SMx_INSTR` (HOST-LATENCY, HOST-DELAY) | The datasheet specifies immediate execution and ignores the forced word's own delay. | The word runs on the next clock regardless of enable or divider. Its own delay then counts in ticks. |
+| SM restart on an enabled tick (RESTART-EDGE) | Restarting either machine in two synchronized PULL loops [left their PCs different](../verif/silicon/pio_restart_edge-2026-12-22.txt). The reference cancels the issue on that clock. | The instruction still runs before the selective restart. The [trace](../verif/formal/program/restart-edge.vcd) shows the PC advancing through wrap. |
+| Forced NOP during a program delay (INJECT-DELAY) | After a NOP forced while stopped, [the next pulse still spent a tick waiting](../verif/silicon/pio_inject_delay-2026-12-22.txt). | Loading the host word clears the old delay. The [trace](../verif/formal/program/inject-delay.vcd) shows the next pulse executing the program's second NOP. |
+
+The [two timing probes](proved-for-every-program.md#what-the-traces-taught-us)
+used a Pico W with RP2040, `CHIP_ID 20002927`, at 125 MHz on 2026-12-22. These host operations are separate from
+`mov exec` and `out exec` issued by the program. Restarting only the divider remains
+within the uninterrupted-program proof.
 
 Reserved encodings are meant to execute as no-ops and take one tick (and
 then any delay their delay field asks for).

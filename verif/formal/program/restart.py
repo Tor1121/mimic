@@ -38,7 +38,7 @@ def replay_restart():
     modules = "core sm fifo cfg seq crc mrx store".split()
     with tempfile.TemporaryDirectory() as directory:
         sim = Path(directory) / "sim"
-        subprocess.run(["iverilog", "-g2012", "-DCANCEL_ON_RESTART", "-I", src, "-s", "restart_replay",
+        subprocess.run(["iverilog", "-g2012", "-I", src, "-s", "restart_replay",
                         "-o", sim, HERE / "reference.sv", HERE / "restart.sv",
                         *(src / f"mimic_{m}.v" for m in modules)], check=True)
         subprocess.run(["vvp", sim], check=True)

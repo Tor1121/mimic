@@ -1,4 +1,5 @@
-# INJECT-DELAY, unmeasured. Run on idle PIO0, RP2040. No wires.
+# INJECT-DELAY, measured 2026-12-22. Run on idle PIO0, RP2040. No wires.
+# Pico W, RP2040, CHIP_ID 20002927, 125 MHz. See pio_inject_delay-2026-12-22.txt.
 # Does an immediate NOP discard the delay left by an earlier instruction?
 from machine import mem32, freq, disable_irq, enable_irq
 import rp2

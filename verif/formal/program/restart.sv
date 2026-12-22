@@ -69,7 +69,7 @@ module restart_replay;
               `SM.pc,`SM.mem_instr,`SM.txl,`SM.tx_rdata,`SM.d_osr,`SM.d_state}
              !== {4'd1,4'd1,32'd0,16'd0,5'd0,16'h80a0,4'd1,32'd1,32'd0,32'h2000})
             $fatal(1, "did not reach the saved pre-state");
-        $display("Earlier hypothesis pop=%0d PC=%0d OSR=%0d count=%0d", predicted_pop,
+        $display("Reference prediction pop=%0d PC=%0d OSR=%0d count=%0d", predicted_pop,
                  predicted_pc, predicted_osr, predicted_count);
         if ({predicted_pop,predicted_pc,predicted_osr,predicted_count}
              !== {1'b0,5'd0,32'd0,6'd32})
