@@ -3526,3 +3526,96 @@ same checks without that message.
 **What I did not check.** The fresh clones checked the saved evidence
 and the source. I did not repeat the entire fault campaign or layout
 from each clone. Both need the history of main as well as this branch.
+
+## A second unknown, after the last SPI sample
+
+**The other X came from an unwritten SRAM word.** The earlier
+[change of bus](../experiments/design2/delays/README.md) test drove
+every pin. Its last Ethernet read returned the right CRC flag, then
+MISO went unknown for five chip clocks. The host had already sampled
+the last bit. This was separate from the open pad on the board.
+
+The [probe](../experiments/design2/startup/path.sv) follows the original
+65-byte frame from the memory to the pin. Rising edges start at one.
+The capture had 571 SPI transfers and 20,280 rising SPI clocks. MISO
+was known at each of them. Transfer 481 read `STORE_DATA` at address
+`0x1c`. The last sample was at 3,024,518.865 ns.
+
+| Rising edge | What happened |
+| ---: | --- |
+| 144,929 | The host reads word 33, the CRC verdict `0x4000`. The pointer advances. |
+| 144,930 | The store reads word 34 in case the host asks for another word. Only words 0 through 33 have been written. |
+| 144,931 | The store saves the unwritten value in `ahead_q`. |
+| 145,177 | `load_read` loads the low half of `rword` with that value. |
+| 145,179 | `rd_q[3]` drives X on MISO. Chip select is still low. |
+| 145,184 | The pin carries known status again. |
+
+In RTL the X started at 3,024,648.869 ns and ended at 3,024,753.039 ns.
+With the ordinary 48% layout's slow delays both times moved later by
+2.662 ns. The interval stayed on the same five clocks. The extra
+observation left the original RTL pin trace byte for byte unchanged.
+
+### Write one word that the host will never ask for
+
+**The [guarded program](../experiments/design2/startup/README.md#read-the-crc-flag-as-well)
+writes zero just beyond the CRC verdict.** A push clears the input
+shift register. One more push after releasing the CRC unit sends
+that zero. The host checks that the extra word has reached the store
+before stopping the stream. It reads the same frame and verdict.
+
+| Cost | Ordinary receiver | Guarded receiver |
+| --- | ---: | ---: |
+| Instructions on machine 0 | 21 | 22 |
+| Store words reserved | 761 | 762 |
+| Largest frame including checksum (bytes) | 1,518 | 1,518 |
+| Additional stream checks on a successful poll | 0 | 1 |
+
+At the test's 5 MHz SPI clock the extra instruction costs 5.2 µs
+once when loading the program. The extra status read takes 8.4 µs.
+The receiver can wait for space if the queue is full. No logic,
+register, memory macro, area or wiring changed. The shipped program
+and all existing tests are untouched.
+
+The SRAM has no reset input. Both the frozen chip at 40 MHz and the
+candidate at 48 MHz showed the same unwritten read in RTL with the
+memory macro model. A Python list that starts full of zeros and
+the simple RTL array both hide this problem. A first attempt to
+count reads expected word 0 once. The stream also refreshes the
+cached word when it first writes address 0. The test now checks
+both reads. Instrumenting the Python memory alone gave zero replayed
+clocks. I ran each case again with the standard memory for replay.
+
+Five observed cases passed on the candidate. The same five cases
+with standard memory matched Verilog over 340,435 clocks. Two at
+40 MHz also matched the original design over 116,019 clocks. These
+are separate totals. Cases covered an odd and even byte count, bad
+CRC, truncation, overrun, rearming and a maximum frame. A separate
+host check tried all 12,146 possible counts from zero through the
+first excess bit. At each count it stopped one write short, checked
+that polling left the stream alone and then allowed the final write.
+
+The [short pin test](../experiments/design2/startup/readback.sv)
+starts directly with Ethernet. Its clock numbers differ from the
+longer trace above. The three middle columns give the first affected
+edge in the original program. The last column covers the entire
+guarded run with no unknowns.
+
+| Chip and clock | Unwritten read | Stored X | First MISO X | Guarded run (rising edges) |
+| --- | ---: | ---: | ---: | ---: |
+| Frozen RTL, 40 MHz | 47,131 | 47,132 | 47,380 | 47,933 |
+| Candidate RTL, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 |
+| 47% with extra hold, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 |
+
+All inputs were driven from the first clock. Both versions read
+the complete 65-byte frame and its good verdict through SPI.
+The original wrote 34 words and the guarded program wrote 35.
+There were 36 memory reads including two fetches of word zero.
+The RTL check followed 60 bits from the read-ahead register to
+MISO. The gate test checked every output, 2,571 flip-flops and
+2,963 latches after each rising and falling edge. Only the separate
+control accepted an X. The 47% test used the extracted netlist
+`b07c69514ff2` while the final physical checks were running.
+
+**What I did not check.** This is an opt-in program. Other programs
+can still read unwritten SRAM. I did not clear the whole memory,
+change the board image or measure a physical pin.

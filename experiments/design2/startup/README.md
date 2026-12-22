@@ -90,3 +90,69 @@ errors, including the wrong netlist and a bad reset edge.
 ```sh
 python3 experiments/design2/test_startup.py
 ```
+
+## Read the CRC flag as well
+
+**Write a zero after the flag.** The host can leave chip select low
+and clock another word out. The SPI port prepares for that possibility
+while it is sending the current word. After the last word this can
+fetch a location the receiver never wrote. The SRAM has no reset.
+A simulation of a read from a fresh location can return X even when
+the first bit the host samples and the last one are both correct.
+
+[GuardedEthernet](guarded.py) takes the same arguments as the store
+receiver. Use it in place of `StoreEthernet` when allocating **words
+0 through 761** to reception. Use the shipped receive program as
+input. The driver builds a separate copy with one extra instruction
+at the end, leaving all labels in place. A successful push clears the
+input shift register. The machine pushes the CRC flag, releases the
+CRC unit and pushes that zero. The host checks the stream position
+once more before it lets the usual reader stop the stream.
+
+For a 65-byte frame, words 0 through 31 carry pairs of bytes. Word
+32 holds the final byte in its high half. Word 33 carries the verdict.
+Word 34 is the zero. Software reads up to and including 33. The store
+fetches 34 on its own. It also refreshes its cached copy of word 0
+when the stream first writes it, and again when the host sets the
+pointer to zero. Those two reads of zero matter when counting accesses.
+
+From the experiment branch, use the same `candidate`, `netlist` and
+`PDK_ROOT` as above. Set `REPLAY_SIM` to the absolute path of the
+replay binary built from that candidate.
+
+```sh
+here="$PWD/experiments/design2/startup"
+PYTHONPATH="$candidate/sw:$candidate/sw/tests:$candidate/verif/replay" \
+  python3 -B -m pytest -q -p recorder "$here/check_prefetch.py" "$here/check_bound.py"
+python3 -B "$here/readback.py" "$candidate"
+python3 -B "$here/readback.py" "$candidate" "$netlist"
+work=$(mktemp -d)
+(cd "$work" && bash "$here/path.sh" "$candidate")
+```
+
+* [The model test](check_prefetch.py) follows every store address.
+  The standard replay deliberately leaves out models with a replacement
+  memory. It runs the same five cases again with ordinary memory to
+  check every clock against Verilog. Look for five replayed chips.
+  [The count test](check_bound.py) stops the stream one word early,
+  then lets the last word through at every possible length. It tests
+  the host and does not run a chip.
+* [The pin test](readback.py) drives the SPI commands of the real
+  `poll_raw()`. Its [monitor](readback.sv) requires an unwritten read,
+  unknown stored state and unknown MISO between samples in the old
+  program. In the guarded run any such event fails. Every sampled SPI
+  bit must be known even in the control. Both runs check the bytes and
+  the CRC verdict, allowing either PC in the two-instruction idle loop.
+  RTL follows the 60 bits of the read-ahead register and the SPI data
+  path. The routed test observes every flip-flop and latch. Both use
+  the memory macro model. To check the earlier chip run the same
+  command with its source tree, no netlist and `--clock 40`.
+* [The passive probe](path.sv) runs alongside the original
+  `timed_pins.change_bus` test. It records the precise transition from
+  word 34 to MISO. The [decoder](decode.py) also works on `ports.log`
+  or `ports.log.gz` from the original delayed tests. It checks every
+  rising SPI clock, decodes the transfer and times the unknown interval.
+
+**What I did not check.** The guard covers the receiver's read-ahead.
+It leaves the rest of SRAM untouched. Other programs must still write
+the locations they use, including a word they may fetch ahead.
