@@ -1,0 +1,318 @@
+# The USB report bridge · December 22
+
+* Before the first build I ranked the two tests with the experiment.
+  Poll one endpoint at 12 Mbit/s, then put only an accepted report on
+  Ethernet at 10 Mbit/s. First use SPI. Then replace the host transfer
+  with a linked queue and a CRC32 calculation while the SPI host sleeps.
+  Disqualify stale data, malformed packets with an ACK, an invented
+  Ethernet payload or any change of clock.
+* The test-first command selecting the assisted case stopped at the
+  missing relay module, as expected. I added the programs and a
+  reference transfer. Both assemblers accepted the four programs.
+  A direct-bus test carried the eight bytes unchanged. The SPI model
+  also passed. Between arming and the frame the host used four reads
+  and 148 writes. The calculation and all 145 store words came from the
+  host. Nothing here yet showed independent transfer.
+* First autonomous run passed with the eight-byte sample. Both
+  assemblers agreed on the 90 resident words and the 28-word overlay.
+  All 85 reference tests replayed on candidate A. 85 chips matched all
+  497,518 clocks. A toggle or corruption produced neither ACK nor frame.
+  Changing each of the 64 report bits separately changed the recovered
+  payload and FCS.
+* A clock trace with unrelated data already in the tail buffer showed
+  the 40 writes on clocks 698 through 1,643. Their reads occurred on
+  2,402 through 3,150, at least 1,507 clocks later per word. ACK began
+  at 572. Ethernet began the preamble at 579. Both pairs drove during
+  clocks 578 through 647. The SPI host slept through capture, checking
+  and delivery.
+* A separate predictor drove one full transaction directly into the
+  Verilog and checked every resulting pad and direction. The first
+  two randomly chosen payloads and four clock-offset cases agreed for
+  all 4,746 clocks each. Started a package simulation with the same
+  sample as the clock trace.
+* Before trying repeated service I chose to keep the setting fixed and
+  rearm on-chip. Four machines have to cover three checks, two wires,
+  a data-dependent FCS and cleanup. Two machines divide a single
+  output waveform exactly at the first report bit. One holds a prefix
+  fetched by address from SRAM. One sends words over a queue fed by a
+  page-switched encoder. Success should advance the PID, any error
+  discard uncommitted words, and the next poll start from idle without
+  a second SPI access.
+* Both assemblers agreed on the eight programs for repeat service.
+  The first run produced the right ACK bits with the last one five
+  clocks long. A capture placed the extra sample immediately before
+  SE0. Moving the loop continuation to the taken branch gave exactly
+  four clocks to every bit, including the last. Two distinct reports
+  then passed in order with DATA0 and DATA1. For the first, the ACK
+  began at 575, USB released at 651, Ethernet drove at 782 and released
+  at 3,870.
+* A new end-of-packet probe found that either program would accept one
+  K bit in place of the required J before returning to idle. The
+  earlier D- check saw the idle state later. Both receivers now fold
+  one more decoded line sample into the guard result. After SE0 the
+  idle J decodes as one. SE0 would suppress that shift so check for
+  it on the next clock too. Both receivers now accept J and reject K
+  with unchanged valid timing. Added explicit tests for three errors
+  in this last bit.
+* Rejecting a bad PID left flags 3, 5 and 6 set after cleanup, then
+  lost the next good report. The receive side armed again before the
+  rejected packet finished. Instead it now waits for cleanup on the
+  watchdog vector itself. Delay only failed polls by 2,731 clocks to
+  outlast the rest of a maximum 64-byte interrupt packet.
+* The PID failure, a good DATA0, a 64-byte rejection and a good DATA1
+  then passed without a write. The direct Verilog predictor also passed
+  four polls on one setup, including two errors and a negative control.
+* Ranked the next step before building. Let the existing WAIT watchdog
+  issue a poll after 48,000 idle clocks, with the request held low.
+  Same instruction count. This makes a live endpoint sufficient after
+  setup. The idle time is fixed, the total interval includes work.
+* Stopped the first, obsolete package run at 698,897 ns of simulation
+  before the first report. SPI was still loading the original receiver.
+  Inspection exposed a bench error. MISO continues to show FIFO status
+  with CS high, so requiring every dedicated output to stay zero was
+  wrong. Require MISO to be binary and all other dedicated outputs
+  zero. The replacement bench starts with an empty memory via the
+  cold-start procedure, bursts instructions and store words together
+  and runs writes at 12 MHz after disabling and checking the SPI filter.
+  Reads stay at 6 MHz.
+* A longer independent test passed 665,190 clocks on the RTL. On one
+  setup the chip sent 128 fresh frames and rejected all 16 invalid
+  replies. The deliberately wrong ACK expectation failed at clock
+  2,247. I interrupted the separate model replay after two passes and
+  part of the third to switch Python runtimes and compile a reusable
+  package simulator. Only the two completed cases count.
+* The rejection fix above parked the receiver on its watchdog vector.
+  That would set a watchdog debug bit even during good service.
+  Reuse the last two bits of the preload constant for its high part.
+  The saved instruction lets the receiver poll flag 2 until cleanup
+  finishes instead. Recheck the same good, damaged and long cases.
+* The next timer trial is ranked for a precise 1 kHz poll interval
+  even with different transaction lengths. Keep one countdown running
+  during USB. A successful poll pauses it for a fixed Ethernet launch
+  and send. A bounded faster loop compensates for the pause. Estimated
+  cost is one grant instruction in SM0 and nine more slots in SM3.
+* The independent assembler agreed on the periodic timer and both
+  installation words. The timer replaces one wait and one NOP. With
+  one less startup delay it now needs 1,550 turns of the faster loop.
+* Ranked SOF generation after exact periodic timing. Put a full-speed
+  frame token before IN. Advance an 11-bit frame number modulo 2,048
+  on every poll, including after rejection. Four additional pages
+  would bring the total to 512 store words. The hardware CRC profiles
+  are already occupied. Compute USB CRC5 in PIO and send the result
+  through the report queue before it carries any data. Traverse all
+  token words with only this machine running, then check full timed
+  packets starting two frames before wrap.
+* The first process lookup to schedule the timer trial failed on the
+  compiler name, so no simulation ran. Selected the single compiler
+  process in that build and paused it during the serial probes.
+  Both assemblers agreed on 21 programs including all six additions
+  for SOF. The watchdog-only timer then passed all 361,516 clocks in
+  an independent prediction against the RTL. Six polls included a
+  bad CRC and a missing packet. Consecutive enables were 51,421 to
+  52,231 clocks apart. Expecting the third USB transmission one clock
+  late failed at clock 153,514.
+* Four periodic polls passed 241,321 RTL clocks at exactly 48,000
+  clocks per poll, alternating failed and successful transactions.
+  The isolated SOF generator got all eight initial words right,
+  including the transition from 2,047 to zero. Flipping a CRC5 bit in
+  the check failed at clock 3,370. Full SOF, IN and report traffic on
+  the same four polls passed 241,587 clocks. The late expectations
+  failed on the third poll at clocks 145,326 and 145,592 respectively.
+* The repeated handoff audit failed its old page ordering check
+  after the receiver started polling instead of using the watchdog
+  vector. It now waits longer to request page 9. Check that page 1
+  comes first and that the watchdog never fires during normal parking.
+* SOF worked, but SM0 timed out waiting for the end of IN during the
+  extra SOF packet. The flag was cleared before IN. To avoid the
+  unnecessary watchdog event, rank a ten-instruction replacement for
+  the start of the run guard. Reuse the mirror flag to mark a pending
+  IN and skip SOF entirely. Wait 14 clocks after IN SE0 to monitor the
+  response, then 181 clocks after acceptance for the Ethernet grant.
+  No more store words. Retest with minimum and maximum reply gaps.
+* The two assemblers agreed on the ten guard instructions too.
+  Three correct polls at gaps of 8, 30 and 14 clocks, across the
+  frame number wrap, passed 193,588 independent RTL clocks and the
+  post-run interrupt status read. No watchdog flags. Waiting one
+  extra clock in the checker failed at 145,592.
+* The handoff audit with page 1 before page 9 passed. The receiver
+  had no watchdog event. Two report words crossed at 360 and 488.
+  The prefix ended at 3,085 and the first live half bit followed at
+  3,087. All twenty queue words arrived at least 308 clocks before
+  use. Only the producer waited, for 1,666 clocks on the full queue.
+* Ranked the existing interrupt IN program as a live sender for a
+  third chip. It can supply one report from seven store words, in
+  addition to 64 words of handshakes. The sender application chooses
+  the eight bytes only after loading all three instances, then does
+  nine writes on its own chip. First prove this over a shared pair
+  of logic pins and one TD+ level. Then include the periodic SOF.
+* Ranked an exhaustive check of the transmitted SOF waveform too.
+  Keep the ordinary SOF generator and transmitter, use the register
+  bus to return both to their start pages and skip idle time between
+  tokens. About 2.5 million clocks buy all 2,048 frame numbers with
+  their actual stuffed NRZI, EOP and output enables. The separate
+  periodic tests remain necessary to establish the 1 ms interval.
+* Ranked fixed timing for IN itself after SOF. Earlier SOF starts
+  were exact, but stuffing changed the interval from one IN to the
+  next. Keep IRQ 1 high over two turns of the SM1 polling loop. Its
+  falling edge synchronizes the machines. Reserve 316 clocks from
+  that edge via the existing 78 count before SM1 sets flag 5.
+  SM2 always has time to finish SOF and load the IN page. SM1 can
+  load the receive page during IN. Estimated cost is eleven slots
+  on page 12 and two on page 5, still 512 store words. Recheck both
+  intervals, all arrival gaps and long malformed responses.
+* Timing reference lookup. The USB specification index returned HTTP
+  403 even on retry. Two public mirror paths were absent. Continue
+  the independent pin checks and seek the published specification.
+* The official base USB 2.0 PDF was available from another public
+  archive. Verified SHA256
+  `d39698a33486c399124af92bd02e4f978fd9a836b5cf4e52e6e4633eb1d89f61`.
+  Section 7.1.18.1 measures inter-packet delay from SE0→J to J→K.
+  Host ACK must take 2 to 7.5 bit times. The SOF and IN transactions
+  are separate so their gap has a two-bit minimum and no maximum.
+  Section 7.1.19.1 calls for the listener to wait 16 to under 18 bits
+  before declaring a missing response. The short-link version has a
+  shorter wait because its receiver and run guard shared the 29-tick
+  limit. Check a dedicated longer wait on the SOF profile.
+* The candidate package compiled. The first one-shot run visited all
+  4,032 wire samples and then failed the test's elapsed-time assertion.
+  The setup returned on the first falling edge, so the last sample
+  really was 4,031 periods later. Measure precisely from the first
+  sampled edge to the last. Repeat the two-state run with this check.
+* Rank a longer response window for the SOF program after fixing
+  the two starts. Poll the end-of-IN flag and D+ in a three-cycle
+  loop before watching run lengths. D+ also distinguishes the return
+  to J from SE0 after the D− wait. Keep 29 clocks for run checking.
+  Let SM1 alone apply the start-of-packet deadline. Try 61 stalled
+  ticks there to include the fixed time between J and its WAIT.
+  Reuse the same ten guard slots. Keep the existing short-range
+  reference and externally triggered programs unchanged.
+* On that same package run the repeated-program test passed all
+  four 4,608-clock windows and the final IRQ and page-busy reads.
+  The first trace matched the handoff model's digest. ACK first K
+  occurred at 575, none, 567 and 615 respectively. The suite failed
+  overall from the one-shot clock count above.
+* Both assemblers agreed on the 26-slot arm_data and 20-slot
+  send_frame. The isolated frame counter passed eight words again.
+  Installing the combined timing change stopped before running
+  the wire probe. The STATUS selector can read flags 4 through 7,
+  so it cannot read flag 2 directly. Swap the start and run-complete
+  roles of flags 5 and 2 for SOF only, with explicit assembled patch
+  words. Test the low six flags together while parking so the old
+  mirror bit cannot release the next frame early.
+* The combined wire and periodic clean probes both stopped on the
+  invalid STATUS selection before any timed packet. After swapping
+  flags, the exact-timing program passed 241,587 independently
+  predicted RTL clocks. Frames 2,046 and zero carried damaged
+  reports and got neither ACK nor Ethernet. Frames 2,047 and one
+  carried the next accepted DATA0 and DATA1. All four SOF starts
+  and all four IN starts matched their predictions exactly. Each IN
+  started 323 clocks after SOF. The deliberately late expectation
+  failed at clock 145,598.
+* The model VCD utility uses a whole number of nanoseconds per sample.
+  At 48 MHz that would show 21 ns per cycle. Preserve the utility's
+  signal selection and convert its cycle indices to picoseconds by
+  rounding absolute time. Add a timed capture option to exercise
+  this through real 48,000-clock frame intervals.
+* Extend long-reply coverage from 9 and 64 bytes to every size
+  through 64 on the framed profile. The deliberately loose upper
+  bound on a 64-byte reply at nominal speed is 544 packet bits,
+  90 inserted bits and three EOP bits, or 2,548 clocks. Test at the
+  longest predicted accepted return delay. Give the longer replies
+  a plausible eight-byte report and its valid CRC as a prefix, then
+  continue without EOP. Keep the maximum report all ones for maximum
+  payload stuffing and supply fresh good reports between groups.
+* Three models now carried `7fc3ff018000a601` from the USB sender
+  to a second USB bus through one TD+ level. Only the source saw the
+  nine writes supplying this value. Its reply started 27 clocks after
+  J, which is 6.75 bit times and therefore needs the captive-cable
+  timing limit. ACK began at 585, Ethernet drove from 590 through
+  3,375 and the receiver published after 3,730 receive clocks. Its
+  sequence of replies was NAK, NAK, DATA0 and NAK. The receiving
+  endpoint observed the host's ACK.
+* The two assemblers agreed on all 22 programs after the flag swap.
+  Checking eight SOF words and then their actual stuffed wire
+  emissions passed 11,152 and 12,461 independent RTL clocks. The
+  two negative controls failed at 4,007 and 4,294 respectively.
+* Rank a board loader after the linked transfer. A Pico with the
+  existing SPI interface should be able to arm the chip without an
+  assembler, packet data, or the desktop model. Generate a few KiB of
+  register commands on the development machine. Include checked
+  reads, explicit idle times and a whole-file SHA256. Record the
+  ordinary cold-start procedure as part of the image. Reject bad
+  images before the first bus access and an active chip before the
+  first write. Verify the loader with MicroPython and compare every
+  command, followed by a live transfer on the model.
+* The fixed-phase framed profile passed 193,588 clocks across wrap
+  with no watchdog event on three clean polls. Its first arrival probe
+  passed 289,587 clocks. The host saw K at clocks 8 and 66 from J,
+  rejected the complete replies at 67 and 72 without ACK or Ethernet,
+  then accepted another reply at eight clocks. Both probes detected
+  a one-clock late expectation at 145,598.
+* The repeated compiled-package run now also passed the one-shot test.
+  Its 4,032 post-arm samples had a 15-clock ACK gap and 71 clocks with
+  both outputs enabled. Ethernet released at sample 3,363.
+* Next after the board loader, rank recovery from a lost host ACK.
+  USB 2.0 §8.6.4, Figure 8-47, requires the receiver to ACK a valid
+  retransmission, discard the bytes and keep the same expected toggle.
+  An error in that retransmission still requires silence. Use an optional
+  SOF profile with SM1 queueing both legal headers and the observed one.
+  Two more SM2 pages can classify them and prepare ACK during the payload,
+  for 576 store words total. Demand the same IN and SOF times, recovery
+  in both directions across frame wrap and no Ethernet on a duplicate.
+  Keep the strict profiles for comparison.
+* After validating the host retry path, try coupling it directly to
+  the Ethernet receiver on another instance. Cost one additional chip,
+  all four machines and 32 pages there. Wire D− and D+ together, drop
+  one ACK at the device and let it retry. Require distinct outbound
+  Ethernet for each accepted input and none on the repeat. Return one
+  recorded TD+ waveform to the receiver and require a NAK. Its accepted
+  flow uses the reverse MAC and IPv4 addresses and ports, a different
+  payload marker and a UDP length of 26 instead of 34.
+* The compiled two-state package rerun passed both modules. Four more
+  request windows gave ACK at 575, none, 567 and 615. Ethernet release
+  was 3,870, none, 3,862 and 3,910 respectively. This checks SPI and
+  package levels using initialized logic and memory, without unknown
+  states, cell timing or the physical pads.
+* The first retry profile used a short patch program to encode a jump
+  to slot 19 in the destination program. The independent assembler
+  checked the bounds of the patch itself and rejected the jump. Use
+  the existing local jump and patch its condition by clearing X at
+  IN EOP. The original unmodified condition remains in the strict
+  programs.
+* Five direct C2 polls on the first retry image matched 289,719 clocks.
+  DATA0, its valid repeat, DATA1, its valid repeat and fresh DATA0
+  all got ACK at 18 clocks. Only the three new reports got Ethernet.
+  The incorrect no-ACK and extra-frame predictions failed at clocks
+  98,674 and 98,883. Recheck the replacement condition and all
+  malformed retried packets after the independent assembler passes.
+* Rank an earlier Ethernet grant above further template work. Assert
+  the grant request just after committing a fresh report in SM2. SM0
+  now has time to check the duplicate marker itself and skip its
+  Ethernet wait on a valid retry. Cost one slot on the ACK page, no
+  more SRAM. Budget 19 clocks for ACK on a fresh packet and 18 on a
+  repeat. This puts the first lookups in contention with program page
+  loads, and tightens the queue deadline by nearly 200 clocks. Reject
+  any unplanned sample, cadence change or underflow. Keep the first
+  retry program available for comparison.
+* The C2 staged board image sizes are 1,710 bytes for single, 3,075
+  for request and 3,815 for SOF. The single and request images passed
+  a byte-for-byte command check, a clock trace of setup and a live
+  packet after loading. Across both cases the two RTL versions agreed
+  with six model instances, 28,851 clocks each simulator.
+* The SOF board image also matched both RTL simulators. Three models
+  and 65,102 clocks included its live delivery. Paused the longer SPI
+  model test for the first early-grant check, one active job at a time.
+  The two assemblers agreed on 27 programs, including the replacement
+  condition, the 31-slot retry setup, the 32-slot PID classifier, the
+  28-slot ACK page and the three new guard words.
+* Include the new page policy in verification. Prefix the exact same
+  retry stimulus with a write and readback of the fair selector. Compare
+  all the other clock records to the reset policy and hash them separately.
+  Record a run-length trace from the cycle model for the viewer and check
+  the expanded samples, handoff and USB/Ethernet events during RTL replay.
+* All 289,720 clocks in the first early-grant trace matched C2,
+  including a clean post-run watchdog read. Both deliberately wrong
+  traces failed. The harness then demanded the serial profile's
+  0x30 direction mask in the extra-frame diagnostic. The bad forecast
+  is during ACK, so it must enable both pairs (0x3c). Correct that
+  assertion and repeat. The interrupted board model was resumed.

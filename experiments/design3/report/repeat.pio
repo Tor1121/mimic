@@ -1,0 +1,328 @@
+; Repeated polling, with no SPI from one poll to the next.
+; SM0 watches run lengths and sends the invariant part of the frame.
+; Each of the final 192 store words holds five differential half bits.
+.program prefix_tx
+idle:
+    jmp pin idle
+    wait 1 gpio 18
+    wait 1 pin 0
+run:
+    wait 0 pin 0
+    wait 0 pin 1
+    jmp pin run
+    irq 5
+    wait 1 gpio 16
+seek:
+    mov x, status
+    jmp !x seek
+public grant:
+    nop                     ; periodic mode waits for the grant here
+    mov x, y
+    mov isr, !x
+    push [5]
+    jmp x-- drive
+drive:
+    set pindirs, 3
+group:
+    out pins, 2
+    mov isr, !x
+    out pins, 2
+    push [1]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2
+    jmp x-- group
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [1]
+    irq 1
+    out pins, 2 [1]
+.wrap
+public fault:
+    irq 6
+    jmp idle
+
+; SM1, page 8. Toggle only after acceptance by the USB transmitter.
+; Y receives (0xc380 or 0x4b80) << 16. OSR receives 78.
+.program arm_rx
+.side_set 2 opt
+    mov osr, pins
+    out null, 14
+    out x, 1
+    jmp !x same
+    mov y, !y
+same:
+    mov osr, y
+    out null, 27
+    out x, 1
+    mov isr, null
+    set y, 1
+    in y, 1
+    jmp !x data0
+    set x, 11
+    in x, 4
+    set x, 4
+    jmp pack_pid
+data0:
+    set x, 3
+    in x, 4
+    set x, 12
+pack_pid:
+    in x, 4
+    mov y, isr
+    set x, 14
+    mov isr, ::x
+    in x, 2                 ; low two bits of 14 are 2
+    in null, 25
+park:
+    mov osr, pins
+    out null, 16
+    out x, 1
+    jmp x-- park            ; keep waiting until cleanup clears IRQ 2
+    mov osr, isr
+    mov isr, null
+    set pins, 9
+
+; SM1, page 9. JMP PIN tests delayed SE0 just after each sample.
+; Watchdog on a stalled WAIT enters reject.
+.program check_rx
+.side_set 2 opt
+token:
+    jmp pin prepare
+    jmp token
+public prepare:
+    wait 1 gpio 18
+    set x, 14
+    wait 1 pin 0 [1]
+head:
+    in pins, 1
+    jmp pin reject
+    jmp x-- head [1]
+    in pins, 1
+    mov x, isr
+public header:
+    jmp x!=y reject
+    mov isr, null           side 1
+    in pins, 1
+    jmp pin reject
+    out x, 7 [1]
+body:
+    in pins, 1
+    jmp pin reject
+    jmp x-- body [1]
+    jmp pin crc
+    jmp reject
+crc:
+    wait 1 gpio 24          [3]
+    jmp pin ended           side 0
+    jmp reject
+ended:
+    mov isr, !status        ; all ones if guard raised no error
+    in pins, 1              ; after SE0 the coder gives one for J
+    jmp pin reject          ; still SE0 would suppress that shift
+public checked:
+    wait 1 gpio 21
+    mov x, !isr
+    jmp !x good
+.wrap_target
+public reject:
+    irq 3                   side 0
+    set pins, 8
+good:
+    irq 4
+.wrap
+
+; SM2, page 1. Recreate two constants without touching either FIFO.
+; Y = 0x234a0323, for enables, end sequence and SYNC + ACK.
+; ISR = 0x908b6980, for the host IN token to address 11, endpoint 1.
+.program arm_poll
+.side_set 3 opt
+    set x, 3
+    mov isr, ::x
+    set x, 8
+    in x, 5
+    set x, 6
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 5
+    in x, 5
+    set x, 13
+    in x, 5
+    set x, 4
+    in x, 5
+    mov y, isr
+    set x, 0
+    mov isr, ::x
+    set x, 0
+    in x, 5
+    set x, 19
+    in x, 5
+    set x, 22
+    in x, 5
+    set x, 5
+    in x, 5
+    set x, 2
+    in x, 5
+    set x, 18
+    in x, 5
+public exchange:
+    nop                     side 2
+
+; SM2, page 2. Both token and ACK finish with two bits of SE0 and
+; one of J. Only one-bit outputs use the shared NRZI coder.
+.program serve
+.side_set 3 opt
+    wait 0 gpio 0
+public request:
+    wait 1 gpio 0
+public poll:
+    mov osr, y
+    set x, 31
+    out pindirs, 2
+    mov osr, isr
+token:
+    out pins, 1
+    jmp x-- more
+    mov osr, y
+    out null, 2
+eop:
+    out pins, 2 [1]
+public eop_status:
+    mov x, status [1]
+    nop [1]
+    nop [1]
+    out pins, 2 [1]
+    nop [1]
+    out pindirs, 2
+    jmp !x response
+    nop                     side 3
+public response:
+    irq 2
+public verdict:
+    wait 1 irq 3
+    mov x, status
+    jmp !x reject
+    irq 0
+    set x, 15
+    out pindirs, 2
+ack:
+    out pins, 1 [1]
+    jmp x-- again
+    jmp eop
+again:
+    jmp ack
+more:
+    jmp token [1]
+reject:
+    nop                     side 4
+
+; SM2, page 3. CRC32 of the prefix is already in the CRC seed.
+; Flag 5 marks an original word and flag 4 the first pair.
+.program tail_crc
+.side_set 3 opt
+    mov isr, null
+public publish:
+    irq 7
+    set pins, 5
+word:
+    pull
+    mov y, !osr
+data_bit:
+    out x, 1
+    jmp !x zero_bit
+    set x, 6
+    jmp save
+zero_bit:
+    set x, 9 [1]
+save:
+    in x, 4
+    jmp !osre data_bit
+    jmp pin mirror
+    mov x, status
+    jmp !x fcs
+    irq clear 4
+    irq 5
+    jmp word
+mirror:
+    mov osr, y
+    irq clear 5
+    jmp data_bit
+fcs:
+    set pins, 7
+    set y, 31
+fcs_bit:
+    out x, 1
+    jmp !x fcs_zero
+    set x, 6
+    jmp save_fcs
+fcs_zero:
+    set x, 9 [1]
+save_fcs:
+    in x, 4
+    jmp y-- fcs_bit
+    set pins, 0
+    nop                     side 4
+
+; SM2, page 4. The two provisional report words may exist even after
+; rejection. Empty this queue before reusing it.
+.program cleanup
+.side_set 3 opt
+    wait 0 gpio 23
+    mov osr, pins
+    out null, 14
+    out x, 1
+    jmp !x discard
+    jmp clear_flags
+discard:
+    ; Wait more than a maximum 64-byte interrupt response, including
+    ; stuffing. The rejected packet may still be on the bus after a
+    ; broken PID. Keep the RX program parked until the wire is idle.
+    set y, 20
+packet:
+    set x, 31
+padding:
+    nop [1]
+    jmp x-- padding [1]
+    jmp y-- packet
+    pull noblock
+    pull noblock
+clear_flags:
+    irq clear 2
+    irq clear 0
+    irq clear 3
+    irq clear 4
+    irq clear 5
+    irq clear 6
+    nop                     side 1
+
+; SM3. Reject SE1 during USB. Take the line from SM0 on a precise
+; half-bit boundary. Emit 32 groups of five bits, then the end pulse.
+.program tail_tx
+watch:
+    jmp pin fault
+    mov x, status
+    jmp !x watch
+    set x, 31
+    wait 1 irq 1 [1]
+group:
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2
+    jmp x-- group
+    set pins, 1 [13]
+    set pins, 0
+    set pindirs, 0
+    irq clear 7
+    jmp watch
+fault:
+    irq 6
+    jmp watch

@@ -1,0 +1,144 @@
+; Optional SOF profile. Keep the original pages for strict rejection.
+.program retry_patches
+.side_set 3 opt
+    nop       ; frame_pack.keep, retain IRQ 4 until classification
+    push      ; check_rx.header, put the incoming SYNC and PID on the queue
+    mov x, null [1]  ; serve.eop_status, always proceed to response
+    nop side 6  ; serve.verdict, classify while SM1 is reading the body
+
+; SM1 page 12. The queue already contains SOF. Append legal headers
+; for DATA0 and DATA1. Leave Y[27] as the expected toggle next time.
+.program retry_arm
+.side_set 2 opt
+    mov isr, null
+    set y, 1
+    in y, 1
+    set y, 3
+    in y, 4
+    set y, 12
+    in y, 4
+    push
+    set y, 1
+    in y, 1
+    set y, 11
+    in y, 4
+    set y, 4
+    in y, 4
+    push
+    in x, 1
+    in null, 4
+    mov y, isr
+    mov isr, osr
+timer:
+    mov osr, pins
+    out null, 15
+    out x, 1
+    jmp !x timer
+    wait 0 gpio 17
+    mov osr, isr
+    out x, 7
+pause:
+    jmp x-- pause [3]
+    irq 5
+    mov osr, isr
+    mov isr, null
+    set pins, 9
+
+; SM2 page 6. By the third PULL even a late header has arrived.
+; If none arrived, the fallback value of X (all ones) never matches.
+; IRQ 4 still means expected DATA1. From here on IRQ 5 distinguishes
+; a fresh report from a retry. IRQ 6 vetoes a damaged header.
+.program classify_pid
+.side_set 3 opt
+    pull
+    mov y, osr
+    pull
+    mov isr, osr
+    set x, 27
+pause:
+    jmp x-- pause [1]
+    pull noblock
+    mov x, osr
+    jmp x!=y high_pid
+    mov x, status
+    jmp !x finish
+    jmp duplicate
+high_pid:
+    mov y, isr
+    jmp x!=y corrupt
+    mov x, status
+    jmp !x duplicate
+    jmp finish
+corrupt:
+    irq 6
+duplicate:
+    irq clear 5
+finish:
+    irq clear 4
+    ; Rebuild the base of the constant from arm_poll.
+    set x, 3
+    mov isr, ::x
+    set x, 8
+    in x, 5
+    set x, 6
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 5
+    in x, 5
+    set x, 13
+    in x, 5                 side 7
+
+; SM2 page 7. Finish 0x234a0323 and drop the portion for the IN.
+; Do not send anything before the complete packet verdict. Only a
+; fresh report sets the acceptance flag and proceeds to page 3.
+.program retry_ack
+.side_set 3 opt
+    set x, 4
+    in x, 5
+    mov osr, isr
+    out null, 8
+    wait 1 irq 3
+    mov x, status
+    jmp !x reject
+public choose:
+    jmp pin commit
+    jmp start
+public commit:
+    irq 0
+public launch:
+    irq 7
+start:
+    set x, 15
+    out pindirs, 2
+ack:
+    out pins, 1 [1]
+    jmp x-- again
+    jmp eop
+again:
+    jmp ack
+eop:
+    out pins, 2 [1]
+    nop [1]
+    nop [1]
+    nop [1]
+    out pins, 2 [1]
+    nop [1]
+    out pindirs, 2
+    jmp pin forward
+reject:
+    nop                     side 4
+forward:
+    nop                     side 3
+; Assembled replacement for choose in the serial profile.
+public serial:
+    jmp pin launch
+
+; Replace the last three instructions in frame_guard. IRQ 5 survives
+; classification only for a fresh header. Wait for IRQ 0 (full packet
+; accepted) before waiting for the Ethernet grant. A previous toggle
+; returns directly to idle, without triggering the guard watchdog.
+.program retry_guard
+    mov x, status
+    jmp !x 0
+    wait 1 gpio 16
