@@ -2,12 +2,14 @@
 
 The [first file](../pico/measured/2026-12-22/raw.txt) is the complete
 `probe.py --interruptions` run from d92ecf66. The [second file](../pico/measured/2026-12-22/pico-2026-12-22-extra.txt)
-adds restart, delay, instruction interactions and feedback. Both came
+adds restart, delay, instruction interactions and feedback. The
+[third file](../pico/measured/2026-12-22/pico-2026-12-22-d3y.txt)
+adds 92 checks of IRQ WAIT, MOV and side-set. All three came
 from an RP2040 at 125 MHz, ID 20002927. The files retain their original
 line endings. The table below distinguishes the predictions that guided
 the circuit from the evidence now available.
 
-Use the [searchable ledger](readings.html) to inspect individual
+Use the [searchable ledger](pico.html) to inspect individual
 values and [the results table](../pico/measured) for test coverage,
 the earlier observations, the calibrated issue offsets and limits.
 
@@ -23,6 +25,23 @@ the earlier observations, the calibrated issue offsets and limits.
 | Forced EXEC while disabled | C2 queues the child | The child wrote 9 before re-enable | Pass the force permission to the child |
 | Input feedback | Legacy 1/3 clocks, bit 4 gives 2/4 | 12/72 differ from 1/3, 0/72 from 2/4 | Keep bit 4 |
 | SM_RESTART with EN high | No issue lost | Odd parity of lost issues in a two-word loop | Keep as a measured difference until latency is resolved |
+| IRQ WAIT sharing a pin with no host activity | Main and C2 repeat side-set, predicting `35000001` for levels and `35000100` for directions | `35000000` in both rows | Apply side-set once on issue, then poll the IRQ |
+| Side-set counts 6 and 7 | E1 clips at five. A second prediction shifts left by one or two places | Clip misses 20/92 D3Y readings. Shift misses 0/92 | Preserve E1. The RP2040 does not support these counts |
+
+The [unattended program](../merge/irqwait/shared.pio) is the key
+distinction. In the level case SM1 uses side-set to drive high and
+waits for IRQ 4 to clear. SM0 waits five clocks, writes low and
+clears the flag. Main and C2 write high again during the wait and
+outvote SM0. The Pico and E1 in measured mode leave the pin low.
+The second case changes direction instead. **Yes**, this can affect a
+supported unattended program even when no one reads a status register.
+
+Of 736 individual readings, E1 matches 711. There are 23 unsupported
+width differences across both probes, and two restart observations
+requiring a host. The three supplied files account for 690 of those
+matches in 715 rows. A separate 300 earlier matches follow from a
+published aggregate. The [first version](readings.html) keeps the
+earlier 944-row comparison available for reproduction.
 
 ## Selecting the behaviour
 
@@ -127,7 +146,9 @@ model. Both configuration memory implementations passed the same
 10,222 clocks, covering 128 option combinations, 1,707 forces over
 an IRQ phase, 1,339 over a delay and eight blocked children.
 The [port comparison](../pico/measured/#control-with-both-new-options-off)
-also runs C2's original software against E1 on the 623 supplied rows.
+also runs C2's original software against E1. The first 623 rows and
+the 92 follow-up rows all produced identical outputs over a combined
+78,246 clocks with bits 6 and 7 off.
 
 ```sh
 python3 -B checks/pins.py /tmp/e1 /tmp/e1-ff measured --storage ff
@@ -135,6 +156,30 @@ python3 -B checks/pins.py /tmp/e1 /tmp/e1-latch measured --storage latch
 ```
 
 ## What happens on an arbitrary edge?
+
+The [scheduler model](schedule.vh) predicts 57 bits for the next
+clock from arbitrary state and inputs. These are PC, remaining delay,
+the wait flag and IRQ number, EXEC valid and force bits, the 16-bit
+slot, child stall status and the watchdog counter. It uses the
+datapath's branch decision, stall signals and result. It derives
+which instruction may issue, what remains pending and when a new
+host word replaces the slot. A separate [side-set proof](../merge/SIDE.md)
+checks the pin write itself.
+
+The [two-frame check](schedule.py) passed for all four machine IDs
+in E1 and in the earlier E2 timeout experiment. Each proof has 12
+independent witnesses including a pause, a disabled retry, simultaneous
+replacement, delay expiry, IRQ polling, restart and force. Each of
+13 changes on SM0 per version gave a counterexample. This proves a
+single transition from arbitrary state under the model. It cannot
+establish undocumented RP2040 semantics. The [receipt](schedule.json)
+records both inputs and the exact cases.
+
+```sh
+# After staging E1 and E2, from experiments/design3
+python3 -B measured/schedule.py /tmp/schedule
+cmp /tmp/schedule/proof.json measured/schedule.json
+```
 
 [The assertions](observations.vh) leave the machine state, the
 next instruction, host traffic, interrupt flags and a five-bit

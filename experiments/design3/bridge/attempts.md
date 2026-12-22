@@ -260,3 +260,89 @@ Started in the next step, with the compiler paused. Digest each
 raw tape against the C2 receipt, then stream its bytes to the
 canonical E1 `Vreplay_top`. Keep the same test commands, control
 software results and recorded inputs, including the lost ACK.
+
+21:14 UTC. Both unmodified recordings matched the E1 RTL. The
+host reported 1,545,712 clocks identical. The peripheral reported
+1,545,189. The local executable SHA-256 was
+`0964638323b3bf09b242e7de2a28d6072a80af7f62dc8e491aa65a5428375a79`.
+Its digest and the nine RTL and header digests agreed before
+and after replay. Reading, hashing and replaying both tapes used
+79.046 user and 5.795 system seconds, 10 min 54.479 s elapsed.
+The E1 serial compilation resumed on the same worker.
+
+21:15 UTC. Rank the serial evidence in two parts. First retain
+the program, pins and timing result reproduced by the independent
+raw reader. Then tie that result to the separate coupled RTL
+transcript and its positive and negative controls. Keep one small
+receipt per circuit with source hashes and relative file names.
+The test needs the original captures and build directory to
+reproduce those observations. A byte digest alone cannot establish
+whether a simulator passed. Preserve the normal source files and
+direct result unchanged.
+
+22:08–22:09 UTC. The queued E1 single-thread compilation
+finished under load. Verilator reported 5,097.705 s elapsed
+including the earlier pause. The build used 155 MiB of disk and
+verified its twelve source files. The launching shell stopped
+after the environment refresh, before creating a case log or
+output directory. Rechecked all inputs and started the original
+full-interval case with the compiled executable and local log
+redirection. The idle-port controls all gave the expected answers.
+
+22:12 UTC. Rank the fallback check before starting it. First verify
+the E1 live pair and transcript including the actual filtered SPI
+transactions. Then replay the corresponding changed peripheral bus
+trace against C2's existing canonical RTL executable. The host trace
+is unchanged and has already passed on C2. This extra check replaces
+a second compilation with one sequential run on the changed side.
+It can establish the revised bus schedule on C2. Only the two E1
+instances test the live coupling and the serial interface here.
+
+22:09–22:14 UTC. The live E1 pair matched all 1,545,712 host
+and 1,545,189 peripheral clocks over the two simulations running
+together, 1,542,615 shared. The filtered SPI target accepted all
+193 writes and four reads. The reader checked 128 MISO data bits.
+The change took 31,681 clocks against a 40,812-clock window. Of
+the 82 commands, four uploaded 25, 32, 32 and 30 program words.
+The first ACK was hidden during [1,392,905, 1,392,982). The
+reports, all 83 USB packets, two overlaps of 63 clocks and all
+303,934 peripheral clocks following arming matched the direct run.
+The test consumed 78.157 user and 5.681 system seconds, with
+4 min 58.342 s elapsed. The local executable SHA-256 was
+`7f4272a0781c98d8c2ed4c749fac33a7a8b1f932d1b77f3c3770c67a14de7966`.
+
+22:14–22:15 UTC. The independent decoder checked all three
+captures and the serial pin file against the real run transcript.
+The [paired receipt](e1-spi.json) is 2,951 bytes, SHA-256
+`a516a87eb74ed67573880c9303f991314c932910fc854b2a5f045ab9f15ee78c`.
+The offline damage tests rejected eight altered log entries,
+three changes to source coverage and ten pin or register changes.
+Rechecking executable, driver and capture digests passed. Reading
+the logs and decoding the captures used 10.754 CPU seconds and the
+damage checks 2.902. Direct replay on C2 then began with the revised
+peripheral trace and the same executable used for the original.
+
+22:15 UTC. Rank one small presentation check. Regenerate the
+standalone timeline from the serial peripheral capture and the
+unchanged host. Require the only differences from the original to
+be the later program-change completion and peripheral digest. Keep
+one published page and a digest of the alternative. This costs a
+single decode, with no extra simulation.
+
+22:15–22:17 UTC. The 24,723,024-byte changed peripheral input,
+SHA-256
+`0cde71bb04e593649aca94e24e5d5129352c3f6a3116f6b52b46f162c9b091c1`,
+matched the E1 paired receipt. C2's canonical bus replay reported
+`1545189 clocks identical`. It used 33.164 user and 1.422 system
+seconds, 2 min 0.799 s elapsed. Verified all ten staged source or
+header digests and the executable, receipt and recording digests
+again. The SPI filter and two live USB peers were exercised together
+on E1 only.
+
+22:17 UTC. Rebuilt the offline packet timeline from the original
+host trace and the serial peripheral trace. Its SHA-256 was
+`939113ac332eb7c99c468cf295eae7c21ad0c7c23d6693b0b775e95ed8080bc8`.
+Replacing the arming clock (1,207,723 to 1,238,681) and peripheral
+digest in the published page reproduced the serial page byte for
+byte. Decoding used 8.496 CPU seconds, 24.312 s elapsed. Keep
+only the linked direct page and the new small serial receipt.

@@ -13,10 +13,11 @@ HERE=Path(__file__).resolve().parent
 LAB=HERE.parent
 sys.path.insert(0,str(LAB/"layout"))
 import assess
-from restore import load, require
+from restore import CURRENT, LEGACY, load, require, toolchain
 
 TAG="773f7fb7de14f41ede6586c1e976e08766734a80"
 MAIN="6034bc5cc17e9226092f7fc50cb24db48e83c659"
+MEASURED=LAB/"pico/measured"
 EXPECT={"main":"63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
         "candidate-A":"9ee3be291a15e3c1265f8ba729b41dde86263eca"}
 INPUTS={
@@ -67,6 +68,11 @@ def preliminary(path):
             and facts["phase"]=="post-route" and not any(facts["reported_checks"].values()),
             "Incomplete route")
     row=facts["metrics"]
+    require(not {"toolchain","toolchain_version","historical"}.intersection(row),
+            "Unexpected layout metadata in measurements")
+    if toolchain(facts)==CURRENT:
+        require(facts["reported_checks"].get("power")==0,"Missing dev4 power verification")
+        row["toolchain"]=facts["toolchain"]
     require(row["request"]==facts["requested"],"Wrong density")
     row.update(variant=name,src=facts["source"],corners=dict(facts["corners"],
                unused_clock_outputs=facts["unused_clock_outputs"]),unverified=True)
@@ -82,8 +88,9 @@ def reviewed(paths,preview):
         row.update(receipt=path.name,receipt_sha256=sha256(raw).hexdigest())
         loaded.append(row)
     require(len({r["variant"] for r in loaded})==1,"Mixed designs")
+    require(len({toolchain(r) for r in loaded})==1,"Mixed layout toolchains")
     if not preview:
-        verdict=assess.decide(loaded)
+        verdict=assess.current_decision(loaded)
         require(verdict["physical_bar"],"No physical pass")
         for row in loaded:
             assess.submission(row)
@@ -101,6 +108,10 @@ def route(row):
     summary={k:row[k] for k in ("src","request","initial","least_congested","macro_um2",
                 *COUNTS,"VPWR_mV","VGND_mV","disconnected","nl_sha256","def_sha256",
                 "magic__drc_error__count","receipt","receipt_sha256")}
+    version=toolchain(row)
+    summary.update(toolchain_version=version,historical=version==LEGACY)
+    if version==CURRENT:
+        summary["toolchain"]=row["toolchain"]
     require(all(row[k]==0 for k in ERRORS),"Physical violation")
     require(row["VPWR_connected"] and row["VGND_connected"] and row["disconnected"]==1,
             "Connectivity")
@@ -110,8 +121,8 @@ def route(row):
         require(all(info[corner][k]==0 for k in ("setup","hold","slew","cap","fanout","unexplained")),
                 "Bad corner")
     summary["setup_ns"],summary["hold_ns"]=assess.minimum_slacks(row)
-    require(summary["setup_ns"]==row["setup_ns"] and summary["hold_ns"]==row["hold_ns"],
-            "Unexpected worst corner")
+    require(info[assess.SLOW]["setup_ns"]==row["setup_ns"] and
+            info[assess.FAST]["hold_ns"]==row["hold_ns"],"Mismatched slow or fast reading")
     summary["corner_ns"]=[[info[c]["setup_ns"],info[c]["hold_ns"]] for c in CORNERS]
     summary["unused_clocks"]=info["unused_clock_outputs"]
     if row.get("unverified"):
@@ -135,13 +146,20 @@ def route(row):
     require(summary["setup_ns"]>=0.5 and summary["hold_ns"]>=0.15,"Below minimum")
     summary.update(gds_sha256=row["gds_sha256"],checks=c)
     if "selection" in row:
-        orig=row.get("ordinary",{}).get("timing")
-        change=({k:row[k]-orig[k] for k in (*COUNTS,"setup_ns","hold_ns")} if orig else row["change"])
+        if "ordinary" in row:
+            orig=row["ordinary"]
+            require(toolchain(orig)==version,"Mixed hold repair toolchains")
+            change={k:row[k]-orig["timing"][k] for k in COUNTS}
+            for k,value in zip(("setup_ns","hold_ns"),assess.minimum_slacks(orig)):
+                change[k]=summary[k]-value
+        else:
+            require(version==LEGACY,"Missing dev4 hold repair input")
+            change=row["change"]
         comp=row["compare"]
         extra=sum(comp["added"].values())
         # Antenna repair can place more cells on a held route.
         # The two frozen references record their diode counts separately.
-        if not orig:
+        if "ordinary" not in row:
             require(change["cells"]==extra+row["diodes_after"]-row["diodes_before"],
                     "Net cell change does not match delay cells plus diode change")
         require(extra>0 and
@@ -154,23 +172,66 @@ def route(row):
 def group(name,records):
     require(len(records)==3,"Need three placements")
     require(len({r["src"] for r in records})==1,"Different sources")
+    versions={toolchain(r) for r in records}
+    require(len(versions)==1,"Mixed layout toolchains")
+    version,=versions
     for key in ("def_sha256","initial","nl_sha256"):
         require(len({r[key] for r in records})==3,"Repeated placement")
     rows=[route(r) for r in records]
     known=["checks" in r for r in rows]
     require(all(known) or not any(known),"Partially checked group")
     peak=max(rows,key=lambda r:(r["hold_ns"],r["setup_ns"]))
-    return dict(name=name,checked=all(known),rows=rows,
+    return dict(name=name,checked=all(known),rows=rows,toolchain_version=version,
+                historical=version==LEGACY,eligible=all(known) and version==CURRENT,
                 smallest_setup_ns=min(r["setup_ns"] for r in rows),
                 smallest_hold_ns=min(r["hold_ns"] for r in rows),
                 recommended_initial=peak["initial"] if all(known) else None)
 
 
-def measurements(path=LAB/"pico/measured/rows.tsv"):
+def followup(row,number,printed):
+    """Bind each D3Y entry to the independent board word and check the out-of-range rule."""
+    key=row["row"]
+    require(row["evidence"]=="printout" and
+            row["source"]==f"pico-2026-12-22-d3y.txt:{number+1}" and
+            printed.split()==["D3Y",f"{number:03d}",key,row["pico"]],"Changed D3Y measurement")
+    if key.startswith("side-"):
+        _,count,optional,latch,field=key.split("-")
+        offset=int(count)-5
+        mask=(1<<(5-int(optional)))-1
+        prior,bits=int(latch,16),int(field,16)
+        def write(position):
+            if optional=="1" and not bits&16:
+                return prior
+            return (prior&~(mask<<position))|((bits&mask)<<position)
+        require(write(0)==int(row["prior"],16)==int(row["E1"],16) and
+                write(offset)==int(row["alternative"],16)==int(row["pico"],16),
+                "D3Y clip or shift rule")
+        effect="W"
+    else:
+        require(row["prior"]==row["C2"] and row["alternative"]==row["pico"]==row["E1"],
+                "D3Y ordinary prediction")
+        effect="R" if key.startswith("pindirs-") else "H" if key.endswith("-first") else "Y"
+    require(row["host_idle"]==("-" if row["different"]=="-" else effect),"D3Y host classification")
+
+
+def measurements(path=MEASURED/"rows.tsv"):
     """Recount the printed and transcribed observations, preserving D3T calibration."""
     raw=path.read_bytes()
-    rows=list(csv.DictReader(raw.decode().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))
     names=("main","candidate-A","C2","E1","D2")
+    reader=csv.DictReader(raw.decode().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE)
+    require(reader.fieldnames==["source","probe","row","prior","alternative","pico",
+                                *names,"different","host_idle","evidence"],"Pico column names")
+    rows=list(reader)
+    require(all(None not in r and None not in r.values() and
+                r["main"]==r["candidate-A"] for r in rows),"Pico row shape or reference mismatch")
+    latest=[r for r in rows if r["probe"]=="D3Y"]
+    if latest:
+        require(raw.startswith((MEASURED/"rows.tsv").read_bytes()),"Changed original Pico ledger")
+        printed=(MEASURED/"2026-12-22/pico-2026-12-22-d3y.txt").read_text().splitlines()
+        require(printed[0]=="D3Y RP2040 1" and printed[-1]=="D3Y END 092" and
+                len(printed)-2==len(latest)==92,"Incomplete D3Y run")
+        for i,r in enumerate(latest,1):
+            followup(r,i,printed[i])
     def normalized(test,reading):
         if test!="D3T":
             return reading
@@ -178,9 +239,12 @@ def measurements(path=LAB/"pico/measured/rows.tsv"):
         require(idle==0 and force_extra-force==instr_extra-instr==1,"Bad D3T controls")
         return force-instr
     totals=Counter(r["evidence"] for r in rows)
-    require(totals==dict(inferred=300,published=6,transcribed=4,printout=634),"Pico evidence types")
+    require(totals==dict(inferred=300,published=6,transcribed=4,printout=634+len(latest)),
+            "Pico evidence types")
     require(len({(r["probe"],r["row"]) for r in rows})==len(rows),"Duplicate board observation")
-    counts={k:Counter(matched=0,different=0,unattended=0,interruptions=0,feedback=0) for k in names}
+    counts={k:Counter(matched=0,different=0,unattended=0,host_only=0,reserved=0,oversized=0,
+                      interruptions=0,feedback=0,followup=0) for k in names}
+    effects={"Y":"unattended","H":"host_only","R":"reserved","W":"oversized"}
     for r in rows:
         test=r["probe"]
         actual=normalized(test,r["pico"])
@@ -192,11 +256,23 @@ def measurements(path=LAB/"pico/measured/rows.tsv"):
             continue
         for k,c in counts.items():
             c["different" if k in different else "matched"]+=1
-            c["unattended"]+=int(k in different and r["host_idle"]=="Y")
+            if k in different:
+                c[effects[r["host_idle"]]]+=1
             c["interruptions"]+=int(k not in different and test=="D3X")
             c["feedback"]+=int(k not in different and test=="D3F2")
+            c["followup"]+=int(k not in different and test=="D3Y")
     require(counts["candidate-A"]==counts["main"],"Reference board counts")
-    return dict(sha256=sha256(raw).hexdigest(),observations=644,excluded=totals["inferred"],profiles=counts)
+    inferred=totals["inferred"]
+    combined={k:dict(c,matched=c["matched"]+inferred) for k,c in counts.items()}
+    return dict(sha256=sha256(raw).hexdigest(),observations=len(rows)-inferred,excluded=inferred,
+                total=len(rows),followup=len(latest),profiles=counts,all_profiles=combined)
+
+
+def current_measurements():
+    """Require the new direct observations for the current decision."""
+    board=measurements(MEASURED/"all.tsv")
+    require(board["followup"]==92,"Missing D3Y measurements")
+    return board
 
 
 def build(paths,preview=False):
@@ -204,7 +280,7 @@ def build(paths,preview=False):
     extra=reviewed(paths,preview)
     groups.append(group(extra[0]["variant"].upper(),extra))
     return dict(preview=preview,reference=TAG,main=MAIN,clock_ns=20.833333,
-                groups=groups,board=measurements())
+                groups=groups,board=current_measurements())
 
 
 if __name__=="__main__":

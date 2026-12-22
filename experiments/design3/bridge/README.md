@@ -13,6 +13,13 @@ device example and its control driver. After the status ACK the
 driver changes the peripheral's four resident programs through its
 ordinary register interface. Neither chip is reset at the switch.
 
+In the [paired E1 replay](#switch-programs-through-filtered-spi)
+the USB link is resolved between two running RTL instances. The
+peripheral uses its ordinary filtered SPI port to change programs.
+Both reports go through, with **190 µs to spare** before the first
+scheduled Ethernet reception. Startup still needs an external
+control driver on the register interface.
+
 The next phase exercises the [checked receiver](../overlap/checked_udp.py)
 with [short-turnaround USB](../overlap/turnaround.py) on one side
 and [periodic polling](../report/repeat.py) on the other. Supply the
@@ -32,7 +39,11 @@ change. The first 59 USB packets cover reset recovery, SOFs and
 control transfers. The last configuration ACK ended at clock
 1,206,014. The peripheral driver stopped servicing endpoint zero
 at 1,207,000. Both programs were ready by 1,207,723. Seven further
-polls, one per millisecond, used another 24 USB packets.
+polls, one per millisecond, used another 24 USB packets. Both
+C2 and E1 matched all 1,545,712 host and 1,545,189 peripheral
+clocks in the same recordings, including initial setup and
+the three final reads. The direct replay runs one chip at a
+time. The two recordings came from a live pair of cycle models.
 
 | Frame | USB reply | Network traffic |
 | ---: | --- | --- |
@@ -143,7 +154,7 @@ For a second direct replay of the same two recordings on another
 staged build, set `other` to that build's root. This is the E1
 cross-check used on the original C2 capture.
 
-```sh
+```bash
 set -euo pipefail
 replay="$other/verif/replay/obj_dir/Vreplay_top"
 gzip -dc "$run/host.bin.gz" | "$replay" | grep -Fx '1545712 clocks identical'
@@ -151,6 +162,31 @@ gzip -dc "$run/device.bin.gz" | "$replay" | grep -Fx '1545189 clocks identical'
 ```
 
 ## Switch programs through filtered SPI
+
+[The E1 receipt](e1-spi.json) covers **1,542,615 shared clocks**
+after setup. Both chips ran at 48 MHz against the same input frames
+and the same suppressed ACK as in the direct run. The host recording
+stayed unchanged. From clock 1,238,681, after the switch, every byte
+of the remaining 303,934 peripheral clocks also stayed unchanged.
+The two successful sends still overlapped USB ACK for 63 clocks each.
+Regenerating the [packet timeline](timeline.html) from the revised
+capture changed just the program-switch completion clock and the
+peripheral digest. The linked page retains the original direct run.
+
+| Handoff | Register writes | Reads | SPI transactions | Clocks | Time at 48 MHz |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct reference | 276 | 5 | — | 723 | 15.06 µs |
+| Separate SPI commands, calculated | 276 | 5 | 281 | 59,832 | 1,246.50 µs |
+| Filtered SPI on two E1 instances, simulated | 193 | 4 | 82 | 31,681 | 660.02 µs |
+
+The serial change ran from clock 1,207,000 to 1,238,681. It left
+**9,131 clocks** before the scheduled network input at 1,247,812.
+The four instruction bursts carried 25, 32, 32 and 30 words.
+The SPI port supplied all 128 expected MISO data bits. The
+calculated and tested SPI sequences both include two bit times of
+deselection per transaction and a final 24-clock guard. The tested
+one also includes a single initial alignment clock. The saving over
+the separate-command estimate is 28,151 clocks or 586.48 µs.
 
 The direct switch includes 276 writes, 119 of which are 16-bit
 instruction words. The rest and all five reads are 32-bit words.
@@ -173,15 +209,53 @@ bit times. Align the enable with the earlier six-clock waiting
 loop using at most five leading clocks, then keep a 24-clock
 guard after the final gap.
 
-Build and run with the same staged software and full-interval
-capture. Use new directories for `build` and `serial`.
+For the saved comparison, obtain the direct capture above with
+the two listed reports and the first ACK hidden. Set `chip` to the
+absolute path to the staged E1 tree. The direct capture here came
+from C2. Use fresh paths for `build` and `serial` and keep the
+terminal log for the checks below.
 
-```sh
+```bash
+set -euo pipefail
 b="$lab/bridge"
+export PYTHONPATH="$chip/sw:$chip/sw/tests:$lab/boot:$lab/report:$lab/overlap:$PWD"
 bash "$b/build_switch.sh" "$chip" "$build"
-python3 -B "$b/switch.py" --case "$run" --out "$serial" --sim "$build/Vswitch_top"
+python3 -B "$b/switch.py" --case "$run" --out "$serial" --sim "$build/Vswitch_top" | tee "$serial.log"
 python3 -B "$b/audit_switch.py" "$run" "$serial"
 python3 -B "$b/timeline.py" "$run/host.bin.gz" "$serial/device.bin.gz" "$serial/timeline.html"
+```
+
+For the specific pair in [the direct receipt](c2.json), use the
+[record checker](record.py) in the same directory where the command
+was issued. It reopens all three raw traces and the pin file. It
+also checks the build's source list, both clean and damaged port
+controls, the recorded test totals and every byte of the comparison.
+The optional [negative tests](check_record.py) alter local copies of
+the evidence. Neither command recompiles or simulates the RTL.
+
+```sh
+python3 -B "$b/record.py" "$chip" "$build" "$run" "$serial" "$serial.log" >"$serial/receipt.json"
+python3 -B "$b/check_record.py" "$chip" "$build" "$serial" "$serial.log"
+cmp "$serial/receipt.json" "$b/e1-spi.json"
+```
+
+The idle-port controls also verify the filter and checker. A
+one-clock CSn spike left the response unchanged. A changed MOSI
+bit and a missing SCK pulse each failed at clock 249. Deliberately
+changing a single MISO expectation failed at clock 328. The offline
+checks rejected eight transcript edits, three changes to source
+coverage and ten pin or register edits.
+
+C2 separately matched all **1,545,189 clocks** of the revised
+peripheral trace at the register bus and pads. Its unchanged host trace
+already passed in the direct run. C2's replay takes SPI register
+operations as inputs. The E1 pair above additionally generates the
+register operations from SPI pins and resolves the live USB pair.
+To repeat the C2 check, set `c2` to the staged C2 tree.
+
+```bash
+set -euo pipefail
+gzip -dc "$serial/device.bin.gz" | "$c2/verif/replay/obj_dir/Vreplay_top" | grep -Fx '1545189 clocks identical'
 ```
 
 The [test top](switch_top.v) wires the unmodified SPI port to

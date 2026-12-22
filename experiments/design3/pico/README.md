@@ -3,9 +3,10 @@
 [Run the four non-driving Pico probes in one command](BOARD.md). The
 guide explains the 416 observations and 16 timing rounds.
 [The December 22 measurements](measured/README.md) include those probes,
-62 interruption readings, 50 interactions, seven timing checks and 72
-GPIO2 loopback readings. [See every original prediction beside the Pico W
-result](measured/rows.tsv). The [emulator comparison](measured/README.md#cross-check-with-the-emulator)
+62 interruption readings, 50 interactions, seven timing checks, 72
+GPIO2 loopback readings and 92 new D3Y results.
+[See every original prediction beside the Pico W result](measured/all.tsv).
+The [emulator comparison](measured/README.md#cross-check-with-the-emulator)
 distinguishes differences from the earlier predictions and differences
 from the actual board.
 
@@ -21,8 +22,9 @@ from the actual board.
   on forced instructions, pending EXEC children and delays.
 * An independent [side-set and branch probe](#side-set-and-branch-interactions)
   checks direction writes, transparency and EXEC through a host branch.
-* [The D3Y follow-up](measured/FOLLOWUP.md) tests side-set during IRQ WAIT,
-  MOV qualification after inversion or bit reversal, and oversized side-set.
+* [The D3Y follow-up](measured/FOLLOWUP.md) shows why a lower-priority
+  writer can win during IRQ WAIT without any host intervention. It also
+  checks MOV after inversion or bit reversal, and oversized side-set.
 * The separate [physical feedback check](#optional-physical-feedback-check)
   drives one selected GPIO. Use only a bare board with that pin isolated.
 * [Repeat the actual line on a Pico](#repeat-the-actual-line-on-a-pico)
@@ -272,8 +274,12 @@ python3 check_edges.py --read "$work/edges.txt"
 * **Do output masks wrap and clamp?** With OUT_BASE 6, write ones to
   levels via MOV and directions via OUT. Sweep all 64 OUT_COUNT encodings.
   On each low byte bit 6 is first, followed by 7. Counts 27 through 32
-  add bits 0 through 5, ending in `ffff`. Wider settings give the same
-  result here. Then prefill ones and clear via SET, mandatory side-set
+  add bits 0 through 5, ending in `ffff`. All 31 unsupported values
+  33–63 also gave `ffff` on this Pico W. The count is the configuration
+  field. The OUT PINDIRS instruction always shifts 32. Only the two low
+  latch bytes are sampled. An all-ones result cannot establish the
+  precise implementation of a wide mask.
+  Then prefill ones and clear via SET, mandatory side-set
   and enabled optional side-set, each in its own trial. These bytes pack
   into `small-0` through `small-7`. The prediction for widths 5–7 was
   `e0e0f0` throughout. The Pico gave `e0e0f0 e0c1e1 e083c3`.
@@ -311,7 +317,9 @@ python3 check_edges.py --read "$work/edges.txt"
   between SET and CLEAR leave `ff` here for both initial levels. Starting
   high, concurrent SET and WAIT 1 IRQ also leave `ff`. Starting low,
   WAIT stalls once and consumes each previous SET one tick later, leaving
-  `00`.
+  `00`. The Pico confirmed the 24 SET/CLEAR rows, 12 high and 12 low
+  SET/WAIT rows and 36 controls. Each row is one final mask and two
+  parked PCs after visiting all eight flags.
 * **Can a host write win the same tie?** SM0 sets or clears a selected
   flag every clock. SM1 waits for the opposite level. A single-clock
   change sends SM1 to PC 3 after setting a marker four flags away.
@@ -321,7 +329,9 @@ python3 check_edges.py --read "$work/edges.txt"
   With both competing, a write-one-to-clear against SET should leave
   PC 1 and the initial high flag. A host force against CLEAR should
   reach PC 3 and leave only the marker. SM0 acts on every clock to
-  remove any dependence on host write timing. Repeat on all eight flags.
+  remove any dependence on host write timing. The Pico matched all
+  16 such races and 32 idle and host-only controls across eight flags.
+  See the [full breakdown](measured/README.md#d3e-counts-and-irq-ties).
 
 The pinned emulator differed from the original predictions on 41 of 141
 stopped observations. Its
@@ -439,7 +449,10 @@ cleared the flag, both injected cases reached PC 2 with data 9.
 An EXEC child waiting at PC 1 asserted EXEC_STALLED. The injected NOP
 displaced that pending child. A forced EXEC of SET 9 had already written
 9 while disabled. All three delay races ended at `050202`, consistent
-with the old delay surviving the interruption.
+with the old delay surviving the interruption. A [separate IRQ WAIT
+probe](measured/FOLLOWUP.md) shows that another machine can change
+the pin while the wait is active. This difference from C2 does not
+require a host action.
 
 Against the original predictions, the pinned emulator differs on
 **12 of 18** stopped-machine observations

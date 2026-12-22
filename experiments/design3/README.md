@@ -10,8 +10,12 @@ the same USB port. Enter new data to [run the circuit](live) locally.
 Edit both ends of a custom protocol under **Write PIO**.
 There, choose **MOV · E1 option off**, then **MOV · enable bit 0**.
 The same program can now release the line and get a reply. Read the
-[Pico measurements](pico/measured), filter the [offline table](measured/readings.html)
-or compare the [two parked pins](merge/MOV.md).
+[Pico measurements](pico/measured), filter the [offline table](measured/pico.html)
+or compare the [two parked pins](merge/MOV.md). In the new
+[two-machine program](merge/irqwait/shared.pio), one machine writes a
+shared pin low while the other waits for an interrupt to clear. Choose
+**IRQ WAIT · no host** in the table. The Pico and E1 in measured mode
+let the second write through. Main and C2 keep the pin high.
 Under **Capture**, a second chip watches both links. Try a one-clock
 error on TD− with four probes and then with only three.
 For a start at address zero, see the
@@ -39,7 +43,7 @@ to a continuously scanned display and checks all 2,048 pixels.
 See the [ranked plan and notebook](../../docs/codex-experiment-3.md).
 This branch keeps the original build of record and existing tests unchanged.
 Each build below starts from the [two-feature tree](../design2/candidate_a/identity.json).
-The new controls can be selected independently. Only a layout and
+Select the controls at setup as described below. Only a layout and
 complete test results with the matching source ID count for submission.
 
 | Pass `--variant` to the staging and proof tools | Hardware change |
@@ -51,7 +55,7 @@ complete test results with the matching source ID count for submission.
 | `d1` | C2 with [immediate instruction issue](immediate) |
 | `d2` | Same instructions as D1, [parallel selector and watchdog decode](immediate) |
 | `e1` | C2 plus [the measured RP2040 behaviours](measured). The Pico released the counter one clock after IRQ_FORCE in all 16 rounds, as on main, C2 and E1. Direct issue in D1/D2 missed all 16 |
-| `e2` | E1 with a separate [watchdog correction](variants/watchdog.patch) so an abandoned wait cannot delay its handler. The watchdog is a Mimic extension. E2 [reproduces E1's results](pico/E2.md) on the board traces with the watchdog disabled |
+| `e2` | Earlier experiment with a separate [watchdog correction](variants/watchdog.patch) so an abandoned wait cannot delay its handler. The watchdog is a Mimic extension. E2 [reproduced E1's results](pico/E2.md) on the 944 earlier traces with the watchdog disabled |
 
 See the [differences and costs](../../docs/design3-compatibility.md),
 [Pico comparison](pico), [SDK loader](pico/SDK.md), [USB report sender](report),
@@ -104,14 +108,16 @@ the output window still supplies data. The SDK-style helper takes
 For a register host, write 1 to **0x6a** before programming EXECCTRL.
 A reset or clearing bit 0 disables the feature and clears all four sets
 of fields. Enable it before writing those fields again. The original
-program words, masks and delays stay intact. The block-wide bits are
-independent. Set only the ones a program needs.
+program words, masks and delays stay intact. To gate MOV PINS on E1,
+enable bit 6 as well as bit 0 and set INLINE_OUT_EN in that machine's
+EXECCTRL. Bit 2 alone can still lose a delay that was already underway.
+Use bit 6 to preserve the remaining count across a force.
 
 | Bit | Function when set |
 | ---: | --- |
 | 0 | Enables EXECCTRL bit 17 OUT_STICKY, bit 18 INLINE_OUT_EN and bits 23…19 OUT_EN_SEL on each machine |
 | 1 | Reverses and inverts reserved MOV operation 3 as in the saved silicon observations |
-| 2 | Ignores a directly forced instruction's delay, keeping normal program delays |
+| 2 | Ignores the delay encoded on a directly forced instruction |
 | 3 | Makes pins 16…31 read zero for programs expecting unconnected inputs. This hides the virtual signals from pin reads, including both match flags |
 | 4 | In B2, C2, D1, D2, E1 and E2, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
 | 5 | In D1 and D2, executes a directly written instruction on that bus edge and reads instruction memory at the current PC. Ignores the forced delay regardless of bit 2 |

@@ -8,7 +8,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
-from compare import build, require
+from compare import CURRENT, build, require
 
 W,H=landscape(A3)
 INK="#172c36"
@@ -23,7 +23,6 @@ SHADE=["#425965","#245470","#036751"]
 L,R=31,W-31
 DATA=263
 GW=(R-DATA)/3
-DW=GW/3
 
 
 def fonts():
@@ -39,7 +38,6 @@ class Page:
     def __init__(self,path,document):
         self.doc=document
         self.groups=document["groups"]
-        self.rows=[r for g in self.groups for r in g["rows"]]
         self.preview=document["preview"]
         self.new=self.groups[-1]["name"]
         self.cv=Canvas(str(path),pagesize=(W,H),invariant=1,pageCompression=1)
@@ -50,6 +48,8 @@ class Page:
     def text(self,x,y,string,size=10.5,b=False,color=INK,align="left",limit=None):
         c=self.cv
         font="bold" if b else "normal"
+        glyphs=pdfmetrics.getFont(font).face.charWidths
+        require(all(ord(ch) in glyphs for ch in string),f"Unavailable glyph in {string}")
         width=pdfmetrics.stringWidth(string,font,size)
         require(limit is None or width<=limit, f"Text too long ({width:.1f}) {string}")
         start={"left":x,"right":x-width,"center":x-width/2}[align]
@@ -64,90 +64,119 @@ class Page:
         c.rect(x,H-y-h,w,h,fill=1,stroke=0)
 
     def title(self,recommend):
-        winner=self.groups[1] if recommend=="candidate-A" else self.groups[2]
-        require(winner["checked"] and winner["name"]==recommend,"Recommendation requires checks")
-        request=next(r["request"] for r in winner["rows"] if r["initial"]==winner["recommended_initial"])
-        self.bar(L,21,36,4,ACCENT)
-        self.text(L,44,"DESIGN REVIEW     /     48 MHz     /     20.833333 ns",10,True,MUTED)
-        self.text(L,80,"mimic",33,True)
-        self.text(L+131,78,"Chip selection",21,False,MUTED)
-        title=f"Submit {recommend} at the {request:g}% setting"
+        self.bar(L,18,36,4,ACCENT)
+        self.text(L,39,"DESIGN REVIEW     /     48 MHz     /     20.833333 ns",10,True,MUTED)
+        self.text(L,71,"mimic",31,True)
+        self.text(L+124,70,"Chip selection",20,False,MUTED)
         if self.preview:
-            title=f"Keep candidate-A while {self.new} checks run"
-            reason="The new layouts have timing results. Their final gate and physical checks are pending."
-        elif recommend=="candidate-A":
-            reason="It meets the preferred hold margin at all three densities. Keep the new functions in evaluation."
+            title=f"{self.new} timing preview"
+            reason="No final selection. The rc1 figures are historical. Only a checked dev4 build can qualify."
         else:
-            reason="The same silicon supports transparent layers, bounded page loads and programs taught through the pins."
-        self.text(R,49,title,21,True,BRASS if self.preview else ACCENT,"right",R-431)
-        self.text(R,72,reason,11.3,False,INK,"right",R-403)
-        self.bar(L,95,R-L,1.15,INK)
+            winner,=[g for g in self.groups if g["name"]==recommend]
+            require(winner["checked"] and winner["eligible"] and winner["toolchain_version"]==CURRENT,
+                    "Recommendation requires a checked dev4 group")
+            request=next(r["request"] for r in winner["rows"] if r["initial"]==winner["recommended_initial"])
+            title=f"Submit {recommend} at the {request:g}% setting"
+            reason="It clears the timing floor and gate checks at three distinct dev4 placements. The rc1 figures are historical."
+        self.text(R,43,title,21,True,BRASS if self.preview else ACCENT,"right",R-431)
+        self.text(R,68,reason,11.3,False,INK,"right",R-403)
+        self.bar(L,81,R-L,1.15,INK)
+
+    @staticmethod
+    def version(group):
+        return "rc1 archive" if group["historical"] else "dev4"
 
     def headers(self):
-        self.text(L,121,"Three distinct starting densities",12,True)
-        self.text(L,139,"Smallest slack over all nine corner runs",9.8,False,MUTED)
-        for i,group in enumerate(self.groups):
-            x=DATA+i*GW
-            self.bar(x,104,GW-1,45,SHADE[i])
-            self.text(x+11,122,group["name"],13.5,True,"#ffffff")
-            self.text(x+GW-12,121,"source "+group["rows"][0]["src"][:8],9,False,"#ffffff","right")
-            status="Timing only" if not group["checked"] else "Checked"
-            self.text(x+11,141,f'Setup {group["smallest_setup_ns"]:+.6f}    Hold {group["smallest_hold_ns"]:+.6f}',10.2,True,"#ffffff")
-            self.text(x+GW-12,141,status,9.4,False,"#ffffff","right")
-        self.top=149
+        self.top=89
+        for i,g in enumerate(self.groups):
+            # One physical record per row, even where the designs differ by flow version.
+            require(all(r["toolchain_version"]==g["toolchain_version"] and
+                        r["historical"]==g["historical"] for r in g["rows"]),"Mixed timing row")
+            self.bar(L,self.top,R-L,16.7,SHADE[i])
+            y=self.top+12
+            status="Timing only" if not g["checked"] else ("Historical" if g["historical"] else "Checked")
+            for x,string in ((9,g["name"]),(154,g["toolchain_version"]),(297,"Source "+g["rows"][0]["src"][:8]),
+                             (454,"3 placements   ·   3 corners"),
+                             (661,f'Min. setup {g["smallest_setup_ns"]:+.6f} ns'),
+                             (845,f'Min. hold {g["smallest_hold_ns"]:+.6f} ns')):
+                self.text(L+x,y,string,10.2,True,"#ffffff")
+            self.text(R-9,y,status,10.2,True,"#ffffff","right")
+            self.top+=17.4
 
-    def row(self,label,values,index,bold=False,wide=False,height=14.5):
-        n=3 if wide else 9
-        dx=GW if wide else DW
-        require(len(values)==n,"columns")
-        self.bar(L,self.top,R-L,height,PALE if bold else ("#ffffff" if index%2 else CLOUD))
-        self.bar(DATA+2*GW,self.top,GW,height,MINT if bold else ("#f6fcf9" if index%2 else "#eef8f4"))
-        for j in range(3):
-            self.bar(DATA+GW*j,self.top,.55,height,RULE)
-        y=self.top+height*.5+3.45
-        self.text(L+5,y,label,10.25,bold,limit=DATA-L-12)
+    def row(self,label,values,index,bold=False):
+        h=14.2
+        require(len(values)==3,"columns")
+        self.bar(L,self.top,R-L,h,PALE if bold else ("#ffffff" if index%2 else CLOUD))
+        self.bar(DATA+2*GW,self.top,GW,h,MINT if bold else ("#f6fcf9" if index%2 else "#eef8f4"))
+        y=self.top+h*.5+3.45
+        self.text(L+5,y,label,10.1,bold,limit=DATA-L-12)
         for j,v in enumerate(values):
-            color=BRASS if v=="Pending" else (ACCENT if bold and j>=2*n//3 else INK)
-            self.text(DATA+dx*(j+.5),y,v,10.35,bold,color,"center",dx-7)
-        self.top+=height
+            self.bar(DATA+GW*j,self.top,.55,h,RULE)
+            self.text(DATA+GW*(j+.5),y,v,10.1,bold,ACCENT if bold and j==2 else INK,"center",GW-7)
+        self.top+=h
+
+    def placements(self,columns,columns_for):
+        self.top+=7
+        scale=(R-L)/sum(w for _,w in columns)
+
+        def cells(values,headline=False,focus=False):
+            require(len(values)==len(columns),"Layout columns")
+            h=16.5 if headline else 14.2
+            x=L
+            if headline:
+                self.bar(L,self.top,R-L,h,PALE)
+            for j,(value,(_,width)) in enumerate(zip(values,columns)):
+                w=width*scale
+                color=ACCENT if focus and j==0 else (MUTED if headline else INK)
+                if value=="Pending":
+                    color=BRASS
+                self.text(x+5 if not j else x+w/2,self.top+h*.5+3.35,value,
+                          9.2 if headline else 9.7,headline or not j,color,"center" if j else "left",w-6)
+                x+=w
+            self.top+=h
+
+        cells([k for k,_ in columns],headline=True)
+        for i,g in enumerate(self.groups):
+            for j,row in enumerate(g["rows"]):
+                focus=not g["historical"]
+                if j==0:
+                    self.bar(L,self.top,R-L,.65,RULE)
+                if focus or j==1:
+                    self.bar(L,self.top+.5,R-L,13.7,MINT if focus else CLOUD)
+                cells([f'{g["name"]} · {self.version(g)}',*columns_for(row)],focus=focus)
+        self.bar(L,self.top,R-L,.75,RULE)
 
     def measures(self):
-        def val(name,fmt=",.0f"):
-            return lambda r:show(r[name],fmt)
-        def cost(k,fmt):
-            return lambda r:show(r["cost"][k],fmt) if "cost" in r else "Not applied"
-        def pair(a,b):
-            return lambda r:f"{r[a]:g}  /  {r[b]:g}"
-        def gates(r):
-            return "Pending" if "checks" not in r else f'{r["checks"]["routed_gate"]}  /  {r["checks"]["precheck"]}'
-        rows=[
-          ("Requested / initial density (%)",pair("request","initial")),
-          ("Lowest congestion at density (%)",val("least_congested",".2f")),
-        ]
-        for i,title in enumerate(("Slow   ·   1.08 V, 125 °C","Typical   ·   1.20 V, 25 °C","Fast   ·   1.32 V, -40 °C")):
-            for j,k in enumerate(("Setup","Hold")):
-                rows.append((f"{k} (ns)    {title}",lambda r,i=i,j=j:show(r["corner_ns"][i][j],"+.6f")))
-        rows+=[
-          ("Standard cells",val("cells")),
-          ("Cell area (µm²)",val("area_um2")),
-          ("Memory area (µm²)",val("macro_um2",",.1f")),
-          ("Wire length (µm)",val("wire_um")),
-          ("Supply drop (mV)",val("VPWR_mV",".6f")),
-          ("Ground rise (mV)",val("VGND_mV",".6f")),
-          ("Net cells from hold repair",cost("cells","+,d")),
-          ("Net area from repair (µm²)",cost("area_um2","+,d")),
-          ("Net wire from repair (µm)",cost("wire_um","+,d")),
-          ("Setup change from repair (ns)",cost("setup_ns","+.6f")),
-          ("Hold change from repair (ns)",cost("hold_ns","+.6f")),
-          ("Unused clock outputs",val("unused_clocks")),
-          ("Rule markers inside memory",val("magic__drc_error__count")),
-          ("Rule markers outside memory",lambda r:show(r["checks"]["magic_outside"],"d") if "checks" in r else "Pending"),
-          ("Supply stripes / overlaps",lambda r:"22  /  0" if "checks" in r else "Pending"),
-          ("Gate cases / prechecks",gates),
-        ]
-        for n,(label,get) in enumerate(rows):
-            self.row(label,[get(r) for r in self.rows],n,bold=n in (0,2,7,9,23))
-        self.bar(L,self.top,R-L,.75,RULE)
+        def timing(r):
+            values=[show(r["corner_ns"][k][j],"+.6f") for j in (0,1) for k in range(3)]
+            return [f'{r["request"]:g} / {r["initial"]:g}',show(r["least_congested"],".2f"),
+                    *values,show(r["cells"],",d"),show(r["area_um2"],",.0f"),show(r["macro_um2"],",.1f"),
+                    show(r["wire_um"],",.0f"),show(r["VPWR_mV"],".6f"),show(r["VGND_mV"],".6f")]
+
+        def repair(r):
+            changes=[show(r.get("cost",{}).get(k),fmt) for k,fmt in
+                     (("cells","+,d"),("area_um2","+,d"),("wire_um","+,d"),
+                      ("setup_ns","+.6f"),("hold_ns","+.6f"))]
+            outside="Pending"
+            stripes=gates="Pending"
+            if "checks" in r:
+                c=r["checks"]
+                outside=show(c["magic_outside"],"d")
+                stripes=f'{c["supply_stripes"]} / {c["overlap_entries"]}'
+                gates=f'{c["routed_gate"]} / {c["precheck"]}'
+            return [f'{r["initial"]:g}',*changes,show(r.get("delay_cells"),",d"),show(r.get("taps"),",d"),
+                    str(r["unused_clocks"]),f'{r["magic__drc_error__count"]:,} / {outside}',stripes,gates]
+
+        self.placements([
+            ("Build · flow",143),("Set / start %",77),("Best %",53),
+            ("Slow S",66),("Typ. S",66),("Fast S",66),("Slow H",66),("Typ. H",66),("Fast H",66),
+            ("Cells",61),("Area µm²",75),("SRAM µm²",72),("Wire µm",75),("Supply mV",72),("Ground mV",72)
+        ],timing)
+        self.placements([
+            ("Build · flow",143),("Start %",57),("Δ cells",58),("Δ area µm²",75),("Δ wire µm",72),
+            ("Δ setup ns",80),("Δ hold ns",80),("Delay cells",64),("Pins",53),("Idle clocks",74),
+            ("DRC total / outside",124),("Stripes / overlaps",107),("Gates / prechecks",109)
+        ],repair)
 
     def functions(self):
         self.top+=21
@@ -155,7 +184,9 @@ class Page:
         for i,g in enumerate(self.groups):
             self.text(DATA+GW*(i+.5),self.top,g["name"],11.4,True,SHADE[i],"center")
         self.top+=7
-        samples=[self.doc["board"]["profiles"][g["name"]] for g in self.groups]
+        board=self.doc["board"]
+        samples=[board["profiles"][g["name"]] for g in self.groups]
+        totals=[board["all_profiles"][g["name"]] for g in self.groups]
         rows=[
           ("Latches",["2,931","2,963","2,963"]),
           ("Masked matches per machine",["1","2","2"]),
@@ -169,30 +200,36 @@ class Page:
                                          "Same bus edge available" if self.new=="D2" else "One clock later"]),
           ("New load, host idle (clocks)",["Can starve","Can starve","Grant by 298, release by 397"]),
           ("Pin-trained replay under load",["Can starve","Can starve","15 recordings, 31 samples each"]),
-          ("RP2040 rows matched / different",[f'{c["matched"]} / {c["different"]}' for c in samples]),
+          (f'RP2040 total ({board["total"]:,}) matched / different',[f'{c["matched"]:,} / {c["different"]}' for c in totals]),
+          (f'Observed ({board["observations"]}) matched / different',[f'{c["matched"]} / {c["different"]}' for c in samples]),
           ("Interruptions / feedback matched",[f'{c["interruptions"]} of 62   /   {c["feedback"]} of 72' for c in samples]),
+          ("Follow-up matched / different",[f'{c["followup"]} / {board["followup"]-c["followup"]}' for c in samples]),
           ("Differences in unattended use",[str(c["unattended"]) for c in samples]),
+          ("Host only / reserved / oversized",[f'{c["host_only"]} / {c["reserved"]} / {c["oversized"]}' for c in samples]),
         ]
         for n,(label,values) in enumerate(rows):
-            self.row(label,values,n,wide=True,height=14.7,bold=n in (9,11))
+            self.row(label,values,n,bold=n in (9,11,15))
         self.bar(L,self.top,R-L,1,INK)
 
     def notes(self):
-        y=self.top+20
+        y=self.top+17
+        board=self.doc["board"]
+        mismatch=board["followup"]-board["profiles"][self.new]["followup"]
+        follow=(f"All {mismatch} E1 follow-up differences use unsupported side-set counts 6 and 7."
+                if self.new=="E1" else f"{self.new} differs on {mismatch} of {board['followup']} follow-up rows.")
         lines=[
-            "The timing floor is +0.50 ns setup and +0.15 ns hold on every layout. Preferred hold is +0.30 ns. The choice uses unrounded slacks and favors hold, then setup.",
-            "The unused enable is the only disconnected pin. Gate cases count the original 58 plus six inherited cases where applicable. Repair costs include antenna diodes.",
-            "All new options start off. A prior host duplicate can extend fair service to 496 clocks. The round trip has 78 clocks with USB ACK and Ethernet TX enabled together.",
-            "RP2040 counts exclude 300 inferred results. Unattended counts include only supported programs, excluding reserved words, excessive widths and host-only differences.",
+            "Setup (S) and hold (H) are in ns. Slow, typical and fast use 1.08 V at 125 °C, 1.20 V at 25 °C and 1.32 V at -40 °C. Best % gives the density at minimum congestion.",
+            "A dev4 submission needs +0.50 ns setup and +0.15 ns hold throughout. Preferred hold is +0.30 ns. Repair deltas include antenna diodes. A dash means no recorded value.",
+            "All options start off. A prior host duplicate can extend fair service to 496 clocks. USB ACK overlaps Ethernet TX for 78 clocks on the round trip.",
+            f'The {board["total"]:,} rows include {board["excluded"]} inferred matches. Unattended counts omit host intervention, reserved words and invalid widths. The 16 counter comparisons use timing offsets.',
+            follow+f" The Pico shifted data up one or two bits at counts 6 and 7 and kept lower bits. {self.new} clips the width.",
+            "Two restart readings show an odd number of lost issues. The exact number, package timing at the pads and operation on fabricated silicon remain untested."
         ]
-        if self.preview:
-            lines[1]="Pending layouts have routing and timing figures only. The gate cases count the original 58 plus six inherited cases where applicable. Hold costs include antenna repair."
         for j,line in enumerate(lines):
-            self.text(L,y+j*14,line,10.25,False,MUTED,limit=R-L)
-        self.text(L,y+56,"Each placement has zero routing, critical connectivity, antenna, timing, slew, capacitance, fanout, supply-grid and layout mismatch errors. The memory markers are counted separately." if not self.preview else "The reference layouts include hold repair. The preliminary layouts show the original routes. No pad timing or board behavior is inferred.",10.25,False,MUTED,limit=R-L)
+            self.text(L,y+j*13.5,line,10.15,False,MUTED,limit=R-L)
         self.text(L,H-19,"mimic    /    main "+self.doc["main"][:8]+"    /    candidate-A "+self.doc["reference"][:8]+"    /    figures rounded after selection",9.1,True,MUTED)
         self.text(R,H-19,"PRELIMINARY   /   TIMING ONLY" if self.preview else "48 MHz   /   1 OF 1",9,True,BRASS if self.preview else ACCENT,"right")
-        require(y+4*14 < H-31,"Notes reach footer")
+        require(y+(len(lines)-1)*13.5 < H-31,"Notes reach footer")
 
     def save(self,recommend):
         self.title(recommend)

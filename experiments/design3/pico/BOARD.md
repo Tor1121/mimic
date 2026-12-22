@@ -27,10 +27,13 @@ the build tools. The separate [physical feedback check](README.md#optional-physi
 actively drives a selected isolated GPIO. It never runs in this command.
 
 The [December 22 capture](measured/README.md) used `--interruptions` on a
-125 MHz Pico W. The [row ledger](measured/rows.tsv) keeps the earlier
+125 MHz Pico W. The [row ledger](measured/all.tsv) keeps the earlier
 predictions beside each reading. Exit 1 is expected with those predictions.
 The original launcher needs a complete output directory for `--check`.
 Use the [archive checker](measured/README.md#reproduce) for the supplied text files.
+The separate [D3Y probe](measured/FOLLOWUP.md) captures 92 additional
+observations, including two unattended IRQ WAIT outcomes. It has its own
+reader and uses a fresh boot.
 The host checks 416 observations and 16 timing rounds. Exit 0 means all
 416 match and the timing comparison was calibrated. Exit 1 means at least
 one difference. Exit 2 means an invalid, incomplete or unstable capture.
@@ -46,10 +49,13 @@ prove where data originated.
 | Which side-set wins? | `side-suppressed` and `side-priority` give `03` and `02`. During WAIT, `stall-side` gives `03`. After release `after-side` returns to `02`. | `03 02 03 02`. |
 | When does a forced word execute? | `forced00` and `forced31` both leave `01` with PCs `0704`. A second result of `02` indicates the delay counted. The separate counter reports equal offset to IRQ_FORCE or a one-clock lag. Each added NOP must add one count in all 16 rounds. | `01 01` with PCs `0704`. All 16 rounds gave decimal counts `0 10 11 9 10`. Forced IRQ took one more clock. |
 | What happens across a shift threshold? | `left-y` gives `7800` and `right-y` gives `12` when the 32-bit word runs out. `early-y` gives `45` when crossing threshold 16. PULL replaces a partial word with `55667788`. IFEMPTY retains the residue. A fresh full word remains `55667788`. | `7800 12 45`. Both directions matched for all partial, full, IFEMPTY and NOP cases. |
-| What happens on a simultaneous IRQ? | All `tie-*` rows end in `ff` if set wins. A host clear loses against continuous SET, leaving the observer at PC 1. A host force wins against continuous CLEAR, sending it to PC 3. Check the idle and host-only controls first. | All simultaneous SET/CLEAR ties ended in `ff`. The two host races gave PC 1 and PC 3 on all eight flags. |
+| What happens on a simultaneous IRQ? | All `tie-*` rows end in `ff` if set wins. A host clear loses against continuous SET, leaving the observer at PC 1. A host force wins against continuous CLEAR, sending it to PC 3. Check the idle and host-only controls first. | All 24 SET/CLEAR rows ended in `ff`. The 16 host races gave PC 1 and PC 3 across all eight flags. |
 
 The [full matrix](README.md#original-predictions-and-measured-controls) also explains
 reserved operations, STATUS, FIFO joins, count limits and index aliases.
+[The measured breakdown](measured/README.md#d3e-counts-and-irq-ties)
+separates the simultaneous SET/WAIT cases from the stalled starts and
+gives the scope of the 64 OUT_COUNT settings.
 A result on a reserved encoding characterizes the sampled device only.
 The optional interruption check adds 62 observations for a total of 478.
 It asks which stalled, delayed and EXEC instructions survive a host write.

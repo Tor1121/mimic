@@ -1,0 +1,6 @@
+chip	test	instances	clocks	status
+main	replay_d3y.py::test_d3y	1	6932	identical
+candidate-A	replay_d3y.py::test_d3y	1	6932	identical
+C2	replay_d3y.py::test_d3y	1	6934	identical
+E1	replay_d3y.py::test_d3y	1	6934	identical
+D2	replay_d3y.py::test_d3y	1	6934	identical

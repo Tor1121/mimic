@@ -92,10 +92,12 @@ footer small{font:11px/1.45 var(--mono);color:var(--sub);overflow-wrap:anywhere}
 <p id="summary" role="status"></p>
 <div class="filters">
 <label>Evidence<select id="source">
-<option value="observed">644 · Exclude inferred</option>
-<option value="attached">623 · Two supplied files</option>
-<option value="printed">634 · Printouts only</option>
-<option value="all">944 · Include inferred</option>
+<option value="observed">@@OBS@@ · Exclude inferred</option>
+<option value="attached">@@SIZE@@ · @@GROUP@@ supplied files</option>
+@@D3Y@@<option value="follow">92 · D3Y only</option>
+<option value="pair">623 · First two files</option>
+@@END@@<option value="printed">@@PRINTED@@ · Printouts only</option>
+<option value="all">@@TOTAL@@ · Include inferred</option>
 <option value="inferred">300 · Inferred only</option>
 </select></label>
 <label>Results<select id="result"><option value="miss">Differences</option><option value="all">All readings</option><option value="hit">Matches</option><option value="changed">C2 and E1 differ</option></select></label>
@@ -105,7 +107,7 @@ footer small{font:11px/1.45 var(--mono);color:var(--sub);overflow-wrap:anywhere}
 <button id="clear">Reset</button>
 </div>
 <div class="between bar">
-<div class="line" id="examples"><button data-jump="mov">MOV on pins</button><button data-jump="D3X">Interruptions</button><button data-jump="D3T">Issue timing</button><button data-jump="D3F2">Feedback</button></div>
+<div class="line" id="examples">@@D3Y@@<button data-jump="auto">IRQ WAIT · no host</button><button data-jump="width">Side-set 6 and 7</button>@@END@@<button data-jump="mov">MOV on pins</button><button data-jump="D3X">Interruptions</button><button data-jump="D3T">Issue timing</button><button data-jump="D3F2">Feedback</button></div>
 <div class="line"><span id="rows" aria-live="polite"></span><button id="back" aria-label="Previous rows">←</button><button id="next" aria-label="Next rows">→</button></div></div>
 <div id="reading"><table aria-label="Predictions, observations and circuit results">
 <colgroup><col style="width:16%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:14%"></colgroup>
@@ -117,9 +119,11 @@ footer small{font:11px/1.45 var(--mono);color:var(--sub);overflow-wrap:anywhere}
 <p>An underline marks a difference. The last column describes the selected circuit. Unattended means a supported program can observe a difference after setup without host intervention. Raw reserved words and unsupported widths can also change autonomous execution. Host-only rows involve intervention or register observation.</p>
 <p>D3T compares the counter difference between IRQ_FORCE and SM0_INSTR. Each added NOP must advance the counter by one. The raw counts depend on bus spacing. Restart compares parity in a two-instruction loop. A difference of one shows an odd number of lost issues.</p>
 <p>D3T, restart, delay, IN and TXSTALL are decimal. Other instruction values are hexadecimal. A dash means no prediction was recorded. The 300 inferred results come from a published equality count. Their individual serial printouts are unavailable.</p>
-<p>The two supplied files cover the indicated device. Older results include published and transcribed observations. The five columns of circuit data are digital replays. All main and candidate-A values agree, so they share one display column. Each remains separate in the download.</p>
+@@D3Y@@<p>On IRQ WAIT the Pico and E1 apply side-set once. SM0 then writes low and clears the flag. Main and C2 keep driving high while waiting. Both levels and directions can change in a supported program with no host activity.</p>
+<p>For side-set counts 6 and 7 the Pico shifts the available bits left by one or two places, preserving the low bits. E1 clips the count to five. These widths are unsupported. Shift is a prediction, and the E1 column shows the frozen circuit.</p>
+@@END@@<p>The @@NUMBER@@ supplied files cover the indicated device. Older results include published and transcribed observations. The five columns of circuit data are digital replays. All main and candidate-A values agree, so they share one display column. Each remains separate in the download.</p>
 </details>
-<small>Source · rows.tsv &nbsp; SHA-256 &nbsp; @@SHA@@</small></footer>
+<small>Source · @@FILE@@ &nbsp; SHA-256 &nbsp; @@SHA@@</small></footer>
 <script>
 "use strict";
 const raw=@@TABLE@@;
@@ -127,7 +131,8 @@ const [heading,...body]=raw.trimEnd().split("\n");
 const data=body.map(line=>line.split("\t")),id=s=>document.getElementById(s);
 const names={6:"main / candidate-A",8:"C2",9:"E1",10:"D2"},chips=[6,8,9,10];
 const probes={D3:"Outputs",D3S:"STATUS",D3E:"Counts & FIFO",D3X:"Interruptions",D3P:"Interactions",D3F2:"Feedback",D3T:"Issue timing",restart:"Restart",delay:"Delay",TXSTALL:"TXSTALL",reserved:"Reserved",IN:"Stalled IN",corners:"FIFO corners",random:"Program batches"};
-const codes={Y:"Unattended",H:"Host only",R:"Reserved word",W:"Excessive width"};
+@@D3Y@@probes.D3Y="Follow-up";
+@@END@@const codes={Y:"Unattended",H:"Host only",R:"Reserved word",W:"Excessive width"};
 const key=k=>k===6?"main":names[k],miss=(r,k)=>r[11].split(",").includes(key(k));
 const add=(el,tag,text,cls="")=>{
  const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;el.append(n);return n;
@@ -173,7 +178,8 @@ function row(r){
  let cues=["Earlier","Alternative"];
  if(["D3X","D3P","D3T","restart","delay"].includes(test))cues=["Queued","Direct"];
  if(test==="D3F2")cues=["2 / 4 clocks","1 / 3 clocks"];
- if(test==="reserved")cues=["Model","No-op"];
+@@D3Y@@ if(test==="D3Y")cues=r[2].startsWith("side-")?["E1 · clip","Shift"]:["C2","E1"];
+@@END@@ if(test==="reserved")cues=["Model","No-op"];
  if(r[4]!=="-")add(p,"small",cues[0]);
  reading(p,r[3]);
  if(r[4]!=="-"){add(p,"small",cues[1]);reading(p,r[4]);}
@@ -194,7 +200,9 @@ function refresh(keep=false){
  const rows=data.filter(r=>{
    switch(id("source").value){
      case "observed":return r[13]!=="inferred";
-     case "attached":return /^(raw\.txt|pico-2026-12-22-extra\.txt):/.test(r[0]);
+@@D3Y@@     case "follow":return r[1]==="D3Y";
+     case "pair":return /^(raw\.txt|pico-2026-12-22-extra\.txt):/.test(r[0]);
+@@END@@     case "attached":return @@D3Y@@r[1]==="D3Y" || @@END@@/^(raw\.txt|pico-2026-12-22-extra\.txt):/.test(r[0]);
      case "printed":return r[13]==="printout";
      case "inferred":return r[13]==="inferred";
      default:return true;
@@ -231,7 +239,13 @@ for(const btn of document.querySelectorAll("[data-jump]"))btn.onclick=()=>{
  reset();jump=btn.dataset.jump;
  id("result").value="all";
  if(jump==="mov"){k=8;id("probe").value="D3";id("search").value="mov";}
- else{id("probe").value=jump;if(jump==="D3T")k=10;}
+@@D3Y@@ else if(jump==="auto" || jump==="width"){
+   const auto=jump==="auto";k=auto?8:9;
+   id("source").value="follow";id("probe").value="D3Y";
+   id("search").value=auto?"irqwait-auto":"side-";id("effect").value=auto?"Y":"W";
+   id("result").value="miss";
+ }
+@@END@@ else{id("probe").value=jump;if(jump==="D3T")k=10;}
  refresh();
 };
 id("save").onclick=()=>{

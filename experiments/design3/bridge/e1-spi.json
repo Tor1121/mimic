@@ -1,0 +1,68 @@
+{
+  "compiled_sha256": {
+    "mimic_cfg.v": "9344bd80a50f1bb94e7c9b1c6cf0bd7f5dfce3d95ce6bd95e54e695e0e21e753",
+    "mimic_core.v": "6c9a4a50ca461f6ffbdd8b001d6405d5c554edf35a48d266fc074e9e29dfadc4",
+    "mimic_crc.v": "22ac13670f84dde379e886ac81866139ec14506204399608f45c2fc304bef301",
+    "mimic_fifo.v": "696a49742557f5592b79926b2f313982a0fc89978f771dad3c963af7ea64eaf0",
+    "mimic_mrx.v": "c52db9faa07a6413e466695382d5f8046f6c0bb25d127df42967fffc670c283e",
+    "mimic_regs.vh": "0c6636149a4a7d11a0f949b080d4af05f4c28d75c7271ad2ab1ad99c439eacc2",
+    "mimic_seq.v": "682e5426109f8ebc947a6f28b35682b5dcc2e75e2e9dcaae920ff8da622ac552",
+    "mimic_sm.v": "f2b48c8f187b5c9510e3b451a7ed57fd26d12b978412039c808f6adbeb914904",
+    "mimic_spi.v": "b12ea355acf7a4421ca1b828324efc03ed320a396375c1a103138253e879b629",
+    "mimic_store.v": "b5ab4b8dca1159d5518077cdc4b38d32a78af76e59aad8605df0b05e9f72165c",
+    "switch.cpp": "bef8b42989b4f60f4fed43c54fbc72ae89da157fd1185db52f7d036836039d07",
+    "switch_top.v": "c269ad0ac8afea495cafb5afbc680f6ab4a443402962a41531ead5071ff80980"
+  },
+  "direct_receipt_sha256": "0c3c4097e0ab45a0c84ad74c7af9334b33ee76b710f4ea5c60a577afaac6792a",
+  "controls": {
+    "changed MOSI bit": "clock 249: MOSI word got 00000001 expected 00000000",
+    "clean": "0 host, 1220 device, 0 coupled clocks, 5 writes, 1 reads, 32 MISO bits identical",
+    "filtered CSn spike": "0 host, 1220 device, 0 coupled clocks, 5 writes, 1 reads, 32 MISO bits identical",
+    "missing clock pulse": "clock 249: strobes got 00000000 expected 00000002",
+    "wrong MISO expectation": "clock 328: MISO bit got 00000000 expected 00000001"
+  },
+  "pair": "1545712 host, 1545189 device, 1542615 coupled clocks, 193 writes, 4 reads, 128 MISO bits identical",
+  "comparison": {
+    "serial": {
+      "transactions": 82,
+      "writes": 193,
+      "reads": 4,
+      "miso_bits": 128,
+      "instruction_bursts": [
+        25,
+        32,
+        32,
+        30
+      ],
+      "lead": 1,
+      "final_guard": 24,
+      "clocks": 31681,
+      "pin_sha256": "076fc88ee986d589446ab37911c850cb887dd948fdcf11a07c14674819c3fec1"
+    },
+    "old_separate_no_gaps": 56416,
+    "old_separate_with_gaps": 59832,
+    "coupled_clocks": 1542615,
+    "masked": [
+      1392905,
+      1392982
+    ],
+    "saved_clocks": 28151,
+    "available_clocks": 40812,
+    "spare_clocks": 9131,
+    "armed": 1238681,
+    "host_sha256": "adf464cdde90903c68d845c4d68012ea2c85277514c02a2189814ee017b31014",
+    "original_device_sha256": "05e4d40ba02aa7a71e74e2cd1f3e7b153e3d685d128a2433782288f48ec7a8e6",
+    "changed_device_sha256": "0cde71bb04e593649aca94e24e5d5129352c3f6a3116f6b52b46f162c9b091c1",
+    "identical_suffix_clocks": 303934,
+    "identical_suffix_sha256": "13807a17144ad04036d532fce17505846ebfb575d0359df6c4f59385e91880ab",
+    "packet_count": 83,
+    "reports": [
+      "ecfe96a539a46629",
+      "ec2375e6a0662f49"
+    ],
+    "overlap": [
+      63,
+      63
+    ]
+  }
+}

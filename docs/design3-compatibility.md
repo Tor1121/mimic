@@ -27,7 +27,7 @@ matter because PDF viewers count the front matter differently.
 | 105–138 | OUT never splices words. Bits shifted past the end of the 32-bit OSR are zero. Crossing a lower threshold still shifts the remainder of this word before any autopull (§§3.2.3.1–3 pp315–316, §3.5.4.2 p339). | No change. The shift counter saturates at 32. The threshold tests whether to refill. It does not limit the counter as the earlier prose suggests. A driver can pad a field to avoid crossing a word. |
 | 144 | Load one shared image with `load_program(words)`, or choose a subset of machines. A wrap or jump still uses the same five-bit PC. | Existing multicast costs one pointer write and one per instruction for the whole group. There are four physical copies, so later writes must use the same mask. The shared 32-word memory has one write and four read ports (§3.2.7 p318). It allows different programs totalling 32 words. Four independent 32-word programs require the extra capacity. |
 | 145 | Ordinary GPIO programs can read zeros in place of every virtual input with PIO_COMPAT bit 3. Keep it clear for CRC, IRQ-as-pin, activity and match inputs. In the starting candidate pin 30 is the second registered match, despite the older table. | One global bit and 16 gated upper inputs. At the package 0…7 can change direction. Inputs 8…10 are also SPI, outputs 8…10 may carry host replies and 10 can be IRQ. Output 11 is reserved for MISO. There are 16 input positions, 15 PIO outputs and eight independently releasable lines, short by 14, 15 and 22 respectively against 30 GPIOs. No instruction can supply those pads, pulls, voltage tolerance or bank multiplexers. |
-| 146 | MOV PINDIRS and WAIT JMPPIN are additional encodings. IN source 5 reads STATUS here, while §3.4.4 pp324–325 reserves that source. The SDK assembler accepts IN STATUS, 8 as 0x40a8 even in the RP2040 dialect. The C helper marks this source invalid. Use the documented MOV STATUS for portability. | No extra cost for a valid RP2040 program. Reject the reserved encodings in a strict loader if wanted. Turning them off in hardware needs decode gates and would remove existing functions. |
+| 146 | MOV PINDIRS and WAIT JMPPIN are additional encodings. IN source 5 reads STATUS here, while §3.4.4 pp324–325 reserves that source. The SDK assembler accepts IN STATUS, 8 as 0x40a8 even in the RP2040 dialect. The C helper marks this source invalid. Use the documented MOV STATUS for portability. | E1 bit 7 inhibits MOV PINDIRS and WAIT JMPPIN. Leaving it clear keeps both extensions. The [isolated comparison](../experiments/design3/measured/#what-the-changes-cost) costs five generic gates per machine for that choice. It leaves IN STATUS alone. |
 | 147–152 | The watchdog, divider edge sync, line coder, serial CRC, adjacent FIFO links and direct register reads extend the PIO block. The full RP2040 has DMA requests and a separate DMA CRC sniffer (p95 and Table 146 p118). Ordinary shift, pin and FIFO semantics remain selectable. | Leave the optional controls off. Reading debug registers needs no injected instruction. Relying on an extension when going in the other direction can cost another machine, a host loop or several PIO instructions. |
 | 153 | OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL use bits 17, 18 and 23…19 of EXECCTRL, as in Table 382 p376. Enable with PIO_COMPAT bit 0. | 4 × (7 configuration bits + 32 data bits + valid, SET-map and direction bits), shared mapping, 32-way enables and four global options. The FF-form comparison counts **172 additional state bits** for the whole patch. This count is independent of the final placed area. |
 | 154 | Neighbouring IRQ blocks and indexed RX FIFO moves are later-generation features. Section 3.4.9 p330 assigns bits 2…0 and 4. Mimic ignores IRQ index bit 3, uses local flags and adds the machine ID modulo four on a relative access. The observed IRQ index row is 9. C2 skips nonzero PUSH/PULL indices except for PEEK. E1 bit 6 performs the ordinary transfer on all 31 tested values when TX_PEEK is off. | No RP2040 feature is missing here. Exact later-chip support needs actual neighbours, IRQ exchange wiring and indexed access to the receive memory. A local flag or a host queue is only a source-level substitute. |
@@ -86,8 +86,9 @@ matter because PDF viewers count the front matter differently.
   that clock and is never retained. A stall, delay or divider gap
   preserves the previous write. SM_RESTART clears it (Table 368, p372).
 * C2 predicted unconditional SET and MOV. The three MOV PINS rows
-  disprove the MOV prediction. E1 bit 6 applies the inline selector
-  to MOV PINS as well as OUT PINS and OUT PINDIRS. Side-set is
+  disprove the MOV prediction. With bit 0 and INLINE_OUT_EN set,
+  E1 bit 6 extends the inline selector from OUT PINS and OUT PINDIRS
+  to MOV PINS, after the MOV transformation. Side-set is
   separate. All 20 direction and side-set interactions agreed with C2.
   With bit 7 clear MOV PINDIRS remains an unconditional extension.
   Bit 7 inhibits that opcode and WAIT JMPPIN for the RP2040 probes.
@@ -106,9 +107,9 @@ matter because PDF viewers count the front matter differently.
 | 2 | Empty OSR with autopull stalls OUT while the refill happens. The background path runs on other eligible ticks (§3.5.4.2). | No change. A fall-through bypass from the FIFO would change timing. |
 | 3 | PULL with autopull leaves a full word alone. It replaces a partly used word. IFEMPTY still tests the threshold. See the archived corner probes A and B. | No hardware change. Preserve these as separate tests because some emulators consume the full word. |
 | 4 | Nonblocking PUSH on full drops the word, clears ISR and records RXSTALL. Nonblocking PULL on empty uses X (§§3.4.6–7). | No change. Program blocking transfers when loss is unacceptable. |
-| 5 | Concurrent IRQ set and clear resolve to set here. | A priority swap is small but risks changing every handshake. Keep this tie-break until a matched silicon race settles it. |
+| 5 | Concurrent IRQ set and clear resolve to set. All 24 D3E ties measured `001108ff`. The SET and WAIT combinations gave `001108ff` in 12 initially high cases and `00110800` in 12 initially low cases. | Keep the existing priority. All [84 machine rows and 48 host IRQ rows](../experiments/design3/pico/measured/#d3e-counts-and-irq-ties) matched the tested schedule, including 36 machine and 32 host controls. Other relative arrival times remain open. |
 | 6 | Ordinary delays start after completion, including a retried operation or untaken branch. OUT/MOV EXEC ignore the parent delay. The child keeps its own. Direct injection is separately selectable. | One optional inhibit as above. Do not apply it to a program's EXEC child. |
-| 7 | OUT_COUNT above 32, or SET_COUNT or SIDESET_COUNT above 5, clamp here. | Validate limits when loading. Reproducing over-range behaviour requires first measuring undefined encodings, then changing several mask and delay paths. |
+| 7 | OUT_COUNT above 32, or SET_COUNT or SIDESET_COUNT above 5, clamp here. The 64 tested OUT_COUNT settings agreed on the observed pins. The Pico W shifted the side-set field at widths 6 and 7. | Validate limits when loading. Keep clipping in E1. Shifting instead would change both the mask and value paths on unsupported settings. |
 | 8 | Setting both join bits disables both queues, as specified in §3.5.3 p335. Changing the join mode discards data. Selecting one direction gives a single eight-word FIFO. | No extra storage for normal joining. Avoid the simultaneous setting in portable code. |
 | 9 | The extension watchdog takes its vector on a continuing stall after its count expires. | Disable it for the RP2040 behaviour. An unbounded WAIT then stays unbounded. |
 
@@ -131,12 +132,28 @@ that distinguish C2 and D2, all four agree with C2. The two-clock and
 four-clock feedback predictions agree on 72/72 observations. One and
 three clocks miss 12. The restart test resolves only odd parity.
 
-Across [the two new files and the historical comparison](../experiments/design3/pico/measured),
-E1 matches 939 of 944 values. Excluding 300 older programs whose raw
-printouts are missing leaves 639 of 644. Three discrepancies require
-a side-set width over five. Two require a host restart. No tested
-ordinary autonomous program shows an E1 difference. Check the
-[per-row predictions and readings](../experiments/design3/pico/measured/rows.tsv)
+The [third Pico W run](../experiments/design3/pico/measured/2026-12-22/pico-2026-12-22-d3y.txt)
+adds 92 observations. E1 matches 72 and C2 matches 53. In the
+[six-word program](../experiments/design3/merge/irqwait/shared.pio)
+SM1 applies side-set on IRQ WAIT while SM0 writes the same pin and
+clears the flag. The Pico and E1 with bit 6 enabled apply side-set
+once. Main and C2 repeatedly outvote SM0 until release. **Yes**, an
+unattended program using only supported instructions can see this
+on either level or direction. A stalled WAIT instruction and an
+IRQ WAIT instruction have different side-set behaviour.
+
+All 20 new E1 differences use unsupported side-set counts 6 and 7.
+The stored prediction that matches all 92 rows shifts the
+`5 − optional` available bits left by `count − 5`, preserving the
+low positions. With optional side-set disabled for an instruction the
+entire latch stays put. E1 keeps its existing limit of five.
+
+Across [all three files and earlier readings](../experiments/design3/pico/measured),
+E1 matches 1,011 of 1,036 rows. Excluding 300 older programs whose raw
+printouts are missing leaves 711 of 736. There are 23 discrepancies
+at widths over five. Two require a host restart. No tested supported
+unattended program shows an E1 difference. Check the
+[per-row predictions and readings](../experiments/design3/pico/measured/all.tsv)
 for the series, stimulus and conditions. The [interruption rule](../experiments/design3/interruption)
 explains why a force can replace a waiting EXEC child while leaving
 the normal program's delay intact.
@@ -148,7 +165,7 @@ and FIFO probes brings D2 to 102 checks on 85 simulated chips,
 247,062 clocks. The [decoder comparison](../experiments/design3/immediate/equivalence.txt)
 checks the two implementations with arbitrary state and port values.
 These replay totals count simulation only. The independent December 22
-TXSTALL capture above supplies one additional silicon observation.
+TXSTALL capture supplies five rows already included in the table.
 
 The pinned emulator, version 1.4.4, accepts the fields on readback and
 does not implement their effect. Its four-word TX queue also cannot
@@ -163,8 +180,8 @@ cycle comparison.
 The captured sticky, remapping, enable, direction, forced delay and
 issue-edge cases now have measured values. Open cases include the
 exact running restart penalty, the state of a paused IRQ wait if
-the flag stays high across re-enable, nested waits, simultaneous IRQ
-changes and the general rule for invalid counts or untested reserved
+the flag stays high across re-enable, nested waits, IRQ races beyond
+the tested alignments and the general rule for invalid counts or untested reserved
 encodings. The two-instruction restart probe cannot distinguish one
 lost issue from three. Proofs of the circuit cannot resolve those
 remaining questions about the reference chip.

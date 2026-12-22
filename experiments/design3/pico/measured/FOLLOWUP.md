@@ -1,8 +1,67 @@
-# D3Y · optional post-capture checks
+# D3Y · 92 further observations from the same Pico W
 
-**Unmeasured.** These 92 readings have no physical record in the
-[comparison](README.md). Run them on a freshly booted spare RP2040 Pico W
-only. The script uses PIO0 SM0 and SM1 and overwrites instruction slots
+The [unedited December 22 capture](2026-12-22/pico-2026-12-22-d3y.txt)
+contains all 92 numbered readings. [The full comparison](README.md)
+places the original hypotheses, observed values and chip results
+next to one another. The earlier [probe generator](followup.py) and
+its predictions are unchanged.
+
+## What the Pico showed
+
+**IRQ WAIT matters to a legal program running without a host.**
+After simultaneous launch, SM0 wrote low while SM1 was waiting.
+The final level and direction words were both `35000000`. The
+original E1 prediction was correct. Main, candidate-A, C2 and D2
+repeat side-set during IRQ WAIT and end high in the two tests.
+The [two-machine example](../../merge/irqwait/README.md) isolates
+this case. The SET and WAIT controls distinguish the two behaviors.
+
+| Side-set destination | Word issued | First | Both writers | Released | Automatic |
+| --- | --- | --- | --- | --- | --- |
+| Levels | WAIT 1 IRQ 4 | `01000001` | `01000001` | `02000001` | `35000001` |
+| Levels | IRQ SET 4 | `02100001` | `02100000` | `02000000` | `35000000` |
+| Levels | IRQ WAIT 4 | `02100001` | `02100000` | `02000000` | `35000000` |
+| Directions | WAIT 1 IRQ 4 | `01000100` | `01000100` | `02000100` | `35000100` |
+| Directions | IRQ SET 4 | `02100100` | `02100000` | `02000000` | `35000000` |
+| Directions | IRQ WAIT 4 | `02100100` | `02100000` | `02000000` | `35000000` |
+
+With IRQ WAIT, the first latch was high, PC1 was already 2
+and IRQ 4 was set. With the lower-priority writer running both
+latches went low in their respective tests. Neither went high
+again on release. The observations support one side-set assertion
+and no repeated assertion while waiting. They sample stable states.
+They cannot exclude short events between the sampling instants.
+
+**MOV PINS uses the transformed data.** Each of plain, inverted,
+reversed and selector-31 MOV produced `2 2` on the enabled case and
+`3 1` on the suppressed case. The latter let the lower writer through.
+Both reserved MOV PINDIRS trials left `0300 0300`. E1 in its version-0
+mode predicted every MOV observation. The alternative retaining the
+extension differs on four reserved readings.
+
+**Counts 6 and 7 are unsupported.** The Pico acted as if the five
+side-set field bits, or four data bits after the optional enable,
+were written starting at offset `count − 5` from the selected base.
+The lower positions kept their earlier values. With optional mode
+and enable clear, the whole latch stayed unchanged. All sixteen count-5
+controls passed. Ten of sixteen words at each oversized count differ
+from E1's clip rule. The earlier shift hypothesis predicted them all.
+These are observations for the sampled values, with no change to E1.
+
+| Prior instruction hypothesis | Clip | Shift | Fill low with zeroes | Fill low with ones |
+| --- | ---: | ---: | ---: | ---: |
+| C2 | 39 | 19 | 33 | 33 |
+| E1 | 20 | 0 | 14 | 14 |
+| E1 retaining MOV PINDIRS | 24 | 4 | 18 | 18 |
+
+Each number counts disagreements with the same 92 observations.
+The E1 **circuit** uses clip. The separate shift prediction
+has zero disagreements. These alternatives do not add board rows.
+
+## Reproduce the probe
+
+Run only on a freshly booted spare RP2040 Pico W.
+The script uses PIO0 SM0 and SM1 and overwrites instruction slots
 0–5. It never assigns a GPIO to PIO0. It changes the internal output
 and direction latches. No wiring is required. The preflight refuses
 enabled machines, pending instructions or sticky writes, queued data,
@@ -46,7 +105,7 @@ release SM1 through IRQ 4 and read `released`.
 * IRQ SET 4 (`d804`) should advance to PC 2, leave IRQ 4 high and
   write a single high. SM0 should then win low and clearing the flag
   should leave it low.
-* IRQ WAIT 4 (`d824`) is the open question. With both writers active,
+* IRQ WAIT 4 (`d824`) was the open question. With both writers active,
   C2 predicts PC 1 and high, for levels `01100001`. E1 predicts PC 2
   and low, `02100000`. A low followed by a high after release could
   indicate a separate release pulse. A high with PC 2 would distinguish
@@ -92,7 +151,8 @@ field up one or two positions while retaining lower bits (`shift`),
 and writing zeroes (`fill`) or ones (`ones`) in the vacated positions.
 The earlier high-initial, zero-data samples could not distinguish
 `shift` from `ones`. Different starting levels make that distinction.
-The actual behaviour may differ from all four predictions.
+Here the actual behavior matches the shift prediction for all 48
+width rows.
 
 For the digital controls, use an E1 staging directory with its replay
 binary built. The checks include both measured modes, C2-compatible
@@ -108,4 +168,7 @@ runs of the emitted program took 7,096 clocks each. Interrupted cleanup
 took 315. The 21,603 clocks agreed at the bus, levels and output enables.
 The exact source cross-compiled for ARMv6-M with SHA-256
 `f9ddcd022d7ace89234f92d6d63e6a1ab898b9e088e066c641f3f22c4dea0e67`
-for the generated Python file. There are no D3Y readings from a board.
+for the generated Python file. Those checks preceded the new
+physical record. Repeat the comparison without attaching hardware
+by supplying the archived file to `followup.py --read`. The reader
+returns 1 to report the 20 differences from the clip rule.

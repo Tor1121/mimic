@@ -31,7 +31,7 @@ def join(digital, routes):
                 and row["staged_tree"] == digital["tree"], "Mixed digital and physical inputs")
         compare.assess.submission(row)
         require(not row.get("unverified"), "Unverified layout")
-    verdict = compare.assess.decide(routes)
+    verdict = compare.assess.current_decision(routes)
     require(verdict["physical_bar"], "No passing set")
     return verdict
 

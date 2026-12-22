@@ -1,12 +1,14 @@
 # Which chip would I send?
 
 The [reader](compare.py) compares one circuit at a time against the
-two references. The three columns in each group are different starting
-placements. A request of 40% can start at 46% or 48%. The report shows
+two references. Each timing row identifies one placement and its
+LibreLane version. A request of 40% can start at 46% or 48%. The report shows
 both the requested setting and the actual starting density. Use the
 requested setting to reproduce a run.
 
-The references use the completed short-path repair layouts. The new
+The references use the completed historical 3.1.0rc1 short-path
+repair layouts. Only 3.1.0.dev4 using its selected PDK and the unmodified
+SRAM LEF can qualify a new circuit. The new
 circuit must pass [the same numerical thresholds and final checks](../layout)
 on the layouts being recommended. A positive initial route or a later
 improvement with incomplete checks can appear only as a preview.
@@ -58,27 +60,36 @@ python3 -B page.py "$results/mimic.pdf" --recommend E1 "$@"
 python3 -B -m pytest -q check_compare.py
 ```
 
-Change the recommendation to C2 for that circuit, or to candidate-A
-to keep the reference. To inspect exploratory routes, use the three
+Change the recommendation to C2 for a qualifying fallback. To
+inspect exploratory routes, use the three
 corresponding files in [the routing notebook](../layout/evidence) with
 `--preview` on both commands and `--recommend candidate-A` on the second.
-The preview omits check marks and labels the new timing data preliminary.
+The preview makes no submission choice. It separates every rc1 timing
+row from dev4. For offline inspection of fully checked rc1 archives,
+both `layout/certify.py` and `layout/assess.py` need `--historical`.
+The qualification command always requires three checked dev4 placements
+of one circuit and rejects a mixture of toolchains.
 
 The comparison recomputes [the board totals](../pico/measured) from
 the complete row ledger. It retains the timing calibration controls,
-excludes 300 results inferred from an older aggregate and counts the
-644 other measurements. The unattended row counts differences in
+reports the 736 individual observations and shows the totals including
+300 results inferred from an older aggregate. The unattended row counts differences in
 supported programs only. The separate measurement table gives the
 counts for host activity, reserved words and oversized pin widths.
 The numerical companion includes the SHA-256 of the exact ledger.
 
-To regenerate the [searchable ledger](../measured/readings.html)
+To regenerate the [searchable ledger](../measured/pico.html)
 from the same input, run the commands below here. The browser check
 uses Python Playwright with Chromium in offline mode. It exercises
 each profile, checks both inclusion rules for inferred results, and
 compares the complete TSV download byte for byte with the input.
 
 ```sh
+python3 -B board.py --current "$out/pico.html"
+cmp "$out/pico.html" ../measured/pico.html
+python3 -B current_browser.py --html "$out/pico.html" --chromium /usr/bin/chromium
+
+# Reproduce the snapshot before D3Y, unchanged.
 python3 -B board.py "$out/readings.html"
 cmp "$out/readings.html" ../measured/readings.html
 python3 -B browser.py --html "$out/readings.html" --chromium /usr/bin/chromium
