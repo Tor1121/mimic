@@ -1,0 +1,40 @@
+[tasks]
+cover
+first
+restart
+delay
+fdebug
+
+[options]
+cover: mode cover
+cover: depth 4
+first: mode bmc
+first: depth 3
+restart: mode bmc
+restart: depth 3
+delay: mode bmc
+delay: depth 4
+fdebug: mode bmc
+fdebug: depth 2
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal mimic_sm.v
+chparam -set MRX 1 mimic_sm
+proc
+expose mimic_sm/w:stall mimic_sm/w:div_cnt mimic_sm/w:div_frac mimic_sm/w:exec_instr mimic_sm/w:cod_tx_flip mimic_sm/w:active mimic_sm/w:evaluate
+read_verilog -formal -sv reference.sv
+cover: read_verilog -formal -sv -DCOVERS compare.sv
+fdebug: read_verilog -formal -sv -DFIRST -DFDEBUG compare.sv
+restart: read_verilog -formal -sv -DRESTART_TRACE compare.sv
+delay: read_verilog -formal -sv -DDELAY_TRACE compare.sv
+first: read_verilog -formal -sv -DFIRST compare.sv
+prep -top compare
+async2sync
+
+[files]
+../../src/mimic_sm.v
+program/reference.sv
+program/compare.sv

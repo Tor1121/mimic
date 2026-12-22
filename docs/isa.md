@@ -208,7 +208,9 @@ reference model (`sw/mimic/model.py`) is the precise statement.
    autopull is on. A partly used OSR is replaced, as without autopull.
 4. **Non-blocking PUSH to a full FIFO** drops the data, clears the ISR and
    sets `FDEBUG.RXSTALL`. **Non-blocking PULL from an empty FIFO** copies X to
-   the OSR.
+   the OSR and sets `FDEBUG.TXSTALL` even though the instruction completes.
+   The [December 22 measurement](../verif/silicon/pio_txstall-2026-12-22.txt)
+   establishes this flag behaviour. The datasheet table omits the case.
 5. **IRQ flags:** a set and a clear of the same flag in the same cycle leave it
    set.
 6. **Delay** applies after the instruction completes, including after a stall,

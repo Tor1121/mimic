@@ -1,0 +1,10 @@
+read_verilog -defer -I../../src ../../src/mimic_core.v ../../src/mimic_sm.v ../../src/mimic_fifo.v ../../src/mimic_cfg.v ../../src/mimic_seq.v ../../src/mimic_crc.v ../../src/mimic_mrx.v ../../src/mimic_store.v
+hierarchy -top mimic_core -chparam LATCH 0
+blackbox *mimic_store* *mimic_crc* *mimic_mrx*
+proc
+flatten
+memory_map
+opt_clean
+dffunmap
+opt_clean
+check -assert

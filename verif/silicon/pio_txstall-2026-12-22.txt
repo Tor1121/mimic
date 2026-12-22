@@ -1,0 +1,11 @@
+Manual run by the project's owner, December 22, 2026
+RP2040, Raspberry Pi Pico W, MicroPython v1.29.0
+Machine 0 at 2 MHz for 1 ms. TXSTALL cleared before each run.
+One queued word in the data ready case.
+
+noblock TXSTALL = 1
+block TXSTALL = 1
+
+no pull | after clearing: 0 | after running: 0
+noblock, data ready | after clearing: 0 | after running: 0
+noblock, empty | after clearing: 0 | after running: 1

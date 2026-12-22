@@ -1,0 +1,21 @@
+read_verilog -I../../src ../../src/mimic_seq.v ../../src/mimic_store.v
+proc
+expose -input mimic_store/w:m_dout
+expose mimic_store/w:pg_busy mimic_store/w:pg_have mimic_store/w:pg_jump mimic_store/w:pg_sm mimic_store/w:pg_word mimic_store/w:pend mimic_store/w:wait_q mimic_store/w:refill
+read_verilog -formal -sv program/store.sv
+hierarchy -top progress
+proc
+flatten
+memory_collect
+opt_clean
+async2sync
+opt_expr -keepdc
+opt_clean
+chformal -lower
+opt_clean
+check -assert
+select -assert-any t:$assert
+sat -seq 2 -set-assumes -prove-asserts -verify -show-regs -show legal,left,rank0,rank1,owner,hold,pend,busy,setup,go,word,have,jump,refill,wait_q -dump_vcd progress_failure.vcd
+# Witnesses for the two largest ranks, with arbitrary starting page state.
+sat -seq 1 -set-assumes -set rank0 200 -prove rank0 0 -falsify -show owner,hold,left
+sat -seq 1 -set-assumes -set rank1 300 -prove rank1 0 -falsify -show owner,hold,left

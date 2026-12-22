@@ -1,0 +1,240 @@
+# Which programs match the written PIO rules?
+
+This is a proof against a written specification. It cannot prove that
+Raspberry Pi's silicon follows that specification. In particular, two
+questions about the exact clock of a host write still need measurements.
+
+| Named exceptions or conditions | Result within that scope |
+| --- | --- |
+| **No word exclusions for decoding.** First issue, automatic transfers off, no pending IRQ acknowledgement. | **Proved** for all 65,536 words, every valid side-set layout, pin base and direction, and all four machine numbers. |
+| **Word exceptions for portability** are WAIT-JMPPIN, IN-4, IN-STATUS, INDEXED-FIFO, MOV-DIRS, MOV-4, MOV-3, IRQ-7 and SET-DEST. They apply to fetched, forced and EXEC words alike. | **Exhaustive partition** into 41,824 ordinary and 23,712 exceptional words. The tick checker also checks the specified Mimic behaviour of the exceptional words. |
+| **Missing settings** are OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL. **Interface differences** are PRIVATE-IMEM, PAD-MAP, DEBUG-READ, HOSTW, HOSTRX_TOP, HOST-LATENCY and HOST-DELAY. | **Proved at the machine boundary** with those settings clear, equal fetched words and equal logical inputs. Compare a host force at the specified Mimic slot. A separate core check covers the configuration masks, force selection, memory writes, fetch and pin mapping. |
+| **Extensions off** means no WDT, EDGESYNC, CODER, CRC, TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX or TX-PEEK. **Open timing assumptions** are RESTART-EDGE and INJECT-DELAY. **Measured rule** TXSTALL-EMPTY is included. | **Theorem 1, unbounded.** For any program in the stated domain, every clock from reset matches the written step, including debug events. The proof checks all words with the named behaviours. There is no further exception to equality with this checker in that domain. |
+| **Shared paths** are IRQ flags, FIFO links, store traffic and page loads, CRC and receiver signals, shared pins and feedback, and host writes. Match the observations listed below and keep the selected machine's incident links idle. | **Theorem 2, unbounded.** In two four-machine cores the selected machine's state, queue actions and pin requests agree. Its exclusive pad bits agree. Each of the four positions was checked. |
+| **Store service** starts with a clean sequencer and no further host traffic. The bound includes the machine's own load, counted from assertion of the hold bit. | **At most 200 clocks for machine 0 and 300 for machine 1. No finite bound for 2 or 3.** With unrestricted host traffic there is no general bound even for machine 0. |
+
+## What the first theorem says
+
+Imagine pausing before a rising clock edge. Write down the current machine
+registers, its settings, the instruction in memory, pin and IRQ levels and
+what the two queues report. The [reference step](../verif/formal/program/reference.sv)
+predicts which writes happen now and what the registers will contain
+after the edge. I wrote that step from chapter 3 of the
+[RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf)
+(build `576cee3-clean`) and [the ISA notes](isa.md) **before reading**
+`src/mimic_sm.v`. Commit `308ab48` records the first version. I added the
+reserved IRQ bit 7 guard when connecting it. The three later rule changes
+and their evidence are below.
+
+The [comparison](../verif/formal/program/compare.sv) checks X and Y, both
+shift registers and counts, PC including wrapping, delay, the instruction
+latch while live, force and IRQ-wait state, divider countdown and fractional
+carry. It checks the tick and issue decisions, stalls, TX pops, RX pushes
+and pushed data, IRQ sets and clears, TXSTALL, RXSTALL and EXEC_STALLED.
+It compares masks and values for levels and directions after side-set,
+including on a stall. A masked-off data bit writes nothing. No extension
+may request a page, watchdog action, receiver bit or CRC operation.
+
+The [merge check](../verif/formal/program/merge.sv) starts at the core's
+write requests. It allows all four writers at once. Highest machine
+number wins a pad conflict. An IRQ set wins over a clear. The five groups
+of sticky debug bits include RX underflow, TX overflow and the extension's
+watchdog bit. A new event wins over a host clear. Output inversion is
+checked separately from the stored pad bits. The
+[readback check](../verif/formal/program/debug.sv) compares the host read
+mux with the underlying storage bits for FDEBUG, IRQ, each PC, EXECCTRL,
+the four data registers and the packed machine state.
+
+The environment supplies fresh pins, IRQ flags, FIFO head and levels and
+settings every clock. Levels must fit the selected queue depths, including
+joined queues. A zero integer divider requires a zero fraction. Pin
+counts stay within 32 for OUT and five for SET and side-set. One host
+write cannot address both CTRL and INSTR. A word at an unchanged PC stays
+put. In particular a stalled instruction cannot be patched underneath
+the machine. An injection can replace the pending instruction. The
+comparison makes no promise about a host loading a whole program while
+it runs.
+
+### Why two frames can establish an unbounded result
+
+The [induction run](../verif/formal/program/tick.sh) checks one arbitrary
+edge with two choices of starting state.
+
+1. With reset asserted, the next registers must have their reset values.
+2. Otherwise the solver can pick **any** current registers satisfying a
+   short list of facts called an invariant. Both counts are at most 32.
+   A forced word is pending. A pending word has no old delay. An IRQ retry
+   is a waiting IRQ instruction without delay. No encoded half-bit is due.
+   All actions and the next registers must agree with the specification.
+
+Both choices must establish the invariant for the next edge. That makes
+the second choice available again after any number of clocks. The solver
+checks the assumptions for consistency. The two frames are the ends of
+one arbitrary transition. A run starting only at reset and stopping after
+two frames would give a bounded result.
+
+### What the exceptions mean
+
+The [format audit](../verif/formal/program/word_formats.py) constructs
+ordinary words from allowed operands, then independently tags every word
+with every exception that applies. The complement equals the constructed
+set exactly. The [separate decoder](../verif/formal/program/decode.sv)
+lays out six widths by hand and places side bits one pin at a time.
+The [combinational check](../verif/formal/program/decode.sh) leaves the
+word symbolic, along with all 6 × 2 × 2 × 32 choices of width, optional
+enable, direction mode and base, even optional enable with width zero.
+It checks operand routing, counts, transformations, branch, pin and IRQ
+selection, register enables, FIFO and EXEC requests, stalls, delay and
+side-set. The full step adds automatic transfers, retries and later clocks.
+
+| Name | Rule checked |
+| --- | --- |
+| WAIT-JMPPIN | WAIT source 3 uses the jump pin plus a two-bit offset. |
+| IN-4, IN-STATUS | IN source 4 is zero. Source 5 selects the queue comparison. |
+| INDEXED-FIFO | Nonzero PUSH or PULL index has no main action with peek off. |
+| MOV-DIRS, MOV-4, MOV-3 | Destination 3 writes directions. Source 4 is zero. Operation 3 leaves data unchanged. [The device measurement](../verif/silicon/pio_reserved-2026-12-13.txt) inverted and reversed it. Tags can overlap. |
+| IRQ-7, SET-DEST | IRQ bit 7 or SET destination 3, 5, 6 or 7 suppresses the main action. Side-set and delay remain. IRQ and WAIT IRQ ignore index bit 3. Bit 4 adds the machine number to the low two bits modulo four, including the later prev/next aliases. |
+| OUT_STICKY, INLINE_OUT_EN, OUT_EN_SEL | The [boundary check](../verif/formal/program/boundary.sv) checks each absent bit is zero and checks the entire implemented write mask. There is no promise of persistent writes or inline output enables. |
+| PRIVATE-IMEM | Each machine fetches from its own 32 words. A sequenced write changes exactly the addressed words selected by the broadcast mask. |
+| PAD-MAP | Pins 0–7 are bidirectional, 8–15 paired inputs and outputs, 16–23 IRQ flags, 24–27 CRC status, match and line activity, 28–31 zero on read. Equal inputs mean the same logical vector after this mapping. |
+| DEBUG-READ, HOSTW, HOSTRX_TOP | Direct register reads and host word width or byte selection are local interfaces. The comparison starts with whole words. The core comparison includes private register read data and the boundary check verifies the width controls. |
+| HOST-LATENCY, HOST-DELAY | A host write occupies the next system clock even when disabled. The forced word keeps its delay. The datasheet describes immediate issue with the forced word's delay ignored. EXEC producers lose their delay. The supplied EXEC word has its own delay. |
+| WDT, EDGESYNC, CODER, CRC | No stall vector, edge realignment, line coding or checksum intervention. |
+| TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX, TX-PEEK | No linked queues, alternate STATUS, page replacement, streaming bus transfers or peek. The checker gives the machine ordinary queue inputs and sets the extension controls to zero. |
+
+This establishes completeness **against the written checker**. Every
+allowed transition has to agree on the entire comparison, even if
+several special fields occur together. The proof does not establish an
+exhaustive list of undocumented silicon behaviour or the effects of
+turning on each extension. See [the documented differences](isa.md#differences-from-the-rp2040).
+
+## What the traces taught us
+
+* **TXSTALL-EMPTY, settled by measurement.** The project's owner manually
+  ran the [three programs](../verif/silicon/pio_txstall.py) on December
+  22, 2026. The script is reconstructed from the run description. The
+  [supplied printout](../verif/silicon/pio_txstall-2026-12-22.txt) shows
+  zero after clearing and after the no-pull and data-ready controls.
+  An empty nonblocking PULL set the bit. This rule comes from the
+  measurement. Table 370 omits that case. The [first trace](../verif/formal/program/first.vcd)
+  and [separate debug trace](../verif/formal/program/txstall.vcd) preserve
+  the earlier prediction of zero. On `0x9fc0` both replays advance to PC
+  1, copy X into OSR, reset its count, load delay 31, set bit 24 and
+  neither stall nor pop. The bit stays in the main comparison.
+* **RESTART-EDGE, open.** The earlier checker cancelled the instruction.
+  The [original trace](../verif/formal/program/restart-reserved.vcd) used
+  a reserved word. The [ordinary two-frame trace](../verif/formal/program/restart.vcd)
+  uses PULL BLOCK with one word ready. At the restart edge the
+  [bus replays](../verif/formal/program/restart.py) both pop it, reach PC 1
+  and keep OSR 1 with count 32. The working rule completes this clock's
+  action before the selective restart clears state. The
+  [probe](../verif/silicon/pio_restart_edge.py) uses two synchronized loops.
+  It checks for a lost issue by comparing their stopped PCs.
+* **INJECT-DELAY, open.** In the [four-frame trace](../verif/formal/program/delay.vcd)
+  a host NOP arrives as SET X, 0 requests a one-tick delay. The earlier
+  checker kept that delay until the forced slot executed. The working
+  rule discards it as the slot is loaded. The
+  [probe](../verif/silicon/pio_inject_delay.py) tests whether a forced
+  NOP interrupts an existing delay. It cannot observe the internal latch
+  directly. Both probes have required zero and one controls.
+
+Other real RP2040 runs include the [six cases](../verif/silicon/pio_corner_cases.py),
+[stalled IN](../verif/silicon/pio_in_stall.py), [300 programs](../verif/silicon/random/)
+and [reserved encodings](../verif/silicon/pio_reserved-2026-12-13.txt).
+See the [run notes](verification.md).
+
+## Two copies of the chip
+
+The [isolation check](../verif/formal/program/isolate.py) builds the
+[flattened four-machine core](../verif/formal/program/core.ys) with the
+clocked configuration model, `LATCH=0`. Each flip-flop supplies a current
+bit and a next bit. The two copies share the selected machine's current
+bits. The other three machines have independent program memories,
+registers, configuration, enables and queue contents. Their links to
+one another may operate.
+
+For each position the check compares all 1,162 private next bits,
+including both queues, program memory, configuration, enable and debug
+bits. It also compares private register reads, pushes and pops, data and
+level and direction requests. Both copies have the same constant reset
+values. Equality for one arbitrary edge preserves equality indefinitely
+provided the shared inputs continue to agree.
+
+* Match sampled inputs, pad state and feedback, synchronizers, shared
+  settings, IRQ flags, host bus accesses and the current write sequencer.
+  Keep other writers off any physical bits claimed as exclusive. The
+  merge check then gives the same value or the same held bit on each.
+* Match the outputs of the shared store, CRC unit and receiver, including
+  holds, page enables, memory writes, bus transactions and returned bits.
+  These units are cut at their interfaces. Keep incoming and outgoing
+  FIFO transfers involving the selected machine idle.
+* Shared next state can differ. For example, another machine can set an
+  IRQ or change a pad that feeds back. That can change the selected
+  machine's next input. This theorem gives no isolation through such a path.
+
+### Why a page request can wait forever
+
+With the host idle after setup, a busy store loads 32 words and injects
+a jump. Each word uses the write sequencer for three clocks. A stream
+write at the host pointer may require one extra read before the first
+fetch. The [first attempted invariant](../verif/formal/program/store-refill.vcd)
+incorrectly assumed that read-ahead was always idle. The
+[progress check](../verif/formal/program/store.sv) allows it and uses
+arbitrary memory data. A service takes at most 100 clocks.
+
+The [proof](../verif/formal/program/store.ys) starts with the sequencer
+and store consistent, no waiting host write and no duplicated request
+for the active machine. Each request holds its machine until release.
+The lowest pending number wins. For machine 0 count the current service
+and at most one more. For machine 1 allow one extra service by machine 0.
+Machine 0 cannot ask again while held. When it is released the arbiter
+has already picked the next waiter.
+The check assigns a remaining budget to each and proves that it strictly
+decreases every held clock. The two largest budgets have one-frame
+witnesses in the abstract starting states. These are upper bounds, with
+no claim that a program reaches the full budgets.
+
+For machines 2 and 3 the [bus setup](../verif/formal/program/starvation.sv)
+puts SET PINS, 0 at address zero and on page zero. All four request it.
+Machines 0 and 1 keep requesting it again. The [cycle check](../verif/formal/program/starvation.py)
+finds identical register values 198 clocks apart while 2 and 3 remain
+pending. The store array has no writes and inputs are constant. A
+deterministic circuit must repeat that cycle forever. The simulation
+observes 640 clocks after setup. The repeated state supplies the argument
+for infinite waiting. With continuous host use, even a ready page word
+can be denied the bus on every clock.
+
+## Repeat the checks
+
+From the repository root, with Python 3.10 or newer and the tools in the
+[hour-limited workflow](../.github/workflows/every-program.yaml) on the
+path, run all parts or give the [runner](../verif/formal/program/run.sh)
+just the parts you want.
+
+```sh
+sh verif/formal/program/run.sh
+sh verif/formal/program/run.sh covers sm0 sm1 sm2 sm3
+sh verif/formal/program/run.sh core faults
+```
+
+The [bounded runs](../verif/formal/every.sby) include reset in their depths.
+All nine instructions completed at step 1 in the depth-4 cover run, with
+actual transfers for PUSH and PULL. First instruction and restart checks
+use depth 3, delay depth 4 and isolated debug depth 2. Covers are examples
+with allowed queue levels. They do not show how a host set up the queues.
+
+All 31 tick faults and all 30 wiring faults produced counterexamples.
+The [fault results](../verif/formal/program/faults.txt) list the individual
+outcomes. The [tick mutations](../verif/formal/program/tick_faults.py)
+use a temporary source copy and depth 3 from reset. The two-copy mutations
+bridge a neighbour's X bit into one of ten register inputs in both copies.
+They challenge the one-edge induction property. A fault must produce a
+satisfying counterexample. Tool errors and time limits do not count.
+
+## What remains unchecked
+
+The two open timing questions need real measurements. There is no proof
+of the silicon, physical latch or pad timing, external host protocol,
+correctness of enabled extensions, isolation through shared resources,
+or end-to-end FIFO storage correctness against an independent queue model.
+The tick comparison checks queue requests and data at the machine interface.
