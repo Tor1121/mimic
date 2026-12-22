@@ -100,15 +100,22 @@ def render(record, directory):
         "\n\n".join(sorted(versions)),
         "", "| Check | Verdict | Evidence |", "|---|---|---|",
     ]
-    runs = []
+    runs = {}
     for label, (ok, detail) in rows.items():
         check(type(ok) is bool, "invalid verdict")
         detail = str(detail).replace("|", " / ").replace("\n", " ")
         detail, _, names = detail.partition(". Ran ")
         if names:
-            runs.extend(["", f"**{label}** " + ", ".join(f"`{n}`" for n in names.split(", "))])
+            for name in names.split(", "):
+                runs.setdefault(name, []).append(label.split()[0])
         lines.append(f"| {label} | {'PASS' if ok else 'FAIL'} | {detail} |")
-    lines += runs
+    if runs:
+        lines += ["", "## Timed cases run", ""]
+        groups = {}
+        for name, corners in runs.items():
+            groups.setdefault(", ".join(corners), []).append(f"`{name}`")
+        for corners, names in groups.items():
+            lines += [f"**{corners}** ({len(names)}) " + ", ".join(names), ""]
     lines += ["", "SDF verdicts cover completed tests only. The test clocks and stimuli are unchanged. "
               "The simulator uses unconditional delays, one SRAM bus delay and no dynamic timing checks.",
               "", "GDS coverage ends at named cell pins. Power uses functional gate VCD, typical libraries "

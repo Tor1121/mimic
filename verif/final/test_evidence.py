@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import audit
+import inventory
 import record
 import report
 
@@ -16,6 +17,17 @@ class Evidence(unittest.TestCase):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
         self.path = Path(d.name)
+
+    def test_new_citation_changes_the_checklist(self):
+        page = self.path / "unlisted-page.md"
+        with patch.object(inventory.subprocess, "check_output", return_value=str(page).encode()):
+            page.write_text("A calculation")
+            old = inventory.inventory()
+            number = 10**10 + 42
+            page.write_text(f"Build {number}")
+            new = inventory.inventory()
+            self.assertNotEqual(old, new)
+            self.assertIn(f"unlisted-page.md` lines 1 — {number}", new)
 
     def test_different_source(self):
         repo = {"full_name": "example/repo"}
@@ -43,6 +55,14 @@ class Evidence(unittest.TestCase):
         audit.verify_corner(sdf, "slow")
         with self.assertRaisesRegex(ValueError, "wrong SDF"):
             audit.verify_corner(sdf, "fast")
+
+    def test_typical_header(self):
+        raw = "(VOLTAGE 1.200::1.200) (TEMPERATURE 25.000::25.000)"
+        audit.verify_corner(raw, "typ")
+        with self.assertRaisesRegex(ValueError, "wrong SDF"):
+            audit.verify_corner(raw, "typ", adapted=True)
+        filled = "(VOLTAGE 1.200:1.200:1.200) (TEMPERATURE 25.000:25.000:25.000)"
+        audit.verify_corner(filled, "typ", adapted=True)
 
     def test_missing_parasitics(self):
         log = "Found 1 unannotated drivers.\n ena\nFound 0 partially unannotated drivers."

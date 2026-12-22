@@ -100,6 +100,7 @@ jobs:
           else
             export CORNER="$TASK" DEADLINE=$(( $(date +%s) + 290*60 ))
             sta -no_init -exit "$runner/sta.tcl" >sta.log 2>&1
+            RESET_PATHS=1 sta -no_init -exit "$runner/sta.tcl" >reset.log 2>&1
             bash "$runner/sim.sh" "$TASK"
           fi
       - name: Audit results and run negative controls

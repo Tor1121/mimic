@@ -25,10 +25,11 @@ def wire_writes(expected, created, written):
         check(tuple(written[n]) == pair, f"wire delay mismatch at SDF line {n}")
 
 
-def verify_corner(sdf, corner):
+def verify_corner(sdf, corner, *, adapted=False):
     v, t = {"slow": (1.08, 125), "typ": (1.2, 25), "fast": (1.32, -40)}[corner]
     for field, value in (("VOLTAGE", v), ("TEMPERATURE", t)):
-        check(f"({field} {value:.3f}::{value:.3f})" in sdf, "wrong SDF corner")
+        mid = f"{value:.3f}" if adapted and corner == "typ" else ""
+        check(f"({field} {value:.3f}:{mid}:{value:.3f})" in sdf, "wrong SDF corner")
 
 
 def parasitics(log):
@@ -47,7 +48,8 @@ def annotate(folder, corner):
 
     def ps(token):
         triplet = token.strip("()").split(":")
-        return round(float(triplet[index] or 0) * 1000)
+        check(len(triplet) == 3, "incomplete SDF triplet")
+        return round(float(triplet[index]) * 1000)
 
     actual = defaultdict(set)
     with (folder / "paths.txt").open() as f:
@@ -73,6 +75,11 @@ def annotate(folder, corner):
                     conditional.add(key)
                     ignored += 1
                     continue
+                # Asserting active-low reset can only pull Q down. The
+                # missing rise is spelled () at every corner. Require zero
+                # readback on that side too, as in the original path audit.
+                if fields[1:4] == ["RESET_B", "Q", "()"]:
+                    fields[3] = "(0:0:0)"
                 pair = tuple(map(ps, fields[3:]))
                 check(key not in paths and actual[key] and len(pair) == 2 and
                       all(abs(a - b) <= 5 for v in actual[key] for a, b in zip(v, pair)),
@@ -81,11 +88,14 @@ def annotate(folder, corner):
     raw = (folder / "raw.sdf").read_text()
     verify_corner(raw, corner)
     with (folder / "trial.sdf").open() as f:
-        verify_corner(f.read(1024), corner)
+        verify_corner(f.read(1024), corner, adapted=True)
     check(paths and conditional <= paths and len(wires) == raw.count("(INTERCONNECT")
           and len(paths) + ignored + 15 == raw.count("(IOPATH"), "incomplete SDF")
     log = (folder / "run.log").read_text(errors="replace")
-    check("AUDIT_DONE" in log and "SDF ERROR" not in log and "Error:" not in log
+    # An AssertionError in a later test belongs to the pin verdict. Keep
+    # its name and the annotation counts on the page even on failure.
+    initialization, marker, _ = log.partition("AUDIT_DONE")
+    check(marker and "SDF ERROR" not in log and "Error:" not in initialization
           and log.count("COND not supported.") == ignored
           and log.count("TIMINGCHECK not supported.") == checks, "annotation error or warning count")
     created, written = Counter(), defaultdict(list)
@@ -100,8 +110,15 @@ def annotate(folder, corner):
     written[line][0] += 1000
     rejected("wire delay mismatch", wire_writes, wires, created, written)
     nonzero = sum(any(pair) for pair in wires.values())
+    reset = (folder / "reset.log").read_text()
+    arrivals = re.findall(r"([0-9.]+) +data arrival time", reset)
+    endpoints = re.findall(r"^Endpoint: uio_oe\[(\d+)\]", reset, re.M)
+    check(len(arrivals) == 16 and Counter(endpoints) == Counter("01234567"*2),
+          "missing reset paths")
+    lo, hi = min(map(float, arrivals)), max(map(float, arrivals))
     return (f"{len(wires)} wires ({nonzero} nonzero), {len(paths)} paths, "
-            f"{ignored} conditions and {checks} timing blocks ignored. Wrong wire delay rejected")
+            f"{ignored} conditions and {checks} timing blocks ignored. Wrong wire delay rejected. "
+            f"Separate static reset-to-OE estimate {lo:.4f}–{hi:.4f} ns")
 
 
 def timed(folder, corner):

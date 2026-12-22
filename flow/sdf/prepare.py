@@ -8,6 +8,13 @@ net = Path(netlist).read_text()
 sdf = Path(delays).read_text()
 assert '(TIMESCALE 1ns)' in sdf and '(DIVIDER .)' in sdf
 
+# OpenSTA omits the middle of equal voltage and temperature bounds.
+# With -Ttyp the simulator requires that metadata as well as the delays.
+if corner == "typ":
+    sdf, count = re.subn(r"\((VOLTAGE|TEMPERATURE) (-?[0-9.]+)::\2\)",
+                         r"(\1 \2:\2:\2)", sdf)
+    assert count == 2
+
 # Escape conventions differ. Only change instance identifiers, never nets.
 instance = re.compile(r'^( \w+ )\\(\S+)(?= +\()', re.M)
 names = {name: f"sdfinst{i}" for i, (_, name) in enumerate(instance.findall(net))}
