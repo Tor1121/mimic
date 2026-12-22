@@ -11,7 +11,7 @@ import math
 from pathlib import Path
 import re
 
-from restore import load, require
+from restore import CURRENT, LEGACY, load, require, toolchain
 from reserve.decision import checks_pass, VIEWS, SLOW, TYP, FAST
 
 LAB = Path(__file__).resolve().parents[1]
@@ -30,6 +30,19 @@ def submission(row):
 
 def provenance(row):
     """Refuse a mixed report even if every scalar is independently plausible."""
+    version = toolchain(row)
+    if version == CURRENT:
+        require(row["checks"].get("lef_sha256") == row["toolchain"]["lef_sha256"],
+                "Physical checks used a different LEF")
+        power = row.get("power", {})
+        require(row["reported_checks"].get("power") == 0 and
+                power.get("toolchain") == row["toolchain"] and
+                power.get("grid") == row["grid_recheck"] and
+                power.get("resumed") is ("selection" in row) and
+                all(power.get(k) == 0 for k in ("lvs_errors", "illegal_overlaps", "initial_grid")),
+                "Missing or inconsistent dev4 power checks")
+    else:
+        require("lef_sha256" not in row["checks"] and "power" not in row, "Missing dev4 toolchain")
     doc = IDENTITY if row["variant"] == "b1" else IDENTITY["variants"][row["variant"]]
     require(row["src"] == doc["src"] and row["staged_tree"] == doc["tree"], "Wrong source or tree")
     require(row["clock_ns"] == 20.833333, "Expected 48 MHz")
@@ -54,6 +67,7 @@ def provenance(row):
                 ("cells", "area_um2", "macro_um2", "wire_um")), "Invalid area or wire length")
     if "selection" in row:
         plan, comp, origin = row["selection"], row["compare"], row["ordinary"]
+        require(toolchain(origin) == version, "Different original layout toolchain")
         require(plan["src"] == origin["source"] == row["src"] and plan["base"] == row["staged_tree"],
                 "Wrong ordinary source")
         require(plan["request"] == origin["requested"] == row["request"] and
@@ -93,14 +107,18 @@ def grade(row):
 
 
 def decide(rows):
-    """Permit more than three samples. Never count two runs of one placement."""
+    """Check numerical margins within one toolchain, including historical diagnostics."""
     require(rows and len({r["src"] for r in rows}) == 1, "Supply routes from just one source")
+    versions = {toolchain(row) for row in rows}
+    require(len(versions) == 1, "Mixed layout toolchains")
+    version, = versions
     grades = [grade(row) for row in rows]
     accepted = [i for i, value in enumerate(grades) if value in ("preferred", "floor")]
     sets = [triple for triple in combinations(accepted, 3)
             if all(len({rows[i][key] for i in triple}) == 3
                    for key in ("initial", "def_sha256", "gds_sha256"))]
-    answer = dict(grades=grades, qualifying_sets=len(sets), physical_bar=False)
+    answer = dict(toolchain_version=version, historical=version == LEGACY,
+                  grades=grades, qualifying_sets=len(sets), physical_bar=False)
     if not sets:
         return answer
 
@@ -118,11 +136,21 @@ def decide(rows):
     return answer
 
 
+def current_decision(rows):
+    """The old numerical floor never qualifies a new submission."""
+    result = decide(rows)
+    require(not result.get("historical"), "Archived rc1 results cannot qualify for submission")
+    return result
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("record", type=Path, nargs="+")
+    p.add_argument("--historical", action="store_true", help="Check archived rc1 numbers only")
     args = p.parse_args()
-    result = decide([submission(load(f)) for f in args.record])
+    rows = [submission(load(f)) for f in args.record]
+    result = decide(rows) if args.historical else current_decision(rows)
+    require(result["historical"] == args.historical, "Expected historical rc1 profiles")
     print(json.dumps(result, indent=2))
     if not result["physical_bar"]:
         raise SystemExit(1)

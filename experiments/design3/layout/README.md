@@ -58,6 +58,7 @@ bash "$lab/layout/install_pdk.sh" "$PDK_ROOT"
 bash "$lab/layout/build.sh" "$work/route" "$tools" 49 e1
 bash "$lab/layout/grid.sh" "$work/route"
 python3 -B "$lab/layout/collect.py" "$work/route"
+python3 -B "$lab/layout/dev4.py" verify "$work/route"
 ```
 
 The current layout target is E1 with C2 as the fallback. All 16
@@ -66,8 +67,8 @@ further same-clock D2 layouts are planned. The [49% D2](evidence/d2-49.json)
 and [D1 guide trials](evidence/d1-49-preserve.json) were interrupted.
 
 The workflow runs collection after failure too. A pre-routing estimate
-or a stopped job is never a signoff result. A second experiment uses
-`49 d1 preserve` to leave all sensitive guides intact. That experiment
+or a stopped job is never a signoff result. An earlier rc1 experiment
+used `49 d1 preserve` to leave sensitive guides intact. That experiment
 also saves the incoming database and runs an [independent inspection](guides).
 Its input scripts, SRAM obstructions, placement target and clock are
 unchanged. Use only the archived input when reproducing an inspection.
@@ -122,6 +123,13 @@ Preserve both `results` and the input evidence. For instance,
 python3 -B "$lab/layout/certify.py" "$work/checks49" > "$work/49.json"
 python3 -B "$lab/layout/assess.py" "$work/49.json" "$work/50.json" "$work/51.json"
 ```
+
+Both commands require dev4 by default. To audit already completed
+rc1 archives use `--historical` on **both** commands. Such an audit
+cannot qualify a layout or seed a dev4 hold pass. Mixed versions fail
+in either mode. The [earlier C2 check](https://github.com/Tor1121/mimic/actions/runs/51145561890)
+would have repeated the old grid check, so the entire queued batch was
+cancelled. The twelve checks per layout apply to the fresh dev4 runs.
 
 * **Physical** checks both supply rails, memory geometry, latch count,
   overlaps and the DRC location and completion records. Any marker outside

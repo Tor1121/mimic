@@ -20,10 +20,13 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]/"design2"))
-from measure import measurements  # noqa: E402
+from metrics import measurements  # noqa: E402
 import corners  # noqa: E402
+import dev4  # noqa: E402
 
 IMAGE = "sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190"
+LEGACY = "3.1.0rc1"
+CURRENT = dev4.VERSION
 PHYSICAL = ("def", "nl", "lef", "gds")
 DATABASE = ("odb", "sdc", "pnl", "json_h", "vh")
 
@@ -40,6 +43,61 @@ def digest(p):
 def require(predicate, failure):
     if not predicate:
         raise ValueError(failure)
+
+
+def toolchain(record):
+    """Classify old receipts without altering them. Bind dev4 to its complete profile."""
+    if "toolchain" in record:
+        profile = record["toolchain"]
+        require(profile == dev4.identify() and profile["version"] == CURRENT,
+                "Unknown layout toolchain")
+        version = CURRENT
+    else:
+        version = LEGACY
+    require(record.get("toolchain_version", version) == version, "Conflicting layout version")
+    require(record.get("historical", version == LEGACY) is (version == LEGACY),
+            "Wrong historical layout label")
+    return version
+
+
+def profile(fresh, old):
+    """A fresh dev4 preparation and its reports must independently identify the same image."""
+    image = (old/"image.txt").read_text().strip()
+    new, saved = fresh/"toolchain.json", old/"toolchain.json"
+    if new.exists() or saved.exists():
+        require(new.is_file() and saved.is_file(), "Missing layout toolchain")
+        data = load(saved)
+        require(data == load(new) and toolchain({"toolchain": data}) == CURRENT,
+                "Different layout toolchain")
+        require(image == data["image"], "Different layout image")
+        require((fresh/"flow-inputs.json").read_bytes() == (old/"flow-inputs.json").read_bytes(),
+                "Different flow inputs")
+        return data
+    require(image == IMAGE, "Different layout image")
+    return None
+
+
+def restore_power(work, old):
+    """Retain the dev4 originals and independently check them on the reconstructed run."""
+    fresh = work/"evidence"
+    names = ["image.txt", "kit.json", "selection.txt", "flow-inputs.json", "power.json",
+             "grid.json", "grid.log", "timed-hashes.json"]
+    resumed = (old/"selection.json").is_file()
+    if resumed:
+        names.append("placement/original.json")
+    for name in names:
+        src, target = old/name, fresh/name
+        require(src.is_file(), "Missing dev4 evidence " + name)
+        if target.exists():
+            require(digest(src) == digest(target), "Conflicting dev4 evidence " + name)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, target)
+    shutil.copytree(old/"repeat-grid", fresh/"repeat-grid")
+    dev4.verify(work)
+    power = load(fresh/"power.json")
+    require(power["resumed"] is resumed, "Unexpected dev4 hold pass")
+    return power
 
 
 def one(folder, relative):
@@ -61,7 +119,7 @@ def inputs(work, reports, *, diagnostic=False):
         require((old/"variant.txt").read_text().strip() == variant, "Different experiment")
     else:
         require(variant == "b1", "Only the first route archive had no variant label")
-    require((old/"image.txt").read_text().strip() == IMAGE, "Different layout image")
+    profile(fresh, old)
     if not diagnostic:
         require((old/"exit.code").read_text().strip() == "0", "Layout tool did not finish")
     config = load(fresh/"config_merged.json")
@@ -108,7 +166,7 @@ def views(folder, keys, saved, dest, required):
     return checked
 
 
-def track(run, hashes, selection=None):
+def track(run, hashes, selection=None, *, version=LEGACY):
     """Trace the same view path from STA through IR to the final flow state.
 
     The SHA comes from the original runner's manifest, before moving
@@ -120,7 +178,9 @@ def track(run, hashes, selection=None):
     steps = [p for n, p in states if n >= stop]
     require(len(steps) > 1 and steps[0] == sta/"state_out.json", "Need all post-STA states")
     sta_state = load(steps[0])
-    ir, = run.glob("*-mimic-openroad-irdropreport/state_in.json")
+    expected = {LEGACY: "mimic-openroad-irdropreport", CURRENT: "openroad-irdropreport"}[version]
+    ir, = run.glob("*-openroad-irdropreport/state_in.json")
+    require(re.fullmatch(r"[0-9]+-"+expected, ir.parent.name), "Unexpected IR step for layout version")
     require(sta_state == load(ir), "IR inputs differ from timing")
     entries = []
     timed = set(hashes) & set((*DATABASE, "nl", "def"))
@@ -207,6 +267,10 @@ def verify_corners(run, details, nl_hash):
 def restore(work, reports, physical=None, database=None, paths=None, capture=None, *, diagnostic=False):
     require(diagnostic or physical is not None, "Need the physical archive")
     folder, variant, config = inputs(work, reports, diagnostic=diagnostic)
+    metadata = {}
+    if (folder/"toolchain.json").is_file():
+        metadata["toolchain"] = load(folder/"toolchain.json")
+    version = toolchain(metadata)
     run = work/"chip/runs/wokwi"
     run.mkdir(parents=True, exist_ok=False)
     for name in ("resolved.json", "error.log", "warning.log"):
@@ -218,12 +282,18 @@ def restore(work, reports, physical=None, database=None, paths=None, capture=Non
     if diagnostic:
         # A failed flow can lack final views, timestamps and even a collection.
         # Keep its available step states and logs. Never issue a verification.
-        info = dict(variant=variant, diagnostic_only=True, reports=str(folder),
+        info = dict(**metadata, variant=variant, diagnostic_only=True, reports=str(folder),
                     capture=str(capture) if capture else None)
         if (folder/"exit.code").is_file():
             info["exit_code"] = (folder/"exit.code").read_text().strip()
         (work/"evidence/diagnostic.json").write_text(json.dumps(info, indent=2)+"\n")
         return info
+    if version == CURRENT:
+        require((folder/"timed-hashes.json").is_file(), "Missing dev4 timing manifest")
+        sta, = run.glob("*-openroad-stapostpnr")
+        require(all((sta/c/name).is_file() for c in corners.CORNERS
+                    for name in ("ws.min.rpt", "ws.max.rpt", "filter_unannotated.log")),
+                "Missing dev4 corner reports")
     if paths:
         sta, = run.glob("*-openroad-stapostpnr")
         for name in ("min.rpt", "max.rpt"):
@@ -238,12 +308,14 @@ def restore(work, reports, physical=None, database=None, paths=None, capture=Non
     verified = views(physical, PHYSICAL, saved, run, PHYSICAL)
     if database:
         verified.update(views(database, DATABASE, saved, run, ("odb", "sdc")))
+    if version == CURRENT:
+        metadata["power"] = restore_power(work, folder)
     if (folder/"timed-hashes.json").exists():
         original = load(folder/"timed-hashes.json")
         for key in verified.keys() & set((*DATABASE, "nl", "def")):
             require(verified[key] == original[key], f"Untimed final {key}")
     delayed = (folder/"selection.json").exists()
-    sums = track(run, verified, load(folder/"selection.json") if delayed else None)
+    sums = track(run, verified, load(folder/"selection.json") if delayed else None, version=version)
     # The grid and corner readers consult runs/. The original delay
     # selection script looks in the base design directory.
     for base in (run.parent, run.parent.parent):
@@ -255,12 +327,14 @@ def restore(work, reports, physical=None, database=None, paths=None, capture=Non
             "Timed netlist or layout differs from final archive")
     details = load(folder/"corners.json")
     verify_corners(run, details, verified["nl"])
-    info = dict(variant=variant, requested=m["request"], initial=m["initial"],
+    info = dict(**metadata, variant=variant, requested=m["request"], initial=m["initial"],
                 clock_ns=config["CLOCK_PERIOD"], librelane_status=int((folder/"exit.code").read_text()),
                 staged_tree=(folder/"stage.txt").read_text().splitlines()[-2].split()[-1],
                 source=(folder/"stage.txt").read_text().splitlines()[-1].split()[-1],
                 verified_sha256=verified, reported_checks=load(folder/"collection.json"),
                 timing=m, corners=details)
+    if version == CURRENT:
+        require(info["reported_checks"].get("power") == 0, "Missing or failed power verification")
     receipt = guide_plan(work, folder, info["reported_checks"], capture)
     if receipt:
         info["guide_plan"] = receipt
@@ -269,6 +343,7 @@ def restore(work, reports, physical=None, database=None, paths=None, capture=Non
                     ordinary=load(folder/"placement/original.json"))
         require(info["selection"]["src"] == info["source"], "Different delay selection source")
         base = info["ordinary"]
+        require(toolchain(base) == version, "Different original layout toolchain")
         if "guides" in base["reported_checks"] or "guide_plan" in base:
             require(base["reported_checks"].get("guides") == 0 and
                     base.get("guide_plan", {}).get("checked_capture") is True,

@@ -20,11 +20,28 @@ def current(run):
     timed = load(sta / "state_out.json")
     require(timed == load(ir / "state_in.json"), "Different timing and IR inputs")
     reported = load(ir / "state_out.json")
+    # restore.track binds each runner path to the original STA and final
+    # manifests. The old runner may be gone, or another job may occupy its
+    # original path. Never resolve a restored path on the current machine.
+    archive = run.parent / "raw-checksums"
+    saved = {}
+    if archive.is_file():
+        for line in archive.read_text().splitlines():
+            value, name = line.split("  ", 1)
+            require(name not in saved and re.fullmatch("[0-9a-f]{64}", value),
+                    "Invalid timing manifest")
+            saved[name] = value
     for key in ("odb", "sdc"):
         require(timed[key] == reported[key], f"IR changed {key}")
         source = Path(timed[key])
         final = run / "final" / key / source.name
-        require(digest(source) == digest(final), f"Final {key} differs from timing")
+        if archive.is_file():
+            prefix = f"runs/{run.name}/"
+            expected = saved.get(prefix + timed[key].split("/" + prefix)[-1])
+            require(expected is not None, f"Missing timed {key} digest")
+        else:
+            expected = digest(source)
+        require(expected == digest(final), f"Final {key} differs from timing")
         yield key, final
 
 

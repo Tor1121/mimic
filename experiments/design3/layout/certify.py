@@ -9,7 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 from assess import PIN_LIST, LAB, grade, minimum_slacks, submission
-from restore import load, digest, require
+from restore import CURRENT, LEGACY, load, digest, require, toolchain
 from reserve.completion import count
 from rules import boxes, FIELD
 import prechecks
@@ -120,6 +120,13 @@ def verify_logic(folder, nl):
 
 
 def verify_physical(folder, row):
+    extra = {}
+    if toolchain(row) == CURRENT:
+        supply = (folder/"supply.sha256").read_text().splitlines()
+        lef, = (line.split("  ", 1) for line in supply if line.endswith(".lef"))
+        require(len(lef) == 2 and lef[0] == row["toolchain"]["lef_sha256"],
+                "Different SRAM LEF at physical verification")
+        extra["lef_sha256"] = lef[0]
     rules = load(folder/"rules.json")
     report = folder/"drc.magic.rpt"
     log = folder/"magic-drc.log"
@@ -135,7 +142,7 @@ def verify_physical(folder, row):
                         (folder/"supply.log").read_text())
     row["drc_report"] = rules
     row["grid_recheck"] = load(folder.parent/"grid.json")
-    return dict(supply_stripes=22, over_empty_space=int(empty), latches=2963,
+    return dict(**extra, supply_stripes=22, over_empty_space=int(empty), latches=2963,
                 magic_inside=number, magic_outside=0, overlap_entries=0)
 
 
@@ -149,14 +156,18 @@ def require_inspection(record):
 
 def certify(root):
     record, runs = complete(root)
+    version = toolchain(record)
     require_inspection(record)
     if "ordinary" in record:
+        require(toolchain(record["ordinary"]) == version, "Different original layout toolchain")
         require_inspection(record["ordinary"])
     row = dict(record["timing"])
+    require(not ({"toolchain", "toolchain_version", "power", "historical"} & row.keys()),
+            "Unexpected layout metadata in measurements")
     views = record["verified_sha256"]
     nl = views["nl"]
     require(record["requested"] == row["request"] and record["initial"] == row["initial"], "Density mismatch")
-    for key in ("variant", "staged_tree", "clock_ns", "librelane_status", "corners",
+    for key in ("variant", "staged_tree", "clock_ns", "librelane_status", "corners", "toolchain", "power",
                 "selection", "compare", "ordinary", "guide_plan"):
         if key in record:
             row[key] = record[key]
@@ -190,5 +201,11 @@ def certify(root):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("results", type=Path, help="Separate, unpacked result archives for a single route")
+    p.add_argument("--historical", action="store_true", help="Check archived rc1 results only")
     a = p.parse_args()
-    print(json.dumps(submission(certify(a.results)), indent=2))
+    row = submission(certify(a.results))
+    version = toolchain(row)
+    require(version == (LEGACY if a.historical else CURRENT), "Wrong layout toolchain for this mode")
+    if a.historical:
+        row.update(toolchain_version=version, historical=True)
+    print(json.dumps(row, indent=2))
