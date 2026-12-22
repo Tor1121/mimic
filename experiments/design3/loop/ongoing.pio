@@ -1,0 +1,456 @@
+; SPDX-License-Identifier: Apache-2.0
+; Repeated turns on one chip. 21 pages. GPIO0 rising starts each poll.
+; A malformed exchange or missing ACK cannot arm another one.
+
+; SM0 page 9. Place one guard word in SM1's queue per IN so MOV STATUS
+; reflects IRQ6 only while SM1 validates USB. Do this only after IRQ4.
+.program listen_usb
+idle:
+    mov x, status
+    jmp !x idle
+    mov isr, null
+    push
+wait_k:
+    jmp pin wait_k
+run:
+    wait 0 gpio 3
+    wait 0 gpio 2
+    jmp pin run
+    irq 5
+done:
+    mov osr, pins
+    out null, 22
+    out x, 1
+    jmp !x done
+    set pins, 10
+public fault:
+    irq 6
+stop:
+    jmp stop
+
+; SM0 page 10 is take_reply with CRC bank A and exit to page 11.
+
+; SM0 page 11. Supply the DATA0/1 header for the next OUT from IRQ1.
+.program interpret_reply
+.side_set 3 opt
+    mov x, !x
+    jmp !x verdict
+reject:
+    irq 6          side 0
+stop:
+    jmp stop
+verdict:
+    mov isr, osr
+    mov osr, pins
+    out null, 28
+    out x, 1       side 0
+    jmp !x reject
+    mov osr, pins
+    out null, 21
+    out x, 1
+    mov osr, isr
+    mov isr, null
+    in null, 7
+    jmp !x data0
+    set x, 23
+    in x, 5
+    set x, 4
+    jmp emit
+data0:
+    set x, 7
+    in x, 5
+    set x, 12
+emit:
+    in x, 4
+    set pins, 12
+
+; SM0 page 12. The same sequence as pack_reply, now with CRC16 on B.
+.program next_pair
+.side_set 3 opt
+    in osr, 16
+    push
+    mov isr, osr
+    in y, 16
+    push
+    mov isr, y
+    set x, 31      side 5
+lower:
+    out null, 1
+    jmp x-- lower
+    mov osr, y
+    set x, 31
+upper:
+    out null, 1
+    jmp x-- upper
+    set y, 15      side 7
+crc:
+    out x, 1
+    in x, 1
+    jmp y-- crc
+    push           side 0
+    set pins, 9
+
+; SM1 pages 13 and 14 build the IN and ACK constants from compare_header.
+; Page 15 restores the two constants and one counter for USB reception.
+.program arm_input
+    mov osr, pins
+    out null, 15
+    out x, 1
+    mov isr, null
+    set y, 1
+    in y, 1
+    jmp !x data0
+    set x, 11
+    in x, 4
+    set x, 4
+    jmp emit
+data0:
+    set x, 3
+    in x, 4
+    set x, 12
+emit:
+    in x, 4
+    mov y, isr
+    set x, 14
+    mov isr, ::x
+    in x, 2
+    in null, 25
+    mov osr, isr
+    mov isr, null
+    set pins, 16
+
+; SM1 page 16. Three side bits leave one for delay. The extra NOP
+; replaces the error flag-setting instruction. A failure parks SM1.
+.program read_report
+.side_set 3 opt
+token:
+    jmp pin prepare
+    jmp token
+prepare:
+    wait 1 gpio 20
+    wait 1 pin 0 [1]
+head:
+    in pins, 1
+    jmp pin reject
+    jmp x-- head [1]
+    in pins, 1
+    mov x, isr
+    jmp x!=y reject
+    mov isr, null  side 5
+    in pins, 1
+    jmp pin reject
+    out x, 7 [1]
+body:
+    in pins, 1
+    jmp pin reject
+    jmp x-- body [1]
+    jmp pin crc
+    jmp reject
+crc:
+    wait 1 gpio 24 [1]
+    nop [1]
+    jmp pin ended  side 0
+    jmp reject
+ended:
+    mov isr, !status
+    in pins, 1
+    jmp pin reject
+    wait 1 gpio 21
+    mov x, !isr
+    jmp !x publish
+public reject:
+    jmp reject     side 0
+publish:
+    irq 3
+    set pins, 17
+
+; SM1 page 17. Hand the fixed words towards SM3 and do the complement
+; checks on SM1. These words come from SM0 via the FIFO link.
+.program route_header
+    pull
+    irq clear 4
+    irq clear 5
+    set x, 10
+word:
+    pull
+    mov isr, osr
+    push
+    jmp x-- word
+    pull
+    mov y, !osr
+    pull
+    mov x, osr
+    jmp x!=y bad
+    pull
+    mov y, !osr
+    pull
+    mov x, osr
+    jmp x!=y bad
+    set pins, 18
+bad:
+    irq 6
+stop:
+    jmp stop
+
+; SM1 pages 18–20 reconstruct OUT, encode DATA and build an ACK.
+; Page 21 listens to the shared USB pair. Split longer delays here.
+.program receive_ack
+.side_set 3 opt
+    jmp wait_data
+    jmp sample [1]
+    jmp bad
+    jmp bad
+wait_data:
+    jmp pin ending
+    jmp wait_data
+ending:
+    set x, 14
+    wait 0 gpio 30
+    wait 1 pin 0 [1]
+    mov osr, pins
+    out pc, 2
+sample:
+    in pins, 2 [1]
+    nop
+    jmp x-- sample
+    jmp pin low [1]
+    jmp bad
+low:
+    nop [1]
+    jmp pin final [1]
+    jmp bad
+final:
+    mov x, isr
+    jmp x!=y bad
+    mov osr, pins
+    out x, 2
+    set y, 2
+    jmp x!=y bad
+    set pins, 22
+    nop
+    nop
+    nop
+public bad:
+    irq 6
+halt:
+    jmp halt
+
+; SM1 page 22. At this point the chip acknowledged DATA from the IN
+; endpoint and the OUT endpoint acknowledged DATA from the chip.
+.program next_turn
+    mov osr, pins
+    out null, 15
+    out x, 1
+    jmp !x odd
+    irq clear 1
+    jmp both
+odd:
+    irq 1
+both:
+    irq 5
+    wait 0 gpio 21
+    set pins, 13
+
+; SM2 page 23. The three pre-encoded words arrive from SM1 this time.
+.program start_in
+.side_set 2 opt
+    set y, 8
+    wait 0 gpio 0
+    wait 1 gpio 0
+    mov osr, !null
+    out pindirs, 2
+    pull
+    set x, 14
+lower:
+    out pins, 2 [2]
+    jmp x-- lower
+    out pins, 2 [1]
+upper:
+    pull
+    set x, 14
+more:
+    out pins, 2 [2]
+    jmp x-- more
+    out pins, 2 [2]
+    mov osr, y
+    out pins, 2 [3]
+    nop [3]
+    out pins, 2 [3]
+    out pindirs, 2
+    mov x, status
+    jmp !x answer
+    set pins, 24
+answer:
+    irq 4
+    wait 1 irq 3
+    jmp pin stop
+    irq 7
+    mov osr, !null
+    out pindirs, 2
+    jmp upper
+stop:
+    jmp stop
+
+; SM2 page 24. Pack five half symbols per word to match the prefix.
+.program store_tail
+.side_set 2 opt
+    mov isr, null
+    irq clear 7     side 1
+word:
+    pull
+    mov y, !osr
+data_bit:
+    out x, 1
+    jmp !x data_zero
+    set x, 2
+    jmp save_data
+data_zero:
+    set x, 1
+save_data:
+    in x, 2
+    mov x, !x
+    in x, 2
+    jmp !osre data_bit
+    mov osr, y
+mirror_bit:
+    out x, 1
+    jmp !x mirror_zero
+    set x, 2
+    jmp save_mirror
+mirror_zero:
+    set x, 1
+save_mirror:
+    in x, 2
+    mov x, !x
+    in x, 2
+    jmp !osre mirror_bit
+    mov x, status
+    jmp !x word
+    set pins, 25
+
+; SM2 page 25. Deliver the final FCS and transfer each header word
+; only when SM3 has already consumed both lookup results for it.
+.program fcs_and_header
+.side_set 2 opt
+    set y, 31      side 3
+bitloop:
+    out x, 1
+    jmp !x zero_bit
+    set x, 2
+    jmp save
+zero_bit:
+    set x, 1
+save:
+    in x, 2
+    mov x, !x
+    in x, 2
+    jmp y-- bitloop
+    set x, 10      side 0
+word:
+    wait 1 irq 3
+    pull
+    mov isr, osr
+    push
+    jmp x-- word
+    wait 1 irq 3            ; all eleven matched
+    set pins, 26
+
+; SM2 page 26 is send_out with a wait for IRQ5 at completion.
+
+; SM3 page 27. The lookup engine sees bit 26 set on each write.
+; Put the address in 25..16. Set bit 26 to request a write.
+.program waveform
+watch:
+    jmp pin fault
+    mov x, status
+    jmp !x watch
+    mov osr, !null
+    out x, 6
+word:
+    pull
+    out null, 22
+    mov isr, !null
+    in x, 10
+    in osr, 16
+    push
+    jmp x-- word
+    mov osr, !null
+    out x, 8
+    set y, 1
+    set pins, 28
+fault:
+    irq 6
+stop:
+    jmp stop
+
+; SM3 page 28. The same lookup port now reads all 256 words.
+; Each word carries five differential levels in twelve system clocks.
+.program play
+    mov isr, x
+    push
+    jmp x-- power
+power:
+    mov osr, !null
+    out pindirs, 2
+    pull
+.wrap_target
+group:
+    out pins, 2
+    mov isr, x
+    out pins, 2
+    push [1]
+    out pins, 2 [1]
+    out pins, 2
+    jmp x-- more [1]
+    out pins, 2
+    pull
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    mov pins, y [13]
+    mov pins, null
+    mov osr, null
+    out pindirs, 2
+    irq 2
+    set pins, 29
+more:
+    out pins, 2
+    pull
+.wrap
+
+; SM3 page 29. Lookup 277 down to 256, two halves per expected word.
+; Request the corresponding real word after both results have arrived.
+.program inspect_route
+    set x, 21
+lower:
+    set y, 8
+    mov isr, y
+    in x, 5
+    push
+    jmp x-- upper
+upper:
+    mov isr, y
+    in x, 5
+    push
+    pull
+    mov y, osr
+    pull
+    mov isr, osr
+    in y, 16
+    mov y, isr
+    mov isr, x
+    irq 3
+    pull
+    mov x, osr
+    jmp x!=y bad
+    mov x, isr
+    jmp x-- lower
+    irq clear 2
+    irq 3
+    set pins, 27
+bad:
+    irq 6
+stop:
+    jmp stop
