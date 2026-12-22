@@ -67,6 +67,26 @@ Neither version uses CRC.
 
 ## Which combinations fit?
 
+Run [the counter](../sw/tools/fits.py) from the repository root. Use
+`--list` for the role names and `--help` for buffer sizes and board options.
+
+```sh
+python3 sw/tools/fits.py uart spi dmx ps2
+python3 sw/tools/fits.py can hdlc-tx
+python3 sw/tools/fits.py dali-lamp uart-duplex
+```
+
+The commands give **FITS**, **DOES NOT FIT** and **UNKNOWN**, respectively.
+FITS covers the measured core profile. Short names select UART, DMX and
+PS/2 senders, the SPI controller and the standard CAN node. The counter
+uses the largest resident program on each machine and counts saved pages
+in the store. It assumes independent pins and the trial clock. Use
+`--mhz` to check another clock. The four-way case includes the stored
+UART byte. Use `--board` to check host pin reservations.
+For example, `dmx@12` moves the lighting output. A remap still needs testing.
+An unknown role, missing size or unmeasured overlap gives UNKNOWN unless a
+known conflict already rules it out. A question mark marks a missing count.
+
 Add rows up to four machines and 1,024 **non-overlapping** words.
 Check pins, clock, interrupt flags, line coder and pin comparator too.
 Only one stream runs each way. Lookup shares the receive channel.

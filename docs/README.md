@@ -19,6 +19,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | --- | --- |
 | [tutorial.md](tutorial.md) | One protocol (DMX512, stage lighting) built from its timing diagram to a tested program |
 | [architecture.md](architecture.md) | The whole design, and the reason and the cost of each decision. Every section starts with a short summary |
+| [what-each-addition-buys.md](what-each-addition-buys.md) | The same jobs with and without each addition, on the model and in Verilog |
 | [glossary.md](glossary.md) | Common terms used in these pages, in plain language |
 
 ## Look something up
