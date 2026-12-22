@@ -44,9 +44,15 @@ def check_contacts(script, mapping, design, raw, expected):
         nm = tuple(round(1000 * v) for v in placed)
         require(all(abs(1000 * x - y) < 1e-6 for x, y in zip(placed, nm)), "Off-grid SRAM metal")
         metal.append(nm)
-    boxes = re.findall(r"(?m)^[ \t]*box (-?\d+) (-?\d+) (-?\d+) (-?\d+)\s*$", raw)
-    require(len(boxes) == expected, "Unread Magic box")
-    for coordinates in boxes:
+    # Inspect the entire input. Two commands separated by extra spaces
+    # must not let the second one escape the first checker's entry count.
+    lines = [line.strip() for line in raw.splitlines() if line.strip()]
+    require(len(lines) == 2 * expected, "Incomplete extraction feedback")
+    for line, note in zip(lines[::2], lines[1::2]):
+        box = re.fullmatch(r"box (-?\d+) (-?\d+) (-?\d+) (-?\d+)", line)
+        require(box is not None and re.fullmatch(r'feedback add "[^"]+" [\w.-]+', note),
+                "Unread Magic box or feedback command")
+        coordinates = box.groups()
         x0, y0, x1, y1 = (5 * int(v) for v in coordinates)
         require(x0 < x1 and y0 < y1, "Empty or reversed Magic box")
         for left, bottom, right, top in metal:
@@ -68,13 +74,6 @@ def inspect(layout, design, feedback, expected):
             result.stdout.decode(errors="replace"))
     receipt = read_log(result.stdout, expected)
     raw = feedback.read_text()
-    # A damaged command must not turn into the valid empty case. Magic writes
-    # one box and one feedback command per entry. The original checker is
-    # authoritative about the kind, placement, stripe and real metal.
-    require(len(re.findall(r"(?m)^[ \t]*box\b", raw)) ==
-            len(re.findall(r"(?m)^[ \t]*feedback\b", raw)) ==
-            raw.count("Illegal overlap") == expected and (expected or not raw.strip()),
-            "Incomplete extraction feedback")
     check_contacts(script, mapping, design, raw, expected)
     receipt.update(def_sha256=digest(design), feedback_sha256=digest(feedback),
                    checker_sha256=CHECKER, map_sha256=MAP_HASH)

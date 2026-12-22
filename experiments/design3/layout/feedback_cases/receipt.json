@@ -1,0 +1,163 @@
+{
+ "tool_sha256": "6263d2e7339184acb7c69e887998dc829fde099df40fefed62f636009056e26f",
+ "map_sha256": "8d644d1cfb7d741ed275dfdbe2d829e9b8fda87b09f1daef857ea626c1bb37b9",
+ "geometry_sha256": "7a178fca3143815d8827fbf4797276c7ef4ab16357335c958328fed154085f9d",
+ "metal4_rectangles": 56,
+ "cases": {
+  "empty": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "historic": [
+   0,
+   14,
+   9,
+   0
+  ],
+  "good": [
+   0,
+   1,
+   1,
+   0
+  ],
+  "separate": [
+   0,
+   2,
+   2,
+   0
+  ],
+  "duplicate": [
+   0,
+   2,
+   1,
+   0
+  ],
+  "kind": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "kind_between": [
+   1,
+   3,
+   2,
+   1
+  ],
+  "outside": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "outside_between": [
+   1,
+   3,
+   2,
+   1
+  ],
+  "off": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "off_between": [
+   1,
+   3,
+   2,
+   1
+  ],
+  "metal": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "metal_between": [
+   1,
+   3,
+   2,
+   1
+  ],
+  "all_four": [
+   1,
+   18,
+   9,
+   4
+  ],
+  "outline_cross": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "stripe_cross": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "penetration_5nm": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "touch_upper": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "unboxed": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "wrong_orientation": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "witness_touch_lower": [
+   0,
+   1,
+   1,
+   0
+  ],
+  "witness_orphan": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "lef_sha256": "a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a",
+ "gds_sha256": "1ed0af3f9cc3a3455f4c0beb08394502a875dda3c54bc03123357e397b26e929",
+ "in_lef_obstructions": 16,
+ "archives": {
+  "c2-40": {
+   "def_sha256": "45d6a13f37856dcb89e7474b828248e9579ee681606c781e707a79b77e058ac5",
+   "feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "reported": 0,
+   "entries": 0,
+   "stretches": 0,
+   "exit": 0
+  },
+  "d2-50": {
+   "def_sha256": "61b47d7a93f1459fa37c0ee8fb3caea871a6b628e3d2b33a845b74af41438f15",
+   "feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "reported": 0,
+   "entries": 0,
+   "stretches": 0,
+   "exit": 0
+  }
+ }
+}

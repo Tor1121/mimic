@@ -59,6 +59,12 @@ without starting a layout, use
 `experiments/design3`. The old strict-zero reader remains for
 records created with the automatic stop enabled.
 
+The [22 geometry cases](feedback_cases) include a mix of legitimate
+stripe crossings and single bad entries. The [certificate
+tests](check_geometry_reports.py) reread the physical evidence
+including the actual DEF and guard against an extra command
+hidden on the same line.
+
 The SHA-256 of the original SRAM LEF is
 `a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a`.
 It is the same file in the two process revisions. The image and

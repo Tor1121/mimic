@@ -4177,3 +4177,59 @@ these jobs. The initial value comes from the original placement.
 
 The host-disconnect run also passed the seven unchanged E1
 software checks in 305.24 seconds. The package check is compiling.
+
+### 22:48 UTC · Bind the physical check to the actual extraction
+
+* [The replacement pilot](https://github.com/Tor1121/mimic/actions/runs/51189364602)
+  is at `551cceb6`. Job 158104145659 is the only placement. The
+  second and third jobs are the restored C2 and D2 interface
+  tests. All three were still queued at 22:48 UTC.
+* [The original checker](../experiments/design3/layout/feedback_cases/)
+  passed 22 controlled cases with the expected output for every
+  invalid entry. Both historical DEFs have 22 relevant stripes and
+  nine crossings. Their actual rc1 extraction feedback files
+  were empty. The 14 good markers in the control are from a
+  separate historical test. Each has 260 nm of clearance.
+  Recomputing the entire map with the installed dev4 GDS and
+  original LEF gave exact equality in 97.433 CPU seconds.
+* Seven physical-record controls and 73 decision tests passed.
+  The accepted specimen carries the 14 raw markers in the final
+  metrics and in the physical result. Altering a DEF, feedback
+  file, map, count or summary failed. Antenna, precheck, LVS,
+  grid, opens and outside DRC controls also failed as intended.
+* A malformed second command appended to a valid line evaded
+  both the original parser and the first reader. Require complete
+  pairs of lines and test four damaged records. Reread Q14's
+  original files with the stronger reader. Do not change the
+  frozen configuration.
+
+#### Verification order while waiting
+
+1. Repeat the main and final physical record tests. The additional
+   input parser must reject the second command, an extra box and
+   an invalid trailing token. Cost is reading the same files.
+2. Prepare the same E1 source twice and let the actual dev4
+   configuration parser load a hold-pass configuration. Verify
+   both copies through the input guard, with a disposable marker
+   for the prior run status. Do not route. This costs one
+   additional file tree, without starting another layout.
+3. Recheck the native 40 MHz host-disconnect tests through a
+   package shell. Inspect any failure in the simulator itself
+   separately from a protocol failure.
+
+### 22:50 UTC · The second read and the hold configuration
+
+* All 338 layout reader, staging and rejection tests collected in
+  the first sweep passed. After adding the complete-line reader the
+  focused geometry and comparison run passed 102 tests, including
+  the four new cases. These groups overlap. The [corpus](../experiments/design3/layout/feedback_cases/attempts.md)
+  retains both the witnesses and the initial limitations.
+* Two actual preparations matched the entire staged trees and six
+  flow and source records. Used a synthetic previous-check marker
+  solely to exercise the file guard. The dev4 parser loaded all 84
+  steps of the optional resume configuration, including steps 49
+  and 50 for obstruction restoration and hold repair, IR at 63,
+  Magic extraction at 75 and LVS at 77 and 78. No layout was run.
+* Reread the configuration from the CLI and checked the draft again.
+  It links to the replacement pilot. Review its actual feedback with
+  the current complete-line reader before launching more placements.
