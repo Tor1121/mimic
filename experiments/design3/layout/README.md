@@ -89,6 +89,35 @@ python3 -B "$lab/layout/assess.py" "$work/49.json" "$work/50.json" "$work/51.jso
   separately checks early SRAM access. The control reads use the
   same command bytes, timestamps, expected data and two inserted
   unknowns as the tagged tests. See [post.sh](post.sh).
+* **Timed slow and fast** [replay the saved CRC experiment](../timed)
+  separately with annotated delays. Each run reads 104 memory replies
+  and checks all 8,920 SPI samples. The detectors must also report the
+  two injected faults at the specified times. The independent audit
+  checks the raw simulator log, path readback and exit status. Both
+  runs must use the same netlist, parasitics, libraries and stimulus.
+  The digital simulator has [limits](../timed/README.md). All three
+  static timing corners remain mandatory.
+
+### Which delays were simulated?
+
+[The timing step](timing.sh) takes a restored work directory, the
+absolute prefix of the downloaded artifacts, a corner (`slow` or
+`fast`) and a fresh output directory. The [reader](reproduce_sta.py)
+checks all three delay files against the archived digests when a
+`-delays` artifact exists. A bad archive stops the run. For earlier
+jobs without that artifact, repeat only post-route static timing
+from the original extracted parasitics, physical database and
+constraints. Start with no timing results. Check all six extrema
+for exact equality, along with the zero violation counts. Record
+the archived and reproduced file digests separately. An identical
+slack alone does not establish byte for byte equality. A regenerated
+file can pass only with a record of that new timing run. Each rerun
+saves the actual annotated file as `corner.sdf.gz` and the two timing
+states. The reader decompresses that file and checks its digest
+against the simulator's report. On failure the script saves any
+available diagnostic files without issuing a completion marker.
+
+### Placement and acceptance
 
 A hold pass takes its path reports, layout database and constraints
 from the corresponding ordinary job. It records all original cell

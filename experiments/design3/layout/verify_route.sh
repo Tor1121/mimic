@@ -21,6 +21,9 @@ case "$suite" in
         cp trial/evidence/grid.{json,log} results/
         bash "$here/post.sh" trial physical results/physical
         ;;
+    timed-slow|timed-fast)
+        bash "$here/timing.sh" trial "${PREFIX:?download prefix}" "${suite#timed-}" "results/$suite"
+        ;;
     logic|precheck|gate|pair|links|return|additional|overlay|inherited)
         bash "$here/post.sh" trial "$suite" "results/$suite"
         ;;

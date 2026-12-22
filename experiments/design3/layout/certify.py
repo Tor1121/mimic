@@ -13,6 +13,7 @@ from restore import load, digest, require
 from reserve.completion import count
 from rules import boxes, FIELD
 import prechecks
+import timed_receipt
 
 sys.path.insert(0, str(LAB/"checks"))
 import pins  # noqa: E402
@@ -30,9 +31,10 @@ def complete(root):
     plans = [load(p) for p in root.rglob("post-suites.json")]
     require(plans and all(p == plans[0] for p in plans), "Missing or conflicting post-route plans")
     plan = plans[0]
-    allowed = set(REQUIRED) | set(MODULES) | {"pair", "inherited"}
+    allowed = set(REQUIRED) | set(MODULES) | {"pair", "inherited", "timed-slow", "timed-fast"}
     require(isinstance(plan, list) and len(plan) == len(set(plan))
             and set(REQUIRED) <= set(plan) <= allowed, "Invalid post-route plan")
+    require(("timed-slow" in plan) == ("timed-fast" in plan), "Need both timed corners")
     runs = {}
     reference = None
     for filename in root.rglob("verified.json"):
@@ -40,7 +42,7 @@ def complete(root):
             require(filename.with_name("finished").is_file(), f"Unfinished check {filename.parent}")
     for path in root.rglob("finished"):
         suite = path.read_text().strip()
-        require(suite == path.parent.name and suite in (*REQUIRED, *MODULES, "pair", "inherited") and suite not in runs,
+        require(suite == path.parent.name and suite in allowed and suite not in runs,
                 f"Unknown or duplicate check {path}")
         record = load(path.with_name("verified.json"))
         if reference is None:
@@ -176,6 +178,8 @@ def certify(root):
         checks["pair"] = verify_pair(runs["pair"], nl)
     if "inherited" in runs:
         checks["inherited"] = verify_inherited(runs["inherited"], row["variant"], nl)
+    if "timed-slow" in runs:
+        checks["timed"] = timed_receipt.pair(runs["timed-slow"], runs["timed-fast"])
     row["checks"] = checks
     row["post_suites"] = sorted(runs)
     row["grade"] = grade(row)
