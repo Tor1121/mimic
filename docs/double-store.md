@@ -284,3 +284,26 @@ Review the actual reports including both rails, setup and hold at
 every corner, the final recheck with empty counters, extraction
 feedback, the original LEF paths, every rule box and the full deck.
 Do not infer completion from configuration alone.
+
+### 21:46 · dev4 early power grid passed
+
+The [step record](../experiments/double_store/results/dev4-early-grid.txt)
+contains the LEF path, original log hashes and counts. Before the
+stripes were extended, step 21 logged both of these errors.
+
+```text
+[ERROR PSM-0069] Check connectivity failed on VPWR.
+[ERROR PSM-0069] Check connectivity failed on VGND.
+```
+
+Step 22 replaced ten tile stripes per rail with 19 stripes on the
+memory tracks. Step 23, `Mimic.CheckPowerGrid`, read exactly the state
+that step 22 produced and the unmodified kit LEF. Both reports were
+empty of findings. The log explicitly says all shapes are connected
+on VPWR and VGND. Counts are zero on each net and in total.
+The independent DEF check found 38 stripes and 17 stretches over
+empty space. Placement started at 51% for the 40% request.
+
+The first dev4 layout is still in progress. Routing repair, IR drop,
+extraction, LVS, the final grid recheck, timing and DRC are open.
+No other dev4 layout has been launched.

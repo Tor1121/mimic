@@ -1,0 +1,24 @@
+{
+  "librelane": "3.1.0.dev4",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "early_grid": {
+    "grid": 0,
+    "VPWR": 0,
+    "VGND": 0
+  }
+}
+a4a28d3dd51c5ae63e6cfaffbd3190d5fe611968d49d19382ee1308941605044  src/config_merged.json
+d16a48fbcd495309e081247b9323fc6272ef59a5b4256a3ecbd83e2e5a88cc8e  runs/wokwi/resolved.json
+523738238f3606e7ef88d569817da75792ae022e92de6f15cd7f3e4d7db8ccc3  runs/wokwi/21-openroad-generatepdn/openroad-generatepdn.log
+40920bb79ec3bb36d1b85045da7190d2fcdde53c5a646abc37a615a3759622ce  runs/wokwi/22-project-extendpowerstripes/tt_um_tor1121_mimic.def
+04abf94f7c564691e7a3ab2d74fe443c36d4c8fa5f05a81101368cf88ab86f19  runs/wokwi/23-mimic-checkpowergrid/_env.tcl
+fcf60c54cd5baf778d2943f0a7f41ad768234680b5b25ea7c6374f4dc2be998b  runs/wokwi/23-mimic-checkpowergrid/mimic-checkpowergrid.log
+d0a1655d8578453051531722ca4e5f31f6bb6f1d6fa1e088ba6e51d4a7d80b5f  runs/wokwi/23-mimic-checkpowergrid/state_out.json
+[ERROR PSM-0069] Check connectivity failed on VPWR.
+[ERROR PSM-0069] Check connectivity failed on VGND.
+[INFO] u_core.u_store.u_sram: VPWR: 10 tile stripes replaced by 19 on the macro's tracks (3 via masters per rail crossing)
+[INFO] u_core.u_store.u_sram: VGND: 10 tile stripes replaced by 19 on the macro's tracks (3 via masters per rail crossing)
+set ::env(MACRO_LEFS) /workspace/ds-dev4-tools/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef
+[INFO PSM-0040] All shapes on net VPWR are connected.
+[INFO PSM-0040] All shapes on net VGND are connected.
+u_core.u_store.u_sram (RM_IHPSG13_1P_1024x32_c2_bm_bist at 3.36, 3.78, FS): 38 supply stripes on its columns, 17 stretches of stripe over empty space
