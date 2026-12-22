@@ -1,0 +1,178 @@
+; SM2 initially. Start at J with both pads released. Hold SE0 until
+; eleven rising timer events, then return to J and release the bus.
+; ISR holds 0b001000 for SE0, J and output disable.
+.program bus_reset
+.side_set 3 opt
+    mov osr, !null
+    out pindirs, 2
+    mov osr, isr
+    out pins, 2
+public duration:
+    set x, 10
+frame:
+    wait 1 irq 1
+    jmp x-- frame
+    out pins, 2 [1]
+    nop [1]
+    out pindirs, 2
+    ; During recovery the rest of this page is free. One raw word
+    ; per SOF. Match the steady-state timer-to-K latency.
+public frames:
+    set y, 10
+recover:
+    wait 1 irq 1 [1]
+    mov osr, !null [1]
+    set x, 31 [1]
+    nop [1]
+    nop
+    out pindirs, 2
+    pull
+sync:
+    out pins, 1
+    jmp x-- more
+    mov osr, isr [1]
+    out pins, 2 [1]
+    nop [1]
+    nop [1]
+    nop [1]
+    out pins, 2 [1]
+    nop [1]
+    out pindirs, 2
+    jmp y-- recover
+    nop                     side 0
+more:
+    jmp sync [1]
+
+; SM2 page 0. Commands from the preceding machine are executed from
+; the low half of each entry. Each packet has a count minus one, a
+; long flag (96 bits instead of 32), then 1 or 3 raw data words.
+; OUT performs NRZI with stuffing. The counting jump waits on stuff.
+.program control_tx
+.side_set 3 opt
+command:
+    pull
+    out exec, 16             ; timer, check, next packet or handoff
+    out x, 5 [1]
+    out y, 1 [1]
+    mov osr, !null [1]
+    nop
+    out pindirs, 2
+    pull
+    jmp !y last
+first:
+    out pins, 1
+    jmp x-- more1
+    pull
+    set x, 31
+second:
+    out pins, 1
+    jmp x-- more2
+    pull
+    set x, 31
+last:
+    out pins, 1
+    jmp x-- more3
+    mov osr, isr [1]
+    out pins, 2 [1]
+    nop [1]
+    nop [1]
+    nop [1]
+    out pins, 2 [1]
+    nop [1]
+    out pindirs, 2
+    jmp command
+more1:
+    jmp first [1]
+more2:
+    jmp second [1]
+more3:
+    jmp last [1]
+
+; SM1, loaded initially and after each checked response (page 13).
+; Commands arrive on the independent 32-bit store stream. PUSH into
+; the adjacent transmitter blocks as required. The stream itself runs
+; ahead by only one TX FIFO.
+.program control_feed
+.side_set 2 opt
+command:
+    out exec, 16             ; first word preloaded, or from the EOP marker
+fetch:
+    pull
+    jmp command
+public copy:
+    out x, 5
+    out y, 7
+    irq clear 0
+word:
+    pull
+    mov isr, osr
+    push
+    jmp x-- word
+    jmp !y fetch
+park:
+    mov osr, pins
+    out null, 18
+    out x, 1
+    jmp !x park
+    set pins, 14
+public done:
+    set y, 0
+    pull
+    set pins, 8
+
+; SM1 page 14. Wake SM2, skip the first EOP for two-packet commands.
+; The two-bit sample bypasses the one-bit USB decoder. Compare BOTH
+; pins to the exact stuffed response, including SYNC, PID and CRC.
+; Chunks of x+5 symbols take the count and a reversed pattern from
+; the same 32-bit FIFO entry. A zero count ends on the first SE0 bit.
+.program control_check
+.side_set 2 opt
+    irq clear 4
+    jmp !y seek
+skip:
+    jmp y-- skip [3]
+seek:
+    jmp pin eop
+    jmp seek
+eop:
+    wait 1 pin 0
+    jmp chunk
+compare:
+    in pins, 2
+    mov x, isr
+    jmp x!=y reject
+    mov isr, null
+chunk:
+    in pins, 2
+    pull
+    out x, 4
+    jmp !x ending
+    in pins, 2
+    mov y, ::osr
+    nop [1]
+more:
+    in pins, 2
+    jmp x-- more [2]
+    in pins, 2
+    jmp compare [2]
+ending:
+    in pins, 2
+    set x, 1
+    mov y, ::x [1]
+    in pins, 2
+    mov x, isr
+    jmp x!=y reject
+    jmp good
+public reject:
+    irq wait 6
+good:
+    irq 0
+    set pins, 13
+
+.program host_codes
+.side_set 3 opt
+    wait 1 irq 1
+    irq wait 4
+    nop
+    wait 1 irq 0
+    nop                     side 1

@@ -1,0 +1,31 @@
+{
+  "variant": "d2",
+  "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+  "files": {
+    "mimic_sm.v": "def8667d86018537c3b0b13f585edbc28a2cf8797d5fe429a6f181464139fa60",
+    "contract.sv": "7f233dedde98bc43ad01fef112bd6d82a90cb81b515f7f2ec43df7f42354ea23",
+    "induction.sv": "f2602e1d2756561a3c00b32a006922fc94f13389a5ea96ee840b65c2155ef2d3"
+  },
+  "assertions_by_machine": [
+    21,
+    21,
+    21,
+    21
+  ],
+  "faults_detected": [
+    "left bit",
+    "outside field",
+    "transparent",
+    "direction",
+    "SET map",
+    "write data",
+    "level replay",
+    "MOV combined",
+    "forced delay",
+    "immediate",
+    "pending EXEC",
+    "IRQ retry",
+    "paused delay",
+    "stall word"
+  ]
+}

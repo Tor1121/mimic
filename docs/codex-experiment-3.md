@@ -1795,3 +1795,231 @@ The first local XML check on Python 3.12 summed the edge durations as
 202171.99999999997 ns against 202172.0 ns from Python 3.11. Rechecking
 on the pinned 3.11 reproduced the [58 passes](../experiments/design3/checks/evidence/d2-latch.json),
 all durations and the six log hashes exactly. Kept the raw numbers.
+
+### 14:10–14:13 UTC. Second placement, startup controls ranked
+
+* Pushed f46e7f9 to the same experiment branch. The four targeted
+  [checks](https://github.com/Tor1121/mimic/actions/runs/51078465391)
+  are two fair placements and two module-checked link jobs.
+* [B1 at 49](../experiments/design3/layout/evidence/b1-49.json)
+  finished the ordinary flow. 49% initial, 62.46% lowest congestion,
+  +0.993357 ns setup and +0.180881 ns hold. 43,582 cells,
+  640,171 µm² logic and 3,280,690 µm wire. 0.237651 / 0.210637 mV.
+  115,236 rule markers, all within the memory boundary. The rebuilt
+  viewer passed all widths, jump buttons, controls and downloads
+  after the spacing adjustment. The live display has four separate
+  recordings, including both options off.
+* First three omitted responses at 17,324, 17,793 and 30,379
+  clocks on the short startup each kept both pairs released and
+  raised the error flag on D2. Each was 42,807 clocks including
+  the final read. The accelerated good host and device transcripts
+  matched D2 for 42,806 and 40,420 clocks.
+1. Reject every missing control response, every altered descriptor
+   byte even with a valid recomputed CRC and each altered PID, CRC,
+   stuffing and EOP class. Run the real RTL for each mutation on
+   the short schedule. Require the same transcript up to that packet,
+   no further drive and an explicit IRQ read. Cost a few million
+   clocks on each candidate. Record exceptions at the physical pins.
+2. For a better independence check, use full-duration paired traces
+   of *different* device outputs under the same initial upload.
+   Inspect both devices at the ports and vary the second payload
+   after the chip under test has been enabled.
+3. If the phase margin is positive, show the exact bus history and
+   decoded bytes alongside the other demonstrations. Keep the costs
+   visible, including operation of a second chip by external firmware.
+
+### 14:13–14:19 UTC. The frozen benchmark and the full bus trace
+
+* At 14:17 the signed-off comparison became available as
+  [candidate-A](https://github.com/Tor1121/mimic/tree/773f7fb7de14f41ede6586c1e976e08766734a80/experiments/design2/candidate_a).
+  The annotated tag object 03cca9efea5faa901f77a161b2160f5eda9502e9
+  peels to 773f7fb7de14f41ede6586c1e976e08766734a80. Fetched
+  objects only, without changing any branch or creating a tag.
+  The top-level src remains the control. The identity file, patch
+  and staging script are unchanged from the starting commit.
+  The frozen tree 755596fd and src 9ee3be29 match this experiment's
+  parent exactly. Its own decision script on the three extra-hold
+  records gave minima +0.762844 / +0.302820 ns and chose 47%
+  (+0.974731 / +0.330563). Use this comparison in place of the
+  provisional earlier layout. Main still reads 21c88f7.
+* [C2 request 40](../experiments/design3/layout/evidence/c2-40.json)
+  used **48%** initial density and ran to the end. Minimum congestion
+  at 62.68%. +1.355931 ns setup and +0.184763 ns hold, 43,851 cells,
+  642,590 µm² logic, 3,206,223 µm wire, 0.193582 / 0.178725 mV.
+  115,233 SRAM rule markers. Second distinct placement over the
+  floor. The independent tests and all additional layouts stay open.
+* The first full startup transcript, 1,207,000 clocks, reached
+  configuration 1. 59 packets. SE0 [4,528003), 528,373 clocks until
+  the first SETUP after reset and 138,907 from the ACK of SET_ADDRESS
+  status to the next SETUP. The independent decoder saw exactly 48,000
+  clocks between SOF starts. The two early calls looking for the
+  longer run's receipt preceded its creation. Repeated after the
+  capture closed. Now 1,255,000 clocks, 63 USB packets, Ethernet
+  drive [1248943,1252031), ACK through 1,249,005 and 62 clocks
+  overlap. The received bytes were 0001027effffffaa. The host chip
+  saw no accesses after the 3,097 setup clocks. The other chip used
+  100,431 reads and 3,435 writes after its 652 setup clocks. The
+  first queue operation began on accepting SET_CONFIGURATION at
+  1,205,346, before the status ACK ended at 1,206,039. The next test
+  waits another 1,200 clocks before accepting the external payload.
+  Candidate-A's RTL already matched both first traces and the second
+  host. Further replays in progress.
+* The [round trip](../experiments/design3/loop) accepted IN replies
+  through gap 69 and final ACKs through 65 on C2 and D2. The next
+  clock failed in each direction. 346,948 clocks per RTL. These
+  watchdog cutoffs are looser than the USB specification. The normal
+  positive tests use 8–30 clocks. D2 caught all 14 independent step
+  faults. The C2 controls started separately.
+* Reviewed the early default branch-workflow failures. B1 omitted
+  the document index entry, C2 also linked an audit reader before
+  it landed. The first separate workflow also named a staged file
+  as if present at the root. The later index and file link fixes
+  are in 8b83dc1. The unmodified local documentation suite passed
+  231 cases before this batch, now checking the new links too.
+
+### Next validation, ranked before implementation at 14:19 UTC
+
+1. Use the newly tagged live selector and two-endpoint SPI programs
+   on both combined variants and the same measured gates. Preserve
+   the input files, the comparison sources and the checks for
+   intentionally introduced unknown values. One change in the gate
+   harness is needed because it expects the exact storage count of
+   the parent. Independently count all sequential cells in the new
+   netlist, require every one to be observed and record the count.
+   Price one additional set of digital gate simulations per density.
+2. Replay the added host comparisons from the later main snapshot
+   with their original files. Detect any missing or skipped case
+   by the recorded test and clock counts. Recheck the tagged
+   prefetch control on the unmodified sequential design.
+3. Keep the first full check of one qualifying combined placement
+   ahead of additional physical options. Test the archive reader
+   on a complete set before relying on three copies. The highest
+   setup margin so far is C2 with a 40% request.
+
+### 14:20–14:28 UTC. Three ordinary PIO routes and 104 damaged replies
+
+* [B1 request 40](../experiments/design3/layout/evidence/b1-40.json)
+  started at 48%. +0.925500 ns setup, **+0.044742 ns hold**.
+  43,621 cells, 640,837 µm² standard area, 3,304,443 µm wire.
+  0.307136 / 0.328593 mV. 115,236 SRAM markers. This completes
+  three positive ordinary layouts for B1, two over the floor.
+  One below the floor rules out that set.
+* Started the extra SPI trials against C2 RTL and the 40% request's
+  final netlist. Its 2,761 flip-flops plus 2,963 latches give 5,724
+  external state nodes for the all-driven monitor, 190 more than the
+  measured parent. A first tally grep used a cell name from a
+  different library. Checking the actual pinned cell types and every
+  Q pin gave the counts above. The expanded route checklist includes
+  the seven additional package tests, the fault and response checks
+  and the inherited SPI workloads.
+* All **104** D2 negative startup recordings left both pairs released
+  after the changed response and gave IRQ 0x42 on the final read.
+  15 missing replies, six NAKs, nine wrong toggles, nine wrong CRCs,
+  four omitted stuffed bits, 43 individual descriptor bytes changed
+  with new valid CRCs and 18 signalling errors. 4,451,928 clocks
+  plus both unchanged controls. C2 in progress. The first 17 tests
+  of the reader and the complete input set passed.
+* The 59-packet control recording matched both circuits against
+  candidate-A, C2 and D2, 2,417,749 clocks each. The 63-packet
+  [full transfer](../experiments/design3/boot/evidence/live/receipt.json)
+  also matched, 2,513,749 clocks per source. D2 SM2 passed the
+  independent word step. All 231 documentation checks passed again.
+  The three-turn variable IPv4 ID program matched C2 and D2 on
+  39,932 clocks each. See [its working notes](../experiments/design3/loop/attempts.md).
+* C2 request 40 supplied the next local dry run of header recovery
+  and hold selection. Verified the original checksums of the separate
+  database, physical and paths archives before using them.
+
+### 14:29 UTC. Ranked before a live hardware experiment in the viewer
+
+1. Put the RTL itself behind a new input field in the offline viewer.
+   Let a judge choose eight report bytes **after** the setup, run the
+   clocks and receive the computed datagram. Compare every cycle
+   against a second Verilog compiler before shipping it. Use the
+   recovery program if it fits a real-time interactive budget, then
+   try the return path. No new hardware or server. Budget one small
+   embedded WebAssembly image, one PIO upload and a few thousand
+   simulated clocks per click. The independent peer must decode the
+   pins, verify checksums and detect damaged traffic. A precomputed
+   animation would not answer a new input.
+2. If that works, run the same engine for the display warning. Let
+   a new request land one clock either side of the handoff and show
+   when SM3 runs. This spends only another upload plus a trace.
+   It tests both new options in a way the starting circuit cannot.
+3. Keep every current playback and export available without the
+   compiler or network. Compare the added code size and latency to
+   a local command-line version if the module cannot be embedded.
+
+### 14:33 UTC. Two independent circuit runs
+
+* Both C2 and D2 passed the [85 role and resource checks](../experiments/design3/additions).
+  Each replay used 46 simulated chips and 994,598 clocks. Both recorder
+  transcripts and all nine extra measurements matched. Twelve damaged
+  copies failed the evidence checks as intended.
+* C2 and D2 each rejected [104 different startup answers](../experiments/design3/boot/damage.py).
+  The clean control came first. Each altered trial checked 42,807 clocks,
+  including a final status read. All 4,451,928 clocks per build matched
+  the required quiet pins and fault state after the changed answer.
+  The saved inputs and both result digests agree.
+* C2 at request 40 passed the local hold preparation, including regenerated
+  netlist headers and all the original checksums. The 330 ps target
+  identified 54 short paths and selected 98 pins, of which 15 were
+  gates and 83 were data inputs. This is a plan to improve margin.
+  Only a new extraction will show what it achieves.
+* An isolated C++ to WebAssembly test passed with the same generated
+  simulation library as the full circuit. It imported no system calls.
+  Trying the complete four-machine replay top next.
+
+### 14:34–14:40 UTC. Two moving endpoints
+
+* An independent browser encoder and packet reader replayed all six
+  exchanges against the earlier driven outputs. It generated a fresh
+  peripheral response and a network waveform at +100 ppm with no
+  random jitter. Replayed the resulting six tapes in D2. All 74,346
+  clocks agreed. The overlap changes from 78 to 77 clocks on the
+  zero report. Each tape contains the original 2,148-clock upload.
+* A second driver extracted the display upload independently from C2
+  and D2. All 408 clocks agree and only two bits of the command
+  stream differ across the four combinations. Both are configuration
+  bits. No changed program words or extra commands.
+* All 153 checks of the expanded layout evidence suite passed. A
+  further adversarial review of the first archives found that an edited
+  typical-corner result could evade the checker when the raw clock
+  annotation logs were absent. Require the archived metrics to agree
+  with the last timing stage and verify their hash as well. Retain
+  the raw-log check wherever available.
+* The new three-transfer private socket run reached all three
+  acknowledgements in both RTL builds with no external bus accesses
+  for 164,900 clocks. The host software did not choose the three
+  IP IDs. See [the record of the trials](../experiments/design3/loop/attempts.md).
+* [Another full startup](../experiments/design3/boot/evidence/late/receipt.json)
+  took the interrupt data from stdin 530 clocks after the final control
+  ACK. Used eight FF bytes. The two tapes matched candidate-A, C2 and
+  D2 over 2,513,749 clocks apiece. Both report runs overlapped Ethernet
+  by 62 clocks. Ethernet began 28 clocks later with the additional
+  USB stuffing. Neither host needed an access during service.
+
+### 14:41–14:44 UTC. Instruction induction and cold-start checks
+
+* All four D2 IDs now pass [21 independent instruction assertions](../experiments/design3/step)
+  each, with the options free. The direct issue cases add five
+  reset controls to the nine shared cases. All 14 controls passed
+  in their clean form, failed on the corresponding fault, and
+  produced a VCD for the correct selector. A fresh reader checked
+  the command sequence, captured RTL hashes, proof modes, solver
+  status and all counterexamples before producing the D2 receipt.
+* The 19 cold-start tests passed, including the late choice. The
+  two host recordings agree until the first differing bit of the
+  USB payload, at clock 1,248,562 on the peripheral input pair.
+  The firmware's first difference is a store pointer write on
+  the device side at 1,205,346. The setup for each side is constant.
+* A third socket reply with a bad IP checksum never started USB OUT,
+  even though FCS passed. It stayed quiet on the next pulse. Across
+  three synthetic and two socket runs the new repeated-ID image
+  passed 644,111 clocks per circuit in C2 and D2. In this version
+  transmissions take turns. The timing does not include kernel
+  computation. This program has no SOF.
+* The full WebAssembly export completed with a feedback warning.
+  The simulation must settle all delta cycles at each phase. A
+  single evaluation per edge is insufficient. Compiling the 5 MiB
+  generated C++ with its public inputs and outputs only.

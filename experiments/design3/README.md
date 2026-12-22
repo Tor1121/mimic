@@ -2,7 +2,8 @@
 
 Open [the offline pin viewer](viewer/mimic.html) locally to follow a USB report
 into an Ethernet frame, then follow a [different reply](loop) back to
-the same USB port. Or switch to **Page loads** to see a machine wait
+the same USB port. For a start at address zero, see the
+[63-packet startup](boot) with a late choice of report. Or switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).
 See [the warning display](alarm) for a program that needs both fair
 service and the new PIO controls. The [panel demo](panel) carries a live USB report through Ethernet
@@ -25,7 +26,8 @@ complete test results with the matching source ID count for submission.
 See the [differences and costs](../../docs/design3-compatibility.md),
 [Pico comparison](pico), [SDK loader](pico/SDK.md), [USB report sender](report),
 [concurrent Ethernet and USB endpoint](overlap) and
-[two-chip experiment](link). The packet programs run on the starting
+[two-chip experiment](link). See the [instruction proof](step) and the [resource and concurrency checks](additions).
+The packet programs run on the starting
 circuit as well. The [page demonstration](fair) requires the new policy.
 
 Run from the experiment checkout with the repository's tools on PATH.
