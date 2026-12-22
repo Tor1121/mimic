@@ -3604,6 +3604,7 @@ guarded run with no unknowns.
 | --- | ---: | ---: | ---: | ---: |
 | Frozen RTL, 40 MHz | 47,131 | 47,132 | 47,380 | 47,933 |
 | Candidate RTL, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 |
+| 40% from the board build, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 |
 | 47% with extra hold, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 |
 
 All inputs were driven from the first clock. Both versions read
@@ -3619,3 +3620,43 @@ control accepted an X. The 47% test used the extracted netlist
 **What I did not check.** This is an opt-in program. Other programs
 can still read unwritten SRAM. I did not clear the whole memory,
 change the board image or measure a physical pin.
+
+### Keep the original packet reader by clearing the store at power-on
+
+**Only use this option when all stored data may be lost.** The
+[alternative](../experiments/design2/startup/README.md#cold-start-with-an-empty-store)
+fills all 1,024 words with zeros before any ordinary program runs.
+It borrows machine 0 and one instruction slot, then gives them back.
+There is no extra word or status read per packet. No hardware changes.
+
+The host cannot safely start this job by writing the store pointer.
+That would read an unwritten word. Instead, the machine pushes zeros.
+Two streams of 512 writes each cover the entire store. A stream of
+1,024 would end where it began, meaning zero words. The only read
+during initialization follows the first write to word zero.
+
+The first version accepted a status wire stuck low as a completed
+stream. With a permanently busy status it timed out with the machine
+still running. Both controls now fail safely. The first stop address
+must be 512, the next must be zero and cleanup runs even on failure.
+The four observed runs began with every memory bit set. Four matching
+runs with ordinary memory and the two error cases agreed with Verilog
+over 147,031 clocks. One SPI run supplied no idle clocks between polls.
+
+In the pin test the 18 startup transfers at 5 MHz took 144.8 µs,
+including the chip-select gaps. Two waits of 1,024 chip clocks added
+42.668 µs at the simulated 48 MHz. The cost was **187.468 µs once**.
+The host then ran the unmodified store receiver, which fetched word
+34 after the CRC flag. This time the word was known. RTL ran 66,668
+rising edges in total, including reset, setup and the entire read.
+
+Both gate runs also passed for 66,668 rising edges, with every
+input driven and every output and all 5,534 stored bits checked at
+both half clocks. I used the 40% netlist from build `50691903293`
+and the 47% one with extra hold. Each checked 1,024 consecutive
+writes of zero, one refresh of word zero, then the 34 original
+frame writes and 36 reads. No memory value was forced.
+
+**What I did not check.** A warm reset retains data which this option
+would erase. I did not run it on a board or measure the host's own
+processing time. The cost above applies to the SPI trace used here.

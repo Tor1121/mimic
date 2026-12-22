@@ -156,3 +156,42 @@ work=$(mktemp -d)
 **What I did not check.** The guard covers the receiver's read-ahead.
 It leaves the rest of SRAM untouched. Other programs must still write
 the locations they use, including a word they may fetch ahead.
+
+## Cold start with an empty store
+
+**Use this only when all 1,024 words may be erased.** A reset leaves
+the memory contents alone. [This optional call](clear.py) overwrites
+them all. It lets the original program and driver read frames unchanged.
+After power-on, before loading any programs or setting any registers,
+pass the new `StoreHost` to `clear_at_power_on(host)` once.
+
+Setting the store pointer would fetch the word we were about to write.
+Instead, machine 0 pushes zero in a loop. The two receive streams
+write words 0–511 and 512–1023. A single stream with equal start and
+end addresses would do nothing. The call checks where each stream
+stopped and disables the machine, clears its queue and restores its
+settings. The second stream wraps to zero. If either check fails, the
+call raises an error. Treat the contents as invalid in that case.
+
+With the same paths as in the previous check, run the following.
+
+```sh
+PYTHONPATH="$candidate/sw:$candidate/sw/tests:$candidate/verif/replay" \
+  python3 -B -m pytest -q -p recorder "$here/check_clear.py"
+python3 -B "$here/clear_pins.py" "$candidate"
+python3 -B "$here/clear_pins.py" "$candidate" "$netlist"
+```
+
+[The model test](check_clear.py) starts with all bits high in its
+observed memory. It checks every write, the wrap from 1023 to zero
+and the first frame. It repeats the same calls on standard memory
+for replay. Two more tests make the status read as zero or permanently
+busy. [The pin test](clear_pins.py) generates the startup traffic
+from the same function. The memory begins uninitialized. The test
+checks all writes at the SRAM port, including the single read of
+word 0 after its first write. It then runs the original 65-byte
+frame and poll on the same chip without resetting it.
+
+**What I did not check.** This measures the startup commands in a
+digital simulation. It does not measure the time a board takes to
+prepare them. The host must choose whether to preserve memory.
