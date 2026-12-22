@@ -16,10 +16,15 @@ case "$1" in
     typ) delay=typ ;;
     *) exit 2 ;;
 esac
+case "${2:-timed}" in
+    timed) module=timed ;;
+    io_phase) module=io_phase ;;
+    *) exit 2 ;;
+esac
 python3 "$sdf/prepare.py" "$NL" raw.sdf "$1"
 iverilog-vpi "$sdf/audit.c"
 sources+=(dut.v "$root/test/tb.v" "$here/annotate.v")
 make -f "$(cocotb-config --makefiles)/Makefile.sim" SIM=icarus TOPLEVEL_LANG=verilog \
-    COCOTB_TOPLEVEL=tb COCOTB_TEST_MODULES=timed WAVES=0 \
+    COCOTB_TOPLEVEL=tb COCOTB_TEST_MODULES="$module" WAVES=0 \
     VERILOG_SOURCES="${sources[*]}" COMPILE_ARGS="-s annotate -gspecify -ginterconnect -T$delay" \
     SIM_ARGS="-M. -maudit" COCOTB_PLUSARGS="-sdf-verbose" >run.log 2>&1

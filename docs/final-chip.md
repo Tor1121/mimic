@@ -27,6 +27,8 @@ The first rows use the submission's final metrics, precheck XML and that run's o
 
    To finish a local run that already exercised reset, keep its entire directory. For the same verified input and corner, copy `raw.sdf`, `sta.log` and `reset.log` into a new directory. From there run the same `sim.sh` command with `DEADLINE` unset and `COMPLETED_CASES` set to the line count of the first `started.txt`. This repeats reset and runs the remaining cases. In `verif/final/audit.py`, `timed(new_dir, corner, previous=old_dir)` takes directory paths as `Path` objects. It checks identical netlist and delay inputs, checks both annotation logs and requires complete coverage. A repeated case counts once and a failure in either run stands.
 
+   **Check peer timing separately.** Repeat the [USB and CAN comparison](../flow/reports/slow-inputs-50136308829.md) with the new slow netlist and its own SPEF. Keep the original results in the 58-case count. Check the assumed input delay in the new configuration before using the phased variants. When regenerating the path reports, check that the script found the intended capture instances by their Q nets. Timing from one routed layout cannot establish capture order on another.
+
    **Reset has two verdicts.** The [original 1 ns assertion](../test/test.py#L251-L278) was written for simulation without wire delays. It samples between clock edges to check that reset disables the pads without having to wait for another rising clock. It remains in the pin results with its original timing. The [monitor](../verif/final/release.py) records the same stimulus at the pins. After the test drives all eight bidirectional pads, it timestamps falling `rst_n` and every change of `uio_oe` and `uo_out` for 100 ns. It lets the observation finish even if the assertion fails, then propagates the failure.
 
    The separate [release check](../verif/final/reset_check.py) allows one full period at the submitted 48 MHz, or 20.833 ns rounded down to whole picoseconds. This is a proposed digital bus handoff rule. A controller that waits one period after asserting reset should find all eight enables low before driving the shared pins. Timing starts at reset assertion, independent of clock phase. The test itself uses a 20 ns clock. The last enable to fall determines release. No enable may turn back on, and the eight dedicated outputs must settle low by the same deadline and stay low for the rest of the window. See `release.txt` in each corner artifact for pin values and elapsed picoseconds. This measures a simulated change of output enable. Allow separately for pad turn-off, board timing and any external device's requirements.
@@ -79,6 +81,7 @@ Use the line numbers with the revision that produced this list. A single page ca
 - `sw/tests/test_front_page_picture.py` lines 29, 31, 44
 - `sw/tests/test_sram_checks.py` lines 140
 - `sw/tests/test_trim_macro_lef.py` lines 72
+- `verif/final/input_paths.tcl` lines 1, 10 — 50136308829, 20.833333
 - `verif/final/record.py` lines 90, 147 — 20.833333
 - `verif/final/sta.tcl` lines 16 — 20.833333
 - `verif/layout/test_clock_target.py` lines 15, 16, 18, 19 — 48000000, 40
@@ -97,7 +100,7 @@ Use the line numbers with the revision that produced this list. A single page ca
 - `flow/fpga/de10_standard/sim/test_session.py` lines 12 — 48 MHz build
 - `flow/reports/final-chip-50136308829-pins.csv` filename — 50136308829
 - `flow/reports/final-chip-50136308829-reset.csv` filename — 50136308829
-- `flow/reports/final-chip-50136308829.md` lines 1, 39, 78, 80, 88, 98, 99, 101, 104, 105, 107, 108, 109, 110, 111, 116, 117, 120, 122, 123, 126, 127, 128, 136, 164 — 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, e73adb4045731ddec21634146d536380057f6a26, 3.1.0rc1, 0.8335786, 1.0664869, 5.1067716, 5.5925945, 0.1771352, 1,208,170, 1,225,260, 49.90%, 49.20%, 6.59%, 602,818, 79,673.7, 2,993,470, 20.833333, 0.71, 115239, 5572, 19265, 2559, 2931, 58, 7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7
+- `flow/reports/final-chip-50136308829.md` lines 1, 39, 78, 80, 88, 98, 99, 101, 104, 105, 107, 108, 109, 110, 111, 116, 117, 120, 122, 123, 126, 127, 128, 136, 154, 167 — 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, e73adb4045731ddec21634146d536380057f6a26, 3.1.0rc1, 0.8335786, 1.0664869, 5.1067716, 5.5925945, 0.1771352, 1,208,170, 1,225,260, 49.90%, 49.20%, 6.59%, 602,818, 79,673.7, 2,993,470, 20.833333, 0.71, 115239, 5572, 19265, 2559, 2931, 58, 7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7
 - `flow/reports/fresh-machine-2026-12-14.md` lines 70 — e73adb40
 - `flow/reports/fresh-reader-2-2026-12-20.md` lines 48, 49, 50, 53, 96, 107, 116 — 50136308829, 154742780025, 58, 115,239, 154787012471, 0.833579, 0.177135, 154742780003, 2,559, 5,572, 19,265, 1,225,260, 1,208,170, 602,818, 49.90%, 49.20%
 - `flow/reports/fresh-reader-2026-12-19.md` lines 54, 63, 65, 66, 82 — 115,239, 90,588,066, 43 exclusions, 58, 2,931, 5,572, 19,265, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 50136308829, 50136308744, 49179121327
@@ -109,6 +112,8 @@ Use the line numbers with the revision that produced this list. A single page ca
 - `flow/reports/open-drain-2026-12-15.md` lines 432, 463, 514, 613, 668 — 2566, 2931, 2559, 5572
 - `flow/reports/protocol-candidates-2026-12-17.md` lines 3 — e8f5b9d
 - `flow/reports/rules-check-2026-12-20.md` lines 32, 40, 41, 44, 48, 49, 93 — 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 154596672313, 154742780096, 154742780105, 154742780025, 49.90%, 6.59%, 1.22526, 115,239, 58
+- `flow/reports/slow-inputs-50136308829.csv` lines 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79 — 50136308829
+- `flow/reports/slow-inputs-50136308829.md` lines 17, 19, 23, 38, 136 — 50136308829, e8f5b9d, 20.833333
 - `sw/tests/test_heldout.py` lines 21
 - `sw/tests/test_heldout_2.py` lines 27
 - `sw/tests/test_heldout_3.py` lines 36
