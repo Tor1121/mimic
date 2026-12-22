@@ -20,7 +20,7 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]/"design2"))
-from measure import measurements  # noqa: E402
+from measure import ir_step, measurements  # noqa: E402
 import corners  # noqa: E402
 
 IMAGE = "sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190"
@@ -61,7 +61,14 @@ def inputs(work, reports, *, diagnostic=False):
         require((old/"variant.txt").read_text().strip() == variant, "Different experiment")
     else:
         require(variant == "b1", "Only the first route archive had no variant label")
-    require((old/"image.txt").read_text().strip() == IMAGE, "Different layout image")
+    image = IMAGE
+    if variant == "two-dev4":
+        image = "sha256:0ee0c29375b52a4b4e5b567d18ce37f4e6d85207f5b27e6990fed347cd3e9b15"
+        require((old/"pdk.txt").read_text().strip() == "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008", "Wrong dev4 PDK")
+        if not diagnostic:
+            require(load(old/"resolved.json")["meta"]["librelane_version"] == "3.1.0.dev4", "Wrong tool version")
+            shutil.copyfile(old/"pdk.txt", fresh/"pdk.txt")
+    require((old/"image.txt").read_text().strip() == image, "Different layout image")
     if not diagnostic:
         require((old/"exit.code").read_text().strip() == "0", "Layout tool did not finish")
     config = load(fresh/"config_merged.json")
@@ -120,7 +127,7 @@ def track(run, hashes, selection=None):
     steps = [p for n, p in states if n >= stop]
     require(len(steps) > 1 and steps[0] == sta/"state_out.json", "Need all post-STA states")
     sta_state = load(steps[0])
-    ir, = run.glob("*-mimic-openroad-irdropreport/state_in.json")
+    ir = ir_step(run)/"state_in.json"
     require(sta_state == load(ir), "IR inputs differ from timing")
     entries = []
     timed = set(hashes) & set((*DATABASE, "nl", "def"))

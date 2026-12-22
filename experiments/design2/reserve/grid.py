@@ -13,8 +13,16 @@ else:
 COUNT = "design__power_grid_violation__count"
 
 
+def is_dev4(run):
+    config = run / "resolved.json"
+    return config.exists() and json.loads(read(config)).get("meta", {}).get("librelane_version") == "3.1.0.dev4"
+
+
 def views(run):
-    ir, = run.glob("*-mimic-openroad-irdropreport")
+    ir, = run.glob("[0-9]*-openroad-irdropreport")
+    expected = "openroad-irdropreport" if is_dev4(run) else "mimic-openroad-irdropreport"
+    if ir.name.split("-", 1)[1] != expected:
+        raise ValueError("IR step and flow version differ")
     sta, = run.glob("*-openroad-stapostpnr")
     state = json.loads(read(ir / "state_out.json"))
     timed = json.loads(read(sta / "state_out.json"))
@@ -59,7 +67,13 @@ def prepare(run, destination):
 
 
 def check(run, grid):
-    step, = grid.glob("*-mimic-sramcheckpowergrid")
+    dev4 = is_dev4(run)
+    if dev4 != is_dev4(grid):
+        raise ValueError("Grid and route versions differ")
+    name = "mimic-checkpowergrid" if dev4 else "mimic-sramcheckpowergrid"
+    step, = grid.glob("*-mimic-*checkpowergrid")
+    if step.name.split("-", 1)[1] != name:
+        raise ValueError("Unexpected grid step")
     before = json.loads(read(step / "state_in.json"))
     after = json.loads(read(step / "state_out.json"))
     if before["metrics"]:
@@ -69,9 +83,9 @@ def check(run, grid):
         if before[key] != after[key] or sha(Path(before[key])) != digest:
             raise ValueError("The grid check must use exactly the routed views")
         record[key + "_sha256"] = digest
-    log = read(step / "mimic-sramcheckpowergrid.log").decode()
+    log = read(step / (name + ".log")).decode()
     for line in ("Using the SRAM check master", "Restored the foundry master"):
-        if line not in log:
+        if (dev4 and line in log) or (not dev4 and line not in log):
             raise ValueError(line)
     metrics = after["metrics"]
     for net in ("VPWR", "VGND"):

@@ -1,0 +1,120 @@
+diff --git a/flow/check_power_grid.tcl b/flow/check_power_grid.tcl
+index d90fa0c4e722644115f904f9cdead642e64863a8..934952282b5168e639f5ee451dfabeb80e819728 100644
+--- a/flow/check_power_grid.tcl
++++ b/flow/check_power_grid.tcl
+@@ -1,11 +1,2 @@
+-# EXPERIMENT (branch exp/trim-lef). The flow's own power-grid check, asked
+-# again after the stripe step (Project.ExtendPowerStripes) has put the stripes over the macro back.
+-#
+-# LibreLane runs OpenROAD's check_power_grid inside its power-grid step, on
+-# the grid as pdngen leaves it: with every stripe that crosses the macro
+-# cut, so the macro's supply pins and the rails above it are reported as
+-# unconnected, and that count is what Checker.PowerGridViolations reads.
+-# This is the same command on the grid as it is built, one report for each
+-# supply net; the step that runs this script counts the entries as the flow
+-# does.
++# Check each supply after stripe extension. Propagate tool errors.
+ source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
+@@ -20,5 +11,3 @@ foreach {net} "$::env(VDD_NETS) $::env(GND_NETS)" {
+     close $f
+-    if { [catch {check_power_grid -net $net -error_file $report_file} err] } {
+-        puts stderr "\[WARNING\] Grid check for $net failed: $err"
+-    }
++    check_power_grid -net $net -error_file $report_file
+ }
+diff --git a/librelane_plugin_mimic.py b/librelane_plugin_mimic.py
+index 7f4434885b84115641c9784f2a13138445bbe0ab..a7a4f3b6cf4a9cebba13e7092d01f82aaf6ffa42 100644
+--- a/librelane_plugin_mimic.py
++++ b/librelane_plugin_mimic.py
+@@ -4,12 +4,6 @@ from glob import glob
+ from pathlib import Path
+-from tempfile import TemporaryDirectory
+
+-from librelane.common import TclUtils, aggregate_metrics
+-from librelane.logging import info
+-from librelane.steps import Step, StepError
+-from librelane.steps.magic import SpiceExtraction
+-from librelane.steps.openroad import IRDropReport, OpenROADStep, get_psm_error_count
+-
+-from flow.trim_macro_lef import TrimError, trim
+-from verif.layout.macro_supply import make_map
++from librelane.common import aggregate_metrics
++from librelane.steps import Step
++from librelane.steps.openroad import OpenROADStep, get_psm_error_count
+
+@@ -43,58 +37 @@ class CheckPowerGrid(OpenROADStep):
+             metrics_updates, {"design__power_grid_violation__count": (0, lambda x: sum(x))})
+-
+-
+-class SRAMView:
+-    """Make the check copy from this build's LEF and GDS. Never publish it
+-    as a flow output or change the macro in the configuration."""
+-
+-    def run(self, state_in, **kwargs):
+-        (macro,) = self.config["MACROS"].values()
+-        (lef,), (gds,) = macro.lef, macro.gds
+-        try:
+-            text, removed = trim(Path(lef).read_text(), make_map(lef, gds))
+-        except TrimError as e:
+-            raise StepError(str(e)) from e
+-        info(f"Cut {len(removed)} empty pieces from the Metal4 obstruction for this check.")
+-        kwargs, env = self.extract_env(kwargs)
+-        with TemporaryDirectory(dir=self.step_dir) as directory:
+-            copy = Path(directory) / "mimic_check.lef"
+-            copy.write_text(text)
+-            return super().run(state_in, env=dict(env, MIMIC_CHECK_LEF=str(copy)), **kwargs)
+-
+-
+-class OpenROADView(SRAMView):
+-    """Run the original report and count its errors as before. Neither
+-    report writes a database, so the next step reads the original one."""
+-
+-    def prepare_env(self, env, state):
+-        env = super().prepare_env(env, state)
+-        (macro,) = self.config["MACROS"].values()
+-        (env["MIMIC_INSTANCE"],) = macro.instances
+-        env["_MIMIC_REPORT"] = super().get_script_path()
+-        return env
+-
+-    def get_script_path(self):
+-        return str(FLOW / "sram_check.tcl")
+-
+-
+-@Step.factory.register()
+-class SRAMCheckPowerGrid(OpenROADView, CheckPowerGrid):
+-    id = "Mimic.SRAMCheckPowerGrid"
+-
+-
+-@Step.factory.register()
+-class SRAMIRDropReport(OpenROADView, IRDropReport):
+-    id = "Mimic.OpenROAD.IRDropReport"
+-
+-
+-@Step.factory.register()
+-class SRAMSpiceExtraction(SRAMView, SpiceExtraction):
+-    """Magic builds its own cells from LEF and DEF. Give only this
+-    extraction the check master, under the name used by the DEF."""
+-
+-    id = "Mimic.Magic.SpiceExtraction"
+-
+-    def prepare_env(self, env, state):
+-        env = super().prepare_env(env, state)
+-        env["MACRO_LEFS"] = TclUtils.join([env["MIMIC_CHECK_LEF"]])
+-        return env
+diff --git a/src/config.json b/src/config.json
+index d5be3217d81871c1bd256a88d5769f16fc2069dd..a24c7fe4536f4510adc31d40c992b76b328af771 100644
+--- a/src/config.json
++++ b/src/config.json
+@@ -205,2 +205,3 @@
+   "//": "repairs in Project.RepairRouting. The regular detailed router and all checks follow.",
++  "RUN_IRDROP_REPORT": true,
+   "meta": {
+@@ -209,6 +210,4 @@
+       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+-      "+Project.ExtendPowerStripes": "Mimic.SRAMCheckPowerGrid",
+-      "-OpenROAD.DetailedRouting": "Project.RepairRouting",
+-      "OpenROAD.IRDropReport": "Mimic.OpenROAD.IRDropReport",
+-      "Magic.SpiceExtraction": "Mimic.Magic.SpiceExtraction"
++      "+Project.ExtendPowerStripes": "Mimic.CheckPowerGrid",
++      "-OpenROAD.DetailedRouting": "Project.RepairRouting"
+     }

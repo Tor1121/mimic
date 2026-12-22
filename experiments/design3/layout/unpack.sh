@@ -15,6 +15,7 @@ if [[ -d "$base-capture" ]]; then args+=(--capture "$base-capture"); fi
 if [[ "$suite" == reserve || "$suite" == physical ]]; then
     id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
     image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+    if [[ $variant == two-dev4 ]]; then source "$here/../../two_crc/dev4/toolchain.sh"; verify_dev4_pdk; fi
     if ! docker image inspect "$id" >/dev/null 2>&1; then docker pull "$image"; fi
     test "$(docker image inspect --format '{{.Id}}' "$id")" = "$id"
 fi

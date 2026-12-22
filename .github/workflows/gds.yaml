@@ -2,6 +2,8 @@ name: gds
 
 on:
   push:
+    # This experiment uses the pinned dev4 workflow and staged source.
+    branches-ignore: [exp/two-crc]
   workflow_dispatch:
 
 jobs:

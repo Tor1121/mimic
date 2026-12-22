@@ -10,7 +10,8 @@
     "variants/immediate.patch": "7da1d00e23e4a84d5471c8936e910fe305922eea29bcb0dbb93334c137f298af",
     "variants/parallel.patch": "8fb65285ea2cd9ed4d1932db132aafc84d6f58feb8eed366d7c6c4fb707eb682",
     "../two_crc/c2.patch": "a1268d3951f620f045bb9d1b5c4547cb7ecda90d17499207e89fa7da0b1572ea",
-    "../two_crc/guides/rim.patch": "1b2108922552fb00cb9cc01cf3a6c55fa761e908a65164e89de17ed6a195f05d"
+    "../two_crc/guides/rim.patch": "1b2108922552fb00cb9cc01cf3a6c55fa761e908a65164e89de17ed6a195f05d",
+    "../two_crc/dev4/flow.patch": "132ecf023d411bf192e0d42cf7d0c68b8a3e12850101e72509429faab609e625"
   },
   "variants": {
     "b2": {
@@ -77,6 +78,18 @@
         "fair/order.patch",
         "../two_crc/c2.patch",
         "../two_crc/guides/rim.patch"
+      ]
+    },
+    "two-dev4": {
+      "tree": "9f8d65487c9d92ca38c028d154d1d2a8d6b6c354",
+      "src": "63878ae27fa664910442adbcc19e4ae98f2f3d28",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch",
+        "fair/order.patch",
+        "../two_crc/c2.patch",
+        "../two_crc/guides/rim.patch",
+        "../two_crc/dev4/flow.patch"
       ]
     }
   }

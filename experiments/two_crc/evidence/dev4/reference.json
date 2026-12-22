@@ -1,0 +1,66 @@
+{
+  "scope": "Compatibility checks only. Existing reference DEF reloaded on dev4. No timing claim.",
+  "librelane": "3.1.0.dev4",
+  "image": "sha256:0ee0c29375b52a4b4e5b567d18ce37f4e6d85207f5b27e6990fed347cd3e9b15",
+  "ihp-sg13": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "original_lef_sha256": "a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a",
+  "reference": {
+    "source": "996ecfef320a5bdeac0d66fcd34f578b3bd3874c",
+    "librelane": "3.1.0rc1",
+    "files": {
+      "tt_um_tor1121_mimic.def": "06127f2d726523be97c545f5f960ebb2b15ece429da72386308ccb3182386df5",
+      "tt_um_tor1121_mimic.h.json": "95aee9ff66bca2eae5536b966c534074f496200481a0b822cf4753860918047a",
+      "tt_um_tor1121_mimic.nl.v": "39924508ed4658dce88e4895dc0292564a52e22863aab4d3acdf87701ffa10b4",
+      "tt_um_tor1121_mimic.nom.spef": "2d158016ea9f700bb907710b1b57bffbbe22418589537848ad9588e0cf2dc4f5",
+      "tt_um_tor1121_mimic.pnl.v": "f412b041091583da46363166685a108d78f2aed032bc4fb81f402b577b472862",
+      "tt_um_tor1121_mimic.sdc": "0d0e3f81ba80d2f2eb497c0be90a30b13d1e3dfd2c7ed404813d295753426e13",
+      "tt_um_tor1121_mimic.vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8"
+    }
+  },
+  "dev4_odb_sha256": "352047893ffed87b0dcd9bbe096db0387b48c941766aa3b8708e377af1022892",
+  "dev4_steps": [
+    {
+      "step": "Mimic.CheckPowerGrid",
+      "state_out_sha256": "29cb4a27108b9b0de69c6144b194214d92c685c2a7952bb7acd10686d2e7de18",
+      "metrics": {
+        "design__power_grid_violation__count__net:VPWR": 0,
+        "design__power_grid_violation__count__net:VGND": 0,
+        "design__power_grid_violation__count": 0
+      }
+    },
+    {
+      "step": "OpenROAD.IRDropReport",
+      "state_out_sha256": "9ac1be52a6a4fc905019229fb009dc9bd51ed4e333f621de35a0c69f0ba617d5",
+      "metrics": {
+        "design_powergrid__drop__worst__net:VPWR__corner:nom_typ_1p20V_25C": 0.00021488,
+        "design_powergrid__drop__worst__net:VGND__corner:nom_typ_1p20V_25C": 0.000159863,
+        "design_powergrid__drop__worst__net:VPWR": 0.00021488,
+        "design_powergrid__drop__worst__net:VGND": 0.000159863
+      }
+    },
+    {
+      "step": "Magic.SpiceExtraction",
+      "state_out_sha256": "230f171dca16e6e349c31e6db073ad4b72af1f661742fa5382945600af54812d",
+      "metrics": {
+        "magic__illegal_overlap__count": 12
+      }
+    },
+    {
+      "step": "Checker.LVS",
+      "state_out_sha256": "a034a6f596570095bc6cbcd3a8e8afce863d65b089d4d7a46602b38cb6e0a311",
+      "metrics": {
+        "magic__illegal_overlap__count": 12,
+        "design__lvs_device_difference__count": 0,
+        "design__lvs_net_difference__count": 0,
+        "design__lvs_property_fail__count": 0,
+        "design__lvs_error__count": 0,
+        "design__lvs_unmatched_device__count": 0,
+        "design__lvs_unmatched_net__count": 0,
+        "design__lvs_unmatched_pin__count": 0
+      }
+    }
+  ],
+  "error": "12 Magic Illegal Overlap errors found. - deferred",
+  "lvs": "Final result: Circuits match uniquely.",
+  "lvs_sha256": "2f4fbbacc858f8f1254e0b117f036643d5fc2d72a591080d8e0f9c27d6b5532b"
+}

@@ -46,10 +46,14 @@ def collect(folder):
                     "*-project-repairrouting/guides/guide-audit.json",
                     "*-openroad-globalplacement/openroad-globalplacement.log",
                     "*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",
-                    "*-openroad-stapostpnr/*/filter_unannotated.log", "*-mimic-openroad-irdropreport/irdrop.rpt",
+                    "*-openroad-stapostpnr/*/filter_unannotated.log", "*-openroad-irdropreport/irdrop.rpt",
+                    "*-openroad-irdropreport/*.log", "*-mimic-checkpowergrid/*.log",
+                    "*-mimic-checkpowergrid/*-grid-errors.rpt", "*-project-extendpowerstripes/*.log",
+                    "*-magic-spiceextraction/*.log", "*-netgen-lvs/*.log", "*-openroad-irdropreport/_env.tcl",
+                    "*-mimic-checkpowergrid/_env.tcl", "*-magic-spiceextraction/_env.tcl",
                     "*-magic-drc/magic-drc.log", "*-magic-drc/reports/drc.magic.rpt",
                     "*-magic-spiceextraction/feedback.txt", "*-project-holdreserve/*.log",
-                    "*-netgen-lvs/reports/lvs.rpt", "*-yosys-synthesis/reports/stat.rpt"):
+                    "*-netgen-lvs/reports/lvs*.rpt", "*-netgen-lvs/reports/lvs.netgen.json", "*-yosys-synthesis/reports/stat.rpt"):
         for path in run.glob(pattern):
             if path.is_file():
                 dest = out / path.relative_to(run)

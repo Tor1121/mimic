@@ -51,9 +51,23 @@ before returning to mask zero.
 
 ## Physical runs
 
-Stage variant `two-rim` for the pin repair or `two` for the original route with the [C2 layout instructions](../design3/layout).
-The branch workflow starts only for a commit prefixed `[guides two-crc]`.
-The ordinary route and hold jobs archive their evidence separately.
-Match each held route to the ordinary archive with the same density and
-source. Check actual initial densities and all three corners. Never
-substitute an ordinary route for its hold result.
+Stage `two-dev4` with [the C2 layout tools](../design3/layout).
+The two older variants reproduce source for inspecting rc1 archives only.
+The new variant includes the pin repair and uses LibreLane 3.1.0.dev4
+with its selected PDK. Keep the supplied macro LEF throughout.
+
+```sh
+lab=experiments/design3/layout
+bash "$lab/build.sh" trial tools3 50 two-dev4
+bash "$lab/grid.sh" trial
+python3 -B "$lab/collect.py" trial
+python3 -B experiments/two_crc/dev4/verify.py trial
+```
+
+For the hold pass, use `install_pdk.sh "$PDK_ROOT" two-dev4` in the
+archive workflow. Use a fresh directory. Both passes verify the image,
+expanded PDK and step identities. The workflow requires an explicit
+release commit after the pilot checks succeed. Keep ordinary and held
+archives separate. Match the source, version, initial density, timing
+views and all three corners before using a held result. See the notebook
+for the current release decision.

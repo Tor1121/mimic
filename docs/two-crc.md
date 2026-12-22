@@ -217,3 +217,83 @@ planner change. [All 20 edited nets](../experiments/two_crc/evidence/50-readback
 had a single connected guide component before and after. For net17931
 the edit replaced three interior guides with seven, and for net17941
 seven with seven. See [reproduction](../experiments/two_crc/guides).
+
+### LibreLane 3.1.0rc1 · preliminary only
+
+21:35 UTC. The tool recommendation changed. The original 50% and 52%
+stops in 51106160343 remain guide failures. The 51% route started at
+18:48:53 and was left running. Cancelled 51154017100 while **both**
+replacement routes were still queued (157981717218 at 50% and
+157981716895 at 52%). Neither produced a timing result. Supersede them
+with dev4 after compatibility checks. All earlier builds in this
+notebook used rc1. No rc1 measurement counts toward the final set.
+
+### LibreLane 3.1.0.dev4 · compatibility
+
+21:36–21:39. Pulled the [pinned image](../experiments/two_crc/dev4/toolchain.sh).
+The first two inspections preceded container creation. Once running,
+the image reported 3.1.0.dev4 and selected ihp-sg13
+`89d42ee6d2fd9b50b86a1aada6fee6673c3e6008` in its own pdk_hashes.yaml.
+Verified [four release archives](../experiments/two_crc/dev4/pdk.sha256)
+and the expanded tree. The LEF digest begins a3eb8384. The system Python
+lacked the geometry module. The layout environment verified the SRAM
+supply map against this LEF and GDS.
+
+Staged `two-dev4`, tree 9f8d6548, src 63878ae2. All RTL matches two-rim.
+The [flow patch](../experiments/two_crc/dev4/flow.patch) keeps stripe
+extension and uses Mimic.CheckPowerGrid with tool errors propagated.
+IR-drop is explicitly on. IR and Magic extraction run their built-in
+steps. No temporary LEF, master exchange, error waiver or change to
+routing. The generic push build is excluded on this experiment branch
+to prevent additional rc1 builds. Use the versioned experiment workflow
+only after reviewing the pilot.
+
+21:39:52. The first preparation hit a read-only synthesis cache at
+`/home/agent/.cache/YoWASP`. Retried in the installed tools environment.
+Started **one** local 50% pilot. Measured initial density 0.5000.
+At step 21, before the SRAM stripes, the tool printed
+`[PSM-0069] Check connectivity failed on VPWR.` and the same for VGND.
+Step 22 added 11 stripes on each rail. At step 23 both nets reported
+all shapes connected and both error files were blank. Step 32 passed.
+[Grid states](../experiments/two_crc/evidence/dev4/pilot-grid.json)
+include the pre-extension counts carried into step 22. These are separate
+from the zero readings after extension.
+
+21:41–21:47. In parallel, checked compatibility on a previously routed
+reference at 996ecfef. Used its DEF, SDC, powered netlist and parasitics,
+without carrying over metrics, rerouting or using any timing numbers.
+[Inputs and results](../experiments/two_crc/evidence/dev4/reference.json).
+The first copy lacked the template (`Path provided for variable
+'FP_DEF_TEMPLATE' is invalid`). Restored the template. Then
+`SpiceExtraction: missing required input 'gds'` because the archive
+ended at STA. Both stream-outs completed. Used the primary GDS.
+Read the original LEFs and DEF into a new dev4 database. Both rails
+passed Mimic.CheckPowerGrid. The first IR replay used the SPEF directory
+name and failed with `No SPEF file found for the default corner.`
+Restored the actual STA key `nom_*`. [IR report](../experiments/two_crc/evidence/dev4/reference-irdrop.rpt)
+passed on both rails, VPWR 0.214880 mV and VGND 0.159863 mV worst drop.
+No top-level voltage-source locations supplied. These are block estimates.
+
+**Blocked at Checker.IllegalOverlap.** Magic used the original LEF and
+DEF. The [exact error](../experiments/two_crc/evidence/dev4/reference-error.log)
+is `12 Magic Illegal Overlap errors found. - deferred`. The flow exited
+2 even though LVS finished with `Final result: Circuits match uniquely.`
+and zero device, pin, net, property or total LVS errors. The
+[12 entries](../experiments/two_crc/evidence/dev4/reference-feedback.txt)
+all read `Illegal overlap between obsm4 and metal4 (types do not connect)`.
+The existing geometry checker placed them on nine stretches of supply
+stripe over empty layout inside the SRAM. This is separate from the
+OpenROAD connectivity check. The same issue may affect C2 and the
+double store. Keep the original LEF and stock overlap checker enabled.
+Reported the failure before any additional layout. No further starts.
+
+21:48. Default Python lacked pytest. In the layout environment 86
+unchanged measurement, grid and archive tests passed. Three new
+regressions rejected substituted check views, disabled checks and
+mixed IR versions. Checked the actual step environments for the
+original macro LEF. The pilot is still running. No dev4 timing result.
+
+21:49. Removed whitespace-only context padding in the patch. A fresh
+stage reproduced the pilot tree and src digests. All 43 unchanged
+layout tests, three SRAM pin regressions and the combined 89 reader
+and flow tests passed. The pilot reached clock-tree synthesis.

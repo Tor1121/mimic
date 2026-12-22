@@ -57,6 +57,11 @@ case "$routing" in
     *) echo "Unknown guide plan" >&2; exit 2 ;;
 esac
 if [[ "${PREPARE_ONLY:-0}" == 1 ]]; then exit 0; fi
+pdk_manifest=$lab/layout/pdk.sha256
+case "$variant" in
+    two-dev4) source "$lab/../two_crc/dev4/toolchain.sh" ;;
+    two|two-rim) echo "Historical route. Build two-dev4 instead." >&2; exit 2 ;;
+esac
 if [[ -z "${PDK_ROOT:-}" ]]; then
     export PDK_ROOT="$(realpath ..)/pdks/$pdk_ref"
     mkdir -p "$PDK_ROOT"
@@ -64,9 +69,10 @@ if [[ -z "${PDK_ROOT:-}" ]]; then
         curl -fsSL --retry 3 "https://github.com/fossi-foundation/ciel-releases/releases/download/ihp-sg13-$pdk_ref/$asset" -o "../$asset"
         echo "$sha  ../$asset" | sha256sum -c -
         tar xf "../$asset" -C "$PDK_ROOT"
-    done < "$lab/layout/pdk.sha256"
+    done < "$pdk_manifest"
 fi
 test -s "$PDK_ROOT/$pdk/libs.tech/librelane/config.tcl"
+if [[ $variant == two-dev4 ]]; then verify_dev4_pdk >../evidence/pdk.txt; fi
 if ! docker image inspect "$image_id" >/dev/null 2>&1; then docker pull "$image"; fi
 docker image inspect --format '{{.Id}}' "$image_id" | tee ../evidence/image.txt
 test "$(cat ../evidence/image.txt)" = "$image_id"

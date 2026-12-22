@@ -15,6 +15,10 @@ python3 -B "$here/delay.py" "$base" "$work" "$@"
 image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
 id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
 test -s "${PDK_ROOT:?use the pinned PDK}/ihp-sg13cmos5l/libs.tech/librelane/config.tcl"
+case "$variant" in
+    two-dev4) source "$here/../../two_crc/dev4/toolchain.sh"; verify_dev4_pdk >"$work/evidence/pdk.txt" ;;
+    two|two-rim) echo "Refusing a new hold layout on rc1" >&2; exit 2 ;;
+esac
 if ! docker image inspect "$id" >/dev/null 2>&1; then docker pull "$image"; fi
 docker image inspect --format '{{.Id}}' "$id" | tee "$work/evidence/image.txt"
 test "$(cat "$work/evidence/image.txt")" = "$id"

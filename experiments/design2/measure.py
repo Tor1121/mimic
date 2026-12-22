@@ -52,12 +52,24 @@ def settings(run):
     return config
 
 
+def ir_step(run):
+    # Reject both a mixed archive and a substituted IR step on dev4.
+    version = settings(run).get("meta", {}).get("librelane_version")
+    name = "openroad-irdropreport" if version == "3.1.0.dev4" else "mimic-openroad-irdropreport"
+    ir, = run.glob("[0-9]*-openroad-irdropreport")
+    if ir.name.split("-", 1)[1] != name:
+        raise ValueError("Unexpected IR step for this LibreLane version")
+    return ir
+
+
 def measurements(run, ir_run=None, placement_run=None):
     config = settings(run)
     for companion in (ir_run, placement_run):
         if companion is None:
             continue
         other = settings(companion)
+        if other.get("meta", {}).get("librelane_version") != config.get("meta", {}).get("librelane_version"):
+            raise ValueError("Different LibreLane versions")
         for key in ("DESIGN_NAME", "PL_TARGET_DENSITY_PCT", "CLOCK_PERIOD"):
             if other[key] != config[key]:
                 raise ValueError(f"Different {key} in {run} and {companion}")
@@ -73,7 +85,7 @@ def measurements(run, ir_run=None, placement_run=None):
     for field, key in KEYS.items():
         row[field] = data[key]
 
-    ir = step(ir_run or run, "mimic-openroad-irdropreport")
+    ir = ir_step(ir_run or run)
     if ir_run is None and json.loads(read(ir / "state_in.json")) != timing_state:
         raise ValueError("The IR step did not start from the timing step's output")
     power = json.loads(read(ir / "state_out.json"))["metrics"]

@@ -1,0 +1,33 @@
+{
+  "scope": "50% two-dev4 through the post-stripe grid checker only",
+  "librelane": "3.1.0.dev4",
+  "steps": [
+    {
+      "step": "Project.ExtendPowerStripes",
+      "state_out_sha256": "1cd574f92662c6035c7d4e23169c3f5603aee69ca813c832d287b0a991d5da2a",
+      "metrics": {
+        "design__power_grid_violation__count__net:VPWR": 524247,
+        "design__power_grid_violation__count__net:VGND": 514798,
+        "design__power_grid_violation__count": 1039045
+      }
+    },
+    {
+      "step": "Mimic.CheckPowerGrid",
+      "state_out_sha256": "66131bf160544bb3a7fbf12c0f43b89ae939d8ae576a6e29fdce1b943c71504f",
+      "metrics": {
+        "design__power_grid_violation__count__net:VPWR": 0,
+        "design__power_grid_violation__count__net:VGND": 0,
+        "design__power_grid_violation__count": 0
+      }
+    },
+    {
+      "step": "Checker.PowerGridViolations",
+      "state_out_sha256": "b38b173cbe61a4d08efa4792a40930befca74e537d5efa89646444572394d33a",
+      "metrics": {
+        "design__power_grid_violation__count__net:VPWR": 0,
+        "design__power_grid_violation__count__net:VGND": 0,
+        "design__power_grid_violation__count": 0
+      }
+    }
+  ]
+}
