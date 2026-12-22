@@ -24,11 +24,11 @@ what the other pages say about those runs can be checked against something.
 | `2026-12-13-ethernet-send.txt` | Ethernet sending on a real cable, seen from the computer: a link at 10 Mbit/s, frames counted with none in error, and the text of five packets |
 | `2026-12-13-ethernet-receive.txt` | Ethernet receiving: fifteen frames the chip took in from the computer, each with its length, the CRC unit's verdict and its first fourteen bytes |
 | `2026-12-13-ethernet-ping.txt` | The chip sending host-composed `ping` replies via the earlier linked queues. the computer's replies and statistics (69 of 70), the Pico's side, and the statistics of a longer run (299 of 300) |
-| `2026-12-21-selftest-48mhz.txt` | The first run at 48 MHz on hardware: the link count (none of 900 wrong, with one ground wire), the self-test and five internal checks |
+| `2026-12-21-selftest-fast-clock.txt` | The first run at 48 MHz on hardware: the link count (none of 900 wrong, with one ground wire), the self-test and five internal checks |
 | `2026-12-21-usb-keyboard-pico.txt` | The chip as a full-speed USB keyboard on a Windows laptop: the computer's 24 requests, then every switch setting and the report sent for it, up to three keys at once |
 | `2026-12-21-usb-keyboard-computer.txt` | The computer's side: the device and the keyboard as Windows lists them, and the letters in the editor as read from two videos |
 | `2026-12-21-ethernet-ping-store.txt` | `ping` answered through the store at 40 MHz, on a cable for the first time: 5 of 5, then 299 of 300 |
-| `2026-12-21-trial-ethernet-48mhz.txt` | **Not the chip of `main`.** A trial version that receives Ethernet at 48 MHz, over the same wires: 5 of 5, then 300 of 300 |
+| `2026-12-21-trial-ethernet-fast-clock.txt` | **Not the chip of `main`.** A trial version that receives Ethernet at 48 MHz, over the same wires: 5 of 5, then 300 of 300 |
 
 Lines that begin with `#` were added here and say when, by whom, with
 what wiring and with which commit of the code. Everything else is the

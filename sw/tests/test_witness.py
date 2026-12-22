@@ -467,9 +467,9 @@ def test_december_13_ethernet_on_a_real_cable():
 
 # ---- December 21: 48 MHz, a full-speed keyboard, ping through the store, and a trial version of the chip ----
 
-DEC21 = ("2026-12-21-selftest-48mhz.txt", "2026-12-21-usb-keyboard-pico.txt", "2026-12-21-ethernet-ping-store.txt")
+DEC21 = ("2026-12-21-selftest-fast-clock.txt", "2026-12-21-usb-keyboard-pico.txt", "2026-12-21-ethernet-ping-store.txt")
 DEC21_COMMIT = "c4a25626"            # the commit whose files were on the Pico
-DEC21_TRIAL = "2026-12-21-trial-ethernet-48mhz.txt"      # not the chip of main
+DEC21_TRIAL = "2026-12-21-trial-ethernet-fast-clock.txt"      # not the chip of main
 
 
 def test_december_21_the_files_on_the_pico_were_this_repositorys():
@@ -500,7 +500,7 @@ def test_december_21_the_files_on_the_pico_were_this_repositorys():
 
 
 def test_december_21_the_self_test_at_48_mhz():
-    lines, ends = said("2026-12-21-selftest-48mhz.txt")
+    lines, ends = said("2026-12-21-selftest-fast-clock.txt")
     assert ends == ["True"] * 2
     assert lines[0] == "({'random': (0, 600), 'few': (0, 100), 'many': (0, 100), 'identity': (0, 100)}, [])"     # none of 900
     assert [x.split(":")[0] for x in lines if x.endswith(": correct")] == ["history", "watchdog", "peek", "wide TX", "CRC-24"]

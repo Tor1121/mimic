@@ -1158,7 +1158,7 @@ receiver. Quartus gave it 1.973 ns of setup slack and 0.120 ns of hold
 slack. Over the same wires it answered 5 pings of 5 and then **300 of
 300**. One lost ping in 300 is too few to call either version better.
 The USB keyboard has not been tried on the trial.
-This is [a separate record](witness/2026-12-21-trial-ethernet-48mhz.txt) and
+This is [a separate record](witness/2026-12-21-trial-ethernet-fast-clock.txt) and
 says nothing about the chip in `main`.
 
 *Not run that evening:* I2C at 400 kbit/s, the debugger and the VGA picture.
