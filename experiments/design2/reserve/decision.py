@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +41,18 @@ def checks_pass(r):
               "hold_fail", "grid", "design__lvs_error__count", "magic__illegal_overlap__count")
     if any(r[name] != 0 for name in errors):
         return False
+    # Require positive evidence of the known boxes inside this SRAM.
+    # A killed process can leave a zero metric and an empty report.
+    n = r["magic__drc_error__count"]
+    if type(n) is not int or n <= 0:
+        return False
+    if "selection" in r:
+        report = r.get("drc_report", {})
+        if report.get("boxes") != n or report.get("def_sha256") != r["def_sha256"]:
+            return False
+        for key in ("report_sha256", "log_sha256"):
+            if not re.fullmatch(r"[0-9a-f]{64}", report.get(key) or ""):
+                return False
     c = r["checks"]
     expected = dict(latches=2963, routed_gate=64, precheck=10, supply_stripes=22,
                     equivalent_zero=True, equivalent_one=True, mutant_rejected=True,

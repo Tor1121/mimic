@@ -187,3 +187,21 @@ The only change in selection is for a data pin with between 0.225 ns
 but less than 1.200 ns of setup. Try delay 2 there. The guard still
 stops below either lower limit. A reset pin cannot use this exception.
 The final requirements remain 0.300 ns of hold and 0.500 ns of setup.
+
+## Did the rule checker finish?
+
+Use the directory that contains the numbered steps and the final
+layout, for example `run="$work/runs/wokwi"`.
+
+```sh
+python3 experiments/design2/reserve/completion.py "$run"
+```
+
+A zero exit code from the flow can accompany an empty report. With
+this kit and this SRAM we expect findings inside the macro. Require
+the count, completion and save lines in order. Check that the log,
+report, step and final count agree. Read the actual boxes against the
+final DEF with the existing macro check. Any box outside the macro
+or a finding on the stripe layer fails. The returned checksums tie the
+evidence to this report and this DEF. The separate routing error count
+must still be zero.

@@ -3186,6 +3186,27 @@ fields survived, so I cannot tell what else changed.
 **What I did not check.** This comparison ends at voltage drop.
 It cannot count as two finished GDS builds.
 
+### How can a failed rule check look clean?
+
+**I rejected the second 47% layout.** The flow returned zero. So did
+its final design rule count. The report had zero bytes and the log
+stopped after loading the rules, before the completion line. The
+machine recorded a memory kill while another layout was running.
+A zero in both counts had passed the comparison on its own. With
+this kit the unchanged SRAM always gives findings within its outline.
+
+I added a [check for a completed run](../experiments/design2/reserve/README.md#did-the-rule-checker-finish).
+It rejected that actual report. It also reread all three ordinary
+builds. At 40%, 47% and 48% the reports held 115,236, 115,235 and
+115,234 boxes respectively. Every box was inside the unchanged
+memory. None was on the layer used for the power stripes. The final
+placement files matched their earlier checksums. Three new tests
+exercise incomplete, empty and inconsistent records.
+
+**What I did not check.** The interrupted run and the empty report
+cannot clear the new 47% layout. A separate build must pass through
+the last check.
+
 ## Can a mistake in either new feature escape the checks?
 
 **Two planted faults needed new tests.** Of 161 edits, one did not
