@@ -111,6 +111,76 @@ sequence of each type at every edge and checks the result, including
 windows too short for the counting shortcut. It maximizes legal
 *charges*, without assuming that the store can incur all of them.
 
+## A 1 MB/s stream with a one-clock penalty
+
+One machine can carry a full stream of useful data during a continuous
+queue of page requests from the other three. Here is a way to do it at
+48 MHz without adding any logic to the chip. Run the filtered quad-write
+port at 8 MHz and let each byte take 12 system clocks. Extra gaps may
+be any whole number of **three** clocks.
+
+The [five pin captures](bridge-d2.json) use the same 141 boot transactions
+and the same 12 rising edges on GPIO7. Their positions cover all 12
+clock phases. Machines 0 and 1 reload their programs continuously. Machine
+2 responds to the rising edge by requesting its own page. Machine 3
+pulls the host bytes from its FIFO. It presents data on GPIO0…3,
+a clock on GPIO4 and a low-nibble flag on GPIO5. The observer reads
+both nibbles at rising edges. The 512 bytes cover each possible value
+twice. The bit rate given above excludes the command header and select
+timing.
+
+| Order and host traffic | Bytes recovered | Replies | Longest wait to release | Page issues delayed by one clock |
+|---|---:|---:|---:|---:|
+| Fair, idle | 0 | 12 | 261 | 0 |
+| Priority, 12 clocks/byte | 512 | 0 | — | 1 |
+| Fair, 12 clocks/byte | 512 | 12 | 262 | 1 |
+| Fair, one extra clock per byte | 512 | 12 | 312 | 510 |
+| Fair, six extra clocks every 19 bytes | 512 | 12 | 262 | 1 |
+
+Each capture includes the boot sequence. The last column counts
+conflicts across the whole run including both workers. It comes from
+an independent schedule reconstructed from the inputs. The reader
+checks **every** page-completion marker on the four output pins.
+The three clients raise their pins one clock after release. Machine
+2 captures the request three clocks after the GPIO edge. Its 12
+input events count as a single outstanding request in the priority
+case. Once it stalls it cannot execute a new wait. See the
+[unbounded proof](../README.md) for what happens after the trace ends.
+
+### Why the extra clock suffices
+
+The page engine issues a word every three clocks. Its last command
+jumps into the new program. From that command to the next page's
+first word is also three clocks. FIFO accesses at the host port take
+one slot and have priority over those issues. If the series ever
+collides, the page work slides one clock later and stays out of
+the host's slot until the queue empties. Skipping a transfer leaves
+the phase unchanged. Stretching **each** byte by one clock walks
+through all three phases and loses that protection.
+
+The [induction](phase.sv) applies to the actual store and sequencer.
+It assumes fair order, no queued host write, no refill in progress
+at entry, normal page execution and no receive stream accessing
+the host pointer. It admits reads and writes to any FIFO register
+on one fixed residue modulo three, and the four safe status reads
+at any time. The [decoder check](prove.py) verifies those addresses
+against the staged core. The proof permits more strobes than
+the serial port can produce. Keep the physical port limits above.
+
+Use the idle case's clocks left in service plus 99 for each further
+turn. Allow one extra clock only if the next issue is in the host
+slot. For a jump already executing, consider the issue two clocks
+later. The resulting number strictly decreases on each step with
+the request outstanding. The extra clock cannot reappear after a
+conflict while the engine stays busy. Hence **298 clocks to grant
+and 397 to release** cover any fresh request, including traffic.
+An already queued second request by the active machine takes at
+most 397 and 496 respectively. A freshly reset, idle engine does
+not always use the extra clock. The test reaches four-way starting
+budgets of both 396 and 397. Letting the host move off phase
+breaks the proof as intended. See the receipts for [C2](phase-c2.json)
+and [D2](phase-d2.json).
+
 ## Repeat the checks
 
 Use a staged chip in a fresh workspace as in [the idle case](../).
@@ -141,3 +211,25 @@ witnesses against the staged sources.
 ```sh
 python3 -B "$traffic/review.py" "$chip" "$work/loads" "$work/edges"
 ```
+
+For the service proof and useful stream, use Verilator as well.
+The package harness has two sockets. Only the first participates.
+The decoder checks the second socket's exact idle sequence.
+
+```sh
+cd "$traffic"
+PYTHONPATH=.. python3 -B phase.py "$chip" "$work/phase"
+PYTHONPATH=.. python3 -B phase.py "$chip" "$work/phase" --review
+bash "$lab/learn/waveforms/package.sh" "$chip" "$work/socket"
+export PYTHONPATH="$chip/sw"
+python3 -B bus.py "$work/stream" --sim "$work/socket/obj_dir/chain"
+python3 -B check_stream.py "$work/stream"
+```
+
+The last step reopens the five original files and checks nine
+corruptions in memory. It changes the page marker, data, clock,
+nibble flag, direction, record count, input length, SPI data
+stability and command. For the full FIFO sweep, compare all
+51 [marker times](loaded-c2.json). To repeat the marker test
+on gates, set `PDK_ROOT` and pass `--gates` with the routed
+Verilog file to `loaded.py`.

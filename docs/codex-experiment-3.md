@@ -2573,7 +2573,7 @@ have a SAT witness. The combined step is still running.
   two priority controls in 21,696 clocks.
 * For the five-wire recordings, decoded 18 SPI transactions
   from the first device's output pins. Feeding the resulting
-  reads and writes at the filter latency into another model
+  writes at the filter latency into another model
   produced serial frames. All three Verilog cores matched it.
   The first rising SCK completing a byte arrived at 1,931
   from cable connection. At 1,938 the start bit appeared.
@@ -2599,3 +2599,353 @@ have a SAT witness. The combined step is still running.
   distinct initial densities, **48, 49, 50%**, over the floor
   on the same source. Minima +1.042794 and +0.184763 ns.
   No hold pass or post-route certification counted here.
+
+### 16:36 UTC · Follow the recording right through the receiving pins
+
+1. Run the six-wire link through two separate four-state packages
+   with a 2.5 ns interconnect, in addition to the two-state run in
+   progress. A judge can check for undriven inputs and trace a bit
+   all the way to an independent receiver. Cost is one more bench and
+   simulation time. No RTL changes. Try the unmodified C2 packages
+   first and allow the same bench to accept a mapped pair.
+2. Check all six recordings as a set. Reject a substituted key, a
+   changed training sample, missing worker pulse, a shifted edge,
+   a second upload, a partially read record or stale output. Capture
+   each perturbation of the bus in a separate experiment. Cost is
+   offline verification only. Keep receipt digests as well as the
+   small amount of data a reader needs to predict the serial bits.
+
+### 16:38 UTC · Browser compile, third approach
+
+1. Four generated 59,060-character expressions each concatenate
+   512 one-bit wires, one more template type per bit. The two
+   earlier compilers are still working after 31 and 10 CPU minutes.
+   Try a balanced expression tree, preserving order and checking
+   *every* bit name, on just those four reads. This makes a direct
+   browser model affordable if the template depth is the bottleneck.
+   Use segmented functions and one optimization level less for the
+   first measurement. Cost is a checkable export pass only.
+2. Keep the old compiler outputs as controls if they finish.
+   The same RTL references and bad-input checks apply to both.
+
+* 16:39. The export guard rejected the first try. The generated
+  member name ends in the escaped scope separator `_2e_` before
+  `mem__instr`. Match that name explicitly and keep the independent
+  operator and bit checks before invoking the compiler.
+
+### 16:40 UTC · Separate signal safety from SPI success
+
+* The C2 idle sweep put the four markers at 23,807, 23,906,
+  24,005 and 24,104, then tracked the first three under a burst.
+  Started the D2 sweep as well. Count neither until complete.
+* The independent six-recording reader now checks the order word,
+  the RX stream start, all quiet cycles, reserved bytes and the
+  entire readback schedule, including the disabled state at the end.
+  Same six digests and timing results. All 17 data corruptions
+  were rejected even after the outer digests were refreshed.
+* Next priority is proving the waveform recorder cannot turn a
+  sample into a jump or a pin direction write. Check all 31
+  positions with arbitrary five-bit data (and the four-bit mode),
+  including a full RX queue. Cost is a separate two-edge proof,
+  no silicon. It must distinguish backpressure, which can change
+  *when* the input is sampled, from changes to allowed opcodes.
+* Next check that playback of any of the stored words has the
+  claimed effect on pins and page service. Include a bad opcode
+  and changed exit as controls. This does not prove SRAM operation,
+  arbitration, or an external UART receiver.
+
+### 16:46 UTC · Measure the cost of real interconnect
+
+1. Repeat the tagged saved-verdict timing experiment at the slow
+   and fast corners of the final layouts. A reader could see
+   precisely when the last reset arrives, and whether 104 serial
+   replies survive actual cell and wire delays. No circuit change.
+   Budget an additional pair of timed simulations per route.
+   First recover the timing file on D2 at 50%, using the archived
+   nominal parasitics. Require agreement with the original timing
+   and physical inputs. [Bench notes](../experiments/design3/timed/attempts.md)
+   will cover separate checker work.
+2. Put all six setup and hold values for each of nine placements,
+   including the two baselines, on the comparison page. Keep the
+   full precision in the checks. Select among distinct initial
+   placements only, not among request labels. Do not advance
+   the recommendation on an incomplete set of checks.
+
+* 16:50. The first table reader expected a direct IR netlist
+  hash on all nine records. Main had resumed at stream-out.
+  Check its frozen restored netlist *and* placement digests at
+  that step, and require success before that restart. Keep the
+  direct comparison for the other layouts.
+
+* 16:51. The next comparison caught two cells beyond the delay
+  elements on main at 48%. Both 48% references added two antenna
+  diodes. Check the net change against the two recorded diode
+  counts as well as the delay count on the frozen runs. The page
+  will show net changes, including this cost.
+
+### 16:52–16:55 UTC · Recorder proof and comparison page
+
+* C2's recorder induction passed with 47 witnesses, including
+  all 31 counter positions. Replacing the five-bit IN by six
+  produced a counterexample. Testing the playback machine next.
+* Nine-column comparison passed for the tagged layouts and
+  the three provisional C2 routes. The two references each
+  began at 46, 47 and 48%. Main's lowest slacks were +0.613985
+  and +0.311212 ns. Candidate-A reached +0.762844 and +0.302820 ns.
+  The first one-page rendering needed more precise distinctions
+  between independent traffic and a round trip, and between the
+  normal system clock and the divided tick. The next version's
+  footer clearance guard fired after adding three rows. Reduced
+  the row spacing, keeping type size and all values.
+
+### 16:57 UTC · A fourth C2 density
+
+* [C2 51%](../experiments/design3/layout/evidence/c2-51.json)
+  completed with +1.001300 ns setup, +0.156756 ns hold, 43,904
+  cells, 642,501 µm² of logic and 3,230,536 µm of wire. Supply
+  drop and ground rise were 0.198547 and 0.172943 mV. All 115,235
+  markers were inside the memory. The original checks all
+  returned success. This gives another route above the floor.
+  The 48, 49 and 50% starts have more hold margin and remain
+  the first choices for an unmodified layout.
+* Third page layout checked visually. Nine columns, all three
+  timing corners, no overflow. It still says timing only for
+  C2. Gate and submission checks remain separate.
+
+### 17:07 UTC · Keep the timing controls separate
+
+* The full ordinary candidate layout matches its tag's
+  `combined/near-pins.json`, not the final software replay tree.
+  The first cost reader rejected this difference. Compared
+  `b06032fa` with `755596fd`. The `src` trees are both `9ee3be29`.
+  The differences under flow and verification are reports,
+  documentation and board captures. No layout script differs.
+  The revised reader checks each of the two original identities
+  separately and requires their source trees to coincide.
+* The comparison reader passed all 26 checks, including mutations
+  of corner slack, placement, resumes, pin counts and diode cost.
+  The UART decoder passed 13 tests, including all 256 values at
+  each of four destinations with both low-phase choices.
+* C2 playback induction passed all 66 witnesses, including each
+  instruction address in both images, a disabled machine and
+  a missing divider tick. D2 proofs have started. Four D2 package
+  cases so far reached final pin checks. No other host traffic
+  entered the link after the initial upload.
+
+### 17:13 UTC · Make the teaching rate a guarantee
+
+* The six [two-chip results](../experiments/design3/learn/waveforms/link.json)
+  for D2 pass the independent pin decoder, 333,480 clocks in
+  all. An edit in the lesson turned all three copies of 0x09 into
+  0x19. The same wire fault after recording changed one. The
+  missing final edge left one nibble each time and the receiver
+  emitted no corresponding byte. Four-state C2 replay with
+  cable delay is still running.
+* Rebuilt the four replay executables from clean staged sources.
+  Six saved inputs per circuit reproduced 74,346 clocks each.
+  D2 package job passed. Recomputed all 73 cases from its four
+  XML reports and checked its input IDs.
+* **Before the next proof**, rank a data-independent guarantee
+  that all records reach the store on time above more example
+  payloads. The machine proof alone allows a wait when the
+  queue fills. Use the existing FIFO, sequencer and store in one
+  induction, with arbitrary page traffic and one push every three
+  clocks. No extra hardware. Disprove a wrong receive lane.
+  Include the host read-ahead alias and page handoff in the bound.
+
+### 17:18 UTC · A judge can change the lesson
+
+* The post-layout readers passed 217 tests, including mismatched
+  views and incomplete timing receipts. No timing simulation is
+  counted by those tests. The first receive-service induction
+  passed. Reachability and the wrong-lane control are pending.
+* **Rank before building.** First, let a judge type a different
+  short message, choose any of the four UARTs and test the
+  distinction between changing the instruction at capture and
+  changing one wire at playback. This extends the recorder. Cost
+  is a second simulated core, the real serial port RTL, six wires
+  and 15 learned pages. No chip area. Use direct bus setup to
+  save browser time. Reject a result if any clock of a recorded
+  UART output disagrees with the serial-boot pair on any of the
+  six original cases. Second, if speed prohibits that run, show
+  just the measured replies and the wire evidence for those cases.
+  Prefer these two over another standalone protocol.
+
+### 17:20–17:26 UTC · A bit can be right one clock early
+
+* The earlier D2 digital job passed the device and example
+  workflows, then reproduced all five text-capture failures from
+  C2. The remaining counts for that common job were 2,815 passes
+  and 32 expected failures. The two CPython runs for this issue
+  are already queued. No existing test was edited.
+* The C2 pin-to-bus [spacing checks](../experiments/design3/fair/traffic)
+  passed the longer windows too, for either fixed filter at
+  two, three and four samples per half-cycle. The minimum FIFO
+  gaps are 8, 12 and 16. Corresponding other gaps are 32, 48 and
+  64. The four-sample checks produced two witnesses of FIFO
+  reads exactly 16 clocks apart, one per filter setting.
+* The [recorder service proof](../experiments/design3/learn/waveforms/drain.sv)
+  passed on the C2 queue, store and sequencer. One push every
+  three clocks cannot fill the queue with these stream settings,
+  even allowing a page request on any clock. Each pop takes one
+  or two clocks, each write two through four. All 13 selected
+  cases have witnesses. Feeding the upper halfword broke the
+  induction. A new check starts at reset and looks for that
+  fourth clock on the real recording, without arbitrary initial
+  state. D2 has the same three modules but a different constants
+  header. Repeat independently.
+* I first set the experimental receiver filter to zero. The chip
+  actually inverts HOSTFILT_OFF. Corrected the receiver and kept
+  the other compiled port as a control. A packaging attempt ran
+  before the port compiled and found no file. The completed
+  builds are distinct. In the clean run, SPI writes happen 4
+  clocks after the corresponding SCK edge. Turning off the
+  filter saves one clock.
+* A check using recorded output levels and comparing decoded
+  writes by value alone missed the filter error without an
+  independent simulator. Now compare every write clock as well.
+  The wrong port is rejected immediately. The corrected port
+  and direct setup matched the serial-boot experiment for all
+  85,980 service clocks over six cases. Both complete input
+  tapes replayed on C2 and D2. This covers the compiled SPI
+  port. The full browser core is still building.
+
+### 17:28 UTC · Faster offline simulation, if the evidence holds
+
+* The unsegmented C++ build has used 40 minutes of CPU time,
+  about 2.8 hours elapsed. The segmented one also has about 2 GB
+  resident. The balanced read tree costs 0.35 GB so far. The
+  host port alone compiled in under four minutes. A first
+  combined help query joined the two command names. Reissue
+  separately.
+* **Rank before building.** Prefer the compact stock RTL simulator
+  if the entire interactive run is fast. Next, examine a direct
+  word-level export of the same RTL to cut the setup time for
+  someone rebuilding the viewer. Preserve the falling-edge sample
+  as well as the rising-edge state. Reject a translation that
+  drops any used operation or disagrees with any replay. Keep one
+  backend in the viewer. Last choice remains a captured trace.
+  This is an offline tool experiment only.
+
+### 17:29 UTC · The four-clock case from reset
+
+* The first internal clock reader counted the external sample
+  as the queue push. The D2 trace disagrees. The pad is sampled
+  at 53, the capture marker rises at 54 and the push is at 55,
+  because the input passes through both synchronizers. Retain
+  the raw trace. Compare the queue word directly to the input
+  two clocks earlier in the new reader. Cross-check on C2.
+* The real circuit from reset hits the upper bound. At 297 it
+  pushes 0xE001. The store takes it at 299. At 300 a page read
+  uses the memory port while the next sample arrives. At 301
+  the store writes 0xE001 to address 102. Four clocks from
+  push to write make six from pad to write.
+
+### 17:35 UTC · Measured under traffic
+
+* D2 passed formal, examples and device jobs. The interface
+  job passed the edge and socket checks, all nine board cases
+  and all 15 original memory cases. Its extra recovery test
+  used the older Python callback. That callback has no
+  `__qualname__` and the simulator could not start it. The
+  named wrapper change in `f46e7f9` already covers this route.
+  Run the full interface job again with that change and include
+  C2. The new workflow passed the static checker.
+* Both variants passed the separate step proofs for recorder
+  and player. The first waveform reader looked for time 1. The
+  one-step solver traces use times 0 and 2, the two-step ones
+  0, 2 and 3. The corrected reader also checks the initial
+  slot and forced input values. For the D2 reset run the first
+  audit stopped at the wrong push timestamp as expected. The
+  corrected audit of the original pins found 320 pops at one
+  clock and 160 at two. Of the 480 writes, 315 took two
+  clocks, 160 took three and 5 took four.
+* C2 [pin sweep](../experiments/design3/fair/traffic/loaded-c2.json)
+  passed all 52,870 clocks, 2,902 SPI writes and 51 groups of
+  four simultaneous requests. Worst times in clocks for FIFO
+  writes every 16, 12, 8 and 10 clocks were 423, 397, 423 and
+  440. At one sample per half outside the interface limits,
+  the last marker implied release after 528 clocks. With the
+  host silent the last release was at 396.
+* **Rank before building.** The 12-clock burst lost only one
+  clock over a four-way handoff. Find out if that can be
+  guaranteed, even with skipped writes. A proof at the arbiter
+  costs no gates. Next, show a useful burst with no thrown-away
+  data, at a cost of one of the four machines listening to a
+  FIFO. Prefer this result to a longer overflow run.
+
+### 17:43 UTC · Check the reference points again
+
+* The remote tag resolves to `773f7fb7`, with the same logic
+  as our starting point. The six physical comparison files
+  still match. Main advanced to `6034bc5c`. Its source tree is
+  unchanged. The new software, board and pin checks disconnect
+  the host and use a 40 MHz clock. Import them unchanged into
+  disposable trees. The comparison reader now uses this commit.
+  Its 26 tests pass.
+* D2 held-out replay failed at the old summary reader. The
+  independent reader of that same archive found 727 passes and
+  six expected outcomes, 916 recorded models and 128,455,369
+  clocks. Both its table and the separate 123-device table
+  match C2 byte for byte. Keep the successful fresh run with
+  the corrected job as a separate requirement. C2's four
+  added pin-plan induction jobs passed locally.
+* At 17:38 stop both long C++ builds to return 4 GB for timing
+  and simulation. Neither had emitted a model after 177m36s
+  and 136m52s respectively. CPU times were 42m20s and 17m04s.
+  The balanced tree built in 64m13s, 9m35s CPU. First load
+  failed the zero-import test. The compiler retained three
+  standard file functions from the diagnostic path. Permit
+  only those names and trap on every call, without connecting
+  a filesystem. The first 12,391 clocks then agreed with two
+  native replays. At around 30 CPU seconds to run them this
+  needs a faster implementation for a demonstration.
+
+### 17:51 UTC · Keep the data too
+
+* C2 proved fixed-phase service with seven witnesses. Removing
+  the slot restriction produced a counterexample. D2 ran
+  [the complete 512-byte test](../experiments/design3/fair/traffic/bridge-d2.json)
+  through its package. All four byte streams arrived, even
+  under priority order where the third page client got no
+  service. Aligned and gapped host bursts each cost one
+  page-issue slot. Stretching every byte by just one clock
+  cost 510. The new audit decodes the setup, burst and output
+  wires separately. Its first version wrongly required zero
+  from the unused second package after reset. That package
+  raises its idle serial response at clock 98. Check that
+  exact sequence. The original five captures pass.
+
+### 18:04 UTC · First live runs
+
+* D2 matched the fixed-slot result for C2 with the same seven
+  witnesses and the same failure off phase. Nine corruptions of
+  the burst experiment were rejected. They cover the host,
+  marker, output, directions and record lengths. C2 passed all
+  seven of main's new model tests.
+* The second browser build tried two outputs. BTOR export failed
+  on a synchronous read port. The word netlist before clock
+  conversion preserved that port and the single falling-edge
+  register. It had 5,477 combinational nodes. Packing the bits
+  by their actual clock enables gave 326 register groups. The
+  freestanding build took 1m41s, 13.7s CPU for compilation.
+  Size 87,494 bytes, zero imports. The last warmed block of
+  12,391 idle clocks used 53 ms CPU. Stop the slower C++
+  checks after two complete round trips and one paired run.
+  The slow and fast pairs initially shared a log name. Use
+  independent filenames and keep the complete fast result.
+* D2 in WebAssembly agreed with both native simulators across
+  **129 replays, 427,339 clocks per circuit**. Four additional
+  seeds gave 262,144 clocks against native D2, all 128 addresses
+  read and written per seed. Each seed's intentional readback
+  corruption failed at the selected clock. In the two-chip case,
+  six package traces covering 85,980 service clocks matched both
+  outputs and the cable. Sixteen fresh transactions checked with
+  both native replay circuits.
+* **Rank before building.** Keep the freestanding core. First try
+  the same toolchain on the small receive port and check its
+  outputs against the already tested C++ port. A single build
+  with no library imports is easier to reproduce. If the second
+  compiler disagrees, retain the two-tool check and investigate
+  the difference before using either for new data. No RTL
+  change or added chip area.

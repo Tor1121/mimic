@@ -18,7 +18,7 @@ the most hold margin, using setup as a tie breaker.
 
 | Group | Pinned revision | Source |
 | --- | --- | --- |
-| main | `21c88f7e7f1ed4f8cab09aa5172944507686d4cf` | `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb` |
+| main | `6034bc5cc17e9226092f7fc50cb24db48e83c659` | `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb` |
 | candidate-A | `773f7fb7de14f41ede6586c1e976e08766734a80` | `9ee3be291a15e3c1265f8ba729b41dde86263eca` |
 | new circuit | This experiment | [Staged source IDs](../identity.json) |
 

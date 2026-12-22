@@ -1,0 +1,28 @@
+; Three page clients, plus one regular nibble transmitter.
+.program worker
+    mov pins, !null
+    mov pins, null
+    set pins, 1
+
+.program responder
+    mov pins, !null
+    mov pins, null
+    wait 0 gpio 7
+    wait 1 gpio 7
+    set pins, 2
+
+; GPIO0..3 data. GPIO4 clock. GPIO5 marks the low nibble.
+; Each nibble gets a full cycle of setup and two cycles of high time.
+.program nibbles
+.side_set 2
+    pull block side 0
+    out pins, 4 side 2
+    nop side 3 [1]
+    nop side 2
+    out pins, 4 side 0
+    nop side 1 [1]
+    nop side 0
+
+.program directions
+    mov osr, !null
+    out pindirs, 6
