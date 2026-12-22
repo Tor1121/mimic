@@ -1,0 +1,159 @@
+; SM0 at 40 MHz. Y = 512. Linked data has a zero low half.
+; A marker with a nonzero low half closes even a short/bad frame.
+.program receive
+ready:
+    mov x, status           ; SM1 ready (IRQ 5)
+    jmp !x ready
+    irq clear 5
+    irq clear 4             ; ARP mismatch
+    irq clear 7             ; echo mismatch
+    mov isr, null
+    mov x, y
+idle:
+    jmp pin idle            ; skip a frame already in progress
+seek:
+    jmp pin go
+    jmp seek
+go:
+    set pins, 1             ; enable CRC
+bits:
+    in pins, 1
+    jmp x-- bits
+drop:                       ; took a 513th bit
+    jmp pin drop
+    jmp bad
+public end:
+    jmp !x length_ok        ; watchdog saw no bit for eight clocks
+    jmp bad
+length_ok:
+    mov osr, pins
+    out x, 1                ; CRC_OK
+    jmp !x bad
+    jmp finish
+bad:
+    irq set 4
+    irq set 7
+finish:
+    set pins, 0
+    nop [31]                ; let both lookups finish before marker
+    mov isr, !null [31]
+    push
+
+; SM1 at 20 MHz, page 4. Every 64 clocks another 16 bits from
+; SM0. Between those words the same TX FIFO gets two LOOK answers.
+; Compare in both directions from the ends of the store.
+.program compare
+.side_set 3 opt
+    irq set 5
+    set x, 31
+word:
+    pull
+    out y, 16
+    jmp !y data
+    jmp 0                   ; early marker
+data:
+    out y, 16
+    mov isr, x
+    push
+    mov isr, x              ; keep the count across the comparison
+    pull
+    out x, 16
+    jmp x!=y miss_a
+    jmp echo
+miss_a:
+    irq set 4
+echo:
+    mov x, isr
+    mov isr, !x
+    push
+    mov isr, x
+    pull
+    out x, 16
+    jmp x!=y miss_b
+    jmp advance
+miss_b:
+    irq set 7
+advance:
+    mov x, isr
+    jmp x-- word
+    pull                    ; marker after word 32
+    mov x, status           ; IRQ 4
+    jmp !x arp
+    jmp pin 0               ; IRQ 7
+    irq set 3 side 2        ; inhibit link pulse, enter echo setup
+arp:
+    irq set 3 side 1
+
+; Pages 1 and 2. The loader selects reply bank and next page.
+.program prepare
+.side_set 3 opt
+    set y, 31
+gap:
+    jmp y-- gap [1]
+    set x, 9
+    mov isr, x
+    in null, 2
+    mov x, isr
+    jmp x-- first           ; 36 words, starting at 35
+first:
+public bank:
+    set y, 4
+    mov isr, y
+    in x, 6
+    push
+    pull
+public enter:
+    nop side 5
+
+; Pages 5 and 6. OUT every second tick including across words.
+; While sending one halfword fetch the next into the FIFO.
+.program transmit
+.side_set 3 opt
+    nop                     ; share wrap PC 31 with compare
+    nop
+    nop
+    nop
+    nop
+    nop
+    set pindirs, 3
+.wrap_target
+    out pins, 1             ; bit 0
+    jmp x-- more
+last:
+    out pins, 1             ; last word, bits 1..15
+    jmp y-- last
+    set pins, 1 [1]
+    nop [1]
+    nop [1]
+    set pins, 0
+    set pindirs, 0 side 4
+more:
+    out pins, 1             ; bit 1
+public bank:
+    set y, 4
+    out pins, 1
+    mov isr, y
+    out pins, 1
+    in x, 6
+    out pins, 1
+    push
+    out pins, 1             ; bit 5
+    set y, 7
+middle:
+    out pins, 1             ; bits 6..13
+    jmp y-- middle
+    out pins, 1
+    set y, 14
+    out pins, 1             ; bit 15
+    pull
+.wrap
+
+; SM3 at 20 MHz. Restart the quiet timer for every matching frame.
+.program heartbeat
+    wait 1 irq 3
+    jmp 0
+public beat:
+    set pins, 1
+    set pindirs, 3 [1]
+    set pindirs, 0
+    set pins, 0
