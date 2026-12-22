@@ -17,6 +17,9 @@ jobs:
         uses: TinyTapeout/tt-gds-action@ttihp27a
         with:
           pdk: ihp-sg13cmos5l # or ihp-sg13g2
+          # The version Tiny Tapeout recommends for the memory block. Newer ones
+          # stop with PSM-0043 and PSM-0069, a false alarm about its outline.
+          librelane-version: 3.1.0.dev4
 
   precheck:
     needs: gds

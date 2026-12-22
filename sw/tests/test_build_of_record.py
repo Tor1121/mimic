@@ -41,14 +41,15 @@ def test_the_front_pages_name_one_build():
         assert figure in architecture, figure
 
 
-def test_the_build_reads_the_foundrys_outline_and_only_three_checks_a_copy():
+def test_the_build_and_its_checks_read_the_foundrys_outline():
     config = json.loads(read("src/config.json"))
     (macro,) = config["MACROS"].values()
     assert all(f.startswith("pdk_dir::") for f in macro["lef"] + macro["gds"])
     assert "trimmed" not in json.dumps(config)
     steps = config["meta"]["substituting_steps"]
     ours = sorted(v for v in steps.values() if v.startswith("Mimic."))
-    assert ours == ["Mimic.Magic.SpiceExtraction", "Mimic.OpenROAD.IRDropReport", "Mimic.SRAMCheckPowerGrid"]
+    assert ours == ["Mimic.CheckPowerGrid"]
+    # STATUS.md still describes the recorded build, whose three checks read a copy
     status = " ".join(read("STATUS.md").split())
     assert "with the foundry's outline file of the memory block as it comes" in status
     assert "For those three checks only" in status and "sixteen" in status

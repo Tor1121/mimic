@@ -83,10 +83,11 @@ jobs:
         case: ${{ fromJSON(inputs.cases) }}
     env:
       PDK: ihp-sg13cmos5l
-      # Only the fallback: the install step reads the version from
-      # tt-gds-action.  Until Dec 5 this was a fixed 3.1.0.dev4 while the gds
-      # workflow had moved to dev8, so experiment builds and sign-off builds
-      # of one commit were different layouts.
+      # Only the fallback: the install step reads the version that this
+      # commit's gds.yaml pins, or else tt-gds-action's own.  Until Dec 5
+      # this was a fixed 3.1.0.dev4 while the gds workflow had moved to dev8,
+      # so experiment builds and sign-off builds of one commit were
+      # different layouts.
       LIBRELANE_VERSION: 3.1.0.dev8
       GDS_ACTION_REF: ttihp27a
       LIMIT_MIN: ${{ inputs.minutes }}
@@ -121,13 +122,14 @@ jobs:
         run: |
           pip install -r tt/requirements.txt
           ./tt/tt_tool.py --create-user-config --pdk $PDK
-          want=$(curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/action.yml" "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/$GDS_ACTION_REF/action.yml" \
+          want=$(sed -n 's/^ *librelane-version: *//p' .github/workflows/gds.yaml | head -1)
+          [ -n "$want" ] || want=$(curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/action.yml" "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/$GDS_ACTION_REF/action.yml" \
                  && grep -A4 '"$PDK" == "ihp-sg13cmos5l"' "$RUNNER_TEMP/action.yml" \
                  | grep -o 'LIBRELANE_VERSION="[^"]*"' | head -1 | cut -d'"' -f2 || true)
           if [ -z "$want" ]; then
-            echo "::warning::could not read the LibreLane version from tt-gds-action@$GDS_ACTION_REF; using $LIBRELANE_VERSION"
+            echo "::warning::could not read the LibreLane version from gds.yaml or tt-gds-action@$GDS_ACTION_REF; using $LIBRELANE_VERSION"
           elif [ "$want" != "$LIBRELANE_VERSION" ]; then
-            echo "::warning::tt-gds-action@$GDS_ACTION_REF installs LibreLane $want, not $LIBRELANE_VERSION; using $want"
+            echo "::notice::the complete build installs LibreLane $want, not $LIBRELANE_VERSION; using $want"
             LIBRELANE_VERSION=$want
             echo "LIBRELANE_VERSION=$want" >> "$GITHUB_ENV"
           fi

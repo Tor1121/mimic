@@ -204,10 +204,8 @@
     "flow": "Classic",
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
-      "+Project.ExtendPowerStripes": "Mimic.SRAMCheckPowerGrid",
-      "-OpenROAD.DetailedRouting": "Project.RepairRouting",
-      "OpenROAD.IRDropReport": "Mimic.OpenROAD.IRDropReport",
-      "Magic.SpiceExtraction": "Mimic.Magic.SpiceExtraction"
+      "+Project.ExtendPowerStripes": "Mimic.CheckPowerGrid",
+      "-OpenROAD.DetailedRouting": "Project.RepairRouting"
     }
   },
 
