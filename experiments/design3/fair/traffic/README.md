@@ -129,6 +129,12 @@ both nibbles at rising edges. The 512 bytes cover each possible value
 twice. The bit rate given above excludes the command header and select
 timing.
 
+The C2 and D2 packages produced identical reports for all five
+stimuli, 212,172 clocks on each. The independent reader also caught
+all nine corruptions on each set. The table gives the longest
+observed wait of machine 2. The proven bounds above allow different
+request times and competing traffic.
+
 | Order and host traffic | Bytes recovered | Replies | Longest wait to release | Page issues delayed by one clock |
 |---|---:|---:|---:|---:|
 | Fair, idle | 0 | 12 | 261 | 0 |

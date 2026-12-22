@@ -3107,3 +3107,26 @@ have a SAT witness. The combined step is still running.
   density could silently reuse the same 48% start. Count only
   distinct completed placements. Never credit a repair on data
   that did not reach its final views.
+
+### 18:47 UTC · D2 lost a placement
+
+* The [40% request](../experiments/design3/layout/evidence/d2-40.json)
+  stopped in routing repair at the 337-minute limit. The log ends in
+  the 53rd stubborn-tile iteration with three violations. All six
+  collection checks failed. The last earlier estimate shows 44,226
+  standard cells and 646,425 µm², with typical slacks +4.904510 and
+  +0.523246 ns. These are pre-route estimates. There is no extracted
+  timing and no final database. Drop this input from hold repair.
+  Use the ranked 52% geometry as a fifth D2 attempt after 40%,
+  49% and the two completed 50% and 51% placements. The 49% run
+  still has to finish before it can supply its own repair input.
+* [C2 loaded SPI](../experiments/design3/fair/traffic) completed. A
+  first byte comparison used an early D2 report that had no input
+  digests and stopped the wrapper. Verified that those five fields
+  account for all differences. Against the saved D2 report all
+  five traces match including those hashes, 212,172 clocks. The
+  C2 checker caught the same nine changed traces. Resumed the
+  separate six-case programmable link test with the matching pair.
+* The new domain checks passed all 17 synthetic cases. The D2 cell
+  proof is running. Captured compiler diagnostics separately from
+  the delay simulation. All 28 timing wrapper controls passed again.

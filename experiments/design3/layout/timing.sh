@@ -94,7 +94,8 @@ gate="$chip/runs/wokwi/final/nl/tt_um_tor1121_mimic.nl.v"
 actual=("$chip" "$variant" "$gate" "${delays[0]}" "$corner")
 test ! -e "$work/full"
 simulating=1
-python3 -B "$lab/timed/run.py" "${actual[@]}" --keep "$work/full" | tee "$out/sim.log"
+python3 -B "$lab/timed/run.py" "${actual[@]}" --keep "$work/full" \
+    2> >(tee "$out/compile.log" >&2) | tee "$out/sim.log"
 for file in "${raw[@]}"; do cp "$work/full/$file" "$out/"; done
 simulating=0
 python3 -B "$lab/timed/run.py" "${actual[@]}" --audit "$out" | tee "$out/audit.log"

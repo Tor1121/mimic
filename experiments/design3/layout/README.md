@@ -120,6 +120,9 @@ saves the actual annotated file as `corner.sdf.gz` and the two timing
 states. The reader decompresses that file and checks its digest
 against the simulator's report. On failure the script saves any
 available diagnostic files without issuing a completion marker.
+The separate `compile.log` records preparation and compiler diagnostics.
+Warnings about unsupported timing checks during compilation are
+distinct from simulator messages about delay annotation.
 
 ### Placement and acceptance
 
