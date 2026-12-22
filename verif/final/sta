@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Same released timing engine for the wire and the power experiments.
+set -euo pipefail
+image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+exec docker run --rm --user "$(id -u):$(id -g)" \
+    -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$PWD" \
+    -v "$PDK_ROOT:$PDK_ROOT:ro" -e NL -e SUB -e REF -e CORNER -e ACTIVITY \
+    "$image" sta "$@"

@@ -1,0 +1,174 @@
+"""Reject vacuous runs, missing annotation, skipped replay or substituted activity."""
+from collections import Counter, defaultdict
+import math
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+
+from record import CASES, capture, check, digest
+
+
+def rejected(reason, fn, *args):
+    try:
+        fn(*args)
+    except ValueError as e:
+        if reason in str(e):
+            print("Fault detected:", e)
+            return
+        raise
+    raise RuntimeError("fault escaped: " + reason)
+
+
+def wire_writes(expected, created, written):
+    check(expected and any(any(pair) for pair in expected.values()), "no nonzero wire delays")
+    check(Counter(expected.keys()) == created, "missing or duplicate interconnect")
+    for n, pair in expected.items():
+        check(tuple(written[n]) == pair, f"wire delay mismatch at SDF line {n}")
+
+
+def annotate(folder, corner):
+    # Same VPI readback and tolerance as flow/sdf/check.py. Keep the
+    # annotation audit independent of any particular test waveform.
+    index = {"fast": 0, "typ": 1, "slow": 2}[corner]
+
+    def ps(token):
+        triplet = token.strip("()").split(":")
+        return round(float(triplet[index] or 0) * 1000)
+
+    actual = defaultdict(set)
+    with (folder / "paths.txt").open() as f:
+        for line in f:
+            inst, src, dst, rise, fall = line.split()
+            actual[inst, src, dst].add((int(rise), int(fall)))
+    wires, paths, conditional = {}, set(), set()
+    ignored = checks = 0
+    with (folder / "trial.sdf").open() as f:
+        for n, line in enumerate(f, 1):
+            fields = line.split()
+            if not fields:
+                continue
+            if fields[0] == "(INSTANCE":
+                inst = fields[1].rstrip(")")
+            elif fields[0] == "(INTERCONNECT":
+                wires[n] = tuple(map(ps, fields[3:]))
+            elif fields[0] == "(TIMINGCHECK":
+                checks += 1
+            elif fields[0] == "(IOPATH":
+                key = (inst, fields[1], fields[2])
+                if line.startswith("     ("):
+                    conditional.add(key)
+                    ignored += 1
+                    continue
+                pair = tuple(map(ps, fields[3:]))
+                check(key not in paths and actual[key] and len(pair) == 2 and
+                      all(abs(a - b) <= 5 for v in actual[key] for a, b in zip(v, pair)),
+                      f"cell readback mismatch {key}")
+                paths.add(key)
+    raw = (folder / "raw.sdf").read_text()
+    check(paths and conditional <= paths and len(wires) == raw.count("(INTERCONNECT")
+          and len(paths) + ignored + 15 == raw.count("(IOPATH"), "incomplete SDF")
+    log = (folder / "run.log").read_text(errors="replace")
+    check("AUDIT_DONE" in log and "SDF ERROR" not in log and "Error:" not in log
+          and log.count("COND not supported.") == ignored
+          and log.count("TIMINGCHECK not supported.") == checks, "annotation error or warning count")
+    created, written = Counter(), defaultdict(list)
+    for num, info in re.findall(r"SDF INFO: trial.sdf:(\d+): (.*)", log):
+        if info.startswith("Created a vpiInterModPath"):
+            created[int(num)] += 1
+        elif info.startswith("Putting delay:"):
+            written[int(num)].append(round(float(info.split()[2]) * 1000))
+    wire_writes(wires, created, written)
+    # Plant a 1 ns error in the first nonzero wire write.
+    line = next(n for n, pair in wires.items() if any(pair))
+    written[line][0] += 1000
+    rejected("wire delay mismatch", wire_writes, wires, created, written)
+    return f"{len(wires)} wires, {len(paths)} paths, {ignored} conditions and {checks} timing blocks ignored"
+
+
+def timed(folder, corner):
+    detail = annotate(folder, corner)
+    started = (folder / "started.txt").read_text().split()
+    passed = (folder / "passed.txt").read_text().split()
+    check(started and started == CASES[:len(started)] and len(set(started)) == len(started),
+          "empty or invalid pin test selection")
+    cases = ET.parse(folder / "results.xml").findall(".//testcase")
+    check(len(cases) == len(CASES), "missing test results")
+    failed = sorted(set(started) - set(passed))
+    return [not failed and passed == started and all(not len(c) for c in cases[:len(started)]),
+            f"{len(passed)}/{len(CASES)} passed, {len(CASES)-len(started)} unrun. {detail}. "
+            + ("Failed " + ", ".join(failed) + ". " if failed else "") + "Ran " + ", ".join(started)]
+
+
+def trace(path, case):
+    # Read only top-level pins from the full cell trace. Check the real
+    # observation interval, not the command-line test selection.
+    ids, bits, changes = {}, {}, Counter()
+    last = None
+    clocks = 0
+    with path.open() as f:
+        for line in f:
+            if "$var " in line:
+                fields = line.split()
+                ids[fields[4]] = fields[3]
+            if len(ids) >= 8:
+                break
+        clk = ids["clk"]
+        watched = {ids["uo_out"]: 4, ids["uio_oe"]: 6, ids["uio_in"]: 6, ids["uio_out"]: 6}
+        for line in f:
+            if line.startswith("#"):
+                now = int(line[1:])
+            elif line == "1" + clk + "\n":
+                check(last is None or now - last == 20834, "wrong VCD clock")
+                last = now
+                clocks += 1
+            elif line.startswith("b"):
+                vector, name = line[1:].split()
+                if name in watched:
+                    value = vector.zfill(8)[-1-watched[name]]
+                    if name in bits and {value, bits[name]} == {"0", "1"}:
+                        changes[name] += 1
+                    bits[name] = value
+    check(clocks >= 500 and set(bits) == set(watched), "short or incomplete VCD")
+    tx, oe, rx, dp = (changes[ids[name]] for name in ("uo_out", "uio_oe", "uio_in", "uio_out"))
+    active = {"idle": tx == oe == rx == dp == 0, "uart": tx >= 20 and oe == 0,
+              "usb": oe >= 4 and rx >= 20 and dp >= 20}
+    check(active[case], f"wrong activity for {case}: TX {tx}, OE {oe}, RX {rx}, D+ {dp}")
+    return clocks
+
+
+def power(folder, case):
+    path = folder / "pins.vcd"
+    clocks = trace(path, case)
+    if case == "idle":
+        rejected("wrong activity", trace, path, "uart")
+    result, = ET.parse(folder / "results.xml").findall(".//testcase")
+    check(not len(result) and result.get("name") == "activity", "failed stimulus")
+    log = (folder / "power.log").read_text()
+    count = int(capture(r"^vcd\s+(\d+)$", log))
+    check(count > 1000 and int(capture(r"^unannotated\s+(\d+)$", log)) == 0,
+          "incomplete activity annotation")
+    values = [float(v)*1000 for v in capture(r"^Total\s+(.+?)\s+100.0%", log).split()]
+    check(len(values) == 4 and all(math.isfinite(v) and v > 0 for v in values)
+          and math.isclose(sum(values[:3]), values[3], rel_tol=1e-5), "invalid power")
+    return [True, f"{values[3]:.6f} mW ({values[0]:.6f} internal, {values[1]:.6f} switching, "
+            f"{values[2]:.6f} leakage), {clocks} rises, {count} annotated pins"]
+
+
+def replay(folder):
+    cases = []
+    clocks = xfails = 0
+    for name in ("software", "devices"):
+        suite = ET.parse(folder / (name + ".xml")).findall(".//testcase")
+        check(suite, "empty suite")
+        for test in suite:
+            check(test.find("failure") is None and test.find("error") is None, "failed software")
+            for skip in test.findall("skipped"):
+                check(skip.get("type") == "pytest.xfail", "skipped software")
+                xfails += 1
+            cases.append((test.get("classname"), test.get("name")))
+        count = int(capture(r"replayed on the Verilog: \d+ tests, \d+ chips, (\d+) clocks",
+                            (folder / (name + ".log")).read_text()))
+        check(count > 0, "empty replay")
+        clocks += count
+    check(len(cases) == len(set(cases)) and clocks >= 40_000_000, "duplicate or insufficient replay")
+    return [True, f"{len(cases)-xfails} passed, {xfails} expected failures, 0 skipped, {clocks:,} clocks"]

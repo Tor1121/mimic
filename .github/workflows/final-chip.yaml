@@ -1,0 +1,154 @@
+name: Final chip evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed gds run ID (the number in its URL)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      pdk: ${{ steps.read.outputs.pdk }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify source and collect the submitted chip and its job evidence
+        id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          mkdir input
+          python3 verif/final/record.py "$RUN_ID" input
+          echo "pdk=$(jq -r .key.pdk input/record.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: input-${{ github.run_attempt }}
+          path: input
+          if-no-files-found: error
+
+  measure:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [layout, slow, typ, fast, power, replay]
+    env:
+      TASK: ${{ matrix.task }}
+      PDK_ROOT: /home/runner/pdk
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: input-${{ github.run_attempt }}
+          path: input
+      - run: |
+          mkdir work
+          python3 verif/final/report.py verify input work
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        if: matrix.task != 'layout'
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v6
+        if: matrix.task == 'layout' || matrix.task == 'replay'
+        with:
+          python-version: '3.11'
+      - if: matrix.task == 'layout'
+        run: python3 -m pip install klayout==0.30.14 igraph==1.0.0
+      - if: matrix.task == 'replay'
+        run: |
+          bash verif/final/setup-replay.sh
+      - if: matrix.task == 'replay'
+        run: bash verif/final/replay.sh work "$RUNNER_TEMP/judge"
+      - uses: TinyTapeout/ciel-action@v1
+        if: matrix.task != 'layout' && matrix.task != 'replay'
+        with:
+          pdk_name: ihp-sg13cmos5l
+          pdk_version: ${{ needs.build.outputs.pdk }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - name: Simulate the submitted gates
+        if: matrix.task != 'layout' && matrix.task != 'replay'
+        run: |
+          runner="$PWD/verif/final"
+          export PATH="$runner:$PATH"
+          export SUB="$PWD/input/sub" REF="$PDK_ROOT/ihp-sg13cmos5l/libs.ref"
+          export NL="$SUB/tt_um_tor1121_mimic.v"
+          cd work
+          if [[ "$TASK" == power ]]; then
+            bash "$runner/power.sh"
+          else
+            export CORNER="$TASK" DEADLINE=$(( $(date +%s) + 290*60 ))
+            sta -no_init -exit "$runner/sta.tcl" >sta.log 2>&1
+            bash "$runner/sim.sh" "$TASK"
+          fi
+      - name: Audit results and run negative controls
+        if: always()
+        run: python3 verif/final/report.py "$TASK" input work
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: result-${{ github.run_attempt }}-${{ matrix.task }}
+          path: |
+            work/${{ matrix.task }}.json
+            work/extracted.json
+            work/**/*.log
+            work/**/*.xml
+            work/*.txt
+            work/*.sdf
+          if-no-files-found: error
+
+  summary:
+    if: always()
+    needs: [build, measure]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        if: needs.build.result == 'success'
+        with:
+          name: input-${{ github.run_attempt }}
+          path: input
+      - uses: actions/download-artifact@v7
+        if: needs.build.result == 'success'
+        with:
+          pattern: result-${{ github.run_attempt }}-*
+          path: results
+      - name: Publish verdicts and fail on incomplete or inconsistent evidence
+        if: always()
+        env:
+          STATUS: ${{ needs.measure.result }}
+        run: |
+          mkdir -p page
+          for file in results/result-*/*.json; do
+            [[ -f "$file" ]] || continue
+            task=$(basename "$(dirname "$file")")
+            if [[ "${task##*-}.json" == "$(basename "$file")" ]]; then cp "$file" page/; fi
+          done
+          python3 verif/final/report.py summary input page > "$GITHUB_STEP_SUMMARY" || {
+            echo 'Evidence rejected. Review failed or missing checks.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          test "$STATUS" = success
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: final-chip-${{ github.run_attempt }}
+          path: page/

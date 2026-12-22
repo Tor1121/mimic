@@ -1,0 +1,126 @@
+"""Bind every experiment to the input manifest before rendering one page."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import traceback
+
+import audit
+from record import TOP, capture, check, digest, git
+
+TASKS = {
+    "layout": ["GDS signal connectivity"],
+    "slow": ["Slow SDF pins"], "typ": ["Typical SDF pins"], "fast": ["Fast SDF pins"],
+    "power": ["Idle power", "UART power", "USB power"],
+    "replay": ["Software replay"],
+}
+
+
+def verify(key, sub):
+    check(key["src"] == git("rev-parse", "HEAD:src") and key["verifier"] == git("rev-parse", "HEAD")
+          and key["evidence"] == os.getenv("GITHUB_RUN_ID", "local")
+          and key["iteration"] == os.getenv("GITHUB_RUN_ATTEMPT", "1"), "wrong evidence run or tree")
+    check(key["files"] == {p.name: digest(p.read_bytes()) for p in sub.rglob("*") if p.is_file()},
+          "modified inputs")
+    subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "src", "test", "info.yaml"], check=True)
+
+
+def compare_layout(sub, work):
+    import layout
+    actual = layout.extract(sub / (TOP + ".gds"))
+    (work / "extracted.json").write_text(json.dumps(actual))
+    reference = layout.read_verilog(sub / (TOP + ".v"))
+    result = layout.compare(actual, reference)
+    fault = work / "short.gds"
+    layout.bridge(sub / (TOP + ".gds"), fault)
+    audit.rejected("net count mismatch", layout.compare, layout.extract(fault), reference)
+    return [True, result + ". Clock/reset short rejected"]
+
+
+def version(*cmd):
+    return subprocess.check_output(cmd, text=True, stderr=subprocess.STDOUT).splitlines()[0]
+
+
+def evaluate(task, work, sub):
+    if task == "layout":
+        import igraph
+        import klayout.db as db
+        return [compare_layout(sub, work)], f"KLayout {db.__version__}, igraph {igraph.__version__}"
+    if task == "replay":
+        return [audit.replay(work)], version("verilator", "--version") + ", " + version("python3", "-m", "pytest", "--version")
+    if task == "power":
+        results = [audit.power(work / case, case) for case in ("idle", "uart", "usb")]
+        log = work / "idle/power.log"
+    else:
+        results = [audit.timed(work, task)]
+        log = work / "sta.log"
+    sta = capture(r"OpenSTA (\S+)", log.read_text())
+    tools = f"OpenSTA {sta}, {version('iverilog', '-V')}, cocotb {version('cocotb-config', '--version')}"
+    return results, tools
+
+
+def worker(task, folder, work):
+    key = json.loads((folder / "record.json").read_text())["key"]
+    verify(key, folder / "sub")
+    labels = TASKS[task]
+    try:
+        results, tools = evaluate(task, work, folder / "sub")
+    except Exception as e:
+        traceback.print_exc()
+        results = [[False, str(e)[:250]] for _ in labels]
+        tools = "see job log"
+    rows = dict(zip(labels, results, strict=True))
+    payload = dict(key=key, tools=tools, rows=rows)
+    (work / (task + ".json")).write_text(json.dumps(payload, indent=2))
+    return all(ok for ok, _ in results)
+
+
+def render(record, directory):
+    key, rows = record["key"], record["rows"].copy()
+    versions = set()
+    for task, labels in TASKS.items():
+        path = directory / (task + ".json")
+        if not path.exists():
+            rows.update({label: [False, "No result received"] for label in labels})
+            continue
+        item = json.loads(path.read_text())
+        check(item["key"] == key and set(item["rows"]) == set(labels), "mixed evidence: " + task)
+        versions.add(item["tools"])
+        rows.update(item["rows"])
+    lines = [
+        "# Final chip evidence",
+        f"Build {key['run']} (#{key['number']}, attempt {key['attempt']}) at `{key['commit']}`  ",
+        f"Source tree `{key['src']}`  ",
+        f"Evidence {key['evidence']} (attempt {key['iteration']}) at `{key['verifier']}`  ",
+        "Build jobs " + ", ".join(f"{k} {v}" for k, v in key["jobs"].items()) + "  ",
+        f"Flow {key['flow']}, PDK `{key['pdk']}`  ",
+        "  \n".join(sorted(versions)),
+        "", "| Check | Verdict | Evidence |", "|---|---|---|",
+    ]
+    for label, (ok, detail) in rows.items():
+        check(type(ok) is bool, "invalid verdict")
+        detail = str(detail).replace("|", " / ").replace("\n", " ")
+        lines.append(f"| {label} | {'PASS' if ok else 'FAIL'} | {detail} |")
+    lines += ["", "SDF verdicts cover completed tests only. The test clocks and stimuli are unchanged. "
+              "The simulator uses unconditional delays, one SRAM bus delay and no dynamic timing checks.",
+              "", "GDS coverage ends at named cell pins. Power uses functional gate VCD, typical libraries "
+              "and nominal SPEF at 48 MHz. It excludes pad loads, board losses and delay glitches.",
+              "", "## Submitted files"]
+    lines += [f"- {name} `{sha}`" for name, sha in key["files"].items() if name.startswith(TOP)]
+    return "\n".join(lines) + "\n", all(ok for ok, _ in rows.values())
+
+
+if __name__ == "__main__":
+    task, folder, work = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+    record = json.loads((folder / "record.json").read_text())
+    verify(record["key"], folder / "sub")
+    if task == "summary":
+        page, ok = render(record, work)
+        (work / "evidence.md").write_text(page)
+        print(page)
+    elif task == "verify":
+        ok = True
+    else:
+        ok = worker(task, folder, work)
+    sys.exit(0 if ok else 1)

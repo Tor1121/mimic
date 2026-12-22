@@ -42,6 +42,7 @@ page is [../README.md](../README.md); where the project stands today is in
 
 | Page | What it is |
 | --- | --- |
+| [final-chip.md](final-chip.md) | Reproduce the build evidence and update every build reference |
 | [check-it-yourself.md](check-it-yourself.md) | Local checks, separate commands for decoder, routed and web tests, and the automatic jobs |
 | [codex-experiment.md](codex-experiment.md) | Design trials on the window branch, with timing, area, wire length and checks for each change |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |

@@ -23,7 +23,7 @@ Path("dut.v").write_text(net)
 memory = re.compile(r'^    \(IOPATH A_CLK A_DOUT\[(\d+)\] \(([\d.:]+)\) \(([\d.:]+)\)\)$', re.M)
 bits = memory.findall(sdf)
 assert sorted(int(b) for b, _, _ in bits) == list(range(16))
-bound = {"slow": max, "fast": min}[corner]
+bound = {"slow": max, "typ": max, "fast": min}[corner]
 
 
 def envelope(values):
