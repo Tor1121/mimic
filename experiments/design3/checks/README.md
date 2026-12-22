@@ -8,11 +8,11 @@ test names from the staged source and reads the logs, TSVs and simulator
 XML. A green job name is insufficient evidence.
 
 Unpack each successful digital artifact into a **new directory**.
-For example, place the contents of `d2-package-checks.zip` under
-`$results/d2-package/`, with `receipt.json` directly inside the directory.
+For example, place the contents of `e1-package-checks.zip` under
+`$results/e1-package/`, with `receipt.json` directly inside the directory.
 Keep older failures elsewhere. Here is the complete set.
 
-| Replace V by c2 or d2 | Evidence checked |
+| Replace V by e1, c2 or d2 | Evidence checked |
 | --- | --- |
 | V-common | Ordinary software replay, including expected failures and actual Verilog clocks |
 | V-device | Decoder tests, plus four repeated with two pinned decoders required |
@@ -40,7 +40,7 @@ Replay totals are per check. Some programs run more than once.
 The [emulator](../../../docs/design3-compatibility.md) stops at known
 differences. Zero mismatches in compared steps does not cover the
 unexecuted steps after a stop. The four decoder repeats and four
-pin-plan proofs are in the D2 jobs. Earlier C2 jobs lacked these
+pin-plan proofs are in the E1 and D2 jobs. Earlier C2 jobs lacked these
 checks. Run [supplement.sh](supplement.sh) once on that same C2
 staging, with the replay executable built and the pinned decoder tools
 and `MIMIC_DECODERS` on the environment used by the device tests.
@@ -50,9 +50,9 @@ From the experiment directory, with Python 3.11 or later and an
 empty destination for the staging command,
 
 ```sh
-python3 -B stage.py --variant d2 "$trial"
-python3 -B checks/dossier.py "$results" d2 "$trial" --only formal examples
-python3 -B checks/dossier.py "$results" d2 "$trial" > "$results/digital.json"
+python3 -B stage.py --variant e1 "$trial"
+python3 -B checks/dossier.py "$results" e1 "$trial" --only device
+python3 -B checks/dossier.py "$results" e1 "$trial" > "$results/digital.json"
 python3 -B -m pytest -q checks/check_*.py
 ```
 

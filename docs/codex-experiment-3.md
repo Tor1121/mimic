@@ -4349,3 +4349,18 @@ and its original timing rows. Rank the extra checks as follows.
 * The full E1 package simulation has started its first disconnect
   test. The first 48 CAN phases passed RTL replay in the new
   deadline test. Both runs continue.
+
+### 23:13 UTC · Digital evidence on frozen E1
+
+* The [device job](https://github.com/Tor1121/mimic/actions/runs/51158753845/job/157998133728)
+  passed. Downloaded artifact 17605152334, verified its ZIP length
+  and SHA-256, then reread all 19 archived digital results.
+  [E1](../experiments/design3/checks/evidence/e1-device-paired.json)
+  passed 123 device tests in 3,860,031 RTL clocks. No model was
+  excluded. The test names, clock counts, model counts and results
+  match C2 and D2 byte for byte. This comparison of recorder tables
+  does not compare internal waveforms.
+* Four extra decodes also passed over 108,557 clocks with both
+  required decoders installed. Their recorder table matches the
+  earlier D2 one. The partial dossier for E1 correctly says
+  `complete: false`. The 49% pilot was still queued at 23:12 UTC.
