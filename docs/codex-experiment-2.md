@@ -3042,6 +3042,33 @@ hold. Compare area and wire with the same placement before the change.
 **What I did not check.** These are plans. No performance, fit, timing
 or hardware result is inferred from this ranking.
 
+### A stronger test for rank 1
+
+**Can a bad packet on one bus move a reply on the other by even
+one clock?** Add this question to the first demonstration. Keep
+the three earlier checks first. This needs programs and tests,
+with no change to the circuit.
+
+an idea seen in another public entry in this competition
+
+Give each bus its own reference run. Keep the programs, start
+times and pin assignments fixed. Leave the other peer silent.
+Run both peers, then damage a packet on just one bus at a time.
+Compare the good bus with its reference. Check drive enables and
+the time of each reply edge as well as the bytes. Check the
+stored Ethernet frame and its verdict. Mark the interval when
+the reply and incoming frame actually overlap.
+
+Budget four machines, the shared decoder and CRC unit, and at
+least five input traces per phase. Name any restrictions on
+packets, phases and simultaneous use of shared resources. A late
+reply with the right bytes must fail. Try a one-clock shift in
+the trace to check that the test would notice.
+
+**What I did not check.** This is a test plan. I have not shown
+that either program can keep its deadline beside the other or
+that errors are independent.
+
 ## The first Ethernet sample after reset
 
 **The board simulation left an input open.** Header `GPIO[10]` feeds
