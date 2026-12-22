@@ -8,13 +8,14 @@ this branch therefore builds the control. The variant results are local.
 ## Read just the combined change
 
 The [review command](review.py) gives one diff against the frozen
-version at `adcfebc`. It includes the chip, layout code, model, proofs
+version at `c4a2562` with `--current`. Without that flag it uses
+the earlier `adcfebc` base. The diff is identical. It includes the chip, layout code, model, proofs
 and tests. No alternative trial or notebook is in the diff. Run it in
 a full checkout with that revision available.
 
 ```sh
-python3 experiments/design2/review.py
-python3 experiments/design2/review.py --patch > ../combined.patch
+python3 experiments/design2/review.py --current
+python3 experiments/design2/review.py --current --patch > ../combined.patch
 ```
 
 The first command prints the revisions and the line counts for all
@@ -27,7 +28,7 @@ record. The source under `src/` must match all three routed builds.
 To examine or test that exact version, use a new detached worktree.
 
 ```sh
-git worktree add --detach ../review-chip adcfebca886b4cbf9a88561787ac9d0c98909390
+git worktree add --detach ../review-chip c4a2562677d45c77a56ef3bfb092e0e15b9f7ae0
 git -C ../review-chip apply --index ../combined.patch
 git -C ../review-chip write-tree
 git -C ../review-chip diff --cached --stat

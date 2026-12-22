@@ -3773,6 +3773,13 @@ without changing the tests or the recorder. It takes 16 bytes per
 clock. After recording one model, it prevents further writes and
 gives the same bytes to the two simulators in turn.
 
+The [review command](../experiments/design2/README.md#read-just-the-combined-change)
+with `--current` reconstructs the trial on `c4a2562`. Its 40-file
+patch is byte for byte the same as on `adcfebc`. Its SHA-256 starts
+with `261a74ac54a8`. Two new tests check the patch, the two source
+trees, the old tests and the shipped example directory. Both passed.
+Giving the command the wrong patch checksum made it fail.
+
 The [control](../experiments/design2/combined/identify.py) wrote zero
 at address `0x69`. Both chips read zero. Writing two sets the receive
 clock option on the candidate. Asking both chips to return zero then

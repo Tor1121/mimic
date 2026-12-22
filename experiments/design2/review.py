@@ -1,5 +1,6 @@
 """Display the combined candidate against the exact revision used for replay."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -41,14 +42,18 @@ def build(record):
             raise ValueError("The chip differs from the three routed layouts")
         if diff != difference(record["base"], record["tested_tree"]):
             raise ValueError("The candidate differs between layout and replay")
+        if "patch_sha256" in record and hashlib.sha256(diff).hexdigest() != record["patch_sha256"]:
+            raise ValueError("Candidate patch checksum changed")
         return diff
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--patch", action="store_true", help="write one checked patch to standard output")
+    parser.add_argument("--current", action="store_true", help="use the base of the two-chip replay")
     args = parser.parse_args()
-    record = json.loads((HERE / "combined/reader3.json").read_bytes())
+    name = "current-replay.json" if args.current else "reader3.json"
+    record = json.loads((HERE / "combined" / name).read_bytes())
     diff = build(record)
     if args.patch:
         sys.stdout.buffer.write(diff)
