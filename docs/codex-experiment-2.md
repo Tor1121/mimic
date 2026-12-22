@@ -3359,6 +3359,37 @@ corner report. A pin can move out of the list. Two paths to
 the same pin can start at different registers. The count says
 nothing about the distribution across fabricated chips.
 
+### Why did a delay leave less hold time at the memory?
+
+**The faster edge cost more hold time than the delay added.**
+On the 48% layout the closest hold check is now at memory address
+bit 6. The same register launches the rising address bit in both
+reports. Its value reaches the input later, but the voltage changes
+more sharply there. The memory model requires the address to stay
+stable longer after the clock edge when the input changes this fast.
+
+| Fast corner (ps) | Ordinary route | Extra hold | Change |
+| --- | ---: | ---: | ---: |
+| Address transition time | 198.089 | 55.233 | -142.856 |
+| Address arrival | 2,252.293 | 2,350.740 | +98.447 |
+| Memory clock arrival | 1,483.115 | 1,489.407 | +6.292 |
+| Clock uncertainty | 250.000 | 250.000 | +0.000 |
+| Hold time from memory model | 189.190 | 308.513 | +119.323 |
+| Earliest allowed address change | 1,922.305 | 2,047.920 | +125.615 |
+| Hold slack | 329.988 | 302.820 | -27.168 |
+
+Subtract the earliest allowed change from the actual arrival.
+The 98.447 ps later arrival covers only part of the 125.615 ps
+increase in the requirement. The [calculation](../experiments/design2/reserve/README.md#check-the-memory-hold-time)
+uses the clock and address transition times to interpolate between
+four entries in the fast SRAM library. Both values agreed with the
+[reports](../experiments/design2/reserve/address-48.json) to within
+0.001 ps at the printed precision.
+
+**What I did not check.** This explains one extracted path. I did
+not measure a chip or change the memory. The fast clock corner
+uses −40 °C for the logic and the available −55 °C SRAM model.
+
 ## Can a mistake in either new feature escape the checks?
 
 **Two planted faults needed new tests.** Of 161 edits, one did not

@@ -1,0 +1,30 @@
+{
+  "pin": "u_core.u_store.u_sram/A_ADDR[6]",
+  "library_sha256": "a7940b1526a7ac6c91e2c3111a0f4e144b0728a2cce4e26a584c4d06aa35920c",
+  "before": {
+    "source": "_50790_",
+    "data_slew_ns": 0.198089,
+    "clock_slew_ns": 0.023232,
+    "arrival_ns": 2.252293,
+    "clock_ns": 1.483115,
+    "uncertainty_ns": 0.25,
+    "correction_ns": 0.0,
+    "library_hold_ns": 0.18919,
+    "required_ns": 1.922305,
+    "slack_ns": 0.329988,
+    "interpolated_ns": 0.189190084
+  },
+  "after": {
+    "source": "_50790_",
+    "data_slew_ns": 0.055233,
+    "clock_slew_ns": 0.023293,
+    "arrival_ns": 2.35074,
+    "clock_ns": 1.489407,
+    "uncertainty_ns": 0.25,
+    "correction_ns": 0.0,
+    "library_hold_ns": 0.308513,
+    "required_ns": 2.04792,
+    "slack_ns": 0.30282,
+    "interpolated_ns": 0.308513337
+  }
+}

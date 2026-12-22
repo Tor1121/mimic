@@ -227,3 +227,26 @@ flow. `null` for the other route's slack means that the pin did
 not appear among those 2,000. A missing delay means the selector
 did not request one at that pin. A pair of values in `both_limits`
 gives fast hold first and slow setup second, both in ns.
+
+## Check the memory hold time
+
+On the 48% placement, use the same timing directories as above.
+Supply the unmodified fast model of the single-port 1024 by 16
+memory. Only the installed model is read.
+
+```sh
+lib="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib"
+python3 -B "$lab/reserve/address_hold.py" "$ordinary" "$extra" \
+    "$lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib"
+python3 -B "$lab/test_address_hold.py"
+```
+
+The [calculation](address_hold.py) takes the two fast reports
+identified in [paths-48.json](paths-48.json). It reads the address
+pin that now has the least hold slack. For a rising address and a
+rising clock the first axis of the hold table is clock transition
+time. The second is address transition time. Interpolate on each
+axis. The result must match the value in the report within
+0.003 ps to allow for rounding. The script also checks the reported
+arrival, required time and slack. It rejects a different clock pin,
+falling data and extrapolation outside the table.
