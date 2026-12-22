@@ -109,7 +109,9 @@ def test_pico_half_bits_and_store_dependency():
 
     def corrupt(mask, enabled=True):
         if enabled and mask == 11:
-            sim.model.mem[256] ^= 1
+            # Replay sees the same fault through the host bus.
+            word, = sim.host.store_read(256, 1)
+            sim.host.store_write(256, [word ^ 1])
         enable(mask, enabled)
 
     sim.host.set_enabled = corrupt
