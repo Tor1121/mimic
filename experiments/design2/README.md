@@ -270,6 +270,11 @@ make -C ../trial/verif/replay
 )
 ```
 
+Keep both executables in the build directories used above. One
+self-test deliberately clears `REPLAY_SIM` and runs the local simulator
+on good and bad records. A binary elsewhere can run the main replay
+while that test skips. Check for zero skips.
+
 [The control](combined/identify.py) writes and reads `MRX_CLOCK`.
 After a write of zero, both chips should read zero. After a write
 of two, the frozen chip still reads zero and the candidate reads

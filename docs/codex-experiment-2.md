@@ -3763,6 +3763,16 @@ the frozen chip alone. Both errors came on clock 1, the first read
 after the write. Four launcher tests passed. They include short input,
 a false success message and two file names pointing to the same chip.
 
+One batch skipped the recorder's own self-test. I had pointed the
+recorder at the verified binaries outside the two scratch checkouts.
+The self-test looks in `verif/replay/obj_dir` and clears the environment
+setting. The long candidate run skipped it too. I stopped that run
+after 1,799 passes, one skip and 32 expected failures. I put links to
+the same binaries at the expected locations in both temporary trees.
+All six replay checks then passed in each tree. The affected batch
+passed all 70 tests when repeated. I restarted the full candidate
+suite from the beginning.
+
 **What I did not check.** These are controls for a new comparison at
 `c4a2562`. The full comparison is running. The replay observes pad
 levels, enables and answers to reads on the RTL model of each chip.
