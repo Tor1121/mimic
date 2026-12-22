@@ -3790,8 +3790,8 @@ a false success message and two file names pointing to the same chip.
 
 One batch skipped the recorder's own self-test. I had pointed the
 recorder at the verified binaries outside the two scratch checkouts.
-The self-test looks in `verif/replay/obj_dir` and clears the environment
-setting. The long candidate run skipped it too. I stopped that run
+The self-test clears the environment setting and looks in the
+`obj_dir` directory that `make -C verif/replay` creates. The long candidate run skipped it too. I stopped that run
 after 1,799 passes, one skip and 32 expected failures. I put links to
 the same binaries at the expected locations in both temporary trees.
 All six replay checks then passed in each tree. The affected batch
@@ -3803,6 +3803,9 @@ A later session interruption stopped the new candidate run after
 candidate tests into 16 groups too. Only a complete group with the
 expected test names, chips and clock counts can be reused. I kept
 the interrupted logs separate.
+
+The page check also caught a reference to the generated directory as
+if it came with the source. I named the build command that creates it.
 
 **What I did not check.** These are controls for a new comparison at
 `c4a2562`. The full comparison is running. The replay observes pad
