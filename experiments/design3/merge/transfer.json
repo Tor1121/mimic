@@ -1,0 +1,58 @@
+{
+  "c2": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "e1": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "cones": {
+    "ff": {
+      "ports": 30,
+      "cells": 171,
+      "ff": 47,
+      "latches": 0,
+      "canonical_sha256": "0bae3f1887ae33c75bccfcde648e1f7234149d9aaf280357701ffa9e171fbab2",
+      "rejected": [
+        "priority",
+        "reset",
+        "bypass",
+        "alias"
+      ]
+    },
+    "latch": {
+      "ports": 30,
+      "cells": 257,
+      "ff": 6,
+      "latches": 41,
+      "canonical_sha256": "2b9dcf2d72ab506592dede2beb80805d44a9ada5e5cc46a62b9e9359ca50ded6",
+      "rejected": [
+        "priority",
+        "reset",
+        "bypass",
+        "alias"
+      ]
+    }
+  },
+  "core": {
+    "clocks_per_tape": 246,
+    "clean_per_mode": 7,
+    "changed_per_mode": 4,
+    "first_wrong": 235,
+    "readback_clocks_per_mode": 4,
+    "tapes_in_order": [
+      "together",
+      "level_late",
+      "oe_late",
+      "gap",
+      "different",
+      "opaque",
+      "off",
+      "fail-sm0",
+      "fail-sm1",
+      "fail-sm2",
+      "fail-sm3"
+    ],
+    "sha256_by_flags": {
+      "0": "9498f977bb00af998a608fe602ff7cd8861d2ec63dc80609601981249d20dc9b",
+      "64": "49a2fac6a5f8739467adc409108ae4688d2af475680922066f834303c13d48bc",
+      "128": "7be961ed0f5fe2a658e0c48240db9262046e5c264cdbc6b9e7ed3918e3829079",
+      "192": "0acd46ca0f60c5516475115190edd74e4c59af086bafd1ac308a2179a651dcbf"
+    }
+  }
+}

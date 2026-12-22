@@ -4,7 +4,15 @@ On clock 235, pin 0 starts driving high and pin 3 stops driving.
 Two machines withdraw their writes while two others supply **new**
 data on that same edge. The data and output enables resolve separately.
 
-## Checked so far, 22 December, 18:24 UTC
+For the visible difference on E1, see [one hidden bit](MOV.md).
+Two driven pins swap their steady values when the hidden bit
+changes. [The transfer check](TRANSFER.md) establishes that the E1
+writer-port graphs match both proven C2 graphs exactly.
+[A separate watchdog test](WATCHDOG.md) found a retained delay on
+E1. [The E2 sweep](RECOVERY.md) verifies the first recovery issue
+for every delay length and both paths to that condition.
+
+## Checked so far, 22 December, 20:20 UTC
 
 | Evidence | C2 | D2 |
 | --- | --- | --- |
@@ -13,13 +21,13 @@ data on that same edge. The data and output enables resolve separately.
 | Deliberate faults caught by SAT and by replay per storage choice | 16 of 16 | 16 of 16 |
 | Proof driver CPU time, including all controls | 133.64 s | 138.36 s |
 | Uncut core, 246 clocks per clean case | 7 passed, 4 faults detected | 7 passed, 4 faults detected |
-| Uncut FF package via SPI | 30,132 clean clocks passed, changed input pending | Pending |
+| Uncut FF package via SPI | [Both 30,132-clock runs checked](wire-c2.json) | Clean passed, changed input pending |
 | Uncut behavioral latch package via SPI | Pending | Pending |
 
-The receipts above cover the writer-port proof and fixed four-state
-replay. The full package records and combined receipts are pending.
-C2's clean package run already gave the expected change on clock
-23,344 and read all twelve responses, including the quad FIFO word.
+The proof receipts cover the writer-port property and fixed
+four-state replay. Combined receipts are pending. Both clean
+package runs gave the expected change on clock 23,344 and read
+all twelve responses, including the quad FIFO word.
 The core tapes were byte-identical across C2 and D2, including the
 four altered inputs. All checks here are digital and add no hardware.
 
@@ -88,6 +96,15 @@ the raw registers stay at `69/3c`. It enables the interrupt pin and
 then reads `5ac3960f` from a FIFO on four wires. A pull, a move and
 a push through SM0 put that word there. The IRQ must give way to the
 read, reappear afterwards and disappear when switched off.
+
+[A separate reviewer](wirecheck.py) predicts the XOR of all 24
+outputs on **every** clock between the good and altered runs. On C2,
+enables differ for 6,788 clocks and MISO for exactly 106. Each OE read
+has six differing data bits, eight clocks apiece. The first bit of
+the next prefetched word is also visible for five clocks before
+filtered deselection. That gives 53 per read. The reviewer catches
+eight edited samples or sequences. Delaying either MISO difference
+by one clock preserves every normal SPI sample, yet fails this check.
 
 Each tape has 30,132 clocks. The observer checks both bidirectional
 output buses every clock, the dedicated GPIO or IRQ bits when routed
@@ -206,7 +223,10 @@ for v in c2 d2; do
     make -C "$chip/verif/replay"
     nice -n 10 python3 -BS "$lab/release.py" "$chip" "$work/core-$v" > "$work/core-$v.log"
     nice -n 10 python3 -BS "$lab/pins.py" "$chip" "$work/core-$v" "$work/pins-$v" > "$work/pins-$v.log"
+    nice -n 10 python3 -BS "$lab/wirecheck.py" "$chip" "$work/pins-$v" > "$work/wire-$v.json"
     nice -n 10 python3 -BS "$lab/storage.py" "$chip" "$work/pins-$v" "$work/latch-$v"
+    nice -n 10 python3 -BS "$lab/wirecheck.py" "$chip" "$work/latch-$v" > "$work/latch-wire-$v.json"
+    cmp "$work/wire-$v.json" "$work/latch-wire-$v.json"
     nice -n 10 python3 -BS "$lab/prove.py" "$chip" "$work/full-$v"
     nice -n 10 python3 -BS "$lab/review.py" "$chip" "$work/full-$v" \
         "$work/core-$v" "$work/pins-$v" "$work/latch-$v" > "$work/merge-$v.json"

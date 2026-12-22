@@ -7,6 +7,10 @@ from an RP2040 at 125 MHz, ID 20002927. The files retain their original
 line endings. The table below distinguishes the predictions that guided
 the circuit from the evidence now available.
 
+Use the [searchable ledger](readings.html) to inspect individual
+values and [the results table](../pico/measured) for test coverage,
+the earlier observations, the calibrated issue offsets and limits.
+
 | Observation | C2 or D2 prediction | Measured | E1 choice |
 | --- | --- | --- | --- |
 | SM0_INSTR release relative to IRQ_FORCE | C2 +1 clock, D2 0 | +1 in 16/16 | Keep C2 timing |
@@ -99,3 +103,117 @@ cover every low field with and without the PEEK extension. The
 [receipts](writes.json) include two negative controls. Clearing only
 the mode write and its readback must break both on-mode traces in C2
 and E1. Both cores accept both off-mode traces unchanged.
+
+The [separate comparison with candidate-A](a-off.json) keeps all
+new modes off. It checks 5,418 common bits, 37 control bits at reset
+and 172 unrestricted extra bits, with the same 94 SRAM interface
+bits. Both comparisons are before optimization. In particular the
+eight-bit PIO_COMPAT register includes bit 5 here. This bit resets
+to zero and every write masks it to zero. It adds no programmable
+state. For the second proof run the command above with parent `a`
+instead of `c2` in a new directory.
+
+[Lockstep](measured_lockstep.py) compares the architectural state,
+option registers, wait state and child status against the software
+model. Both configuration memory implementations passed the same
+10,222 clocks, covering 128 option combinations, 1,707 forces over
+an IRQ phase, 1,339 over a delay and eight blocked children.
+The [port comparison](../pico/measured/#control-with-both-new-options-off)
+also runs C2's original software against E1 on the 623 supplied rows.
+
+```sh
+python3 -B checks/pins.py /tmp/e1 /tmp/e1-ff measured --storage ff
+python3 -B checks/pins.py /tmp/e1 /tmp/e1-latch measured --storage latch
+```
+
+## What the changes cost
+
+Map the complete receiver-capable machine at 20.833333 ns with two
+clock gates and ideal wiring. [C2 and E1](maps.json) give a baseline.
+The hold numbers here describe one isolated machine before placement.
+Use [the layout results](../layout) to judge the complete chip.
+
+| Machine | Generic gates | Flip-flops | Mapped cells | Area (µm²) | Worst setup (ns) | Worst hold (ns) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C2 | 7,767 | 262 | 4,567 | 58,209.1650 | +9.714163 | +0.039985 |
+| E1 | 7,988 | 266 | 4,689 | 59,478.0354 | +9.681300 | +0.037636 |
+| E2 | 7,998 | 266 | 4,737 | 59,715.9864 | +10.091344 | +0.039932 |
+
+E1 adds four storage bits per machine and two global controls,
+**18 programmable or working bits** across the chip. The isolated
+area grew by 2.18%. Of the four local bits, three store the resolved
+IRQ number and one remembers a child that actually stalled.
+
+For each [individual experiment](prices.json) remove just the named
+behaviour from E1 and remap. The table shows E1 minus that result.
+For the last two rows add the named change to E1 and subtract E1.
+Generic gates count the combinational inputs to the cell mapper.
+The last columns measure the change in mapped area and minimum slack
+over the same three corners. Positive slack change means more margin.
+
+| Behaviour included | Δ gates | Δ FF | Δ µm² | Δ setup ns | Δ hold ns |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary FIFO transfer with spare bits | +2 | 0 | +260.6688 | −0.372862 | −0.002283 |
+| EXEC_STALLED for a waiting child | +8 | +1 | −610.1298 | −0.831303 | −0.002229 |
+| Both optional changes together | +10 | +1 | −394.5186 | −0.308570 | −0.002222 |
+| MOV PINS gating | +32 | 0 | +444.7548 | −0.558067 | −0.002283 |
+| V0 disable of the later opcodes | +5 | 0 | −827.7444 | +0.530326 | −0.002296 |
+| INSTR read at the program counter | +16 | 0 | +155.8116 | −0.402805 | −0.002283 |
+| Child runs while disabled | +4 | 0 | −641.4660 | −0.074948 | −0.002296 |
+| Preserve delay across a force | +10 | 0 | +577.6974 | −0.309759 | −0.002296 |
+| Retired IRQ wait with separate flag poll | +139 | +3 | +351.6156 | −1.373415 | −0.002296 |
+| Hypothetical single issue suppressed by restart | +3 | 0 | +0.1890 | +0.273501 | +0.002283 |
+| E2 clears abandoned delay on watchdog timeout | +10 | 0 | +237.9510 | +0.410044 | +0.002296 |
+
+Small RTL changes remap other logic and can change which path is
+slowest. Negative area differences show that effect. These numbers
+do not add. Both optional changes together need just ten generic
+gates and one flip-flop in this machine. A force already replaces
+the EXEC slot in C2. Keeping that rule and the one-clock issue offset
+adds nothing. Giving a child force permission and reading the program
+instead of the slot are priced separately. The restart row prices
+only an issue inhibit. The two-instruction loop cannot identify the
+exact penalty. Neither E1 nor E2 uses that hypothesis.
+
+## E2 and the handler after an abandoned wait
+
+The watchdog is a Mimic extension. The [first test](../merge/WATCHDOG.md)
+found that E1 could reach its watchdog vector and then count the
+old instruction's 31 remaining delay ticks. [E2](../variants/watchdog.patch)
+clears the delay on timeout in measured mode only. An ordinary flag
+release keeps every remaining delay tick. [The native sweeps](../merge/RECOVERY.md)
+cover normal release, exact expiry, late flags, an unrelated high
+flag, and a forced wait interrupting a paused delay.
+
+For all four machine configurations and both unspecified fills the
+[transition proof](redirect.py) checks every output and every next
+state bit for arbitrary equal prior state and identical inputs.
+The only allowed difference is that on a measured timeout E2's
+five delay bits must clear. The proof checks which IRQ matters,
+including release with all seven other flags high, vector priority
+and replacement by a simultaneous force. The [record](redirect.json)
+requires a timeout during an ordinary poll, a disabled forced
+`WAIT 1 IRQ 4` while IRQ6 is high and a successful release at delay
+31. These witnesses check the proof conditions. Native tests separately
+establish reachability from reset.
+
+## Reproduce the cost checks
+
+Stage C2, E1 and E2 as `$work/c2`, `$work/e1` and `$work/e2` first.
+Use the same synthesis tools and PDK as for the [other single-machine
+experiments](../immediate). Run from `experiments/design3`.
+
+```sh
+python3 -B immediate/map.py "$work/ref" "$work/c2" "$work/e1"
+python3 -B measured/prices.py "$work/cost"
+for d in "$work/ref"/{c2,e1} "$work/cost"/{without-*,one-restart,e2}; do
+  for c in slow typ fast; do
+    (cd "$d" && CORNER="$c" sta -no_splash -exit ../timing.tcl >"$c.log" 2>&1)
+  done
+done
+python3 -B immediate/compare.py "$work/ref/c2" "$work/ref/e1" | cmp - measured/maps.json
+python3 -B measured/prices.py "$work/cost" --report "$work/ref/c2" "$work/ref/e1" \
+    | cmp - measured/prices.json
+python3 -B measured/redirect.py "$work/redirect"
+cmp "$work/redirect/proof.json" measured/redirect.json
+```

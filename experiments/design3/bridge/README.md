@@ -1,5 +1,10 @@
 # A network report through USB from address zero
 
+Open [the packet timeline](timeline.html) locally. Expand the startup
+table for all 59 control-phase packets, then follow frames 14–20.
+The page is self-contained. Its footer identifies the two original
+uncompressed traces by SHA-256.
+
 Two simulated chips share one full-speed USB pair. The USB host
 runs the [existing cold start](../boot) from reset, reads both
 descriptors at endpoint zero, assigns address 11 and selects
@@ -120,6 +125,29 @@ Run [the damage tests](damage.py) on an ACK-loss capture.
 python3 -B "$lab/bridge/audit_bridge.py" "$run/host.bin.gz" "$run/device.bin.gz"
 python3 -B "$lab/bridge/timeline.py" "$run/host.bin.gz" "$run/device.bin.gz" "$run/timeline.html"
 python3 -B "$lab/bridge/damage.py" "$run/host.bin.gz" "$run/device.bin.gz"
+```
+
+For the saved run, [the generator](timeline.py) read the two
+captures behind [c2.json](c2.json). The files contain the same
+reports and failed ACK. To check a reproduction, compare the
+receipt and HTML bytes. Optionally exercise the checked-in page
+with Playwright for Python and a local Chromium executable.
+
+```sh
+cmp "$run/receipt.json" "$lab/bridge/c2.json"
+cmp "$run/timeline.html" "$lab/bridge/timeline.html"
+python3 -B "$lab/bridge/browser.py" --chromium "$(command -v chromium)"
+```
+
+For a second direct replay of the same two recordings on another
+staged build, set `other` to that build's root. This is the E1
+cross-check used on the original C2 capture.
+
+```sh
+set -euo pipefail
+replay="$other/verif/replay/obj_dir/Vreplay_top"
+gzip -dc "$run/host.bin.gz" | "$replay" | grep -Fx '1545712 clocks identical'
+gzip -dc "$run/device.bin.gz" | "$replay" | grep -Fx '1545189 clocks identical'
 ```
 
 ## Switch programs through filtered SPI

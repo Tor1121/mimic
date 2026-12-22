@@ -123,6 +123,8 @@ setting or the pair `(0, 0)` for this valid hardware endpoint.
   temporarily clear sticky mode. The same final level on idle pins
   can have a different sequence of edges. Use a PIO program for
   timed changes. Writing `ab` under mask `ff` took two SETs here.
+  [The optional masked helpers](MASKED.md) reproduce the SDK's
+  single-pin SET order and restore both mappings and sticky mode.
 
 ## IRQ boundary
 

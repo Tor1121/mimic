@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Join nine measured layouts without mixing source trees or rounding first."""
 from argparse import ArgumentParser
+from collections import Counter
+import csv
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -76,7 +78,7 @@ def reviewed(paths,preview):
     for path in paths:
         raw=path.read_bytes()
         row=preliminary(path) if preview else json.loads(raw)
-        require(row["variant"] in ("c2","d2"),"Unexpected design")
+        require(row["variant"] in ("c2","d2","e1"),"Unexpected design")
         row.update(receipt=path.name,receipt_sha256=sha256(raw).hexdigest())
         loaded.append(row)
     require(len({r["variant"] for r in loaded})==1,"Mixed designs")
@@ -164,11 +166,45 @@ def group(name,records):
                 recommended_initial=peak["initial"] if all(known) else None)
 
 
+def measurements(path=LAB/"pico/measured/rows.tsv"):
+    """Recount the printed and transcribed observations, preserving D3T calibration."""
+    raw=path.read_bytes()
+    rows=list(csv.DictReader(raw.decode().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))
+    names=("main","candidate-A","C2","E1","D2")
+    def normalized(test,reading):
+        if test!="D3T":
+            return reading
+        idle,force,force_extra,instr,instr_extra=map(int,reading.split())
+        require(idle==0 and force_extra-force==instr_extra-instr==1,"Bad D3T controls")
+        return force-instr
+    totals=Counter(r["evidence"] for r in rows)
+    require(totals==dict(inferred=300,published=6,transcribed=4,printout=634),"Pico evidence types")
+    require(len({(r["probe"],r["row"]) for r in rows})==len(rows),"Duplicate board observation")
+    counts={k:Counter(matched=0,different=0,unattended=0,interruptions=0,feedback=0) for k in names}
+    for r in rows:
+        test=r["probe"]
+        actual=normalized(test,r["pico"])
+        different=[k for k in names if normalized(test,r[k])!=actual]
+        require((",".join(different) or "-")==r["different"],"Mismatch list")
+        require(r["host_idle"] in (("Y","H","R","W") if different else ("-",)),"Host classification")
+        if r["evidence"]=="inferred":
+            require(test=="random" and not different,"Inferred result")
+            continue
+        for k,c in counts.items():
+            c["different" if k in different else "matched"]+=1
+            c["unattended"]+=int(k in different and r["host_idle"]=="Y")
+            c["interruptions"]+=int(k not in different and test=="D3X")
+            c["feedback"]+=int(k not in different and test=="D3F2")
+    require(counts["candidate-A"]==counts["main"],"Reference board counts")
+    return dict(sha256=sha256(raw).hexdigest(),observations=644,excluded=totals["inferred"],profiles=counts)
+
+
 def build(paths,preview=False):
     groups=[group(name,baseline(name)) for name in INPUTS]
     extra=reviewed(paths,preview)
     groups.append(group(extra[0]["variant"].upper(),extra))
-    return dict(preview=preview,reference=TAG,main=MAIN,clock_ns=20.833333,groups=groups)
+    return dict(preview=preview,reference=TAG,main=MAIN,clock_ns=20.833333,
+                groups=groups,board=measurements())
 
 
 if __name__=="__main__":

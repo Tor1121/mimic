@@ -96,3 +96,11 @@ that command capture.
 optional helper. Separate digital replays check all intermediate model
 and RTL pad values on representative inputs, the old claim's release
 against a lower-priority writer and ownership after the next SET.
+
+On D2 and E1 the nine checks passed independently, each over 1,095
+replayed clocks and seven chip instances. Each run matched **39,402 C
+traces**. That covers the 6,561 possible combinations of keep, clear
+or set in one byte for each of two level banks and one direction bank,
+with special output bits off or on, plus 36 mixed cases. This covers
+the command order. The timing figures above describe model bus cycles
+and the matching digital RTL, with no processor or pad-delay measurement.

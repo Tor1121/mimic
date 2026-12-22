@@ -96,7 +96,7 @@ class Page:
             self.text(x+GW-12,141,status,9.4,False,"#ffffff","right")
         self.top=149
 
-    def row(self,label,values,index,bold=False,wide=False,height=15.6):
+    def row(self,label,values,index,bold=False,wide=False,height=14.5):
         n=3 if wide else 9
         dx=GW if wide else DW
         require(len(values)==n,"columns")
@@ -155,21 +155,26 @@ class Page:
         for i,g in enumerate(self.groups):
             self.text(DATA+GW*(i+.5),self.top,g["name"],11.4,True,SHADE[i],"center")
         self.top+=7
+        samples=[self.doc["board"]["profiles"][g["name"]] for g in self.groups]
         rows=[
           ("Latches",["2,931","2,963","2,963"]),
           ("Masked matches per machine",["1","2","2"]),
           ("Ethernet receive clocks",["40 MHz","40 or 48 MHz","40 or 48 MHz"]),
-          ("USB with Ethernet TX and RX",["No 48 MHz RX setting","476 clocks together","476 clocks together"]),
+          ("USB with Ethernet TX and RX",["No 48 MHz RX setting","476 clocks · preloaded reply","476 clocks · preloaded reply"]),
           ("USB report via UDP and back",["No 48 MHz RX setting","8 bytes each way","8 bytes each way"]),
-          ("Inline output and sticky writes",["Ignored","Ignored","Selectable per machine"]),
+          ("Inline output enable",["Ignored","Ignored","OUT and MOV PINS" if self.new=="E1" else "OUT only"]),
+          ("Sticky output",["Ignored","Ignored","Selectable per machine"]),
           ("Pin feedback, bypass / synced",["1 / 3 clocks","1 / 3 clocks","2 / 4 clocks available"]),
           ("Forced instruction issue",["One clock later","One clock later",
                                          "Same bus edge available" if self.new=="D2" else "One clock later"]),
           ("New load, host idle (clocks)",["Can starve","Can starve","Grant by 298, release by 397"]),
           ("Pin-trained replay under load",["Can starve","Can starve","15 recordings, 31 samples each"]),
+          ("RP2040 rows matched / different",[f'{c["matched"]} / {c["different"]}' for c in samples]),
+          ("Interruptions / feedback matched",[f'{c["interruptions"]} of 62   /   {c["feedback"]} of 72' for c in samples]),
+          ("Differences in unattended use",[str(c["unattended"]) for c in samples]),
         ]
         for n,(label,values) in enumerate(rows):
-            self.row(label,values,n,wide=True,height=17.1,bold=n==8)
+            self.row(label,values,n,wide=True,height=14.7,bold=n in (9,11))
         self.bar(L,self.top,R-L,1,INK)
 
     def notes(self):
@@ -177,8 +182,8 @@ class Page:
         lines=[
             "The timing floor is +0.50 ns setup and +0.15 ns hold on every layout. Preferred hold is +0.30 ns. The choice uses unrounded slacks and favors hold, then setup.",
             "The unused enable is the only disconnected pin. Gate cases count the original 58 plus six inherited cases where applicable. Repair costs include antenna diodes.",
-            "The new options start off. With fairness enabled, a fresh request completes within 397 clocks under contention. An earlier host-queued duplicate can extend that bound to 496.",
-            "The overlap test sends preloaded replies while receiving another frame. In the round trip, USB and Ethernet take turns with no host writes. Both tests use digital signals.",
+            "All new options start off. A prior host duplicate can extend fair service to 496 clocks. The round trip has 78 clocks with USB ACK and Ethernet TX enabled together.",
+            "RP2040 counts exclude 300 inferred results. Unattended counts include only supported programs, excluding reserved words, excessive widths and host-only differences.",
         ]
         if self.preview:
             lines[1]="Pending layouts have routing and timing figures only. The gate cases count the original 58 plus six inherited cases where applicable. Hold costs include antenna repair."
@@ -204,7 +209,7 @@ if __name__=="__main__":
     p.add_argument("pdf",type=Path)
     p.add_argument("reports",nargs="+",type=Path)
     p.add_argument("--preview",action="store_true")
-    p.add_argument("--recommend",choices=("candidate-A","C2","D2"),required=True)
+    p.add_argument("--recommend",choices=("candidate-A","C2","D2","E1"),required=True)
     args=p.parse_args()
     fonts()
     Page(args.pdf,build(args.reports,args.preview)).save(args.recommend)

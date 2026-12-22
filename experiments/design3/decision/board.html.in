@@ -1,0 +1,243 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>mimic · RP2040 measurement ledger</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152e2b;--sub:#475f5b;--muted:#667e79;--edge:#d0dbd8;--page:#f6f8f5;--sea:#006457;--mint:#ddf4ed;--rust:#953813;--wash:#fff1e3;--mono:ui-monospace,"Liberation Mono",monospace}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.42 system-ui,sans-serif}
+section,main,footer{width:min(1460px,94%);margin:auto}
+header{background:white;border-bottom:1px solid var(--edge)}
+header section,.between,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header section{min-height:62px;padding:10px 0;font-weight:600;gap:15px}
+.brand{display:flex;align-items:center;letter-spacing:-1px;font-size:24px;line-height:1;gap:8px}
+header section small{margin-left:auto;font:13px var(--mono);color:var(--sub)}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.055em;margin:0 0 5px;line-height:1.16}
+.between{justify-content:space-between}
+.intro{margin:27px 0 21px}
+p{margin:0;color:var(--sub)}
+button,select,input{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:white;border:1px solid #acbeb9;padding:8px 11px;border-radius:7px;min-height:39px;max-width:100%}
+button,select,summary{cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:var(--sea);color:var(--sea)}
+button:disabled{opacity:.5;cursor:default}
+:is(button,select,input,summary):focus-visible{outline:3px solid #0c8580;outline-offset:3px}
+#save{background:var(--sea);color:white;border:none}
+#save:hover{background:#004e44;color:white}
+#totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#totals button{padding:12px 15px;text-align:left;border:1px solid var(--edge);border-bottom:3px solid #b8ccc5;border-radius:9px}
+#totals button[aria-pressed=true]{background:#123c38;border-color:#123c38;border-bottom-color:#4bdeb0;color:white}
+.stat{display:flex;align-items:baseline;gap:5px 17px;margin-top:6px;font-size:13px;font-weight:400;flex-wrap:wrap}
+.stat b{display:inline-block;font-size:23px;letter-spacing:-.04em;font-weight:650;font-variant-numeric:tabular-nums}
+.stat span+span b{color:var(--rust)}
+[aria-pressed=true] .stat span+span b{color:#ffcf95}
+#summary{margin:13px 0 19px;color:var(--ink)}
+#summary strong{color:var(--sea)}
+.filters{display:grid;gap:10px;grid-template-columns:1.28fr 1.06fr 1.15fr 1fr 1fr auto;align-items:end}
+label{font-size:12px;font-weight:700;min-width:0}
+label input,label select{display:block;margin-top:4px;width:100%;text-overflow:ellipsis}
+.bar{margin:18px 0 9px;font-size:13px;font-weight:650}
+.bar button{min-height:33px;padding:5px 11px;font-size:13px}
+#examples{gap:6px}
+#rows{font-variant-numeric:tabular-nums}
+#reading{width:100%;border:1px solid var(--edge);border-radius:9px;background:white}
+table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;text-align:left;font-size:13px}
+th,td{border-bottom:1px solid var(--edge);vertical-align:top;overflow-wrap:anywhere;padding:11px 10px}
+thead th{background:#e9efec;position:sticky;top:0;z-index:1;font-size:12px;vertical-align:middle;line-height:1.32}
+thead th:first-child{border-radius:9px 0 0 0}thead th:last-child{border-radius:0 9px 0 0}
+thead th.focus{background:var(--sea);color:white}
+thead th.board{background:#cfeae2}
+tbody td.board{background:#f1faf7;font-weight:700}
+tbody td.focus{background:#e6f5ef}
+tbody tr:last-child :is(td,th){border-bottom:none}
+tbody tr:hover{background:#fafbf8}
+td{font:13px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+tbody th{font-weight:650}
+td.diff{color:#822e10}
+td.diff.focus{background:var(--wash);color:#792407}
+.diff .value{font-weight:700;text-decoration:underline;text-decoration-color:#d6845f;text-underline-offset:3px}
+td small,tbody th small{display:block;font:11.5px/1.32 system-ui,sans-serif;color:var(--sub);margin-top:3px}
+.impact{font:13px/1.35 system-ui,sans-serif}
+.badge{font-weight:650;color:var(--rust)}
+.agree{color:var(--sea)}
+#empty{padding:18px}
+footer{padding:18px 0 32px;font-size:13px}
+details summary{font-weight:700;margin-bottom:6px}
+details p{max-width:96ch;margin-bottom:6px}
+footer small{font:11px/1.45 var(--mono);color:var(--sub);overflow-wrap:anywhere}
+@media(max-width:1140px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}#totals button{padding:9px 10px}.stat{gap:1px 10px;font-size:12px}.stat b{font-size:19px}td{font-size:12px}th,td{padding:9px 6px}}
+@media(max-width:960px){
+  #totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  table,tbody,tr,th,td{display:block}thead,colgroup{display:none}
+  tbody tr{display:grid;grid-template-columns:1fr 1fr;margin:0;border-bottom:2px solid #94aea5}
+  tbody tr:last-child{border:none}
+  tbody th,td.impact{grid-column:1/-1}
+  th,td{padding:9px 11px;font-size:13px;border-bottom:none}
+  tbody th{background:#edf2ef}
+  tbody th small{display:inline-block;margin-left:8px}
+  td:before{content:attr(data-label);display:block;font:600 12px system-ui,sans-serif;color:#415b56;margin-bottom:4px}
+  td.impact:before{display:none}
+  header section small{margin:0}
+}
+@media(max-width:630px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}header section{gap:8px 18px}header section small{font-size:11.5px;width:100%}#totals button{font-size:13px}.stat{display:grid;gap:1px}.stat b{font-size:18px}#summary{font-size:14px}.intro{margin-top:19px}.line{gap:6px}.bar button{padding:6px 9px}.intro p{font-size:14px}}
+@media print{.filters,.bar button,#save{display:none}thead th{position:static}}
+</style>
+<header><section><strong class="brand"><svg width="30" height="30" aria-hidden="true" viewBox="0 0 30 30"><rect width="30" height="30" fill="#006457" rx="7"/><path d="M4 20h3V10h5v10h5V10h5v10h4" stroke="white" stroke-width="2.1" fill="none"/></svg>mimic</strong>
+<span>Board measurements</span><small>22 Dec · Pico W &nbsp; / &nbsp; RP2040 &nbsp; / &nbsp; 20002927 &nbsp; / &nbsp; 125 MHz</small></section></header>
+<main>
+<div class="between intro"><div><h1>Where the chips differ</h1><p>Pick a circuit to see which readings it missed. The earlier predictions stay beside the observations.</p></div>
+<button id="save">Save filtered TSV ↓</button></div>
+<div id="totals" role="group" aria-label="Choose a circuit"></div>
+<p id="summary" role="status"></p>
+<div class="filters">
+<label>Evidence<select id="source">
+<option value="observed">644 · Exclude inferred</option>
+<option value="attached">623 · Two supplied files</option>
+<option value="printed">634 · Printouts only</option>
+<option value="all">944 · Include inferred</option>
+<option value="inferred">300 · Inferred only</option>
+</select></label>
+<label>Results<select id="result"><option value="miss">Differences</option><option value="all">All readings</option><option value="hit">Matches</option><option value="changed">C2 and E1 differ</option></select></label>
+<label>Effect on a program<select id="effect"><option value="all">Any effect</option><option value="Y">Unattended</option><option value="H">Host only</option><option value="R">Reserved words</option><option value="W">Excessive width</option></select></label>
+<label>Probe<select id="probe"><option value="all">All probes</option></select></label>
+<label>Find a row<input type="search" id="search" placeholder="Name or value" autocomplete="off"></label>
+<button id="clear">Reset</button>
+</div>
+<div class="between bar">
+<div class="line" id="examples"><button data-jump="mov">MOV on pins</button><button data-jump="D3X">Interruptions</button><button data-jump="D3T">Issue timing</button><button data-jump="D3F2">Feedback</button></div>
+<div class="line"><span id="rows" aria-live="polite"></span><button id="back" aria-label="Previous rows">←</button><button id="next" aria-label="Next rows">→</button></div></div>
+<div id="reading"><table aria-label="Predictions, observations and circuit results">
+<colgroup><col style="width:16%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:14%"></colgroup>
+<thead><tr><th>Probe and row</th><th>Predictions</th><th class="board">RP2040</th><th data-chip="6">main / candidate-A</th><th data-chip="8">C2</th><th data-chip="9">E1</th><th data-chip="10">D2</th><th id="impact">Effect on E1</th></tr></thead>
+<tbody id="results"></tbody></table><p id="empty" hidden>No matching rows. Clear the filters or change the selected circuit.</p></div>
+</main>
+<footer>
+<details open><summary>How to read this table</summary>
+<p>An underline marks a difference. The last column describes the selected circuit. Unattended means a supported program can observe a difference after setup without host intervention. Raw reserved words and unsupported widths can also change autonomous execution. Host-only rows involve intervention or register observation.</p>
+<p>D3T compares the counter difference between IRQ_FORCE and SM0_INSTR. Each added NOP must advance the counter by one. The raw counts depend on bus spacing. Restart compares parity in a two-instruction loop. A difference of one shows an odd number of lost issues.</p>
+<p>D3T, restart, delay, IN and TXSTALL are decimal. Other instruction values are hexadecimal. A dash means no prediction was recorded. The 300 inferred results come from a published equality count. Their individual serial printouts are unavailable.</p>
+<p>The two supplied files cover the indicated device. Older results include published and transcribed observations. The five columns of circuit data are digital replays. All main and candidate-A values agree, so they share one display column. Each remains separate in the download.</p>
+</details>
+<small>Source · rows.tsv &nbsp; SHA-256 &nbsp; @@SHA@@</small></footer>
+<script>
+"use strict";
+const raw=@@TABLE@@;
+const [heading,...body]=raw.trimEnd().split("\n");
+const data=body.map(line=>line.split("\t")),id=s=>document.getElementById(s);
+const names={6:"main / candidate-A",8:"C2",9:"E1",10:"D2"},chips=[6,8,9,10];
+const probes={D3:"Outputs",D3S:"STATUS",D3E:"Counts & FIFO",D3X:"Interruptions",D3P:"Interactions",D3F2:"Feedback",D3T:"Issue timing",restart:"Restart",delay:"Delay",TXSTALL:"TXSTALL",reserved:"Reserved",IN:"Stalled IN",corners:"FIFO corners",random:"Program batches"};
+const codes={Y:"Unattended",H:"Host only",R:"Reserved word",W:"Excessive width"};
+const key=k=>k===6?"main":names[k],miss=(r,k)=>r[11].split(",").includes(key(k));
+const add=(el,tag,text,cls="")=>{
+ const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;el.append(n);return n;
+};
+let k=9,start=0,subset=[],jump="",perPage=24;
+for(const name of new Set(data.map(r=>r[1])))id("probe").add(new Option(name===probes[name]?name:name+" · "+probes[name],name));
+function totals(rows){
+ const count=t=>rows.filter(r=>miss(r,t)).length;
+ for(const t of chips){
+   let btn=id("chip"+t);
+   if(!btn){
+     btn=add(id("totals"),"button","");btn.id="chip"+t;
+     btn.onclick=()=>{k=t;refresh();};
+   }
+   btn.setAttribute("aria-pressed",String(k===t));btn.textContent=names[t];
+   const s=add(btn,"div","","stat"),n=count(t);
+   for(const [v,label] of [[rows.length-n," matched"],[n," different"]]){
+     const item=add(s,"span","");add(item,"b",String(v));item.append(label);
+   }
+ }
+ const diff=rows.filter(r=>miss(r,k)),s=id("summary");s.replaceChildren();
+ add(s,"strong",names[k]+" · "+diff.length+" differences");
+ s.append(" across "+rows.length+" rows. "+["Y","R","W","H"].map(c=>
+    diff.filter(r=>r[12]===c).length+" "+({Y:"in supported unattended use",R:"with reserved words",W:"with excessive widths",H:"with host activity"})[c]).join(", ")+".");
+}
+function timing(value){
+ const values=value.split(" ").map(Number);
+ const n=values[1]-values[3];
+ return "Offset +"+n+(n===1?" clock":" clocks");
+}
+function row(r){
+ const tr=add(id("results"),"tr",""),test=r[1],inferred=r[13]==="inferred";
+ const who=add(tr,"th",test+" · "+r[2]);who.scope="row";
+ add(who,"small",r[0]);add(who,"small",r[13]);
+ function cell(label,cls=""){
+   const td=add(tr,"td","",cls);td.dataset.label=label;return td;
+ }
+ function reading(td,v){
+   if(test==="D3T")add(td,"small",timing(v));
+   add(td,"div",v==="-"?"—":v,"value");
+ }
+ const p=cell("Predictions");
+ let cues=["Earlier","Alternative"];
+ if(["D3X","D3P","D3T","restart","delay"].includes(test))cues=["Queued","Direct"];
+ if(test==="D3F2")cues=["2 / 4 clocks","1 / 3 clocks"];
+ if(test==="reserved")cues=["Model","No-op"];
+ if(r[4]!=="-")add(p,"small",cues[0]);
+ reading(p,r[3]);
+ if(r[4]!=="-"){add(p,"small",cues[1]);reading(p,r[4]);}
+ const board=cell("RP2040","board");
+ if(inferred)add(board,"small","Inferred equality");
+ reading(board,r[5]);
+ for(const t of chips)reading(cell(names[t],(miss(r,t)?"diff ":"")+(k===t?"focus":"")),r[t]);
+ const note=cell("Effect","impact");
+ if(miss(r,k)){
+   add(note,"span",codes[r[12]],"badge");
+   if(test==="restart")add(note,"small","Odd number of issues lost");
+   if(r[12]==="W")add(note,"small","Outside side-set counts 0–5");
+ }else add(note,"span",inferred?"Inferred match":"Match","agree");
+}
+function refresh(keep=false){
+ if(!keep)start=0;
+ const q=id("search").value.trim().toLowerCase(),result=id("result").value,effect=id("effect").value;
+ const rows=data.filter(r=>{
+   switch(id("source").value){
+     case "observed":return r[13]!=="inferred";
+     case "attached":return /^(raw\.txt|pico-2026-12-22-extra\.txt):/.test(r[0]);
+     case "printed":return r[13]==="printout";
+     case "inferred":return r[13]==="inferred";
+     default:return true;
+   }
+ });
+ totals(rows);
+ subset=rows.filter(r=>
+   (result==="all" || (result==="changed"?r[8]!==r[9]:miss(r,k)===(result==="miss"))) &&
+   (effect==="all" || (r[12]===effect && miss(r,k))) &&
+   (id("probe").value==="all" || r[1]===id("probe").value) &&
+   (jump!=="mov" || (r[1]==="D3" && ["mov","live-mov","hold-mov"].includes(r[2]))) &&
+   (!q || r.slice(0,11).join(" ").toLowerCase().includes(q)));
+ id("results").replaceChildren();
+ id("impact").textContent="Effect on "+names[k];
+ document.querySelectorAll("th[data-chip]").forEach(th=>th.classList.toggle("focus",Number(th.dataset.chip)===k));
+ for(const r of subset.slice(start,start+perPage))row(r);
+ const n=subset.length;
+ id("empty").hidden=!!n;id("save").disabled=!n;
+ id("rows").textContent=n?(start+1)+"–"+Math.min(start+perPage,n)+" of "+n:"0 rows";
+ id("back").disabled=!start;id("next").disabled=start+perPage>=n;
+}
+function reset(){
+ k=9;jump="";id("search").value="";
+ for(const el of document.querySelectorAll("select"))el.selectedIndex=0;
+}
+for(const el of document.querySelectorAll("select,input"))el.oninput=()=>{
+ if(el.id==="search" || el.id==="probe")jump="";
+ refresh();
+};
+id("back").onclick=()=>{start-=perPage;refresh(true);};
+id("next").onclick=()=>{start+=perPage;refresh(true);};
+id("clear").onclick=()=>{reset();refresh();};
+for(const btn of document.querySelectorAll("[data-jump]"))btn.onclick=()=>{
+ reset();jump=btn.dataset.jump;
+ id("result").value="all";
+ if(jump==="mov"){k=8;id("probe").value="D3";id("search").value="mov";}
+ else{id("probe").value=jump;if(jump==="D3T")k=10;}
+ refresh();
+};
+id("save").onclick=()=>{
+ const blob=new Blob([[heading,...subset.map(r=>r.join("\t"))].join("\n")+"\n"],{type:"text/tab-separated-values"});
+ const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="measurements.tsv";link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
+refresh();
+</script></html>

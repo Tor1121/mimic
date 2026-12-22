@@ -1,0 +1,62 @@
+{
+  "e1": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "e2": "70c7652aded866a2ab3667f1eb054d1de7b8c089",
+  "machines": {
+    "0": {
+      "state": 266,
+      "outputs": 28,
+      "proof": "0abd4758b277669673db08b96969042cb05742e289411ee5ce9792df2b2b668d",
+      "fills": [
+        "zero",
+        "one"
+      ],
+      "witnesses_per_fill": [
+        "poll",
+        "forced WAIT 1 IRQ4 with IRQ6 high",
+        "release IRQ4 with all others high"
+      ]
+    },
+    "1": {
+      "state": 266,
+      "outputs": 28,
+      "proof": "0abd4758b277669673db08b96969042cb05742e289411ee5ce9792df2b2b668d",
+      "fills": [
+        "zero",
+        "one"
+      ],
+      "witnesses_per_fill": [
+        "poll",
+        "forced WAIT 1 IRQ4 with IRQ6 high",
+        "release IRQ4 with all others high"
+      ]
+    },
+    "2": {
+      "state": 266,
+      "outputs": 28,
+      "proof": "0abd4758b277669673db08b96969042cb05742e289411ee5ce9792df2b2b668d",
+      "fills": [
+        "zero",
+        "one"
+      ],
+      "witnesses_per_fill": [
+        "poll",
+        "forced WAIT 1 IRQ4 with IRQ6 high",
+        "release IRQ4 with all others high"
+      ]
+    },
+    "3": {
+      "state": 266,
+      "outputs": 28,
+      "proof": "0abd4758b277669673db08b96969042cb05742e289411ee5ce9792df2b2b668d",
+      "fills": [
+        "zero",
+        "one"
+      ],
+      "witnesses_per_fill": [
+        "poll",
+        "forced WAIT 1 IRQ4 with IRQ6 high",
+        "release IRQ4 with all others high"
+      ]
+    }
+  }
+}

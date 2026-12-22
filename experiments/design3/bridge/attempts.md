@@ -193,3 +193,70 @@ The values depend on the sender schedule. Compare the older
 host and peripheral files to test the effect of the new chip on
 the old program. Keep the transfer payloads and all clocks fixed.
 It will follow the E1 two-core run on the same single worker.
+
+20:43 UTC. The independent decoder generated a 14,808-byte
+standalone HTML page. The offline SPI command preflight with
+the short capture's page digest and a provisional phase passed
+with four program bursts of 25, 32, 32 and 30 words and a
+one-clock lead. That plan would take 31,681 clocks. The full
+trial computes its enable phase from the actual last direct
+write. Started a fresh E1 compilation of the unmodified core and
+port connected by the two-source test harness.
+
+20:45 UTC. Ranked the presentation checks before publishing the
+timeline. First prove all 83 packet labels, both decoded reports,
+chart, startup disclosure and hashes remain accessible offline
+at phone and desktop widths. Then improve any awkward scrolling,
+clipped elements or controls. Keep the delivered HTML script-free.
+A regression run needs a browser and its driver, with no network.
+
+20:46–20:51 UTC. The first offline Chromium check passed the
+receipt, SVG label bounds, keyboard and pointer toggles, no
+requests, no JavaScript errors and whole-page overflow checks at
+320, 375, 412, 768, 1,024 and 1,440 CSS pixels. Screenshots at
+375 and 1,440 exposed a weakness in the test. At 375 the startup
+table, inputs, poll results and chart still needed local horizontal
+scrolls of 110, 122, 188 and 303 pixels. This hid the ACK and
+outgoing checksums at first glance.
+
+20:52 UTC. Render a labeled grid for each table on small screens,
+keep the full chart scale, resize its labels and spell out the
+measured overlaps in the caption. Rebuild from the original two
+raw captures. Also require zero *local* horizontal scrolling on
+all six widths, no hidden data and no overflowing table cells.
+The browser runs share a single worker with the E1 compilation by
+pausing the active compiler during each run.
+
+20:58 UTC. The 320-pixel check rejected the enlarged label on
+frame 14. Reserve extra space at the top and bottom of the SVG
+for the taller font. Retain the text bounding-box checks and
+print the geometry on any further failure.
+
+21:02 UTC. The revised [packet timeline](timeline.html) passed
+at 320, 375, 412, 768, 1,024 and 1,440 pixels. All 24 local
+scroll distances and all page overflow distances were zero.
+Tested opening the 59-packet startup disclosure by pointer and
+closing it by keyboard at each width. The checker found all
+26 chart intervals, all seven replies and the expected ingress
+and egress checksums, with no page errors or network requests.
+Inspected 375- and 1,440-pixel screenshots. The mobile display
+now shows both the hidden ACK and the suppressed duplicate.
+
+The delivered page was generated from the two direct full C2
+captures above. The reader was unchanged. The new generator's
+SHA-256 is
+`3a325fe1db628043921623396426e230dfa1809a3cf599812771adbb458e6948`.
+Its 23,606-byte HTML output has SHA-256
+`ebbca0c07021749b5d511303ded7a88f75cc0e7df066e0d51e927dec3df5b5cf`.
+The separate [browser check](browser.py) uses the corresponding
+8,144-byte receipt. The same page can be opened without the
+simulator, Python or the original recordings.
+
+21:03 UTC. Brought the E1 direct replay forward to check the
+two chips independently while the serial harness was still
+compiling. The first attempt to share the compiler's worker
+stopped before replay when a compile step had already finished.
+Started in the next step, with the compiler paused. Digest each
+raw tape against the C2 receipt, then stream its bytes to the
+canonical E1 `Vreplay_top`. Keep the same test commands, control
+software results and recorded inputs, including the lost ACK.

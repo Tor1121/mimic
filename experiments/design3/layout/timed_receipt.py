@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from reproduce_sta import CORNERS, load, require, sha
 
-COUNT={"c2":5724,"d2":5726}
+COUNT={"c2":5724,"d2":5726,"e1":5742}
 TAG="773f7fb7de14f41ede6586c1e976e08766734a80"
 STIMULUS="a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a"
 

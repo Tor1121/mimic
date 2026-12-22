@@ -319,3 +319,388 @@ from the source identities, saved queries, verdicts, VCD assignments
 and fixed four-state replays. Each receipt is 1,228 bytes. The
 uncut follow-through remains a separate test. The altered C2 input
 and all uncut D2 and latch package checks are still pending.
+
+## 18:38 UTC. FF package and independent peer check on C2
+
+The altered FF run also passed. The input differs only at 22,928
+through 22,935, where one MOSI bit remains high instead of low.
+All 24 output bits agreed through clock 23,343. The first change was
+at 23,344, with levels `0f` unchanged and enables `33` versus `c9`.
+The two outputs differ over all remaining 6,788 clocks. The only
+changed lines are OE and the serial replies for the two raw OE reads.
+The independent decoder verified all 99 legal commands on each tape,
+including both raw-bank readbacks and the post-inversion values
+`e3` versus `55`. The altered SHA-256 is
+`84efdabc5ccd38cd38ef6c69f638450353f59946a7e1b13d456170f475e5a3df`.
+The pair took 718.83 user and 16.00 system CPU seconds under load
+over 147 minutes of elapsed time.
+
+## 18:39 UTC. Storage audit
+
+The compiled FF package contains 171 LATCH=0 parameters with
+2,963 stored and 177 constant paths. Rank a repetition of both
+commands with the top-level storage switch set to one, checking that
+the same paths use latches and the complete input and output tapes
+remain identical. Run it serially after both FF variants, subject
+to availability during the physical runs.
+
+## 19:47 UTC. D2 clean package
+
+The D2 clean run reproduced the complete C2 output digest and the
+same handoff and quad clocks. All seven deliberately changed
+observations were caught. The second run with the one-bit change
+is in progress. The D2 FF comparison and both latch comparisons
+remain unconfirmed until the corresponding files exist.
+
+## 20:04 UTC. Observer audit before the latch repeats
+
+The first comparison allows MISO to differ throughout the two OE
+read windows. The independent decoder already checks both payloads.
+A stronger check would constrain every MISO clock, including status,
+between-bit transitions and the short streaming prefetch after the
+last data bit. This costs a host-side comparison and no simulations.
+
+The SPI serializer sees each falling SCK through two input stages.
+The speculative MISO update appears two clocks after the external
+fall, while deselection needs both clean samples and takes three.
+For a select interval starting on clock s, the byte difference is
+`3c XOR c9 = f5`. Thus MISO should differ on offsets 66–97,
+106–113 and 122–129. A second word starts loading before the host
+deselects. It exposes the differing MSB again on offsets 322–326.
+That predicts 53 changed MISO clocks per read and 106 overall.
+The recorded C2 FF files show these exact runs at starts 23,684
+and 26,340. Their first OE difference is `fa` on 23,344 and is
+`f5` on every later clock, including after inversion.
+
+## 20:06 UTC. Ranked checks while the long FF run completes
+
+1. Add a separate exact wire reviewer. Reconstruct the expected
+   24-bit XOR at every clock from the byte order, register replies,
+   filtered select and two-stage speculative MISO timing. Reject a
+   one-clock-late MISO change even if all ordinary sampled words
+   survive. Reject a short streaming-tail error as a separate control.
+   Reuse the captured files and leave the older review intact.
+2. For E1 first replay the eleven existing C2 core tapes, then repeat
+   with just the measured and version-0 compatibility bits changed.
+   Altering an expected input bit must produce the same first failure.
+   Re-extract the FF and latch writer-port cones from E1. Match every
+   port bit, driver, cell type and parameter, including all feedback
+   and reset connections, to the corresponding proven C2 netlist.
+   Require a bijection and rejected corrupted graphs. Only if the
+   graphs agree can the C2 result transfer structurally.
+3. Defer long direct E1 package or fault simulations while the
+   integrated demos and C2/D2 storage comparisons are running. The
+   two short checks add no hardware, edits to existing scripts or
+   changes to the completed proofs.
+
+## 20:07 UTC. Exact MISO-difference clocks
+
+The separate reviewer passed on the C2 FF pair in 1.58 user CPU
+seconds. The complete 24-bit difference matched on all 30,132 clocks.
+There were 6,788 changed OE samples and exactly 106 changed MISO
+samples. Eight corruptions were identified at the exact requested
+clock, including shifted MISO responses at 23,750 and 26,406 and
+damage to the last speculative output at 24,010 and 26,666. Both
+shifted responses preserved every rising-edge data and status sample.
+
+## 20:11 UTC. Ranked E1 handoff variant
+
+The ordinary four-program handoff exercises OUT gates. To distinguish
+E1 on visible pins, replace only SM2's second OUT with MOV PINS, ~OSR.
+Keep the eight visible outputs, inline selector 8 and initial nine-bit
+claim. Choose 19a or 09a as the remaining OSR bits. Both invert to
+the same visible 65. They differ only in the hidden post-inversion
+selector. The first should expose fresh 0f/33 on E1 with MEASURED,
+the second should claim 65/33. C2 and E1 with the option off should
+always claim 65/33. Check both bit-7 settings on E1 too.
+
+Rank the unchanged controls first, then the new MOV handoff, then
+retaining opposite expectations with just one hidden bit changed.
+Predict the first wrong clock at 235 and check the upper shift count
+is nine. The parked pair should be 69/3c or 65/3c, so pins 2 and 3
+distinguish the modes without a timed capture. This reuses existing
+core binaries, requires one program word substitution and no new gates.
+
+## 20:16 UTC. E1 extraction and visible MOV handoff
+
+Both E1 cones extracted. Yosys reported no hierarchy problems and
+each cut retained 96 independent auxiliary inputs. Combined host and
+Yosys CPU was 27.73 user plus 5.40 system seconds over 434.36 elapsed
+seconds. The script's argument parser and imports were tidied after
+starting. The extraction and identity operations stayed unchanged.
+
+The new MOV case passed on two C2 RTL tapes and eight E1 tapes in
+both the E1 software model and core RTL. Four one-bit edits all
+first failed at 235 as predicted. The disabled case also first
+failed there on C2. The parked output is 65/3c with MEASURED off
+or the source bit low, and 69/3c with MEASURED on and source high.
+Both settings of bit 7 gave the same behaviour. The core run took
+2.22 user plus 0.79 system CPU seconds over 47.83 elapsed seconds.
+See [the programs and command](MOV.md) and [hashes](mov.json).
+
+## 20:20 UTC. Independent transfer completed
+
+Re-cutting the saved C2 and E1 elaborations gave exactly the original
+cut files for each. Both normalized writer graphs matched byte for
+byte. Complete renaming and reversed cell order passed. Swapping
+two mask inputs, inverting reset polarity, bypassing the output
+inverter and aliasing a primary input each failed on both storage
+choices. FF used 171 primitive cells and the latch cut used 257.
+E1 accepted the 28 ordinary tapes and detected all 16 damaged ones
+at 235. All four option readbacks passed. The review consumed 7.99
+user and 4.79 system CPU seconds over 179.57 elapsed seconds.
+
+The exact MOV command in the instructions also passed in default
+text mode, showing eight E1 rows and both baseline C2 rows, and the
+extractor's new argument parser displayed the expected usage. The
+text-mode run consumed 2.86 user and 0.94 system CPU seconds. Leave
+the optional full latch repeats deferred during the D2 FF negative.
+
+## 20:22–20:24 UTC. Watchdog audit and ranked reproducer
+
+Code review found that a retiring IRQ WAIT stores its delay before
+the first watchdog poll. The timeout clears phase and redirects
+the PC but does not touch that count. A scratch test was ranked in
+its own log before running and exercised address 2 as the vector.
+The first marker was t33 with IRQ WAIT 4 [31] on E1, t2 with no delay,
+t1 on C2, t1 on E1 with the option off, and t1 for ordinary WAIT 1 IRQ 4
+[31] on E1. With exact limit five, E1 produced t37. Independent debug
+reads located the PC at 2 before t2, WDT set before t3, and phase
+clear with 29 delay ticks before t4. A prediction of t2 failed at
+the exact first wrong edge. Eight accepting traces and one intended
+failure consumed 0.57 user CPU seconds.
+
+Promote that issue to a small independent reproduction. First
+keep the autonomous controls and debug tape. Second distinguish
+ordinary release by clearing IRQ4 from SM1 on t4. Check both undelayed
+and delayed release with no watchdog. Third, use a paused old delay
+and a forced WAIT to check whether a timeout can carry a stale count
+into a vector by a second route. Test only by replay and retain the
+original E1 source and proofs. Watchdog behavior is specific to this
+extension, separate from the measured PIO compatibility differences.
+
+## 20:26 UTC. Both routes and normal release
+
+All 15 tapes passed. Five earlier forecasts each failed at the
+predicted edge. The paused NOP[31] with a forced WAIT reached
+PC 2 while disabled. The vector wrote immediately on C2 after
+resume and at t31 with E1 measured behavior. A companion machine
+cleared IRQ4 on t4 with the watchdog off. C2 and E1 both wrote on
+t6 without delay and t37 with [31]. E1 rejected t5 and t36.
+The extended check took 1.76 user and 0.78 system CPU seconds.
+The earlier full set of 15 tapes had combined SHA-256
+`02e5a80a9639518fd9648563a803228520d1bb18b5cf92f3686e0438b16dd627`.
+
+The register description explicitly grants success if the condition
+is met on the last tick. Add two boundary controls to check a
+successful release exactly when the timeout comparison becomes due,
+including the normal delayed issue. The first stall is t0 for C2
+and the first poll at t1 for E1. When the flag clears on t4, compare
+exact thresholds six and five respectively. Check FDEBUG remains zero.
+
+## 20:28 UTC. Watchdog boundary accepted
+
+Both last-tick cases accepted the normal marker on t37 with FDEBUG
+clear. All 15 earlier binary inputs also matched their previous files
+byte for byte. The [17-tape run](watchdog.json) with five early
+forecast controls consumed 2.13 user and 1.06 system CPU seconds,
+48.72 elapsed seconds. See [the rule, timing, proof boundary and
+reproduction](WATCHDOG.md). The original power-of-two threshold is
+outside these exact-mode examples.
+
+## 20:31 UTC. Ranked next checks for the measured-mode redirect
+
+1. A new independent native-bus sweep on E2 checks the first visible
+   handler issue for all 32 pending delays. Cover autonomous IRQ WAIT
+   and a forced WAIT interrupting a paused delay, exact and logarithmic
+   watchdogs, early release, release on the due tick, one tick late,
+   permanently absent and watchdog disabled. Route success and timeout
+   through different marker bits. Compare E1 and the option-off case,
+   including deliberate cross-prediction failures. Concatenate cases
+   from one reset, with explicit cleanup between programs, for small
+   replay overhead. No chip changes in this work. This is the first
+   priority because E2 is being evaluated as a correction to E1.
+2. Test whether an ordinary IRQ WAIT sees a peer clear one tick before
+   issuing its next instruction. The optional no-pin probe compares
+   synchronised decrement loops and includes known NOP controls. This
+   addresses sampling latency outside the current stationary snapshots
+   and the existing optional side-set and stopped-machine probes.
+
+## 20:32 UTC. First concatenated setup
+
+The C2 option-off reference rejected the read before clock 6. The
+forced JMP 0 had just entered the execution slot. FORCED and
+EXEC_VALID were still set (0x0a002000 versus 0x00002000). Insert one
+execution clock before checking the clean state. For the reciprocal
+negative controls leave the post-timeout STATE diagnostic idle, so the
+first difference is an enable on a real issue, not the earlier debug
+read of the retained delay.
+
+The next C2 run stopped on clock 24 with PC 0 instead of 3.
+DIV, LIMIT, EXT and the program writes were packed back-to-back.
+The configuration sequencer only takes another request on its
+third edge. Supply the two idle clocks after each sequenced write.
+Keep ordinary controls and readbacks timed as before.
+
+## 20:34 UTC. Sticky bit through a paused timeout
+
+The C2 option-off reference then passed all 89,284 clocks. E1
+stopped at clock 53,054 on FDEBUG (0x10000000 instead of zero).
+The flag had been set in the disabled interval and remains set
+through the retained delay after resume. The observer checked the
+old tick against the resume clock. Count the paused flag as already
+set throughout the remaining delay. E1's autonomous half had passed.
+
+## 20:35 UTC. E1 reference passes
+
+Corrected E1 matched all 105,860 clocks. Forecasting the E2 handler
+edge against E1 first failed at clock 43 for IRQ WAIT and 53 for
+paused WAIT. In a late peer-clear case the IRQ read can coincide with
+a PC check. Add a final IRQ check for each autonomous case, including
+the last late tick, so a missing peer clear cannot pass unnoticed.
+Keep the reciprocal E1/E2 failures on the actual enable marker.
+
+## 20:37 UTC. Next supporting check while the E2 binary links
+
+The independent E2 model accepted 80 boundary cases over 5,266 clocks.
+The optional no-pin check will use D3K as its label. Reuse the
+already guarded D3J setup, fresh-board checks and cleanup with a
+different body. Rank a matched pair and known one-tick offset first,
+then IRQ WAIT delays 0, 1 and 31, with both assignments of the two
+machines. Predict before running the model or either RTL. If a peer
+clears IRQ4 on t4 and starts decrementing X on t5, the waiting
+machine should finish with X larger by D for immediate release or
+D+1 if it spends a tick seeing clear. Include final PCs, FIFO guards,
+a lower bound on counter advances and the upper bound against wrap.
+Exercise both timing hypotheses, incorrect records and interruption
+during the enabled interval on a simulated port. This is supporting
+material only. There is no new hardware observation.
+
+## 20:39 UTC. Autonomous probe controls
+
+The final C2 and E1 reference checks passed at 89,988 and 106,564
+clocks. The E2 forecast is 96,644 clocks. Native E2 replay is still
+pending. In D3K rehearsal both timing forecasts and record controls
+passed. The artificial interruption guard then reported the IRQ had
+already cleared. Three clocks pass inside the synthetic write after
+starting the pair. Two additional test clocks covered t3 and t4, the
+peer clear. Inject immediately after the write while IRQ4 is high.
+The optional board script itself is unchanged.
+
+## 20:40 UTC. D3K rehearsed without a board
+
+The 6,002-byte ASCII script cross-compiled to 2,843 bytes with the
+local MicroPython compiler. Its guarded entry point separated both
+synthetic timings and passed 15 adverse cases. These include a forced
+interrupt while IRQ4 is high and full cleanup after loss of the peer
+clear. Direct uncut C2 and E1 replay both passed 2,014 clocks for
+the ten runs. Both rejected the extra decrement forecast at clock
+605. These use the same eight program words and count X directly
+after exactly 160 enabled ticks. E2 is still pending.
+
+The new recovery driver was initially called redirect.py. The separate
+symbolic proof now has that name in the measured directory, so the
+native driver is recovery.py here. The prediction logic is unchanged.
+
+## 20:42 UTC. Unrelated flags
+
+The initial clear cases had every IRQ flag low when IRQ4 cleared.
+A design that required all IRQs clear could therefore agree with the
+whole sweep. Prioritize separating these conditions in the same
+programs before E2 is available. Keep IRQ6 high in every nine-attempt
+case, verify its value both before launch and after recovery, and
+clear all IRQ bits between cases. This adds 1,280 clocks per tape.
+All other thresholds and controls stay as before.
+
+Inspection caught a duplicated setup insertion inside the marker
+observer before simulation. Remove that insertion and update IRQ
+readbacks to retain the unrelated bit throughout. Expand the software
+sample to 160 cases to exercise the separate flag too.
+
+## 20:45 UTC. Unrelated flag accepted on both reference cores
+
+C2 accepted 91,268 clocks in the revised option-off tape and E1
+accepted 107,844 clocks in the measured tape. The E2 model accepted
+160 cases and 11,004 clocks. Its model readbacks include the IRQ6
+sentinel. The final E2 native forecast has 97,924 clocks and the
+full comparison awaits the compiled binary. This preparatory run
+consumed 9.73 user and 0.57 system seconds, 156.85 seconds elapsed.
+
+## 20:54–20:59 UTC. E2 accepted
+
+[The complete regression](RECOVERY.md) passed five native tapes,
+479,572 clocks. E2 passed 97,924 measured clocks. The 9,920-clock
+reduction from E1 is 20 cases per delayed length, 1 through 31.
+All 768 successful launches kept their delay, including the 256
+last-tick successes. E2 with the option off passed the same 91,268
+clocks as C2 and E1. All four cross-forecasts failed at the expected
+enable, clock 43 or 53. The E2 model agreed for 160 endpoint cases.
+The [receipt](recovery.json) took 19.66 user and 1.99 system seconds,
+232.55 seconds elapsed including all controls and the model.
+
+[The autonomous counter check](PEER.md) matched 2,014 clocks on
+each of C2, E1 and E2, with a wrong immediate-issue forecast rejected
+at read 605 on each core. The measured E1 and E2 tapes were
+byte-identical. Repeating both synthetic alternatives, 15 adverse
+cases and all three native checks took 0.95 user and 0.35 system
+seconds, 6.50 seconds elapsed. [These results](peer.json) exercise
+digital predictions. The optional D3K probe remains unmeasured.
+
+## 20:59 UTC. Independent review of the accepted recovery tapes
+
+Before relying on the 9,920-clock difference, compare the two saved
+measured recordings apart from the generator. Decode the actual
+instructions and watchdog register fields, compare every register
+write, find the first nonzero OE in each launch and reconstruct the
+release tick. Check unchanged trials byte for byte. This is a local
+read-only review of the previously accepted records, with no new
+simulation or input.
+
+The independent readback recovered 704 launches of each type, 640
+timeouts including exactly 20 at every delay, 256 successful
+last-tick cases and 640 cases holding unrelated IRQ6 high. Filter
+to bus writes and the corresponding sequences agree in all 1,408
+pairs. All 788 unaffected trials were byte-identical including their
+readbacks. Each other trial shortened by exactly D clocks. The
+difference sums to 9,920. Local decode took 0.81 user and 0.11
+system seconds, 7.49 seconds elapsed.
+
+## 21:05 UTC. Publish the second decoder
+
+Rank a directly repeatable comparison of the saved measured tapes,
+without importing the generator or the model. Keep the accepted
+native inputs unchanged. Replace the exploratory checks with explicit
+errors, recompute lengths and hashes, decode the FDEBUG and unrelated
+IRQ sentinels and require negative controls for the command list,
+issue clock, destination and flag preservation. Then complete the D2
+package comparison and review reset, option and side-set coverage.
+
+## 21:06 UTC. Published reader accepted
+
+The standalone reader reproduced all counts and rejected all four
+semantic faults. A second run also checks every unused record-padding
+byte is zero before comparing trials byte for byte. It produced the
+same counts. The two runs took 0.79 and 1.06 user seconds, 0.11 and
+0.32 system seconds, 4.20 and 12.66 elapsed seconds.
+
+## 21:08 UTC. Ranked isolated side-set and WAIT proof
+
+The uncut D2 FF trial stays first. After that, use one low-priority
+Yosys process at a time and no layout jobs.
+
+1. Reconstruct side-set directly from raw instructions, reset-free
+   arbitrary SM state and configuration. Check all 32 target bits,
+   optional enable, clipping, wrap and both output lanes on every
+   issue, including stalled attempts and the line coder's second
+   half. Check the line coder's two level bits in the overlap
+   independently. This closes the previous no-flip precondition.
+2. Reconstruct WAIT from raw input pins and IRQ flags. In particular
+   use JMP_PIN plus only the two low index bits for source 3 when
+   enabled, and verify that V0 suppresses its stall without suppressing
+   side-set. Quantify over each SM number and all SM option values.
+3. Require witnesses for real consecutive WAIT attempts across a
+   transition, optional and clipped cases and a competing side bit
+   with opposite data. Mutate real source lines in temporary copies.
+   Keep failed and successful solver trials here. This is a one-step
+   SM check with witness traces, outside the package proof and the
+   separate scheduler and reset obligations.

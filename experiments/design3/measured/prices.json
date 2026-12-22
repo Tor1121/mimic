@@ -1,0 +1,351 @@
+{
+  "full": "af5c55dc64d8cadd88e1000fa5248a413101130fe2e5c7f6e126c816a9ab4f9b",
+  "scope": "isolated MRX machine with clock gates, 20.833333 ns ideal clock",
+  "generic": {
+    "c2": 7767,
+    "e1": 7988
+  },
+  "experiments": {
+    "without-fifo": {
+      "name": "without-fifo",
+      "sm_sha256": "131149364e7b604055bb4e87c47cd6d51d5697ba2cf6d15d190df06ea87d05c0",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 59217.3666,
+      "cells": 4681,
+      "ff": 266,
+      "clock_gates": 2,
+      "generic": 7986,
+      "sha256": {
+        "netlist": "687842b2e80a9748939276e9c93db371e5c998721dcc55748466b3bcfc19835a",
+        "slow": "0297635cbc3fc6e56fe75b99ac25a732d1a1101b2f4d6c9aa38701937df159a2",
+        "typ": "5f81f6eb49a3b4051bea76d26a99f7c817190712af35c54dad0e67c75b596a88",
+        "fast": "0980ffb6640b5b2a4a0021d8105599b2872199a19c7a0f5394c2a835bc3d80eb"
+      },
+      "setup_ns": {
+        "slow": 10.054162,
+        "typ": 13.850709,
+        "fast": 16.202538
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063324,
+        "fast": 0.039919
+      },
+      "increment_generic": 2,
+      "increment_ff": 0,
+      "increment_um2": 260.6688,
+      "increment_setup_ns": -0.372862,
+      "increment_hold_ns": -0.002283
+    },
+    "without-status": {
+      "name": "without-status",
+      "sm_sha256": "0f24d38b33259296b11d82613b85e3546e6422123f86739bdcd0cd92ecc5ec38",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 60088.1652,
+      "cells": 4699,
+      "ff": 265,
+      "clock_gates": 2,
+      "generic": 7980,
+      "sha256": {
+        "netlist": "4b99eb7b89605cd2b4fe75846726500408430d0effb3e4e8a0d02177aaa183d0",
+        "slow": "24c58962f26b30b0953a2b30fad1272c2ed2aa152b5d3f7279cee466b8fecc31",
+        "typ": "31ee30b6706f2a48991ad857f91630e84c4a7ff017d95960cec46fee9d983094",
+        "fast": "74c199c2be985fa30e31c2d73e9826170921832a48148db751adb53e819fafd6"
+      },
+      "setup_ns": {
+        "slow": 10.512603,
+        "typ": 14.139269,
+        "fast": 16.38698
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063213,
+        "fast": 0.039865
+      },
+      "increment_generic": 8,
+      "increment_ff": 1,
+      "increment_um2": -610.1298,
+      "increment_setup_ns": -0.831303,
+      "increment_hold_ns": -0.002229
+    },
+    "without-mov": {
+      "name": "without-mov",
+      "sm_sha256": "b15cee7e596b4dedd26c2c9620f56465444fa9d142c5ef87dd2cd9e06e12b87f",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 59033.2806,
+      "cells": 4662,
+      "ff": 266,
+      "clock_gates": 2,
+      "generic": 7956,
+      "sha256": {
+        "netlist": "7f8c62295db59e895acf9a3f2dda28b4c46d2d9dc9047936b3519ddbeb0a1814",
+        "slow": "8b3cfce603bec56257b29a4c703f9947bab25d4024956bd71d4a01b3ee0e276f",
+        "typ": "8e1b47f6c5f41426760803deac1a7dcc9c7c0f366d5b6696027f8ef0f19b2108",
+        "fast": "e4d4eeee46edc94f0fc514e0a16a25a170e0cf61967e5ed070c98445018405cb"
+      },
+      "setup_ns": {
+        "slow": 10.239367,
+        "typ": 13.953759,
+        "fast": 16.179495
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063325,
+        "fast": 0.039919
+      },
+      "increment_generic": 32,
+      "increment_ff": 0,
+      "increment_um2": 444.7548,
+      "increment_setup_ns": -0.558067,
+      "increment_hold_ns": -0.002283
+    },
+    "without-v0": {
+      "name": "without-v0",
+      "sm_sha256": "f558105f5521afc14f6f7fc1b6b8d9ee7f298eb5b97dcfd973dcb81b7c49255d",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 60305.7798,
+      "cells": 4670,
+      "ff": 266,
+      "clock_gates": 2,
+      "generic": 7983,
+      "sha256": {
+        "netlist": "b5db26bddd67cd9e02d1e706fdf45a3f98ae7f93dc4c3150064280a0fc2fb615",
+        "slow": "85f47b9b4ed433b2dd1b9d723a05dd3a99bb67debdb5804bfdb905c88028b052",
+        "typ": "e77867116c4d471010ed3980da80b3b9eb084cd1fb0d7c25524f81d41706c2aa",
+        "fast": "dd0be6716c1bb94f5f892dce239977ed62b3d61c377dedf4a03cc8249c9042a5"
+      },
+      "setup_ns": {
+        "slow": 9.150974,
+        "typ": 13.244045,
+        "fast": 15.768456
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063329,
+        "fast": 0.039932
+      },
+      "increment_generic": 5,
+      "increment_ff": 0,
+      "increment_um2": -827.7444,
+      "increment_setup_ns": 0.530326,
+      "increment_hold_ns": -0.002296
+    },
+    "without-read": {
+      "name": "without-read",
+      "sm_sha256": "2458f52955a9f429a0a2c96c1b1a0049b51e1adbba11beea0adc0ec7c9560aac",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 59322.2238,
+      "cells": 4636,
+      "ff": 266,
+      "clock_gates": 2,
+      "generic": 7972,
+      "sha256": {
+        "netlist": "d4b7357f9e7e71630e1afa471262cc1a6f99709928d892c4577e3d43f32b3d40",
+        "slow": "46fcd22dedc8a56a000a1bf8884b78222319836dc12d12faa8ff140a08ce942b",
+        "typ": "4668ba03e349f0acf5a01898ee0c1bbc268e9a125de5b71c313baf307b091ec9",
+        "fast": "714f0e7e92a63e8b7895d94fa037d505cd86962ed775a6bd7422b0cc1c702542"
+      },
+      "setup_ns": {
+        "slow": 10.084105,
+        "typ": 13.816545,
+        "fast": 16.129766
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063325,
+        "fast": 0.039919
+      },
+      "increment_generic": 16,
+      "increment_ff": 0,
+      "increment_um2": 155.8116,
+      "increment_setup_ns": -0.402805,
+      "increment_hold_ns": -0.002283
+    },
+    "without-force": {
+      "name": "without-force",
+      "sm_sha256": "198e93ecad1a72baaf3f28802249cf3545c84852be488a0b7b5277a9642f15ee",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 60119.5014,
+      "cells": 4779,
+      "ff": 266,
+      "clock_gates": 2,
+      "generic": 7984,
+      "sha256": {
+        "netlist": "9d1667e7c24abe97bb5121fbb4e35e38ab17345f28b79d884a037ec6164d7ce5",
+        "slow": "e0fa2cf6a7106b7ae001d54572ff9e84a729b624c141c0b841f074d0992e7f4f",
+        "typ": "aea013c0345bc34e7a39faeb4ff8f7c9d3a53d0dc5efe53ffca434686cdbbf02",
+        "fast": "0e700db93571a530687f823c139c46ac15aa54b67d76dfd6dbab33a09a901e5a"
+      },
+      "setup_ns": {
+        "slow": 9.756248,
+        "typ": 13.671782,
+        "fast": 16.057323
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063328,
+        "fast": 0.039932
+      },
+      "increment_generic": 4,
+      "increment_ff": 0,
+      "increment_um2": -641.466,
+      "increment_setup_ns": -0.074948,
+      "increment_hold_ns": -0.002296
+    },
+    "without-delay": {
+      "name": "without-delay",
+      "sm_sha256": "09a34420d60461fdf0b7ef4d2726e7eb7cf31485ab8c3be4f4067bda5511a758",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 58900.338,
+      "cells": 4713,
+      "ff": 266,
+      "clock_gates": 2,
+      "generic": 7978,
+      "sha256": {
+        "netlist": "a04b6e284aeb99cc1f05cbd1c12caf7f53be47061230ef584d4b5238f5224b66",
+        "slow": "3c6b8bac3b19d67265b893e5d868839dd4f936eaf699ce4ac3f131d67bb27133",
+        "typ": "70ed8120e9806cfde6e4366b08995fdc93306c17dce65f5c7f2752ae25a544d4",
+        "fast": "440d2ced2eb8aa9048a8a34528c19c3d5d1d6d1365f618d62220af43b7aae220"
+      },
+      "setup_ns": {
+        "slow": 9.991059,
+        "typ": 13.813249,
+        "fast": 16.081486
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063328,
+        "fast": 0.039932
+      },
+      "increment_generic": 10,
+      "increment_ff": 0,
+      "increment_um2": 577.6974,
+      "increment_setup_ns": -0.309759,
+      "increment_hold_ns": -0.002296
+    },
+    "without-irq": {
+      "name": "without-irq",
+      "sm_sha256": "fa8306aede6864a84367a2da13f43818a8df2938671c293a902b7b020021b398",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 59126.4198,
+      "cells": 4609,
+      "ff": 263,
+      "clock_gates": 2,
+      "generic": 7849,
+      "sha256": {
+        "netlist": "9ed7e53309d331d9e014efe3e9ee3ea2f5f727eb974d88a0b5bd78d847edf38e",
+        "slow": "abe9e8f39e58fb08fa3a566a553a3d3500968b2423ea306f027d8ac9e7a837af",
+        "typ": "c452c207a964a106a924738f2ab70868b882e1bcdc3a5a1305f180cf737a3b2d",
+        "fast": "856c350c0429b9609ff0203843e0987ceacb8809a43d538f3377d0a1dfa6928b"
+      },
+      "setup_ns": {
+        "slow": 11.054715,
+        "typ": 14.476126,
+        "fast": 16.582388
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063329,
+        "fast": 0.039932
+      },
+      "increment_generic": 139,
+      "increment_ff": 3,
+      "increment_um2": 351.6156,
+      "increment_setup_ns": -1.373415,
+      "increment_hold_ns": -0.002296
+    },
+    "without-pair": {
+      "name": "without-pair",
+      "sm_sha256": "a5f24ecade110aecac1668278548230be6b923ef50a4368ef7c5c675e41f2fdc",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 59872.554,
+      "cells": 4642,
+      "ff": 265,
+      "clock_gates": 2,
+      "generic": 7978,
+      "sha256": {
+        "netlist": "e12faa3bb75429e8596216370ea3994e1d08a0d5f817142407d79f41884fa4a6",
+        "slow": "a11e4c03f670dd93b28eea769cb187a9696d2ef12f7b29d841b186a2cfa2de08",
+        "typ": "42c62873f9322867ea075004863063ef69bb8cd6a5e0e2201862e794959565a6",
+        "fast": "e39369b1c6fdd9fb153ea3475297b43abff8004538026ae8c293d99b790bb0d6"
+      },
+      "setup_ns": {
+        "slow": 9.98987,
+        "typ": 13.802814,
+        "fast": 16.146879
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063199,
+        "fast": 0.039858
+      },
+      "increment_generic": 10,
+      "increment_ff": 1,
+      "increment_um2": -394.5186,
+      "increment_setup_ns": -0.30857,
+      "increment_hold_ns": -0.002222
+    },
+    "one-restart": {
+      "name": "one-restart",
+      "sm_sha256": "f932249ccae169c8ff898e9e215d4121b87ad0604ef37721aa8a8160f7c61c94",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 59478.2244,
+      "cells": 4625,
+      "ff": 266,
+      "clock_gates": 2,
+      "generic": 7991,
+      "sha256": {
+        "netlist": "5c2f8c850a19efdab073d4af81f6c37982cf6724779ea7b925f8205c3cd7b18a",
+        "slow": "f78279c6c03091c7b826c6da5c71727956efdeb521b7b43b6d9c34fede68daf4",
+        "typ": "272f2ad64078f5ae8fc2e4de1a558dd6fa247f8facf1e27ae1e9b1a1bbb36b4d",
+        "fast": "b1eec613625ef3b77d3cd5443cbb832a905576f530bc0d2fffca88e7561176cd"
+      },
+      "setup_ns": {
+        "slow": 9.954801,
+        "typ": 13.828459,
+        "fast": 16.195045
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063324,
+        "fast": 0.039919
+      },
+      "increment_generic": 3,
+      "increment_ff": 0,
+      "increment_um2": 0.189,
+      "increment_setup_ns": 0.273501,
+      "increment_hold_ns": 0.002283
+    },
+    "e2": {
+      "name": "e2",
+      "sm_sha256": "91537f64641ed381d3c77f0a1de8423874a7d15a20231ae3475108f9e31bb4e9",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 59715.9864,
+      "cells": 4737,
+      "ff": 266,
+      "clock_gates": 2,
+      "generic": 7998,
+      "sha256": {
+        "netlist": "a56518de335aed5583c9da4d396b80aa7b4de31047183a7ba3b8d08187edfb27",
+        "slow": "6afb90d1062573be842e2753547520d2ffdc14d35b96ef38ce17e5c4730a8cb7",
+        "typ": "bacd7f135293d6fb19ae3a91e9f3e06700f412bb5bd4cd04ef7fc3223eda9a8e",
+        "fast": "6c83f28b3b4254d656471674e46d6964e9b8c1448bd365d0cec8e0825ef737df"
+      },
+      "setup_ns": {
+        "slow": 10.091344,
+        "typ": 13.817236,
+        "fast": 16.122318
+      },
+      "hold_ns": {
+        "slow": 0.095026,
+        "typ": 0.063328,
+        "fast": 0.039932
+      },
+      "increment_generic": 10,
+      "increment_ff": 0,
+      "increment_um2": 237.951,
+      "increment_setup_ns": 0.410044,
+      "increment_hold_ns": 0.002296
+    }
+  }
+}

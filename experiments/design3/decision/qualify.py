@@ -20,7 +20,7 @@ def encode(document):
 def join(digital, routes):
     """Check the common design identity before comparing timing or ranking placements."""
     variant = digital["variant"]
-    require(variant in ("c2", "d2"), "Unexpected design")
+    require(variant in ("c2", "d2", "e1"), "Unexpected design")
     reference = dossier.VARIANTS[variant]
     require(digital["complete"] is True and set(digital["checks"]) == set(dossier.PLAN),
             "Incomplete digital evidence")
@@ -68,7 +68,7 @@ def rebuild(downloads, variant, chip, layouts):
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("downloads", type=Path, help="Root for the ten digital result folders")
-    p.add_argument("variant", choices=["c2", "d2"])
+    p.add_argument("variant", choices=["c2", "d2", "e1"])
     p.add_argument("chip", type=Path, help="Fresh staging of this circuit")
     p.add_argument("out", type=Path, help="New directory for all records and the comparison")
     p.add_argument("layouts", type=Path, nargs="+", help="One root per placement")

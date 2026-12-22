@@ -36,12 +36,14 @@ OMIT = {
 # Hypothesis only. The measured two-instruction loop cannot select one
 # missing issue over three. Count the cost of inhibiting one active edge.
 CASES = {"without-"+k:v for k,v in OMIT.items()}
+CASES["without-pair"] = OMIT["fifo"] + OMIT["status"]
 CASES["one-restart"] = [("forced | (en & tick)",
                          "(forced | (en & tick)) & ~(restart & (SUPPORT_COMPAT != 0) & pio_options[2])")]
+CASES["e2"] = []
 
 
 def source(name):
-    path = V["e1"]["src"]+":mimic_sm.v"
+    path = V["e2" if name=="e2" else "e1"]["src"]+":mimic_sm.v"
     s = subprocess.check_output(["git","show",path],cwd=HERE).decode()
     for old,new in CASES[name]:
         if s.count(old) != 1:
@@ -70,18 +72,38 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def report(work):
+def generic(folder, stats):
+    log = (folder/"map.log").read_text()
+    gates, = re.findall(r"^Extracted (\d+) gates and \d+ wires to a netlist network",log,re.M)
+    area, = re.findall(r"Chip area for module .*?: ([.0-9]+)", log)
+    assert float(area) == stats["logic_um2"]
+    net = json.loads((folder/"mapped.json").read_bytes())
+    cells = [item["type"] for item in net["modules"]["mimic_sm"]["cells"].values()]
+    assert net["creator"]==stats["tool"] and len(cells)==stats["cells"]
+    assert sum("_df" in c for c in cells)==stats["ff"]
+    assert cells.count("sg13cmos5l_lgcp_1")==stats["clock_gates"]==2
+    return int(gates)
+
+
+def report(work, references):
     measured = json.loads((HERE/"maps.json").read_bytes())
     assert measured["timing_tcl_sha256"] == digest(work/"timing.tcl")
     full = measured["maps"]["e1"]
+    starting = {}
+    for name,folder in zip(("c2","e1"),references,strict=True):
+        stats = measured["maps"][name]
+        assert folder.name==name and stats["src"]==V[name]["src"]
+        for file,identity in stats["sha256"].items():
+            assert digest(folder/file)==identity
+        starting[name]=generic(folder,stats)
     results = {}
     for name in CASES:
         out = work/name
         base = json.loads((out/"map.json").read_bytes())
         assert base["name"] == name and base["tool"] == full["tool"]
         assert base["sm_sha256"] == sha256(source(name)).hexdigest()
-        assert digest(out/"mapped.v")
-        assert base["ff"] == full["ff"]-{"without-irq":3,"without-status":1}.get(name,0)
+        assert base["ff"] == full["ff"]-{"without-irq":3,"without-status":1,"without-pair":1}.get(name,0)
+        base["generic"]=generic(out,base)
         base["sha256"] = {"netlist":digest(out/"mapped.v")}
         base["setup_ns"],base["hold_ns"] = {},{}
         for corner in CORNERS:
@@ -98,13 +120,16 @@ def report(work):
             base["sha256"][corner] = digest(path)
         # Positive area means the feature costs area. Positive slack
         # means its inclusion raised the minimum across the corners.
-        sign = 1 if name in ("one-restart",) else -1
+        sign = 1 if name in ("one-restart","e2") else -1
+        base["increment_generic"] = sign*(base["generic"]-starting["e1"])
+        base["increment_ff"] = sign*(base["ff"]-full["ff"])
         base["increment_um2"] = round(sign*(base["logic_um2"]-full["logic_um2"]),4)
         for key in ("setup","hold"):
             delta = min(base[key+"_ns"].values())-min(x["all_"+key] for x in full["slack_ns"].values())
             base["increment_"+key+"_ns"] = round(sign*delta,6)
         results[name]=base
-    return dict(full=digest(HERE/"maps.json"), scope=measured["scope"], experiments=results)
+    return dict(full=digest(HERE/"maps.json"), scope=measured["scope"], generic=starting,
+                experiments=results)
 
 
 if __name__=="__main__":
@@ -113,9 +138,10 @@ if __name__=="__main__":
     p=ArgumentParser(description=__doc__)
     p.add_argument("out",type=Path)
     p.add_argument("--only",nargs="+",choices=CASES)
-    p.add_argument("--report",action="store_true")
+    p.add_argument("--report",nargs=2,type=Path,metavar=("C2_MAP","E1_MAP"),
+                   help="Read finished experiments and both independent reference maps")
     args=p.parse_args()
     if args.report:
-        print(json.dumps(report(args.out.resolve()),indent=2))
+        print(json.dumps(report(args.out.resolve(),args.report),indent=2))
     else:
         generate(args.out.resolve(),args.only or list(CASES))

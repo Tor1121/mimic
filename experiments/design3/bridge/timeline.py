@@ -14,28 +14,46 @@ main{max-width:1020px;margin:auto;padding:23px 20px 40px}
 header{background:#113d3c;color:white;padding:24px 28px;border-radius:12px}
 h1,h2,p{margin:0 0 8px}h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.03em}
 h2{font-size:18px;margin-top:28px}header small{color:#bce7c2;letter-spacing:.07em}
-header p{margin:0;color:#d3e9df}summary{cursor:pointer;color:#086554;font-weight:650}
+header p{margin:0;color:#d3e9df}summary{cursor:pointer;color:#086554;font-weight:650;padding:10px 0}
 details{margin:14px 0}table{font-size:14px;background:white;width:100%;border-collapse:collapse}
 th,td{text-align:left;vertical-align:middle;border-bottom:1px solid #dce6de;padding:7px 10px}
 th{color:#355751;background:#e3eae4;font-size:13px}td{font-variant-numeric:tabular-nums}
 code{font:14px ui-monospace,monospace;white-space:nowrap}b{color:#07614d}
 .scroll{overflow:auto}.muted{color:#58706e}.bad{color:#924214;background:#fff2db}
-svg{display:block;width:100%;min-width:620px;height:auto}text{font:13px system-ui,sans-serif;fill:#315052}
+svg{display:block;width:100%;height:auto}text{font:13px system-ui,sans-serif;fill:#315052}
 .metric{background:#fff;border:1px solid #dce6de;padding:8px;border-radius:8px}
 .legend{display:flex;flex-wrap:wrap;gap:15px;font-size:13px;margin-left:10px}
 .legend span:before{content:'';display:inline-block;width:11px;height:11px;margin-right:5px;background:var(--c)}
 footer{font-size:13px;color:#476662;margin-top:24px;overflow-wrap:anywhere}footer code{white-space:normal}
+@media screen and (max-width:740px){
+main{padding:15px 12px 25px}header{padding:17px 14px}details{margin:3px 0}h2{margin-top:20px}
+.legend{margin:0;gap:5px 12px;justify-content:center}.long{display:none}
+text{font-size:19px}
+table,tbody{display:block}table{font-size:13px}thead{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 0;border-bottom:1px solid #dce6de}
+tr:nth-child(even){background:#f0f6f3}td{border:0;padding:3px 6px;overflow-wrap:anywhere}
+td:before{display:block;content:attr(data-label);color:#456663;font-size:12px;font-weight:650}
+.boot td:last-child,.rx td:nth-child(3),.poll td:nth-child(4){grid-column:1/-1}
+.boot td:last-child:empty,.poll tr.silent td:nth-child(n+4){display:none}
+.rx tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+.poll tr{grid-template-columns:28% 32% 40%}.poll td:last-child{grid-column:span 2}
+}
+@media screen and (max-width:560px){text{font-size:24px}}
+@media screen and (max-width:455px){text{font-size:29px}}
+@media screen and (max-width:370px){text{font-size:34px}.boot td{padding-inline:3px;font-size:12px}}
 @media print{body{background:white}main{padding:0}header{background:white;color:#113d3c}
 header small,header p{color:#315052}svg{min-width:0}.scroll{overflow:visible}}
 """
 
 
-def table(keys, rows):
-    out = ['<div class="scroll"><table><thead><tr>']
-    out.extend(f"<th>{key}</th>" for key in keys)
+def table(kind, keys, rows):
+    out = [f'<div class="scroll"><table class="{kind}"><thead><tr>']
+    out.extend(f'<th scope="col">{key}</th>' for key in keys)
     out.append("</tr></thead><tbody>")
     for row in rows:
-        out.append("<tr>" + "".join(f"<td>{v}</td>" for v in row) + "</tr>")
+        out.append('<tr class="silent">' if kind == "poll" and row[2] == "NAK" else "<tr>")
+        out.extend(f'<td data-label="{key}">{v}</td>' for key, v in zip(keys, row, strict=True))
+        out.append("</tr>")
     return "".join(out) + "</tbody></table></div>"
 
 
@@ -50,13 +68,13 @@ def control_row(packet):
 
 def chart(rows, missing):
     colors = {"Host": "#3661a4", "Device": "#028375", "Ethernet TX": "#255051", "Masked ACK": "#c45c1f"}
-    height = 52*len(rows) + 30
+    height = 52*len(rows) + 89
     svg = [f'<svg viewBox="0 0 900 {height}" role="img" aria-label="Packet timing relative to SOF">']
     for i, row in enumerate(rows):
         base = row["sof"]["k"]
-        y = 12 + 52*i
+        y = 34 + 52*i
         label = f'Frame {row["sof"]["value"]}'
-        svg.append(f'<text x="10" y="{y+12}">{label}</text>')
+        svg.append(f'<text x="10" y="{y+14}"><tspan class="long">Frame </tspan>{row["sof"]["value"]}</text>')
         svg.append(f'<path d="M112 {y+20}h760" stroke="#c7d8cc"/>')
 
         def bar(kind, name, start, end, slot):
@@ -75,9 +93,9 @@ def chart(rows, missing):
             bar(kind, packet["kind"].upper(), packet["start"], packet["end"], 0)
         if "tx" in row:
             bar("Ethernet TX", "Ethernet TX", *row["tx"], 25)
-            svg.append(f'<text x="112" y="{y+36}">{row["overlap"]} clocks together</text>')
+            svg.append(f'<text class="long" x="112" y="{y+36}">{row["overlap"]} clocks together</text>')
     for i in range(5):
-        svg.append(f'<text x="{112+180*i}" y="{height-6}">+{i*1000}</text>')
+        svg.append(f'<text x="{112+180*i}" y="{height-24}" text-anchor="middle">+{i*1000}</text>')
     svg.append("</svg>")
     legend = "".join(f'<span style="--c:{color}">{kind}</span>' for kind, color in colors.items()
                      if kind != "Masked ACK" or missing)
@@ -89,9 +107,9 @@ def page(host, device, quick=False, lose=True):
     result = inspect(host, device, quick=quick, lose=lose, packets_out=packets)
     n = result["boot"]["packet_count"]
     missing = result["masked"]
-    controls = table(("First K", "End", "Sender", "Packet", "Value"),
+    controls = table("boot", ("First K", "End", "Sender", "Packet", "Value"),
                      (control_row(p) for p in packets[:n]))
-    inputs = table(("First high", "IP ID", "Eight payload bytes", "UDP", "Ethernet FCS"),
+    inputs = table("rx", ("First high", "IP ID", "Eight payload bytes", "UDP", "Ethernet FCS"),
                    ((f'{p["first_high"]:,}', p["id"], f'<code>{p["carried"]}</code>',
                      "<b>Valid</b>" if p["udp_valid"] else '<strong class="bad">Rejected</strong>',
                      p["raw"][-8:]) for p in result["inputs"]))
@@ -109,7 +127,9 @@ def page(host, device, quick=False, lose=True):
                 target = "Duplicate suppressed"
         rows.append((sof["value"], f'{row["token"]["k"]:,}', response["kind"].upper(),
                      f'<code>{response["value"]}</code>', ack, target))
-    polls = table(("SOF", "IN clock", "Reply", "USB data", "ACK", "Output · FCS"), rows)
+    polls = table("poll", ("SOF", "IN clock", "Reply", "USB data", "ACK", "Output · FCS"), rows)
+    first, second = (p["overlap"] for p in result["polls"] if "tx" in p)
+    overlap = f"{first} clocks in each case" if first == second else f"{first} and {second} clocks respectively"
     profile = "Accelerated test · 8,192 clocks per frame" if quick else "48 MHz · 48,000 clocks per USB frame"
     ack_note = ("The host sends the first report ACK normally. The peripheral sees idle during it."
                 if missing else "Both report ACKs reach the peripheral.")
@@ -127,7 +147,8 @@ to {result["armed"]:,}. Neither side uses the register bus during forwarding.</p
 <p>All three frames pass the Ethernet and IPv4 checks. One damaged payload fails the UDP check.</p>{inputs}
 <h2>Interrupt endpoint 1</h2>{polls}
 <h2>USB drive and the new Ethernet frames</h2>
-<p>Each row starts at its own SOF. The scale is in 48 MHz clocks. {ack_note}</p>{chart(result["polls"], missing)}
+<p>Rows show frame numbers. The scale counts 48 MHz clocks from the first K of each SOF.
+The host drives both pairs for <b>{overlap}</b>. {ack_note}</p>{chart(result["polls"], missing)}
 <footer>Decoded from simulated pin and register traces. Clock zero follows host enable.
 Ends are exclusive. Frame checksums are in transmission order. SHA-256 of each uncompressed trace
 <p>Host <code>{result["host_sha256"]}</code><br>Device <code>{result["device_sha256"]}</code></p></footer>

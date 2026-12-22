@@ -6,7 +6,8 @@ the same USB port. Enter new data to [run the circuit](live) locally.
 Edit both ends of a custom protocol under **Write PIO**.
 There, choose **MOV · E1 option off**, then **MOV · enable bit 0**.
 The same program can now release the line and get a reply. Read the
-[Pico measurements](pico/measured) or compare the [two parked pins](merge/MOV.md).
+[Pico measurements](pico/measured), filter the [offline table](measured/readings.html)
+or compare the [two parked pins](merge/MOV.md).
 Under **Capture**, a second chip watches both links. Try a one-clock
 error on TD− with four probes and then with only three.
 For a start at address zero, see the

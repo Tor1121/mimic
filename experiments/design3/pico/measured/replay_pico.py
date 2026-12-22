@@ -26,6 +26,7 @@ from mimic import model, regs as R
 
 SOURCES = {
     "main": "e91b57b5f68f423d8289a4630add4b943f88046274424528a2343f4904ca73e4",
+    "candidate-A": "354d2c72f65faf4608b56ead888be41638278d27133e947e60b8febad01a8c41",
     "C2": "3cddc28c425f1feee92a10e5724224c0d30dc0263531f422ed355b05c7ba30e2",
     "D2": "5b885dac6ca5f0bf787fc957085deb4cf83d456d40ff58488d49f7ebfd77f7c9",
     "E1": "ff3d29d412de780a0898643cc63d995f664af27ce078c5493353147652995d89",
@@ -38,7 +39,7 @@ OUTPUT.mkdir(exist_ok=True)
 
 def port():
     bus = check_pico.Model(compatibility=False)
-    if VARIANT != "main":
+    if VARIANT not in ("main", "candidate-A"):
         # One fixed policy for every program in each profile.
         kw = {"immediate": True} if VARIANT == "D2" else {}
         if VARIANT == "E1":

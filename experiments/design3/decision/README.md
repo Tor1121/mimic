@@ -31,8 +31,8 @@ creates a certificate per layout and compares the qualifying group
 against both frozen references. The output directory must be new.
 
 ```sh
-python3 -B ../stage.py --variant d2 "$trial"
-python3 -B qualify.py "$results" d2 "$trial" "$out" "$first" "$second" "$third"
+python3 -B ../stage.py --variant e1 "$trial"
+python3 -B qualify.py "$results" e1 "$trial" "$out" "$first" "$second" "$third"
 python3 -B -m pytest -q check_*.py
 ```
 
@@ -54,7 +54,7 @@ precision and source hashes used for the decision.
 ```sh
 set -- "$results/a.json" "$results/b.json" "$results/c.json"
 python3 -B compare.py "$@" > "$results/figures.json"
-python3 -B page.py "$results/mimic.pdf" --recommend D2 "$@"
+python3 -B page.py "$results/mimic.pdf" --recommend E1 "$@"
 python3 -B -m pytest -q check_compare.py
 ```
 
@@ -63,3 +63,23 @@ to keep the reference. To inspect exploratory routes, use the three
 corresponding files in [the routing notebook](../layout/evidence) with
 `--preview` on both commands and `--recommend candidate-A` on the second.
 The preview omits check marks and labels the new timing data preliminary.
+
+The comparison recomputes [the board totals](../pico/measured) from
+the complete row ledger. It retains the timing calibration controls,
+excludes 300 results inferred from an older aggregate and counts the
+644 other measurements. The unattended row counts differences in
+supported programs only. The separate measurement table gives the
+counts for host activity, reserved words and oversized pin widths.
+The numerical companion includes the SHA-256 of the exact ledger.
+
+To regenerate the [searchable ledger](../measured/readings.html)
+from the same input, run the commands below here. The browser check
+uses Python Playwright with Chromium in offline mode. It exercises
+each profile, checks both inclusion rules for inferred results, and
+compares the complete TSV download byte for byte with the input.
+
+```sh
+python3 -B board.py "$out/readings.html"
+cmp "$out/readings.html" ../measured/readings.html
+python3 -B browser.py --html "$out/readings.html" --chromium /usr/bin/chromium
+```

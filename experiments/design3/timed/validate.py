@@ -4,7 +4,7 @@ from collections import Counter
 from hashlib import file_digest
 import re
 
-COUNT = {"c2": 5724, "d2": 5726}
+COUNT = {"c2": 5724, "d2": 5726, "e1": 5742}
 LATCHES = 2963
 COMMANDS = "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a"
 RAM = "RM_IHPSG13_1P_1024x16_c2_bm_bist"

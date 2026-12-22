@@ -96,6 +96,7 @@ def test_matrix(all_rows):
     outputs = M.rows_from_table(data)
     fresh, groups = M.compare(all_rows, outputs)
     assert fresh == data
+    assert outputs["candidate-A"] == outputs["main"]
     guide = (E.HERE / "README.md").read_text()
     assert M.summary(groups) in guide
     assert M.impacts(groups) in guide
@@ -133,7 +134,7 @@ def test_mixed_files(tmp_path):
 def test_replay_receipts():
     records = (E.HERE / "native.tsv").read_text().splitlines()
     assert records[0] == "chip\ttest\tinstances\tclocks\tstatus"
-    assert len(records) == 1 + 318 * 4
+    assert len(records) == 1 + 318 * len(M.CHIPS)
     groups = {c: [] for c in M.CHIPS}
     for line in records[1:]:
         chip, result = line.split("\t", 1)

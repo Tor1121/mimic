@@ -5,8 +5,15 @@ The December 22 board was an RP2040 Pico W reporting CHIP_ID
 and [extra log](2026-12-22/pico-2026-12-22-extra.txt) retain their
 original bytes. All setup controls passed. The [row ledger](rows.tsv)
 places each observed value next to the **earlier** predictions, followed by
-the results of running the same operations on main, C2, E1 and D2. It
+the results of running the same operations on main, candidate-A, C2, E1 and D2. It
 includes a file and line reference and a classification for each difference.
+
+[Open the searchable table offline](../../measured/readings.html).
+Select **MOV on pins** to compare the three cases that changed.
+**Issue timing** shows both counter vectors and their offsets. Choose
+**Two supplied files** under Evidence to isolate the 623 new rows.
+The [reader and its checks](../../decision/README.md) use the exact
+ledger above. The export retains all five circuits separately.
 
 ## How many rows agree?
 
@@ -17,31 +24,31 @@ The 300 older program results rely on a published comparison. Their
 individual printouts are unavailable. Repeated trials give these counts
 no statistical interpretation as pass probabilities for other programs.
 
-| Pico observations | Rows | main | C2 | E1 | D2 | Can a difference affect unattended code? |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Dec 7 · FIFO corners | 6 | 6 / 0 | 6 / 0 | 6 / 0 | 6 / 0 | — |
-| Dec 7 · IN stalled | 4 | 4 / 0 | 4 / 0 | 4 / 0 | 4 / 0 | — |
-| Dec 8 · programs, inferred | 300 | 300 / 0 | 300 / 0 | 300 / 0 | 300 / 0 | — |
-| Dec 13 · reserved words | 6 | 4 / 2 | 6 / 0 | 6 / 0 | 6 / 0 | Reserved |
-| Dec 22 · TXSTALL | 5 | 5 / 0 | 5 / 0 | 5 / 0 | 5 / 0 | — |
-| D3 · output and other instructions | 106 | 42 / 64 | 98 / 8 | 105 / 1 | 98 / 8 | Yes, Reserved, Width, Host |
-| D3S · STATUS, PULL, joins | 21 | 21 / 0 | 21 / 0 | 21 / 0 | 21 / 0 | — |
-| D3E · counts, IRQ, FIFO | 289 | 256 / 33 | 256 / 33 | 287 / 2 | 256 / 33 | Reserved, Width |
-| D3X · interruptions | 62 | 32 / 30 | 31 / 31 | 62 / 0 | 44 / 18 | Host |
-| D3T · relative issue timing | 16 | 16 / 0 | 16 / 0 | 16 / 0 | 0 / 16 | Host |
-| Restart · PC parity | 4 | 2 / 2 | 2 / 2 | 2 / 2 | 2 / 2 | Host |
-| Delay · injected NOP | 3 | 2 / 1 | 2 / 1 | 3 / 0 | 3 / 0 | Host |
-| D3P · side-set and branches | 50 | 30 / 20 | 38 / 12 | 50 / 0 | 34 / 16 | Yes, Host |
-| D3F2 · GPIO2 feedback | 72 | 60 / 12 | 72 / 0 | 72 / 0 | 72 / 0 | Yes |
-| **All observations** | 944 | 780 / 164 | 857 / 87 | 939 / 5 | 851 / 93 | Yes, Reserved, Width, Host |
-| Excluding inferred program rows | 644 | 480 / 164 | 557 / 87 | 639 / 5 | 551 / 93 | Yes, Reserved, Width, Host |
-| Of which the two supplied files | 623 | 461 / 162 | 536 / 87 | 618 / 5 | 530 / 93 | Yes, Reserved, Width, Host |
-| Of which text printouts | 634 | 470 / 164 | 547 / 87 | 629 / 5 | 541 / 93 | Yes, Reserved, Width, Host |
+| Pico observations | Rows | main | candidate-A | C2 | E1 | D2 | Can a difference affect unattended code? |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Dec 7 · FIFO corners | 6 | 6 / 0 | 6 / 0 | 6 / 0 | 6 / 0 | 6 / 0 | — |
+| Dec 7 · IN stalled | 4 | 4 / 0 | 4 / 0 | 4 / 0 | 4 / 0 | 4 / 0 | — |
+| Dec 8 · programs, inferred | 300 | 300 / 0 | 300 / 0 | 300 / 0 | 300 / 0 | 300 / 0 | — |
+| Dec 13 · reserved words | 6 | 4 / 2 | 4 / 2 | 6 / 0 | 6 / 0 | 6 / 0 | Reserved |
+| Dec 22 · TXSTALL | 5 | 5 / 0 | 5 / 0 | 5 / 0 | 5 / 0 | 5 / 0 | — |
+| D3 · output and other instructions | 106 | 42 / 64 | 42 / 64 | 98 / 8 | 105 / 1 | 98 / 8 | Yes, Reserved, Width, Host |
+| D3S · STATUS, PULL, joins | 21 | 21 / 0 | 21 / 0 | 21 / 0 | 21 / 0 | 21 / 0 | — |
+| D3E · counts, IRQ, FIFO | 289 | 256 / 33 | 256 / 33 | 256 / 33 | 287 / 2 | 256 / 33 | Reserved, Width |
+| D3X · interruptions | 62 | 32 / 30 | 32 / 30 | 31 / 31 | 62 / 0 | 44 / 18 | Host |
+| D3T · relative issue timing | 16 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 | 0 / 16 | Host |
+| Restart · PC parity | 4 | 2 / 2 | 2 / 2 | 2 / 2 | 2 / 2 | 2 / 2 | Host |
+| Delay · injected NOP | 3 | 2 / 1 | 2 / 1 | 2 / 1 | 3 / 0 | 3 / 0 | Host |
+| D3P · side-set and branches | 50 | 30 / 20 | 30 / 20 | 38 / 12 | 50 / 0 | 34 / 16 | Yes, Host |
+| D3F2 · GPIO2 feedback | 72 | 60 / 12 | 60 / 12 | 72 / 0 | 72 / 0 | 72 / 0 | Yes |
+| **All observations** | 944 | 780 / 164 | 780 / 164 | 857 / 87 | 939 / 5 | 851 / 93 | Yes, Reserved, Width, Host |
+| Excluding inferred program rows | 644 | 480 / 164 | 480 / 164 | 557 / 87 | 639 / 5 | 551 / 93 | Yes, Reserved, Width, Host |
+| Of which the two supplied files | 623 | 461 / 162 | 461 / 162 | 536 / 87 | 618 / 5 | 530 / 93 | Yes, Reserved, Width, Host |
+| Of which text printouts | 634 | 470 / 164 | 470 / 164 | 547 / 87 | 629 / 5 | 541 / 93 | Yes, Reserved, Width, Host |
 
-In column order (main, C2, E1, D2), **70, 3, 0 and 3** of the differing rows
+In column order (main, candidate-A, C2, E1, D2), **70, 70, 3, 0 and 3** of the differing rows
 could affect a supported program with an idle host. Reserved words account
-for 38, 35, 0 and 35 rows, oversized widths for 3, 3, 3 and 3, and
-host intervention or observation alone for 53, 46, 2 and 52.
+for 38, 38, 35, 0 and 35 rows, oversized widths for 3, 3, 3, 3 and 3, and
+host intervention or observation alone for 53, 53, 46, 2 and 52.
 
 **Host idle** means the program runs after setup and start without register
 rewrites, injected instructions or restarts. The last column lists the kinds
@@ -102,7 +109,7 @@ these behaviours.
   `0 10 11 9 10` for idle, IRQ_FORCE, IRQ_FORCE + one NOP, SM0_INSTR,
   SM0_INSTR + one NOP. Each extra NOP added one count. SM0_INSTR released
   the counter **one clock later**. The fixed digital bench spacing gave
-  `0 8 9 7 8` on main, C2 and E1, and `0 8 9 8 9` on D2. Only the
+  `0 8 9 7 8` on main, candidate-A, C2 and E1, and `0 8 9 8 9` on D2. Only the
   relative release offset is comparable. Absolute counts were different
   in all 16 rounds on every model. No CPU store timing was tuned
   to the reading. The three delay races ended at `050202`. The separate
@@ -185,7 +192,7 @@ To repeat all native runs, install the repository build tools, Verilator,
 a C++ compiler, Python and pytest. Use a checkout with main commit
 `6034bc5cc17e9226092f7fc50cb24db48e83c659` and the base commit needed
 by the [stager](../../stage.py). Give the command a new scratch path.
-It exports main, stages three detached chips, builds each replay engine,
+It exports main, stages four detached chips, builds each replay engine,
 runs the observations and compares the regenerated ledger to this copy.
 It also runs a separate regression against the original C2 model.
 It leaves the logs, generated files and detached worktrees in that path.
@@ -203,10 +210,19 @@ use fixed words or the archived decoder and sample stable endpoints.
 These digital schedules preserve the relevant order without trying to
 model the processor or the wall-clock duration of MicroPython calls.
 
-The tested main source tree is `63bf4aca`. C2 `5aa1621c`, E1
+The tested main source tree is `63bf4aca`. The [candidate-A manifest](../../../design2/candidate_a/identity.json)
+in peeled tag commit `773f7fb7de14f41ede6586c1e976e08766734a80` identifies
+tree `755596fd`, source `9ee3be29`. The local manifest, staging method
+and reviewed patch reproduce those exact identities. The tag records the
+procedure and hashes. Running the unmodified repository top level at that
+commit would miss the candidate's changes. The independently replayed
+candidate gave exactly the same values as main on these 944 observations.
+This does not exercise the features that distinguish those designs.
+
+C2 `5aa1621c`, E1
 `7239f6f4` and D2 `3e76f183` refer to [source tree IDs](../../identity.json).
 The fixed PIO_COMPAT settings are 0x1f, 0xdf and 0x3f respectively.
-Main has no such register. All extension fields, including TX_PEEK,
+Main and candidate-A have no such register. All extension fields, including TX_PEEK,
 start off. The replay plugin compares every pad value, output enable
 and returned bus word against the compiled RTL on every clock.
 
@@ -215,22 +231,22 @@ instance count, clock count and replay verdict. The repeat command
 compares those files too.
 
 Each profile passed **318 tests on 352 chip instances**. The replay clock
-counts were main 155,965, C2 156,669, E1 156,669, D2 156,669.
-Together they covered **625,972 clocks**. Repeated schedules and digital
+counts were main 155,965, candidate-A 155,965, C2 156,669, E1 156,669, D2 156,669.
+Together they covered **781,937 clocks**. Repeated schedules and digital
 controls count here only.
 
 ### Control with both new options off
 
 [The independent driver](control.py) uses the **C2 Python implementation**
 and the **E1 Verilator executable** for all 623 supplied observations.
-It selects 0x1f, keeping bits 6 and 7 clear. Both the 623 predicted
-values and every clock's bus and pad comparison must agree with the
-original C2 run. A blind write then requests all four combinations of
+It selects 0x1f, keeping bits 6 and 7 clear. All 623 predicted
+values and all 71,312 clock-by-clock bus and pad comparisons agreed
+with the original C2 run. A blind write then requests all four combinations of
 bits 6 and 7, with no register readback. A MOV PINS with a low selector
 should be suppressed on E1 only when bit 6 is set. MOV PINDIRS should be
-ignored on E1 only when bit 7 is set. The old C2 model must therefore
-catch exactly four differences at the output on zero-based clock 17,
-while twelve short controls pass on both versions together. This is
+ignored on E1 only when bit 7 is set. The old C2 model caught exactly
+four differences at the output on zero-based clock 17. Twelve short
+controls passed across the two versions. This is
 a finite replay check. It cannot establish equivalence for all programs.
 None of these controls adds an observation to the table.
 

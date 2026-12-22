@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Reconcile every archived row with four independent chip replays."""
+"""Reconcile every archived row with five independent chip replays."""
 import argparse
 from collections import Counter, defaultdict
 import csv
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import evidence as E
 
-CHIPS = ("main", "C2", "E1", "D2")
+CHIPS = ("main", "candidate-A", "C2", "E1", "D2")
 HEADER = ["source", "probe", "row", "prior", "alternative", "pico", *CHIPS,
           "different", "host_idle", "evidence"]
 DECIMAL = {"D3T", "TXSTALL", "delay", "IN", "restart"}
@@ -184,8 +184,8 @@ def compare(rows, outputs):
 
 def summary(by_group):
     assert set(by_group) == set(ORDER)
-    text = ["| Pico observations | Rows | main | C2 | E1 | D2 | Can a difference affect unattended code? |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | --- |"]
+    text = ["| Pico observations | Rows | " + " | ".join(CHIPS) + " | Can a difference affect unattended code? |",
+            "| --- | ---: |" + " ---: |" * len(CHIPS) + " --- |"]
 
     def add(label, counter):
         n = counter["rows"]
@@ -206,10 +206,10 @@ def impacts(by_group):
     total = sum(by_group.values(), Counter())
 
     def counts(code):
-        a, b, c, d = (total[profile, code] for profile in CHIPS)
-        return f"{a}, {b}, {c} and {d}"
+        values = [str(total[profile, code]) for profile in CHIPS]
+        return ", ".join(values[:-1]) + " and " + values[-1]
 
-    return (f"In column order (main, C2, E1, D2), **{counts('Y')}** of the differing rows\n"
+    return (f"In column order ({', '.join(CHIPS)}), **{counts('Y')}** of the differing rows\n"
             f"could affect a supported program with an idle host. Reserved words account\n"
             f"for {counts('R')} rows, oversized widths for {counts('W')}, and\n"
             f"host intervention or observation alone for {counts('H')}.")

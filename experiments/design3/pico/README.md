@@ -11,6 +11,8 @@ from the actual board.
 
 * [Load a program with the SDK assembler](SDK.md), including the
   generated defaults, placement, float divider and host IRQ limitations.
+* [Reproduce the SDK's masked pin sequence](MASKED.md), including
+  every intermediate level and direction on an idle target.
 * The [FIFO debug probe](#does-a-nonblocking-pull-set-txstall) tests
   the empty nonblocking PULL used by PWM and serial targets.
 * [Run both original timing probes](TIMING.md) to check instruction
@@ -114,7 +116,7 @@ give the same fields.
 | §§3.4.5, 3.4.8, 3.4.10, pp. 325–331 | OUT presents a zero-extended field, MOV to pins uses OUT mapping, SET has its own mapping. |
 | §§3.5.1, 3.5.6, pp. 331–332, 341–342 | Side-set operates even on a stall and wins overlaps in its own machine. Highest-numbered writing machine wins per bit, independently for levels and directions. With no writer the latch retains its value. Pin mapping follows the machine's register stage. Unavailable inputs read zero. |
 | Tables 368, 382, 386, pp. 372, 376, 378 | SM_RESTART releases the held write. EXECCTRL bit 17 keeps the most recent OUT or SET asserted. Bit 18 gates an OUT on the data bit selected by EXECCTRL[23:19]. A zero releases the previous write. PINCTRL sets the output windows. |
-| §3.5.7, pp. 342–344 | A forced instruction executes immediately and ignores its delay. Bit 2 reproduces the delay rule with execution one clock after the host write. In the direct-issue trial bit 5 executes on the write itself and independently ignores the delay. |
+| §3.5.7, pp. 342–344 | “Immediately” describes replacing the fetched instruction and ignoring the divider and the forced word’s delay. The text gives no timing relative to IRQ_FORCE. In [all 16 Pico W rounds](measured/2026-12-22/raw.txt), SM0_INSTR released the counter **one clock later than IRQ_FORCE**. Main, candidate-A, C2 and E1 reproduce that offset. Bit 2 controls the delay exception separately. D2 bit 5 predicted zero offset. |
 
 The register text is brief. [An upstream report](https://github.com/raspberrypi/pico-sdk/issues/988)
 describes an injected SET that kept writing through a PINCTRL change.

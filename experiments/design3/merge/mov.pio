@@ -1,0 +1,7 @@
+; SM2 only. Use the other three programs in release.pio unchanged.
+; OUT_COUNT 8, OUT_STICKY 1, INLINE_OUT_EN 1, OUT_EN_SEL 8.
+.program gate_levels
+    pull block
+    out pins, 9 [1]
+    mov pins, ~osr
+park: jmp park
