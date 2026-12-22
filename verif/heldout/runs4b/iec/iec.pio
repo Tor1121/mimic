@@ -1,0 +1,81 @@
+; Fresh reset, zero output latches. Only output enables change.
+; Controller DATA/CLK/ATN on 0/1/2. One tick is 10 us.
+.program controller
+.side_set 1 opt pindirs
+    set pindirs, 6             ; ATN and CLK low
+    wait 0 pin 0               ; attention acknowledged
+    set y, 2                   ; two commands, then the final data byte
+command:
+    pull side 0                ; CLK released, listener holds DATA
+    wait 1 pin 0 [4]
+    mov osr, !osr              ; zero bit enables the DATA pull-down
+    jmp send_bits
+last_byte:
+    set pindirs, 2 [3]         ; release ATN, keep CLK low
+    pull side 0
+    wait 1 pin 0               ; ready for data
+    wait 0 pin 0               ; stay off CLK until EOI response
+    wait 1 pin 0
+    mov osr, !osr [2]          ; payload only
+send_bits:
+    set x, 7 side 1
+bit_loop:
+    out pindirs, 1 [5]         ; 60 us setup after 10 us CLK lead
+    nop side 0 [5]             ; 60 us valid
+    jmp x-- bit_loop side 1
+    mov pindirs, null          ; release DATA, keep CLK asserted
+    wait 0 pin 0 [7]           ; peer's frame ACK
+    jmp y-- another [2]
+    set pindirs, 0
+    wait 1 pin 0
+    irq 0
+finished:
+    jmp finished
+another:
+    jmp !y last_byte
+    jmp command
+
+; Listener DATA/CLK/ATN on 4/5/6. One tick is 5 us.
+; Collect the two command bytes as a pair, then accept only the
+; selected address and channel with an EOI-marked single byte.
+.program listener
+.side_set 1 opt pindirs
+    wait 0 pin 2
+    set y, 2 side 1
+ready:
+    wait 1 pin 1
+start_bit:
+    wait 0 pin 1 side 0
+    set x, 7
+sample:
+    wait 1 pin 1
+    in pins, 1
+    wait 0 pin 1
+    jmp x-- sample [3]
+    jmp y-- more side 1        ; frame ACK, after talker releases DATA
+    push
+    wait 1 pin 1
+park:
+    jmp park side 0
+more:
+    jmp !y select_channel
+    jmp ready
+select_channel:
+    in null, 16
+    mov x, isr
+    push
+    pull
+    mov y, osr
+    wait 1 pin 2
+    jmp x!=y park
+    set y, 0
+    wait 1 pin 1
+    set x, 21 side 0           ; release DATA, start EOI timer
+check_clk:
+    jmp pin high_clk
+    jmp park                   ; early start outside this profile
+high_clk:
+    jmp x-- check_clk
+    nop side 1 [7]             ; EOI ACK for 80 us
+    nop [7]
+    jmp start_bit side 0
