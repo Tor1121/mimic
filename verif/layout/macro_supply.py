@@ -253,7 +253,8 @@ def overlaps(def_text, maps, feedback, unit=0.005):
             bad.append("%s: an overlap at %s that is not inside one supply stripe" % (inst, where))
             continue
         real = [_place(r, m["size"], origin, orient) for r in m["shapes"]]
-        if any(_gap(box, shape) <= 0 for shape in real):
+        # mirroring can part coincident edges by a rounding error
+        if any(_gap(box, shape) <= 1e-6 for shape in real):
             bad.append("%s: an overlap at %s on a real shape of the macro" % (inst, where))
             continue
         crossed.add((inst, on[0]))
