@@ -141,5 +141,9 @@ def test_flow_uses_the_foundry_lef_and_keeps_the_checks(plugin):
     workflow = (ROOT / ".github/workflows/gds.yaml").read_text()
     assert re.search(r"^ +librelane-version: 3\.1\.0\.dev4$", workflow, re.M)
     assert config["ERROR_ON_MAGIC_DRC"] is False
-    for setting in ("ERROR_ON_PDN_VIOLATIONS", "ERROR_ON_ILLEGAL_OVERLAPS", "RUN_IRDROP_REPORT"):
+    for setting in ("ERROR_ON_PDN_VIOLATIONS", "RUN_IRDROP_REPORT"):
         assert setting not in config
+    # the flow's stop on overlaps is off only because the supply job judges every entry
+    assert config["ERROR_ON_ILLEGAL_OVERLAPS"] is False
+    supply = workflow[workflow.index("\n  supply:"):workflow.index("\n  equiv:")]
+    assert "macro_supply.py overlaps" in supply and "continue-on-error" not in supply

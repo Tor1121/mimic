@@ -221,5 +221,12 @@
   "//": "Magic's design-rule check. The example does not run it (RUN_MAGIC_DRC 0). Here it runs and",
   "//": "may be passed, which the FAQ allows when every marker is inside the macro; the build's `supply`",
   "//": "job reads its report and fails if one marker is outside.",
-  "ERROR_ON_MAGIC_DRC": false
+  "ERROR_ON_MAGIC_DRC": false,
+
+  "//": "Magic extracts the macro from its outline, so each supply stripe that crosses the outline's",
+  "//": "Metal4 obstruction is an illegal overlap to it. The macro's layout has no metal there. Tiny",
+  "//": "Tapeout's example passes them all (its commit 15ac9bc856). Here they are still counted, and the",
+  "//": "build's `supply` job reads each one. It fails on an entry of another kind, outside the macro, off",
+  "//": "a supply stripe or on a real shape of the macro.",
+  "ERROR_ON_ILLEGAL_OVERLAPS": false
 }
