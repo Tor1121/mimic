@@ -72,7 +72,12 @@ async def load(dut, configure):
     host = BurstHost(bus)
     await chip.bridge(clear_at_power_on)(host)
     dut._log.info("Cold start complete. Loading programs and preamble.")
-    await chip.bridge(configure)(host)
+    # cocotb uses the callback's __qualname__ for the bridge thread.
+    # A partial or a callable instance need not have that attribute.
+    def install():
+        configure(host)
+
+    await chip.bridge(install)()
     dut._log.info("Armed. No SPI during the test interval.")
     return host
 

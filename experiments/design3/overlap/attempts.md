@@ -479,3 +479,339 @@ sees that K on the following edge, at 18 and 20 respectively. With a
 host ACK at 19 in the direct record, the returning signal would have
 been produced by the other chip at 18. The evidence file uses the
 separate falling-edge observation convention of the cycle-model VCD.
+
+### 11a · C2 pin-level result
+
+The second package command in 10b passed both tests, 7,799,635.42 ns
+in total with host programming. On a fresh reset the unmirrored
+datagrams took 4,634,591.22 ns. The 55,900-clock window contained
+three consecutive phases with no SPI operation, lasting 20,100,
+17,900 and 17,900 clocks. The first delivered DATA0
+`f56434d729f1b7e4` twice, with no ACK after its first appearance.
+The second rejected an altered UDP payload with correct Ethernet FCS.
+The third delivered DATA1 `ffffffffffffffff`. Final status had the
+bad-frame bit set, no packet pending and DATA0 armed.
+
+After reset the six overlap controls took 3,165,044.20 ns including
+programming. A byte comparison of their JSON records, in order and
+including all three digests, matched the earlier starting-package run.
+Together the six live windows lasted 26,064 clocks.
+
+### 12 · rank the next checks before building one
+
+1. Give the checked UDP return path a calculable readiness margin for
+   every report and IP ID. A judge could tell when one complete report
+   will be available without relying on the slowest payload observed.
+   Use the assembled paths, FIFO depth, a lower bound on receive-word
+   spacing and the cost of each page load. Include the slow carry and
+   stuffing cases. Cost is a small host-side arithmetic test and no
+   extra page. State any assumptions on the receive timing, host, USB
+   and competing traffic explicitly.
+2. Review the fixed-layout receive programs for a payload or verdict
+   that might survive a bad packet. Prefer a concrete counterexample
+   or invariant to additional random trials. Keep the existing checks.
+3. The full independent RTL sweeps remain useful for timing coverage
+   but take many millions of clocks. Leave those for a quiet machine.
+
+### 12a · publication bound and replay
+
+The [calculation](READINESS.md) gives a sufficient separation of
+117 clocks per received word. At 116 the conservative queue budget
+misses by ten clocks. That does not mean a transfer fails. At 153
+the worst calculated spare time for the next TX FIFO slot is 254
+clocks. Allow 7,439 clocks after the verdict request at the end of
+the frame. If it occurs by 3,000 there are 1,561 spare before the
+check at 12,000. See the calculation for the no-contention and
+decoded-input assumptions. The programs occupying all 32 pages
+have the same digest on the initial chip and the C2 and D2 models,
+`12e8819204dad2670ba66a47c5a92287cc373a463b4ceeeebb447a4c4690e569`.
+
+The first VCD parser run failed an edge assertion. One of 49,884
+PC0 values was the initial declaration at time zero and the rest
+were on rising edges. Require both conditions. Inspection of the
+queue logic also corrected the first TX visibility from PUSH + 1
+to PUSH + 2, including the intervening transfer from RX. The slot
+condition, all intervals and resulting bound are unchanged.
+
+With the replay simulator built and the earlier staged chip paths,
+this short C2 set passed 14 tests, 23 chips and 549,103 clocks.
+
+```sh
+export PYTHONPATH="$lab:$PWD:$chip/sw:$chip/sw/tests:$chip/verif/replay"
+export REPLAY_SIM="$chip/verif/replay/obj_dir/Vreplay_top"
+python3 -B -m pytest -qsx -p no:cacheprovider -p recorder \
+  "$lab/check_overlap.py::test_one_pair" \
+  "$lab/check_reverse.py::test_demo" \
+  "$lab/check_stream.py::test_three[udp_repeat]" \
+  "$lab/check_retry.py::test_retries[udp_repeat]" \
+  "$lab/check_filtered.py::test_other_flows[udp_repeat]" \
+  "$lab/check_udp.py::test_kernel_reply" \
+  "$lab/check_demo.py" \
+  "$lab/check_publish.py" \
+  "$lab/check_filtered.py::test_interpacket_gap[100-udp_repeat]" \
+  "$lab/check_filtered.py::test_changed_reports[udp_repeat]" \
+  "$lab/check_udp.py::test_rotations" \
+  "$lab/check_udp.py::test_longest_loop"
+```
+
+The checked UDP VCD in that set has SHA-256
+`a1b6f9913f146af6350be6d3fdd42339bde49a04bf33916e4bf3532dd4f062dc`.
+Running [readiness.py](readiness.py) on it gave minimum spacing
+153 in all three phases. The verdict requests were at 2,800, 2,800
+and 2,801. Publications came at 6,651 and 18,059 after the first
+start, none on the damaged UDP packet and 6,712 on the fresh DATA1.
+The [arithmetic checks](check_readiness.py) passed all three tests.
+They pin the assembled bytes, independently enumerate the relevant
+poll phases, and cover every possible stuffing count in an 80-bit
+suffix. There is no new heavy simulation in this calculation.
+
+### 12b · review receive state before changing it
+
+A complete 32-bit input word takes two clocks from PUSH to visibility
+on the checking machine. On rejection the receive machine waits for
+the page change before raising the abort flag. That leaves even the
+last transferred word visible before the checking machine can see
+the abort. The comparison loop drains a nonempty queue before testing
+abort. For a complete packet the verifier checks both the final
+checksum and the sticky mismatch flag. In the fixed mirror version
+the status snapshot on the clock after the matching WAIT sees that
+flag before the receiving machine can clear it. The raw versions
+have no equal guarantee about address or packet contents.
+
+A separate timing limit may occur when receiving consecutive USB
+requests. After a NAK the transmitter clears IRQ0 six clocks after
+its SE0-to-J transition. The matcher then fetches four instructions
+before waiting on D−. A second transaction at the shortest bus gap
+could lose its first symbol. For a data response the transmitter
+holds the listener while the ACK is being sampled. It needs to
+protect all of that handshake even if the NAK path is shortened.
+
+### 13 · rank minimum-gap work
+
+1. Measure consecutive IN tokens on the return endpoint. Include
+   actual NRZI and EOP, a wrong address and silence. Account for the
+   direct record convention, clock phase, host rate and clocking both
+   lines. Reproduce any loss on the existing recipe before a repair.
+2. If the shortest legal timing can miss, preload the match constants
+   during the current transaction and leave one WAIT for release.
+   Cost one of the unused slots on machine 3. Make it optional.
+   Compare every response clock and test proximity to an ACK.
+3. Calculate the sampling interval for every stuffed IN length and
+   every ACK pair. Quantify what this timing can cover. Leave the
+   larger independent sweeps queued for a quieter machine.
+
+### 13a · a missed token on the default program
+
+Direct C2 replay. After NAK, place a new addressed IN at the end
+of the shortest bus gap. The gap starts as soon as
+the transmitter changes from SE0 to J. The transmitter
+drives J for four clocks. Only after it releases the pair does the
+peer take over. This is an inter-packet timing test. The actual
+interrupt schedule still uses one IN every millisecond.
+
+The second K was launched 8.04 clocks after that J, with the new
+source 500 ppm fast. Its first input sample was at 9. Requiring a
+NAK failed at replay clock 6,644. The chip stayed quiet instead of
+enabling its differential pair. The negative trace had 6,852 clocks
+and SHA-256
+`689c42de103a3c3f1ee555148a69e148401e4c0572f68aab3e1309941fdebeec`.
+Predicting silence passed. With an exact four-clock source, K at
+pre-edge 8 also got silence, 9 got a NAK one clock later than normal
+and 10 got the usual NAK. A wrong address got silence. Those cases
+together with the 500 ppm source launched at 8.04 and 9.04 matched
+9,552 C2 clocks, SHA-256
+`258fa22649d4a3e455d88739c451555a45a1757694517c0b7b6b6f82d41c3822`.
+
+### 13b · prioritize the repair
+
+1. Move the four constant-fetch instructions before the IRQ0 release
+   check. Split IRQ WAIT into an assertion and a WAIT after the loads.
+   Keep the previous image as the default. Require the original NAK
+   response phase at the minimum legal gap and silence on wrong tokens.
+2. Give the optional receiver the 16–18-bit response timeout of USB
+   2.0 §7.1.19.1. The current short-path 36-clock guard is too short.
+   Change the watchdog to 67 and lengthen the two-clock ACK detector
+   loop. No further program words. Test no ACK, a late ACK, a
+   damaged ACK, minimum and maximum host-local timing, and a delayed
+   arrival at the receiving end. Include rearming after a real ACK.
+3. Reuse the existing legitimate SOF and IN schedule on C2 and D2.
+   Compare a clean run and negative controls at each boundary. Keep
+   the original images, tests and timing checks available.
+
+### 13c · first guard result and a recovery failure
+
+The original [paced](paced.py) five poll schedule at ACK offset 17
+matched 247,000 direct clocks on C2 and 247,000 on D2. Both records
+have SHA-256
+`799e8610144698ba3cb1b09da3c06f3bef2544be8660b7971e675593ed8eae85`.
+The default NAK cases in 13a and their deliberately wrong control
+reproduced byte for byte on both simulators. The preloading matcher
+and a guard with SET X,31 [1] passed 10,831 clocks on each. That
+included immediate NAKs after a fast and a slow 8.04-clock launch
+and silence on both wrong-address controls. Trace SHA-256
+`d44a5f0c595c17c393123ab18a6a96b2bc9206a4484f82cab0216f3b2d1fd57f`.
+
+The [ACK cases](turnaround_check.py) matched on the original program
+for 97,417 C2 clocks. It accepted local gaps 8 and 30. A correct
+handshake delayed to 64 caused retransmission as expected for this
+short guard. The first new image accepted 64. At 69 it saved the
+right bytes and PID for a retry but gave no reply to the following
+IN. The read of IRQ at 64,912 returned 0x52 and FLEVEL at 64,917
+returned 0x01070000, but drive was absent at 65,074. The attempted
+96,980-clock trace had SHA-256
+`1ad23d3024fc4243fe2f54eb1b735188aa5565364fa05259bc95e3d49f634e1d`.
+
+The guard's last look at the input was 68. The matcher came back
+at 73, the second symbol of that late ACK. Entering two symbols
+late made it look for SE0 after the handshake had already ended.
+It consumed the following token's SE0 instead.
+
+Rank a new instruction layout. Move the release directly after the
+last probe. Spend the saved clock on one later probe while keeping
+the same first-listen time on silence. Require the same late ACK
+to leave the very next retry intact and a near-minimum poll to work
+after silence. No extra instruction slot or hardware.
+
+### 13d · release after the last probe
+
+Both direct RTLs passed the six ACK cases. The default used 97,417
+clocks, SHA-256
+`4cc98e88f00865736aa0db3f1afe8ee4deae276b1744198db092daff513ddbce`.
+The new [gate](turnaround.pio) used 96,980 clocks, SHA-256
+`cbad4fdc3c796fb35b461fb358fd17c76c848538ba37cb21297c402446d11e9c`.
+It accepted incoming K at 8 clocks with a 500 ppm fast source, at
+30 clocks and at 64. A handshake at 69, a NAK instead of ACK and
+complete silence each caused the same DATA to be offered again.
+An IN launched at 72.04 clocks after silence got a prompt NAK
+during conversion. The successful ACKs permitted an immediate NAK
+on another IN, followed by a fresh DATA packet with the next PID.
+
+Rank two follow-ups before treating the window as characterized.
+
+1. The last explicit probe samples at 69 and the idle matcher comes
+   back at 73. Check the fastest narrow first K starting between
+   them and a correct response ending just before the watchdog limit.
+   Verify a real retry, with no host writes. If the earlier discard
+   problem reappears, change when the header is sampled rather than
+   delaying the probe again. Keep response phase and program size.
+2. Bound every sample mathematically and compare tests spanning
+   both extremes of the 160–175 ns source EOP range. Include all
+   three token lengths. Require explicit scope for any jitter bound.
+
+The default and the first fall-through guard also matched the
+five legitimate SOFs on C2 and D2 with ACK offset 19. The 240,726
+service clocks were identical. Trace SHA-256 including setup was
+`ebe254210061f40cfac3bce7576e057a4cb79d1a7c8f54872b59fa906743687f`
+for the 247,000 default clocks and
+`aa9c3f6397d1b31a67e065f8a0b9c5505797405704018aae52ee6e27de1dfa13`
+for the 247,005 timed clocks.
+
+### 13e · a three-sample first K after timeout
+
+C2 accepted a handshake at 65. An intentionally late K at 69.001
+with a 500 ppm fast source occupied only samples 70, 71 and 72.
+The retry status was intact, but the expected drive at 35,677 was
+absent. The attempted 65,897-record SHA-256 was
+`0684bc45abfd05d9047b3f22b1ce3e7d64f272a3ce6244907705bc0a529f5850`.
+The probe samples 69 and the restarted matcher first sees 73.
+
+Move SET X,14 ahead of both waits. Sample the first 16 pairs one
+clock earlier and restore the original timing on the successful
+branch only. This lets the mismatch path see the second SE0. No
+further change to the guard or reply timing. Check the new sample
+position and all three token lengths before relying on it.
+
+### 13f · final timing profile and reproduction
+
+[TimedUDP](turnaround.py) is an optional program. Both it and
+[CheckedUDP](checked_udp.py) use every SRAM page. The final changes
+are confined to one watchdog setting, 30 resident words on machine
+3 instead of 29 and a different 32-word gate on machine 2. Hardware,
+network checksums and the payload path are unchanged.
+
+From the experiment checkout, set `c2` and `d2` to the two
+[staged roots](../README.md) with their replay simulators already
+built. The normal interface settings remain at reset values.
+Run the two simulators in sequence.
+
+```sh
+lab="$PWD/experiments/design3/overlap"
+for chip in "$c2" "$d2"
+do
+    export PYTHONPATH="$lab:$PWD:$chip/sw:$chip/sw/tests:$chip/verif/replay"
+    export REPLAY_SIM="$chip/verif/replay/obj_dir/Vreplay_top"
+    python3 -B "$lab/paced.py"
+    python3 -B "$lab/turnaround_check.py"
+done
+```
+
+The first command checks the existing schedule at direct ACK offset
+17. The second includes that schedule with offset 19 for both
+profiles and four groups of timing controls. Use `--only paced` on
+the second command for just the two schedule runs. `--only nak`
+reproduces the original missed-token control and checks the repair.
+The control deliberately predicts a NAK during the known miss and
+must report a discrepancy at clock 6,644. It does not count toward
+successful replay clocks.
+
+The final cut test passed on both C2 and D2 before the combined
+run. Machine 1 accepted the delayed ACK at sample 65. It declined
+the three-sample K at 69.001 and offered the correct retry on the
+next poll. Both source EOP extremes also passed. The tested
+durations are 160 and 175 ns, with the ACK launched at the source's
+own 7.5 and two bit-time limits. Samples in the direct replay are
+taken just before a clock edge. For a non-integral transition time
+the next input sample sees that transition. The output is checked
+just after the edge. Actual propagation is outside this model.
+
+| Set | Image | Matched clocks | SHA-256 of the replay input |
+| --- | --- | ---: | --- |
+| Edge limits, no stuffing | Timed | 6,782 | `6cb114c9d934f21cfd1878d43d4478f712453901ec88c674babc30b84b7cacb9` |
+| Edge limits, one inserted zero | Timed | 6,790 | `6c4a75c943734e39e8252ead114761a429f12a070f4f7d6a54d620ddd86b9ab7` |
+| Edge limits, two inserted zeros | Timed | 6,798 | `2d5c2d7e036083169b133bec167a7c1a8059caa0e70194c5ce0d31c936ba5892` |
+| NAK rearm | Default | 9,552 | `258fa22649d4a3e455d88739c451555a45a1757694517c0b7b6b6f82d41c3822` |
+| NAK rearm | Timed | 10,831 | `eadd05d5bad6bc314870f8887a98dd52ebd36cc4f72eedc45f745342eec0eff7` |
+| Six ACK cases | Default | 97,417 | `4cc98e88f00865736aa0db3f1afe8ee4deae276b1744198db092daff513ddbce` |
+| Six ACK cases | Timed | 96,980 | `999afc9412be600d787f42f037ccd634a303ec14af93d5f75b2a4b4241aa4e7d` |
+| Timeout and EOP limits | Default | 66,632 | `6d8276f44f38ed33a73ec60e526702670aea2a4f07e6546afdb6e5134b005ed9` |
+| Timeout and EOP limits | Timed | 65,897 | `a997380353368c7c54957872b0a3ac390260751d1a3d3c00922166da534e3fa8` |
+| SOF and IN | Default | 247,000 | `ebe254210061f40cfac3bce7576e057a4cb79d1a7c8f54872b59fa906743687f` |
+| SOF and IN | Timed | 247,005 | `d2a23f280da2c056860bc77e7031bae7932ed5a68349f4860f5fce734c14186a` |
+
+The C2 and D2 runs each matched all 861,684 positive clocks.
+The complete result logs compared byte for byte, including the
+predicted disagreement at clock 6,644. In each schedule
+the SOF token numbers were 2,046, 2,047, 0, 1 and 2. First K on
+SOF was at 47,662, then every 48,000 clocks. First K on IN was
+always 323 clocks later. The same report came back on DATA0 twice
+because the first attempt got no ACK. A fresh report used DATA1,
+and the last poll got NAK. An extra five setup records account for
+the additional resident instruction. Both schedules had 240,726
+service clocks without host activity.
+
+The arithmetic on the first fall-through image covered every token
+field combination. Of 2,048 bit patterns, 1,858, 185 and five need
+zero, one and two inserted zeros respectively. The smallest digital
+sampling margin was 0.33196598 clock on the longest token's final J.
+Moving the first 16 samples forward by one clock leaves their smallest
+margin above 0.769 clock. The final J and both SE0 samples stay at
+their previous positions. The independent edge cases tested one
+address and endpoint in each class, using opposite source phase,
+rate, jitter and EOP limits. [The timing notes](README.md#how-much-usb-timing-margin-is-there)
+give the assumptions. Arrival at 66 through 68 depends on phase.
+These tests make no promise about an arbitrarily late packet,
+missing EOP, hub-induced dribble or analog signal integrity.
+
+The arithmetic and separate assembler comparisons can be repeated
+with the same paths and the SDK's pioasm on PATH.
+
+```sh
+python3 -B "$lab/usb_margins.py"
+python3 -B "$lab/check_turnaround.py" pioasm
+python3 -B -m pytest -q "$lab/check_turnaround.py" "$lab/check_readiness.py"
+```
+
+On D2 the five checks passed in 1.96 seconds. The external assembler
+matched seven distinct token programs and one ACK gate. After the
+final header change, the smallest digital sampling margins were
+0.33196598299149577 clock for IN and 0.767983991995998 clock for ACK.

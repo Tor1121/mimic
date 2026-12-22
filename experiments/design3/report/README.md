@@ -313,6 +313,24 @@ The output has a length of 34 and carries both the report and its
 complements. Looping an output frame back into the receiver must
 leave a rejected-frame indication and no pending USB data.
 
+These are observed sample indices in the default lost-ACK run, with
+zero at the first shared clock after setup. Both chips see the same
+wire level before either advances, except for the masked ACK.
+
+| SOF number | SOF K | IN K | Reply | Reply K | ACK K | Both pairs enabled at host |
+|---:|---:|---:|---|---:|---:|---|
+| 2,046 | 47,662 | 47,985 | NAK | 48,139 | — | — |
+| 2,047 | 95,662 | 95,985 | DATA0 | 96,141 | 96,560 | [96573,96636) |
+| 0 | 143,662 | 143,985 | DATA0 again | 144,141 | 144,559 | — |
+| 1 | 191,662 | 191,985 | NAK | 192,139 | — | — |
+| 2 | 239,662 | 239,985 | DATA1 | 240,141 | 240,584 | [240597,240660) |
+
+The first frame starts while the host is still sending its ACK.
+The peripheral sees idle J for all 77 ACK clocks. The next DATA0
+gets another ACK and no frame. After the last slot, both chips
+remain on the wire for another 2,048 idle clocks. The host must have
+queued its next SOF and both permitted headers by the final readback.
+
 ## Arm a board
 
 **Use a freshly reset, expendable chip image. The loader overwrites

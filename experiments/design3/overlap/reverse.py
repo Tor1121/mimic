@@ -20,7 +20,7 @@ def paged(program):
 
 class Wiring:
     def install(self, host, address, endpoint, receiver, pages, *, header=None, sender=None,
-                encoder=None):
+                encoder=None, prefetch=False, ack_timeout=36):
         self.host = host
         host.manchester_rx_clock(48, follow=True)
         host.coder_config(nrzi=False, stuff=0, pair=6, manchester=True)
@@ -50,7 +50,7 @@ class Wiring:
             cfg.set_wrap(0, 31)
         cfg.set_in_shift(True, True, 32).set_out_shift(True, False, 32)
         cfg.set_in_pins(DM).set_jmp_pin(regs.VPIN_MATCH)
-        cfg.set_watchdog_ticks(0, 36)
+        cfg.set_watchdog_ticks(0, ack_timeout)
         host.sm_init(1, cfg)
 
         p = sender if sender is not None else PROGS["stream8"]
@@ -67,7 +67,7 @@ class Wiring:
         host.sm_exec(2, isa.encode_mov(isa.MOVD_Y, isa.MOV_OP_NONE, isa.SRC_OSR))
         host.sm_exec(2, isa.encode_set(isa.SET_PINS, 2))
 
-        install_match(host, address, endpoint, sm=3)
+        install_match(host, address, endpoint, sm=3, prefetch=prefetch)
         host.set_enabled(15)
 
 

@@ -476,3 +476,107 @@
   `d382dc8a8176ae99f813cdb1ab52b86d366ba6bb8700c87a60b5d94469b8603b`.
   The unpacked input, enable and output samples still hash to
   `5757785068ccae0561601d8b6fd188e28b331b315599d2bb36f864bae94995b5`.
+* The repaired overlap sequence passed 30 polls and 1,489,719 C2
+  clocks. This includes one true silence and 24 other negative cases.
+  Two repeats were ACKed only. Three fresh packets produced Ethernet,
+  the last with both outputs enabled on [1440565,1440630) after setup.
+  Deliberately removing an ACK disagreed at replay clock 98,674 and
+  adding a frame on a repeat disagreed at 98,687. Full record SHA256
+  `12b9953d18eacd70e3058fe2efe7fb32511804bc54e1b720ce3564a0f8630d4a`.
+* The rotating-priority C2 run passed 289,722 clocks, including two
+  extra setup accesses, SHA256
+  `2559e558c8817247001080a37eef09e6c17b94ed02b6dcbf23dc8768712fb018`.
+  The 287,649 service clocks exactly matched the ordinary five polls.
+* The repaired serial retry passed 289,719 C2 clocks. Both kinds of
+  ACK start 18 clocks after J. There are no simultaneous enables.
+  Removing a repeated ACK disagreed at 98,674 and requiring a second
+  frame disagreed at 98,883. Trace SHA256
+  `382db20902a81e9d7906e0f8154ddd4179376aa50e5c15ac65902b1bc3921b50`.
+* Preparing the separate Pico digital peer while the coupled checks
+  run. Both assemblers agreed on 28 transmit and two sampling words.
+  One sampling image serves both observers. The SDK generates the
+  MicroPython program directly from the same file. Check all three
+  EOP symbols, timeout handling, high-impedance release, the USB CRC
+  control and the complete observed Ethernet frame before publishing
+  this fixture. No board results yet.
+* The corrected two-chip lost-ACK case passed inspection of both
+  Ethernet outputs and all five USB slots. The USB pair hashed to
+  `ec0c77733eaf723c738ec86eebf891cff634c602d8be441cc68f8cc6a2032373`.
+  At the end of the last 4,608-clock observation window the next
+  page was still loading. Both RTLs agreed with the model, including
+  that read of PAGE_LOAD = 2, through 493,248 combined chip clocks.
+  The test expected zero. Recheck using a 2,048-clock final guard
+  interval with both output enables off, idle J and no SPI, and
+  require the next SOF plus both legal headers in addition to no
+  page transfer pending. No change to program words.
+* The parallel no-loss case had the same premature PAGE_LOAD = 2
+  after 493,248 combined chip clocks. Both runs together replayed
+  986,496 clocks with no RTL discrepancy. Without loss the USB pair
+  through that observation window hashed to
+  `f092275bd1a96cef0ce770ebce038333c72be83b115c8bbdb2c8ec2bb02053fd`.
+  Preserve those windows to check that the added guard time changes
+  none of their input, output or enable samples.
+* The guard interval passed on both runs. All 244,268 original
+  shared clocks, both receive edge recordings, output enables and
+  reflected levels compared byte for byte. Each simulator matched
+  994,694 model clocks across four instances. In each run there were
+  246,316 clocks without any host register access. In both cases the
+  peripheral reported a rejected reflected frame (IRQ 0x80) and the
+  expected idle queue. The host had three queued words, no IRQ and no
+  pending page. Both devices used identical setup hashes across runs.
+  With the first ACK lost the third poll returned the same DATA0.
+  With no loss the third returned NAK. Neither emitted a third frame.
+* The repaired recover board image occupies 4,145 bytes. File SHA256
+  `f1fe10a411070deea9cf69982dd73640bdd5f85737dedb3c60f8accbf2f112f3`.
+  This digest covers the complete file including its embedded checksum.
+  The literal SPI test follows the shorter compiled pin tests.
+* `rearm.py` accepted all three C2 traces per scheduling mode.
+  In each mode the old and new FLEVEL probes were each 54,328
+  clocks, followed by a 102,327-clock silence and FF response.
+  Both negative controls caught the old width at clock 97,760.
+  Both substitutions were limited to setup records 193 and 829.
+  The new two-poll replay SHA256s were
+  `3815b05fc9046227ce6522cce1a90645813151b610c57974ac559a2f17c0645f`
+  with overlap and
+  `63d81c12829a9e335569ffe2df34e9766a3992feeef3661105c14e8122e1ac22`
+  with serial retry.
+* The C2 compiled package reproduced all five candidate-A pin
+  digests for the one-shot and external-trigger sequences, including
+  a corrupt CRC. The next test stopped after cold start. The installed
+  cocotb bridge names threads using `__qualname__`, absent from the
+  bound setup object. No SOF program ran. Change the common SPI loader
+  to bridge an ordinary function that invokes the requested setup.
+  Recheck all three modules through the same helper, then exercise
+  the timer and literal image separately.
+* The named bridge passed all three C2 package tests. Including
+  reset, SPI and final status the runs used 48,704, 96,286 and
+  254,038 clocks, or 399,028 in all. The first two reproduced all
+  five candidate-A pin hashes. The third checked 148,608 service
+  clocks. SOF K occurred at 47,658, 95,658 and 143,658. IN K followed
+  by 323 clocks each time. ACK gaps were 19, 18 and 19 clocks. Both
+  pairs were enabled on [48557,48620) and [144561,144623). The late
+  repeated DATA0 received only ACK. Service SHA256
+  `604236ca11e9010dfad83fb4047db7cb90e6e25be95f70285f949d54db7073c9`.
+  This is compiled two-state package RTL using the behavioral array.
+
+## Two receive phases
+
+* Before enabling the optional profile, four board images and nine
+  register traces compared byte for byte with the original programs.
+  The arithmetic bound held for all 112 possible slots at each integer
+  frequency offset from −2,500 through +2,500 ppm, 560,112 checks.
+  For a faster source the start of slot i falls from 4i−2 through 4i.
+  Clock 4i+1 lies within that slot. For a slower source the interval
+  is 4i through 4i+2, making 4i+2 a valid sample. This assumes an
+  exact receiver clock, uniform transmitter rate and no jitter.
+* First placement failed assembly. Both the counter and CRC pages
+  were already full. Moving two words onto page 10 asked for 34
+  instructions. No RTL result from that image.
+* First choice for fitting the CRC loop is to reverse the bit order
+  of Y when testing whether any of its top 20 bits remain. This
+  replaces a shift and a read by one read. Also retain the previous
+  ISR contents while constructing the five feedback bits. The prior
+  MOV into ISR already reset the count, and the next shift discards
+  the lower 27 bits. Savings are two slots and either one or two
+  clocks per CRC bit. Recheck all 2,048 frame numbers if this fits.
+  A slower fallback is another 32-word program page.

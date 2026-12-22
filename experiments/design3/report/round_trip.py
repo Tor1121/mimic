@@ -25,7 +25,10 @@ J = 1 << DP
 FIRST = 47_660
 PERIOD = 48_000
 WINDOW = 4_608
-TOTAL = FIRST + 4 * PERIOD + WINDOW
+# The output is already idle after WINDOW. Allow the last page
+# transfers for the next SOF before reading the armed state.
+REARM = 2_048
+TOTAL = FIRST + 4 * PERIOD + WINDOW + REARM
 EXAMPLES = ("7fc3ff018000a601", "abffffffffffffcd")
 
 
@@ -136,6 +139,8 @@ def inspect(recording, reports, lose):
         rows.append(row)
     assert missed == ack_drop
     assert len(packets) == 2 and any(bounce)
+    assert not any(drive[-REARM:]) and not any(sent[-REARM:])
+    assert all(pair == J for pair in signal[-REARM:])
     assert all(b[k] - a[k] == PERIOD for a, b in zip(rows, rows[1:]) for k in ("sof_K", "in_K"))
     return dict(clocks=TOTAL, transactions=rows, dropped_ack_clocks=len(missed),
                 ethernet_out=[raw.hex() for raw in packets],
@@ -161,6 +166,7 @@ def transfer(choose, lose=True):
         switch(False)
     assert not host.bus.read(regs.IRQ)
     assert not host.bus.read(regs.PAGE_LOAD)
+    assert host.bus.read(regs.FLEVEL) == 3 << 16  # SOF and both legal DATA headers
     # The rejected reflected frame must leave the error marker set.
     # The second delivered DATA has returned the sender to DATA0.
     assert device.bus.read(regs.IRQ) == 0x80

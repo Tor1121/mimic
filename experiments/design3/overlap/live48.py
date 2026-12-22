@@ -57,7 +57,7 @@ def report_words(report, toggle):
     return [stream >> bit & 0xffffffff for bit in range(0, 8 + len(pairs)*2, 32)]
 
 
-def match_image(target):
+def match_image(target, *, prefetch=False):
     """Runtime constants for the tail beyond the first 32 pairs."""
     p = PROGS["in_match"]
     words = p.instructions.copy()
@@ -66,18 +66,40 @@ def match_image(target):
     words[p.public["count"]] = isa.encode_set(isa.SET_X, n - 1)
     words[p.public["align"]] = isa.encode_in(isa.SRC_NULL, 32 - 2*n)
     words[p.public["suffix"]] = isa.encode_set(isa.SET_Y, _pack(tail))
+    if prefetch:
+        # The transmitter holds IRQ0 while driving the pair. Use this
+        # time to load both constants. Only the release check remains
+        # between the end of the drive and the next start-of-packet.
+        assert p.wrap == len(words)-1 and words[-1] == isa.encode_irq(False, True, 0)
+        words[-1] = isa.encode_irq(False, False, 0)
+        start = words.index(isa.encode_wait(1, isa.WAIT_PIN, 0))
+        count = isa.encode_set(isa.SET_X, 14)
+        assert words[start+1] == count
+        # Start the header one clock earlier. A mismatch after a late
+        # handshake then catches its SE0. Restore the phase for the body.
+        words[start], words[start+1] = count, words[start]
+        body = words.index(count, start+2)
+        words[body] = isa.encode_set(isa.SET_X, 14, 1)
+        for i, insn in enumerate(words):
+            if insn >> 13 == isa.OP_JMP and (insn & 31) > start:
+                assert (insn & 31) < 31
+                words[i] += 1
+        words.insert(start+1, isa.encode_wait(0, isa.WAIT_GPIO, 16))
     return words
 
 
-def install_match(host, address, endpoint, sm=1):
+def install_match(host, address, endpoint, sm=1, *, prefetch=False):
     """Load but leave disabled. IRQ0 hands the line to the responder."""
     target = token_pairs(address, endpoint)
     host.pin_match({DM: 0, DP: 0})
     host.pin_match({DM: 0, DP: 1}, second=True)
     host.bus.write(regs.IRQ, (1 << 6) | 7)
     p = PROGS["in_match"]
-    host.load_program(match_image(target), sm)
+    image = match_image(target, prefetch=prefetch)
+    host.load_program(image, sm)
     cfg = SMConfig.for_program(p).set_in_pins(DM).set_jmp_pin(regs.VPIN_MATCH_B)
+    if prefetch:
+        cfg.set_wrap(p.wrap_target, len(image)-1)
     cfg.set_in_shift(True, False, 32).set_tx_peek()
     host.sm_init(sm, cfg, initial_pc=p.public["listen"])
     host.put(sm, _pack(target[16:32]))
