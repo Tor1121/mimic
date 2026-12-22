@@ -10,6 +10,7 @@ sys.path.insert(0, str(here.parent / "design2"))
 from reserve.completion import count
 from verif.layout.macro_supply import check, magic_drc, overlaps
 from waiver_controls import NAME, exercise
+from dev4 import resolved
 
 run = Path("runs/wokwi")
 final = run / "final"
@@ -28,7 +29,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-config = read(run / "resolved.json")
+config = resolved(run)
 require(list(config["MACROS"]) == [NAME], "Unexpected memory")
 require(config["RUN_MAGIC_DRC"] and config["MAGIC_DRC_USE_GDS"], "Require stream DRC")
 maps = [read(Path(f"verif/layout/{NAME}.supply.json"))]

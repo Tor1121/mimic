@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Reproduce the first build. Run the capture comparison before starting.
+# Start a fresh dev4 build. Run the capture comparison before starting.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 chip=$(realpath -m "${1:?new build directory}")
@@ -10,7 +10,7 @@ density=${3:-40}
 [[ $density =~ ^[0-9]+$ ]]
 test "$(git -C "$tools" rev-parse HEAD)" = a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
 test -f "$pdk/ihp-sg13cmos5l/libs.tech/librelane/config.tcl"
-image=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+source "$here/dev4.sh"
 mkdir "$chip"
 bash "$here/stage.sh" "$chip-index"
 git -C "$chip-index" archive "$(git -C "$chip-index" write-tree)" | tar xf - -C "$chip"
@@ -30,8 +30,11 @@ if s.count(old) != 1 or json.loads(s)["CLOCK_PERIOD"] != 20.833333:
 p.write_text(s.replace(old, f'"PL_TARGET_DENSITY_PCT": {int(sys.argv[1])},'))
 PY
 mkdir -p runs/wokwi
-docker run --name "$(basename "$chip")" --detach --network none \
+cp "$here/retain_probe.py" .
+python3 -B "$here/dev4.py" config
+docker run --name "$(basename "$chip")" --detach --network none "${image_args[@]}" \
     -v "$pdk:$pdk:ro" -v "$chip:$chip" -w "$chip" "$image" sh -c '
+    python3 -B retain_probe.py >retain.log 2>&1 &
     python3 -m librelane --manual-pdk --pdk-root "$1" --pdk ihp-sg13cmos5l \
         --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar -j 4 \
         src/config_merged.json >flow.log 2>&1

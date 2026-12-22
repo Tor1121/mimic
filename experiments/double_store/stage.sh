@@ -9,3 +9,7 @@ git -C "$dest" apply --index --whitespace=error "$here/banks.patch"
 tree=$(git -C "$dest" write-tree)
 test "$tree" = e8fb40589b9d9ffc04552739a46baf6fb07f75fb
 echo "Wide tree $tree"
+git -C "$dest" apply --index --whitespace=error "$here/dev4.patch"
+tree=$(git -C "$dest" write-tree)
+test "$tree" = ab638ffdec9e2982a97d9d61d14f62f0d03702e5
+echo "dev4 tree $tree"

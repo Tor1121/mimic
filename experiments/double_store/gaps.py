@@ -7,7 +7,6 @@ from tempfile import TemporaryDirectory
 
 import klayout.db as k
 
-from flow.trim_macro_lef import TrimError, gaps, trim
 from verif.layout.macro_supply import make_map
 
 name = "RM_IHPSG13_1P_1024x32_c2_bm_bist"
@@ -17,42 +16,47 @@ gds = sram / f"gds/{name}.gds"
 actual = make_map(str(lef), str(gds))
 if actual != json.loads(Path(f"verif/layout/{name}.supply.json").read_text()):
     raise ValueError("Supply map does not match build inputs")
-source = lef.read_text()
-_, cuts = trim(source, actual)
-columns = gaps(actual["pins"])
-if len(columns) != 32 or len(cuts) != 32:
-    raise ValueError("Expected 32 gaps and 32 removed pieces")
+# Inspect the original supply rectangles without generating another LEF.
+columns = {}
+for rects in actual["pins"].values():
+    for x1, y1, x2, y2 in rects:
+        columns.setdefault((x1, x2), []).append((y1, y2))
+gaps = []
+for (x1, x2), spans in sorted(columns.items()):
+    spans.sort()
+    for (_, low), (high, _) in zip(spans, spans[1:]):
+        if high > low:
+            gaps.append((x1, low, x2, high))
+if len(gaps) != 32:
+    raise ValueError("Expected 32 supply gaps")
 
+
+def occupied(path):
+    layout = k.Layout()
+    layout.read(str(path))
+    top = layout.top_cell()
+    layer = layout.find_layer(50, 0)
+    if layer is None or top.name != name:
+        raise ValueError("Missing Metal4 or wrong macro")
+    metal = k.Region(top.begin_shapes_rec(layer))
+    return [i for i, gap in enumerate(gaps, 1)
+            if not (metal & k.Region(k.DBox(*gap).to_itype(layout.dbu))).is_empty()]
+
+
+if occupied(gds):
+    raise ValueError("Metal4 in a supply gap")
 layout = k.Layout()
 layout.read(str(gds))
 top = layout.top_cell()
-m4 = layout.layer(50, 0)
-metal = k.Region(top.begin_shapes_rec(m4))
-
-
-def box(rect):
-    return k.DBox(*rect).to_itype(layout.dbu)
-
-
+m4 = layout.find_layer(50, 0)
 with TemporaryDirectory() as tmp:
-    copy = str(Path(tmp) / "control.gds")
-    for i, (gap, cut) in enumerate(zip(columns, sorted(cuts)), 1):
-        common = box(gap) & box(cut)
-        if common.empty() or common.area() <= 0:
-            raise ValueError(f"Cut misses gap {i}")
-        if not (metal & (k.Region(box(gap)) + k.Region(box(cut)))).is_empty():
-            raise ValueError(f"Occupied gap {i}")
-        # Exercise the complete GDS reader on one contaminated gap at a time.
-        c = common.center()
+    copy = Path(tmp) / "control.gds"
+    for i, gap in enumerate(gaps, 1):
+        c = k.DBox(*gap).to_itype(layout.dbu).center()
         shape = top.shapes(m4).insert(k.Box(c.x-50, c.y-50, c.x+50, c.y+50))
-        layout.write(copy)
+        layout.write(str(copy))
         shape.delete()
-        try:
-            trim(source, make_map(str(lef), copy))
-        except TrimError as e:
-            if "has Metal4 metal" not in str(e):
-                raise
-        else:
-            raise ValueError(f"Accepted metal at gap {i}")
-        print(i, gap, cut, "empty, control rejected")
+        if occupied(copy) != [i]:
+            raise ValueError(f"Failed to identify contamination at gap {i}")
+        print(i, gap, "empty, control rejected")
 print(actual["lef_sha256"], actual["gds_sha256"])

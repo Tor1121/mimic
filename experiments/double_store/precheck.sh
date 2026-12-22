@@ -6,7 +6,8 @@ set -euo pipefail
 lab=$(realpath "$(dirname "$0")/../design3/layout")
 export PDK=ihp-sg13cmos5l
 export PDK_ROOT=${PDK_ROOT:?pinned process kit root}
-export IMAGE=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+export DEV4_SCRIPT=$(realpath "$(dirname "$0")/dev4.sh")
+python3 -B "$(dirname "$DEV4_SCRIPT")/dev4.py" resolved
 export BUILD=$PWD
 export RESULT=$(realpath -m "${1:?new output directory under build}")
 [[ $RESULT == "$BUILD"/* ]]
@@ -21,8 +22,9 @@ sha256sum "$bundle/"* >"$RESULT/submission.sha256"
 cat >"$RESULT/bin/klayout" <<'RUN'
 #!/usr/bin/env bash
 set -eu
-exec docker run --rm --network none -v "$PDK_ROOT:$PDK_ROOT:ro" -v "$BUILD:$BUILD:ro" \
-    -v "$PWD/reports:$PWD/reports" -w "$PWD" "$IMAGE" klayout "$@"
+source "$DEV4_SCRIPT"
+exec docker run --rm --network none "${image_args[@]}" -v "$PDK_ROOT:$PDK_ROOT:ro" -v "$BUILD:$BUILD:ro" \
+    -v "$PWD/reports:$PWD/reports" -w "$PWD" "$image" klayout "$@"
 RUN
 chmod +x "$RESULT/bin/klayout"
 export PATH="$RESULT/bin:$PATH"
