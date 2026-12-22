@@ -45,13 +45,14 @@ def identity(run, repo, number):
           "expected a successful gds run in this repository")
     sha = run["head_sha"]
     check(re.fullmatch("[0-9a-f]{40}", sha), "invalid build SHA")
+    check(not git("ls-files", "--others", "--exclude-standard", "src", "test"), "untracked design inputs")
     tree = git("rev-parse", sha + ":src")
     check(tree == git("rev-parse", "HEAD:src"), "different src trees")
     subprocess.run(["git", "diff", "--exit-code", "--quiet", sha, "--", "src",
                     "info.yaml", "test", "librelane_plugin*.py", "odb_stripes.py"],
                    check=True)
     return dict(run=number, attempt=run["run_attempt"], number=run["run_number"],
-                commit=sha, src=tree, verifier=git("rev-parse", "HEAD"),
+                commit=sha, src=tree, sw=git("rev-parse", "HEAD:sw"), verifier=git("rev-parse", "HEAD"),
                 evidence=os.getenv("GITHUB_RUN_ID", "local"),
                 iteration=os.getenv("GITHUB_RUN_ATTEMPT", "1"))
 
@@ -87,6 +88,12 @@ def unpack(z, dest, repo, key):
           "missing or inconsistent PDK revision")
     check(set(resolved["STA_CORNERS"]) == {"nom_" + c for c in CORNERS}
           and resolved["CLOCK_PERIOD"] == 20.833333, "review corners or clock")
+    spef = (dest / (TOP + ".nom.spef")).read_text()
+    check(f'*DESIGN "{TOP}"' in spef and spef.count("\n*D_NET ") > 0, "missing parasitics")
+    for corner in CORNERS:
+        for prefix, suffix in (("sg13cmos5l_stdcell", corner),
+                               ("RM_IHPSG13_1P_1024x16_c2_bm_bist", corner.replace("m40C", "m55C"))):
+            check(f"/{prefix}_{suffix}.lib" in json.dumps(resolved), "different timing library")
     key.update(pdk=pdk["PDK_VERSION"], flow=pdk["FLOW_VERSION"],
                files={p.name: digest(p.read_bytes()) for p in dest.rglob("*") if p.is_file()})
 
@@ -113,6 +120,12 @@ def metrics(path):
         checks = [get("design__max_" + name + "_violation__count" + suffix)
                   for name in ("slew", "cap", "fanout")]
         result[corner + " slew / cap / fanout"] = [not any(checks), " / ".join(map(str, checks))]
+    core, die = get("design__core__area"), get("design__die__area")
+    cells, ram = get("design__instance__area__stdcell"), get("design__instance__area__macros")
+    check(0 < cells + ram <= core <= die, "invalid areas")
+    result["Core / die area"] = [True, f"{core:,.0f} / {die:,.0f} µm²"]
+    result["Occupancy"] = [True, f"cells {cells/core:.2%} of core, {cells/die:.2%} of die, "
+                           f"SRAM {ram/core:.2%} of core"]
     for label, metric, unit in (("Cell area", "design__instance__area__stdcell", "µm²"),
                                 ("Memory area", "design__instance__area__macros", "µm²"),
                                 ("Detailed wire", "route__wirelength", "µm")):
@@ -127,6 +140,14 @@ def metrics(path):
 
 def build_checks(sub, key, logs, xml):
     result, boxes, overlaps = metrics(sub / "stats/metrics.csv")
+    cfg = json.loads((sub / "resolved.json").read_text())
+    period = cfg["CLOCK_PERIOD"]
+    uncertainty = cfg["CLOCK_UNCERTAINTY_CONSTRAINT"]
+    density = cfg["PL_TARGET_DENSITY_PCT"]
+    result["Clock / placement"] = [period == 20.833333 and uncertainty >= 0 and 0 < density <= 100,
+                                   f"{period} ns, {uncertainty} ns uncertainty, {density}% target"]
+    tool = capture(r"Yosys (\S+) \(git sha1", logs["gds"])
+    result["Synthesis"] = [True, f"Yosys {tool}"]
     cases = ET.fromstring(xml).findall(".//testcase")
     result["Precheck"] = [len(cases) >= 10 and all(not len(c) for c in cases)
                           and any("SG13CMOS5L DRC" in c.get("name") for c in cases),
@@ -145,8 +166,11 @@ def build_checks(sub, key, logs, xml):
     sha = capture(r"([0-9a-f]{64}) +\S*/final/nl/\S+\.nl\.v", equiv)
     check(sha == key["files"][TOP + ".v"], "proof on another netlist")
     release = capture(r"version: (\d{4}-\d\d-\d\d)", equiv)
-    result["Routed vs RTL"] = [equiv.count("Networks are equivalent.") == 2,
-                              f"both undefined fills, suite {release}"]
+    cut = capture(r"ports with the same names on both sides: (\d+ inputs, \d+ outputs)", equiv)
+    regs = capture(r"the netlist: (\d+ flip-flops cut, .*)", equiv).replace(";", ",")
+    result["Routed vs RTL"] = [equiv.count("Networks are equivalent.") == 2
+                               and bool(re.search("Verification failed|are NOT EQUIVALENT", equiv)),
+                              f"both undefined fills, changed gate rejected, suite {release}. {cut}, {regs}"]
     n = capture(r"(\d+) latches$", logs["latches"])
     k = capture(r"(\d+) distinct enables", logs["latches"])
     result["Latch enables"] = [" PASS" in logs["latches"] and int(n) > 0 and int(k) > 0,
@@ -179,8 +203,9 @@ def collect(number, repo, out, fetch):
 
     unpack(archive("tt_submission"), out / "sub", repo, key)
     xml = archive("precheck_reports").read("results.xml")
-    logs = {name: fetch(f"{i}.log", f"jobs/{i}/logs").decode(errors="replace")
-            for name, i in key["jobs"].items() if name not in ("gds", "precheck")}
+    (out / "precheck.xml").write_bytes(xml)
+    logs = {name: fetch(f"{i}.log", f"jobs/{i}/logs").decode(errors="replace").replace("\r", "")
+            for name, i in key["jobs"].items() if name != "precheck"}
     rows = build_checks(out / "sub", key, logs, xml)
     (out / "record.json").write_text(json.dumps(dict(key=key, rows=rows), indent=2))
 

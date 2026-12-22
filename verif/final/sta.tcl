@@ -10,8 +10,8 @@ link_design tt_um_tor1121_mimic
 read_spef [glob $sub/*.spef]
 create_clock -name clk -period 20.833333 [get_ports clk]
 set_propagated_clock [all_clocks]
-report_parasitic_annotation
-if {[info exists ::env(ACTIVITY)]} {
+report_parasitic_annotation -report_unannotated
+if {[info exists ::env(ACTIVITY)] && $::env(ACTIVITY) ne ""} {
     read_vcd -scope tb/user_project pins.vcd
     report_activity_annotation
     report_power -digits 8

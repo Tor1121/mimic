@@ -10,86 +10,96 @@
 6. Change the build constants and numerical expectations in the listed tests together with the claims they protect. Revisit the clock and suite membership guards if the configuration changes. Refresh the scanner's numeric variants, regenerate with `python3 verif/final/inventory.py --write`, and run it again without options. Review every remaining old match with the saved scan. The text search flags candidates. It cannot infer that an unlabeled new number describes this build.
 7. In a fresh full clone, run `cd sw && python3 -m pytest -q tests/test_docs.py`. Run the entire software suite in both decoder environments with zero skips, then confirm the proof, lockstep, replay, layout and pin jobs before publishing. Archive the page with its evidence and record any checks still open.
 
+## Reading the evidence page
+
+The [workflow](../.github/workflows/final-chip.yaml) takes the numeric ID at the end of a run URL. Start it from a trusted revision with full build history while the artifacts and logs are still available. The green build, both archives, the copied design files, the routed proof's netlist hash and every job must agree. The dispatch commit can include newer software or documentation. Its `src` tree, design metadata, flow plugins and pin tests must match the build. The page identifies both commits. Each worker checks the file digests again and carries the entire manifest through to the summary. A different dispatch attempt, even on identical source, fails the join.
+
+The first rows use the submission's final metrics, precheck XML and that run's own successful jobs. Read slack as the worst slack over all timed paths. The clock allowance is already included. Cell area excludes the macro and fillers. The wire figure is detailed routing. The [memory waiver](memory-waiver.md) still matters even with a green precheck. The supply job rebuilds the process map, checks stripes and overlaps and confines the layout markers to the macro. The [equivalence argument](verification.md) compares the cut circuits twice, with opposite fills for undefined values. A changed gate must also fail. The latch job checks the structure of each enable.
+
+### Three measurements on the submission
+
+1. **Layout connectivity.** [The reader](../verif/final/layout.py) joins touching drawing polygons on Metal1 through Metal4 and connects adjacent layers through Via1 through Via3. It transforms pin labels with each placement and uses the SRAM pin rectangles in place of the macro interior. It compares graphs of cell types, individual pin names, top port bits and connected nets. Instance order and internal names may differ. A floating clock-load output must remain isolated. The cell inventory includes filler and decoupling cells, which have no signal terminals. The check catches missing connections, bridges and pin swaps that change this graph. It trusts the master names and pin labels. It does not extract transistors, check the logic inside a cell or SRAM, establish power continuity, or inspect metal with no signal terminal. The flow's LVS and supply checks remain separate.
+2. **Routed pin timing.** [OpenSTA](../verif/final/sta.tcl) reads the submitted netlist, nominal SPEF and each pair of timing libraries. Fast uses the −55 °C SRAM model with −40 °C logic. One simulation per corner runs the [original cases](../verif/final/order.txt) in approximate shortest-first order. It keeps their stimulus clocks, including the default 20 ns stress clock. After 290 minutes including annotation it finishes the current case, reserving time for the audit and upload before the 355-minute job limit. A timeout, an empty selection, a failed test or a missing result fails the job. Read the names on each line as the exact coverage. The remaining cases are unrun.
+
+   The simulator selects min, typical and max respectively at fast, typical and slow. The [adapter](../flow/sdf/prepare.py) renames escaped instances in temporary copies and collapses the sixteen SRAM clock-to-output arcs to a single bus arc, using the minimum at fast and maximum otherwise. It removes the indexed SRAM timing checks. The simulator ignores conditional delays and timing checks. The [audit](../verif/final/audit.py) matches each interconnect creation and delay write, and reads unconditional cell paths back through VPI within 5 ps. A write log cannot prove the waveform on each wire. These simulations supplement static timing.
+3. **Average core power.** The [stimulus](../verif/final/activity.py) runs functional gates with a 20,834 ps clock, the nearest even picosecond period to 48 MHz. Capture begins after reset for idle, at the first start bit for five UART bytes, or at the host's first D+ fall for an eight-byte full-speed USB control read. Each trace continues to the end of the test, including host service and gaps. The checker verifies the clock, pin transitions and protocol assertions. OpenSTA reads the gate-pin VCD and nominal SPEF at 1.20 V and 25 °C with a 20.833333 ns clock. It adds library internal, capacitive switching and leakage power. The estimate depends on the chosen window and models. The SRAM contributes only leakage in this report. There is no allowance for delay-induced glitches, external loads, pads, regulators or board losses. It is neither peak power nor a silicon measurement.
+
+The software row runs the complete suite against the dispatch checkout with both decoder environments. Its recorder compares eligible models with compiled Verilog at each clock. It reports deliberately altered models separately. Expected failures remain visible. A skip or a replay below the existing forty-million-clock floor fails the check.
+
+### Prove that the checks can fail
+
+Every dispatch reads back a GDS copy with a Metal4 clock-to-reset short, corrupts a nonzero simulated wire delay by 1 ns in the audit data at each corner, and presents the idle trace as UART traffic. Each control must fail for its intended reason. The job fails if one escapes. Run `python3 -m unittest discover -s verif/final` for the small controls, including changed source, damaged artifacts, mixed results, absent parasitics and a software skip.
+
+## Generated reference index
+
+Use the line numbers with the revision that produced this list. A single page can mix a current row and historical trials. Keep the dated rows, even if a number happens to match. The configuration files and test guards below are cross-checks. Change them only when their assumptions change. The scanner omits this page and its own source.
+
 <!-- inventory -->
 
 ### Review current claims and their guards
 
-- `.github/workflows/gds.yaml` lines 60, 107, 122, 125, 146, 149 — e73adb4045731ddec21634146d536380057f6a26
-- `README.md` lines 68, 69, 88, 173, 174, 196, 197, 300, 301, 302, 314, 315, 371 — 0.833579, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 50136308829, 50136308744, 154651534896, e8f5b9d, 115,239, 154742780025, 58, 20.000, 20.833333, 15.727, 63.6 MHz
-- `STATUS.md` lines 18, 19, 20, 21, 24, 122, 183, 216, 217 — 50136308829, e8f5b9d, 3.1.0rc1, 0.71, 115,239, 3.1, 20.833333, 0.833579, 177.135, 1.08, 125 °C, 1.32, 40 °C, 0.25, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 2.993470, 49.90, 49.20, 673.7, 6.59, 90,588,066, 58, 49012409936
+- `.github/workflows/gds.yaml` lines 146 — e73adb4045731ddec21634146d536380057f6a26
+- `README.md` lines 68, 69, 88, 91, 173, 174, 196, 197, 300, 301, 302, 310, 314, 315, 371 — 0.833579, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 50136308829, 50136308744, 154651534896, e8f5b9d, 115,239, 154742780025, 58, 20.000, 20.833333, 15.727, 63.6 MHz
+- `STATUS.md` lines 18, 19, 20, 21, 24, 122, 154, 177, 183, 216, 217 — 50136308829, e8f5b9d, 3.1.0rc1, 0.71, 115,239, 48 MHz build, 20.833333, 0.833579, 177.135, 0.25, 177.135 ps, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 2.993470, 90,588,066, 43 exclusions, 58, 49012409936
 - `docs/README.md` lines 29
 - `docs/ai-usage.md` lines 71 — 50136308829
-- `docs/architecture.md` lines 498, 672, 677, 678, 697, 703, 705, 706, 707, 708, 709, 710, 713, 714, 715, 722, 731, 732, 734, 739, 743, 755, 760, 765, 787, 797, 798, 800, 982, 1018, 1167, 1203, 1274, 1598, 2208 — 20.833333, 20.000, 50136308829, e8f5b9d, 48813873266, 49151044998, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 0.833579, 5.106772, 5.592595, 15.727, 177.135, 2.993470, 58, 115,239, 49392918203, 3.1.0rc1, 0.71, 48195595475, 47966528228, 48022732705, 47836804872, 47703655657, 1,225,260, 1,208,170, 48134690981, 48141617025, 48192289751, 48191899317, 48223100027
+- `docs/architecture.md` lines 498, 672, 677, 678, 696, 697, 703, 705, 706, 707, 708, 709, 710, 711, 712, 713, 714, 715, 722, 731, 732, 734, 739, 742, 743, 755, 760, 765, 767, 787, 797, 798, 800, 982, 1018, 1136, 1167, 1192, 1203, 1221, 1255, 1256, 1258, 1265, 1267, 1272, 1274, 1590, 1598, 2208 — 20.833333, 20.000, 50136308829, e8f5b9d, 48813873266, 49151044998, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 0.833579, 5.106772, 5.592595, 15.727, 177.135, 177.135 ps, 2.993470, 58, 115,239, 49392918203, 3.1.0rc1, 0.71, 48195595475, 47966528228, 48022732705, 47703655657, 1,724 by 711, 1,225,260, 1.22526, 1,208,170, 0.25, 47393454475, 47473309756, 47522634291, 47680974386, 47745599249, 47996717517
 - `docs/bench-session.md` lines 114 — 58
-- `docs/check-it-yourself.md` lines 61, 209, 210, 211, 268, 270, 273, 276, 280, 288, 310, 312, 313 — 58, 115,239, 2,931, 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 154742780003, 154742780025, e73adb4045731ddec21634146d536380057f6a26, 34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad, 7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7
-- `docs/codex-experiment.md` lines 5, 8, 18, 21, 70, 75, 81, 115, 158, 162, 194, 210, 211, 274, 289, 338, 339, 527, 544, 545, 551, 582, 732 — 20.833333, 0.8335786, 0.1771352, 602,818, 2,993,470, 115,239, 0.8336, 0.1771, 49.90%, 49.20%, 49486185800, 49671923461, 49768333984, 49873259871, 90,588,066, 5,323 chips, 2,931, 50190708259, 154787012471, 49671923355, 152998047012, 3.1.0rc1
+- `docs/check-it-yourself.md` lines 61, 209, 210, 211, 267, 268, 270, 276, 280, 288, 310, 312, 313, 360 — 58, 115,239, 2,931, 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 154742780003, 154742780025, e73adb4045731ddec21634146d536380057f6a26, 34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad, 7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7, e73adb40
+- `docs/codex-experiment.md` lines 5, 6, 8, 18, 21, 70, 75, 81, 115, 158, 162, 194, 210, 211, 214, 236, 274, 289, 338, 339, 527, 544, 545, 551, 582, 732 — 20.833333, 40%, 0.8335786, 0.1771352, 602,818, 2,993,470, 115,239, 0.8336, 0.1771, 49.90%, 49.20%, 49486185800, 49671923461, 48 MHz build, 49768333984, 49873259871, 90,588,066, 5,323 chips, 2,931, 50190708259, 154787012471, 49671923355, 152998047012, 3.1.0rc1
 - `docs/demo.md` lines 270 — 50136308829, 154742780025
-- `docs/first-day.md` lines 65 — 48000000
 - `docs/glossary.md` lines 135
 - `docs/info.md` lines 36, 37 — 20.833333, 50136308829, e8f5b9d
-- `docs/memory-waiver.md` lines 3, 6, 12, 13, 14, 23, 27 — 115,239, 50136308829, e8f5b9d, 154596672313, 154742780105, 154742780096
-- `docs/start-here.md` lines 348, 349, 406, 410, 411, 412, 413 — 58, 50136308744, 154651534896, 50136308829, e8f5b9d, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 20.000, 0.833579, 20.833333, 177.135, 115,239
-- `docs/store-study.md` lines 10, 182, 194, 196, 224, 259, 261, 266, 268, 282, 284, 341, 374, 411, 437, 448, 463, 473, 479, 482, 498, 504, 513, 517, 535, 544, 582, 599, 625, 643, 649, 661, 686, 688, 690, 718, 744, 766, 776, 781, 846 — 48398449425, 48235423394, 48406759052, 48406712847, 48336460043, 48442253966, 48461741495, 48235398407, 48278529144, 48312442897, 48479356595, 48480899198, 48611416406, 48660543458, 48604908322, 48686703391, 48766766174, 3.1.0rc1, 49392918203, 49277186236
-- `docs/timing-margins.md` lines 3, 4, 5, 13, 15, 16, 17, 24, 25, 26, 27, 35 — 0.833579, 0.177135, 1.066487, 1.08, 125 °C, 5.106772, 0.510680, 1.20, 25 °C, 5.592595, 1.32, 40 °C, 50136308829, e8f5b9d, 20.833333, 40%, 50190708259, 154787012471, 17172621492
+- `docs/memory-waiver.md` lines 3, 6, 12, 13, 14, 20, 23, 27 — 115,239, 50136308829, e8f5b9d, 154596672313, 154742780105, 3.36, 3.78, 240.16, 340.24, 154742780096
+- `docs/start-here.md` lines 348, 349, 405, 406, 410, 411, 412, 413 — 58, 50136308744, 154651534896, 50136308829, e8f5b9d, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 20.000, 0.833579, 20.833333, 177.135, 177.135 ps, 115,239
+- `docs/timing-margins.md` lines 3, 4, 5, 13, 15, 16, 17, 24, 25, 26, 27, 35 — 0.833579, 0.177135, 0.833579 ns, 0.177135 ns, 0.250, 0.250 ns, 1.066487, 1.08 V, 125 °C, 5.106772, 0.510680, 1.20 V, 25 °C, 5.592595, 1.32 V, −40 °C, 50136308829, e8f5b9d, 40%, 20.833333, 20.833333 ns, 50190708259, 154787012471, 17172621492, 0.250000 ns
 - `docs/tour.md` lines 171, 172, 187, 188, 189 — 58, 50136308744, 154651534896, 50136308829, e8f5b9d, 115,239, 20.000, 0.833579, 20.833333, 15.727, 63.6 MHz, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%
 - `docs/tutorial.md` lines 211 — 50136308829, 154742780025
-- `docs/verification.md` lines 39, 40, 41, 42, 44, 410, 463, 465, 466, 467, 939, 1057, 1110, 1148, 1315, 1352, 1353, 1359, 1360, 1361, 1373, 1376, 1377, 1408 — 50136308744, 154651534197, 58, 154651534896, 49671923461, 2,931, 19,265, 5,572, 2,559, 90,588,066, 5,323 chips, 50136308829, e8f5b9d, 48003067978, 48147685481, 48410128481, 154742780003, 13, 5 register bits, 3 absent, 48524836615, 154742780025
-- `flow/fpga/de10_standard/sim/test_session.py` lines 1, 12
-- `flow/fpga/de10_standard/vga/README.md` lines 66 — 48000000
+- `docs/verification.md` lines 39, 40, 41, 42, 44, 410, 463, 465, 466, 467, 939, 1057, 1110, 1148, 1315, 1352, 1353, 1359, 1360, 1361, 1373, 1376, 1377, 1408 — 50136308744, 154651534197, 58, 154651534896, 49671923461, 2,931, 19,265, 5,572, 2,559, 90,588,066, 5,323 chips, 43 exclusions, 50136308829, e8f5b9d, 48003067978, 48147685481, 48410128481, 154742780003, 13, 5 register bits in 2 recoded states, 3 absent, 48524836615, 154742780025
 - `info.yaml` lines 8 — 48000000
-- `src/config.json` lines 31, 65, 76, 88 — 47732062755, 20.833333, 47782982684, 48723576233
-- `sw/board/experiment_demo.py` lines 4 — 48000000
-- `sw/board/keyboard_demo.py` lines 4, 48 — 48000000
-- `sw/board/parts_demo.py` lines 4, 98 — 48000000
-- `sw/mimic/drivers/usb_keyboard.py` lines 3 — 48000000
-- `sw/tests/test_build_of_record.py` lines 9, 10, 11, 12, 20, 28, 30, 31, 35, 40 — 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 49392918203, 602,818, 2.993470, 0.833579, 177.135, 115,239, 58
-- `sw/tests/test_check.py` lines 199, 201 — 49179121327
-- `sw/tests/test_clock_claims.py` lines 47
+- `src/config.json` lines 14, 31, 32, 59, 65, 76, 88, 163, 226 — 0302, 47732062755, 40, 20.833333, 47782982684, 48723576233, 3.36, 3.78
+- `src/pdn_cfg.tcl` lines 11 — 48406759052
+- `sw/tests/test_build_of_record.py` lines 9, 10, 11, 12, 20, 28, 30, 31, 35, 40 — 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 49392918203, 602,818, 2.993470, 0.833579, 177.135, 115,239, 58, 177.135 ps
+- `sw/tests/test_check.py` lines 194, 199, 201 — e73adb40, 49179121327
+- `sw/tests/test_clock_claims.py` lines 44
 - `sw/tests/test_competition_pages.py` lines 38
 - `sw/tests/test_docs.py` lines 90, 95, 103
 - `sw/tests/test_fresh_reader.py` lines 62, 64, 65
-- `sw/tests/test_fresh_reader_2.py` lines 15, 16, 26 — 154787012471, 602_818, 1_208_170, 1_225_260
+- `sw/tests/test_fresh_reader_2.py` lines 14, 15, 16, 26 — 154787012471, 602_818, 1_208_170, 1_225_260
 - `sw/tests/test_front_page_picture.py` lines 29, 31, 44
-- `sw/tests/test_lift_limits.py` lines 35
 - `sw/tests/test_sram_checks.py` lines 140
 - `sw/tests/test_trim_macro_lef.py` lines 72
-- `sw/tests/test_usb_full_speed.py` lines 1
-- `sw/tests/test_wire_links.py` lines 371
-- `sw/tests/test_witness.py` lines 468
-- `test/test_experiment.py` lines 237
-- `verif/equiv/run.sh` lines 2, 4
-- `verif/layout/macro_supply.py` lines 26, 220, 230, 327
-- `verif/layout/test_clock_target.py` lines 16, 18, 19 — 48000000
+- `verif/final/record.py` lines 90, 147 — 20.833333
+- `verif/final/sta.tcl` lines 11 — 20.833333
+- `verif/layout/test_clock_target.py` lines 15, 16, 18, 19 — 48000000, 40
 - `verif/layout/test_minimum.py` lines 60, 63
 - `verif/layout/test_repair.py` lines 35
 - `verif/layout/test_strength.py` lines 29, 33
 
 ### Preserve dated evidence
 
-- `docs/ai-usage-log.md` lines 72, 670, 814, 815, 846, 881, 927, 1451, 1460, 1506 — 50136308829, e8f5b9d
-- `docs/can-notes.md` lines 381, 394 — 47680974386
-- `docs/eth-rx-notes.md` lines 38, 210, 212, 213, 243, 262, 314, 327, 345, 371, 373, 377, 380, 394, 398 — 47745599249, 47724318452, 47730199191, 47753824977, 47836899335, 3.1.0rc1, 0.71
-- `docs/held-out-2.md` lines 45 — 48813873266
-- `docs/program-limits.md` lines 8, 439 — e8f5b9d
-- `docs/verification-log.md` lines 13, 14, 15, 16, 26, 29, 30, 32, 37, 38, 40, 43, 45, 53, 56, 57, 58, 61, 62, 65, 66, 67, 68, 71, 72, 74, 76, 84, 85, 88, 89, 91, 106, 107, 111, 112, 116, 119, 121, 125, 126, 129, 130, 132, 133, 135, 138, 139, 141, 142, 144, 145, 147, 148, 151, 153 — 50136308829, e8f5b9d, 50190708259, 49931561428, 49980461361, 50136308744, 0.833579, 0.177135, 2,993,470, 49873259871, 49873259757, 49392918203, 49441339863, 49277186236, 49356236609, 49151044998, 49182840869, 49051695357, 49128189570, 49082912429, 49013811678, 49012409936, 48813873266, 49037479141, 48939871749, 48766766174, 48804070979, 48766806225, 48723576233, 48686703391, 48686703415, 48686703462, 48639784812, 48639784811, 48639784700, 48602764430, 48611416406, 48660543458, 48479356595, 48604908322, 48685076731, 48628695599, 48628695642, 48628993495, 48506431199, 48524836615, 48458931932, 48485871553, 48488473970, 48499917567, 48499906136, 48518149232, 48419444240, 48442253966, 48410128481, 48196049598, 48206665056, 48192289751, 48195595475, 48223100027, 48134690981, 48141617025, 48147542970, 48147685481, 48191899317, 3.1.0rc1, 0.71, 48187141287, 47966528228, 48187023915, 48187023763, 47996717517, 48003067978, 48022732705, 47991760639, 47977738645, 47836899335, 47940371140, 47912967836, 47901617262, 47902486232, 47836804872, 47745599249, 47753824977, 47724349987, 47724353242, 47730198795, 47732062755, 47734244751, 47724318452, 47730199191, 47663469452, 47645219092, 47661063586, 47680974386, 47703655657, 47667305184, 47669276994, 47692679000, 47690415232, 47675976211, 47619906067, 47622800547, 47621353293, 47596298458, 47524402088, 47544459234
-- `flow/reports/can-node-on-gates-2026-12-14.md` lines 6, 24, 81
-- `flow/reports/fresh-machine-2026-12-14.md` lines 68 — 49179121327
-- `flow/reports/fresh-reader-2-2026-12-20.md` lines 48, 49, 50, 53, 96, 138, 174 — 50136308829, 154742780025, 58, 154742780105, 115,239, 154787012471, 0.833579, 0.177135, 154742780003, 2,559, 5,572, 19,265
-- `flow/reports/fresh-reader-2026-12-19.md` lines 82 — 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 50136308829, 50136308744, 49179121327
-- `flow/reports/gates-after-host-fix-2026-12-14.md` lines 158
-- `flow/reports/gates-with-delays-2026-12-16.md` lines 203 — e73adb4045731ddec21634146d536380057f6a26
-- `flow/reports/gates-with-delays-48-2026-12-16.md` lines 9, 199, 211, 218 — 49768333984, e73adb4045731ddec21634146d536380057f6a26, 7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7
-- `flow/reports/gates-with-delays-trial-2026-12-15.md` lines 123, 135 — e73adb4045731ddec21634146d536380057f6a26
-- `flow/reports/layout-spread-2026-12-14.md` lines 82 — e73adb4045731ddec21634146d536380057f6a26
-- `flow/reports/memory-outline-2026-12-20.md` lines 23, 72, 98, 99 — e73adb4045731ddec21634146d536380057f6a26, 50136308829, 49392918203
-- `flow/reports/ping-second-reply-2026-12-17.md` lines 29 — 154578453795
+- `docs/ai-usage-log.md` lines 1486, 1502, 1506 — 48 MHz build, 50136308829, e8f5b9d
+- `docs/eth-rx-notes.md` lines 371 — 3.1.0rc1
+- `docs/program-limits.md` lines 8 — e8f5b9d
+- `docs/store-study.md` lines 744 — e73adb40, 3.1.0rc1
+- `docs/verification-log.md` lines 13, 58, 89 — 50136308829, e8f5b9d, 50190708259, 49931561428, 49980461361, 50136308744, 0.833579, 0.177135, 2,993,470, 48723576233, 0.25, 48134690981, 48141617025, 48147542970, 48191899317, 3.1.0rc1, 0.71
+- `flow/fpga/de10_standard/de10_mimic.sdc` lines 2 — 20.000
+- `flow/fpga/de10_standard/sim/test_session.py` lines 12 — 48 MHz build
+- `flow/reports/fresh-machine-2026-12-14.md` lines 70 — e73adb40
+- `flow/reports/fresh-reader-2-2026-12-20.md` lines 48, 49, 50, 53, 96, 107, 116 — 50136308829, 154742780025, 58, 115,239, 154787012471, 0.833579, 0.177135, 154742780003, 2,559, 5,572, 19,265, 1,225,260, 1,208,170, 602,818, 49.90%, 49.20%
+- `flow/reports/fresh-reader-2026-12-19.md` lines 54, 63, 65, 66, 82 — 115,239, 90,588,066, 43 exclusions, 58, 2,931, 5,572, 19,265, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 50136308829, 50136308744, 49179121327
+- `flow/reports/gates-with-delays-2026-12-16.md` lines 201, 203 — 3.1.0rc1, e73adb4045731ddec21634146d536380057f6a26
+- `flow/reports/gates-with-delays-48-2026-12-16.md` lines 10, 169, 201, 207, 211, 218 — 20.833333, 2,566, 2,931, 40%, 602,818, 2,993,470, 0.8335786, 0.1771352, e73adb4045731ddec21634146d536380057f6a26, 7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7
+- `flow/reports/gates-with-delays-trial-2026-12-15.md` lines 121, 123 — 3.1.0rc1, e73adb4045731ddec21634146d536380057f6a26
+- `flow/reports/layout-spread-2026-12-14.md` lines 81, 82 — 3.1.0rc1, e73adb4045731ddec21634146d536380057f6a26
+- `flow/reports/memory-outline-2026-12-20.md` lines 23, 54, 58, 71, 72, 118, 119, 123 — e73adb4045731ddec21634146d536380057f6a26, 3.36, 3.78, 240.16, 340.24, 115,239, 50136308829, e73adb40, 3.1.0rc1, 40%
+- `flow/reports/open-drain-2026-12-15.md` lines 432, 463, 514, 613, 668 — 2566, 2931, 2559, 5572
 - `flow/reports/protocol-candidates-2026-12-17.md` lines 3 — e8f5b9d
-- `flow/reports/rules-check-2026-12-20.md` lines 28, 32, 44, 49, 93 — 50136308829, e8f5b9d, 154596672313, 154742780096, 154742780105, 154742780025, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 58
+- `flow/reports/rules-check-2026-12-20.md` lines 32, 40, 41, 44, 48, 49, 93 — 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 154596672313, 154742780096, 154742780105, 154742780025, 49.90%, 6.59%, 1.22526, 115,239, 58
 - `sw/tests/test_heldout.py` lines 21
 - `sw/tests/test_heldout_2.py` lines 27
 - `sw/tests/test_heldout_3.py` lines 36
-- `sw/tests/test_macro_supply.py` lines 3, 49, 100, 139, 168 — 48235423394, 48245371602
-- `verif/heldout/runs/tdm_audio/test_tdm_audio.py` lines 407
-- `verif/replay/README.md` lines 85 — 90,588,066
+- `sw/tests/test_macro_supply.py` lines 48, 99 — 3.36, 3.78
+- `verif/replay/README.md` lines 85 — 90,588,066, 43 exclusions
 
 <!-- end inventory -->

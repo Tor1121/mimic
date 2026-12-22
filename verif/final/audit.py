@@ -1,11 +1,10 @@
 """Reject vacuous runs, missing annotation, skipped replay or substituted activity."""
 from collections import Counter, defaultdict
 import math
-from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-from record import CASES, capture, check, digest
+from record import CASES, capture, check
 
 
 def rejected(reason, fn, *args):
@@ -26,9 +25,24 @@ def wire_writes(expected, created, written):
         check(tuple(written[n]) == pair, f"wire delay mismatch at SDF line {n}")
 
 
+def verify_corner(sdf, corner):
+    v, t = {"slow": (1.08, 125), "typ": (1.2, 25), "fast": (1.32, -40)}[corner]
+    for field, value in (("VOLTAGE", v), ("TEMPERATURE", t)):
+        check(f"({field} {value:.3f}::{value:.3f})" in sdf, "wrong SDF corner")
+
+
+def parasitics(log):
+    missing = int(capture(r"Found (\d+) unannotated drivers", log))
+    drivers = re.findall(r"^ (\S+)$", log, re.M)
+    check(missing == len(drivers) and "Found 0 partially unannotated drivers." in log
+          and all(re.fullmatch(r"ena|clkload\d+/[XY]", d) for d in drivers),
+          "unexpected driver without parasitics")
+
+
 def annotate(folder, corner):
     # Same VPI readback and tolerance as flow/sdf/check.py. Keep the
     # annotation audit independent of any particular test waveform.
+    parasitics((folder / "sta.log").read_text())
     index = {"fast": 0, "typ": 1, "slow": 2}[corner]
 
     def ps(token):
@@ -65,6 +79,9 @@ def annotate(folder, corner):
                       f"cell readback mismatch {key}")
                 paths.add(key)
     raw = (folder / "raw.sdf").read_text()
+    verify_corner(raw, corner)
+    with (folder / "trial.sdf").open() as f:
+        verify_corner(f.read(1024), corner)
     check(paths and conditional <= paths and len(wires) == raw.count("(INTERCONNECT")
           and len(paths) + ignored + 15 == raw.count("(IOPATH"), "incomplete SDF")
     log = (folder / "run.log").read_text(errors="replace")
@@ -82,7 +99,9 @@ def annotate(folder, corner):
     line = next(n for n, pair in wires.items() if any(pair))
     written[line][0] += 1000
     rejected("wire delay mismatch", wire_writes, wires, created, written)
-    return f"{len(wires)} wires, {len(paths)} paths, {ignored} conditions and {checks} timing blocks ignored"
+    nonzero = sum(any(pair) for pair in wires.values())
+    return (f"{len(wires)} wires ({nonzero} nonzero), {len(paths)} paths, "
+            f"{ignored} conditions and {checks} timing blocks ignored. Wrong wire delay rejected")
 
 
 def timed(folder, corner):
@@ -93,6 +112,10 @@ def timed(folder, corner):
           "empty or invalid pin test selection")
     cases = ET.parse(folder / "results.xml").findall(".//testcase")
     check(len(cases) == len(CASES), "missing test results")
+    check([c.get("name") for c in cases] == [n.split(".")[1] for n in CASES]
+          and all(c.find("skipped") is not None for c in cases[len(started):])
+          and all(float(c.get("sim_time_ns")) > 0 for c in cases[:len(started)]),
+          "test log does not match run list")
     failed = sorted(set(started) - set(passed))
     return [not failed and passed == started and all(not len(c) for c in cases[:len(started)]),
             f"{len(passed)}/{len(CASES)} passed, {len(CASES)-len(started)} unrun. {detail}. "
@@ -144,6 +167,7 @@ def power(folder, case):
     result, = ET.parse(folder / "results.xml").findall(".//testcase")
     check(not len(result) and result.get("name") == "activity", "failed stimulus")
     log = (folder / "power.log").read_text()
+    parasitics(log)
     count = int(capture(r"^vcd\s+(\d+)$", log))
     check(count > 1000 and int(capture(r"^unannotated\s+(\d+)$", log)) == 0,
           "incomplete activity annotation")
@@ -156,7 +180,7 @@ def power(folder, case):
 
 def replay(folder):
     cases = []
-    clocks = xfails = 0
+    ntests = chips = clocks = xfails = excluded = 0
     for name in ("software", "devices"):
         suite = ET.parse(folder / (name + ".xml")).findall(".//testcase")
         check(suite, "empty suite")
@@ -166,9 +190,14 @@ def replay(folder):
                 check(skip.get("type") == "pytest.xfail", "skipped software")
                 xfails += 1
             cases.append((test.get("classname"), test.get("name")))
-        count = int(capture(r"replayed on the Verilog: \d+ tests, \d+ chips, (\d+) clocks",
-                            (folder / (name + ".log")).read_text()))
+        log = (folder / (name + ".log")).read_text()
+        totals, = re.findall(r"replayed on the Verilog: (\d+) tests, (\d+) chips, (\d+) clocks", log)
+        tests, models, count = map(int, totals)
+        ntests += tests
+        chips += models
+        excluded += sum(map(int, re.findall(r"(\d+) models that a test made different", log)))
         check(count > 0, "empty replay")
         clocks += count
     check(len(cases) == len(set(cases)) and clocks >= 40_000_000, "duplicate or insufficient replay")
-    return [True, f"{len(cases)-xfails} passed, {xfails} expected failures, 0 skipped, {clocks:,} clocks"]
+    return [True, f"{len(cases)-xfails} passed, {xfails} expected failures, 0 skipped. "
+            f"{ntests:,} replay tests, {chips:,} chips, {clocks:,} clocks, {excluded} altered models excluded"]

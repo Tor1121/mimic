@@ -22,6 +22,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - run: python3 -m unittest discover -s verif/final
       - name: Verify source and collect the submitted chip and its job evidence
         id: read
         env:
@@ -71,6 +72,10 @@ jobs:
           python-version: '3.11'
       - if: matrix.task == 'layout'
         run: python3 -m pip install klayout==0.30.14 igraph==1.0.0
+      - uses: actions/setup-node@v6
+        if: matrix.task == 'replay'
+        with:
+          node-version: '22'
       - if: matrix.task == 'replay'
         run: |
           bash verif/final/setup-replay.sh
@@ -107,6 +112,7 @@ jobs:
           path: |
             work/${{ matrix.task }}.json
             work/extracted.json
+            work/**/*.vcd
             work/**/*.log
             work/**/*.xml
             work/*.txt

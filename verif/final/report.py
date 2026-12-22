@@ -19,11 +19,12 @@ TASKS = {
 
 def verify(key, sub):
     check(key["src"] == git("rev-parse", "HEAD:src") and key["verifier"] == git("rev-parse", "HEAD")
+          and key["sw"] == git("rev-parse", "HEAD:sw")
           and key["evidence"] == os.getenv("GITHUB_RUN_ID", "local")
           and key["iteration"] == os.getenv("GITHUB_RUN_ATTEMPT", "1"), "wrong evidence run or tree")
     check(key["files"] == {p.name: digest(p.read_bytes()) for p in sub.rglob("*") if p.is_file()},
           "modified inputs")
-    subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "src", "test", "info.yaml"], check=True)
+    subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "src", "test", "sw", "info.yaml"], check=True)
 
 
 def compare_layout(sub, work):
@@ -89,25 +90,33 @@ def render(record, directory):
         versions.add(item["tools"])
         rows.update(item["rows"])
     lines = [
-        "# Final chip evidence",
-        f"Build {key['run']} (#{key['number']}, attempt {key['attempt']}) at `{key['commit']}`  ",
-        f"Source tree `{key['src']}`  ",
-        f"Evidence {key['evidence']} (attempt {key['iteration']}) at `{key['verifier']}`  ",
-        "Build jobs " + ", ".join(f"{k} {v}" for k, v in key["jobs"].items()) + "  ",
-        f"Flow {key['flow']}, PDK `{key['pdk']}`  ",
-        "  \n".join(sorted(versions)),
+        "# Final chip evidence", "",
+        f"Build {key['run']} (#{key['number']}, attempt {key['attempt']}) at `{key['commit']}`", "",
+        f"Source tree `{key['src']}`", "",
+        f"Software tree `{key['sw']}`", "",
+        f"Evidence {key['evidence']} (attempt {key['iteration']}) at `{key['verifier']}`", "",
+        "Build jobs " + ", ".join(f"{k} {v}" for k, v in key["jobs"].items()), "",
+        f"Flow {key['flow']}, PDK `{key['pdk']}`", "",
+        "\n\n".join(sorted(versions)),
         "", "| Check | Verdict | Evidence |", "|---|---|---|",
     ]
+    runs = []
     for label, (ok, detail) in rows.items():
         check(type(ok) is bool, "invalid verdict")
         detail = str(detail).replace("|", " / ").replace("\n", " ")
+        detail, _, names = detail.partition(". Ran ")
+        if names:
+            runs.extend(["", f"**{label}** " + ", ".join(f"`{n}`" for n in names.split(", "))])
         lines.append(f"| {label} | {'PASS' if ok else 'FAIL'} | {detail} |")
+    lines += runs
     lines += ["", "SDF verdicts cover completed tests only. The test clocks and stimuli are unchanged. "
               "The simulator uses unconditional delays, one SRAM bus delay and no dynamic timing checks.",
               "", "GDS coverage ends at named cell pins. Power uses functional gate VCD, typical libraries "
-              "and nominal SPEF at 48 MHz. It excludes pad loads, board losses and delay glitches.",
+              "and nominal SPEF at 48 MHz. It excludes pad loads, board losses and delay glitches. "
+              "The macro contributes leakage only. The idle trace must fail the UART activity check.",
               "", "## Submitted files"]
-    lines += [f"- {name} `{sha}`" for name, sha in key["files"].items() if name.startswith(TOP)]
+    lines += [f"- {name} {i} `{sha}`" for name, (i, sha) in key["archives"].items()]
+    lines += [f"- {name[len(TOP)+1:]} `{sha}`" for name, sha in key["files"].items() if name.startswith(TOP)]
     return "\n".join(lines) + "\n", all(ok for ok, _ in rows.values())
 
 
