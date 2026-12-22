@@ -37,8 +37,9 @@ The chip meets 48 MHz (20.833333 ns). `main`'s build of this source passed on
 December 17 (`gds` run 50136308829, commit `e8f5b9d`). Verilog replay
 passed on the same commit. Across three placements the smallest margins
 were +0.6223 ns for slow setup and +0.0291 ns for fast hold.
-The full-speed USB tests cover digital
-logic only. They do not establish electrical performance of the pads.
+The full-speed USB tests cover digital logic. An FPGA version worked as a
+[keyboard on a real computer](../flow/fpga/de10_standard/README.md#december-21-2026).
+Neither establishes electrical performance of the pads.
 
 ## How to test
 

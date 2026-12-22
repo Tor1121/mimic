@@ -463,3 +463,153 @@ def test_december_13_ethernet_on_a_real_cable():
     assert "    Пакетов: отправлено = 300, получено = 299, потеряно = 1" in ping      # the longer run after it
     assert ping.count("    Минимальное = 63мсек, Максимальное = 76 мсек, Среднее = 65 мсек") == 2
     assert ping.count("answered ARP from 169.254.41.37") == 2 and ping.count("answered ping from 169.254.41.37") == 39
+
+
+# ---- December 21: 48 MHz, a full-speed keyboard, ping through the store, and a trial version of the chip ----
+
+DEC21 = ("2026-12-21-selftest-fast-clock.txt", "2026-12-21-usb-keyboard-pico.txt", "2026-12-21-ethernet-ping-store.txt")
+DEC21_COMMIT = "c4a25626"            # the commit whose files were on the Pico
+DEC21_TRIAL = "2026-12-21-trial-ethernet-fast-clock.txt"      # not the chip of main
+
+
+def test_december_21_the_files_on_the_pico_were_this_repositorys():
+    """As for December 13, for the three runs of main. The trial's files
+    come from a branch of its own, so for those only the eight that main
+    has unchanged are compared."""
+    import hashlib
+    import subprocess
+
+    import pytest
+    root = SW.parent
+    if subprocess.run(["git", "cat-file", "-e", DEC21_COMMIT + "^{commit}"], cwd=root, capture_output=True).returncode:
+        pytest.skip("commit %s is not in this checkout" % DEC21_COMMIT)
+    seen, checked = {}, 0
+    for name in DEC21:
+        for digest, path in sha_lines(name):
+            blob = subprocess.run(["git", "show", "%s:%s" % (DEC21_COMMIT, on_the_pico(path))], cwd=root,
+                                  capture_output=True, check=True).stdout
+            assert b"\r" not in blob
+            assert hashlib.sha256(blob.replace(b"\n", b"\r\n")).hexdigest()[:16] == digest, path
+            assert seen.setdefault(path, digest) == digest, path
+            checked += 1
+    assert checked == 9 + 12 + 3 and len(seen) == 16
+    trial = {path: digest for digest, path in sha_lines(DEC21_TRIAL)}
+    assert len(trial) == 13
+    assert {path for path in trial if seen.get(path) != trial[path]} == {
+        "board48.py", "ping48.py", "pace48.py", "mimic/host.py", "mimic/regs.py"}
+
+
+def test_december_21_the_self_test_at_48_mhz():
+    lines, ends = said("2026-12-21-selftest-fast-clock.txt")
+    assert ends == ["True"] * 2
+    assert lines[0] == "({'random': (0, 600), 'few': (0, 100), 'many': (0, 100), 'identity': (0, 100)}, [])"     # none of 900
+    assert [x.split(":")[0] for x in lines if x.endswith(": correct")] == ["history", "watchdog", "peek", "wide TX", "CRC-24"]
+
+
+def keyboard_run():
+    """The requests of the record, the switch settings with their reports, and the number of bus resets."""
+    lines = printout("2026-12-21-usb-keyboard-pico.txt")
+    run = lines[lines.index("waiting for the computer") + 1:]
+    reqs, reports, resets = [], [], 0
+    for line in run:
+        if line == "bus reset":
+            resets += 1
+        elif line.startswith("request "):
+            m = re.fullmatch(r"request ((?:[0-9a-f]{2} ){8})address (\d+)", line)
+            reqs.append((bytes.fromhex(m.group(1)), int(m.group(2))))
+        elif line.startswith("switches "):
+            m = re.fullmatch(r"switches ([0-9a-f]{2}) report ((?:[0-9a-f]{2} ?){8})", line)
+            reports.append((int(m.group(1), 16), bytes.fromhex(m.group(2))))
+        else:
+            assert line == "configuration 1 address 31", line
+    return run, reqs, reports, resets
+
+
+def test_december_21_a_full_speed_keyboard_on_a_real_computer():
+    from mimic.drivers.usb_keyboard import report
+    run, reqs, reports, resets = keyboard_run()
+    assert resets == 2 and "bus reset" not in run[4:]              # two at the start, none after the address
+    assert [a for _, a in reqs[:2]] == [0, 0] and {a for _, a in reqs[2:]} == {31}
+    assert all(data == report(level) for level, data in reports)
+    levels = [level for level, _ in reports]
+    assert levels == [0, 1, 0, 2, 0, 4, 0, 2, 0, 4, 0, 1, 0] + [1, 5, 0x15, 5, 1, 0] * 2
+    # What reached the editor. A computer repeats the key that went down last and stops when it goes up, so
+    # each first press is one run of a letter: in the order the Pico reported them.
+    computer = printout("2026-12-21-usb-keyboard-computer.txt")
+    assert computer.count("Status       : OK") == 2
+    assert [x.split("\\")[0].split(": ")[1] for x in computer if x.startswith("InstanceId")] == ["USB", "HID"]
+    pressed = ["abcde"[(now & ~before).bit_length() - 1] for before, now in zip(levels, levels[1:]) if now & ~before]
+    typed = [x.split(": ")[1].split() for x in computer if x.startswith("editor: ")]
+    assert typed[0] == pressed[:6] and typed[1] == pressed[6:9] == pressed[9:]
+
+
+def test_december_21_what_the_computer_asked_the_keyboard_is_answered_on_the_model():
+    """The 24 requests of the record in their order, at full speed, from
+    the test's USB host to the same driver on the model."""
+    from mimic.drivers.usb_keyboard import Keyboard, descriptors
+    from test_usb_full_speed import Pair
+    _, reqs, _, _ = keyboard_run()
+    address, log = reqs[2][1], []
+    table = descriptors(0x1209, 0x0001)
+
+    def expected(r):
+        kind, value, index, length = r[0], r[2] | (r[3] << 8), r[4] | (r[5] << 8), r[6] | (r[7] << 8)
+        if r[1] == 6:
+            key = (value >> 8, value & 0xFF) + ((index,) if kind == 0x81 else ())
+            return table[key][:length]
+        assert (kind, r[1]) in ((0x00, 5), (0x00, 9), (0x21, 10)), r.hex()
+        return b""
+
+    def script(h):
+        yield from h.idle(8)
+        for n, (r, addr) in enumerate(reqs):
+            if n < 2:
+                yield from h.reset(200)
+            yield from h.idle(200)
+            log.append((yield from usb_ls.control(h, addr, list(r), give_up_after=None if n else 1)))
+        yield from h.idle(100)
+
+    wire = Pair(script, interrupt_in=1)
+    keyboard = Keyboard(wire.device, 0x1209, 0x0001)
+
+    class Service:
+        def poll(self):
+            keyboard.poll(0, 0)
+
+    wire.run(Service(), every=48, limit=400_000)
+    assert len(log) == len(reqs) == 24
+    assert log[0] == table[1, 0][:8]
+    for (r, _), got in zip(reqs[1:], log[1:]):
+        assert got == expected(r), (r.hex(), got)
+    assert wire.device.addr == address and keyboard.control.configuration == 1
+
+
+def ping_runs(name):
+    """(sent, received, lost), (least, most, average) of each run, and the times of the replies printed."""
+    text = "\n".join(printout(name))
+    counts = [tuple(map(int, m)) for m in re.findall(r"отправлено = (\d+), получено = (\d+), потеряно = (\d+)", text)]
+    times = [tuple(map(int, m)) for m in re.findall(r"Минимальное = (\d+)мсек, Максимальное = (\d+) мсек, Среднее = (\d+) мсек", text)]
+    each = [int(t) for t in re.findall(r"^Ответ от 169\.254\.77\.77: число байт=56 время=(\d+)мс TTL=128$", text, re.M)]
+    return counts, times, each
+
+
+def test_december_21_ping_through_the_store_on_a_real_cable():
+    name = "2026-12-21-ethernet-ping-store.txt"
+    lines = printout(name)
+    assert lines[lines.index(">>> print(sum((h.bus.read(R.PINS) >> 6) & 1 for i in range(200)))") + 1] == "0"
+    assert any(re.search(r"Ethernet Adapter\s+Up\s+10 Mbps$", x) for x in lines)
+    counts, times, each = ping_runs(name)
+    assert counts == [(5, 5, 0), (300, 299, 1)]
+    assert times == [(99, 174, 118), (99, 114, 106)]
+    assert len(each) == 5 and (min(each), max(each), sum(each) // 5) == times[0]
+
+
+def test_december_21_the_trial_chip_receives_ethernet_at_48_mhz():
+    lines = printout(DEC21_TRIAL)
+    assert lines.count("4D494D43") == 3 and lines.count("True") == 1 and "idle 0" in lines
+    assert "MRX_CLOCK 2" in lines and "store listening, MRX_CLOCK 2" in lines       # a register main's chip lacks
+    counts, times, each = ping_runs(DEC21_TRIAL)
+    assert counts == [(5, 5, 0), (300, 300, 0)]
+    assert times == [(104, 180, 124), (102, 150, 110)]
+    assert len(each) == 5 and (min(each), max(each), sum(each) // 5) == times[0]
+    assert "NOT THE CHIP OF main" in (WITNESS / DEC21_TRIAL).read_text()

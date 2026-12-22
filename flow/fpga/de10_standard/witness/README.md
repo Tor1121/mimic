@@ -24,6 +24,11 @@ what the other pages say about those runs can be checked against something.
 | `2026-12-13-ethernet-send.txt` | Ethernet sending on a real cable, seen from the computer: a link at 10 Mbit/s, frames counted with none in error, and the text of five packets |
 | `2026-12-13-ethernet-receive.txt` | Ethernet receiving: fifteen frames the chip took in from the computer, each with its length, the CRC unit's verdict and its first fourteen bytes |
 | `2026-12-13-ethernet-ping.txt` | The chip sending host-composed `ping` replies via the earlier linked queues. the computer's replies and statistics (69 of 70), the Pico's side, and the statistics of a longer run (299 of 300) |
+| `2026-12-21-selftest-fast-clock.txt` | The first run at 48 MHz on hardware: the link count (none of 900 wrong, with one ground wire), the self-test and five internal checks |
+| `2026-12-21-usb-keyboard-pico.txt` | The chip as a full-speed USB keyboard on a Windows laptop: the computer's 24 requests, then every switch setting and the report sent for it, up to three keys at once |
+| `2026-12-21-usb-keyboard-computer.txt` | The computer's side: the device and the keyboard as Windows lists them, and the letters in the editor as read from two videos |
+| `2026-12-21-ethernet-ping-store.txt` | `ping` answered through the store at 40 MHz, on a cable for the first time: 5 of 5, then 299 of 300 |
+| `2026-12-21-trial-ethernet-fast-clock.txt` | **Not the chip of `main`.** A trial version that receives Ethernet at 48 MHz, over the same wires: 5 of 5, then 300 of 300 |
 
 Lines that begin with `#` were added here and say when, by whom, with
 what wiring and with which commit of the code. Everything else is the
@@ -36,6 +41,10 @@ Later scripts print that themselves: `sw/board/peer_demo.py` and
 (`sw/board/witness.py`). The records of December 11 have those lines.
 The owner pasted each printout into the conversation with the AI as it
 came, and the AI copied it here.
+
+The records of December 21 were made the same way too, and each file
+says what was left out. Two lines of one of them are not a printout: the
+AI read them from the owner's videos.
 
 The records of December 13 were made the same way. Three things in them
 are not as printed, and each file says so where it applies: the folder
@@ -78,6 +87,14 @@ to Russian; the record of the ping gives its lines in English as well.
   five packets' text; ten good frames of fifteen received, the other
   five each cut off at the queue's length; 69 pings of 70 answered,
   then 299 of 300.
+- **The files on the Pico on December 21 were this repository's**, in
+  the same way, for the sixteen files the three runs of `main` name.
+- **The records of December 21 say what the pages say they do.** The
+  computer's 24 requests are sent again, at full speed, to the same
+  keyboard driver on the reference model, and each answer is compared
+  with the descriptors. Every report on the Pico's side is the one its
+  switches call for, and the letters in the editor come in that order.
+  The ping counts and times are read from the statistics.
 - **The SPI fault of December 11 is reproduced.** The reference model
   gives the two wrong lines of the board, byte for byte, when the host's
   writes fall 6 and 10 clocks later than the ordinary test has them. The

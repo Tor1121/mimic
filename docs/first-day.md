@@ -325,6 +325,7 @@ to request an echo.
 **Pass.** Look for `answered ping` and replies on the computer. The
 [FPGA record](../flow/fpga/de10_standard/witness/2026-12-13-ethernet-ping.txt)
 shows 69 of 70 replies and then 299 of 300 with the earlier FIFO path.
+The [store path](../flow/fpga/de10_standard/witness/2026-12-21-ethernet-ping-store.txt) also answered 299 of 300.
 The host composes the reply and supplies its CRC. With the
 [current script](../sw/board/eth_ping.py) the chip can receive one frame
 during a reply. It needs a host read and rearm before another. Use the

@@ -234,11 +234,13 @@ proofs and planted faults check the work.
   SPI, DMX512 and DALI. One laptop through one hub found the USB device,
   read the board's switches and set its lights. Over one short cable to
   one adapter, the earlier linked queues carried host-composed replies
-  to 299 of 300 pings. The [simultaneous receive test](../flow/reports/ping-second-reply-2026-12-17.md)
+  to 299 of 300 pings, and so did the store path on December 21.
+  The [simultaneous receive test](../flow/reports/ping-second-reply-2026-12-17.md)
   used the model and Verilog.
-- **Full-speed USB on a board.** At 48 MHz the digital tests cover
-  enumeration and [keyboard reports](../sw/tests/test_usb_keyboard.py).
-  The laptop used low speed. USB pad performance remains untested.
+- **Full-speed USB signals.** At 48 MHz the FPGA version was a
+  [keyboard on one laptop](../flow/fpga/de10_standard/README.md#december-21-2026).
+  Digital tests cover [its reports](../sw/tests/test_usb_keyboard.py).
+  Its levels and edges were not measured, and pad performance remains untested.
 - **Full CAN error handling.** The programs handle 29-bit identifiers
   and some errors. [The limits](protocols.md#what-is-missing) include
   overlapping error flags and overload frames.

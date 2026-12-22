@@ -1508,6 +1508,20 @@ every job passed, and the 102 figures its report prints equal those of
 the earlier build of the same source. The pages that name the build now
 name this one.
 
+## December 21. Full-speed USB and the store path on the board
+
+**The owner** built the images in Quartus, wired the board, ran every
+script and filmed the keyboard. He asked why one ping in 300 was lost
+and found that it was in the middle of the run. That ruled out a problem
+with the first request.
+
+**The AI** gave the steps, read the timing reports, printouts and videos
+as they came, and wrote the [records](../flow/fpga/de10_standard/witness/README.md)
+and their tests afterwards. It made two mistakes at the bench. It gave
+PowerShell commands for a window that was a Command Prompt, and it filled
+the Pico's memory by copying drivers the runs did not need. Neither
+touched a result.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

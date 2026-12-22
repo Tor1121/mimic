@@ -1,0 +1,64 @@
+# What: NOT THE CHIP OF main. A trial version of the chip whose Ethernet receiver works at 48 MHz, the clock
+#   full-speed USB needs, answering ping on a real cable. The chip of main receives Ethernet at 40 MHz only.
+# When, who: December 22, 2026, shortly after midnight local time, the same session, the project's owner.
+# Set-up: DE10-Standard, revision de10_mimic_48 built by Quartus Prime Lite from branch exp/design2-fpga at
+#   commit 33cdce2e, src/ tree 9ee3be29 (both printed by git on that computer): worst setup slack +1.973 ns, hold
+#   +0.120 ns over all four corners. The wires, cable, adapter and computer of 2026-12-21-ethernet-ping-store.txt,
+#   a few minutes after it, untouched.
+# Code: the files on the Pico are those of commit 33cdce2e as a Windows checkout holds them (compared by hand:
+#   that branch may not outlive the trial, so no test looks for it). ping48.py is in its experiments/design2/board.
+# The computer's lines are in Russian, as in that file. Of the run of 300 only the statistics were copied. The
+# Pico printed a line for every answer; the first eleven were copied.
+# Lines beginning with # are not part of the printout.
+>>> import board48, ping48, selftest
+>>> from mimic import regs as R
+>>> h = board48.link()
+4D494D43
+4D494D43
+4D494D43
+MRX_CLOCK 2
+>>> print("idle", sum((h.bus.read(R.PINS) >> 6) & 1 for i in range(200)))
+idle 0
+>>> print(selftest.run(h))
+Mimic version 1: 4 state machines, 32-word program memories
+UART loopback through two state machines: 8 bytes, all correct
+True
+>>> ping48.run(h)
+sha256 281de40c9ec9d3e1 board48.py
+sha256 d3d088d97d78001e ping48.py
+sha256 8ff9fdeadce6e97c pace48.py
+sha256 a8a263d7b73475e6 eth_ping.py
+sha256 d5df723088d7120e programs.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 2a0f2fc2b8f0d428 mimic/host.py
+sha256 c07e60d2fda0dcaf mimic/regs.py
+sha256 698b77c9d71b03e2 mimic/isa.py
+sha256 deebe2f15f17ef54 mimic/spi.py
+sha256 7de57d7c948f03b3 mimic/program.py
+sha256 6244f8b6b2bae0c2 mimic/drivers/ethernet.py
+store listening, MRX_CLOCK 2
+answered ARP from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+answered ping from 169.254.41.37
+#
+# The computer.
+> ping -n 5 -l 56 169.254.77.77
+Ответ от 169.254.77.77: число байт=56 время=180мс TTL=128
+Ответ от 169.254.77.77: число байт=56 время=115мс TTL=128
+Ответ от 169.254.77.77: число байт=56 время=104мс TTL=128
+Ответ от 169.254.77.77: число байт=56 время=111мс TTL=128
+Ответ от 169.254.77.77: число байт=56 время=111мс TTL=128
+    Пакетов: отправлено = 5, получено = 5, потеряно = 0
+    Минимальное = 104мсек, Максимальное = 180 мсек, Среднее = 124 мсек
+> ping -n 300 -l 56 169.254.77.77
+    Пакетов: отправлено = 300, получено = 300, потеряно = 0
+    Минимальное = 102мсек, Максимальное = 150 мсек, Среднее = 110 мсек

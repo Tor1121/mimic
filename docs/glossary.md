@@ -72,7 +72,7 @@ Words used in this repository, in plain language. If you are new, read
 | **Manchester code** | A way of putting bits on a wire in which every bit has a change of level in its middle: low then high for a 1, high then low for a 0 (Ethernet's convention). The receiver finds its timing from those changes. |
 | **Manchester receiver** | Mimic's small fixed block that finds the bits of an arriving 10 Mbit Ethernet frame, which is too fast for a program, and hands them to one. |
 | **EDGESYNC** | An external edge on the first IN pin realigns the clock divider to track a sender. Self-driven edges are ignored. A simultaneous host divider restart wins. |
-| **Low-speed USB** | The slowest USB variant (1.5 million bits per second), used by keyboards and mice. The board demonstrated low speed. Full speed has separate digital tests. |
+| **Low-speed USB** | The slowest USB variant (1.5 million bits per second), used by keyboards and mice. The FPGA board has demonstrated low speed and [full speed](../flow/fpga/de10_standard/README.md#december-21-2026). |
 | **Token, SETUP, IN, OUT, ACK, NAK, STALL** | Kinds of USB packets. A token says who should speak next; SETUP starts a request; IN asks the device for data; ACK means "received"; NAK means "not ready, ask again"; STALL means "I do not support that". |
 | **Enumeration** | What a computer does when a USB device is plugged in: reset it, ask what it is, give it an address. |
 | **Descriptor** | A small table a USB device hands to the computer when asked: who made it, what it is, what it can do. The computer reads these during enumeration. |
