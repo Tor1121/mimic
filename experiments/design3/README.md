@@ -20,7 +20,7 @@ complete test results with the matching source ID count for submission.
 | `d2` | Same instructions as D1, [parallel selector and watchdog decode](immediate) |
 
 See the [differences and costs](../../docs/design3-compatibility.md),
-[Pico comparison](pico), [USB report sender](report),
+[Pico comparison](pico), [SDK loader](pico/SDK.md), [USB report sender](report),
 [concurrent Ethernet and USB endpoint](overlap) and
 [two-chip experiment](link). The packet programs run on the starting
 circuit as well. The [page demonstration](fair) requires the new policy.
@@ -78,8 +78,8 @@ independent. Set only the ones a program needs.
 | 1 | Reverses and inverts reserved MOV operation 3 as in the saved silicon observations |
 | 2 | Ignores a directly forced instruction's delay, keeping normal program delays |
 | 3 | Makes pins 16…31 read zero for programs expecting unconnected inputs. This hides the virtual signals from pin reads, including both match flags |
-| 4 | In B2, C2 and D1, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
-| 5 | In D1, executes a directly written instruction on that bus edge and reads instruction memory at the current PC. Ignores the forced delay regardless of bit 2 |
+| 4 | In B2, C2, D1 and D2, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
+| 5 | In D1 and D2, executes a directly written instruction on that bus edge and reads instruction memory at the current PC. Ignores the forced delay regardless of bit 2 |
 
 Fair arbitration uses bit 0 at **0x6b** on the builds that support it.
 Call `StoreHost.page_fair()` once at setup. With a quiet host a fresh

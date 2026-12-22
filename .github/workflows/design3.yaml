@@ -140,14 +140,14 @@ jobs:
             evidence/receipt.json
 
   design3-digital:
-    if: startsWith(github.event.head_commit.message, '[verify design3]')
+    if: startsWith(github.event.head_commit.message, '[verify design3]') || startsWith(github.event.head_commit.message, '[common design3]')
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     strategy:
       fail-fast: false
       matrix:
-        variant: [d2]
-        suite: [formal, common, device, heldout, examples]
+        variant: ${{ fromJSON(startsWith(github.event.head_commit.message, '[common design3]') && '["c2","d2"]' || '["d2"]') }}
+        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[common design3]') && '["common"]' || '["formal","common","device","heldout","examples"]') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -191,7 +191,8 @@ jobs:
           trial/tools/setup_device_decoders.sh "$RUNNER_TEMP/device-judge"
       - name: Run checks on the staged design
         env:
-          TEST_PY: ${{ steps.pypy.outputs.python-path }}
+          # The original file-generating tools use CPython file finalization.
+          TEST_PY: ${{ matrix.suite == 'common' && 'python3' || steps.pypy.outputs.python-path }}
         run: |
           bash experiments/design3/checks/digital.sh trial evidence "${{ matrix.suite }}" "$RUNNER_TEMP/device-judge"
       - uses: actions/upload-artifact@v7

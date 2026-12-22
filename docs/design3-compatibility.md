@@ -8,8 +8,9 @@ the fields before writing the usual EXECCTRL words. A loader for a
 different bus or pinout still needs porting.
 
 This review uses the [staged tree](../experiments/design3/identity.json).
-The input pages are `docs/isa.md` and `docs/program-limits.md` from
-`e25d5a3`. All line numbers below refer to **those files**. The
+The input pages are the [ISA](https://github.com/Tor1121/mimic/blob/e25d5a3b407777420b64b6606996e36e449bc5b6/docs/isa.md)
+and the [program limits](https://github.com/Tor1121/mimic/blob/e25d5a3b407777420b64b6606996e36e449bc5b6/docs/program-limits.md)
+at `e25d5a3`. All line numbers below refer to **those files**. The
 experiment branch preserves an older build at its root. See the
 [coverage check](../experiments/design3/check_audit.py) for the input
 hashes and all 101 program rows. Numbers in the cost column are counts,
@@ -33,6 +34,31 @@ matter because PDF viewers count the front matter differently.
 | 155 | Bit 2 ignores the delay of a host instruction (§3.5.7 pp343–344). A legacy Manchester setup relies on counting it. Bit 2 alone still starts the instruction one clock after the bus write. [D1 or D2 bit 5](../experiments/design3/immediate) also executes on that edge and reads the instruction at PC (Table 385 p378). | One local delay inhibit per machine for bit 2. Immediate issue adds one global bit, four 16-bit selects, host decode and interruption control. It reuses the EXEC latch. No change to page-engine timing. |
 | 145, 187–222 | §3.5.6.1 p342 specifies two clocks from SET to IN with synchronizers bypassed and four with them active. Bit 4 on B2, C2, D1 and D2 gives those numbers for zero-delay loopback. The legacy numbers are one and three. | One mode bit, 16 flip-flops and a vector selection. All 144 loopback observations under the two settings passed. The [optional physical probe](../experiments/design3/pico/README.md#optional-physical-feedback-check) measures additional board propagation. |
 | 157–185 | IN and MOV source 4 already match the archived zero-source probes. PIO_COMPAT bit 1 makes MOV operation 3 both reverse and invert. X = 21 gives 0x57ffffff. The normal assembler emits neither reserved choice. | Split two operator enables on the existing MOV path. The archived `verif/silicon/pio_reserved-2026-12-13.txt` is the evidence for these specific inputs. The datasheet leaves the fields reserved. No blanket claim about undocumented opcodes. |
+
+### Source and host compatibility
+
+* The [optional SDK loader](../experiments/design3/pico/SDK.md)
+  reads assembled words, defaults and symbols. It handles JMP relocation,
+  placement, scratch-space reservations and broadcasts without new gates.
+  A normal install costs N + 13 logical writes for N words. Supply runtime
+  pin assignments and data separately. For 1 + 1/512 the default SDK
+  float conversion gives CLKDIV `00010100` and the legacy Python helper
+  gives `00010000`. That changes timing by one clock per 256 ticks.
+  Use the new binary32 converter or supply the integer and fractional
+  fields directly. Both SDK rounding modes matched across 30,220 cases.
+* The eight PIO flags remain. The processor has one enabled IRQ output,
+  short of the two enable, force and status banks in the RP2040 register
+  table on pp378–381. Combine enables, dispatch one INTR snapshot to two
+  software masks and keep forced processor events local to that software.
+  This costs host service time and can miss short events. Hardware
+  independence needs more masks, force bits and a second output pin.
+* On an empty PULL NOBLOCK, X transfers to OSR (§3.4.7 p327). Table 370
+  p373 names blocking PULL and empty autopull OUT under TXSTALL.
+  Legacy RTL and the pinned emulator set TXSTALL on that fallback.
+  The [FIFO probe](../experiments/design3/pico/README.md#does-a-nonblocking-pull-set-txstall)
+  compares both predictions on five distinguishing rows. Changing the
+  event qualifier would be cheap, but requires a board observation first.
+  Six other flag clears and two protected words differ in the emulator.
 
 ### Output arbitration
 
@@ -96,7 +122,9 @@ comparison does not decide which behaviour silicon implements.
 
 The [full probe record](../experiments/design3/pico/replay.tsv) includes
 D1 and D2. Both passed 94 checks on 81 simulated chips, 244,659 replay
-clocks each. The [decoder comparison](../experiments/design3/immediate/equivalence.txt)
+clocks each. Adding the SDK
+and FIFO probes brings D2 to 102 checks on 85 simulated chips,
+247,062 clocks. The [decoder comparison](../experiments/design3/immediate/equivalence.txt)
 checks the two implementations with arbitrary state and port values.
 The tests predict what a Pico should do. They are not board captures.
 

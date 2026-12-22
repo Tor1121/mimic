@@ -4,6 +4,10 @@
 guide explains the 416 observations and 16 timing rounds. A real board
 capture is still needed.
 
+* [Load a program with the SDK assembler](SDK.md), including the
+  generated defaults, placement, float divider and host IRQ limitations.
+* The [FIFO debug probe](#does-a-nonblocking-pull-set-txstall) tests
+  the empty nonblocking PULL used by PWM and serial targets.
 * Add `--interruptions` for [62 more non-driving observations](#optional-interruption-tests)
   on forced instructions, pending EXEC children and delays.
 * An independent [side-set and branch probe](#side-set-and-branch-interactions)
@@ -477,6 +481,49 @@ predictions fail. A 1 in `nonpin` bits 23–16 with a lower writer's
 releasing the previous pin write. A value of 31 in X would indicate
 that the OUT itself did not reach X.
 
+### Does a nonblocking PULL set TXSTALL?
+
+[The separate generator and reader](check_fifo_flags.py) use an idle
+PIO0 on a fresh RP2040, SM0 and SM1 and instruction slots 0–4. No GPIO
+is assigned to PIO0. The 26 observations have a separate `D3Q` tag.
+Run from this directory.
+
+```sh
+work="$(mktemp -d)"
+python3 check_fifo_flags.py --emit > "$work/flags.py"
+mpremote connect /dev/ttyACM0 run "$work/flags.py" > "$work/flags.txt"
+python3 check_fifo_flags.py --read "$work/flags.txt"
+```
+
+Section 3.4.7 p. 327 says an empty PULL NOBLOCK copies X to the OSR.
+Table 370 p. 373 describes TXSTALL for a blocking PULL or empty autopull
+OUT. It explicitly includes a nonblocking full PUSH for RXSTALL. On this
+chip an empty nonblocking PULL also sets TXSTALL. The old behaviour is
+covered by `sw/tests/test_defined_behaviour.py`. A program polling that
+flag might see a normal PWM fallback as a stall. Only a board reading
+will tell us whether the flag needs a separate compatibility setting.
+
+Bit 31 is EXEC_STALLED, 24 TXSTALL, 16 RXSTALL, bits 15–8 the two FIFO
+levels and the low byte the copied value. The reader compares both
+predictions and returns 1 if neither matches. All numbers here are hex.
+
+* A blocked PULL gives `81000000`. Clearing TXSTALL during the wait
+  should let it reappear. Supplying data gives `01000053` and the next
+  clear gives zero. MOV OSR, X is the no-stall control `00000015`.
+* `empty`, `ifempty`, `threshold`, `auto` and `live` discriminate. The
+  design predicts `01000015`. A nonblocking PULL that leaves TXSTALL
+  clear would give `00000015`. Check `live-pc` is 4 and every completed
+  operation's clear row is zero. Only `live` runs in instruction memory.
+* `full` and `barrier` must preserve Y's `1b`. `available` reads `53`.
+  A full-FIFO nonblocking PUSH gives `00014000`. The next PUSH after
+  making room should show the ISR was cleared, leaving `00010000` on
+  drain and zero after clearing RXSTALL.
+
+With `python3 check_fifo_flags.py --emulator`, the pinned emulator
+differs on eight of 23 stopped rows. It reads X on `full` and `barrier`
+and keeps TXSTALL asserted on six clears. It agrees on the initial flag
+for an empty nonblocking PULL. Those are emulator observations only.
+
 ## Repeat on the host
 
 Use the development environment's `PIOASM` and `PIO_THIRD_PARTY` variables.
@@ -499,6 +546,7 @@ python3 -m pytest -q -s -p recorder "$demo/check_board_scan.py"
 python3 -m pytest -q -s -p recorder "$demo/check_edges.py" "$demo/check_feedback.py"
 python3 -m pytest -q -s -p recorder "$demo/check_force.py"
 python3 -m pytest -q -s -p recorder "$demo/check_interactions.py"
+python3 -m pytest -q -s -p recorder "$demo/check_fifo_flags.py"
 python3 "$demo/check_status.py" --emulator
 python3 "$demo/check_edges.py" --model
 python3 "$demo/check_edges.py" --emulator
@@ -680,6 +728,11 @@ python3 -m pytest -q -s -p recorder "$demo/check_input_stage.py" \
   "$demo/check_rehearsal.py" "$demo/check_latency.py" "$demo/check_scanline.py" \
   "$demo/check_status.py" "$demo/check_bundle.py"
 ```
+
+The second revision also passed [six SDK checks](SDK.md) over 325 clocks
+and the two FIFO debug checks over 2,078 clocks. Its extended total is
+**102 checks, 85 chip instances and 247,062 clocks**. The additional
+host-only tests and board predictions are listed in the per-test table.
 
 [Five package records](package-runs.json) include the source tree for each
 run, the process model digests, transfers, launch clock, total clocks and

@@ -345,3 +345,11 @@ bb532ef0c14df4c74bd9536776b20f5ee37d6a81	check_status.py::test_checker	0	0	host-
 3e76f18373550e7f4598937064d26abf276e0f7a	check_bundle.py::test_timeout	0	0	host-only
 3e76f18373550e7f4598937064d26abf276e0f7a	check_bundle.py::test_interruptions[False]	0	0	host-only
 3e76f18373550e7f4598937064d26abf276e0f7a	check_bundle.py::test_interruptions[True]	0	0	host-only
+3e76f18373550e7f4598937064d26abf276e0f7a	check_sdk_loader.py::test_dividers	0	0	host-only
+3e76f18373550e7f4598937064d26abf276e0f7a	check_sdk_loader.py::test_placement_and_registers	0	0	host-only
+3e76f18373550e7f4598937064d26abf276e0f7a	check_sdk_loader.py::test_rejections	0	0	host-only
+3e76f18373550e7f4598937064d26abf276e0f7a	check_sdk_loader.py::test_installer	1	151	identical
+3e76f18373550e7f4598937064d26abf276e0f7a	check_sdk_loader.py::test_squarewave	1	61	identical
+3e76f18373550e7f4598937064d26abf276e0f7a	check_sdk_loader.py::test_pwm	1	113	identical
+3e76f18373550e7f4598937064d26abf276e0f7a	check_fifo_flags.py::test_generated	1	2078	identical
+3e76f18373550e7f4598937064d26abf276e0f7a	check_fifo_flags.py::test_emulator	0	0	host-only

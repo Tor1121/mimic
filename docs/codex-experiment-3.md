@@ -1097,3 +1097,46 @@ checks at three distinct initial densities remains the selection test.
   Every fresh transfer overlapped the ACK by 65 clocks. The
   [11 display checks](../experiments/design3/panel/replay.tsv) together
   cover 26 chip instances and 798,188 clocks.
+
+### 12:05–12:13 UTC. Isolate failures in both test environments
+
+* The [C2 common run](https://github.com/Tor1121/mimic/actions/runs/51042662174)
+  failed. The recorder compared 105,554,445 clocks on 7,116 chips,
+  43 deliberately changed models excluded. Pytest reported 2,815
+  passed, 32 expected failures and **five failures** out of 2,852.
+  All five were in the equivalence-tool tests. Their output files
+  were still empty when reopened. The original writer relies on
+  immediate finalization of a temporary file object.
+* B1 hit the same five locally. Candidate-A reproduced exactly five
+  failures out of the eight file-tool tests on PyPy. All eight
+  passed unchanged under CPython 3.11 for A, B1, C2 and D2. This
+  control ran zero chip clocks. No credit towards a clean suite.
+  Use the original workflow's interpreter for an entire fresh C2
+  and D2 common run. The earlier D2 job already queued uses PyPy.
+  Keep its result separate. No change to any original test or tool.
+* The [branch control run](https://github.com/Tor1121/mimic/actions/runs/51025504960)
+  also failed, once in the software suite and once in replay.
+  I omitted the new pages from the repository documentation index.
+  After listing both, 230 of 231 original documentation checks passed.
+  The remaining check found the newer program survey named as if it
+  lived at the older branch root. Link both inputs by full revision.
+* The [optional loader](../experiments/design3/pico/SDK.md) first
+  returned before its opening jump. After waiting for PC confirmation,
+  all six cases passed, including 30,220 C comparisons, two generated
+  programs under 66 placement masks each and the two live waveforms.
+  The separate 26-observation FIFO probe agreed with RTL for 2,078
+  clocks. Five distinguish nonblocking TXSTALL. Leave that behaviour
+  alone pending the Pico measurement. D2 now has 102 focused checks
+  over 85 instances and 247,062 clocks. The full compatibility survey
+  still covers the original 25 + 47 + 29 rows.
+* The first display reader caught 17 of 18 positive and negative
+  checks. A damaged input interval shorter by one clock could still
+  give the same two Manchester samples. Checking both endpoints
+  against the rational bit period caught it. All 18 passed.
+* All 231 original documentation checks passed after pinning the two
+  links. All four experiment jobs parsed and all shell blocks passed
+  their syntax checks.
+* The [SDK placement survey](../experiments/design3/pico/survey_sdk.py)
+  placed 56 programs at all 1,304 legal starts. The two assemblers
+  agreed on 491 source words, 70 public labels and 29 constants.
+  This checks placement and fields, independent of execution.

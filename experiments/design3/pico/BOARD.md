@@ -49,10 +49,11 @@ reserved operations, STATUS, FIFO joins, count limits and index aliases.
 A result on a reserved encoding characterizes the sampled device only.
 The optional interruption check adds 62 observations for a total of 478.
 It asks which stalled, delayed and EXEC instructions survive a host write.
-Two predictions
-differ on 21 rows. If neither matches all 62, the reader shows both
+Two predictions differ on 21 rows. If neither matches all 62, the reader shows both
 predictions and the observations for affected rows and returns 1.
 The separate [side-set and branch probe](README.md#side-set-and-branch-interactions)
 checks simultaneous direction and data writes and branches during EXEC.
+The [FIFO debug probe](README.md#does-a-nonblocking-pull-set-txstall) compares
+an empty nonblocking PULL with a blocking wait and a MOV from X.
 [Actual layered video](README.md#repeat-the-actual-line-on-a-pico) needs the
 pinned program files and runs separately.
