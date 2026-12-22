@@ -115,6 +115,23 @@ class Core:
         run_pair(work, file, HERE / "merge.sv", [
             "sat -verify -prove-asserts -show-inputs -dump_vcd merge_failure.vcd"])
 
+    def debug(self, work):
+        observations = self.inputs + [b for i in MACHINES for b in self.state[i]]
+        names = ["h_addr", "bus_rdata", "irq", *PER_MACHINE[1:]]
+        outputs = {key: self.nets[key] for key in names}
+        storage = dict(xs="x", ys="y", isrs="isr", osrs="osr", pcs="pc", delays="delay",
+                       ins="isr_cnt", outs="osr_cnt", forced="forced", phase="phase",
+                       pending="exec_valid")
+        for port, name in storage.items():
+            outputs[port] = [b for i in MACHINES for b in self.local(i, "u_sm." + name)]
+        outputs["configs"] = [b for i in MACHINES for b in self.local(i, "r_execctrl")]
+        file = work / "debug.json"
+        self.write(file, {"observations": observations}, outputs)
+        wrapper = work / "debug.sv"
+        wrapper.write_text(f"`define OBSERVATIONS {len(observations)}\n" +
+                           (HERE / "debug.sv").read_text())
+        run_pair(work, file, wrapper, ["sat -verify -prove-asserts -dump_vcd debug_failure.vcd"])
+
     def boundary(self, work):
         def bank(key):
             return [b for i in MACHINES for b in self.local(i, key)]
@@ -212,6 +229,7 @@ if __name__ == "__main__":
         design = work / "design.json"
         yosys(work, (HERE / "core.ys").read_text() + f"write_json {design}\n", "core")
         core = Core(json.loads(design.read_text())["modules"]["mimic_core"])
+        core.debug(work)
         core.merge(work)
         core.boundary(work)
         for index in map(int, args.machines):

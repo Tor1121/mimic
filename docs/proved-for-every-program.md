@@ -40,7 +40,10 @@ write requests. It allows all four writers at once. Highest machine
 number wins a pad conflict. An IRQ set wins over a clear. The five groups
 of sticky debug bits include RX underflow, TX overflow and the extension's
 watchdog bit. A new event wins over a host clear. Output inversion is
-checked separately from the stored pad bits.
+checked separately from the stored pad bits. The
+[readback check](../verif/formal/program/debug.sv) compares the host read
+mux with the underlying storage bits for FDEBUG, IRQ, each PC, EXECCTRL,
+the four data registers and the packed machine state.
 
 The environment supplies fresh pins, IRQ flags, FIFO head and levels and
 settings every clock. Levels must fit the selected queue depths, including
@@ -184,6 +187,8 @@ and store consistent, no waiting host write and no duplicated request
 for the active machine. Each request holds its machine until release.
 The lowest pending number wins. For machine 0 count the current service
 and at most one more. For machine 1 allow one extra service by machine 0.
+Machine 0 cannot ask again while held. When it is released the arbiter
+has already picked the next waiter.
 The check assigns a remaining budget to each and proves that it strictly
 decreases every held clock. The two largest budgets have one-frame
 witnesses in the abstract starting states. These are upper bounds, with
@@ -218,8 +223,9 @@ actual transfers for PUSH and PULL. First instruction and restart checks
 use depth 3, delay depth 4 and isolated debug depth 2. Covers are examples
 with allowed queue levels. They do not show how a host set up the queues.
 
+All 31 tick faults and all 30 wiring faults produced counterexamples.
 The [fault results](../verif/formal/program/faults.txt) list the individual
-counterexamples. The [tick mutations](../verif/formal/program/tick_faults.py)
+outcomes. The [tick mutations](../verif/formal/program/tick_faults.py)
 use a temporary source copy and depth 3 from reset. The two-copy mutations
 bridge a neighbour's X bit into one of ten register inputs in both copies.
 They challenge the one-edge induction property. A fault must produce a
