@@ -245,6 +245,46 @@ digest ignores order. These checks complement
 the simulator's clock comparisons. Tests that deliberately use a model
 different from the chip have the same exclusions as on the control.
 
+### Give both chips a single recording
+
+On Linux the [two-chip launcher](combined/replay_both.c) can do the
+clock comparison in one run of the original Python tests. Use a clean
+checkout of the frozen software in `../control` and the two-feature
+patch applied to the same revision in `../trial`. Set up the decoders
+as for the ordinary replay. Run from the experiment branch.
+
+```sh
+set -e
+lab="$PWD/experiments/design2"
+make -C ../control/verif/replay
+make -C ../trial/verif/replay
+(
+    export FROZEN_SIM="$PWD/../control/verif/replay/obj_dir/Vreplay_top"
+    export CANDIDATE_SIM="$PWD/../trial/verif/replay/obj_dir/Vreplay_top"
+    work=$(mktemp -d)
+    export REPLAY_SIM="$work/both" REPLAY_LOG="$work/compared.tsv"
+    cc -std=c11 -O2 -Wall -Wextra -Werror "$lab/combined/replay_both.c" -o "$REPLAY_SIM"
+    python3 -B "$lab/combined/identify.py"
+    cd ../control/sw
+    PYTHONPATH=../verif/replay:. python3 -m pytest -q -rs -p recorder tests
+)
+```
+
+[The control](combined/identify.py) writes and reads `MRX_CLOCK`.
+After a write of zero, both chips should read zero. After a write
+of two, the frozen chip still reads zero and the candidate reads
+two. The control requires each simulator to report its own mismatch
+on clock 1 when given the other answer. Then run the unmodified
+suite with the new controls off.
+
+The launcher stores each model's 16-byte clock records in memory and
+seals them against changes. It rewinds the same file for each simulator.
+Both must consume it, exit successfully and return the exact number of
+matching clocks. This costs 16 bytes per recorded clock until a model
+finishes, then the file goes away. The normal recorder still decides
+which deliberately altered models to leave out. Test the launcher
+itself with `python3 -B experiments/design2/test_replay_both.py`.
+
 ## Proving compatibility on the old register map
 
 Run one case or all six. The proof uses a temporary Git index and

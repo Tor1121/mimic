@@ -3711,3 +3711,23 @@ time and a netlist from a different route.
 **What I did not check.** A warm reset retains data which this option
 would erase. I did not run it on a board or measure the host's own
 processing time. The cost above applies to the SPI trace used here.
+
+## The same recording for both circuits
+
+**A run of the old software must expose a difference on either
+chip.** I added a [way to check both](../experiments/design2/README.md#give-both-chips-a-single-recording)
+without changing the tests or the recorder. It takes 16 bytes per
+clock. After recording one model, it prevents further writes and
+gives the same bytes to the two simulators in turn.
+
+The [control](../experiments/design2/combined/identify.py) wrote zero
+at address `0x69`. Both chips read zero. Writing two sets the receive
+clock option on the candidate. Asking both chips to return zero then
+failed on the candidate alone. Asking both to return two failed on
+the frozen chip alone. Both errors came on clock 1, the first read
+after the write. Four launcher tests passed. They include short input,
+a false success message and two file names pointing to the same chip.
+
+**What I did not check.** These are controls for a new comparison at
+`c4a2562`. The full comparison is running. The replay observes pad
+levels, enables and answers to reads on the RTL model of each chip.
