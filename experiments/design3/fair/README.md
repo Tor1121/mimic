@@ -113,3 +113,54 @@ for which in parent trial; do
     done
 done
 ```
+
+### The original page programs
+
+Use the same parent checkout as above. Build the replay simulation in
+both trees. The [twelve original tests](evidence/captures.tsv) are
+unchanged. The capture command runs those tests with their usual
+recorder, saves its inputs and still requires the parent Verilog to
+match on every clock. The second command checks those exact bytes
+against the new Verilog in reset mode, after explicitly disabling the
+option, and after enabling it. Only the two explicit selections prepend
+a write and a checked read. A separate wrong readback must fail at
+clock 1. Use both programs from an interpreter with assertions enabled.
+
+```sh
+python3 -B "$lab/stage.py" "$work/combined" --variant c2
+make -C "$work/parent/verif/replay"
+make -C "$work/combined/verif/replay"
+python3 -B "$lab/fair/programs.py" capture "$work/parent" "$work/inputs"
+python3 -B "$lab/fair/programs.py" replay "$work/combined" "$work/inputs"
+```
+
+[Result on C2](evidence/c2-programs.json) · 12 tests, 13 chip
+instances, 2,294,158 recorded clocks in **each** of the three
+settings. This includes page loads from code and from the host, USB,
+CAN, unrelated machines continuing through a swap, the waiting host
+write and two long store demonstrations. No old pins, enables or reads
+differed. The [full-state induction](evidence/store-equivalent.txt)
+also covers programs outside that set. The [C2 cycle traces](evidence/c2-cycles.txt)
+include the exact maxima and the two repeat periods.
+
+### Area and timing before layout
+
+The [isolated map](evidence/store.json) has the same SRAM and one
+additional flip-flop, which holds the policy. The existing two-bit
+owner register supplies the starting point. Standard-cell area excludes
+the SRAM. The two independently optimized maps differ in gate sizing
+and gate combinations. A smaller gate count can accompany a larger area.
+
+| Isolated store at 48 MHz | Starting chip | Fair option | Change |
+| --- | ---: | ---: | ---: |
+| Flip-flops | 237 | 238 | +1 |
+| Standard cells | 1,565 | 1,521 | −44 |
+| Standard-cell area, µm² | 25,610.5962 | 25,746.4494 | +135.8532 (+0.5305%) |
+| Slow setup from registers to grant, ns | +17.977688 | +17.251760 | −0.725928 |
+| Fast hold from registers to grant, ns | +0.200261 | +0.200445 | +0.000184 |
+
+Both isolated maps have negative hold on unbuffered SRAM paths.
+The grant numbers describe paths to the owner and page registers.
+They give no whole-chip timing guarantee. Run
+`python3 -B "$lab/fair/receipt.py" "$work/area"` to include all paths
+and corners in the table's machine-readable record.
