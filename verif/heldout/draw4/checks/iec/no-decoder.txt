@@ -1,0 +1,14 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________________ test_iec[correct-58-40000000] _________________________
+verif/heldout/runs4b/iec/test_iec.py:142: in test_iec
+    rows = judge(stem, samples, rate)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+verif/heldout/runs4b/iec/test_iec.py:110: in judge
+    run = subprocess.run(
+../pypy/usr/lib/pypy3.11/subprocess.py:571: in run
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '[PosixPath('/workspace/scratch/org4/nodecoder/iec/capture4'), '/workspace/scratch/org4/nodecoder/empty', 'iec', 'iec', '40000000']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-58-40000000] - ...
+1 failed in 4.87s

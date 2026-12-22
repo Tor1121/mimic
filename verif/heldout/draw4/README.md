@@ -74,8 +74,9 @@ Inventory, chip and task coverage match.
 
 The JAR, its XML and all nine selected 4B reference downloads matched
 their registered hashes. Each run's ORGANISER.md holds the exact output
-of its registered `task` command. Prompt preparation is separate from
-dispatch. No writer messages, start times, deliveries or verdicts yet.
+of its registered `task` command. These checks preceded dispatch.
+The [delivery record](ORGANISER.md) and [organiser checks](checks/README.md)
+cover the subsequent runs.
 
 | Tasks | Required hosts for the registered workflow |
 | --- | --- |

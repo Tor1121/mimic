@@ -1,0 +1,205 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.11[pypy-7.3.19-final], pytest-8.4.2, pluggy-1.7.0 -- /workspace/scratch/org4/pypy/usr/bin/pypy3
+rootdir: /workspace/scratch/org4/epson
+collecting ... collected 19 items
+
+verif/heldout/runs4/epson/test_epson.py::test_freeze PASSED
+verif/heldout/runs4/epson/test_epson.py::test_pads[40MHz-0]
+40 MHz i=0 original then changed
+clocks=19277360 runs=90 pulses=1761 periods=1716 span=1787499 hz=38400.021483
+exit=0 stdout='\n' stderr=''
+RX={'D': 211, 'S': 155, 'OBC': 7, 'T1': 0, 'T2': 0, 'F1': 3, 'F2': 0}
+clocks=18723440 runs=90 pulses=1233 periods=1188 span=1237515 hz=38399.534551
+exit=0 stdout='\n' stderr=''
+RX={'D': 89, 'S': 153, 'OBC': 37, 'T1': 2, 'T2': 2, 'F1': 1, 'F2': 2}
+max carrier edge error=0.5 clocks
+max carrier edge error=0.5 clocks
+PASSED
+verif/heldout/runs4/epson/test_epson.py::test_receiver[40MHz-0] PASSED
+verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-0] FAILED
+verif/heldout/runs4/epson/test_epson.py::test_pads[40MHz-1]
+40 MHz i=1 original then changed
+clocks=19046560 runs=90 pulses=1475 periods=1430 span=1489591 hz=38399.802362
+exit=0 stdout='\n' stderr=''
+RX={'D': 246, 'S': 22, 'OBC': 21, 'T1': 2, 'T2': 0, 'F1': 1, 'F2': 2}
+clocks=18792680 runs=90 pulses=1233 periods=1188 span=1237515 hz=38399.534551
+exit=0 stdout='\n' stderr=''
+RX={'D': 86, 'S': 150, 'OBC': 21, 'T1': 2, 'T2': 2, 'F1': 1, 'F2': 2}
+max carrier edge error=0.5 clocks
+max carrier edge error=0.5 clocks
+PASSED
+verif/heldout/runs4/epson/test_epson.py::test_receiver[40MHz-1] PASSED
+verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-1] FAILED
+verif/heldout/runs4/epson/test_epson.py::test_pads[40MHz-2]
+40 MHz i=2 original then changed
+clocks=18977320 runs=90 pulses=1519 periods=1474 span=1535423 hz=38399.841607
+exit=0 stdout='\n' stderr=''
+RX={'D': 140, 'S': 173, 'OBC': 37, 'T1': 1, 'T2': 1, 'F1': 0, 'F2': 1}
+clocks=18677280 runs=90 pulses=1233 periods=1188 span=1237515 hz=38399.534551
+exit=0 stdout='\n' stderr=''
+RX={'D': 166, 'S': 165, 'OBC': 37, 'T1': 1, 'T2': 1, 'F1': 2, 'F2': 1}
+max carrier edge error=0.5 clocks
+max carrier edge error=0.5 clocks
+PASSED
+verif/heldout/runs4/epson/test_epson.py::test_receiver[40MHz-2] PASSED
+verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-2] FAILED
+verif/heldout/runs4/epson/test_epson.py::test_pads[8MHz-0]
+8 MHz i=0 original then changed
+clocks=3855472 runs=90 pulses=1761 periods=1716 span=357501 hz=38399.892588
+exit=0 stdout='\n' stderr=''
+RX={'D': 211, 'S': 155, 'OBC': 7, 'T1': 0, 'T2': 0, 'F1': 3, 'F2': 0}
+clocks=3744688 runs=90 pulses=1233 periods=1188 span=247485 hz=38402.327414
+exit=0 stdout='\n' stderr=''
+RX={'D': 89, 'S': 153, 'OBC': 37, 'T1': 2, 'T2': 2, 'F1': 1, 'F2': 2}
+max carrier edge error=0.5 clocks
+max carrier edge error=0.5 clocks
+PASSED
+verif/heldout/runs4/epson/test_epson.py::test_receiver[8MHz-0] PASSED
+verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-0] FAILED
+verif/heldout/runs4/epson/test_epson.py::test_pads[8MHz-1]
+8 MHz i=1 original then changed
+clocks=3809312 runs=90 pulses=1475 periods=1430 span=297909 hz=38400.988221
+exit=0 stdout='\n' stderr=''
+RX={'D': 246, 'S': 22, 'OBC': 21, 'T1': 2, 'T2': 0, 'F1': 1, 'F2': 2}
+clocks=3758536 runs=90 pulses=1233 periods=1188 span=247485 hz=38402.327414
+exit=0 stdout='\n' stderr=''
+RX={'D': 86, 'S': 150, 'OBC': 21, 'T1': 2, 'T2': 2, 'F1': 1, 'F2': 2}
+max carrier edge error=0.5 clocks
+max carrier edge error=0.5 clocks
+PASSED
+verif/heldout/runs4/epson/test_epson.py::test_receiver[8MHz-1] PASSED
+verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-1] FAILED
+verif/heldout/runs4/epson/test_epson.py::test_pads[8MHz-2]
+8 MHz i=2 original then changed
+clocks=3795464 runs=90 pulses=1519 periods=1474 span=307077 hz=38400.791984
+exit=0 stdout='\n' stderr=''
+RX={'D': 140, 'S': 173, 'OBC': 37, 'T1': 1, 'T2': 1, 'F1': 0, 'F2': 1}
+clocks=3735456 runs=90 pulses=1233 periods=1188 span=247485 hz=38402.327414
+exit=0 stdout='\n' stderr=''
+RX={'D': 166, 'S': 165, 'OBC': 37, 'T1': 1, 'T2': 1, 'F1': 2, 'F2': 1}
+max carrier edge error=0.5 clocks
+max carrier edge error=0.5 clocks
+PASSED
+verif/heldout/runs4/epson/test_epson.py::test_receiver[8MHz-2] PASSED
+verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-2] FAILED
+
+=================================== FAILURES ===================================
+______________________ test_external_comparison[40MHz-0] _______________________
+verif/heldout/runs4/epson/test_epson.py:200: in test_external_comparison
+    assert (original, changed) == (True, False), (good[0], good[1], bad[1])
+E   AssertionError: ({'D': 211, 'F1': 3, 'F2': 0, 'OBC': 7, ...}, '
+E     ', '
+E     ')
+E   assert (False, False) == (True, False)
+E
+E     At index 0 diff: False != True
+E
+E     Full diff:
+E       (
+E     -     True,
+E     +     False,
+E           False,
+E       )
+______________________ test_external_comparison[40MHz-1] _______________________
+verif/heldout/runs4/epson/test_epson.py:200: in test_external_comparison
+    assert (original, changed) == (True, False), (good[0], good[1], bad[1])
+E   AssertionError: ({'D': 246, 'F1': 1, 'F2': 2, 'OBC': 21, ...}, '
+E     ', '
+E     ')
+E   assert (False, False) == (True, False)
+E
+E     At index 0 diff: False != True
+E
+E     Full diff:
+E       (
+E     -     True,
+E     +     False,
+E           False,
+E       )
+______________________ test_external_comparison[40MHz-2] _______________________
+verif/heldout/runs4/epson/test_epson.py:200: in test_external_comparison
+    assert (original, changed) == (True, False), (good[0], good[1], bad[1])
+E   AssertionError: ({'D': 140, 'F1': 0, 'F2': 1, 'OBC': 37, ...}, '
+E     ', '
+E     ')
+E   assert (False, False) == (True, False)
+E
+E     At index 0 diff: False != True
+E
+E     Full diff:
+E       (
+E     -     True,
+E     +     False,
+E           False,
+E       )
+_______________________ test_external_comparison[8MHz-0] _______________________
+verif/heldout/runs4/epson/test_epson.py:200: in test_external_comparison
+    assert (original, changed) == (True, False), (good[0], good[1], bad[1])
+E   AssertionError: ({'D': 211, 'F1': 3, 'F2': 0, 'OBC': 7, ...}, '
+E     ', '
+E     ')
+E   assert (False, False) == (True, False)
+E
+E     At index 0 diff: False != True
+E
+E     Full diff:
+E       (
+E     -     True,
+E     +     False,
+E           False,
+E       )
+_______________________ test_external_comparison[8MHz-1] _______________________
+verif/heldout/runs4/epson/test_epson.py:200: in test_external_comparison
+    assert (original, changed) == (True, False), (good[0], good[1], bad[1])
+E   AssertionError: ({'D': 246, 'F1': 1, 'F2': 2, 'OBC': 21, ...}, '
+E     ', '
+E     ')
+E   assert (False, False) == (True, False)
+E
+E     At index 0 diff: False != True
+E
+E     Full diff:
+E       (
+E     -     True,
+E     +     False,
+E           False,
+E       )
+_______________________ test_external_comparison[8MHz-2] _______________________
+verif/heldout/runs4/epson/test_epson.py:200: in test_external_comparison
+    assert (original, changed) == (True, False), (good[0], good[1], bad[1])
+E   AssertionError: ({'D': 140, 'F1': 0, 'F2': 1, 'OBC': 37, ...}, '
+E     ', '
+E     ')
+E   assert (False, False) == (True, False)
+E
+E     At index 0 diff: False != True
+E
+E     Full diff:
+E       (
+E     -     True,
+E     +     False,
+E           False,
+E       )
+==================================== PASSES ====================================
+replayed on the Verilog: 19 tests, 12 chips, 137249348 clocks
+=========================== short test summary info ============================
+PASSED verif/heldout/runs4/epson/test_epson.py::test_freeze
+PASSED verif/heldout/runs4/epson/test_epson.py::test_pads[40MHz-0]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_receiver[40MHz-0]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_pads[40MHz-1]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_receiver[40MHz-1]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_pads[40MHz-2]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_receiver[40MHz-2]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_pads[8MHz-0]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_receiver[8MHz-0]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_pads[8MHz-1]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_receiver[8MHz-1]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_pads[8MHz-2]
+PASSED verif/heldout/runs4/epson/test_epson.py::test_receiver[8MHz-2]
+FAILED verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-0]
+FAILED verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-1]
+FAILED verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-2]
+FAILED verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-0]
+FAILED verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-1]
+FAILED verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-2]
+=================== 6 failed, 13 passed in 981.38s (0:16:21) ===================

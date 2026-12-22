@@ -207,7 +207,7 @@ visible, and isolation of the writer's prior knowledge cannot be proved.
 Quicknet round **35,045,812** at **12:00:00 UTC** gave the verified seed
 `e3f051a2aedb8a66ebdc85d8637f8b77c89869cb24ed161d5ea33eff1cfe1870`.
 The [registered draw](../verif/heldout/draw4/round4.txt) selected these
-four in order. Each link opens the exact prompt. All verdicts are pending.
+four in order. Each link opens the exact prompt.
 
 1. [Epson](../verif/heldout/runs4/epson/ORGANISER.md)
 2. [Xiaomi](../verif/heldout/runs4/xiaomi/ORGANISER.md)
@@ -217,6 +217,95 @@ four in order. Each link opens the exact prompt. All verdicts are pending.
 The [draw record](../verif/heldout/draw4/README.md) includes the registration
 merge, timestamps, [response](../verif/heldout/draw4/quicknet-35045812.json)
 and [signature verification](../verif/heldout/draw4/verification.txt).
+
+### Organiser verdicts
+
+**1 of 4 Speaks it · 0 Speaks part of it · 0 Does not fit · 3 Not done.**
+The only submission with all three named strict readings and a
+successful wrong-program comparison was XMP. The independent fresh
+review is pending. The results below score only the deliveries.
+
+Inputs are decimal tuples in [seed order](../verif/heldout/draw4/checks/seeds.tsv).
+Each report preserves the writer's measurements and misses. A blank
+reading means exit 0, one line feed on stdout and empty stderr.
+
+| Delivery and elapsed time | Writer | Organiser | Complete press and strict result | Receiver, unscored |
+| --- | --- | --- | --- | --- |
+| [Epson](../verif/heldout/runs4/epson/REPORT.md) · [a5899c2](https://github.com/Tor1121/mimic/pull/173) · ~10 min | Not done | **Not done** | Two holds and release. D/S/OBC/T1/T2/F1/F2 = (211,155,7,0,0,3,0), (246,22,21,2,0,1,2), (140,173,37,1,1,0,1). Blank on all originals and after forcing every data mark to one unit. | Carrier detector and timer recovered all three at both clocks. The controls gave different fields. |
+| [Xiaomi](../verif/heldout/runs4/xiaomi/REPORT.md) · [d6fb626](https://github.com/Tor1121/mimic/pull/172) · ~7½ min | Not done | **Not done** | Two 30 ms frames including XOR nibble and final silence. D/F = (235,32), (207,251), (236,90). Blank on originals and after swapping D and F in PIO. | Envelope loopback recovered both frames for all three and both swapped frames per control. |
+| [XMP](../verif/heldout/runs4/xmp/REPORT.md) · [f9badb4](https://github.com/Tor1121/mimic/pull/174) · ~15 min | Speaks it | **Speaks it** | Two frames, T = 0 then 8, both check digits per frame and final 80.4 ms gap. Strict grouped readings F/D/S/OEM = (48639,96,92,159), (21731,98,78,51), (11506,89,14,210). Reducing the space-loop delay from 3 to 2 gave only blanks. All flat attempts were blank. | Carrier loopback recovered both frames of all three at both clocks. RX times out before the full final gap, which TX checks independently. |
+| [Humax 4Phase](../verif/heldout/runs4/humax_4phase/REPORT.md) · [219a2bd](https://github.com/Tor1121/mimic/pull/171) · ~9 min | Not done | **Not done** | Two 95 ms frames, T = 0 then 1, with complemented low function bit. D/S/F = (20,27,50), (23,62,70), (44,30,106). Blank on originals and after redirecting symbol 11 to 00. | Envelope loopback recovered all three pairs and different data on every control. |
+
+### Timing and resources
+
+Each test used the unmodified assembler and sampled both driven outputs
+every model clock. All four used ordinary single-line SPI at chip clock
+/ 8 to prepare the press, with no host service during transmission.
+Rates exclude setup and rearming. Counts are instructions per machine
+out of 32. RX resources are included separately.
+
+| Name | Machines and fastest demonstrated rate | Host, store and hardware |
+| --- | --- | --- |
+| Epson | SM0/1 TX 28/26, SM2/3 RX 5/12. At 40 and 8 MHz, 38.4 kHz carrier, shortest press 474.433 ms (2.108/s). | Host packs six words into joined TX. Gate input bypasses synchronisation. RX uses watchdog and STREAM_RX into 90 words, read after release. |
+| Xiaomi | SM0/1 TX 27/3, SM2 RX 20. At 40 MHz, 35,999–36,000 Hz carrier and 33⅓ frames/s. | Host packs fields, XOR and gap into one FIFO word. IRQ gates the carrier. Two RX words read after release. No store. |
+| XMP | SM0 TX 20, SM1 RX 9. At 40 and 4 MHz, 37,992 Hz measured, shortest press 248.586 ms (4.023/s). | Host computes check digits and packs 36 words. Wide STREAM_TX uses 72 halfwords and STREAM_RX 288. Host recovers digits from pulse counts. |
+| Humax 4Phase | SM0/1/2 TX 31/2/9, SM3 RX 5. At 40 and 5.6 MHz, 56 kHz nominal and 10.526 frames/s. | Two preloaded words, IRQ gating and instruction dispatch. Host reads four RX words afterwards. No store. |
+
+None used addressed lookup or writes, pages, hardware CRC, PIN_MATCH or
+four-line FIFO transfers. No test demonstrated a missing chip feature.
+These digital loopbacks say nothing about an optical path, which would
+need an emitter driver and a suitable receiver front end.
+See the [organiser record](../verif/heldout/draw4/ORGANISER.md) for
+full commits, UTC times, available messages and gaps in the chat record.
+
+### Model tests and Verilog replay
+
+The 65 tests had 50 passes, 15 failed strict comparisons and no skips.
+With each simulated chip replayed continuously, the model and Verilog
+agreed on 269,363,692 clocks. The [check archive](../verif/heldout/draw4/checks/README.md)
+contains the full inputs, readings, errors and missing-judge failures.
+
+| Run | Model passed / failed | Continuous replay, chips and clocks |
+| --- | --- | --- |
+| [Epson](../verif/heldout/draw4/checks/epson/test.txt) | 13 / 6 | [12 · 137,249,348](../verif/heldout/draw4/checks/epson/replay.tsv) |
+| [Xiaomi](../verif/heldout/draw4/checks/xiaomi/test.txt) | 7 / 3 | [6 · 14,798,256](../verif/heldout/draw4/checks/xiaomi/replay.tsv) |
+| [XMP](../verif/heldout/draw4/checks/xmp/test.txt) | 18 / 0 | [12 · 61,509,368](../verif/heldout/draw4/checks/xmp/replay.tsv) |
+| [Humax 4Phase](../verif/heldout/draw4/checks/humax_4phase/model.txt) | 12 / 6 | [12 · 55,806,720](../verif/heldout/draw4/checks/humax_4phase/receiver-first.tsv) |
+
+The [default Humax replay](../verif/heldout/draw4/checks/humax_4phase/replay.tsv)
+also failed six receiver checks. The recorder closes the Verilog process
+after each test. The next test read the same Python host after the press,
+so a reset chip faced a model already signalling DONE. Running the
+[receiver first](../verif/heldout/draw4/checks/humax_4phase/receiver-first.txt)
+kept setup, transmission and readback together. The same 18 unchanged
+tests then agreed with the standalone run. All 12 capture files were
+identical in all three runs. The table counts only the continuous replay.
+
+### Where our infrared brief failed
+
+[BRIEF4.md](../verif/heldout/BRIEF4.md) told writers to put the
+alternating positive integer durations on one whitespace-separated line.
+That invites a flat list. The decoder treats that list as one introduction,
+leaving the repeat empty. [Strict mode](../verif/heldout/draw4/checks/decode-options.txt)
+requires the introduction and repeat to match exactly. The tool's own
+[input description](../verif/heldout/draw4/checks/decode-help.txt)
+explains how brackets delimit several raw sequences. We omitted that
+instruction. Section boundaries matter even when every duration is right.
+
+**XMP keeps its verdict.** The registered text permits the tool's help
+and requires one line with every measured duration in order. It never
+requires a line containing only numeric tokens. The writer delivered
+both forms and kept every flat miss. The [submitted comparison](../verif/heldout/runs4/xmp/test_xmp.py#L102-L129)
+splits after the first longest measured space for both programs, checks
+that removing the delimiters recovers all 72 numbers and uses the same
+strict command and measured carrier. Neither field values nor expected
+frame lengths choose the split. The full signal reaches the judge, and
+the pad tests check both frames independently. This evidence was already
+in the delivery.
+
+The other three submissions have no named strict positive to lose.
+Pad checks and working receivers alone cannot qualify even for partial
+credit. No later diagnostic enters these scores.
 
 ### Reproduction
 

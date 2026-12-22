@@ -1,0 +1,154 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.11[pypy-7.3.19-final], pytest-8.4.2, pluggy-1.7.0 -- /workspace/scratch/org4/pypy/usr/bin/pypy3
+rootdir: /workspace/scratch/org4/iec
+collecting ... collected 12 items
+
+verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-121-40000000] 40000000-79-correct 199616 07ead22219ccd91e088fb7327fcd626cf16f642bc12a39f59f16d3db615ed413
+24255	69055	0	28
+24255	69055	1	L8
+24255	69055	2
+76255	121055	0	61
+76255	121055	1	R1
+76255	121055	2
+129455	185055	0	79
+129455	185055	1	y
+129455	185055	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-121-48000000] 48000000-79-correct 234816 6725d9f18d169ba8a6606fca3a6e0648862cd9444d5ea459ef36f5d3b374d908
+24655	78415	0	28
+24655	78415	1	L8
+24655	78415	2
+87055	140815	0	61
+87055	140815	1	R1
+87055	140815	2
+150895	217615	0	79
+150895	217615	1	y
+150895	217615	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-58-40000000] 40000000-3A-correct 199616 5fe4021fa215b8da6f208711ec8112b78b72e7267c8b52de13636f6c3d937f80
+24255	69055	0	28
+24255	69055	1	L8
+24255	69055	2
+76255	121055	0	61
+76255	121055	1	R1
+76255	121055	2
+129455	185055	0	3A
+129455	185055	1	:
+129455	185055	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-58-48000000] 48000000-3A-correct 234816 e2fbc9f4156d674e1e8c8d337cc7f4cd910c9ef55fc5abe84fc7d9dface67f61
+24655	78415	0	28
+24655	78415	1	L8
+24655	78415	2
+87055	140815	0	61
+87055	140815	1	R1
+87055	140815	2
+150895	217615	0	3A
+150895	217615	1	:
+150895	217615	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-154-40000000] 40000000-9A-correct 199616 450307e89364949181f1af9147484f5601f594161c475da2bd37831760772695
+24255	69055	0	28
+24255	69055	1	L8
+24255	69055	2
+76255	121055	0	61
+76255	121055	1	R1
+76255	121055	2
+129455	185055	0	9A
+129455	185055	1
+129455	185055	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-154-48000000] 48000000-9A-correct 234816 3d76f2ea0d07bb9e0acbde0ea078d396489d2fcb5b3359dce79ac1f49cc90912
+24655	78415	0	28
+24655	78415	1	L8
+24655	78415	2
+87055	140815	0	61
+87055	140815	1	R1
+87055	140815	2
+150895	217615	0	9A
+150895	217615	1
+150895	217615	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-121-40000000] 40000000-79-wrong 199616 0ca2946d77e584b0a63bcc4189d52dcf7b4eb1129ae3a74eeb2159e70d56c1ba
+24255	69055	0	28
+24255	69055	1	L8
+24255	69055	2
+76255	121055	0	61
+76255	121055	1	R1
+76255	121055	2
+129455	185055	0	86
+129455	185055	1
+129455	185055	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-121-48000000] 48000000-79-wrong 234816 605a97df4f080f578bd858b5790d5027c8546babfa9f48d4386031da42df0e7a
+24655	78415	0	28
+24655	78415	1	L8
+24655	78415	2
+87055	140815	0	61
+87055	140815	1	R1
+87055	140815	2
+150895	217615	0	86
+150895	217615	1
+150895	217615	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-58-40000000] 40000000-3A-wrong 199616 2f2ecac4adbd8212502b4a1a14c2347305d8226c794a1369155ee992c61d97ce
+24255	69055	0	28
+24255	69055	1	L8
+24255	69055	2
+76255	121055	0	61
+76255	121055	1	R1
+76255	121055	2
+129455	185055	0	C5
+129455	185055	1
+129455	185055	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-58-48000000] 48000000-3A-wrong 234816 27973cfb359b22483ca0a7b0b51eb3a702cd90c0baa1b4e41d1200c6fa3f5bdb
+24655	78415	0	28
+24655	78415	1	L8
+24655	78415	2
+87055	140815	0	61
+87055	140815	1	R1
+87055	140815	2
+150895	217615	0	C5
+150895	217615	1
+150895	217615	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-154-40000000] 40000000-9A-wrong 199616 c4dc092b893a3d20e995193ffd58d7031e63eb03bfbf8d42b26fea396c8cbc43
+24255	69055	0	28
+24255	69055	1	L8
+24255	69055	2
+76255	121055	0	61
+76255	121055	1	R1
+76255	121055	2
+129455	185055	0	65
+129455	185055	1	e
+129455	185055	2	EOI
+PASSED
+verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-154-48000000] 48000000-9A-wrong 234816 5bfad119f455179e5ae897b4445db61a8889c11dadcca5328fbfc3bfd21b1a61
+24655	78415	0	28
+24655	78415	1	L8
+24655	78415	2
+87055	140815	0	61
+87055	140815	1	R1
+87055	140815	2
+150895	217615	0	65
+150895	217615	1	e
+150895	217615	2	EOI
+PASSED
+
+==================================== PASSES ====================================
+replayed on the Verilog: 12 tests, 12 chips, 2606592 clocks
+=========================== short test summary info ============================
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-121-40000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-121-48000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-58-40000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-58-48000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-154-40000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[correct-154-48000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-121-40000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-121-48000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-58-40000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-58-48000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-154-40000000]
+PASSED verif/heldout/runs4b/iec/test_iec.py::test_iec[wrong-154-48000000]
+============================= 12 passed in 30.78s ==============================

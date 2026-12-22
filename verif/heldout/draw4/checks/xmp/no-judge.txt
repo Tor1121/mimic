@@ -1,0 +1,16 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+___________________ ERROR at setup of test_transmit[4MHz-i0] ___________________
+verif/heldout/runs4/xmp/test_xmp.py:82: in jar
+    assert sha256(path.read_bytes()).hexdigest() == JAR_SHA
+                  ^^^^^^^^^^^^^^^^^
+../pypy/usr/lib/pypy3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+../pypy/usr/lib/pypy3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/org4/absent.jar'
+=========================== short test summary info ============================
+ERROR verif/heldout/runs4/xmp/test_xmp.py::test_transmit[4MHz-i0] - FileNotFo...
+1 error in 1.36s

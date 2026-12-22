@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.11[pypy-7.3.19-final], pytest-8.4.2, pluggy-1.7.0 -- /workspace/scratch/org4/pypy/usr/bin/pypy3
+rootdir: /workspace/scratch/org4/fsi
+collecting ... collected 20 items
+
+verif/heldout/runs4b/fsi/test_fsi.py::test_write[51-40000000] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_write[51-48000000] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_write[172-40000000] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_write[172-48000000] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_write[201-40000000] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_write[201-48000000] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[40000000-51] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[40000000-172] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[40000000-201] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[48000000-51] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[48000000-172] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[48000000-201] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_slave[51] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_slave[172] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_slave[201] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_not_an_ack_from_target[100000011] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_not_an_ack_from_target[100010101] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_not_an_ack_from_target[101001001] PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_spi_setup_and_readback PASSED
+verif/heldout/runs4b/fsi/test_fsi.py::test_slave_ignores_corrupt_command PASSED
+
+==================================== PASSES ====================================
+replayed on the Verilog: 20 tests, 20 chips, 42196 clocks
+=========================== short test summary info ============================
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_write[51-40000000]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_write[51-48000000]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_write[172-40000000]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_write[172-48000000]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_write[201-40000000]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_write[201-48000000]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[40000000-51]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[40000000-172]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[40000000-201]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[48000000-51]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[48000000-172]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_mutation[48000000-201]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_slave[51]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_slave[172]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_slave[201]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_not_an_ack_from_target[100000011]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_not_an_ack_from_target[100010101]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_not_an_ack_from_target[101001001]
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_spi_setup_and_readback
+PASSED verif/heldout/runs4b/fsi/test_fsi.py::test_slave_ignores_corrupt_command
+============================== 20 passed in 5.03s ==============================

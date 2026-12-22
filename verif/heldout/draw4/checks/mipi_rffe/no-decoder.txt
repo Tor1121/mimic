@@ -1,0 +1,16 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________________ test_master[116] _______________________________
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py:133: in test_master
+    lines = decode(pads, oe, value, False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py:61: in decode
+    result.check_returncode()
+../pypy/usr/lib/pypy3.11/subprocess.py:502: in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+E   subprocess.CalledProcessError: Command '[PosixPath('/workspace/scratch/org4/nodecoder/mipi_rffe/capture4'), '/workspace/scratch/org4/nodecoder/empty', 'mipi_rffe', 'mipi_rffe', '40000000']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_master[116] - s...
+1 failed in 3.82s
+srd: Failed to load decoder mipi_rffe: import by name failed:ModuleNotFoundError:No module named 'mipi_rffe'.
+srd_decoder_load(argv[2]) failed: DSView error

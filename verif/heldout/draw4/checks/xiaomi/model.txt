@@ -1,0 +1,99 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.11[pypy-7.3.19-final], pytest-8.4.2, pluggy-1.7.0 -- /workspace/scratch/org4/pypy/usr/bin/pypy3
+rootdir: /workspace/scratch/org4/xiaomi
+collecting ... collected 10 items
+
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_draw PASSED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_pads[i0] 0 good receiver [(235, 32), (235, 32)]
+carrier 534 pulses 510 periods in 566674 clocks 36000 Hz, onset 40 70 widths {382, 381} periods {1111, 1112} last low 526 681
+0-good.txt 1000 580 580 1450 580 1160 580 1160 580 1450 580 580 580 1160 580 580 580 580 580 870 580 1450 580 11600 1000 580 580 1450 580 1160 580 1160 580 1450 580 580 580 1160 580 580 580 580 580 870 580 1450 580 11600
+ stdout '\n' stderr ''
+0 bad receiver [(32, 235), (32, 235)]
+carrier 534 pulses 510 periods in 566673 clocks 36000 Hz, onset 35 67 widths {382, 381} periods {1111, 1112} last low 528 686
+0-bad.txt 1000 580 580 580 580 1160 580 580 580 580 580 1450 580 1160 580 1160 580 1450 580 870 580 1450 580 11600 1000 580 580 580 580 1160 580 580 580 580 580 1450 580 1160 580 1160 580 1450 580 870 580 1450 580 11600
+ stdout '\n' stderr ''
+PASSED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_receiver[i0] PASSED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i0] all strict results (235, 32) [] []
+FAILED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_pads[i1] 1 good receiver [(207, 251), (207, 251)]
+carrier 534 pulses 510 periods in 566676 clocks 35999 Hz, onset 40 67 widths {382, 381} periods {1111, 1112} last low 529 681
+1-good.txt 1000 580 580 1450 580 580 580 1450 580 1450 580 1450 580 1450 580 1160 580 1450 580 870 580 1450 580 9280 1000 580 580 1450 580 580 580 1450 580 1450 580 1450 580 1450 580 1160 580 1450 580 870 580 1450 580 9280
+ stdout '\n' stderr ''
+1 bad receiver [(251, 207), (251, 207)]
+carrier 534 pulses 510 periods in 566675 clocks 35999 Hz, onset 35 62 widths {382, 381} periods {1111, 1112} last low 533 686
+1-bad.txt 1000 580 580 1450 580 1450 580 1160 580 1450 580 1450 580 580 580 1450 580 1450 580 870 580 1450 580 9280 1000 580 580 1450 580 1450 580 1160 580 1450 580 1450 580 580 580 1450 580 1450 580 870 580 1450 580 9280
+ stdout '\n' stderr ''
+PASSED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_receiver[i1] PASSED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i1] all strict results (207, 251) [] []
+FAILED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_pads[i2] 2 good receiver [(236, 90), (236, 90)]
+carrier 534 pulses 510 periods in 566677 clocks 35999 Hz, onset 36 65 widths {382, 381} periods {1111, 1112} last low 531 681
+2-good.txt 1000 580 580 1450 580 1160 580 1450 580 580 580 870 580 870 580 1160 580 1160 580 1450 580 870 580 11020 1000 580 580 1450 580 1160 580 1450 580 580 580 870 580 870 580 1160 580 1160 580 1450 580 870 580 11020
+ stdout '\n' stderr ''
+2 bad receiver [(90, 236), (90, 236)]
+carrier 534 pulses 510 periods in 566674 clocks 36000 Hz, onset 37 69 widths {382, 381} periods {1111, 1112} last low 526 686
+2-bad.txt 1000 580 580 870 580 870 580 1160 580 1160 580 1450 580 1160 580 1450 580 580 580 1450 580 870 580 11020 1000 580 580 870 580 870 580 1160 580 1160 580 1450 580 1160 580 1450 580 580 580 1450 580 870 580 11020
+ stdout '\n' stderr ''
+PASSED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_receiver[i2] PASSED
+verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i2] all strict results (236, 90) [] []
+FAILED
+
+=================================== FAILURES ===================================
+__________________________ test_strict_comparison[i0] __________________________
+verif/heldout/runs4/xiaomi/test_xiaomi.py:184: in test_strict_comparison
+    assert accepted == [sent], f"missing, wrong or ambiguous Xiaomi decode: {good[2]!r}"
+E   AssertionError: missing, wrong or ambiguous Xiaomi decode: '\n'
+E   assert [] == [(235, 32)]
+E
+E     Right contains one more item: (235, 32)
+E
+E     Full diff:
+E     + []
+E     - [
+E     -     (...
+E
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+__________________________ test_strict_comparison[i1] __________________________
+verif/heldout/runs4/xiaomi/test_xiaomi.py:184: in test_strict_comparison
+    assert accepted == [sent], f"missing, wrong or ambiguous Xiaomi decode: {good[2]!r}"
+E   AssertionError: missing, wrong or ambiguous Xiaomi decode: '\n'
+E   assert [] == [(207, 251)]
+E
+E     Right contains one more item: (207, 251)
+E
+E     Full diff:
+E     + []
+E     - [
+E     -     (...
+E
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+__________________________ test_strict_comparison[i2] __________________________
+verif/heldout/runs4/xiaomi/test_xiaomi.py:184: in test_strict_comparison
+    assert accepted == [sent], f"missing, wrong or ambiguous Xiaomi decode: {good[2]!r}"
+E   AssertionError: missing, wrong or ambiguous Xiaomi decode: '\n'
+E   assert [] == [(236, 90)]
+E
+E     Right contains one more item: (236, 90)
+E
+E     Full diff:
+E     + []
+E     - [
+E     -     (...
+E
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_draw
+PASSED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_pads[i0]
+PASSED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_receiver[i0]
+PASSED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_pads[i1]
+PASSED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_receiver[i1]
+PASSED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_pads[i2]
+PASSED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_receiver[i2]
+FAILED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i0]
+FAILED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i1]
+FAILED verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i2]
+========================= 3 failed, 7 passed in 42.55s =========================

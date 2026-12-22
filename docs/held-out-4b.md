@@ -195,7 +195,7 @@ in simulation. They cannot establish whole-device interoperability.
 Quicknet round **35,045,812** at **12:00:00 UTC** gave the verified seed
 `e3f051a2aedb8a66ebdc85d8637f8b77c89869cb24ed161d5ea33eff1cfe1870`.
 The [registered draw](../verif/heldout/draw4/round4b.txt) selected these
-four in order. Each link opens the exact prompt. All verdicts are pending.
+four in order. Each link opens the exact prompt.
 
 1. [iec](../verif/heldout/runs4b/iec/ORGANISER.md)
 2. [mipi_rffe](../verif/heldout/runs4b/mipi_rffe/ORGANISER.md)
@@ -205,6 +205,65 @@ four in order. Each link opens the exact prompt. All verdicts are pending.
 The [draw record](../verif/heldout/draw4/README.md) includes the registration
 merge, timestamps, [response](../verif/heldout/draw4/quicknet-35045812.json)
 and [signature verification](../verif/heldout/draw4/verification.txt).
+
+### Organiser verdicts
+
+**3 of 4 Speaks it · 0 Speaks part of it · 0 Does not fit · 1 Not done.**
+All three programs passed every delivered test. The fourth writer stopped
+at an incomplete reference. The separate fresh review is pending.
+
+In each row, the three hexadecimal bytes are in [seed order](../verif/heldout/draw4/checks/seeds.tsv).
+The first list is both the requested data and DSView's reading. The second
+is what DSView read after changing the program with the same host inputs.
+The report links preserve the writers' full evidence and messages.
+
+| Delivery and elapsed time | Writer | Organiser | Scored exchange and control | Other role, unscored | Verilog replay |
+| --- | --- | --- | --- | --- | --- |
+| [iec](../verif/heldout/runs4b/iec/REPORT.md) · [5bf4e0d](https://github.com/Tor1121/mimic/commit/5bf4e0df2a59e3e59b9f0b59358b0123a85a55dd) · ~6 min 38 s | Speaks it | **Speaks it** | Controller sent LISTEN 8 and SECOND 1, then `79 3A 9A` with EOI and frame ACK, SRQ released. Removing the payload inversion gave `86 C5 65` with both commands and EOI intact. | Same chip, separate pads. The addressed listener acknowledged and recovered both commands and each actual byte. | [12 passed](../verif/heldout/draw4/checks/iec/test.txt), [12 chips, 2,606,592 clocks](../verif/heldout/draw4/checks/iec/replay.tsv) |
+| [mipi_rffe](../verif/heldout/runs4b/mipi_rffe/REPORT.md) · [228c2da](https://github.com/Tor1121/mimic/pull/170) · ~5 min | Speaks it | **Speaks it** | SSC through park, slave 5, register `12` hex. Read `74 F3 7F`. Inverting the shift register after command parity gave `8B 0C 80`, with valid parity. | A separate chip stayed released and wrote only store word 18 for each trace. | [9 passed](../verif/heldout/draw4/checks/mipi_rffe/test.txt), [9 chips, 123,696 clocks](../verif/heldout/draw4/checks/mipi_rffe/replay.tsv) |
+| [fsi](../verif/heldout/runs4b/fsi/REPORT.md) · [677c306](https://github.com/Tor1121/mimic/commit/677c306b538c40cc2617e8b6ed0570c3dbe01751) · ~7 min | Speaks it | **Speaks it** | Established link, slave 0, absolute byte write to `0x012345`. Read `33 AC C9`. Discarding 23 bits instead of 24 gave `19 56 64`. CRCs and ACK remained valid. | Separate slave at 2.5 MHz on a 40 MHz chip acknowledged all three and ignored a corrupt request. | [20 passed](../verif/heldout/draw4/checks/fsi/test.txt), [20 chips, 42,196 clocks](../verif/heldout/draw4/checks/fsi/replay.tsv) |
+| [pxx1](../verif/heldout/runs4b/pxx1/REPORT.md) · [ce27700](https://github.com/Tor1121/mimic/pull/169) · ~1 min | Not done | **Not done** | Model IDs 55, 22, 62 decimal. Judge loaded. No frame, reading or control. | Untried | Report only. No test or chip to replay. |
+
+The [organiser log](../verif/heldout/draw4/ORGANISER.md) records full
+commits, UTC times and the limits of the message record. All 41 tests
+ran without skips. Verilog matched the model on 2,772,484 clocks. The
+[check archive](../verif/heldout/draw4/checks/README.md) includes the
+complete samples, raw annotations, stderr, hashes and missing-judge
+failures. Re-decoding all 33 captures reproduced both output streams
+byte for byte. This includes three reverse-role FSI captures.
+
+### Timing and resources
+
+Instruction counts below are per machine out of 32. Rates exclude host
+setup. The chip drives the scored fields throughout each exchange.
+
+| Name | Machines and fastest demonstrated wire rate | Host, store and hardware |
+| --- | --- | --- |
+| iec | SM0 controller 26, SM1 listener 31. At both 40 and 48 MHz, 7,692 bit/s within a byte, 4.230 ms from attention to idle. | SPI at chip clock / 8 preloads three controller words and the listener's command pair. Host quiet for 4.4 ms, then reads two words. Open-collector enables and pull-ups. No store or CRC. |
+| mipi_rffe | SM0 master 21. 2 MHz SCLK at 40 MHz, 11.75 µs from SSC to park. Separate slave SM0 32. | 5 MHz SPI, 12,768 setup clocks and one 336-clock FIFO write. One-bit CRC supplies odd parity. Master uses no store. Slave uses PIN_MATCH and addressed STREAM_RX writes into 32 words. |
+| fsi | SM0 request 30, SM1 response 22. 10 MHz at 40 MHz, 12 MHz at 48 MHz, 84 slots. Separate slave SM0/1 use 24/26. | Direct bus preloads two words. IRQ handoff, inverted DATA and shared CRC-4. Read reply and residue afterwards. Separate SPI check at 5 MHz. No store. |
+| pxx1 | No instructions, machines or measured rate. | No chip, host or store activity. |
+
+No scored run used store streams, addressed accesses, pages, PIN_MATCH
+or four-line FIFO transfers. No demonstrated exchange required a chip
+change. These are selected digital transactions with ideal peers and
+levels. IEC reaches the 70 µs low-time limit. RFFE covers the documented
+write subset. FSI omits link setup and timeout recovery. Real interfaces
+still need suitable pad levels, bias and measured timing margins.
+
+### Where our PXX1 reference set failed
+
+We required a normal eight-channel frame including its CRC, but omitted
+the definition of `crc16tab_1189`. [All four hashes passed](../verif/heldout/draw4/checks/provenance.txt).
+The pinned `pxx1.h` indexes the table at line 48. Its line 52 declares
+a differently named array. The pinned `crc.cpp` lists a pointer at line
+25 and defines two **eight-bit** tables. Neither of the other files
+supplies the entries or an unambiguous generation rule. The included
+`crc.h` was outside the permitted list. The missing data matter from
+the first model-ID byte. The stop rule forbade guessing, adding a source
+or consulting the decoder. This was our reference error. It gives no
+evidence of a chip limit. FSI and PXX1 used the registered exception
+allowing sender source as a wire reference.
 
 ### Reproduction
 
