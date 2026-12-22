@@ -59,7 +59,11 @@ def image(cadence, ack_retry=False, early_grant=False):
         pages.update({5: "send_frame", 10: "frame_crc", 11: "frame_pack", 12: "arm_data"})
     if ack_retry:
         programs.update(assemble(Path(__file__).with_name("retransmit.pio").read_text()))
-        keep, push, zero, classify = programs["retry_patches"].instructions
+        keep, push, zero, classify, pending = programs["retry_patches"].instructions
+        # Silence leaves no run-complete IRQ 2. When the classifier
+        # clears IRQ 5 on a missing header, only its fault IRQ 6 keeps
+        # the next SOF out of the queue until cleanup finishes.
+        _patch(programs, "arm_rx", "pending_flags", pending)
         _patch(programs, "frame_pack", "keep", keep)
         _patch(programs, "check_rx", "header", push)
         _patch(programs, "serve", "eop_status", zero)

@@ -135,6 +135,15 @@ Ethernet. The transmitter is responsible for resending identical bytes
 as required by USB 2.0 §8.6.4, Figure 8-47. No copy of the last payload
 is needed in this receiver.
 
+Silence needs special handling. When no packet arrives, there is no
+end-of-packet flag to keep SM1 parked during cleanup. The missing
+header sets flag 6 instead. Testing that flag too keeps the next SOF
+and both legal headers out of the queue until all stale words have
+been discarded. `rearm.py` checks the three queued words after silence
+and the next complete transfer. Its negative control changes that
+single instruction in the initial and stored page images. The queue
+then has only one word and the next SOF has a bad SYNC bit.
+
 ## Wire format
 
 GPIO2 is D− and GPIO3 is D+. GPIO4 is the positive Ethernet transmit
@@ -176,6 +185,13 @@ half bit and up to 8.33 ns nominal edge displacement. They cannot
 establish electrical compliance, actual clock tolerance, link pulses,
 cable reach or interoperability through analog front ends. Do not wire
 an Ethernet cable directly to logic pins.
+
+The fixed-phase receiver assumes a close clock match. In an
+external-trigger test with an exact 48 MHz host and an eight-byte FF
+report, some sampled phases at both ends of the ±2,500 ppm full-speed
+function tolerance gave no ACK and no Ethernet. This is a limitation
+even without added jitter. `clock_grid.py` separates a silent loss
+from any wrong output and enumerates phase bins for two payloads.
 
 ## Host timing
 
@@ -267,6 +283,36 @@ measured turnaround is 27 clocks, or 6.75 bits, so it needs the
 captive-cable timing budget. All three chips share a digital test bench.
 There is no physical cable, PHY or hub in this test.
 
+## Connect two chips over USB
+
+Use the same module path to put the [UDP receiver](../overlap)
+on one simulated chip and the recover program on another.
+
+```sh
+python3 "$here/round_trip.py" -
+python3 "$here/round_trip.py" --no-loss 7fc3ff018000a601 abffffffffffffcd
+```
+
+With `-`, enter two eight-byte reports as hex words separated by a
+space. Both chips are armed before the prompt. The bench supplies two
+independent Ethernet waveforms and returns one recorded output TD+
+waveform to the receiver. By default it also hides the first ACK from
+the USB peripheral. Neither chip receives any SPI activity during the
+five polls.
+
+The peripheral uses all 1,024 store words. It checks the incoming
+Ethernet, IPv4 and UDP checksums and serves the report on endpoint
+11.1. The host uses 576 words. Both chips sample the shared USB pair
+before either takes its next step. A single bit of packet data cannot
+move between them except through those pin samples. The harness
+checks the completed wire recording after the last report leaves.
+
+The two flows use opposite MAC addresses, IP addresses and UDP
+ports. The input has a UDP length of 26 and a `MIMIC-RX` marker.
+The output has a length of 34 and carries both the report and its
+complements. Looping an output frame back into the receiver must
+leave a rejected-frame indication and no pending USB data.
+
 ## Arm a board
 
 **Use a freshly reset, expendable chip image. The loader overwrites
@@ -356,6 +402,8 @@ python3 "$here/assemble.py" "$PIOASM"
 python3 "$here/retry_check.py" "$REPLAY_SIM" --overlap
 python3 "$here/retry_check.py" "$REPLAY_SIM" --overlap --damage
 python3 "$here/retry_check.py" "$REPLAY_SIM"
+python3 "$here/rearm.py" "$REPLAY_SIM"
+python3 "$here/rearm.py" "$REPLAY_SIM" --serial
 python3 "$here/sof_words.py" "$REPLAY_SIM"
 python3 "$here/sof_wire.py" "$REPLAY_SIM"
 python3 "$here/timed_check.py" "$REPLAY_SIM" sof --clean

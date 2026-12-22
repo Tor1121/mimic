@@ -398,3 +398,81 @@
   connection and no additional ASIC resources. Demand a deliberately
   wrong USB CRC gets neither ACK nor Ethernet. Keep any claim to
   assembly, emulation and trace decoding until hardware is tried.
+* The three-chip link passed five tests on 21 models and each RTL,
+  211,303 clocks per simulator. Three independently chosen payloads
+  changed both USB recordings and TD+ with the same setup digest.
+  NAK, the wrong toggle and disconnection prevented delivery. The
+  SOF run delivered eight FF bytes with frame number 2,047. The
+  only report-specific host operations were the nine source writes.
+  In the two-chip cases above, both failures were indeed at the raw
+  USB level comparison. Added exact clock and level diagnostics and
+  a required sticky rejection flag for the returned waveform.
+* The serial retry replacement passed 289,719 C2 clocks and both
+  controls. The extended overlapping retry run failed at clock
+  913,760. C2 drove J where the predictor required K for the final
+  SYNC bit of SOF number 16, immediately after a silent poll. Reproduce
+  with `retry_check.py "$REPLAY_SIM" --overlap --damage` on
+  `f41549d` using the C2 simulator above. The 2,071 setup records had
+  SHA256 `b25ca54ec57bdf1f917b742214d275547dfaaa50809c205357c6a6951d0dda73`.
+  The 1,489,719-record attempted trace including setup had SHA256
+  `14e31d008a337a5a9518f24fca2be489bdf2af3a370bf7f1fd5089851e4a585b`.
+* Check the queue after a single missing response. In this case no
+  SE0 arrives, so no run-complete interrupt 2. No header arrives,
+  so the classifier raises 6 and clears 5. Once 3 has been consumed,
+  all lower six flags may be low. SM1 could then queue the next SOF
+  and two legal headers before the cleanup drops two provisional
+  words. Rank a one-word substitution on page 8 of the retry profiles.
+  Include flag 6 in the park test. No additional clock or page.
+  Compare the setup difference, the queue depth, the next SOF,
+  the long damage run, the controls and the original viewer recording.
+* The separate source-clock screen passed its two endpoint phases
+  at ±2,000 ppm. At each of −2,500 and +2,500 ppm one of the two
+  extreme phase bins of the FF packet produced silence. All other
+  cases passed, 99,984 replayed C2 clocks in total. The complete
+  phase grid and any new profile follow the rearming repair.
+* The minimized failure read 0x00010000 at FLEVEL on clock 54,327
+  instead of 0x00030000. The next SYNC diverged at 97,760. Both
+  assemblers accepted the wider park test. The 54,328-clock probe
+  then read the expected count of three. Silence followed by a fresh
+  FF report passed 102,327 clocks. Only setup records 193 and 829
+  changed, from OUT X,6 to OUT X,7. New setup SHA256
+  `cf8e3974ae3a52fdd74c929e99b95829841f27956627ea7870adfcfc1900399a`.
+  The old and new long-run records after setup both hash to
+  `891e1903ab29a60231bf40230960b0b224ef2e16d4a2eac8a66a67e6e9d1c79d`.
+  Added `rearm.py` to make this negative control reproducible in
+  either scheduling mode using the same source as the repaired run.
+
+## Next after the regression checks
+
+1. **Keep a successful sampling phase.** At ±2,500 ppm relative to
+   an exact 48 MHz clock, a long stuffed reply can drift by two
+   sampled clocks. On a miss, try the next IN one sample earlier
+   or later. Keep the phase on an accepted packet, including an
+   acknowledged duplicate. Move the expected PID to a spare bit in
+   the saved shift register. Sample both SE0 bits and J at the same
+   offset as data. Cost up to 32 slots per page, still 576 store
+   words and no new hardware. Expect ACK at 19 or 20 clocks on a
+   fresh response and 18 or 19 on a duplicate before accounting
+   for source drift. Allow one additional poll on a miss. Keep this
+   image opt-in. Require timed malformed and long replies, first and
+   last phase bins, duplicate handling and recovery in both directions.
+2. **Alternate phases every frame.** A second receive page for a
+   second sampling delay costs 32 more words. This can undo a working
+   choice even after a successful packet. Use it only if holding
+   phase cannot fit the scheduler.
+3. **Wait for another PID transition.** Reacquisition in the middle
+   of the header could silently skip an inserted K symbol. Discard
+   this approach unless that wait can be tightly bounded.
+
+## Retest after the seven-flag park
+
+* The five-poll overlap sequence passed its previous 289,720 clocks
+  and both controls. Repaired trace SHA256
+  `7d8c2a788e1306905350f45bae31bdaa0cf2158ab63582aa1d8663ba50d79420`.
+  Both raw directions and observed intervals were unchanged.
+* The model and the two RTLs agreed again through all 150,340 clocks
+  of the viewer test. The exported JSON compared byte for byte with
+  the previous file, SHA256
+  `d382dc8a8176ae99f813cdb1ab52b86d366ba6bb8700c87a60b5d94469b8603b`.
+  The unpacked input, enable and output samples still hash to
+  `5757785068ccae0561601d8b6fd188e28b331b315599d2bb36f864bae94995b5`.

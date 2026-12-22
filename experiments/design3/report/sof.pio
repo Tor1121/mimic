@@ -17,6 +17,7 @@ same_pid:
 park:
     mov osr, pins
     out null, 14
+public pending_flags:
     out x, 6
     jmp x-- park [3]
     mov osr, ::isr

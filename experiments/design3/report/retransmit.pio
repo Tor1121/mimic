@@ -5,6 +5,7 @@
     push      ; check_rx.header, put the incoming SYNC and PID on the queue
     mov x, null [1]  ; serve.eop_status, always proceed to response
     nop side 6  ; serve.verdict, classify while SM1 is reading the body
+    out x, 7    ; frame_start.pending_flags, include the missing-header fault
 
 ; SM1 page 12. The queue already contains SOF. Append legal headers
 ; for DATA0 and DATA1. Leave Y[27] as the expected toggle next time.

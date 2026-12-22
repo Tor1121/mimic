@@ -101,7 +101,10 @@ def inspect(recording, reports, lose):
     for i, data in enumerate(offers):
         pid = "DATA1" if i == 4 else "DATA0"
         frame_number = (2046 + i) % 2048
-        gap = 19 if data is not None else 17
+        # The sender drives K 19 or 17 records after it was given J.
+        # Both chips sample before either steps. The host therefore
+        # observes that output on the next receiving edge.
+        gap = 20 if data is not None else 18
         lead = 3 if data is not None else 2
         probe = Probe(data or bytes(8), pid=pid, gap=gap, repeat=True, frame_number=frame_number,
                       fault="nak" if data is None else None)
@@ -109,17 +112,19 @@ def inspect(recording, reports, lose):
         prev = 0 if not i else start - PERIOD + WINDOW
         assert not any(drive[prev:start]) and not any(sent[prev:start])
         for t in range(start, start + WINDOW):
-            assert probe.sample(drive[t], levels[t]) & PAIR == signal[t]
+            pair = probe.sample(drive[t], levels[t]) & PAIR
+            assert pair == signal[t], (i, t, pair, signal[t])
         assert probe.sof_start == 0
         assert probe.check(data, duplicate=lose and i == 2)
         begin = start + probe.start
         assert [t for t in range(start, start + WINDOW) if sent[t]] == list(
             range(begin - lead, begin + len(probe.answer)))
         row = dict(frame=frame_number, sof_K=start + 2, in_K=start + probe.token_start + 2,
-                   response_K=begin, reply=pid if data is not None else "NAK")
+                   response_K=begin, reply=pid if data is not None else "NAK", response_gap=gap)
         if data is not None:
             row["data"] = data.hex()
             row["ack_K"] = start + probe.ack_start
+            row["ack_gap"] = probe.ack_gap
             assert probe.ack_gap == (18 if lose and i == 2 else 19)
             if i == 1 and lose:
                 ack_drop = list(range(row["ack_K"] - 1, start + probe.usb_end))
@@ -156,7 +161,9 @@ def transfer(choose, lose=True):
         switch(False)
     assert not host.bus.read(regs.IRQ)
     assert not host.bus.read(regs.PAGE_LOAD)
-    assert not device.bus.read(regs.IRQ) & 0x42
+    # The rejected reflected frame must leave the error marker set.
+    # The second delivered DATA has returned the sender to DATA0.
+    assert device.bus.read(regs.IRQ) == 0x80
     assert device.bus.read(regs.FLEVEL) == 1 << 24
     result.update(setup_sha256=startup, ethernet_in=[raw.hex() for raw in frames])
     return result
