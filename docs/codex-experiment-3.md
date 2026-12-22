@@ -3025,3 +3025,31 @@ have a SAT witness. The combined step is still running.
   cell library and routed netlist. That costs no gates. The control
   forecast matches 94,516 paths, 97,358 wires and 60,367 warnings.
   Check the new counts against actual simulator annotations.
+
+### 18:27 UTC · Reopen the raw checks
+
+* The C2 supplement passed all four pin-plan proofs. The four tests
+  with pinned decoders passed in 258.71 s, 108,557 clocks. The reader
+  first rejected the extra human-readable duration that pytest adds
+  after a minute. Kept the exact counts, recorded TSV and success
+  checks. Recognize both duration formats and reject extra output,
+  duplicated logs and changed clock totals. All 37 tests for this
+  reader passed. Six groups on each chip now pass the readback.
+  Both repeat files have digest `f13a4015b982da92` (prefix).
+* On the last push, the separate documentation, software verification
+  and package workflows for the ordinary branch checkout passed. Its
+  generic GDS workflow was cancelled. None of those jobs builds a
+  staged C2 or D2 layout. The separate experiment jobs are still
+  needed.
+* **Rank before archiving.** Keep a short list of raw evidence by
+  exact run, archive ID, revision and digest so a fresh checkout can
+  reassemble each result. The list of passes must exclude all earlier
+  incomplete versions, even when they share a name. Next, repeat
+  the read using just the pinned downloads in a clean directory.
+  Cost is download and disk space only.
+* Repeated the read of twelve original archives in a clean directory
+  using the [first manifest](../experiments/design3/checks/evidence/archives.json).
+  The reassembled summaries match both earlier reads byte for byte.
+  All 20 archive tests passed, including rejection of a changed ZIP
+  digest and two artifacts targeting the same output. The four remaining
+  digital groups for each circuit still need passing receipts.
