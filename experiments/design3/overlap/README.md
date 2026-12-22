@@ -1,11 +1,15 @@
 # Full-speed USB and 10 Mbit/s Ethernet at 48 MHz
 
 These programs fit the same chip with no RTL change.
-Run these commands from the repository root. The optional VCD covers
-the interval with no host access. Times are in ps, with each period
-rounded to 20,834 ps so both clock edges land on an integer.
+Run from the experiment checkout after [staging the chip](../README.md).
+Use the staged chip's Python library with Python 3.10 or newer.
+The three cycle-model commands need no third-party Python packages.
+The optional VCD covers the interval with no host access. Times are in
+ps, with each period rounded to 20,834 ps for integer edge times.
 
 ```sh
+chip="$PWD/../design3-trial"
+export PYTHONPATH="$chip/sw"
 lab=experiments/design3/overlap
 python3 "$lab/demo.py" overlap --vcd /tmp/overlap.vcd
 python3 "$lab/demo.py" checked --vcd /tmp/udp.vcd
@@ -187,11 +191,11 @@ NAK. The first K of each digital reply is 17 clocks (NAK) or 19 clocks
 
 Start at the repository root with the replay simulator built at
 `$chip/verif/replay/obj_dir/Vreplay_top`. Set `chip` to the desired
-staged root including its matching `sw` directory, or use the current
-checkout below. The C2 runs used its default register settings.
+staged root including its matching `sw` directory. The C2 runs used
+its default register settings.
 
 ```sh
-chip="$PWD"
+chip="$PWD/../design3-trial"
 lab="$PWD/experiments/design3/overlap"
 export PYTHONPATH="$lab:$PWD:$chip/sw:$chip/sw/tests:$chip/verif/replay"
 export REPLAY_SIM="$chip/verif/replay/obj_dir/Vreplay_top"
@@ -218,12 +222,17 @@ replay format. The simulator must independently match each clock.
 
 ## Full checks
 
+Use a Python environment with pytest and the repository tools on PATH.
+The [ping check](check_ping.py) compares all 1,455 request and reply
+lengths byte for byte with the original test and board code.
+
 ```sh
+chip="$PWD/../design3-trial"
 lab="$PWD/experiments/design3/overlap"
-export PYTHONPATH="$lab:$PWD:$PWD/sw:$PWD/sw/tests:$PWD/verif/replay"
+export PYTHONPATH="$lab:$PWD:$chip/sw:$chip/sw/tests:$chip/verif/replay"
 python3 "$lab/check_assemble.py" pioasm
-make -C verif/replay
-export REPLAY_SIM="$PWD/verif/replay/obj_dir/Vreplay_top"
+make -C "$chip/verif/replay"
+export REPLAY_SIM="$chip/verif/replay/obj_dir/Vreplay_top"
 python3 -m pytest -qx -p recorder "$lab"/check_*.py
 python3 "$lab/paced.py"
 python3 "$lab/sweep.py" --quick
@@ -239,9 +248,11 @@ It covers all 2,048 bit-field combinations and 1,455 Ethernet body
 lengths in separate runs. [The UDP sweep](udp_sweep.py) uses the
 same direct harness to check valid reports and all 480 single-bit
 body mutations with regenerated Ethernet FCS. Pin tests use the
-actual SPI pins.
+actual SPI pins. Start a fresh shell with the simulator's Python and
+cocotb for the package commands below.
 
 ```sh
+chip="$PWD/../design3-trial"
 OVERLAP_FAST=1 COCOTB_RESULTS_FILE="$PWD/overlap-package.xml" \
   experiments/design3/report/package.sh "$chip" \
   overlap_pins,reverse_pins,retry_pins,filtered_pins

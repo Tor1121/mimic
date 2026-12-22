@@ -7,7 +7,13 @@ import sys
 
 if __name__ == "__main__":
     repo = Path(__file__).resolve().parents[3]
-    sys.path.extend(str(p) for p in (repo, repo / "sw", repo / "sw" / "tests"))
+    sys.path.extend(str(p) for p in (repo, repo / "sw"))
+    from mimic import regs
+    from mimic.store import StoreHost
+    if not hasattr(StoreHost, "manchester_rx_clock"):
+        raise SystemExit("Stage the chip first (experiments/design3/README.md), "
+                         "then set PYTHONPATH to its sw directory.")
+    sys.path.append(str(Path(regs.__file__).resolve().parents[1] / "tests"))
 
 from checked_udp import CheckedUDP
 from filtered import Filtered

@@ -157,3 +157,15 @@ bb532ef0c14df4c74bd9536776b20f5ee37d6a81	check_status.py::test_checker	0	0	host-
 8a9d561d9674df399552c88abea2173cdf869d64	check_input_stage.py::test_edge_sync[True-True-False]	1	57	identical
 8a9d561d9674df399552c88abea2173cdf869d64	check_input_stage.py::test_edge_sync[True-True-True]	1	57	identical
 8a9d561d9674df399552c88abea2173cdf869d64	check_input_stage.py::test_changing_inputs	1	1049	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_interrupted_instructions	1	6024	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_counter	1	9014	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_status	1	2313	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_documented_stream	1	290	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_output_cases	1	11075	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_edge_cases	1	24335	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_feedback	1	13419	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_relocated_lines[0-False]	1	6036	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_relocated_lines[1-False]	1	6036	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_immediate.py::test_relocated_lines[0-True]	1	6036	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_force.py::test_generated	1	6181	identical
+5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b	check_force.py::test_emulator	0	0	host-only

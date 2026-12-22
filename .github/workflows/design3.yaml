@@ -1,0 +1,142 @@
+name: design3
+on:
+  push:
+    branches: [exp/design3]
+permissions:
+  contents: read
+
+# Only a deliberately labelled trial starts additional jobs.
+# The existing workflows and their tests always run independently.
+jobs:
+  design3-routes:
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[qualify design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {variant: d1, density: 49}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install the support tool dependencies
+        run: python -m pip install -r tools3/requirements.txt
+      - name: Build the staged circuit at 48 MHz
+        timeout-minutes: 337
+        run: bash experiments/design3/layout/build.sh trial tools3 ${{ matrix.density }} ${{ matrix.variant }}
+      - name: Check timing, latches and memory geometry
+        if: always() && hashFiles('trial/chip/flow.log') != ''
+        run: python3 -B experiments/design3/layout/collect.py trial
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-reports
+          path: |
+            trial/evidence/
+            trial/chip/flow.log
+            trial/chip/runs/wokwi/*-project-repairrouting/trial-metrics.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-paths
+          path: |
+            trial/chip/runs/wokwi/*-openroad-stapostpnr/**/max.rpt
+            trial/chip/runs/wokwi/*-openroad-stapostpnr/**/min.rpt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-physical
+          path: |
+            trial/chip/runs/wokwi/final/def/
+            trial/chip/runs/wokwi/final/nl/
+            trial/chip/runs/wokwi/final/lef/
+            trial/chip/runs/wokwi/final/gds/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-parasitics
+          path: trial/chip/runs/wokwi/final/spef/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-database
+          path: |
+            trial/chip/runs/wokwi/final/odb/
+            trial/chip/runs/wokwi/final/sdc/
+            trial/chip/runs/wokwi/final/pnl/
+            trial/chip/runs/wokwi/final/vh/
+            trial/chip/runs/wokwi/final/json_h/
+
+  design3-digital:
+    if: startsWith(github.event.head_commit.message, '[qualify design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [c2]
+        suite: [formal, common, device, heldout, examples]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v6
+        if: matrix.suite != 'formal'
+        id: pypy
+        with:
+          python-version: 'pypy3.11'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        if: matrix.suite == 'examples'
+        with:
+          node-version: '22'
+      - name: Reconstruct the exact trial with its unmodified tests
+        run: |
+          python3 -B experiments/design3/stage.py --variant "${{ matrix.variant }}" trial
+          python3 -m pip install --retries 3 pytest==8.4.2
+      - name: Pinned assemblers and original test dependencies
+        if: matrix.suite != 'formal'
+        working-directory: trial
+        run: |
+          "${{ steps.pypy.outputs.python-path }}" -m pip install --retries 3 pytest==8.4.2
+          sudo apt-get update -y
+          sudo apt-get install -y micropython sigrok-cli tcl
+          bash ../experiments/design3/checks/pico_tools.sh
+      - name: Build the two pinned decoder tools for device and held-out runs
+        if: matrix.suite == 'device' || matrix.suite == 'heldout'
+        run: |
+          sudo apt-get install -y autoconf automake libtool pkg-config libglib2.0-dev libsigrok-dev python3-dev
+          trial/tools/setup_device_decoders.sh "$RUNNER_TEMP/device-judge"
+      - name: Run checks on the staged design
+        env:
+          TEST_PY: ${{ steps.pypy.outputs.python-path }}
+        run: |
+          bash experiments/design3/checks/digital.sh trial evidence "${{ matrix.suite }}" "$RUNNER_TEMP/device-judge"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.variant }}-${{ matrix.suite }}-checks
+          path: |
+            evidence/
+            !evidence/dmx.vcd

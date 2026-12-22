@@ -583,6 +583,13 @@ covered the 62 interruption observations, the stopped-machine emulator
 and the launcher. Those used one chip over 6,181 clocks. In total the
 revision passed 80 checks on 69 chips over 150,757 clocks.
 
+The ten direct-issue checks passed with ten chips over 84,578 clocks.
+The issued word released the counter at the same offset as IRQ_FORCE.
+All 62 interruption observations matched direct issue, including the
+21 differences from next-clock issue. All three relocated line images
+retained the complete expected traces when used with direct issue and
+the additional input stage.
+
 [Five package records](package-runs.json) include the source tree for each
 run, the process model digests, transfers, launch clock, total clocks and
 observed bytes. `spi_sha256` hashes the generated `launch.vh` transaction

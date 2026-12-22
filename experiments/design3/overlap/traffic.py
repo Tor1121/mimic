@@ -3,17 +3,17 @@
 from dataclasses import dataclass
 from hashlib import sha256
 from math import ceil
+from pathlib import Path
 
 from eth_10base_t import edges, frame
 from experiments.design2.ethernet48.line48 import sample_frame
 from mimic import peers_usb as usb, regs
-from test_eth_ping import echo_request, eth_ping, sum16
-from util import EXAMPLES
-
 from links import GO, RD, TD, TX_PAIR, Links
 from live48 import DM, DP, PAIR
+from wire_ipv4 import checksum, echo
 
 
+EXAMPLES = Path(regs.__file__).resolve().parents[1] / "examples"
 PERIOD = 20834   # ps, nearest even duration to one 48 MHz cycle
 HALF = PERIOD // 2
 MODES = ("usb", "ethernet", "both", "bad_usb", "bad_ethernet", "bad_ack")
@@ -38,7 +38,7 @@ class Case:
 
 def _checksum_ok(body):
     length = int.from_bytes(body[16:18], "big")
-    return sum16(body[14:34]) == sum16(body[34:length+14]) == 0
+    return checksum(body[14:34]) == checksum(body[34:length+14]) == 0
 
 
 def _bursts(trace):
@@ -95,8 +95,8 @@ class Traffic:
     def __init__(self, mode, case=Case()):
         assert mode in MODES
         self.case, self.mode = case, mode
-        self.tx = eth_ping.answer(echo_request(11, size=case.send_size - 42))
-        self.rx = frame(echo_request(12, size=case.receive_size - 46))
+        self.tx = echo(11, case.send_size, reply=True)
+        self.rx = frame(echo(12, case.receive_size - 4))
         assert len(self.tx) == case.send_size and len(self.rx) == case.receive_size
         assert _checksum_ok(self.tx) and _checksum_ok(self.rx[:-4])
         if mode == "bad_ethernet":

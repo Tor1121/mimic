@@ -1,20 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Independent checks on fixed-format IPv4 and UDP packet controls."""
 from binascii import crc32
-from struct import unpack
 
 from eth_10base_t import frame
 from filtered import PREFIX
 from retry_trial import RetryTrial
 from reverse_trial import DEFAULT, ReverseTrial
-
-
-def checksum(data):
-    """RFC 1071, network-order pairs, even byte count here."""
-    total = sum(unpack("!%dH" % (len(data)//2), data))
-    while total > 65535:
-        total = (total & 65535) + (total >> 16)
-    return total ^ 65535
+from wire_ipv4 import checksum
 
 
 def pseudo(body):

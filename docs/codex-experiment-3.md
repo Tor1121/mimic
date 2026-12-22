@@ -508,3 +508,254 @@ Deleting the failed copy required first making its directories writable.
   the UDP checksum on eight new bytes, on the receiving chip. Budget
   32 pages and 16,000 clocks. Check a correct Ethernet FCS on the
   invalid IP and UDP controls too.
+
+* 10:37–10:43. Pushed `3909e84`, [staged runs](https://github.com/Tor1121/mimic/actions/runs/51035967233).
+  FF lockstep passed on the new order test, 77,281 ns including
+  reset. This covers policy changes on the decision edge and
+  duplicates. The local C2 simulator built. The B1 48 request
+  stayed at 48 in initial placement. The two pre-extension supply
+  connection diagnostics will be checked again after the macro stripes.
+* In the SOF trial, no extra page. Verified 241,587 RTL clocks across
+  frames 2046, 2047, 0 and 1 with bad CRC, good DATA0, damaged data
+  and good DATA1. SOF and IN both repeated every 48,000 clocks.
+  Each IN began 323 clocks after SOF. A further 289,587 clocks
+  accepted replies at 8 and 66 clocks after J, rejected 67 and 72
+  and recovered at 8. These margins belong to this timer program only.
+* The first three-chip model sent 7fc3ff018000a601 with nine writes
+  to the source after setup, a 6.75-bit response (captive-cable
+  timing only), an ACK at 585 and Ethernet at 590–3375. The third
+  program delivered the report on a separate USB bus. Pending RTL.
+* The first byte rotate in the unmirrored UDP receiver lost the high
+  byte. Saving another shifted copy, resetting the count and reordering
+  the checks fixed it. The exact first kernel reply was published at
+  clock 7,593. Direct starting-chip RTL then passed 21 trials on one
+  reset in 272,704 clocks, eight DATA and 13 NAK including nontrivial
+  checksums and computed zero. All 32 pages in use. Further live
+  kernel tests are in progress.
+* The board probe dispatch and four transcript readers passed two
+  synthetic tests with corrupt-data, timeout and overwrite controls.
+  A simulated serial transport checked dispatch, four resets and a
+  disconnect through the installed tool. It collected no physical data.
+
+### Next PIO trial, ranked before building
+
+1. Try the missing immediate execution and instruction readback in
+   §3.5.7 and Table 385. One global mode bit, four address comparisons,
+   four 16-bit selections before the decoder, plus control gating.
+   Aim for no new instruction storage. A direct host word displaces
+   a fetch, ignores its own delay and divider and holds PC unless
+   explicitly changed. The store's page hold keeps its own jump safe.
+   A successful direct NOP should leave a pending program EXEC word
+   intact. Test this interpretation, interrupted waits and countdowns
+   against a dedicated Pico script. Reject a data-dependent legacy
+   mismatch or a timing regression beyond the submission margin.
+2. If the decoder is the limit, move selection onto the side containing
+   the existing EXEC word, parallel with the 32-way memory read. Compare
+   with a small same-cycle grant predecoder. Only build a second
+   topology if the first reveals a real deficiency.
+3. Keep the live USB, Ethernet and checksum programs independent of
+   these switches and run them on the exact best routed design.
+   A prepared board image is more valuable than another fixed packet.
+
+### 10:48 UTC. Repeated traffic and the immediate decoder
+
+1. Highest remaining software priority is to survive a lost host
+   ACK on the USB source link without delivering a second copy to
+   Ethernet. Validate DATA PID, data and CRC before treating a duplicate
+   as complete. Keep the previous toggle. Estimate two pages or 64
+   store words beyond the framed profile, flags and no circuit change.
+   Leave the smaller profiles intact. The more stringent alternative
+   is an application sequence number and a reply from the receiver.
+   That needs state on both peers and changes payloads.
+2. Keep the already working short trials for one visible report, its
+   return path, and concurrent activity in both Ethernet directions.
+   Test those against the routed design before expanding the packet
+   set. The one-shot package simulation now sees 71 clocks of shared
+   drive, ACK gap 15 and Ethernet release at 3,363. Compiled RTL
+   also passed seven DATA offers with three distinct reports over
+   32,400 clocks. The checksum arithmetic test exhausted 65,536 IDs
+   and 65,536 checksum inputs separately.
+3. The first live kernel check with the 32-page receiver stopped in
+   PyPy before it could bind the private socket. Its socket module
+   lacks SO_BINDTODEVICE. Retain the named constant where available,
+   with Linux's asm-generic/socket.h value 25 on this runner.
+4. The first direct decoder failed width lint adding a 4-bit register
+   offset to a 7-bit address. Explicit zero extension passed strict
+   lint. There is no change to the data path from this fix.
+
+### 10:56 UTC. Results on the combined circuit
+
+* The checked [kernel exchange](../experiments/design3/link/README.md)
+  passed 7 cases, 14 simulated chips and 177,009 clocks, replaying each
+  trace on both the starting chip and C2. Both good replies reached USB.
+  Bad IP and UDP checksums, changed data, disabled UDP checksum and bad
+  FCS all resulted in four NAKs. The first four of these bad replies
+  had **valid Ethernet FCS**. Real socket and kernel in an isolated TAP,
+  simulated endpoints. This is a two-chip trial.
+* C2 [frame-paced receive](../experiments/design3/overlap/paced.py)
+  saw SOF numbers 2046, 2047, 0, 1, 2 and one interrupt poll per
+  millisecond. The replies were NAK, DATA0, identical DATA0, DATA1,
+  NAK. First K came 17 or 19 clocks after the request EOP J. Of
+  247,000 clocks 240,726 had no host access. The first SOF retry
+  profile then passed 289,719 clocks, including ACK four and a half
+  bits after EOP and no second Ethernet delivery. Deliberately incorrect
+  ACK and count predictions failed at clocks 98,674 and 98,883.
+  The independent assembler rejected a jump in a short patch. Changed
+  the condition at the same delay for a fresh test.
+* The first 41 direct-instruction model tests gave 37 passes. I
+  passed a list to a helper expecting a program in all four page
+  tests. A raw 32-word store write fixed the fixture. All four then
+  passed with and without fair pages and a host instruction while
+  the store was busy. D1 staged again from the serialized patch,
+  exact index `b3ccc27d345d580f913f60534a829b5027826488`
+  and src `5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b`.
+* C2 run 51035967233, flip-flop job 157571723653, passed 57 tests
+  including all 55 standing checks. Archive SHA-256
+  `b3ddf2ca461c918202786a96f0028b3cc908503a7d85d917e240d2ab4c1af998`.
+  The local whole-chip induction passed with both zero and one fills.
+  5,418 shared state bits, 190 added, 34 constrained to reset, all
+  other new bits free. The same public-bus starvation benchmark on C2
+  repeated 3,481 known register signals after 198 clocks under priority
+  or 396 under fair order. Both worst-case traces reached the proven
+  limits, including the host-queued duplicate at 496. The 12 original
+  page programs gave 13 reference traces and 2,294,158 clocks.
+* C2 focused PIO replay passed 74 checks, 68 instances, 144,576 clocks.
+  The optional interruption probe adds 62 observations. C2 and D1
+  predict different answers for 21 of them. No silicon attached.
+* Checked the branch tips again at 10:55. Same two-feature branch and
+  main, still no published candidate-A tag.
+
+### Next comparisons, in order
+
+1. Compare the isolated MRX-capable machine on the starting layout,
+   C2 and D1 with the same mapping and timing script. Include
+   clock-gate enables, pin paths and paths from instruction bits. This
+   costs three small synthesis runs and does not estimate wire delay.
+   Use the slow paths to choose between retaining the direct decoder
+   and a different selection point. Prefer a complete, small circuit
+   with all three margins.
+2. Give each serious circuit the unmodified larger digital checks,
+   alongside the tests of new capabilities. Reject timeouts, gaps in
+   coverage or disagreement at any observed clock. Keep physical jobs
+   separate so a timing miss cannot hide successful proof or test data.
+3. If the directly connected packages pass, use the pin samples to
+   show the exact overlap, how a fault on one wire changes a later
+   reply, and how arbitration changes. Cost is a local viewer and
+   small recorded samples. It adds no logic or test stimulus.
+
+### 11:01 UTC. Fairness and original workloads
+
+* The same [trace set](../experiments/design3/fair/evidence/c2-programs.json)
+  passed on C2 directly after reset, with an explicit zero and with an
+  explicit one. **2,294,158 original clocks in each setting**, plus a
+  write and read per instance for each explicit setting. A wrong expected
+  read at clock 1 failed. Twelve unchanged tests, 13 instances, including
+  both long store demos. Frozen input set SHA-256
+  `87f6f41e081b6f486db653ecbc44df841780e83e94b4dc8af7eed74c020c8e46`.
+* C2 with fair pages enabled also passed the private Linux UDP return.
+  Eight USB bytes `7fc3ff018000a601` went to the UDP socket. The
+  response `a403a525a45a66da` reached the second USB endpoint.
+  Four polls gave NAK, NAK, DATA, NAK. Publication at receiver clock
+  6,671, 31 swaps in the trial. Both instances matched RTL over a
+  total of 25,289 clocks including setup.
+* D1's model passed all 62 interruption checks, 6,023 clocks with
+  only bit 5 enabled, and the six-word §3.5.7 program assembled by
+  the SDK tool, returning decimal 12345678. The emulator disagreed
+  with 7 of 18 stopped-machine observations. C2 disagreed on 12.
+  PC advance, restart and immediate EXEC children are among the
+  outstanding physical questions. C2's extended Pico comparison now
+  has 80 checks, 69 chip instances and 150,757 replay clocks.
+* The four original full-speed and Ethernet overlap programs passed
+  package simulation with SPI on the two-feature chip, 10,153,929.92 ns
+  in total. The 24-page filter included 56,000 clocks without SPI.
+  C2 direct RTL also matched the UDP result hash in 272,704 clocks.
+* The first isolated reference machine map used 227 flip-flops,
+  two clock gates and 4,450 standard cells occupying 55,613.1744 µm².
+  Ideal slow setup +9.913232 ns to pins, +10.283519 to registers.
+  This comparison excludes the host decode and interconnect.
+
+### 11:08 UTC. Selecting the decoder
+
+* C2 and D1 both passed the project's complete top-level lint,
+  regenerated register header comparison and 43 layout unit tests.
+  D1 [edge tests](../experiments/design3/immediate/replay.tsv) passed
+  41 cases on 43 chips, 11,890 matching clocks. Two new files used the
+  name check_edges.py. Rename the immediate test to avoid a Python
+  import collision when combining the suites. The first collection
+  check of the original device tests found all 123.
+* The [three isolated maps](../experiments/design3/immediate/README.md)
+  all use the same pinned library and one MRX machine.
+  C2 has 4,567 cells, 262 FF, 58,209.1650 µm². Slow setup is
+  +9.714163 ns to registers, +9.738339 ns to pins. D1 has 4,607
+  cells, the same 262 FF, 58,871.9880 µm². Setup is +8.888658 ns
+  to registers, +9.178787 ns to pins. The limiting path in D1 starts
+  at EXEC_VALID and ends at watchdog counter bit 0. The direct inputs
+  alone have +9.827040 ns setup. A real route must include the normal
+  memory path and loads. An ideal-clock machine does not set a chip
+  frequency.
+* The board loader passed ten cases, 20 model instances and 426,480
+  clocks replayed on each of A and C2. The three SPI images were
+  1,710, 3,075 and 3,815 bytes. Unix MicroPython agreed on every byte
+  and wait. The earlier grant of Ethernet on a fresh report gave
+  62–65 clocks of simultaneous enables at full millisecond spacing.
+  A deliberate extra frame failed as required. Its error check assumed
+  0x30 instead of 0x3c while USB was still active.
+* A status wrapper using pipefail returned 1 on an optional text search
+  with no matches, after Python and JSON parsing succeeded. No simulator
+  or synthesis result was inferred from that wrapper. Removed four
+  trailing blank lines in new files before committing their snapshots.
+  Detailed per-trial notes for the [hardware probes](../experiments/design3/pico/attempts.md),
+  [receive side](../experiments/design3/overlap/attempts.md) and
+  [transmit side](../experiments/design3/report/attempts.md) form part
+  of this notebook.
+
+### D2 order of work before the build
+
+1. D1 lost 0.825505 ns to registers relative to C2 in the isolated
+   comparison, a meaningful fraction of the available routed margin.
+   Try mutually exclusive selects for the three words rather than
+   adding another selection after memory. Handle the direct watchdog
+   next value in one branch. Require every old and new state bit to
+   agree with D1 on arbitrary inputs, with both installed and absent
+   options. Pay for no additional registers. Estimate sixty to a few
+   hundred gates per chip either way. Select using actual timing.
+2. Run one 49% D1 layout to see the interaction with memory, fanout
+   and wires, in parallel with the complete C2 digital qualification.
+   If timing needs a change, diagnose the reported path before choosing
+   a second circuit. Do not advance a fast trial without verifying
+   the complete original program set.
+
+### 11:11 UTC. Verification checkpoint
+
+* The rebuilt D2 index is `2e0d8c937ed1583a191317cf74f95d00ef755b2b`
+  and its src is `3e76f18373550e7f4598937064d26abf276e0f7a`.
+  It changes only mimic_sm.v from D1. Direct exposure of the D inputs,
+  scratch bus and clock enables lets the selection proof compare every
+  state in one step. The proof includes a deliberate overlap of two
+  selects. Proof and timing pending.
+* Replayed the renamed D1 suite, identical recording after changing the
+  module name. D1 also passed 12 separate probe checks on 11 instances
+  and 90,759 clocks, 84,578 of them on 10 direct-issue cases.
+* The exact three fresh simultaneous intervals after arming the new
+  SOF sender are [48561,48624), [144653,144718), [240565,240630).
+  The precise lengths are 63, 65 and 65. These replace the earlier
+  provisional range. The 289,720-clock trace has SHA-256
+  `ee26ea4ad95028346c13800e8c2f6c48ba7d299276ea184f55147a608a245584`.
+  Fair order gave the **identical bytes** with two extra setup clocks,
+  or 289,722 clocks including setup. A missing ACK and an extra frame
+  are detected at 98,674 and 98,687 (two later with fair setup).
+* The new standalone overlap command initially used the wrong Python
+  library and needed pytest. With the staged module and independent
+  ping construction it now works without installed packages. Cross-check
+  against existing peers passed 1,455 lengths in each direction.
+* Restored the original GDS workflow byte for byte and moved the
+  new jobs into a branch-only, read-only workflow. The explicit
+  qualification push requests one D1 layout and five separate C2
+  checks including the three held-out rounds, 123 device tests,
+  2,852 common tests and the official and external emulator examples.
+  Python, JSON, workflow branch scope and shell syntax checked. The
+  original workflows and tests are unchanged. The local C2 device
+  comparison also runs the starting Verilog on the same recording.
+  The local decoder setup already exported the pinned path. Resolved
+  relative decoder prefixes before changing directories in the shared
+  script so the standalone instructions work in a fresh shell.

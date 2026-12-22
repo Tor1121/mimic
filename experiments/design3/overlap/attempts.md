@@ -371,11 +371,11 @@ including expectations, enable, pins, host reads and setup.
 | Six Ethernet lengths | `a80a034b8ebb21e4a4532eb06c5a89a023ed9f58f614aa1fa268efac84e6b03f` |
 | 8 DATA and 13 NAK | `dd0d5db1e7dba7209842a32579c222a48cfc582fde24f286a83a2fb8c0f261fb` |
 
-From the repository root, with `chip` set to the staged chip root
-or the current checkout, in a Python environment with the host tests
-installed, run the following after building the chip's replay binary.
+From the experiment checkout, after [staging](../README.md) and
+building the chip's replay binary, use the matching host library.
 
 ```sh
+chip="$PWD/../design3-trial"
 lab="$PWD/experiments/design3/overlap"
 export PYTHONPATH="$lab:$PWD:$chip/sw:$chip/sw/tests:$chip/verif/replay"
 export REPLAY_SIM="$chip/verif/replay/obj_dir/Vreplay_top"
@@ -415,3 +415,29 @@ in [check_phase.py](check_phase.py). One-shot, retry and filtered
 transfers ran 5,900, 32,400 and 56,000 silent clocks respectively.
 The filtered group included all five valid-FCS foreign frames.
 The second command is the C2 package trial.
+
+### 10c · remove a test-runner dependency from the demo
+
+The host-side ping helpers imported pytest, even for the stand-alone
+command. Build the same two frames with [a plain Python peer](wire_ipv4.py)
+and keep the original helpers as an independent reference in a new
+test. The first command with site packages disabled reached the model,
+then failed in setup. The experiment checkout's own library has no
+`manchester_rx_clock`. Require the staged chip's library, derive the
+example and peer paths from it and diagnose an unstaged run directly.
+The checkout and its existing tests stay unchanged.
+
+With `chip` set to the staged C2 root, the following passed.
+
+```sh
+lab="$PWD/experiments/design3/overlap"
+PYTHONPATH="$chip/sw" python3 -B -S "$lab/demo.py" overlap --vcd /tmp/overlap.vcd
+PYTHONPATH="$lab:$PWD:$chip/sw:$chip/sw/tests" python3 -B -m pytest -q "$lab/check_ping.py"
+```
+
+The first trace has 4,344 clocks, 476 with USB drive during both
+Ethernet bodies. TX and RX digests matched the earlier direct model.
+The default report is now the same as in the package test, so its
+USB drive hash matches that test too. The second command compared
+all 1,455 complete ping requests and all 1,455 replies to the earlier
+byte generators, including even and odd lengths. All matched.
