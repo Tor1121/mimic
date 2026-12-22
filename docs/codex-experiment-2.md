@@ -4458,6 +4458,52 @@ ignored conditions, electrical behaviour or a minimum safe
 reset interval. The 20,834 ps simulation period is rounded to
 the simulator's precision.
 
+### Why did the calculation predict eight more late latches?
+
+**The simulator rounded a few cell delays down by 10 ps.** On the
+ordinary 47% layout the slow run showed 399 late latches at
+10,416 ps. Rounding each cell's decimal delay to the nearest
+10 ps predicted 407. I checked all 1,000 possible delays from
+0.000 to 0.999 ns in 0.001 ns steps on a test buffer. Converting
+to binary before rounding makes four ties round down in this
+simulator. They are 0.145, 0.285, 0.565 and 0.575 ns. A 0.285 ns
+cell delay accounts for all 293 differences on the slow paths.
+On 84 fast paths a 0.145 ns delay has the same effect.
+
+**The first wire also starts low.** At time zero the simulator
+already sees the reset level at the first buffer input. I timed
+[each reset input twice](../experiments/design2/startup/README.md#compare-two-reset-assertions)
+on the ordinary 47% route. I released reset, clocked the synchronizer
+and asserted reset again at 200 ns. On this second edge the delay
+of the first wire appears at all 5,534 destinations. The table
+gives times from each assertion. The third column counts destinations
+affected by rounding. The fourth counts late inputs after the
+initial assertion.
+
+| Corner | First wire (ps) | Different rounding | Late at 10,416 ps | Last on first assertion (ps) | Last on second assertion (ps) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| slow | 4 | 293 | 399 | 12,470 | 12,474 |
+| fast | 2 | 84 | 0 | 4,935 | 4,937 |
+
+[All four traces](../experiments/design2/startup/two-resets.json)
+matched the calculation at every destination. Across all twelve
+packet runs, the same calculation matched the count of late inputs,
+the first twelve late indices when present, and the time of the last
+reset. The latest stored bit settled 12,470 ps after reset assertion,
+well before the first clock in the delayed test.
+
+I stopped two early attempts to avoid running out of memory. A
+probe watching a bit of a vector sometimes woke up on another bit's
+change. I used a separate wire at each input and checked it with a
+deliberate 10 ps pulse. With the clock stopped, the first version
+of the new probe could assert reset but could not release it.
+Four clocks between assertions allowed both synchronizer stages to
+advance. The first assertion gave the same times on the repeat.
+
+**What I did not check.** Only the ordinary 47% layout had a
+second timed reset. The 100 ns lead is a test setting. I did not
+derive a board reset specification or check other simulators.
+
 ## Candidate A first
 
 **Freeze a reproducible chip before trying another change.** The

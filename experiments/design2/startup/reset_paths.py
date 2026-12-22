@@ -8,7 +8,11 @@ from pathlib import Path
 import re
 
 
-def arrivals(netlist, sdf, corner):
+def decimal_ps(delay):
+    return 10 * ((delay + 5) // 10)
+
+
+def arrivals(netlist, sdf, corner, *, round_cell=decimal_ps):
     """Return Q name, delay in ps, delay with cell rounding and driving cell count."""
     side = {"fast": 0, "slow": 2}[corner]
     if "(TIMESCALE 1ns)" not in sdf:
@@ -81,7 +85,7 @@ def arrivals(netlist, sdf, corner):
                          kind.startswith("sg13cmos5l_dfrbpq_") and (start, output) == ("RESET_B", "Q"))):
                 raise ValueError("Unexpected reset driver " + signal)
             raw += ps(delay)
-            rounded += 10 * ((ps(delay) + 5) // 10)
+            rounded += round_cell(ps(delay))
             depth += 1
             dest = source + "." + start
         raise ValueError("Cycle in reset path")

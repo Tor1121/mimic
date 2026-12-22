@@ -490,3 +490,42 @@ The resulting period is 20,834 ps. The 100 ns reset lead gives the
 models time to settle. It is not a measured minimum. The simulator
 ignores conditional timing paths and timing-check blocks. The static
 timing reports remain necessary. No pad or board timing is included.
+
+## Compare two reset assertions
+
+On the ordinary 47% layout, use the same candidate and the two
+timing files as above. Choose a new output directory. Each
+[simulation](two_resets.py) writes one trace. The two assertions
+in each trace have a clocked release between them.
+
+```sh
+startup=experiments/design2/startup
+traces=$(mktemp -d)
+python3 -B "$startup/two_resets.py" "$candidate" "$netlist" "$slow_sdf" slow \
+  --trace "$traces/slow" > "$traces/slow.log"
+python3 -B "$startup/two_resets.py" "$candidate" "$netlist" "$fast_sdf" fast \
+  --trace "$traces/fast" > "$traces/fast.log"
+python3 -B "$startup/predict_reset.py" "$netlist" "$slow_sdf" slow
+python3 -B "$startup/predict_reset.py" "$netlist" "$fast_sdf" fast
+python3 -B experiments/design2/test_two_resets.py
+```
+
+[The bench](two_resets.sv) watches the first buffer and all
+5,534 reset inputs. The [saved times](reset-taps.tsv) are in ps
+from the first assertion. For the second assertion add 4 ps
+at the slow corner and 2 ps at the fast corner. The test
+rebuilds all four transcripts that way and compares them
+with the [measured hashes](two-resets.json). A difference of
+1 ps at any one reset pin changes the hash.
+
+[The calculation](predict_reset.py) also accepts any of the
+other five recorded layouts. It uses the cell model's conversion
+to 10 ps ticks, leaves the wire delays in ps and checks the
+first assertion against the observations in the three-frame test.
+It checks both complete traces only for the ordinary 47% layout.
+The files must match the recorded hashes. Use [reset_paths.py](reset_paths.py)
+to inspect an unfamiliar layout first.
+
+**What I did not check.** These are times at reset inputs.
+They cannot establish safe reset release or minimum pulse width.
+The timing model omits conditional delays and timing checks.
