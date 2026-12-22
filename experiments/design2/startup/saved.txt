@@ -1,0 +1,60 @@
+### RTL 40
+Netlist RTL
+Commands 95d53c98c6882bcccc2f20b8965bcf168478e9184ec50eb863f132cd95d990cb
+FATAL: last_pins.sv:18: unknown pin after rise 150
+       Time: 3737600  Scope: saved_crc
+FATAL: last_pins.sv:19: unknown state after rise 150
+       Time: 3737600  Scope: saved_crc
+PACKET bytes=65 ok=1 poll=40 writes=34 reads=35
+PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
+PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
+PASS saved bit rises=82517 transfers=241 state=60
+last_pins.sv:113: $finish called at 2062925873 (1ps)
+### RTL 48
+Netlist RTL
+Commands a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a
+FATAL: last_pins.sv:18: unknown pin after rise 150
+       Time: 3114783  Scope: saved_crc
+FATAL: last_pins.sv:19: unknown state after rise 150
+       Time: 3114783  Scope: saved_crc
+PACKET bytes=65 ok=1 poll=40 writes=34 reads=35
+PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
+PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
+PASS saved bit rises=99822 transfers=243 state=60
+last_pins.sv:113: $finish called at 2079686360 (1ps)
+### results/routed-40.json
+Netlist edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93
+Commands a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a
+FATAL: last_pins.sv:18: unknown pin after rise 150
+       Time: 3114783  Scope: saved_crc
+FATAL: last_pins.sv:19: unknown state after rise 150
+       Time: 3114783  Scope: saved_crc
+PACKET bytes=65 ok=1 poll=40 writes=34 reads=35
+PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
+PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
+PASS saved bit rises=99822 transfers=243 state=5534
+last_pins.sv:113: $finish called at 2079686360 (1ps)
+### results/routed-47.json
+Netlist f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73
+Commands a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a
+FATAL: last_pins.sv:18: unknown pin after rise 150
+       Time: 3114783  Scope: saved_crc
+FATAL: last_pins.sv:19: unknown state after rise 150
+       Time: 3114783  Scope: saved_crc
+PACKET bytes=65 ok=1 poll=40 writes=34 reads=35
+PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
+PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
+PASS saved bit rises=99822 transfers=243 state=5534
+last_pins.sv:113: $finish called at 2079686360 (1ps)
+### results/routed-48.json
+Netlist e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d
+Commands a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a
+FATAL: last_pins.sv:18: unknown pin after rise 150
+       Time: 3114783  Scope: saved_crc
+FATAL: last_pins.sv:19: unknown state after rise 150
+       Time: 3114783  Scope: saved_crc
+PACKET bytes=65 ok=1 poll=40 writes=34 reads=35
+PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
+PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
+PASS saved bit rises=99822 transfers=243 state=5534
+last_pins.sv:113: $finish called at 2079686360 (1ps)

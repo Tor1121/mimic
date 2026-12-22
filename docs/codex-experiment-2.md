@@ -3877,8 +3877,13 @@ The [pin test](../experiments/design2/startup/last_pins.py) sends
 good frames of 65 and 64 bytes and a bad one of 65 bytes. It uses
 the CRC again before reading the first and last results. RTL at
 40 MHz took 82,517 rising edges and 241 SPI transfers. At 48 MHz,
-RTL and the 47% extra hold netlist both took 99,822 edges and
-243 transfers. Every byte and verdict matched. The monitor watches
+[RTL and all three original routes](../experiments/design2/startup/saved.txt)
+each took 99,822 edges and 243 transfers. The 47% extra hold
+netlist gave the same results. Every byte and verdict matched. The
+[transcript test](../experiments/design2/test_saved_receipts.py)
+checks both short pulses, the writes, the extra reads, the SPI
+counts and the finish time. Changing the netlist checksum or any
+of six observations made it fail. The monitor watches
 changes from 1 ns after reset assertion, before the first clock.
 Both controls caught a short X 100 ps after rising edge 150, one
 on an output and one in a copy of stored state. The ordinary run
