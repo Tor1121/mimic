@@ -190,7 +190,25 @@ in simulation. They cannot establish whole-device interoperability.
 
 ## Results
 
-**No result yet.** To use the registered commands, run `round` from the
+### Draw · 2026-12-22
+
+Quicknet round **35,045,812** at **12:00:00 UTC** gave the verified seed
+`e3f051a2aedb8a66ebdc85d8637f8b77c89869cb24ed161d5ea33eff1cfe1870`.
+The [registered draw](../verif/heldout/draw4/round4b.txt) selected these
+four in order. Each link opens the exact prompt. All verdicts are pending.
+
+1. [iec](../verif/heldout/runs4b/iec/ORGANISER.md)
+2. [mipi_rffe](../verif/heldout/runs4b/mipi_rffe/ORGANISER.md)
+3. [fsi](../verif/heldout/runs4b/fsi/ORGANISER.md)
+4. [pxx1](../verif/heldout/runs4b/pxx1/ORGANISER.md)
+
+The [draw record](../verif/heldout/draw4/README.md) includes the registration
+merge, timestamps, [response](../verif/heldout/draw4/quicknet-35045812.json)
+and [signature verification](../verif/heldout/draw4/verification.txt).
+
+### Reproduction
+
+To use the registered commands, run `round` from the
 repository root and check the chain identifier, round and timestamp.
 Use a signature-verifying client configured for that chain and compare
 its verified round and randomness with the archived response. Stop on
