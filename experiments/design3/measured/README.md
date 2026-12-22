@@ -49,3 +49,47 @@ choices. The captures alone do not determine every internal transition.
 
 Here the evidence is digital. No board-level electrical timing, arbitrary
 nested waits or exact restart count has been verified.
+
+## Why C2 still runs the same programs
+
+The [core proof](equivalent.py) compares the two complete machines
+in the flip-flop storage model. Follow [the C2 proof record](c2-off.json).
+The 5,608 shared bits have matching reset values. Compare every output,
+all 94 memory command bits, all four instruction selections, and every
+next shared bit for arbitrary equal states and inputs. The decoder
+comparison can use any four instruction words, even words the actual
+selectors could never choose together.
+
+Bits 6 and 7 stay zero from reset provided the host never writes a one
+to either at 0x6a. Bit 5 is tied low. Every older option can change live,
+including page fairness, the sticky controls and input timing. The 16
+added bits inside the machines can start the proof step at arbitrary
+values. Equality and the option invariant hold after the edge, hence
+for any number of clocks. This argument starts at reset. It makes no
+claim that enabling an option, changing the state and then clearing
+the option undoes those changes.
+
+Repeat with both zero and one as fills for unspecified logic. Each
+run also requires a legal input and two witnesses that the new controls
+can actually be selected. The latch implementation has separate tests.
+
+```sh
+# From experiments/design3 after staging C2 and E1 in separate directories.
+python3 -B measured/equivalent.py c2 /tmp/e1-c2 --separate
+cmp /tmp/e1-c2/proof.json measured/c2-off.json
+make -C /tmp/e1/verif/replay
+make -C /tmp/c2/verif/replay
+PYTHONPATH=/tmp/e1/sw python3 -B measured/writes.py \
+    /tmp/e1/verif/replay/obj_dir/Vreplay_top \
+    /tmp/c2/verif/replay/obj_dir/Vreplay_top | cmp - measured/writes.json
+```
+
+The [write tests](writes.py) put a lower-priority writer under MOV,
+check a side-set overlap on the issue edge and check the claimed pins
+again one clock later. Each mode runs 512 cases spanning 32 selectors,
+four MOV transforms, two enable values and two side-set values. Each
+case checks levels and directions independently. Another 64 cases
+cover every low field with and without the PEEK extension. The
+[receipts](writes.json) include two negative controls. Clearing only
+the mode write and its readback must break both on-mode traces in C2
+and E1. Both cores accept both off-mode traces unchanged.

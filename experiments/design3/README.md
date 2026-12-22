@@ -97,7 +97,7 @@ independent. Set only the ones a program needs.
 | 1 | Reverses and inverts reserved MOV operation 3 as in the saved silicon observations |
 | 2 | Ignores a directly forced instruction's delay, keeping normal program delays |
 | 3 | Makes pins 16…31 read zero for programs expecting unconnected inputs. This hides the virtual signals from pin reads, including both match flags |
-| 4 | In B2, C2, D1 and D2, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
+| 4 | In B2, C2, D1, D2 and E1, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
 | 5 | In D1 and D2, executes a directly written instruction on that bus edge and reads instruction memory at the current PC. Ignores the forced delay regardless of bit 2 |
 | 6 | In E1, selects measured MOV PINS, FIFO, INSTR, child stall, forced execution, IRQ wait and delay behaviour |
 | 7 | In E1, treats the later MOV PINDIRS and WAIT JMPPIN encodings as inactive. Leave clear for those two extensions |

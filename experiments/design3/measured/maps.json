@@ -1,0 +1,112 @@
+{
+  "scope": "isolated MRX machine with clock gates, 20.833333 ns ideal clock",
+  "timing_tcl_sha256": "40a962abccf745f463ca9a0704a5dfc0ebbc1567c903254a3dc5ae5db1998278",
+  "maps": {
+    "c2": {
+      "sm_sha256": "cc3c37fdea54c4acbc833ebf50b9d2694d2f1127f3852f736d5b47b0839e8170",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 58209.165,
+      "cells": 4567,
+      "ff": 262,
+      "clock_gates": 2,
+      "src": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+      "sha256": {
+        "mapped.v": "dea0b6d1171cc503471ea3bebb919751258b777d0f7e18803c391e9e558418e4",
+        "slow.log": "06de0353e1d8e1921e53f43aefb6f30b98e41d67aec1ab78f70e50becef6df7b",
+        "typ.log": "4223955e92a58f58ef3be028a9b8495054a86954ab45ec253b414abed50d9e93",
+        "fast.log": "b899993bba3640b268eddb5b29853d570297300255e30586bf4672cd90c77685"
+      },
+      "slack_ns": {
+        "slow": {
+          "all_setup": 9.714163,
+          "register_setup": 9.714163,
+          "gate_setup": 15.23221,
+          "pins_setup": 9.738339,
+          "memory_setup": 10.57939,
+          "all_hold": 0.095026,
+          "register_hold": 0.095026,
+          "gate_hold": 0.514841,
+          "pins_hold": 0.140186,
+          "memory_hold": 0.198875
+        },
+        "typ": {
+          "all_setup": 13.603368,
+          "register_setup": 13.603368,
+          "gate_setup": 17.183838,
+          "pins_setup": 13.624179,
+          "memory_setup": 14.176013,
+          "all_hold": 0.063441,
+          "register_hold": 0.063441,
+          "gate_hold": 0.32539,
+          "pins_hold": 0.095504,
+          "memory_hold": 0.14091
+        },
+        "fast": {
+          "all_setup": 15.953219,
+          "register_setup": 15.971441,
+          "gate_setup": 18.367195,
+          "pins_setup": 15.953219,
+          "memory_setup": 16.350855,
+          "all_hold": 0.039985,
+          "register_hold": 0.039985,
+          "gate_hold": 0.215316,
+          "pins_hold": 0.065675,
+          "memory_hold": 0.09822
+        }
+      }
+    },
+    "e1": {
+      "sm_sha256": "f2b48c8f187b5c9510e3b451a7ed57fd26d12b978412039c808f6adbeb914904",
+      "tool": "Yosys 0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+      "logic_um2": 59478.0354,
+      "cells": 4689,
+      "ff": 266,
+      "clock_gates": 2,
+      "src": "7239f6f45000627f9e97f9d0e987a4254d120329",
+      "sha256": {
+        "mapped.v": "f83df37646cbcbfb67e4fd757ed2aaf50d98604abcbf3ca70317d779540d699d",
+        "slow.log": "1aa455f5a73b74a0754fcdf75418336a9a410c089a58d551d011c949b0b04bae",
+        "typ.log": "64395a1969b41738dcfba98620b92d42313cd1484f936b9ecdc4067548e76b70",
+        "fast.log": "9e13113f0d4dd777c675fd00f2480938238a0d5ead8360913af23cc9ad1142e1"
+      },
+      "slack_ns": {
+        "slow": {
+          "all_setup": 9.6813,
+          "register_setup": 10.247576,
+          "gate_setup": 16.22838,
+          "pins_setup": 9.6813,
+          "memory_setup": 11.071125,
+          "all_hold": 0.089185,
+          "register_hold": 0.089185,
+          "gate_hold": 0.504614,
+          "pins_hold": 0.130715,
+          "memory_hold": 0.146828
+        },
+        "typ": {
+          "all_setup": 13.607034,
+          "register_setup": 13.969406,
+          "gate_setup": 17.839504,
+          "pins_setup": 13.607034,
+          "memory_setup": 14.502901,
+          "all_hold": 0.059779,
+          "register_hold": 0.059779,
+          "gate_hold": 0.32522,
+          "pins_hold": 0.089104,
+          "memory_hold": 0.10327
+        },
+        "fast": {
+          "all_setup": 16.031307,
+          "register_setup": 16.273762,
+          "gate_setup": 18.84436,
+          "pins_setup": 16.031307,
+          "memory_setup": 16.632488,
+          "all_hold": 0.037636,
+          "register_hold": 0.037636,
+          "gate_hold": 0.212583,
+          "pins_hold": 0.061416,
+          "memory_hold": 0.07263
+        }
+      }
+    }
+  }
+}

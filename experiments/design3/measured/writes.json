@@ -1,0 +1,30 @@
+{
+  "levels-03": {
+    "cases": 512,
+    "clocks": 9741,
+    "reads": 3073,
+    "sha256": "be501764b47c753c494dbb9fdb8c311fdd9ee2159acb67b273014a57f33cc98f",
+    "off_control": "identical"
+  },
+  "levels-43": {
+    "cases": 512,
+    "clocks": 9741,
+    "reads": 3073,
+    "sha256": "5d94c7dc8f05c5ce5f8cb47b8aff703f213c6c8fa985be8f6bc442dae669575e",
+    "off_control": "rejected"
+  },
+  "queue-03": {
+    "cases": 64,
+    "clocks": 1216,
+    "reads": 385,
+    "sha256": "2d6971be7a34df1a38c487801fc490c8d4e216be0e9ed5f5a31bb36c77a92aa0",
+    "off_control": "identical"
+  },
+  "queue-43": {
+    "cases": 64,
+    "clocks": 1092,
+    "reads": 385,
+    "sha256": "2f47eb782f6adf9210f6350276f1636f6b6b6b7f0aa0a3394604c30ce2514004",
+    "off_control": "rejected"
+  }
+}

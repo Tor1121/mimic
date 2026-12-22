@@ -143,6 +143,8 @@ def pin_suite(folder,key,variant,chip):
     groups=set(PIN_JOBS[key].split())
     if variant=="d2" and key in ("latch","ff"):
         groups.add("issue")
+    if variant=="e1" and key in ("latch","ff"):
+        groups.add("measured")
     require(set(report["checks"])==groups,"Missing pin tests for "+key)
     counts={}
     for name,check in report["checks"].items():
@@ -211,7 +213,7 @@ def run(root,variant,chip,jobs):
 if __name__=="__main__":
     p=ArgumentParser(description=__doc__)
     p.add_argument("downloads",type=Path)
-    p.add_argument("variant",choices=["c2","d2"])
+    p.add_argument("variant",choices=["c2","d2","e1"])
     p.add_argument("chip",type=Path)
     p.add_argument("--only",choices=PLAN,nargs="+")
     args=p.parse_args()

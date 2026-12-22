@@ -104,13 +104,13 @@ jobs:
             trial/chip/runs/wokwi/final/json_h/
 
   design3-rtl:
-    if: startsWith(github.event.head_commit.message, '[parallel design3]') || (startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
+    if: startsWith(github.event.head_commit.message, '[checks design3]') || startsWith(github.event.head_commit.message, '[parallel design3]') || (startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON((startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]')) && '["c2","d2"]' || '["d2"]') }}
+        variant: ${{ fromJSON(startsWith(github.event.head_commit.message, '[checks design3]') && '["e1"]' || (startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]')) && '["c2","d2"]' || '["d2"]') }}
         test: ${{ fromJSON((startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]')) && '["links"]' || '["ff","latch","package","links"]') }}
     steps:
       - uses: actions/checkout@v6
@@ -142,7 +142,9 @@ jobs:
             package) python3 -B "$lab/checks/pins.py" trial evidence pages chip additional features ;;
             links) python3 -B "$lab/checks/pins.py" trial evidence overlap reports retry recover timer return image ;;
             ff|latch)
-              python3 -B "$lab/checks/pins.py" trial evidence issue order lockstep edges two outputs --storage "$SUITE"
+              focus=issue
+              if [[ "${{ matrix.variant }}" == e1 ]]; then focus=measured; fi
+              python3 -B "$lab/checks/pins.py" trial evidence "$focus" order lockstep edges two outputs --storage "$SUITE"
               ;;
             *) exit 1 ;;
           esac
@@ -156,13 +158,13 @@ jobs:
             evidence/receipt.json
 
   design3-digital:
-    if: startsWith(github.event.head_commit.message, '[verify design3]') || startsWith(github.event.head_commit.message, '[common design3]') || startsWith(github.event.head_commit.message, '[probe design3]')
+    if: startsWith(github.event.head_commit.message, '[checks design3]') || startsWith(github.event.head_commit.message, '[verify design3]') || startsWith(github.event.head_commit.message, '[common design3]') || startsWith(github.event.head_commit.message, '[probe design3]')
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON((startsWith(github.event.head_commit.message, '[common design3]') || startsWith(github.event.head_commit.message, '[probe design3]')) && '["c2","d2"]' || '["d2"]') }}
+        variant: ${{ fromJSON(startsWith(github.event.head_commit.message, '[checks design3]') && '["e1"]' || (startsWith(github.event.head_commit.message, '[common design3]') || startsWith(github.event.head_commit.message, '[probe design3]')) && '["c2","d2"]' || '["d2"]') }}
         suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[probe design3]') && '["heldout"]' || startsWith(github.event.head_commit.message, '[common design3]') && '["common"]' || '["formal","common","device","heldout","examples"]') }}
     steps:
       - uses: actions/checkout@v6
@@ -220,13 +222,13 @@ jobs:
             !evidence/dmx.vcd
 
   design3-interfaces:
-    if: startsWith(github.event.head_commit.message, '[verify design3]') || contains(github.event.head_commit.message, '[board design3]')
+    if: startsWith(github.event.head_commit.message, '[checks design3]') || startsWith(github.event.head_commit.message, '[verify design3]') || contains(github.event.head_commit.message, '[board design3]')
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     strategy:
       fail-fast: false
       matrix:
-        variant: [c2, d2]
+        variant: ${{ fromJSON(startsWith(github.event.head_commit.message, '[checks design3]') && '["e1"]' || '["c2","d2"]') }}
     steps:
       - uses: actions/checkout@v6
         with:

@@ -3381,3 +3381,50 @@ The two board reruns use the named recovery callback tested locally.
   Launch 49, 50, 51 and 52 with the original placer. Requeue the
   two interface-only checks lost to the D2 cancellation. The
   101-row instruction and program-limit audit still passes.
+
+### 20:08 UTC · Direct replay of both Pico W files
+
+* The four staged cores completed 32 native replays, 285,232 clocks
+  altogether. Of 623 observations main matched 461, C2 536, D2 530
+  and E1 **618**. The last figure includes 62/62 interruptions,
+  50/50 interaction rows and 72/72 feedback rows. E1 preserves C2's
+  measured issue time. All four rows distinguishing C2 from the
+  direct-issue design also agree with C2. Keep that timing.
+* E1 differs at `side7`, `small-6`, `small-7` and the two running
+  restart probes. Three use unsupported side-set counts. The two
+  restarts need the host. Suppressing just PC increment would leave
+  side effects such as a FIFO pop. Estimate a complete issue inhibit
+  without assuming the two-address test has measured an exact count.
+  A longer-loop and X-counter probe is ready for a separate board run.
+* New [selector and FIFO test](../experiments/design3/measured/writes.py).
+  Compare E1's bus and pad trace with 64 and 0 in the new field.
+  Per mode, 512 level/direction cases cover four operations, both
+  enable values, both side-set values and every enable selector.
+  Ordinary and PEEK control cases each exercise 32 FIFO encodings.
+  Both off controls agree exactly with C2. Removing only the activation
+  from the on tests uncovers a difference in both suites.
+* [Isolated SM mapping](../experiments/design3/measured/maps.json)
+  grows from 58,209.1650 to 59,478.0354 µm², 262 to 266 flip-flops.
+  Minimum setup +9.714163 to +9.681300 ns, hold +0.039985 to
+  +0.037636 ns before clock tree and routing. Running a separate map
+  for each behaviour to distinguish decode costs from state bits.
+  [Four E1 layouts and two interface runs](https://github.com/Tor1121/mimic/actions/runs/51153640081)
+  queued. C2 continues. Start a local E1 WebAssembly build so the
+  capture display can exercise the new core on fresh input.
+
+### 20:13 UTC · Full C2 transition comparison
+
+* [The off-mode proof](../experiments/design3/measured/c2-off.json)
+  passes with zero and one fills. All 5,608 shared state bits, every
+  output, the instruction decisions and all 94 storage command bits
+  agree. All original options including the page policy can change.
+  The 16 new local state bits are arbitrary. The only host restriction
+  is never selecting either new option. Each run also demonstrates a
+  legal input and one real activation of each option.
+* Send the E1 ten-part digital check, including the new random
+  interruption test in both storage models. Keep the ordinary tests
+  unchanged. The new D2 held-out receipt separately confirms the
+  repaired result reader on 733 program tests (727 passes, six expected
+  failures), 916 models, 128,455,369 clocks and no excluded models.
+  Verified all 15 digital archives collected so far against their ZIP
+  hashes. Only E1 and C2 remain candidates for the new circuit.

@@ -32,7 +32,7 @@ matter because PDF viewers count the front matter differently.
 | 153 | OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL use bits 17, 18 and 23…19 of EXECCTRL, as in Table 382 p376. Enable with PIO_COMPAT bit 0. | 4 × (7 configuration bits + 32 data bits + valid, SET-map and direction bits), shared mapping, 32-way enables and four global options. The FF-form comparison counts **172 additional state bits** for the whole patch. This count is independent of the final placed area. |
 | 154 | Neighbouring IRQ blocks and indexed RX FIFO moves are later-generation features. Section 3.4.9 p330 assigns bits 2…0 and 4. Mimic ignores IRQ index bit 3, uses local flags and adds the machine ID modulo four on a relative access. The observed IRQ index row is 9. C2 skips nonzero PUSH/PULL indices except for PEEK. E1 bit 6 performs the ordinary transfer on all 31 tested values when TX_PEEK is off. | No RP2040 feature is missing here. Exact later-chip support needs actual neighbours, IRQ exchange wiring and indexed access to the receive memory. A local flag or a host queue is only a source-level substitute. |
 | 155 | Bit 2 ignores the delay of a host instruction (§3.5.7 pp343–344). A legacy Manchester setup relies on counting it. Bit 2 alone still starts the instruction one clock after the bus write. [D1 or D2 bit 5](../experiments/design3/immediate) also executes on that edge and reads the instruction at PC (Table 385 p378). The measured issue offset rules out this same-edge timing. E1 bit 6 retains the PC readback independently. | One local delay inhibit per machine for bit 2. Immediate issue adds one global bit, four 16-bit selects, host decode and interruption control. It reuses the EXEC latch. No change to page-engine timing. |
-| 145, 187–222 | §3.5.6.1 p342 specifies two clocks from SET to IN with synchronizers bypassed and four with them active. Bit 4 on B2, C2, D1 and D2 gives those numbers for zero-delay loopback. The legacy numbers are one and three. | One mode bit, 16 flip-flops and a vector selection. All 144 loopback observations under the two settings passed. The [optional physical probe](../experiments/design3/pico/README.md#optional-physical-feedback-check) measures additional board propagation. |
+| 145, 187–222 | §3.5.6.1 p342 specifies two clocks from SET to IN with synchronizers bypassed and four with them active. Bit 4 on B2, C2, D1, D2 and E1 gives those numbers for zero-delay loopback. The legacy numbers are one and three. | One mode bit, 16 flip-flops and a vector selection. All 144 simulated loopback observations under the two settings passed. The [physical probe](../experiments/design3/pico/README.md#optional-physical-feedback-check) agrees with bit 4 on 72 of 72 rows. |
 | 157–185 | IN and MOV source 4 already match the archived zero-source probes. PIO_COMPAT bit 1 makes MOV operation 3 both reverse and invert. X = 21 gives 0x57ffffff. The normal assembler emits neither reserved choice. | Split two operator enables on the existing MOV path. The archived `verif/silicon/pio_reserved-2026-12-13.txt` is the evidence for these specific inputs. The datasheet leaves the fields reserved. No blanket claim about undocumented opcodes. |
 
 ### Source and host compatibility
@@ -57,7 +57,7 @@ matter because PDF viewers count the front matter differently.
   Legacy RTL and the pinned emulator set TXSTALL on that fallback.
   The [FIFO probe](../experiments/design3/pico/README.md#does-a-nonblocking-pull-set-txstall)
   compares both predictions on five distinguishing rows. A new
-  [Pico W capture](https://github.com/Tor1121/mimic/blob/21c88f7e7f1ed4f8cab09aa5172944507686d4cf/verif/silicon/pio_txstall-2026-12-22.txt)
+  [Pico W capture](../experiments/design3/pico/measured/2026-12-22/pio_txstall-2026-12-22.txt)
   confirms TXSTALL on the empty fallback and zero on the no-PULL
   and data-ready controls. Preserve the existing logic at zero cost.
   The capture settles the flag on the running instruction. It does
@@ -150,14 +150,14 @@ refill timing, PULL barriers, OUT after stalls, EXEC ordering and
 self-executing loops. A classified difference is **not** a passing
 cycle comparison.
 
-What remains for silicon is the exact retained-write lifetime through
-disable, remapping and sticky toggles, whether MOV and direction writes
-replace or coexist with a previous write, which destinations use inline
-enable, and the injection edge including the forced delay. Other open
-questions are reserved encodings beyond the saved samples, invalid
-counts and the simultaneous IRQ race. Implementation
-proofs settle what this design does. They cannot supply missing
-observations of the reference chip.
+The captured sticky, remapping, enable, direction, forced delay and
+issue-edge cases now have measured values. Open cases include the
+exact running restart penalty, the state of a paused IRQ wait if
+the flag stays high across re-enable, nested waits, simultaneous IRQ
+changes and the general rule for invalid counts or untested reserved
+encodings. The two-instruction restart probe cannot distinguish one
+lost issue from three. Proofs of the circuit cannot resolve those
+remaining questions about the reference chip.
 
 ## Program survey
 

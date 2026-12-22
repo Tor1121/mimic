@@ -1,0 +1,18 @@
+{
+  "reference": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "trial": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "memory_command": 94,
+  "common_state": 5608,
+  "controls": 3,
+  "arbitrary_state": 16,
+  "separate_selectors": true,
+  "zero": {
+    "witnesses": 3,
+    "induction": true
+  },
+  "one": {
+    "witnesses": 3,
+    "induction": true
+  },
+  "miter_sha256": "7a66164c5d060c1b00de6eecf2584f5b4931c38f7c66ed56d8fd32defd657967"
+}
