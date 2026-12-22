@@ -2290,3 +2290,28 @@ all durations and the six log hashes exactly. Kept the raw numbers.
 * Flipping answer bit zero for one slot also gave a C2 proof
   counterexample. Both negative controls are required for success.
   The D2 proof has started from its own machine file.
+
+### 15:42 UTC. Rank whole-chip runs before the next launch
+
+1. Queue the standard 0.330 ns hold reserve on all four ordinary
+   [C2 routes](https://github.com/Tor1121/mimic/actions/runs/51035967233).
+   Requested 40 and 50 have finished, with minima of
+   +1.355930/+0.184763 and +1.097682/+0.185463 ns respectively.
+   Requested 49 and 51 are still building. Each repair requires the
+   actual complete archives for that request when it starts. Missing
+   views block that row. A spare density is useful if a timing margin
+   falls short. Price up to four more detailed routes, without
+   resynthesis, placement or a constraint change.
+2. Test the same treatment on D2 after measuring it. The extra
+   instruction option is worth keeping only if the hardware holds up.
+   Measure the isolated change to the store separately. Cost up
+   to four more repairs and two ordinary store-only layouts.
+3. For one source, take the three strongest distinct placements
+   through the complete checks. Prefer margins above +0.30 ns hold
+   and at least +0.50 ns setup. Preserve the unmodified routes
+   as a fallback, with their own checks. No pooling margins,
+   corners, netlists or results from different densities.
+
+The extra duplicate-pair rejection test passed. The unchanged
+fixture now exercises 42 reader checks. The 20 writer slots each
+have a SAT witness. The combined step is still running.

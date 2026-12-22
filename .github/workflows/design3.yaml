@@ -351,6 +351,9 @@ jobs:
       matrix:
         route:
           - {variant: c2, density: 40, run: '51035967233', archive: d3-c2-40}
+          - {variant: c2, density: 49, run: '51035967233', archive: d3-c2-49}
+          - {variant: c2, density: 50, run: '51035967233', archive: d3-c2-50}
+          - {variant: c2, density: 51, run: '51035967233', archive: d3-c2-51}
         suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[reserve design3]') && '["reserve"]' || '["physical","logic","gate","inherited","precheck","links","additional","return","pair","overlay"]') }}
     name: '${{ matrix.route.variant }} at ${{ matrix.route.density }} · ${{ matrix.suite }}'
     env:
