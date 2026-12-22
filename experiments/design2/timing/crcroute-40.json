@@ -1,0 +1,204 @@
+{
+  "request": 40,
+  "initial": 48.0,
+  "least_congested": 61.97,
+  "setup_ns": 1.6604496025901059,
+  "hold_ns": 0.17360235962367435,
+  "cells": 42724,
+  "area_um2": 627924,
+  "macro_um2": 79673.7,
+  "wire_um": 3239176,
+  "drc": 0,
+  "antenna": 0,
+  "antenna_pins": 0,
+  "open": 0,
+  "disconnected": 1,
+  "slew": 0,
+  "cap": 0,
+  "fanout": 0,
+  "setup_fail": 0,
+  "hold_fail": 0,
+  "grid": 0,
+  "VPWR_mV": 0.310005,
+  "VPWR_connected": true,
+  "VGND_mV": 0.23778,
+  "VGND_connected": true,
+  "nl_sha256": "f9a02352e733e41ee2da3055d5bc8bb04e8a3562d5a6a173ab8f13c5b0fd3338",
+  "def_sha256": "80c38da98caac306415a16099a644b3d2295e7e85c1f3faddcb43a3e2bd153ea",
+  "src": "f6bcef3cba2ac37cf1d0942d2e4ccaf2678ebbf4",
+  "staged_tree": "782b1006c1bbe4337f9a399acf58475fa63ab64a",
+  "librelane_status": 0,
+  "scope": "through_ir",
+  "route_restart": {
+    "stage": "Project.RepairRouting",
+    "placement_variant": "crcseed",
+    "placement_src": "9b7df6063f3a054a45bc2de56d7392fdb20eb340",
+    "src": "f6bcef3cba2ac37cf1d0942d2e4ccaf2678ebbf4",
+    "unchanged_config": true,
+    "changed_files": [
+      "src/librelane_plugin_mimic_repair.py",
+      "src/mimic_repair.tcl",
+      "verif/layout/electrical.py",
+      "verif/layout/follow.tcl",
+      "verif/layout/minimum.py",
+      "verif/layout/obstacle.py",
+      "verif/layout/repair.py",
+      "verif/layout/strength.py",
+      "verif/layout/test_bend.py",
+      "verif/layout/test_margin.py",
+      "verif/layout/test_memory_bus.py",
+      "verif/layout/test_near_pins.py",
+      "verif/layout/test_obstacle.py",
+      "verif/layout/test_reserve.py"
+    ],
+    "inputs_sha256": {
+      "h.json": "5162af74c09fe69b188a1be2d0c57411c9505533ac5ebab0fa649cb53f89b738",
+      "nl.v": "2c4239abe139a878857cbc5f4d296dfdfc1d1e910b1fd235249e4ca6b4c1c710",
+      "nom_fast_1p32V_m40C.sdf": "2a75a8155995e94a358856720faddbaa564315d7ea63830cebece18cb037a408",
+      "nom_slow_1p08V_125C.sdf": "55cad3ff8542a02ea560d70e8cef72f7a6975c17bb1384402da1cb17a70b8f35",
+      "nom_typ_1p20V_25C.sdf": "237bff9452b2d57724f2536a36ca791d37402bb408109ac8980b9227ee7a0558",
+      "odb": "594fde09b8d5017b570f8efc1c47623ceb55edf8ad1f20a6e5c892a7507b6d93",
+      "def": "b2f7198ddfc5a15de74beb23d128f8d3f54aa110bb7befc62557dacb2a3af0da",
+      "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+      "pnl.v": "43dd0d3578b5302c30f6e96e82ca3b08a39df23a110016a85689204f8ea6cdc8",
+      "vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8"
+    }
+  },
+  "guide_edits": {
+    "affected_nets": 1,
+    "removed": 8,
+    "added": 11,
+    "short_links": 1
+  },
+  "before_repair_sha256": {
+    "odb": "594fde09b8d5017b570f8efc1c47623ceb55edf8ad1f20a6e5c892a7507b6d93",
+    "def": "b2f7198ddfc5a15de74beb23d128f8d3f54aa110bb7befc62557dacb2a3af0da",
+    "nl": "2c4239abe139a878857cbc5f4d296dfdfc1d1e910b1fd235249e4ca6b4c1c710",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "pnl": "43dd0d3578b5302c30f6e96e82ca3b08a39df23a110016a85689204f8ea6cdc8"
+  },
+  "after_repair_sha256": {
+    "odb": "adc41e7110be5f92a14718cf95064d9825fa2c6d043f8dc8d4224119f19a9755",
+    "def": "c7e0d811176bcb291c21c6eb7e65429f1402742c3ef9c3b5b939d65da366b0e9",
+    "nl": "9dc15940cc72e3296ccb8d5dab84ce7eb911033e09864096fd4e9b45f61b8dd4",
+    "pnl": "629b80a7db896423ab259be97a6567e032f7f18b5a89f772fe0124c732c2ce66",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "checks": {
+    "supply_stripes": 22,
+    "over_empty_space": 9
+  },
+  "clock_ns": 20.833333,
+  "corners": {
+    "sta_sha256": "9f7e1fe38e95d92d794ec1bfe1a04125d083a42dd978d78ded3c51337c4a77c1",
+    "nl_sha256": "f9a02352e733e41ee2da3055d5bc8bb04e8a3562d5a6a173ab8f13c5b0fd3338",
+    "unused_clock_outputs": 20,
+    "nom_slow_1p08V_125C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 1.6604496025901059,
+      "hold_ns": 0.9494272303742817
+    },
+    "nom_typ_1p20V_25C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 4.98506627865111,
+      "hold_ns": 0.4690328258540752
+    },
+    "nom_fast_1p32V_m40C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 5.5220412028201,
+      "hold_ns": 0.17360235962367435
+    }
+  },
+  "overlap": {
+    "request": 40,
+    "src": "f6bcef3cba2ac37cf1d0942d2e4ccaf2678ebbf4",
+    "nl_sha256": "f9a02352e733e41ee2da3055d5bc8bb04e8a3562d5a6a173ab8f13c5b0fd3338",
+    "fast_report_sha256": "431671e72ed7ca7f913104abea2dc2d6a6f57c9ee1695c251318ad34308e34d0",
+    "slow_report_sha256": "ceab4bdbdb750db5309cc56263c816480e6677091b7ff469d923bf9a334216b7",
+    "hold_paths": 2000,
+    "setup_paths": 2000,
+    "below_target": 379,
+    "cases": [
+      {
+        "reset_guard_ns": null,
+        "rejected": [],
+        "selected": 513
+      },
+      {
+        "reset_guard_ns": 0.4,
+        "rejected": [],
+        "selected": 513
+      }
+    ]
+  },
+  "elapsed_s": 145396,
+  "flow_log_sha256": "bbf129e071f531a2413ab9fb6023971ce910880bdba76ca08d36edd768102e9f",
+  "after_diodes": {
+    "violations_by_iteration": [1414, 325, 234, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 6, 6, 6, 6, 6, 6, 6],
+    "measured_iterations": [0, 1, 2, 3, 4, 5, 10, 11, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 49, 50, 51, 52, 53, 54, 55, 57, 58, 59, 60],
+    "skipped_iterations": [6, 7, 8, 9, 12, 13, 14, 22, 28, 29, 36, 47, 48, 56],
+    "final_violations": {
+      "Metal Spacing": {
+        "Metal2": 4
+      },
+      "Short": {
+        "Metal2": 2
+      }
+    },
+    "wire_um": 3257087,
+    "by_layer_um": {
+      "Metal1": 0,
+      "Metal2": 922639,
+      "Metal3": 1631840,
+      "Metal4": 702608,
+      "TopMetal1": 0
+    },
+    "vias": 379325,
+    "antenna_nets": 0,
+    "antenna_pins": 0
+  },
+  "final_route": {
+    "violations_by_iteration": [1358, 621, 534, 115, 48, 38, 38, 6, 6, 6, 6, 6, 6, 6, 6, 6, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0],
+    "measured_iterations": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46],
+    "skipped_iterations": [12, 13, 14, 28, 29, 36],
+    "final_violations": {},
+    "wire_um": 3239176,
+    "by_layer_um": {
+      "Metal1": 0,
+      "Metal2": 919645,
+      "Metal3": 1630865,
+      "Metal4": 688665,
+      "TopMetal1": 0
+    },
+    "vias": 379688,
+    "antenna_nets": 0,
+    "antenna_pins": 0
+  },
+  "probe": {
+    "setup_ns": -0.949514,
+    "hold_ns": 0.128565,
+    "failed_setup_paths": 23
+  },
+  "change": {
+    "cells": 1500,
+    "area_um2": 25106,
+    "wire_um": 245706,
+    "setup_ns": 0.8268710394874144,
+    "hold_ns": -0.0035328407865752864
+  }
+}

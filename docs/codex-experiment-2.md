@@ -3762,3 +3762,56 @@ require a trace from reset.
 the instruction and configuration correctly and has exclusive use
 of the store. They prove safe access through pauses, with no promise
 of completion if the host or machine stops. No hardware changed.
+
+## The second CRC after the router finished
+
+**The revised CRC passed setup at one placement. Hold was only
++0.173602 ns, so it stays out.** This separate trial had already
+started when the combined chip's hold study began. The candidate
+with two address comparisons and 48 MHz reception still has one CRC.
+
+I repeated the [interrupted route](#routing-the-revised-crc-with-the-new-repair)
+with the same ten inputs and the same 20.833333 ns clock. The
+[placement](../experiments/design2/timing/first_guides.json) and
+registers were unchanged. The routing rule moved one short connection,
+replacing eight guide boxes with eleven. The run from this point
+through voltage drop took 40 hours, 23 minutes and 16 seconds.
+
+| Route | Rounds measured | Skipped | Routing errors | Antenna nets | Wire (µm) | Vias |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 52 | 9 | 4 | 21 | 3,257,111 | 379,085 |
+| 2 | 47 | 14 | 6 | 0 | 3,257,087 | 379,325 |
+| 3 | 41 | 6 | 0 | 0 | 3,239,176 | 379,688 |
+
+On the [first route](../experiments/design2/timing/wires-crcroute-40.json)
+the last two shorts and two spacing errors were on the second metal
+layer. The clock branch and a cell's output used the same track over
+a via. The cell's input used the next track. The conflict was far
+from the memory. Adding 21 diodes cleared the antenna errors but left
+six routing errors. The intermediate timing check reported −0.949514 ns
+setup and +0.128565 ns hold. The slowest path ran from the CRC start
+control to result bit 14. After the repair step, the last two routing
+errors disappeared in round 46 of the third route.
+
+[Final post-route timing and rail checks](../experiments/design2/timing/crcroute-40.json)
+at the 40% request follow. The tool started placement at 48%.
+
+| Request | Start | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) | VPWR (mV) | VGND (mV) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | 48% | 42,724 | 627,924 | 3,239,176 | +1.660450 | +0.173602 | 0.310005 | 0.237780 |
+
+Against the [frozen chip](../experiments/design2/results/base-40.json)
+at the same request this costs 1,500 cells, 25,106 µm² and 245,706 µm
+of wire. Setup gained 0.826871 ns on this one layout. Hold changed by
+−0.003533 ns, too small to distinguish. The grid had zero violations,
+both rails connected and 22 stripes on the SRAM columns. No open,
+routing, antenna, setup, hold, slew, capacitance or fanout errors
+remained. Only the unused enable and 20 unloaded clock outputs lacked
+wire delays. Of 2,000 reported fast paths, 379 had less than 0.30 ns
+left. The extra hold rule would select 513 pins. This is a count
+from the report.
+
+**What I did not check.** I stopped this trial at voltage drop. I
+did not insert the extra delays, run GDS and pin checks on this
+route or measure the other two densities with this repair. One
+passing setup result cannot qualify the second CRC.
