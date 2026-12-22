@@ -13,7 +13,8 @@ The same program can now release the line and get a reply. Read the
 [Pico measurements](pico/measured), filter the [offline table](measured/pico.html)
 or compare the [two parked pins](merge/MOV.md). In the new
 [two-machine program](merge/irqwait/shared.pio), one machine writes a
-shared pin low while the other waits for an interrupt to clear. Choose
+shared pin low while the other waits for an interrupt to clear.
+[Step through tick 5](merge/irqwait/scope.html) or choose
 **IRQ WAIT · no host** in the table. The Pico and E1 in measured mode
 let the second write through. Main and C2 keep the pin high.
 Under **Capture**, a second chip watches both links. Try a one-clock

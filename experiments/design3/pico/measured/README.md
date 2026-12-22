@@ -10,7 +10,8 @@ IRQ WAIT and let another machine change the latch while waiting. E1
 agreed. Main, candidate-A, C2 and D2 kept asserting it. Both automatic
 cases ran without the host after launch. This is a **Yes** difference
 in a supported program, visible on both output and direction latches.
-See the [two-machine example](../../merge/irqwait/README.md).
+See the [two-machine example](../../merge/irqwait/README.md)
+or [step through the writes offline](../../merge/irqwait/scope.html).
 
 The December 22 board was an RP2040 Pico W reporting CHIP_ID
 `20002927`, 125 MHz and MicroPython v1.29.0. The [main log](2026-12-22/raw.txt),

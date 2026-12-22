@@ -6,6 +6,11 @@ is waiting. Main and C2 suppress the low write. E1 with the measured
 behaviour selected agrees with the Pico. Its reset default retains
 the older behaviour.
 
+[Step through the 32 clocks offline](scope.html). Start at tick 5,
+then compare pin level with output enable. The boxes are write
+requests sampled before the edge. The lines show the latch values
+after it. Select WAIT 1 IRQ or IRQ SET to try the controls.
+
 [Which existing programs use this combination?](SURVEY.md)
 The D3Y probe does. A randomized test also maps writers to the
 same bit, but no peer writes on any of the 35 active side-set
@@ -106,3 +111,27 @@ cmp /tmp/d3y-demo.json demo.json
 
 Add `--save` and a fresh directory path to run.py to retain all four
 passing binary tapes. The reset-default tapes never access COMPAT.
+
+### Independent write-port capture
+
+[A passive bench](scope.v) records the level and direction write masks
+and values from each machine on bit 0. It does not read the host bus
+after launch. The SM1 mask is set on ticks **0–7 inclusive** on main,
+C2 and E1 with bit 6 clear. With the bit set, E1 writes only on tick
+0. SM0's zero on tick 5 is the same on all four. Comparing the two
+register implementations gives 768 equal pairs of samples across
+1,536 clocks. In the WAIT 1 IRQ control SM1 writes eight times on every
+chip. In the IRQ SET control it writes once on every chip.
+
+Run these from this directory. Icarus Verilog is needed to collect
+the traces. Only the final browser test needs Playwright. The CSV
+export contains the four digital runs with a blank field for a
+machine that made no write. The six Pico endpoints stay separate.
+
+```sh
+python3 -BS scope.py "$work" > /tmp/irqwait-traces.json
+python3 -BS check_trace.py /tmp/irqwait-traces.json
+python3 -BS display.py /tmp/irqwait-traces.json /tmp/irqwait.html
+cmp /tmp/irqwait.html scope.html
+python3 -B check_display.py /tmp/irqwait-traces.json scope.html --chromium /usr/bin/chromium
+```

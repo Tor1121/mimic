@@ -21,6 +21,38 @@ lower edge, 58955 × 0.005 rounds just above the placed metal at
 [extraction checks](../macro_feedback.py) reject both witnesses.
 No such witness is evidence of an acceptable run.
 
+## What the dev4 overlap step does
+
+The [native control](native.py) uses the installed 3.1.0.dev4 Python
+module and the pilot's merged configuration. It reads feedback using
+the same importer as Magic extraction, runs `Checker.IllegalOverlap`,
+and reads the count back from the saved state. It then checks the
+same input with the layout's original tool and the complete-line and
+metal-contact checks. [All nine results](native.json) are retained.
+
+| Feedback | Boxes | Native count | Geometry |
+| --- | ---: | ---: | --- |
+| Empty | 0 | 0 | Pass |
+| Historic crossings | 14 | 14 | Pass |
+| Duplicate on one clear stripe | 2 | 2 | Pass |
+| Historic plus wrong kind, outside, off stripe, on metal or touching metal, each run separately | 15 | 15 | Fail each |
+| Historic plus unrelated extraction error | 15 | 14 | Fail |
+
+The last case is why even a native count that looks familiar must
+be checked against the entire file. These are input controls on a
+reduced DEF. Only an actual build can establish the result of the
+grid, IR drop, extraction, LVS and other physical checks.
+
+To repeat the control, use a dev4 environment with the build copy
+at `chip`, the experiment folder at `lab`, and its selected kit at
+`PDK_ROOT`. Use absolute paths and a new output file.
+
+```sh
+cd "$chip"
+PYTHONPATH="$PWD:${PYTHONPATH:-}" python3 -B "$lab/layout/feedback_cases/native.py" "$PDK_ROOT" /tmp/native.json
+cmp /tmp/native.json "$lab/layout/feedback_cases/native.json"
+```
+
 ## Geometry and scope
 
 [The reduced DEF](geometry.def) preserves the SRAM placement and

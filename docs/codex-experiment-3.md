@@ -4285,3 +4285,67 @@ software checks in 305.24 seconds. The package check is compiling.
 * Workflow lint passed. All 68 focused physical record, assessment
   and private-reader controls passed. No additional job submitted.
   The three pilot jobs were still queued at 22:57 UTC.
+
+### 23:05 UTC · Another unattended program on the shared clock
+
+Candidate-A still resolves to `773f7fb7`. Between the measured
+main reference and `2a397131`, only the comparison text and a
+new software test changed. Keep the existing hardware reference
+and its original timing rows. Rank the extra checks as follows.
+
+1. Run the new reply-deadline file, with its original reference text,
+   in disposable E1 and C2 trees. A judge can check the CAN and USB
+   reply windows across input phases. Compare every recorded clock
+   against RTL. Cost is two software runs and no hardware.
+2. Compare test names and replay counts between both runs. Reject
+   skipped phases or an altered source. This test uses ordinary
+   programs with extensions at their existing settings. It does
+   not establish any extra margin for physical timing.
+
+### 23:10 UTC · Trace and native-reader checks
+
+* Reused each E1 compilation across the two settings. Six simulator
+  builds covered eight circuit and register combinations. The 768
+  pairs of clocks matched. SM1 wrote at ticks 0 through 7 on main,
+  C2 and default E1. Only tick 0 wrote with the E1 option set.
+  WAIT 1 IRQ repeated in every run. IRQ SET never repeated.
+  Level and direction trials agreed with the existing replay.
+* The first display passed all six widths, 192 tick selections
+  and 768 exported rows. Added PC0 and PC1 to make the timing
+  visible. The separate data check rejected 15 altered inputs,
+  including redundant writes that could escape a final value test.
+* Two E1 checks from the hosted digital run started before 23:08 UTC.
+  The pilot was still queued.
+
+#### Next control, before any further layout
+
+1. Run the dev4 feedback importer and its real overlap checker on
+   the historical 14 boxes, duplicates, empty feedback and invalid
+   controls. Pass the resulting count to the original geometry
+   checker with the same file. Establish that the native warning
+   preserves the metric and all four bad kinds stop the build.
+   This needs an installed dev4 Python module and no routing,
+   GDS extraction or edits to a test.
+2. Confirm the final display at all six widths and repeat the data
+   checks on the bytes embedded in the offline page.
+
+### 23:11 UTC · Geometry records and the uncontested controls
+
+* [Nine cases](../experiments/design3/layout/feedback_cases/native.json)
+  went through the pinned 3.1.0.dev4 Python feedback importer and
+  the actual `Checker.IllegalOverlap` step, followed by the mandatory
+  geometry reader on the same bytes. The native metric survived
+  every warning unchanged in the saved step output.
+  Empty, 14 historical markers and two duplicate valid boxes passed
+  geometry. Five different bad boxes, each after all 14 valid ones,
+  failed. A separate unrelated warning gave 15 boxes and still only
+  14 native overlap errors. The geometry check caught it.
+  These controls use the pilot configuration and a reduced DEF.
+  They do not establish a result for the pilot.
+* Repeated the [shared-pin display](../experiments/design3/merge/irqwait/scope.html)
+  checks after adding the PCs. Verified the embedded bytes against
+  the captured trace, then all 15 rejected changes, six screen
+  widths, 192 clock selections and 768 exported RTL rows.
+* The full E1 package simulation has started its first disconnect
+  test. The first 48 CAN phases passed RTL replay in the new
+  deadline test. Both runs continue.
