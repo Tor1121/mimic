@@ -1,0 +1,162 @@
+name: Two CRCs at 48 MHz
+on:
+  push:
+    branches: [exp/two-crc]
+permissions:
+  contents: read
+jobs:
+  route:
+    if: startsWith(github.event.head_commit.message, '[route two-crc]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    strategy:
+      fail-fast: false
+      matrix:
+        density: [50, 51, 52]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install the support tool dependencies
+        run: python -m pip install -r tools3/requirements.txt
+      - name: Build the staged circuit at 48 MHz
+        timeout-minutes: 337
+        run: bash experiments/design3/layout/build.sh trial tools3 ${{ matrix.density }} two
+      - name: Repeat supply checks using the final database and no inherited counts
+        timeout-minutes: 9
+        run: bash experiments/design3/layout/grid.sh trial
+      - name: Check timing, latches and memory geometry
+        if: always() && hashFiles('trial/chip/flow.log') != ''
+        run: python3 -B experiments/design3/layout/collect.py trial
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: two-${{ matrix.density }}-reports
+          path: |
+            trial/evidence/
+            trial/chip/flow.log
+            trial/chip/runs/wokwi/*-project-repairrouting/trial-metrics.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: two-${{ matrix.density }}-paths
+          path: |
+            trial/chip/runs/wokwi/*-openroad-stapostpnr/**/max.rpt
+            trial/chip/runs/wokwi/*-openroad-stapostpnr/**/min.rpt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: two-${{ matrix.density }}-physical
+          path: |
+            trial/chip/runs/wokwi/final/def/
+            trial/chip/runs/wokwi/final/nl/
+            trial/chip/runs/wokwi/final/lef/
+            trial/chip/runs/wokwi/final/gds/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: two-${{ matrix.density }}-parasitics
+          path: trial/chip/runs/wokwi/final/spef/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: two-${{ matrix.density }}-database
+          path: |
+            trial/chip/runs/wokwi/final/odb/
+            trial/chip/runs/wokwi/final/sdc/
+            trial/chip/runs/wokwi/final/pnl/
+            trial/chip/runs/wokwi/final/vh/
+            trial/chip/runs/wokwi/final/json_h/
+
+  hold:
+    needs: route
+    if: always() && !cancelled() && startsWith(github.event.head_commit.message, '[route two-crc]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    strategy:
+      fail-fast: false
+      matrix:
+        density: [50, 51, 52]
+    env:
+      PDK_ROOT: ${{ github.workspace }}/process
+      LAB: ${{ github.workspace }}/experiments/design3
+      PREFIX: ${{ github.workspace }}/downloads/two-${{ matrix.density }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: two-${{ matrix.density }}-*
+          path: downloads
+      - name: Verify the original route and apply the extra hold pass
+        timeout-minutes: 325
+        run: |
+          python3 -m pip install --retries 3 -r tools3/requirements.txt
+          bash "$LAB/layout/install_pdk.sh" "$PDK_ROOT"
+          bash "$LAB/layout/unpack.sh" two "${{ matrix.density }}" reserve tools3 "$PREFIX"
+          bash "$LAB/layout/delay.sh" trial second tools3 --threshold .330 --reset-threshold .400
+          bash "$LAB/layout/grid.sh" second
+      - name: Record the second route even on failure
+        if: always() && hashFiles('second/chip/flow.log') != ''
+        run: python3 -B "$LAB/layout/collect.py" second
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: held-two-${{ matrix.density }}-reports
+          path: |
+            second/evidence/
+            second/chip/flow.log
+            second/chip/runs/wokwi/*-project-repairrouting/trial-metrics.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: held-two-${{ matrix.density }}-paths
+          path: |
+            second/chip/runs/wokwi/*-openroad-stapostpnr/**/max.rpt
+            second/chip/runs/wokwi/*-openroad-stapostpnr/**/min.rpt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: held-two-${{ matrix.density }}-physical
+          path: |
+            second/chip/runs/wokwi/final/def/
+            second/chip/runs/wokwi/final/nl/
+            second/chip/runs/wokwi/final/lef/
+            second/chip/runs/wokwi/final/gds/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: held-two-${{ matrix.density }}-parasitics
+          path: second/chip/runs/wokwi/final/spef/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: held-two-${{ matrix.density }}-database
+          path: |
+            second/chip/runs/wokwi/final/odb/
+            second/chip/runs/wokwi/final/sdc/
+            second/chip/runs/wokwi/final/pnl/
+            second/chip/runs/wokwi/final/vh/
+            second/chip/runs/wokwi/final/json_h/

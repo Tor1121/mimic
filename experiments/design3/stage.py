@@ -53,6 +53,9 @@ def create(path, variant="b1"):
         allowed.update({"src/mimic_store.v", "sw/mimic/store.py", "src/mimic_regs.vh", "sw/mimic/regs.py"})
     if "variants/immediate.patch" in s["patches"]:
         allowed.add("sw/mimic/debugger.py")
+    if variant == "two":
+        allowed.update({"src/mimic_crc.v", "sw/tests/test_dual_crc.py", "sw/tests/test_crc_seed_paths.py",
+                        "test/dual_crc_pins.py", "verif/lockstep/dual_crc.py"})
     require(set(names.splitlines()), allowed)
     require(git(path, "diff", "--name-only"), "")
     require(git(path, "write-tree"), s["tree"])

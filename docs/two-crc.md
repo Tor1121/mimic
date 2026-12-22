@@ -39,3 +39,41 @@ orders and the FCS itself. The first sweep accidentally drove data
 during setup. Restored idle until the measurement starts. Endpoints
 and five controls passed on both simulators before the full sweep.
 No layout started.
+
+16:11:53. Completed 482 consecutive start clocks on both models and both
+compiled Verilog images. At 48 MHz the first full clock after Ethernet
+starts is 25. The nominal end is 2942.24 clocks. The last ACK sample is
+start + 2435. Requiring a whole clock before the end gives 506 as the
+last start. Inputs have 100 ppm Ethernet offset and 5 ns edge jitter.
+The endpoint and packet length are fixed. Payloads vary at constant
+stuffed duration.
+
+| USB start, inclusive | C2 | Two units |
+| --- | --- | --- |
+| 25–113 (89) | ACK, no good Ethernet verdict | Both |
+| 114–506 (393) | Ethernet good, no ACK | Both |
+
+Both saved the payloads. All 482 dual ACKs started 8 clocks from J,
+with exact drive and release. The five controls cover each link alone,
+bad USB CRC, wrong endpoint address and a damaged Ethernet payload.
+The dual design withheld ACK on both USB faults and still answered
+on Ethernet damage. With setup and readout this was 1,791,010 C2
+and 1,791,984 trial clocks. Every output, enable and read matched RTL.
+
+A different priority cannot restore the lost state. Disabling the
+single unit restarts from its configured seed. PIO cannot load a saved
+arbitrary remainder. At start 506 even an ideal one-bit-per-clock
+replay of Ethernet after the USB check needs 544 clocks with fewer
+than 100 left before frame end. Replaying USB after Ethernet misses
+ACK. Fixed comparisons cannot handle arbitrary payloads. The earlier
+software recurrence costs 32 clocks per bit against four available.
+This rules out those workarounds, without claiming a lower bound for
+all possible programs. The measured live requirement justifies routing.
+
+16:12. Staged the combined circuit as variant two. Source eaa793b2,
+tree c9343a0a. Also mask inactive auxiliary control readback after
+switching back from a nonzero route. Repeating the sweep and checking
+the inactive case separately. Requested 50%, 51%, 52% in parallel
+with the same 20.833333 ns clock and a second pass using thresholds
+0.330/0.400 ns. Count only distinct actual placements. Each must reach
++0.50 ns setup and +0.15 ns hold, with +0.30 ns hold preferred.
