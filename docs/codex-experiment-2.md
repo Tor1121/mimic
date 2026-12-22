@@ -38,13 +38,13 @@ now accounts for every single edit offered on changed hardware lines.
 The [startup check](#the-first-ethernet-sample-after-reset) traced an
 unknown receive bit to an open simulator input.
 
-The [software replay](#the-same-recording-for-both-circuits)
-at `c4a2562` gave **2,937 passes**, 32 expected failures and no skips
+The [software replay](#does-the-pinned-candidate-still-run-all-the-programs)
+at `e25d5a3` gave **2,943 passes**, 32 expected failures and no skips
 with the candidate patch applied. Both circuits matched the same
-108,602,708 clocks of the original tests. The candidate matched
+108,685,732 clocks of the original tests. The candidate matched
 another 728,744 clocks in the new tests. Both circuits also
 matched [all 733 held-out cases](#the-three-held-out-rounds-on-one-recording)
-on the same revision.
+at `c4a2562`. Their source and test files are unchanged.
 
 The separate board staging commit `33cdce2` has the same hardware.
 GDS run `50691903293`, attempt 2, reproduced the ordinary 40% route.
@@ -4697,3 +4697,32 @@ The model replay matched 885,770 clocks on the control and
 The start times are whole clocks. I did not vary the readings
 during a slot, try asynchronous strobe edges or rule out a better
 program on the original chip.
+
+## Does the pinned candidate still run all the programs?
+
+**Both circuits matched every original replay clock.** I reran
+the full software suite at `e25d5a3`, with and without the
+[checked patch](../experiments/design2/candidate_a/identity.json).
+Each recording from the original model went to both circuits.
+The candidate's own suite included all 35 new cases. Those add
+728,744 clocks and 68 chip instances.
+
+| Recording | Files | Passed | Expected failures | Cases with clocks | Chips | Clocks | Differences |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original model, both circuits | 147 | 2,908 | 32 | 2,232 | 7,171 | 108,685,732 | 0 |
+| Candidate model and circuit | 152 | 2,943 | 32 | 2,254 | 7,239 | 109,414,476 | 0 |
+
+I ran each suite in 16 batches, with no skipped cases or
+unexpected failures. [The comparison](../experiments/design2/candidate_a/suite_delta.py)
+required the same test names, model counts and clock counts as
+[the previous run](#the-same-recording-for-both-circuits), plus
+six new board-log tests. Five read files and one ran an extra chip
+for 83,024 clocks. [The record](../experiments/design2/candidate_a/software.json)
+also checks the identities of the circuits and the program that
+feeds them the same recording.
+
+**What I did not check.** Each run excludes 43 models deliberately
+altered by their tests. The unchanged test for the build of record
+checks the control at `HEAD:src`. Its result cannot certify the
+staged candidate. The three candidate layouts have separate local
+checks.

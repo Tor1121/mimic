@@ -1,0 +1,75 @@
+{
+  "candidate": {
+    "added": {
+      "cases": 6,
+      "chips": 1,
+      "clocks": 83024,
+      "tests_sha256": "019f835d9f2286a2f557c9b1a0b62cb6cff7f0a3020e34dde8a87972cdccd494"
+    },
+    "batches": 16,
+    "cases_with_clocks": 2254,
+    "deliberately_different_models": 43,
+    "files": 152,
+    "replay": {
+      "cases": 2975,
+      "chips": 7239,
+      "clocks": 109414476,
+      "tests_sha256": "c4fc428af4bd984bd4ec1a7501260775f50afa1b3e0c13c44c23049171429533"
+    },
+    "results": {
+      "passed": 2943,
+      "skipped": 0,
+      "xfailed": 32
+    }
+  },
+  "control": {
+    "added": {
+      "cases": 6,
+      "chips": 1,
+      "clocks": 83024,
+      "tests_sha256": "019f835d9f2286a2f557c9b1a0b62cb6cff7f0a3020e34dde8a87972cdccd494"
+    },
+    "batches": 16,
+    "cases_with_clocks": 2232,
+    "deliberately_different_models": 43,
+    "files": 147,
+    "replay": {
+      "cases": 2940,
+      "chips": 7171,
+      "clocks": 108685732,
+      "tests_sha256": "d02f67ae81356517a155155be5e4e011f7d8797479d69ded4612e01bc4cf4cc1"
+    },
+    "results": {
+      "passed": 2908,
+      "skipped": 0,
+      "xfailed": 32
+    }
+  },
+  "identity": {
+    "base": "e25d5a3b407777420b64b6606996e36e449bc5b6",
+    "board": "33cdce2e3d9819edf98f3d61df03607b8c1d1d65",
+    "control": "0cceb65120a87060bc7b3ad78cd0cb2033ee99f0",
+    "control_src": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+    "patch_sha256": "261a74ac54a807464d7d01bf2345c7fd821d7f097482f6e4cef1df0623ce3203",
+    "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+    "tree": "755596fd9da7623f3a3e5fd3a619686ec52c9dfc"
+  },
+  "new_options": {
+    "cases": 35,
+    "chips": 68,
+    "clocks": 728744,
+    "tests_sha256": "ac70fef3569c7b1db4bc87e471f87a4444d249fd70dd725c785653d08d37c00f"
+  },
+  "simulators": {
+    "candidate_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca",
+    "controls": [
+      "2 clocks identical",
+      "candidate replay failed (256) clock 1: read of 0x69: the Verilog answers 0x00000002, the model answered 0x00000000",
+      "frozen replay failed (256) clock 1: read of 0x69: the Verilog answers 0x00000000, the model answered 0x00000002"
+    ],
+    "differences": 0,
+    "frozen_sha256": "b19fa8923e5a2c8bc6fe955c7ea5dd63324170e9233d3dc438c65ac5118d1003",
+    "runner_sha256": "e14da58f93379d2a2fa96b6e5be1c6c314e5686f1233f3f41344cdecd807f631",
+    "source_sha256": "5c2180916e0cf5312a070291296f5397cad2708e7be01065744dbfa80694ec5a"
+  }
+}

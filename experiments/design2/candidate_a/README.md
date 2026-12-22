@@ -172,3 +172,23 @@ run. If the phase changes during the run, the comparison fails.
 **What I did not check.** The sensor outputs remain stable during
 a request. This checks a synchronous bus without wire delays or an
 external device.
+
+## Check the two full software suites
+
+Run the [paired software tests](../HANDOVER.md#check-the-digital-circuit)
+on the two worktrees above. Use fresh log files. A second run
+appended to a log counts as duplicate tests.
+
+```sh
+python3 -B "$a/suite_delta.py" "$work/control.tsv" "$work/trial.tsv"
+```
+
+[The results](software.json) cover all cases on the pinned base,
+including the six added board-log checks. The order of files can
+vary. Every case and its clock count must still be present, with
+the same number of chip instances. A recorder mismatch or timeout
+fails the check.
+
+**What I did not check.** The comparison cannot replay a test that
+calls no model or deliberately changes the hardware inside a model.
+The full suites ran with all decoders installed.
