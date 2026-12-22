@@ -3193,17 +3193,15 @@ The counts alone cannot establish the new margins or their cost.
 
 ### Measured cost of the extra hold margin
 
-**The 47% route cleared both timing limits and all the physical
-checks.** Hold rose by 0.142444 ns at a cost of 51 cells,
-753 µm² and 659 µm of wire. The
-0.001533 ns rise in setup is too small to call an improvement.
-The 48% timing report also clears both limits. Its 0.102753 ns
-setup loss is within the variation between routes. Hold clears the
-target by only 2.820 ps. The 40% result and the full physical
-check at 48% are pending.
+**Both the 47% and 48% routes cleared the timing limits and
+passed the physical checks.** At 47% hold rose by 0.142444 ns
+at a cost of 51 cells, 753 µm² and 659 µm of wire. At 48%
+hold rose by 0.123534 ns at a cost of 156 cells, 2,308 µm²
+and 2,871 µm of wire. Hold clears the target there by just
+2.820 ps. Neither setup change exceeds 0.5 ns. The build
+at the 40% request is still running.
 
-At each density I rebuilt the original route from its ten placement
-inputs first.
+I first rebuilt each ordinary route from its ten placement inputs.
 All 26 fields in the measurement record and the results at all
 three corners matched. The seven views supplied to the delay step
 matched the original route byte for byte. The selector used that
@@ -3300,6 +3298,17 @@ extra delay. Inside and outside refer to the memory outline.
 | Request | Start | Positions | Pins | Inside | Outside | Overlaps | Latches | Prechecks | Pin tests |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [47%](../experiments/design2/reserve/combined/joined-47.json) | 47% | 42,806 | 87 | 115,235 | 0 | 0 | 2,963 | 10 | 64 |
+| [48%](../experiments/design2/reserve/combined/joined-48.json) | 48% | 42,491 | 340 | 115,234 | 0 | 0 | 2,963 | 10 | 64 |
+
+The [48% repeat](../experiments/design2/reserve/repeat-48.json)
+matched all 19 earlier values and the routed netlist. Both routes
+reported 903, 470, 460, 4, 0, 18 and finally 0 routing violations.
+The first zero came too soon to call a pass. The finished run
+also passed the checks in the table. My first separate grid
+check at 48% never launched. Its temporary directory name had
+an underscore where the runner accepts only letters and digits.
+I used a new directory and the same final database and constraints.
+Both supplies passed with no earlier measurements loaded.
 
 The [table check](../experiments/design2/test_extra_hold.py)
 recomputes the costs against the same placement. It also compares
@@ -3307,9 +3316,9 @@ the interrupted runs with the finished one. Changing a pin count,
 the placement checksum, the ground connection or a wire length
 made the check fail.
 
-**What I did not check.** This is one complete local build at 47%.
-Its result cannot establish the other two placements or the default
-build on a server.
+**What I did not check.** These are local results for two
+placements. I have not finished the third placement or tested
+the extra pass in a server build.
 
 ### How many paths came close to the limit?
 
@@ -3330,6 +3339,20 @@ count endpoints with less than 1 ns setup slack.
 | Request | Hold <300 ps before | After | After <310 ps | After <330 ps | Of those, selected | Setup <1 ns before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [47%](../experiments/design2/reserve/paths-47.json) | 54 | 0 | 0 | 0 | 0 | 2 | 2 |
+| [48%](../experiments/design2/reserve/paths-48.json) | 229 | 0 | 5 | 22 | 3 | 2 | 4 |
+
+The 48% route took two risks with setup. These two pins needed
+delay for hold and had less than 1.2 ns of setup slack. The
+middle delay kept both checks above the limits. The first pin
+below now sets the setup limit for this layout. All values are ns.
+
+| Data pin | Hold before | Hold after | Setup before | Setup after |
+| --- | ---: | ---: | ---: | ---: |
+| `_50076_/D` | +0.263249 | +0.390555 | +1.096657 | +0.762844 |
+| `_50108_/D` | +0.231743 | +0.359151 | +1.119704 | +0.785972 |
+
+The closest five hold endpoints are within 10 ps of the limit at
+48%. Of the 22 within 30 ps, only three were on the delay list.
 
 **What I did not check.** These are the 2,000 paths in each
 corner report. A pin can move out of the list. Two paths to
