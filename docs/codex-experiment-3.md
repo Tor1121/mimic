@@ -3574,3 +3574,142 @@ The two board reruns use the named recovery callback tested locally.
   The elaborated PIO_COMPAT bus has a constant-zero bit 5 kept as
   an invariant before optimization. The two modes need two new
   programmable bits.
+
+### 20:49 UTC · What is cheap, before grouping any changes
+
+* A second full-core comparison against the tag passed both
+  unspecified fills. The step equates 5,418 shared bits, the SRAM
+  commands and all the outputs. Of the extra pre-optimization
+  states, 37 are held at reset and 172 are unconstrained. The two
+  new mode writes are separately reachable. In parallel, all 318
+  replay tests on candidate-A finished. Its answers are identical
+  to main over 944 observations. The comparison page now computes
+  its board rows independently, omitting 300 inferred results. A
+  first raw string comparison counted 16 extra differences. Those
+  rows measure relative issue offsets between two calibrated paths
+  with different bus spacing. Rechecking the two one-NOP controls
+  and subtracting the raw counters reproduces the ledger exactly.
+* All nine individual cost experiments and the three corners of
+  each map finished. Arbitrary remapping can move a whole path.
+  Use the generic gates entering the mapper as an independent
+  measure. Enabling ordinary FIFO transfers costs two generic
+  gates. Reporting the blocked child costs eight and one flip-flop.
+  MOV gating costs 32. The one-issue restart hypothesis would cost
+  three gates here, but the measured parity does not select it.
+* **First priority for the next cost check.** Remove just the two
+  requested optional fixes together and compare with E1. The judge
+  would see 32 ordinary FIFO encodings restored and 12 status reads
+  corrected. One additional isolated mapping and three brief timing
+  runs determine whether the changes share logic. Do not touch
+  staged RTL or launch any layouts. **Second priority.** Report the
+  larger IRQ polling change separately from the E2 handler fix.
+  The first watchdog proof passed for every machine and both fills.
+  A stronger release check is running.
+
+### 20:51 UTC · Make the board comparison inspectable
+
+* **1.** An offline table lets the reader find every hidden MOV
+  prediction, switch from main to C2 and E1, see the five remaining
+  mismatches and separate ordinary program differences from host
+  actions, reserved instructions and excess widths. Show each raw
+  D3T vector with its calibrated offset. Use the published TSV as
+  the only input, include evidence types and permit filtering down
+  to the two files. This costs no gates and one local file.
+* **2.** A second drawn waveform for the restart test would have
+  to assume an exact number of lost issues. Skip it. Preserve both
+  restart readings as parity measurements.
+* Main still names `6034bc5c`. Both the peeled tag and the
+  two-feature branch still name `773f7fb7`. The comparison and
+  clock-domain checks pass 77 cases including five deliberately
+  damaged board ledgers. The new one-page render fits and shows
+  which physical checks are outstanding.
+
+### 21:02 UTC · Count the right clock and the right changes
+
+* The first two-frame monitor passed the instantaneous checks on
+  each machine but missed a fault that kept the old sticky write.
+  Inspecting the clocked assertions found that the lowered monitor
+  first exposes its saved result on step 2, the third frame. Running
+  just that frame on the changed circuit failed on the expected
+  held-valid assertion. Retire the two-frame result. Require a
+  three-frame check from arbitrary machine state and make all four
+  sequential controls fail specifically on the third frame. Run
+  faults before the clean circuits so an underpowered check is
+  visible early. The revised test caught the stale write.
+* Removing both optional behaviours and remapping together gave
+  a cost of ten generic gates and one flip-flop per machine.
+  Relative to the cut, E1 used 394.5186 µm² less cell area and
+  gave up 0.308570 ns setup and 0.002222 ns hold before placement.
+  The [table checks](../experiments/design3/measured/test_costs.py)
+  caught all six damaged copies, including a reversed sign, a
+  dropped row and a different limiting corner. Eight checks passed.
+* The more specific E2 witness and both fills passed on all four
+  machines. The [watchdog sweeps](../experiments/design3/merge/RECOVERY.md)
+  checked 1,408 cases per trace over 479,572 accepted clocks in all.
+  Clearing only on expiry shortened 620 delayed timeouts. The 768
+  successful releases retained the full delay, including 256 exactly
+  on the boundary. Both the C2 and E1 off-mode recordings passed
+  unchanged on E2. No hosted layout requested for this branch.
+* The [offline table](../experiments/design3/measured/readings.html)
+  passed at ten widths with no offline errors. Filtering and exporting
+  every row reproduced the 944-row ledger byte for byte. C2 held-out
+  replay passed 727 tests with six expected failures over 128,455,369
+  clocks. The corrected pair tests passed all ten cases apiece on
+  C2 and D2. The independent archive index covers eighteen digital
+  runs so far.
+* At 20:58 UTC two running routes stopped at step 47. Re-reading
+  their archive digests gives [D2 at 49](../experiments/design3/layout/evidence/d2-49.json)
+  and [D1 at 49 with preserved guides](../experiments/design3/layout/evidence/d1-49-preserve.json).
+  Neither has a final tool exit or a timing result. The independent
+  guide check passed with 110 protected guides kept, 22 detours,
+  29 on the rim and none rejected. Both fair-only jobs (47 and
+  48) were cancelled in the queue with no build steps. No new D2
+  runs. The four C2 reserves, the 36 C2 checks, the E1 placements
+  and both interface controls remained queued at 21:02.
+* **First priority.** Recover a matched pair of timing and area
+  measurements at an earlier, fully completed step from existing
+  archives, including the ordinary design with and without the fair
+  selector. Check whether both starts, clock, chip source and
+  measurement method match. Zero runner cost. **Second priority.**
+  If no pair is available, measure routed copies of the isolated
+  store against the same macro placement. A store comparison cannot
+  pass a full-chip qualification.
+
+### 21:05 UTC · Try to falsify the interruption rule at the edges
+
+1. Compare the complete schedule of the next tick against a small
+   independent model in the machine. Arbitrary legal or unreachable
+   initial state makes it possible to stop time exactly as a force
+   arrives with no active tick, in the middle of a delay or a flag
+   poll. Check the retry word as well as the status bit. Test every
+   machine on E1 and on E2, including the one intentional change in
+   timeout handling. Price is local solver time only. Require an
+   altered idle write, countdown, release, retry or issue decision
+   to fail. The first ten deliberate changes already failed on E1,
+   but none deleted the wait on entry to the slot while idle.
+2. A longer stream of pseudorandom forced writes would sample only
+   a small fraction of the phase and delay combinations. Keep the
+   existing pin replays to demonstrate reachable operation and use
+   the independent next-state check to cover the remaining cases.
+
+### 21:10 UTC · Reuse the original placement records
+
+* The source tree for the recorded 46% control in run 50691903293
+  is exactly the tagged hardware. The archived log and the fair-only
+  log both report 0.4600 for the first placement at a 40% request.
+  Both have the preliminary timing file from step 47. The original
+  ZIP contains 505,510,487 bytes. The two direct downloads stopped
+  on a 403 at the archive host. The other transport has a 32 MiB
+  transfer limit. No metrics obtained from this control yet.
+* **Next.** Ask one short read-only job to verify the original ZIP
+  digest, save the intermediate reports from it and return their
+  checksums. Five local controls passed, including rejection of
+  a missing step, a second copy and a different archive. Extracting
+  this data needs no synthesis and no layout. Comparing the preliminary
+  pass to a final repaired route would give a misleading answer.
+* The [link timeline](../experiments/design3/bridge/timeline.html)
+  shows when USB is active on its own, when both transmitters are
+  active and when only the network frame is advancing. The new
+  version passed six widths in a local browser with no network
+  requests and all labels visible. The first lost ACK forces a USB
+  replay with no second copy of the corresponding network frame.

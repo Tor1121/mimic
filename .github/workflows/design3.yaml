@@ -8,6 +8,31 @@ permissions:
 # Only a deliberately labelled trial starts additional jobs.
 # The existing workflows and their tests always run independently.
 jobs:
+  design3-reference:
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[reference design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Copy the archived control reports from the original 46% start
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/${{ github.repository }}/git/trees/33cdce2e3d9819edf98f3d61df03607b8c1d1d65 --jq '.tree[] | select(.path=="src") | .sha')" = 9ee3be291a15e3c1265f8ba729b41dde86263eca
+          gh api repos/${{ github.repository }}/actions/artifacts/17411790100/zip > "$RUNNER_TEMP/control.zip"
+          python3 -B experiments/design3/fair/control.py "$RUNNER_TEMP/control.zip" control46
+      - uses: actions/upload-artifact@v7
+        with:
+          name: d3-control-46
+          path: control46/
+          if-no-files-found: error
+
   design3-routes:
     if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[measured design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
     runs-on: ubuntu-24.04
