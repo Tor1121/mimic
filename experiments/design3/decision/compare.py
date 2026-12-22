@@ -83,6 +83,8 @@ def reviewed(paths,preview):
     if not preview:
         verdict=assess.decide(loaded)
         require(verdict["physical_bar"],"No physical pass")
+        for row in loaded:
+            assess.submission(row)
         loaded=[loaded[i] for i in verdict["selection"]]
         for row in loaded:
             require(not row.get("unverified"),"Not certified")

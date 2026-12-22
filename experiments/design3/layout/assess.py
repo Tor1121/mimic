@@ -17,6 +17,15 @@ from reserve.decision import checks_pass, VIEWS, SLOW, TYP, FAST
 LAB = Path(__file__).resolve().parents[1]
 IDENTITY = load(LAB/"identity.json")
 PIN_LIST = "c92aef52445b1583fced56de94593bc8ae0a3fe40666ae1d6b8d4a0aadc62614"
+PLAN = ("physical", "logic", "gate", "inherited", "precheck", "links", "additional",
+        "return", "pair", "overlay", "timed-slow", "timed-fast")
+
+
+def submission(row):
+    """A complete exploratory plan can still omit required signoff tests."""
+    require(load(LAB/"layout/post-suites.json") == list(PLAN), "Changed signoff requirements")
+    require(row.get("post_suites") == sorted(PLAN), "Incomplete layout plan")
+    return row
 
 
 def provenance(row):
@@ -113,7 +122,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("record", type=Path, nargs="+")
     args = p.parse_args()
-    result = decide([load(f) for f in args.record])
+    result = decide([submission(load(f)) for f in args.record])
     print(json.dumps(result, indent=2))
     if not result["physical_bar"]:
         raise SystemExit(1)

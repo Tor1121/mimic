@@ -3140,3 +3140,116 @@ then 53% for its independent placement. Each costs a full route.
 Launch both and start repair only for the two completed D2 inputs.
 Reconsider 49% once the final database and timing are available.
 The two board reruns use the named recovery callback tested locally.
+
+### 18:53 UTC · A second chip as a flight recorder, ranked before building
+
+* Pushed `de9cfd8` and verified all six requested jobs in
+  [the new run](https://github.com/Tor1121/mimic/actions/runs/51140592160).
+  The earlier C2 link launcher was restarted after correcting the
+  comparison file. All six complete two-chip trials now reproduce
+  [the D2 record](../experiments/design3/learn/waveforms/link.json).
+  Each runs 55,580 clocks. The separate four-state clean trial is
+  still in progress.
+* **First.** Let a second chip recover the whole USB-to-Ethernet
+  exchange *after* it is over. Listen to just D−, D+ and one
+  Ethernet level. No trigger or data sent by the host after arming.
+  A judge could start the exchange after an unknown delay, then
+  decode the report independently from the second chip's SRAM.
+  The old queue recorder gets 380 three-bit samples after the
+  trigger. The old store analyser has history but samples once
+  every five clocks. Aim for **5,120 three-bit samples including
+  history with no missing 48 MHz edge**, even across ring wraps.
+  Two machines acquire and pack, a third detects the end of the burst.
+  Budget the whole 1,024-word SRAM and one FIFO link, no new gates.
+  A single skipped sample, displaced wrap or discrepancy with
+  the source waveform rejects it.
+* **Second.** Prove lossless acquisition independent of the number
+  of wraps and data values. Then put both package instances on
+  the same clock with a cable delay, read the second over SPI
+  after it freezes, and recover the exchange without simulator
+  internals. Deliberately change one wire. The receiver should
+  find the damage without knowing the transmitted report.
+* **Third.** Four arbitrary probes need four clocks per halfword.
+  The first schedule has no spare instruction for a trigger and
+  wrap at that rate. Prefer a continuous three-wire recording
+  covering two complete protocols to a wider capture with a gap.
+
+### 19:00 UTC · First ring captures and independent timing
+
+* The [common rerun on D2](https://github.com/Tor1121/mimic/actions/runs/51054846520)
+  finished. Archive 17571298512 passed the raw reader. The five
+  capture errors are gone. **2,820 passed, 32 expected failures**,
+  7,116 replayed chips, 105,554,445 clocks, 43 exclusions as before.
+  The separate documentation check passed 231 tests and rechecked
+  all 101 rows of the survey.
+* Recomputed D2 at 50% from saved views and extracted capacitances
+  and resistances. The six slacks matched the original run exactly
+  at all three corners. Slow +0.910031/+1.031265 ns, typical
+  +4.603737/+0.485884 ns, fast +5.223949/+0.177998 ns. No violations.
+  Delay file hashes differ from the originals. Keep the regenerated
+  files as separate evidence. The independent slow simulation uses
+  the very same bytes as this rerun. It has started loading delays.
+* The first [recorder](../experiments/design3/scope/record.pio)
+  in the D2 model sampled random inputs on every edge. With an
+  edge on clock 5,689 the stored window was exactly [578, 5698),
+  next word 116. Freeze drains the input queue to avoid reporting
+  a false overflow while the host is away. The second run used
+  real output from the relay model after 7,109 idle clocks. Recovered
+  all **5,120** samples at [5388, 10508), next word 54. The separate
+  [decoder](../experiments/design3/scope/decode.py) recovered
+  `010fffffff000ba0` from each protocol without access to either
+  model. ACK [2304, 2376) overlapped the frame [2311, 5076) by
+  65 clocks. The positive wire alone cannot check the complement.
+  These captures use only the original instruction set and store.
+  Test them on both earlier designs too.
+
+### 19:04 UTC · Rank a third direction while the queues drain
+
+* **First.** Carry an unpredictable network payload across a USB
+  connection that starts at address zero, then transmit a newly
+  generated network frame. Let a judge choose the bytes only after
+  configuration. Enumerate two chips at 48 MHz. Cost two packages,
+  the receive store and an explicit controller setup step on the
+  device at the transition. Test an invalid datagram with correct
+  frame check, a lost ACK and the 48,000-clock cadence. Prefer this
+  over a preconfigured USB exchange if the handoff fits.
+* **Second.** If handoff misses its slot, isolate it and test
+  free-running chips after preconfiguration. This would still
+  test report and retry behaviour with no host during the exchange.
+* **Third.** Export unified packet traces if useful. They let
+  another reader check the captures but add no hardware behaviour.
+* The decision already required a complete 12-suite manifest.
+  Found that the physical command used alone allowed a shorter
+  self-consistent plan, e.g. removing both timed corners everywhere.
+  Bound the public certification, assessment and page paths to
+  the whole list too. Keep partial grades for experiments.
+
+### 19:10 UTC · Three layouts for the full check
+
+* The second common result, C2 archive 17581813223 from the same run,
+  passed the raw reader with the same case counts, clocks and replay
+  table hash as D2. Stored both lists of checksums. The older C2 links
+  job ran only the repeated report, which passed. The reader rejected
+  it for omitting the single report, confirming the same import
+  collision already corrected for the next run. No test edits.
+* A total of 121 plan, assessment, selection and comparison checks
+  passed including 14 new requirements for the public readers.
+  Rebuilt the C2 viewer as well as D2. The C2 module occupies 51,900
+  base64 bytes. The native comparison passed.
+* [Recorder replay](../experiments/design3/scope/replay.json)
+  passed directly on main, candidate-A, C2 and D2 without a
+  receiver model. Each ran 37 trials, 896,969 clocks, 189,440
+  stored samples checked, all 14 pin bases, every trigger phase,
+  the last and first words on a wrap, up to 64 laps. One wrong
+  expected bit and one changed wire clock both failed a store read
+  as intended. A rising edge left 3 to 13 further samples. Started
+  the unbounded acquisition proof with arbitrary probe values.
+* With jobs over five hours in queue, start the whole check now on
+  one circuit with three already measured placements. C2 at 48, 49,
+  50% initial density (requested 40, 49, 50%). Its weakest measured
+  setup and hold are +1.042794 and +0.184763 ns. All three meet
+  the numerical floor. Choose them ahead of 51% for both margins.
+  These are exploratory until the complete checks pass. Hold
+  improvements and the remaining D2 placements continue in parallel.
+  Verified all fifteen parent archives exist and checked the revised
+  matrix with actionlint.

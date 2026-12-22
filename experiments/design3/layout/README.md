@@ -66,8 +66,11 @@ For an incomplete route use `restore.py WORK REPORTS --diagnostic`
 after a fresh preparation. This path issues no certificate.
 
 The [list of suites](post-suites.json) is shipped with each verification
-archive. A missing archive, unfinished test, mismatched plan, duplicate
-record or results for two different layouts fail certification. Extract
+archive. Both command lines below and the final decision require all
+twelve suites, even if every archive has the same shortened plan. The
+library can also grade a partial experiment against its own plan.
+A missing archive, unfinished test, mismatched plan, duplicate record
+or results for two different layouts fail certification. Extract
 each result archive to its own subdirectory under one route directory.
 Preserve both `results` and the input evidence. For instance,
 

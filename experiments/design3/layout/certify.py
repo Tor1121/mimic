@@ -8,7 +8,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-from assess import PIN_LIST, LAB, grade, minimum_slacks
+from assess import PIN_LIST, LAB, grade, minimum_slacks, submission
 from restore import load, digest, require
 from reserve.completion import count
 from rules import boxes, FIELD
@@ -191,4 +191,4 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("results", type=Path, help="Separate, unpacked result archives for a single route")
     a = p.parse_args()
-    print(json.dumps(certify(a.results), indent=2))
+    print(json.dumps(submission(certify(a.results)), indent=2))

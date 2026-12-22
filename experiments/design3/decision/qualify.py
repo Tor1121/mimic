@@ -26,11 +26,10 @@ def join(digital, routes):
             "Incomplete digital evidence")
     require(all(digital[k] == reference[k] for k in ("tree", "src")), "Different digital source")
     require(len(routes) >= 3, "Need three layouts")
-    suites = sorted(json.loads((compare.LAB/"layout/post-suites.json").read_bytes()))
     for row in routes:
         require(row["variant"] == variant and row["src"] == digital["src"]
                 and row["staged_tree"] == digital["tree"], "Mixed digital and physical inputs")
-        require(row["post_suites"] == suites, "Incomplete layout plan")
+        compare.assess.submission(row)
         require(not row.get("unverified"), "Unverified layout")
     verdict = compare.assess.decide(routes)
     require(verdict["physical_bar"], "No passing set")

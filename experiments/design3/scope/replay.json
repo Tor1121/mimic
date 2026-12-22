@@ -1,0 +1,38 @@
+{
+  "runs": 37,
+  "clocks": 896969,
+  "samples": 189440,
+  "faults": 2,
+  "sha256": "4cfa43462de95ed5c8f2742f1f380f50be784a3e77975346e94f2bbb9a224aec",
+  "after": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "example": {
+    "name": "wrap-01",
+    "base": 1,
+    "trigger": 10224,
+    "after": 13,
+    "cursor": 0,
+    "sha256": "164a9cc270640fd82890a526ac407b941ec282aec931c5a234969cedff253f6a",
+    "clocks": 12716
+  },
+  "longest": {
+    "name": "lap-64",
+    "base": 12,
+    "trigger": 327873,
+    "after": 4,
+    "cursor": 40,
+    "sha256": "cb1e06446c8af120b27ed14d69fa481f6b0e48d93df785536984b6884441d5f7",
+    "clocks": 330365
+  }
+}
