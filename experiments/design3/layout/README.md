@@ -69,6 +69,10 @@ The [list of suites](post-suites.json) is shipped with each verification
 archive. Both command lines below and the final decision require all
 twelve suites, even if every archive has the same shortened plan. The
 library can also grade a partial experiment against its own plan.
+For the first full set, use the three original C2 layouts from
+[one run](https://github.com/Tor1121/mimic/actions/runs/51035967233).
+Their archive suffixes 40, 49 and 50 denote requests. Their measured
+initial densities are 48, 49 and 50 percent.
 A missing archive, unfinished test, mismatched plan, duplicate record
 or results for two different layouts fail certification. Extract
 each result archive to its own subdirectory under one route directory.
