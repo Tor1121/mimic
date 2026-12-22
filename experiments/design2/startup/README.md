@@ -195,3 +195,22 @@ frame and poll on the same chip without resetting it.
 **What I did not check.** This measures the startup commands in a
 digital simulation. It does not measure the time a board takes to
 prepare them. The host must choose whether to preserve memory.
+
+## Compare the complete readouts
+
+[The saved output](readback.txt) includes both tests on each finished
+layout. Each block starts with the path of the routing record. The
+two commands use the netlist named there. Only the local path before
+`readback.sv` has been removed from the output. To repeat the check
+on another machine, redirect the output of `readback.py` and then
+`clear_pins.py` into the same file in that order.
+
+```sh
+python3 -B experiments/design2/test_store_receipts.py
+```
+
+The check requires the netlist hash twice, the five unknown clocks
+in the control and the counts on each recorded gate row in the
+notebook. It checks both costs from the simulation end times, using 24 bits per instruction
+write and 40 per ordinary transfer. It also tries six deliberate
+errors per route, including a missing write and a wrong end time.

@@ -1,0 +1,44 @@
+### results/routed-40.json
+MHz 48
+Netlist edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93
+CONTROL word=34 read=57359 state=57360 miso=57659 duration=5
+readback.sv:138: $finish called at 1201497418 (1ps)
+
+PASS poll rises=58323 transfers=156 writes=35 reads=36 bits=5534
+readback.sv:138: $finish called at 1215097418 (1ps)
+
+MHz 48
+Netlist edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93
+INITIALIZED rises=9104 transfers=18 writes=1024 reads=1
+PASS initialized rises=66668 transfers=172 writes=34 reads=36 bits=5534
+readback.sv:138: $finish called at 1388965450 (1ps)
+
+### results/routed-47.json
+MHz 48
+Netlist f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73
+CONTROL word=34 read=57359 state=57360 miso=57659 duration=5
+readback.sv:138: $finish called at 1201497418 (1ps)
+
+PASS poll rises=58323 transfers=156 writes=35 reads=36 bits=5534
+readback.sv:138: $finish called at 1215097418 (1ps)
+
+MHz 48
+Netlist f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73
+INITIALIZED rises=9104 transfers=18 writes=1024 reads=1
+PASS initialized rises=66668 transfers=172 writes=34 reads=36 bits=5534
+readback.sv:138: $finish called at 1388965450 (1ps)
+
+### results/routed-48.json
+MHz 48
+Netlist e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d
+CONTROL word=34 read=57359 state=57360 miso=57659 duration=5
+readback.sv:138: $finish called at 1201497418 (1ps)
+
+PASS poll rises=58323 transfers=156 writes=35 reads=36 bits=5534
+readback.sv:138: $finish called at 1215097418 (1ps)
+
+MHz 48
+Netlist e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d
+INITIALIZED rises=9104 transfers=18 writes=1024 reads=1
+PASS initialized rises=66668 transfers=172 writes=34 reads=36 bits=5534
+readback.sv:138: $finish called at 1388965450 (1ps)

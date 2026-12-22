@@ -3637,15 +3637,18 @@ that polling left the stream alone and then allowed the final write.
 The [short pin test](../experiments/design2/startup/readback.sv)
 starts directly with Ethernet. Its clock numbers differ from the
 longer trace above. The three middle columns give the first affected
-edge in the original program. The last column covers the entire
-guarded run with no unknowns.
+edge in the original program. The last two columns count all rising edges
+in each successful run. The cold start is explained below. All gate
+runs use 48 MHz. The percentages are placement requests.
 
-| Chip and clock | Unwritten read | Stored X | First MISO X | Guarded run (rising edges) |
-| --- | ---: | ---: | ---: | ---: |
-| Frozen RTL, 40 MHz | 47,131 | 47,132 | 47,380 | 47,933 |
-| Candidate RTL, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 |
-| 40% from the board build, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 |
-| 47% with extra hold, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 |
+| Chip and clock | Unwritten read | Stored X | First MISO X | Guarded run | Cold start and read |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen RTL, 40 MHz | 47,131 | 47,132 | 47,380 | 47,933 | 55,229 |
+| Candidate RTL, 48 MHz | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
+| Original 40%, [`edc025a03d15`](../experiments/design2/results/routed-40.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
+| Original 47%, [`f6e591fd5e14`](../experiments/design2/results/routed-47.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
+| Original 48%, [`e29f9891e3e6`](../experiments/design2/results/routed-48.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
+| Extra hold 47%, `b07c69514ff2` (provisional) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
 
 All inputs were driven from the first clock. Both versions read
 the complete 65-byte frame and its good verdict through SPI.
@@ -3690,12 +3693,20 @@ The host then ran the unmodified store receiver, which fetched word
 34 after the CRC flag. This time the word was known. RTL ran 66,668
 rising edges in total, including reset, setup and the entire read.
 
-Both gate runs also passed for 66,668 rising edges, with every
-input driven and every output and all 5,534 stored bits checked at
-both half clocks. I used the 40% netlist from build `50691903293`
-and the 47% one with extra hold. Each checked 1,024 consecutive
-writes of zero, one refresh of word zero, then the 34 original
-frame writes and 36 reads. No memory value was forced.
+The cold start passed for 66,668 rising edges on each original
+route and the 47% route with extra hold. Every input was driven
+and all outputs and 5,534 stored bits were checked twice a clock.
+Each run checked 1,024 consecutive writes of zero, one refresh of
+word zero, then the 34 original frame writes and 36 reads. No memory
+value was forced. The [transcripts](../experiments/design2/startup/readback.txt)
+give both tests for all three original layouts. The 40% netlist
+matches build `50691903293`. At 48% the first attempt stopped after
+the control. I reran both cases and used only the complete log.
+
+The [check](../experiments/design2/test_store_receipts.py) matched
+all three pairs of transcripts to the routing records and notebook.
+It rejected 18 deliberate errors, including a missing write, a wrong
+time and a netlist from a different route.
 
 **What I did not check.** A warm reset retains data which this option
 would erase. I did not run it on a board or measure the host's own
