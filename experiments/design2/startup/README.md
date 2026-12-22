@@ -457,8 +457,8 @@ To keep it, add `--keep` followed by a new directory name.
 
 ```sh
 startup=experiments/design2/startup
-python3 -B "$startup/timed_saved.py" "$chip" "$netlist" "$slow_sdf" slow >slow.log
-python3 -B "$startup/timed_saved.py" "$chip" "$netlist" "$fast_sdf" fast >fast.log
+python3 -B "$startup/timed_saved.py" "$candidate" "$netlist" "$slow_sdf" slow >slow.log
+python3 -B "$startup/timed_saved.py" "$candidate" "$netlist" "$fast_sdf" fast >fast.log
 tail -1 slow.log
 tail -1 fast.log
 ```

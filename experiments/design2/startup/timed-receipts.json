@@ -1,5 +1,203 @@
 [
   {
+    "layout": "results/routed-40.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        7190,
+        7070
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [
+        4642,
+        4643,
+        4646,
+        4647,
+        4650,
+        4651,
+        4653,
+        4656,
+        4657,
+        4658,
+        4659,
+        4662
+      ],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 82,
+      "pins_ps": 7502,
+      "reset_ps": 12133,
+      "state_ps": 12133,
+      "unknown": 82
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "06ecf0f41291fdc5291fea6b021594be0bb5710067b3fc3b62516a59e5921f75",
+    "state": 5534,
+    "timing": {
+      "corner": "slow",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 94516,
+      "wire_delays": 97358,
+      "zero_wire_delays": 23852
+    }
+  },
+  {
+    "layout": "results/routed-40.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        2630,
+        2600
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 0,
+      "pins_ps": 3071,
+      "reset_ps": 4815,
+      "state_ps": 4815,
+      "unknown": 0
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "2e44fa2b472bbdd62bf01f23a74b135e6b6dd4e26f024c805c31e5fe028fba1f",
+    "state": 5534,
+    "timing": {
+      "corner": "fast",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 94516,
+      "wire_delays": 97358,
+      "zero_wire_delays": 24983
+    }
+  },
+  {
+    "layout": "results/routed-47.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        7200,
+        7080
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [
+        3230,
+        3231,
+        3234,
+        3235,
+        3336,
+        3337,
+        3338,
+        3339,
+        3340,
+        3341,
+        3342,
+        3343
+      ],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 399,
+      "pins_ps": 7244,
+      "reset_ps": 12470,
+      "state_ps": 12470,
+      "unknown": 399
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "3603cf1c8c5feda6b590fbdbeb32af0de20003fc65623ab84e857575a9f491b8",
+    "state": 5534,
+    "timing": {
+      "corner": "slow",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 95090,
+      "wire_delays": 97919,
+      "zero_wire_delays": 23973
+    }
+  },
+  {
+    "layout": "results/routed-47.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        2630,
+        2600
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "f6e591fd5e1470c24c4e67b01859871c749d0f26aafd991016930576d7c4fd73",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 0,
+      "pins_ps": 2947,
+      "reset_ps": 4935,
+      "state_ps": 4935,
+      "unknown": 0
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "f43fd9c2b704daf8519e457360af8c3ce4ce493e90dfdc767ad1bf073f0efc00",
+    "state": 5534,
+    "timing": {
+      "corner": "fast",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 95090,
+      "wire_delays": 97919,
+      "zero_wire_delays": 25093
+    }
+  },
+  {
     "layout": "results/routed-48.json",
     "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
     "control_ps": [
@@ -96,6 +294,303 @@
       "paths_checked": 94775,
       "wire_delays": 97613,
       "zero_wire_delays": 25334
+    }
+  },
+  {
+    "layout": "reserve/combined/joined-40.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        7190,
+        7070
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [
+        4642,
+        4643,
+        4646,
+        4647,
+        4650,
+        4651,
+        4653,
+        4656,
+        4657,
+        4658,
+        4659,
+        4662
+      ],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 82,
+      "pins_ps": 7502,
+      "reset_ps": 12133,
+      "state_ps": 12133,
+      "unknown": 82
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "0516be090018f550a53b2dc1e5c5dd09e3d0d63c28c8fd2df569d5b1078be67a",
+    "state": 5534,
+    "timing": {
+      "corner": "slow",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 94627,
+      "wire_delays": 97469,
+      "zero_wire_delays": 23965
+    }
+  },
+  {
+    "layout": "reserve/combined/joined-40.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        2630,
+        2600
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 0,
+      "pins_ps": 3071,
+      "reset_ps": 4815,
+      "state_ps": 4815,
+      "unknown": 0
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "535c213838ca9c3ef939d3bf533e7b7d4ed9b8bc0cc51177ab62f9dc284d623c",
+    "state": 5534,
+    "timing": {
+      "corner": "fast",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 94627,
+      "wire_delays": 97469,
+      "zero_wire_delays": 25095
+    }
+  },
+  {
+    "layout": "reserve/combined/joined-47.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        7200,
+        7080
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [
+        3230,
+        3231,
+        3234,
+        3235,
+        3336,
+        3337,
+        3338,
+        3339,
+        3340,
+        3341,
+        3342,
+        3343
+      ],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 399,
+      "pins_ps": 7244,
+      "reset_ps": 12470,
+      "state_ps": 12470,
+      "unknown": 399
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "1eebd9fcf9ca1dfe7369e28ad5af15144e93a17c0d09f315deddf8dfb789f58c",
+    "state": 5534,
+    "timing": {
+      "corner": "slow",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 95141,
+      "wire_delays": 97970,
+      "zero_wire_delays": 24029
+    }
+  },
+  {
+    "layout": "reserve/combined/joined-47.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        2630,
+        2600
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 0,
+      "pins_ps": 2947,
+      "reset_ps": 4935,
+      "state_ps": 4935,
+      "unknown": 0
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "32842c651e4a8f4ca2b4ffa27d642c87ed0987c202f8275019fa03007e3704f0",
+    "state": 5534,
+    "timing": {
+      "corner": "fast",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 95141,
+      "wire_delays": 97970,
+      "zero_wire_delays": 25150
+    }
+  },
+  {
+    "layout": "reserve/combined/joined-48.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        7200,
+        7080
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "308bde23768a207a764702546be97e0fb48bf9aa0d9757b1ba4725834a7eea59",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [
+        3336,
+        3342,
+        3343,
+        3344,
+        3345,
+        3346,
+        3348,
+        3349,
+        3350,
+        3352,
+        3358,
+        3360
+      ],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 68,
+      "pins_ps": 7111,
+      "reset_ps": 11614,
+      "state_ps": 11614,
+      "unknown": 68
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "804e2099426a021eab3cb299a4cf311cfda7b2b37576de904d0456f5b912283a",
+    "state": 5534,
+    "timing": {
+      "corner": "slow",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 94929,
+      "wire_delays": 97769,
+      "zero_wire_delays": 24374
+    }
+  },
+  {
+    "layout": "reserve/combined/joined-48.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        2630,
+        2600
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "308bde23768a207a764702546be97e0fb48bf9aa0d9757b1ba4725834a7eea59",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 0,
+      "pins_ps": 3028,
+      "reset_ps": 4559,
+      "state_ps": 4559,
+      "unknown": 0
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "1aa405584b7eefd220b9e52f99c983cadf276938c674044d60261124eee7a5b6",
+    "state": 5534,
+    "timing": {
+      "corner": "fast",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 94929,
+      "wire_delays": 97769,
+      "zero_wire_delays": 25457
     }
   }
 ]

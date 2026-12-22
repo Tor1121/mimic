@@ -4387,7 +4387,11 @@ establish a safe release time in silicon.
 
 ### Does the saved verdict still work with wire delays?
 
-**All three frames came back correctly with slow and fast delays.**
+**All twelve runs passed.** I checked all three ordinary layouts
+and all three with extra hold margin at the slow and fast corners.
+Every frame came back correctly. Every read stayed inside written
+memory. All outputs and stored bits stayed known from just before
+the first rising edge to the last reply.
 The [test](../experiments/design2/startup/README.md#read-three-frames-with-extracted-delays)
 holds the clock low for 100 ns after asserting reset. Every input
 has a driver from the start. The clock then runs with 10,417 ps
@@ -4415,8 +4419,18 @@ include the command and input file checksums.
 
 | Layout | Request | Corner | Waiting | Unknown Q | Pins (ps) | Reset inputs (ps) | Q (ps) | Cell paths | Wires |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 40% | slow | 82 | 82 | 7,502 | 12,133 | 12,133 | 94,516 | 97,358 |
+| Original | 40% | fast | 0 | 0 | 3,071 | 4,815 | 4,815 | 94,516 | 97,358 |
+| Original | 47% | slow | 399 | 399 | 7,244 | 12,470 | 12,470 | 95,090 | 97,919 |
+| Original | 47% | fast | 0 | 0 | 2,947 | 4,935 | 4,935 | 95,090 | 97,919 |
 | Original | 48% | slow | 68 | 68 | 7,110 | 11,614 | 11,614 | 94,775 | 97,613 |
 | Original | 48% | fast | 0 | 0 | 3,022 | 4,559 | 4,559 | 94,775 | 97,613 |
+| Extra hold | 40% | slow | 82 | 82 | 7,502 | 12,133 | 12,133 | 94,627 | 97,469 |
+| Extra hold | 40% | fast | 0 | 0 | 3,071 | 4,815 | 4,815 | 94,627 | 97,469 |
+| Extra hold | 47% | slow | 399 | 399 | 7,244 | 12,470 | 12,470 | 95,141 | 97,970 |
+| Extra hold | 47% | fast | 0 | 0 | 2,947 | 4,935 | 4,935 | 95,141 | 97,970 |
+| Extra hold | 48% | slow | 68 | 68 | 7,111 | 11,614 | 11,614 | 94,929 | 97,769 |
+| Extra hold | 48% | fast | 0 | 0 | 3,028 | 4,559 | 4,559 | 94,929 | 97,769 |
 
 On the original 48% layout the first 12 unknown bits matched
 the first 12 late reset inputs in the calculation. The latest
@@ -4431,11 +4445,12 @@ the 68 bits described above. With the extra time the simulation
 finished but the reader rejected an unrecognized warning in the
 combined log. I kept the two output streams separate until exit
 and repeated the run. The exact text of the first warning was
-lost. Both new logs account for every timing warning. The two
-audits match those for the earlier protocol switch on the same
-layout. There were 54,793 unsupported conditions and 5,574
-unsupported timing-check blocks per corner. The audit checked
-all unconditional paths and the delays on all 16 memory outputs.
+lost. Each of the twelve complete logs accounts for every timing
+warning. The six audits on the ordinary layouts match those for
+the earlier protocol switch. Each run omitted 54,793 conditions
+and 5,574 timing-check blocks that the simulator does not support.
+The audit checked all unconditional paths and the delays on all
+16 memory outputs.
 
 **What I did not check.** The memory output model uses a single
 bound for its 16 bits. I did not check all packet phases, the
