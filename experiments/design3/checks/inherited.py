@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 ORIGIN = "773f7fb7de14f41ede6586c1e976e08766734a80"
 ROOT = Path(__file__).resolve().parents[3]
-PIN_COUNT = dict(c2=5724, d2=5725)
+PIN_COUNT = dict(c2=5724, d2=5726)
 ACK = [("65", "0", "40", "35"), ("65", "1", "40", "35"), ("64", "1", "39", "34")]
 
 

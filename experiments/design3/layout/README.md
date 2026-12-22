@@ -84,7 +84,7 @@ python3 -B "$lab/layout/assess.py" "$work/49.json" "$work/50.json" "$work/51.jso
   package tests. **Return** checks damaged reports and replies in
   both directions. **Inherited** compares both SPI transcripts to
   [the frozen workload results](../checks/tagged.json) and checks
-  all 5,724 (C2) or 5,725 (D2) state elements for unknowns in the
+  all 5,724 (C2) or 5,726 (D2) state elements for unknowns in the
   receiver trial. The saved values exclude the SRAM cells. The test
   separately checks early SRAM access. The control reads use the
   same command bytes, timestamps, expected data and two inserted

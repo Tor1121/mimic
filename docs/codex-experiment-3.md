@@ -2391,3 +2391,211 @@ have a SAT witness. The combined step is still running.
    clocked at one quarter of the core clock with the filter disabled.
    A separate experiment can use abusive samples, labeled as such.
    The purpose is page service. The FIFO can fill and reject writes.
+
+### 15:54 UTC. Extend the learned-program proof
+
+* D2 matched the first C2 service proof. Both models now pass the
+  arbitrary 60-bit table check with six witnesses, the two wrong
+  reader controls, all 20 writer positions and the short-shift
+  control. The first service proof ties the upper 27 input bits
+  to zero. Lifting that condition matters because the package
+  example leaves chip select high.
+1. Allow arbitrary high bits and check that changing roles is
+   impossible. Prove the rearm steps and the result of presenting
+   a reserved zero key, including the return page number and write
+   masks. Preserve the same engine RTL. Price several more SAT
+   witnesses and a separate reader for the proof logs.
+2. Challenge the new argument with a program with a changed return
+   page. Check that the real chip fails at the next teaching session
+   even if the initial answers still agree. Price one negative replay.
+
+### 16:04 UTC. The first reply and the return to teaching
+
+* The early-query test failed twice while developing its expected
+  trace. Clock 696 lost the one-clock query. Clock 697 accepted it
+  and held the new value for **two** clocks, until the same machine
+  wrote again. After changing that expectation, the return experiment
+  found an off-by-one-slot error. SM1 hands off at 1,784, so the
+  changed code first shows on the pins at 1,884, not 1,983.
+* With those two independent predictions fixed, C2 and D2 passed all
+  four good tapes and failed the corresponding bad expectations on
+  the exact clocks 699, 700, 846 and 1,884. A reserved zero key keeps
+  the preceding reply. Changing B803 to B003 in the program left
+  the first 901 answers unchanged but reloaded page 0 instead of
+  returning to teaching. No RTL or existing test changes.
+* C2 proved the adjusted host charges. Eleven witnesses included
+  simultaneous contention, duplicate loads and each type of stall.
+  Allowing a FIFO access to act as a sequenced write broke the
+  claim as expected. The pin-spacing proof with two samples per
+  half-cycle passed at gaps 8 and 32. Added a separate proof that
+  reset cannot hide a strobe in the ignored synchronizer prefix.
+  D2 passed this reset case, its unconstrained SPI spacing and
+  its core address decode. Both longer spacing cases are open.
+
+### 16:10 UTC. Check the SPI mechanism without a long unroll
+
+* All 101 survey entries accounted for after adding reset through
+  configuration to row 317 and D2's direct issue to row 369.
+  C2 passed the wider service induction and detected both the
+  permuted key and the corrupted table. The first audit of that
+  directory while the negative proof was running rejected the
+  unfinished log. The standalone reader passed 31 checks.
+* Four-machine charging proofs can use an entire SPI level trace.
+  The 53-state window for a three-clock SCK half is still solving.
+  The alternative below separates two small facts and also covers
+  unequal high and low dwell times.
+
+1. Prove two counts of receiver rising edges, independent of time,
+   with the actual receiver's bit, byte and command state. One
+   counter follows the next possible access, one the next possible
+   access outside a FIFO. In parallel bound the distance between
+   two detected edges, for arbitrary input samples and for physical
+   dwell constraints. This avoids needing to trust long unrolls
+   for the final answer. Price two short formal harnesses.
+2. Validate the timing arithmetic and witness frames independently,
+   including forcing a one-clock-too-fast interface as a negative
+   control. Compare with the existing whole-window runs where
+   available. No change to logic or area.
+
+### 16:11–16:13 UTC. First D2 route
+
+* [D2 50%](../experiments/design3/layout/evidence/d2-50.json)
+  finished on source 3e76f18. The archive digest and two reads of
+  the three STA reports agree. Minimum setup +0.910031 ns, hold
+  +0.177998 ns. 44,275 cells, 648,349 µm² of logic, 3,309,967 µm of
+  wire, 0.242590 / 0.186279 mV supply drop. 2,963 latches and
+  115,232 SRAM markers. No errors in timing, power, macro DRC
+  classification, overlap or latch checks. Needs the downstream
+  checks, two more placements and a comparison after hold repair.
+* The short receiver proof established both rising-edge counts
+  with four examples. The first unrestricted edge proof stopped
+  before solving. Yosys retained two disabled assumptions and
+  the guard rejected them. Changed to a generate block to leave
+  these assumptions out entirely in the raw case.
+
+### 16:14–16:17 UTC. What the routed D2 monitor sees
+
+* The first ad hoc count command omitted the path set by the
+  original workload and could not import its monitor. Through
+  the workload's own import, the monitor found **5,726** distinct
+  state cells at D2 50% (2,763 flops and 2,963 latches). My
+  earlier estimate from adding a single global bit was one short.
+  C2 at 48% has 5,724 as predicted. Enforce the measured counts.
+  All 24 tests for inherited records passed.
+* The D2 physical, database and path archives also passed individual
+  digest checks. The first D2 hold preflight joined all views,
+  restored the route, read 2,000 paths each way at all three corners
+  and selected 80 data inputs for 30 long, 20 medium and 30 short
+  delays. This is a proposed repair, no new slack figure.
+* C2 and D2 both passed the receiver step and eight rise-spacing
+  cases with raw or fixed-filter pin samples. D2 passed the load
+  charges, the eleven witnesses and the broken decoder check.
+  First review of the evidence rejected a register repeated in
+  initial values and displayed signals. Require identical values
+  across the two blocks and unique names in each. This revealed
+  a further parsing problem in the sampling windows.
+
+### 16:18–16:22 UTC. Check from the outside
+
+* In the window evidence the compact range names are [0] and
+  [2_0]. The first range fix accepted only [0] and [2:0]. The
+  next accepted the actual encoding, checked it against the whole
+  vector and reconstructed both tight SCK edges for every filter
+  witness. D2 passed. An empty-line damage control then raised the
+  wrong exception. Rejected it explicitly. 39 reader, cost and
+  waveform tests passed, including all strobe-class sequences up
+  to length eight for each of the six gaps.
+* C2 passed the [teaching package test](../experiments/design3/learn/package.py).
+  Two-state simulation. 214 SPI writes in 50,928 setup clocks and
+  zero host accesses in 3,622 service clocks. All replies matched.
+  The priority control had no ready response in 1,747 clocks.
+  An edited dispatch caused 2,924 pin mismatches starting at 698.
+  Started the D2 experiment with four-state simulation.
+
+### 16:22 UTC. Rank a stronger use of learning before building
+
+1. **Learn the timing as well as the value of a reply.** Show a
+   chip 15 four-wire waveforms only after the host goes away.
+   Ask in a different order. Have it play back all transitions of
+   the selected waveform at their original rate or at three times
+   that rate. No clock, length or data field in the PIO upload
+   knows the data to be played. Each trace is a 31-sample program
+   built from the observed levels, with a separate valid signal
+   and a fixed return. One recorder, one responder, two workers
+   occupying the store, 17 store pages, four released inputs and
+   five driven outputs on the bidirectional and dedicated pads
+   combined, and control pins. The budget is 16 million input
+   samples and 48 million burst output samples per second. Reject
+   a wrong transition, early answer, hidden host intervention or
+   program outside the specified opcode family. The test needs a
+   timing model, new PIO and independent pin replay. No new gates.
+2. If the unconstrained examples work, feed the resulting signals
+   into a real protocol receiver. Compare changing the captured
+   signal with editing just the query. A package run costs
+   additional simulation time. Keep the response length and clock
+   limits explicit. Prefer this to adding another unrelated bus.
+
+### 16:24 UTC. A learned bus master, ranked before implementation
+
+* The first four-wire model stored all 480 expected words. With
+  worker traffic, the first trace began sampling after the strobe
+  at clock 50. The query at 1,730 lowered ready at 1,734. The
+  selected trace ran once and ready returned at 2,181. The 15
+  different end commands were all the intended F000 word.
+1. Use ready itself as an active-low chip select. That frees
+   the fifth recorded bit for a clock next to four data wires.
+   Keep the four-bit plus valid setting for simple measurements.
+   In five-bit mode let a second, unmodified package listen on
+   SPI. The learner can capture a command and three byte writes
+   in a single trace, then originate them in any order requested.
+   A judge can change the command, its destination, data and clock
+   shape after both chips start. Check the receiver's public pins.
+   Cost a second simulated device, six jumper wires, and a playback
+   divider of at least three for filtered writes. No new hardware.
+2. Distinguish observation, replay and reception independently.
+   Change a single training sample, select a different page,
+   and damage the jumpers after training. Check which device
+   first sees a change. Reject any host access during service,
+   except the actual SPI transactions produced by the learner.
+
+### 16:27–16:32 UTC. Three starts clear the minimum
+
+* The reader asked for the first recording before it was complete,
+  rejected the empty directory, then accepted a complete first
+  recording. C2 and D2 passed all six runs, **86,092 clocks** each,
+  including the final 480-word reads. Each fair run performed 18
+  queries in a different order from the lessons. The four-bit
+  (plus valid) and five-bit replies worked at 16 and 48 million
+  samples/s within bursts. At both rates the first playback began
+  at 1,884 and ready returned at 2,181. Original priority with
+  workers failed to reply in the measurement interval. Without
+  workers playback began at 1,842. Candidate-A matched the same
+  two priority controls in 21,696 clocks.
+* For the five-wire recordings, decoded 18 SPI transactions
+  from the first device's output pins. Feeding the resulting
+  reads and writes at the filter latency into another model
+  produced serial frames. All three Verilog cores matched it.
+  The first rising SCK completing a byte arrived at 1,931
+  from cable connection. At 1,938 the start bit appeared.
+  This experiment predicts the receiver register strobes.
+  The dual-package run will put the SPI receiver itself in
+  that path. First full builds of the chain are in progress.
+* C2 and D2 passed all 20 teaching positions, the 15 lookup
+  witnesses, one writer and three reader damage controls,
+  and both SAT log audits with arbitrary upper input bits.
+  73 local reader and mutation checks passed.
+* The separate rising-edge and strobe-cost arguments both
+  passed on C2 and D2, including the 33-witness review on
+  each. Upper bounds through release are 530 clocks for
+  arbitrary SPI samples, 454 at two fixed-filter samples
+  per half, and 424 at four per half. The original full
+  SPI window at three per half also passed 12 and 48
+  clocks. The longest window remains independent.
+* [C2 49%](../experiments/design3/layout/evidence/c2-49.json)
+  reached +1.042794 ns setup and +0.212379 ns hold. 43,843
+  cells, 642,372 µm² of logic, 3,216,916 µm of wire, 0.311650
+  / 0.238814 mV. All 115,229 markers are inside the memory.
+  No reported errors in the route checks. C2 now has three
+  distinct initial densities, **48, 49, 50%**, over the floor
+  on the same source. Minima +1.042794 and +0.184763 ns.
+  No hold pass or post-route certification counted here.

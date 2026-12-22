@@ -114,8 +114,11 @@ matter because PDF viewers count the front matter differently.
 The [board probe and reproduction instructions](../experiments/design3/pico/README.md)
 separate model predictions from actual readings. The scripts include a
 safety check for the GPIOs and cover both running and stopped machines.
-Keep an unedited transcript and identify the silicon and firmware.
-Run the timing probe separately. Relative to forcing an IRQ directly,
+The [single board command](../experiments/design3/pico/BOARD.md)
+saves the transcript, board and firmware details, checks 416 observations
+and runs 16 timing rounds. Run the [restart and forced NOP
+checks](../experiments/design3/pico/TIMING.md) separately.
+Relative to forcing an IRQ directly,
 the injected word costs one more clock in B1 and C2. Bit 5 on D1 or D2
 removes that extra clock. Include `--interruptions` to distinguish
 the two predictions. Of 62 observations, 21 discriminate. For 18
@@ -221,7 +224,7 @@ a result is explicitly stated.
 | 314 | Program | Stage each packet before publication and reserve a queue entry per live request. Drop invalid requests before they can consume a valid one. |
 | 315 | Program | Reserve store slots explicitly and bound unrelated traffic. The demonstrations forbid competing SPI and arbitrary store clients during the live interval. |
 | 316 | Program | Full-rate EOP sampling costs a cycle-sensitive loop or another observer. Check both SE0 duration and the terminal J. The dedicated report receiver rejects a substituted K. |
-| 317 | Program | **Partly removed here.** A dedicated full-speed host issues IN, checks the reply and returns ACK. Polling one known endpoint omits enumeration, reset, frame management and general host scheduling. |
+| 317 | Program | **Partly removed here.** The [full-speed startup](../experiments/design3/boot) uses four machines and 1,006 store words. It resets one known device, sends SOFs, verifies both descriptors, assigns an address, selects a configuration and sends the first interrupt report over Ethernet. A bad startup requires a new setup. No hub, arbitrary descriptor parser or general host scheduler. |
 | 318 | Hardware | Supply host power, bias, protection and suitable differential signalling. Digital packet checks cannot certify electrical compliance. |
 | 327 | Program | Select a mixed-ID receiver or the existing error profile. Combining every feature needs a new instruction and machine allocation. |
 | 328 | Program | A reduced-rate FD trial needs a new parser, phase-dependent timing, payload buffering and FD-specific checksums and stuffing. No line-rate result is claimed. |
@@ -257,7 +260,7 @@ a result is explicitly stated.
 | 366 | Hardware | The parent adds a second registered match. General arithmetic, a third independent comparison, another scratch register or arbitrary edge capture need more datapath and feedback. A third mask and value alone require 32 bits. |
 | 367 | Hardware | The CRC engine can change seeds and polynomials, with only one live accumulation. A second live 32-bit state costs at least 32 bits and update logic. The archived dual design missed setup by 2.95–3.99 ns. Our bridge orders the checks. |
 | 368 | Hardware | Simultaneous independent hardware coding policies require a second configuration and routing. Precompute a known frame or synthesize waveform timing on another machine. Stuff bits still consume time. |
-| 369 | Hardware | **Partly removed here.** All three output fields, reserved MOV op 3 and forced-delay treatment are selectable. The one-clock force issue time and later-generation operations are covered above. |
+| 369 | Hardware | **Partly removed here.** All three output fields, reserved MOV op 3 and forced-delay treatment are selectable. D1 and D2 also remove the extra clock before forced issue with bit 5. Neighbouring IRQ blocks and indexed RX FIFO reads remain outside the RP2040 target. The board probes above distinguish the cases that the reference leaves open. |
 | 370 | Hardware | A faster guaranteed rate requires new placement, extraction and checks at the relevant corners. The target stays 20.833333 ns. |
 | 371 | Hardware | Releasing one of the seven dedicated PIO outputs or accepting 5 V takes a new pad cell or external level translation. A program cannot control a pad before reset releases. |
 | 372 | Program | Allocate whole pin windows and stop writers before remapping. Sticky mode extends ownership past disable. Clear it or restart the writer first. No interlock prevents bad allocations. |

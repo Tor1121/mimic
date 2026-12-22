@@ -1,0 +1,91 @@
+{
+  "variant": "d2",
+  "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+  "files": {
+    "mimic_sm.v": "def8667d86018537c3b0b13f585edbc28a2cf8797d5fe429a6f181464139fa60",
+    "author.sv": "b8b043a78e94eb4f856c344769ad9518e2c4b6235c79ddc33d28fad5c99b506f",
+    "steady.sv": "55280d81067f5c3ccb4033c82d79c871cdd1648a8999d1de8bf112173ce67685",
+    "fair.json": "8230849cb116bb8f939b904557f02246efb618a241b38b8d5322628f4920c47b"
+  },
+  "author": [
+    0,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+  ],
+  "service": [
+    {
+      "phase": 0
+    },
+    {
+      "phase": 1
+    },
+    {
+      "phase": 2
+    },
+    {
+      "phase": 3
+    },
+    {
+      "phase": 4
+    },
+    {
+      "phase": 5
+    },
+    {
+      "phase": 6
+    },
+    {
+      "phase": 7
+    },
+    {
+      "phase": 8
+    },
+    {
+      "phase": 9
+    },
+    {
+      "phase": 10
+    },
+    {
+      "phase": 4,
+      "key": 0,
+      "rearm": 0
+    },
+    {
+      "phase": 5,
+      "key": 0,
+      "rearm": 0
+    },
+    {
+      "phase": 4,
+      "rearm": 1
+    },
+    {
+      "phase": 5,
+      "rearm": 1
+    }
+  ],
+  "counterexamples": [
+    "short",
+    "WRONG_KEY",
+    "WRONG_DATA",
+    "WRONG_PAGE"
+  ]
+}

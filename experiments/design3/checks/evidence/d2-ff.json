@@ -1,0 +1,106 @@
+{
+  "storage": "ff",
+  "checks": {
+    "issue": {
+      "passed": 1,
+      "cases": [
+        "issue_lockstep.issue_over_running_code"
+      ],
+      "duration_ns": 119161.0,
+      "log_sha256": "23a4a1d95514ad7fa316c03fd8c22d51782294a892455c0e9ced7ddfaa3a490d"
+    },
+    "order": {
+      "passed": 1,
+      "cases": [
+        "order_lockstep.rotating_priority"
+      ],
+      "duration_ns": 77281.0,
+      "log_sha256": "43c6f1354e9a326fd37e5cbe310665531f1a485aeeae43c3ae63c04cb3fa9440"
+    },
+    "lockstep": {
+      "passed": 15,
+      "cases": [
+        "test_isa_encodings.irq_index_aliases",
+        "test_isa_encodings.reserved_in_and_mov",
+        "test_lockstep.crc_start_words",
+        "test_lockstep.exact_watchdogs",
+        "test_lockstep.linked_pipelines",
+        "test_lockstep.pull_peek_stalled_and_refilled",
+        "test_lockstep.random_lockstep",
+        "test_lockstep.reset_state",
+        "test_lockstep.store_looks_words_up",
+        "test_lockstep.store_stream_in_to_its_last_word",
+        "test_lockstep.store_under_load",
+        "test_lockstep.store_write_then_question",
+        "test_lockstep.store_written_at_addresses",
+        "test_lockstep.wide_tx_interrupted_between_halves",
+        "test_watchdog_pin.watchdog_releases_miso"
+      ],
+      "duration_ns": 6962295.0,
+      "log_sha256": "f524ccb27d074b239f5816529cfb5363bf54349e19f5cce96a42fd0f92610078"
+    },
+    "edges": {
+      "passed": 36,
+      "cases": [
+        "long_run_finds.no_second_half_after_manchester_is_switched_off",
+        "long_run_finds.page_asked_in_the_clock_side_set_moves",
+        "pin_contract.crc_set_is_independent",
+        "pin_contract.mixed_sampling",
+        "pin_contract.register_edges",
+        "pin_contract.shared_response",
+        "test_collisions.blocked_streams",
+        "test_collisions.config_sampling",
+        "test_collisions.crc",
+        "test_collisions.crc_controls",
+        "test_collisions.divider_and_refill",
+        "test_collisions.engine_order",
+        "test_collisions.execution_slot",
+        "test_collisions.fifo_edges",
+        "test_collisions.flags",
+        "test_collisions.page_sequencer",
+        "test_collisions.pages",
+        "test_collisions.pins",
+        "test_collisions.receiver",
+        "test_collisions.store_link",
+        "test_collisions.store_port",
+        "test_collisions.stream_flush",
+        "test_collisions.streams",
+        "test_collisions.tx_halves",
+        "wait_edges.disable_pages",
+        "wait_edges.each_target_each_phase",
+        "wait_edges.queued_pages",
+        "wait_edges.replace_or_reset",
+        "wait_edges.rx_on_extctrl_commit",
+        "wait_edges.rx_without_swap",
+        "wait_edges.spacing_after_replay",
+        "window_bus.change_filter_while_match_waits",
+        "window_bus.host_store_replaces_waiting_config",
+        "window_bus.replay_and_refill",
+        "window_bus.reset_either_side_of_store_write",
+        "window_bus.restart_on_commit_boundary"
+      ],
+      "duration_ns": 202172.0,
+      "log_sha256": "774a22ac790a69213f93dcc5d3f2ceb64c6ab75e8fb9e146e385bc1315173cdf"
+    },
+    "two": {
+      "passed": 4,
+      "cases": [
+        "address_and_frame.compare_during_frame",
+        "mrx48.both_clocks",
+        "mrx_track.clock_tracking",
+        "two_matches.two_matches"
+      ],
+      "duration_ns": 351644.0,
+      "log_sha256": "95b68d8553cae0272ecb658a9ce22e6b09995d5171698a3fffd572f35cd51544"
+    },
+    "outputs": {
+      "passed": 1,
+      "cases": [
+        "output_lockstep.live_changes"
+      ],
+      "duration_ns": 119501.0,
+      "log_sha256": "fda45216b784b344c4778df9848df885282eb881173286820e26e2b15d07b325"
+    }
+  },
+  "tree": "2e0d8c937ed1583a191317cf74f95d00ef755b2b"
+}

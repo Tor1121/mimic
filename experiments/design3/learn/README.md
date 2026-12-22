@@ -187,3 +187,93 @@ all 319,466 clocks including upload and final readout.
 python3 -B "$lab/learn/retrain.py" "$sim" --out "$work/retrain.json"
 cmp "$lab/learn/evidence/retrain.json" "$work/retrain.json"
 ```
+
+## Why wait for both responders?
+
+The [boundary replay](boundary.py) changes a single key during
+warm-up and tries two predictions on the same circuit. At 696, a
+one-clock query for key 2 is lost. At 697 it produces F at 700
+**and 701**. SM2 is working alone, sampling an address on every
+other clock. Once both machines are running, a key at 843 would
+produce an answer at 846. A zero there instead leaves the previous
+4 on the pins. A zero input goes to the ready instruction at PC 0,
+which does not update the answer pins. Do not count that as a reply.
+
+The [fourth check](evidence/boundary.json) keeps the whole input
+stream but changes a single bit of the uploaded return instruction.
+This selects page 0 instead of page 2. All 901 answers in the first
+session still match. The first difference is a spurious ready pulse
+at 1,884. The second teaching session will not work.
+
+```sh
+python3 -B "$lab/learn/boundary.py" "$sim" >"$work/boundary.json"
+cmp "$lab/learn/evidence/boundary.json" "$work/boundary.json"
+```
+
+## What is true for any table?
+
+Two local one-step arguments complement the full-chip traces.
+
+* [Teaching](author.sv) starts with SM2 at any legal position
+  of its program. The input pins and the FIFO full indication are
+  arbitrary. At PC 9 the machine takes a snapshot. At each later
+  position the proof checks the part of the store command already
+  assembled in ISR, the shift count, the remaining operand, and
+  the branch destination. A pushed command is exactly bit 26, an
+  address equal to twice a nonzero key, and SET PINS with the
+  four-bit reply. No lesson can replace an odd word or word zero.
+  Waiting for space preserves the command. This is a safety claim.
+  A permanently full FIFO can still stall the writer.
+* [Lookup](steady.sv) instantiates SM2 and SM3 with a common arbitrary
+  60-bit table. Once aligned, one machine dispatches to twice its
+  current key. The other sets exactly the four answer bits for its
+  previous key and advances to the following odd instruction. These
+  roles swap on the next clock, so this holds for any length of
+  input. The one-clock argument begins after synchronization. It
+  allows arbitrary upper 27 bits. It also checks warm-up, a zero
+  key, and the consecutive requests for page 2 when returning to
+  teaching. The machines preserve their X registers, ISR values
+  and input shift counts. Two return sequences cover either starting
+  parity.
+
+These arguments use the actual machine RTL with the documented
+program, clock divider and control words. They assume a clean entry
+state, correct instruction fetches, accepted enables and no forced
+instructions or restarts. The proofs of command formation and
+lookup do not prove all intervening memory, board or timing
+behaviour. The [page proof](../fair) covers the transfers. The
+replays check the launch, synchronizer, storage and handoff together.
+
+Run with Yosys and Python on a clean staged tree. Use new directories.
+
+```sh
+python3 -B "$lab/learn/commands.py" "$chip" "$work/writer"
+python3 -B "$lab/learn/prove.py" "$chip" "$work/reader"
+python3 -B "$lab/learn/audit.py" "$chip" "$work/writer" "$work/reader"
+python3 -B -m pytest -q "$lab"/learn/check_*.py
+```
+
+The reader checks 20 writer positions and 15 service cases. The
+negative controls shorten a shift, permute the address wires,
+flip one data bit or return to the wrong page. The last control
+selects page 3 in the proof. The full-chip replay instead selects
+page 0, whose contents are known.
+
+## Start with the package
+
+The [C2 two-state runs](evidence/c2-package.jsonl) send every
+setup operation through SPI. The experiment with fair service
+uses 214 writes over 50,928 setup clocks. The first heartbeat
+defines service clock zero, 14 clocks before the upload script
+stops driving the host interface. The two teaching sessions
+begin with a quiet interval. The three trials respectively
+measure 3,622 correct service clocks, 1,747 clocks of the
+fixed-priority control and 3,622 clocks with a changed dispatch
+instruction. The last trial has 2,924 differences starting at
+clock 698. The [four-state bench](package.sv) also rejects unknown
+pin values and any drive on the learning inputs.
+
+```sh
+python3 -B "$lab/learn/package.py" "$work/c2" --fast --all
+python3 -B "$lab/learn/package.py" "$chip" --all
+```

@@ -115,8 +115,10 @@ release. A pending duplicate must remain pending until the first
 service ends, even if the two page numbers are equal. The induction
 also checks the time until the target starts. The largest values are
 100 + 2×99 = 298 to start and 100 + 3×99 = 397 to finish. A duplicate
-can add another 99. There is no bound for continuous host traffic.
-The host can take every bus slot.
+can add another 99. An unrestricted testbench can take every
+internal bus slot. The [package SPI bound](traffic) is stronger.
+Even with continuous host activity, a fresh request finishes within
+530 clocks if the host leaves the request and policy in place.
 
 **Why one clock less for 0, 1 and 2?** A new request needs three
 predecessors and all 100 clocks of the first to wait 397. If a service
