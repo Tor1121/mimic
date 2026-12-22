@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Verify the evidence and embed it in a standalone offline logic viewer."""
 import argparse
+from base64 import b64decode, b64encode
+from hashlib import sha256
+import zlib
 import json
 from pathlib import Path
 import re
@@ -72,6 +75,74 @@ def build(path, second):
             marker = f"@@{unit.upper()}_{ext.upper()}@@"
             assert source.count(marker) == 1
             source = source.replace(marker, (HERE / f"{unit}.{ext}").read_text().rstrip())
+    live = HERE.parent/"live"
+    for part, filename in [("ENGINE","sim.js"),("JS","controls.js"),
+                           ("CSS","controls.css"),("HTML","controls.html")]:
+        marker = "@@LIVE_" + part + "@@"
+        assert source.count(marker) == 1
+        source = source.replace(marker, (live/filename).read_text().rstrip())
+    for part, file in [("ASSEMBLER_JS","asm/assembler.js"), ("CONNECT_JS","wires/connect.js"),
+                       ("BENCH_JS","wires/editor.js"), ("BENCH_CSS","wires/editor.css"),
+                       ("BENCH_HTML","wires/editor.html")]:
+        token = "@@" + part + "@@"
+        assert source.count(token) == 1
+        source = source.replace(token, (live/file).read_text().rstrip())
+    learned = live.parent/"learn"
+    for part, filename in [("TAUGHT_JS","translate.js"), ("TEACH_JS","experiment.js"),
+                           ("TEACH_HTML","experiment.html"), ("TEACH_CSS","experiment.css")]:
+        token = "@@" + part + "@@"
+        assert source.count(token) == 1
+        source = source.replace(token, (learned/filename).read_text().rstrip())
+    waves = learned/"waveforms"
+    for part, filename in [("BUS_JS","bus.js"),("PAIR_JS","scope.js"),
+                           ("PAIR_HTML","scope.html"),("PAIR_CSS","scope.css")]:
+        token = "@@" + part + "@@"
+        assert source.count(token) == 1
+        source = source.replace(token, (waves/filename).read_text().rstrip())
+    pair = json.loads((waves/"setup.json").read_bytes())
+    for port in (waves/"port.py", live/"words.py", live.parents[2]/"src/mimic_spi.v"):
+        assert sha256(port.read_bytes()).hexdigest() == pair["inputs"][port.name]
+    for key in ("spi", "recorder", "uart"):
+        item = pair[key]
+        packed = zlib.decompress(b64decode(item["blob"],validate=True))
+        assert len(packed) == item["size"] and sha256(packed).hexdigest() == item["sha256"]
+        if key=="spi":
+            assert packed[:8] == bytes.fromhex("0061736d01000000")
+        else:
+            assert len(packed) == 16*(396 if key=="recorder" else 130)
+    assert source.count("@@PAIR_DATA@@") == 1
+    source = source.replace("@@PAIR_DATA@@", json.dumps(pair).replace("<",r"\u003c"))
+    staged = json.loads((learned/"evidence/fair.json").read_bytes())
+    raw = zlib.decompress(b64decode(staged["tape"], validate=True))
+    assert sha256(raw).hexdigest() == staged["sha256"] and staged["setup"] == 485
+    init = raw[:485*16]
+    assert set(init[4::16]) == {0, 2} and init[4:7] == bytes([2,107,1])
+    reference = json.loads((learned/"evidence/priority.json").read_bytes())
+    assert zlib.decompress(b64decode(reference["tape"]))[:484*16] == init[16:]
+    assert source.count("@@TEACH_SETUP@@") == 1
+    source = source.replace("@@TEACH_SETUP@@", b64encode(zlib.compress(init,9)).decode())
+    marker = "@@WIRE_SOURCE@@"
+    assert source.count(marker) == 1
+    programs = {stem:(live/"wires"/(stem+".pio")).read_text() for stem in ("send","answer","force")}
+    source = source.replace(marker, json.dumps(programs).replace("<",r"\u003c"))
+    image = json.loads((live/"image.json").read_bytes())
+    assert image["source"] == json.loads((live.parent/"identity.json").read_bytes())["variants"][image["variant"].lower()]["src"]
+    assert image["core"] == sha256((live/"words.py").read_bytes()).hexdigest()
+    blob = zlib.decompress(b64decode(image["model"], validate=True))
+    assert blob[:8] == bytes.fromhex("0061736d01000000") and sha256(blob).hexdigest() == image["sha256"]
+    runs = json.loads((HERE/"roundtrip.json").read_bytes())
+    setup, = {zlib.decompress(b64decode(run["tape"]))[:run["setup"]*16] for run in runs}
+    assert len(setup) == 2148*16 and sha256(setup).hexdigest() == runs[0]["setup_sha256"]
+    image["setup"] = b64encode(zlib.compress(setup,9)).decode("ascii")
+    warning = json.loads((live/"warning.json").read_bytes())
+    raw = zlib.decompress(b64decode(warning["setup"],validate=True))
+    assert len(raw) == warning["size"] == 408*16 and sha256(raw).hexdigest() == warning["sha256"]
+    for i,addr in [(warning["fair"],0x6b),(warning["layers"],0x6a)]:
+        assert i % 16 == 6 and raw[i-2:i+1] == bytes((2,addr,0))
+    image["warning"] = warning
+    token = "@@LAB_IMAGE@@"
+    assert source.count(token) == 1
+    source = source.replace(token, json.dumps(image,separators=(",",":")).replace("<", r"\u003c"))
     turns = read_turns(HERE/"roundtrip.json") + [socket_capture()]
     for token, obj in (("TURNS", turns), ("TRACE", data), ("PACKETS", packets), ("PAGES", pages), ("TRIPLE", three),
                        ("SAMPLES", samples), ("MATRIX", panel)):

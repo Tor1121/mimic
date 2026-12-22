@@ -3,7 +3,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:;">
 <title>mimic · At the pins</title>
 <style>
 :root{--ink:#132825;--muted:#536661;--line:#d9dfdb;--teal:#006658;--blue:#154da9;--pale:#e3f5ec;--paper:#f5f7f3;--night:#102528;--lg:#8ff5c5;--lb:#95c5ff;--orange:#ffcf7a;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
@@ -235,17 +235,23 @@ nav button{font-size:14px;padding:4px 0}
   #matrix .legend{font-size:10px}
 }
 @@TURN_CSS@@
+@@LIVE_CSS@@
 @@ALARM_CSS@@
+@@BENCH_CSS@@
+@@TEACH_CSS@@
+@@PAIR_CSS@@
 </style>
 
 <body>
 <header><div class="outer">
 <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M4 20h4V10h6v10h5V10h6v10h3" stroke="white" stroke-width="2.4" stroke-linejoin="round"/></svg>mimic</div>
-<nav aria-label="Experiments"><button id="turnTab" aria-pressed="true">Round trip</button><button id="wireTab" aria-pressed="false"><span class="long">USB </span>Reports</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button><button id="ledTab" aria-pressed="false">LED panel</button></nav>
+<nav aria-label="Experiments"><button id="turnTab" aria-pressed="true">Round trip</button><button id="benchTab" aria-pressed="false">Write PIO</button><button id="teachTab" aria-pressed="false">Teach replies</button><button id="wireTab" aria-pressed="false"><span class="long">USB </span>Reports</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button><button id="ledTab" aria-pressed="false">LED panel</button></nav>
 <div class="cadence">48 MHz · 20.833 ns / clock</div>
 </div></header>
 <main class="outer">
 @@TURN_HTML@@
+@@BENCH_HTML@@
+@@TEACH_HTML@@
 <section id="wire" hidden>
 <div class="topline"><div>
 <div class="kicker">02 / Digital simulation · 48 MHz</div>
@@ -879,15 +885,34 @@ el('dots').addEventListener('keydown',e=>{
 });
 
 @@TURN_JS@@
-function show(arb,third=false,fourth=false,round=false){
+@@LIVE_ENGINE@@
+@@LIVE_JS@@
+@@ASSEMBLER_JS@@
+@@CONNECT_JS@@
+@@BENCH_JS@@
+@@TAUGHT_JS@@
+@@TEACH_JS@@
+@@BUS_JS@@
+@@PAIR_JS@@
+function show(arb,third=false,fourth=false,round=false,bench=false,teach=false){
   routeUi.stop();
   el('turn').hidden=!round;el('turnTab').setAttribute('aria-pressed',String(round));
   el('matrix').hidden=!fourth;el('ledTab').setAttribute('aria-pressed',String(fourth));
   el('triple').hidden=!third;el('threeTab').setAttribute('aria-pressed',String(third));
-  el('arb').hidden=!arb;el('wire').hidden=round||arb||third||fourth;
-  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third&&!fourth&&!round));
+  el('arb').hidden=!arb;el('wire').hidden=teach||bench||round||arb||third||fourth;
+  el('bench').hidden=!bench;el('benchTab').setAttribute('aria-pressed',String(bench));
+  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third&&!fourth&&!round&&!bench&&!teach));
+  el('teach').hidden=!teach;el('teachTab').setAttribute('aria-pressed',String(teach));
+  if(teach) {
+    el('notes').textContent="A fresh simulation for each page policy runs the same blank upload, lessons and queries. Only the fair circuit receives the enable write to PAGE_ORDER. The background pulses on the upper graph show reloads in the fixed circuit. Each ready edge follows the store release by one clock. Both circuits read SRAM after stopping. The fair circuit also reads all 64 responder instruction words. Keys 1 through F are legal. A board would also need setup time, hold time and allowance for pad skew. See experiments/design3/learn.";
+    lessonView.open();return;
+  }
+  if(bench) {
+    el('notes').textContent="The page runs two independent copies of the Verilog replay top. Both clock at 48 MHz. Each receives 280 setup clocks at the internal register bus. Only the six wires carry information between the chips. All 32 instruction slots are written on both loaded machines. SM2 and SM3 stay stopped. PC reads use a second run. Replay exports contain one 16-byte record per clock, including upload and readback.";
+    benchUi.open();return;
+  }
   el('notes').innerHTML=round?
-    '<p>The first recording uses a UDP socket in a private network and 2,280 setup clocks. A peer converts pin levels to frames and back. The simulator pauses for the socket call, then schedules the response at a fixed gap. The time shown is simulated wire time and excludes server latency. The checksum error control is injected separately into the network stack. The other six recordings have 2,148 identical setup clocks. All seven have 10,240 clocks without a host access and three final reads. Zero is the first service clock. The last driven clock is one before the listed stop. The ranges show output enables and the receive frame through its FCS. The receiver samples the sliced signal twice a clock. Replay is slowed for inspection.</p><p>The endpoint is configured at device 11, endpoint 1. One configured exchange uses fixed addresses and an eight-byte report and reply. The remote peer supplies the answer after receiving the request. Ethernet receive and USB OUT take turns. The simulation omits enumeration, analog signalling, cables and line drivers.</p><p>All seven tapes matched the starting two-feature chip, B1, C2 and D2 in RTL simulation. The programs work on all four. The decoder checks both wires independently of the simulation. The JSON includes all 16-byte replay records as zlib data encoded in base64. Load them with <code>viewer/decode_turn.py</code>. To reproduce the program and peers use <code>experiments/design3/loop</code>.</p>':fourth?
+    '<p>Run circuit uses the Verilog replay top compiled to WebAssembly. All 2,148 upload clocks complete before the input fields unlock. The digital peer runs at +100 ppm without jitter. Its default reply is computed locally from the transmitted Ethernet pins. Save replay exports a new 16-byte record per clock. Save PCAP keeps both frames without FCS and uses simulated time from launch. The JSON below covers only the seven recordings.</p><p>The first recording uses a UDP socket in a private network and 2,280 setup clocks. A peer converts pin levels to frames and back. The simulator pauses for the socket call, then schedules the response at a fixed gap. The time shown is simulated wire time and excludes server latency. The checksum error control is injected separately into the network stack. The other six recordings have 2,148 identical setup clocks. All seven have 10,240 clocks without a host access and three final reads. Zero is the first service clock. The last driven clock is one before the listed stop. The ranges show output enables and the receive frame through its FCS. The receiver samples the sliced signal twice a clock. Replay is slowed for inspection.</p><p>The endpoint is configured at device 11, endpoint 1. One configured exchange uses fixed addresses and an eight-byte report and reply. The remote peer supplies the answer after receiving the request. Ethernet receive and USB OUT take turns. The simulation omits enumeration, analog signalling, cables and line drivers.</p><p>All seven tapes matched the starting two-feature chip, B1, C2 and D2 in RTL simulation. The programs work on all four. The decoder checks both wires independently of the simulation. The JSON includes all 16-byte replay records as zlib data encoded in base64. Load them with <code>viewer/decode_turn.py</code>. To reproduce the program and peers use <code>experiments/design3/loop</code>.</p>':fourth?
     '<p>Two D2 RTL simulations ran for 262,140 clocks apiece after setup. The receiver sees the positive Ethernet line at zero relative clock phase. The sender recording uses pre-edge samples, the panel uses post-edge samples. Each displayed image reconstructs one whole scan. The tiles are drawn from the six observed colour outputs at 30,720 rising shift clocks. Row pairs latch in the recorded order. Coordinates and scan numbers start at zero. Select a pixel with the arrow keys or a pointer. Hiding a channel affects only this view.</p><p>The USB endpoint has a fixed address. The panel accepts a fixed frame length with a good FCS without checking addresses or IP and UDP fields. The sender computes all three checksums. The recorded byte 56 inversion comes after transmission. These simulations omit cable, drivers and panel electronics. Reproduce the raw captures in <code>experiments/design3/panel</code> and the checks in <code>viewer/decode_panel.py</code>. The JSON stores compressed samples and the row and poll times.</p>':third?
     '<p>The time axis follows the recorded digital clock period of 20,834 ps. Clock zero follows the register load and 24 idle clocks. USB and TX change on the rising edge, half a clock before observation. The Ethernet input includes asynchronous transitions with jitter. Enable intervals are end exclusive.</p><p>The independent reader decodes all seven packets, checks frame and packet checksums, compares both enables and counts the overlap inside both Ethernet bodies. The original recording and the five control summaries are available below. See <code>experiments/design3/overlap/evidence.py</code> to reproduce them. A package load through SPI may shift the outgoing Ethernet phase by one clock.</p>':arb?
     '<p>The repeating C2 traces compare full state from clock 2. Eight separate D2 executions start at reset and reach the limits for each selected machine. They include a memory refill. Duplicate cases use consecutive writes on the internal host bus, faster than package SPI.</p><p>The proof assumes a running clock, reset released, fair mode enabled and no further host accesses. A buffered write may still drain. It bounds each pending machine, with one pending page per machine. A new host write to the same pending slot can replace the page. Time starts at the capture edge or just after the last host access. Read the full argument in <code>experiments/design3/fair/README.md</code>. A separate proof allows a PAGE_LOAD read on every clock. Other accesses can occupy a shared bus slot.</p><p>The warning experiment loads identical programs in four configurations. Its 2,500 clocks follow 408 setup clocks in each case. GPIO1–4 supply the live number. SM3 selects a warning from GPIO5. GPIO14 marks the warning interval. The release uses OUT_EN_SEL 4 to reveal the other writer on the same edge. See <code>experiments/design3/alarm</code> for the raw samples. The download includes three bytes per clock for each distinct trace.</p>':
@@ -901,8 +926,10 @@ function show(arb,third=false,fourth=false,round=false){
   el('notes').append(download);
   if(round)routeUi.refresh();else if(fourth)showScan(scan);else if(third)threeInfo(eventId);else if(arb)arbitration();else redraw()
 }
+on('teachTab',()=>show(false,false,false,false,false,true));
+on('benchTab',()=>show(false,false,false,false,true));
 on('turnTab',()=>show(false,false,false,true));on('ledTab',()=>show(false,false,true));on('threeTab',()=>show(false,true));on('pageTab',()=>show(true));on('wireTab',()=>show(false));
-window.addEventListener('resize',()=>!el('turn').hidden?routeUi.refresh():!el('matrix').hidden?drawMatrix():!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
+window.addEventListener('resize',()=>!el('teach').hidden?lessonView.refresh():!el('bench').hidden?benchUi.refresh():!el('turn').hidden?routeUi.refresh():!el('matrix').hidden?drawMatrix():!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
 poll(0);show(false,false,false,true);
 </script>
 </body>

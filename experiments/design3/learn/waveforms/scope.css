@@ -1,0 +1,27 @@
+#teachSwitch{display:flex;gap:3px;margin:16px 0 0;padding:4px;max-width:max-content;border:1px solid var(--line);border-radius:10px;background:#e6ebe6}
+#teachSwitch button{padding:6px 12px;font-size:13px;color:#47605b;background:none;border:1px solid transparent}
+#teachSwitch button[aria-pressed=true]{background:white;color:var(--teal);border-color:#c7d8d3;box-shadow:0 1px 2px #24482e12}
+#pairForm{grid-template-columns:1fr .7fr 1.2fr auto;gap:15px;align-items:end}
+#pairRun{color:white;background:var(--teal);border-color:var(--teal);height:38px}
+#pairNote{margin:10px 3px 14px;color:#345348;font-size:13px}
+#pairNote.error{color:#893100}
+#pairBadge.changed{background:#ffe8c1;color:#813d07}
+#pairResult.previous{opacity:.5}
+.pairRows{display:grid;gap:8px}
+.pairRows button{width:100%;text-align:left;padding:10px 12px}
+.pairRows button span{display:block;font-size:12px;font-weight:500}
+.pairRows button b{display:block;font:650 19px/1.7 var(--mono)}
+#pairShell #pairDetail{line-height:1.6}
+@media(max-width:950px){
+  #pairForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pairRows{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #pairRows button{font-size:12px}
+}
+@media(max-width:650px){
+  #pairRows{grid-template-columns:auto}
+  #pairRun{font-size:13px}
+  #pairForm{grid-template-columns:1fr .75fr;gap:9px;padding:13px}
+  #pairForm select{padding:4px}
+  #pairForm label:nth-child(3),#pairRun{grid-column:1/-1}
+  #pairForm label:first-child span{font-size:11px}
+}

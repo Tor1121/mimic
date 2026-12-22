@@ -230,6 +230,8 @@ The last step reopens the five original files and checks nine
 corruptions in memory. It changes the page marker, data, clock,
 nibble flag, direction, record count, input length, SPI data
 stability and command. For the full FIFO sweep, compare all
-51 [marker times](loaded-c2.json). To repeat the marker test
+51 marker times for [C2](loaded-c2.json) and [D2](loaded-d2.json).
+The package outputs match across all 52,870 clocks and 2,902
+SPI writes. To repeat the marker test
 on gates, set `PDK_ROOT` and pass `--gates` with the routed
 Verilog file to `loaded.py`.

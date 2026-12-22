@@ -1,0 +1,41 @@
+{
+  "sha256": "ffaacc5e6cf2b398ef943b94e87863ec846308d51048a9094c7145b34332efad",
+  "groups": [
+    {
+      "seed": 16987063,
+      "period": 12,
+      "length": 65536,
+      "reads": 2777,
+      "writes": 2685,
+      "halves": 32882,
+      "sha256": "95908f0befbd70465b689ce91fa8a6033a5c4012270def25624d2855071f3d1d"
+    },
+    {
+      "seed": 747819,
+      "period": 5,
+      "length": 65536,
+      "reads": 6599,
+      "writes": 6509,
+      "halves": 32736,
+      "sha256": "c75f836e58772268a12431a93ad37bfa2f96b46984d7a5e189fd3a6ac973d866"
+    },
+    {
+      "seed": 329837,
+      "period": 9,
+      "length": 65536,
+      "reads": 3632,
+      "writes": 3650,
+      "halves": 32429,
+      "sha256": "e6e4600e61c98530d81337501e1e0e60dcdeec578729765cbea6e4ab299a8e29"
+    },
+    {
+      "seed": 104191,
+      "period": 16,
+      "length": 65536,
+      "reads": 2093,
+      "writes": 2003,
+      "halves": 32791,
+      "sha256": "fbeac197b87bb93a10302b9549495ef965e7c01f1f2d4a10bdc1a0d823fec347"
+    }
+  ]
+}

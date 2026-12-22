@@ -1,0 +1,275 @@
+{
+  "circuit": {
+    "rtl_sha256": "395484c556b1a8a087e44303253ef3eb4e9518eab9865e565fe8c4a35c0cbec7"
+  },
+  "bench_sha256": "ec29e60ae8e8c74caff744854e96d635bf65928e2f1b5065eb50a610184fac7f",
+  "model_sha256": "3b5bb414588d72fbe5edc60d52514ba0d364b522c5fb5ed785d73718fbcc7d39",
+  "programs": {
+    "send": {
+      "source_sha256": "a2f915dc69f1b85a3f1166321671c5151e5b0acfa9469f28792d7decca9fb2e9",
+      "imem_le": "a08027e0416001e1670042a4080000e500e2420047e0a120014021208b002080"
+    },
+    "answer": {
+      "source_sha256": "f9907c88d097d76ce807f492a7cd1e2e0a6f123705f639ed6d03269960ab031f",
+      "imem_le": "47e0a02042a301402020810026a02080e9a0786047e0017142b98b11"
+    },
+    "force": {
+      "source_sha256": "e452cc20ec01739d31a05637b65df2111ac794753fe8aa83612b68165d616fa3",
+      "imem_le": "a08042a3027602600400"
+    }
+  },
+  "pioasm": true,
+  "changed_mosi": [
+    444,
+    445,
+    446,
+    447
+  ],
+  "results": [
+    {
+      "case": "legacy",
+      "clocks": 4790,
+      "first": 3526,
+      "exchange": 256,
+      "listener": 166,
+      "reply": 89,
+      "spi": [
+        [
+          [
+            241,
+            16
+          ],
+          [
+            241,
+            1493172224
+          ],
+          [
+            240,
+            0
+          ]
+        ],
+        [
+          [
+            241,
+            272
+          ],
+          [
+            241,
+            2785017856
+          ],
+          [
+            240,
+            256
+          ]
+        ]
+      ],
+      "faults": [],
+      "drive_sha256": "4c60b278344b2282eb191b58ee81967c435aa403f6d7d92c67f776b4c1472c61",
+      "receive_sha256": "4c60b278344b2282eb191b58ee81967c435aa403f6d7d92c67f776b4c1472c61",
+      "spi_sha256": "b03a274f864bb81131e458fa7b3e84ee54e03fc281dbb1a842f0af6222fee587",
+      "trace_sha256": "9a2f9b4a2218f325a1c3c43e7367623a5c9d68a770e24e1f69776e94c684229a"
+    },
+    {
+      "case": "sticky",
+      "clocks": 4790,
+      "first": 3526,
+      "exchange": 256,
+      "listener": 167,
+      "reply": 88,
+      "spi": [
+        [
+          [
+            241,
+            16
+          ],
+          [
+            241,
+            1476395008
+          ],
+          [
+            240,
+            0
+          ]
+        ],
+        [
+          [
+            241,
+            272
+          ],
+          [
+            241,
+            2801795072
+          ],
+          [
+            240,
+            256
+          ]
+        ]
+      ],
+      "faults": [],
+      "drive_sha256": "787dec3be0882967bdcf20bddd97fb686d5d6edca45d249d73a8cab667b56900",
+      "receive_sha256": "787dec3be0882967bdcf20bddd97fb686d5d6edca45d249d73a8cab667b56900",
+      "spi_sha256": "2a720cf1bb5f97dd0712919173535b9a5de5620d4086361b7dc9ea8b57aaf5c5",
+      "trace_sha256": "92ed0cbfbf382cb608e35a1e225f6fc0f147033299c48d2a2936db163ef273a3"
+    },
+    {
+      "case": "off",
+      "clocks": 4790,
+      "first": 3526,
+      "exchange": 256,
+      "listener": 166,
+      "reply": 89,
+      "spi": [
+        [
+          [
+            241,
+            272
+          ],
+          [
+            241,
+            1493172224
+          ],
+          [
+            240,
+            256
+          ]
+        ],
+        [
+          [
+            241,
+            272
+          ],
+          [
+            241,
+            2785017856
+          ],
+          [
+            240,
+            256
+          ]
+        ]
+      ],
+      "faults": [],
+      "drive_sha256": "5673acb871148a651182f9a651748101f48527e1ed2076c16619d26889ac6286",
+      "receive_sha256": "5673acb871148a651182f9a651748101f48527e1ed2076c16619d26889ac6286",
+      "spi_sha256": "20753aa05d7da28c29c679ad92ee0823b26c7a91bbf1c0846efcd1a7f92624ab",
+      "trace_sha256": "c4cfb35badf73e869fdfcda39c5b1a6423f4b7275a535237f85d86bfcc24098d"
+    },
+    {
+      "case": "short",
+      "clocks": 4790,
+      "first": 3526,
+      "exchange": 256,
+      "listener": 166,
+      "reply": 89,
+      "spi": [
+        [
+          [
+            241,
+            16
+          ],
+          [
+            241,
+            1493172224
+          ],
+          [
+            240,
+            0
+          ]
+        ],
+        [
+          [
+            241,
+            272
+          ],
+          [
+            241,
+            2785017856
+          ],
+          [
+            240,
+            256
+          ]
+        ]
+      ],
+      "faults": [
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          11,
+          1
+        ]
+      ],
+      "drive_sha256": "3469365708a3cf90b070b4cbd2b141f7f93aa01c7707f8921fd57486e3309ab3",
+      "receive_sha256": "4c60b278344b2282eb191b58ee81967c435aa403f6d7d92c67f776b4c1472c61",
+      "spi_sha256": "7d2bda3dada83f6411a4add1b2b4bf2eb53f7b8e0c977b8ad836d88f67946e73",
+      "trace_sha256": "82af8de64621d4c87a2a45bf51384cb0a685718901c5ae689ec908db18119e0e"
+    },
+    {
+      "case": "return",
+      "clocks": 4790,
+      "first": 3526,
+      "exchange": 256,
+      "listener": 167,
+      "reply": 89,
+      "spi": [
+        [
+          [
+            241,
+            16
+          ],
+          [
+            241,
+            1493172224
+          ],
+          [
+            240,
+            0
+          ]
+        ],
+        [
+          [
+            241,
+            272
+          ],
+          [
+            241,
+            2801795072
+          ],
+          [
+            240,
+            256
+          ]
+        ]
+      ],
+      "faults": [
+        [
+          123,
+          8
+        ]
+      ],
+      "drive_sha256": "787dec3be0882967bdcf20bddd97fb686d5d6edca45d249d73a8cab667b56900",
+      "receive_sha256": "c9b6af556b4204a1f667bb1feb13a69639a572e31c7a141942f278e0b7ab60ac",
+      "spi_sha256": "c862cd83511c2b6bfac6c2df88198809a2fb4f69f44903ce5986d716224eff28",
+      "trace_sha256": "95547d7fdd450c4d064996d913f0243cfbcabfd1adcf959b6c0ee449d0bec9ab"
+    }
+  ]
+}

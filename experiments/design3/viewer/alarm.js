@@ -1,7 +1,10 @@
 const alarmUi=(()=>{
   const chart=pages.warning;
   const tape=Object.fromEntries(Object.entries(chart.tapes).map(([id,a])=>[id,Uint8Array.from(atob(a),c=>c.charCodeAt(0))]));
-  const preset=[46,309,660,1494,1996],slider=el('warnSlider'),n=chart.n;
+  let preset=[46,309,660,1494,1996],results;
+  const originalNote=el('warnNote').textContent,originalHow=el('warnHow').textContent;
+  const mode=()=>Number(fair)+''+Number(layers);
+  const slider=el('warnSlider'),n=chart.n;
   let fair=true,layers=true,focus=660,firstDetail=0,zoom=1;
   const digit=n=>n.toString(16).toUpperCase();
   const pad=70;
@@ -47,7 +50,13 @@ const alarmUi=(()=>{
   }
   function draw(t=focus){
     focus=clamp(t,0,n-1);
-    const b=tape[chart.series[Number(fair)+''+Number(layers)]];
+    const b=results?results[mode()].samples:tape[chart.series[mode()]];
+    if(results) {
+      const run=results[mode()],t=run.request,a=run.release;
+      const status=a===null?'Fixed priority kept SM3 waiting through clock 2,499.':
+        'Fair order released SM3 at '+a+' after '+(a-t)+' clocks. Its first instruction ran on clock '+(a+1)+'.';
+      set('warnNote','Input at '+(t-4)+' · Page request at '+t+' · '+status);
+    }
     const value=i=>b[i*3+1]&15,live=i=>i>=2?(b[(i-2)*3]>>1)&15:0;
     slider.value=focus;
     el('warnPrev').disabled=focus===0;el('warnNext').disabled=focus===n-1;
@@ -82,5 +91,20 @@ const alarmUi=(()=>{
       draw((id==='warnAll'?0:firstDetail)+Math.min(count-1,Math.floor(ratio*count)));
     };
   }
-  return {draw};
+  function apply(newData){
+    results=newData;
+    el('warnOriginal').hidden=el('warnSave').hidden=!results;
+    set('warnSource',results?'Same program · Four new simulations':'Same program · Four recordings');
+    set('warnHow',results?'Each clock reads the PAGE_LOAD register before the edge and samples the display after it. Save replay exports the selected mode including the upload.':originalHow);
+    if(results){
+      const run=results['11'];
+      preset=[run.request,run.starts[0]+9,660,run.starts[1]+6,1996];
+      draw(run.release);
+    } else {
+      set('warnNote',originalNote);
+      preset=[46,309,660,1494,1996];
+      draw(660);
+    }
+  }
+  return {draw,apply,mode,current:()=>results[mode()]};
 })();

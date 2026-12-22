@@ -209,3 +209,68 @@ It checks both divider settings, waits, full and empty queues and
 an arbitrary pin word. It has no SRAM model. The direct replay and
 the package experiments exercise the complete path with finite
 stimuli. [The fairness proof](../../fair) covers arbitration.
+
+## Type a different lesson
+
+In [the offline viewer](../../viewer/mimic.html) choose **Teach
+replies** and **Two-chip link**. Enter one to three bytes for key
+7 and choose a serial destination. The other 14 patterns stay
+fixed. After all 15 lessons, the simulation requests key 7 three
+times. Try `41 22 0C`. Changing a recorded bit yields `51 22 0C`
+on all three trips. Inverting DQ0 on the cable changes the first
+byte on the first trip only. With a one-byte pattern, removing
+the last clock leaves the UART idle through all three attempts.
+
+The page uses two [fresh cores](../../live) and the actual SPI
+receiver compiled from the staged RTL. Setup is shorter here.
+The cores start with 396 and 130 register-bus clocks. The receiving
+port uses the programmed eight-bit FIFO widths, the spike filter
+and quad-write enable. There are no reads over this cable. The
+sender sees no signal from the receiver. The last 14 clocks
+before connection are part of each individual replay. Then the
+[fixture](bus.js) delivers the six sampled pins on each rising edge,
+including selector and clock. The receiving core sees the old
+registered bus write on that edge. The [pin reader](browser.py)
+checks these exports with a second UART decoder and native Verilog.
+
+The CSV starts at connection. Sender and receiver columns hold a
+six-bit number. Bit 0 is active-low select, bit 1 is SCK, bits
+2…5 are DQ0…3. The last column is the four-bit serial output.
+The two binary downloads include setup. They replay at each
+core's individual boundary, which is after SPI decoding in the
+receiver. Use the longer package test above for the original
+serial uploads and pad timing.
+
+### Check the embedded link
+
+Use the package directory from the preceding instructions, whose
+six pairs of hex and trace files are in `$work/chain`. Supply two
+staged trees in `$c2` and `$d2`. Run from this directory.
+
+```sh
+bash port.sh "$d2" "$work/serial"
+cmp setup.json "$work/serial/setup.json"
+node check_pair.cjs setup.json "$work/chain" \
+    "$d2/verif/replay/obj_dir/Vreplay_top" "$c2/verif/replay/obj_dir/Vreplay_top"
+python3 -B browser.py --chromium /usr/bin/chromium \
+    --sim "$d2/verif/replay/obj_dir/Vreplay_top" --sim "$c2/verif/replay/obj_dir/Vreplay_top"
+```
+
+The first [cross-check](check_pair.cjs) compares all 85,980
+service clocks from the six longer package runs, including
+both outputs, the cable after connection, and each decoded serial
+byte. It then tries 16 fresh cases including all four destinations.
+The browser test works with networking disabled and needs
+Playwright. It covers a separate selection of four examples.
+
+An independent CXXRTL reference checks 655,360 clocks of raw
+receiver inputs. This optional build needs Clang with a WASI
+sysroot, C++ headers and the CXXRTL headers from the Yosys
+installation. It is not part of the HTML file. The comparison
+includes short selects, incomplete commands and single-sample
+glitches. Its response digest is also checked by the main test.
+
+```sh
+bash reference.sh "$d2" "$work/reference"
+node compare_ports.cjs "$work/reference/port.wasm" "$work/serial/port.wasm"
+```

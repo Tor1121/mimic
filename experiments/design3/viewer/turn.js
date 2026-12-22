@@ -3,7 +3,8 @@ const routeUi=(()=>{
   const red="#ffac82";
   let trial=0,zoom=0,tick=612,clock=null,low=0,high=10240;
   const order=[6,0,1,2,3,4,5];
-  const record=()=>turns[trial];
+  let live;
+  const record=()=>trial<0?live:turns[trial];
   const over=()=>record().overlap.reduce((s,[a,b])=>s+b-a,0);
   const usb=()=>record().usb;
   const scale=()=>high-low;
@@ -30,7 +31,8 @@ const routeUi=(()=>{
   function card(){
     const d=record(),end=usb().at(-1),bad=damaged();
     const corrupt=bad==='usb_crc',drop=bad==='udp',lost=bad==='no_ack';
-    set('turnIntro',d.kernel?'A USB report reached a local UDP socket. The reply returned to the same USB port. The network stack was live and the chip was simulated.':
+    el('labShow').setAttribute('aria-pressed',String(trial<0));
+    set('turnIntro',trial<0?'Your simulation ran the compiled circuit from reset. The USB peripheral and network peer responded to its pins.':d.kernel?'A USB report reached a local UDP socket. The reply returned to the same USB port. The network stack was live and the chip was simulated.':
       'A USB report leaves as a network frame. The reply brings eight different bytes back to the same USB port.');
     set('turnVerdict',d.completed?'Exchange complete':lost?'Delivery unconfirmed':'Packet rejected');
     set('turnOutcome',d.completed?'Peripheral sent ACK':corrupt?'USB CRC16 failed':drop?'UDP checksum failed':'No ACK on the return');
@@ -51,7 +53,7 @@ const routeUi=(()=>{
     octets('ansUsb',usb()[4]?.bytes.slice(2,18));
     set('reqCheck',d.kernel?'A local server received these eight bytes on UDP port 48000. A damaged datagram was rejected.':corrupt?'The CRC16 is wrong. The chip withholds ACK and leaves the Ethernet outputs idle.':
       'Both four-byte words reach the network with their complements. The outgoing FCS is valid.');
-    set('ansCheck',d.kernel?'The server reversed the bytes and XORed each with A5. USB device 11 acknowledged all eight bytes.':drop?'The Ethernet FCS is good. The UDP checksum is wrong, so the chip never issues USB OUT.':
+    set('ansCheck',d.auto&&d.completed?'The simulated peer reversed the bytes it decoded and XORed each with A5. USB device 11 acknowledged the reply.':d.kernel?'The server reversed the bytes and XORed each with A5. USB device 11 acknowledged all eight bytes.':drop?'The Ethernet FCS is good. The UDP checksum is wrong, so the chip never issues USB OUT.':
       !rx()?'Without a network request, there is no reply or USB OUT transfer.':
       lost?'All eight bytes leave over USB. The peripheral stays silent.':
       'All eight bytes return to USB device 11, endpoint 1. The peripheral acknowledges DATA0.');
@@ -139,7 +141,7 @@ const routeUi=(()=>{
       tick<5?'Ready':tick>=Math.max(usb().at(-1).stop,rx()?.stop??0)?record().completed?'Final ACK received':'Pairs idle':'Between packets';
     const usbText=p?.packet==='damaged DATA'?'DATA0 with a bad CRC16':p?.packet;
     const message=both?'USB ACK overlaps the Ethernet preamble.':p?usbText+' · clocks '+fmt(p.start)+'–'+fmt(p.stop-1):
-      active(tx())?'Transmitting 74 bytes including FCS.':active(rx())?(trial===4?'Good FCS, damaged UDP checksum.':'Receiving 64 bytes including FCS.'):
+      active(tx())?'Transmitting 74 bytes including FCS.':active(rx())?(damaged()==='udp'?'Good FCS, damaged UDP checksum.':'Receiving 64 bytes including FCS.'):
       tick<5?'The launch pulse starts the exchange.':tick<usb()[1].start?'Waiting for the USB report.':
       tick<(tx()?.start??0)?'Checking the report before ACK.':tick<(rx()?.start??0)?'Waiting for the remote peer.':
       usb()[3]&&tick<usb()[3].start?'Checking the reply before USB OUT.':
@@ -162,12 +164,17 @@ const routeUi=(()=>{
     const ranges=[[0,duration()],[480,752],[0,7600],[7850,8920]];
     [low,high]=ranges[i];
     el('turnClock').min=low;el('turnClock').max=high-1;
-    move(focus??[trial===3?412:612,612,5810,8410][i]);
+    move(focus??[damaged()==='usb_crc'?412:612,612,5810,8410][i]);
   }
   function choose(i){
     trial=i;select('turnCases',order.indexOf(i));card();
     Array.from(el('turnZoom').children).forEach((b,j)=>b.disabled=(j===3&&!usb()[3])||((j===1||j===2)&&!tx()));
-    windowAt(0,[612,612,8400,446,5810,8630,612][i]);
+    let focus=[612,612,8400,446,5810,8630,612][i];
+    if(i<0){
+      const [a,b]=record().overlap[0]||[usb()[1].k,usb()[1].stop];
+      focus=damaged()==='udp'?rx().start+1900:damaged()==='no_ack'?usb()[4].stop+24:Math.floor((a+b)/2);
+    }
+    windowAt(0,focus);
   }
   group('turnZoom',windowAt);group('turnCases',i=>choose(order[i]));
   el('turnClock').oninput=e=>{stop();move(Number(e.target.value))};
@@ -195,5 +202,5 @@ const routeUi=(()=>{
   el('turnTrace').onpointerdown=point;
   el('turnTrace').onpointermove=e=>{if(e.buttons===1)point(e)};
   choose(6);
-  return {stop,refresh:()=>move(tick)};
+  return {stop,refresh:()=>move(tick),show:result=>{live=result;choose(-1)}};
 })();

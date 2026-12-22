@@ -3,7 +3,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:;">
 <title>mimic · At the pins</title>
 <style>
 :root{--ink:#132825;--muted:#536661;--line:#d9dfdb;--teal:#006658;--blue:#154da9;--pale:#e3f5ec;--paper:#f5f7f3;--night:#102528;--lg:#8ff5c5;--lb:#95c5ff;--orange:#ffcf7a;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
@@ -326,6 +326,47 @@ nav button{font-size:14px;padding:4px 0}
   #outcome{flex-wrap:wrap}
   #turn .minihead .tiny{display:none}
 }
+#labForm{background:#edf6f1;margin:0 0 14px;border-color:#bfd8cc;border-radius:12px;padding:14px 18px 10px}
+.labGrid,.labInfo,.labActions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.labGrid{display:grid;grid-template-columns:1fr 1.25fr 1.25fr 1.19fr auto;gap:18px;align-items:end}
+.labTitle{display:grid;align-self:center;color:#175044;line-height:1.35}
+.labTitle strong{font-size:16px;letter-spacing:-.02em}
+.labTitle span{font-size:13px;margin-top:3px}
+.labGrid label{display:grid;grid-template-columns:auto 1fr;gap:3px 6px;min-width:0;font-size:13px;font-weight:630}
+.labGrid label span{font-weight:450;color:var(--muted)}
+.labGrid input,.labGrid select{grid-column:1/-1;width:100%;min-width:0;border:1px solid #abc5b8;background:white;height:37px;border-radius:6px;padding:6px 9px;color:#132825;font:500 14px var(--mono)}
+.labGrid input{cursor:text;letter-spacing:.03em;text-transform:uppercase}
+.labGrid input::placeholder{text-transform:none;letter-spacing:0;color:#586861}
+.labGrid select{font:500 14px system-ui,sans-serif;padding-right:4px}
+.labGrid select:focus-visible{outline:3px solid #e09a11;outline-offset:3px}
+.labGrid button{background:#006658;color:#fff;border-color:#006658;height:37px;padding:6px 18px;font-size:14px}
+.labGrid button:hover{background:#074e46}
+.labInfo{justify-content:space-between;margin-top:7px;font-size:12px;color:#345348;gap:6px;min-height:20px}
+.labInfo .error{color:#872907}
+.labActions{gap:5px}
+.labActions button{border-color:#cadfd4;padding:4px 9px;font-size:12px}
+#labShow[aria-pressed=true]{background:#175044}
+@media(max-width:1080px){
+  .labGrid{grid-template-columns:1fr 1fr 1fr auto;gap:8px}
+  .labTitle{grid-column:1/-1;display:flex;gap:10px;align-items:center}
+  .labTitle span{margin-top:0}
+}
+@media(max-width:800px){
+  .labGrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:500px){
+  .labGrid{grid-template-columns:1fr}
+  #labForm{padding:12px}
+  .labTitle{flex-wrap:wrap;gap:2px 9px}
+  .labGrid input{font-size:16px}
+}
+#warnControl{padding:12px 15px;background:#edf6f1;border-color:#bfd8cc;margin:14px 0}
+#warnControl .items{gap:8px;flex-wrap:wrap;font-size:13px}
+#warnControl label{display:flex;gap:8px;align-items:center;font-weight:600}
+#warnControl input{width:70px;height:33px;font:600 15px var(--mono);padding-left:9px;cursor:text;color:var(--ink);background:#fff;border:1px solid #abc5b8;border-radius:6px}
+#warnControl button{font-size:13px;padding:7px 12px}
+#warnControl #warnRun{color:white;background:#006658;border-color:#006658}
+#warnNote{margin:7px 0 0;color:#345348;font-size:13px}
 #warnToggles button span{font:600 12px var(--mono);margin-left:3px}
 #warnTime{color:var(--orange);font:600 14px var(--mono)}
 #warnExperiment .display{padding-bottom:16px}
@@ -342,12 +383,157 @@ nav button{font-size:14px;padding:4px 0}
   #warnToggles button{padding:8px 9px;font-size:13px}
   #warnExperiment .display{padding:13px 10px}
 }
+.benchButtons{flex-wrap:wrap;gap:8px}
+#bench button.benchRun{background:#006658;border-color:#006658;color:#fff;padding-inline:20px}
+#bench button.benchRun:hover{background:#125348}
+#bench .topline{padding-bottom:14px}
+.benchSetup{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr .65fr;gap:18px;padding:14px 18px;background:#edf6f1;border-color:#bfd8cc}
+.benchSetup label{display:block;font-size:13px;font-weight:620;min-width:0}
+.benchSetup label span{color:var(--muted);font-size:12px;font-weight:450}
+.benchSetup input,.benchSetup select{display:block;height:38px;margin-top:4px;width:100%;min-width:0;border:1px solid #abc5b8;background:white;border-radius:6px;padding:6px 9px;color:var(--ink);font:500 14px var(--mono)}
+.benchSetup input{cursor:text;text-transform:uppercase}
+.benchSetup select{font:500 14px system-ui,sans-serif;cursor:pointer}
+.benchSetup select:focus-visible,#bench textarea:focus-visible{outline:3px solid #e09a11;outline-offset:3px}
+#benchMessage{margin:9px 3px 12px;color:#345348;font-size:13px}
+#benchMessage.error{color:#8b3000}
+#benchStamp{font:600 13px var(--mono);color:var(--orange)}
+#bench .display{padding-bottom:15px}
+#bench .tools{margin-top:6px}
+#bench .chart{touch-action:pan-y}
+#bench .payload{display:flex;flex-direction:column;gap:15px}
+.benchSlider{gap:9px;margin-top:10px}
+.benchSlider input{display:block;min-width:20px;flex:1;accent-color:#8ff5c5}
+#benchZoom{gap:6px}
+.benchSlider button{font-size:16px;min-width:40px;min-height:32px}
+.benchWords{display:grid;gap:8px}
+.benchWords div{display:grid;gap:3px;background:#e4f5ec;color:#135f51;font-size:13px;font-weight:620;border-radius:9px;padding:9px 13px}
+.benchWords div+div{background:#e6efff;color:#164681}
+.benchWords strong{font:650 19px/1.4 var(--mono);overflow-wrap:anywhere}
+.benchPcs{display:grid;gap:5px;font:14px var(--mono);padding-top:14px;border-top:1px solid var(--line)}
+.benchPcs div{overflow-wrap:anywhere}
+#bench .payload .items{margin-top:auto}
+#bench .payload button{font-size:13px}
+#benchEditors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+#benchEditors .sidehead{padding:12px 18px;font-size:16px;font-weight:650}
+#benchEditors span{font:12px var(--mono);color:var(--muted)}
+#bench textarea{width:100%;display:block;border:0;border-top:1px solid var(--line);border-radius:0 0 15px 15px;min-height:190px;height:410px;padding:14px 18px 18px;background:#fbfcfa;font:14px/1.5 var(--mono);color:#103e39;tab-size:4;resize:vertical}
+.benchBottom{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#bench code{font:13px var(--mono);color:#1b514c}
+.benchHelp{padding:14px 18px;margin-top:14px;font-size:14px}
+.benchHelp pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--night);color:#e7f4ef;font:13px/1.55 var(--mono);padding:14px 16px;border-radius:9px}
+@media(max-width:1140px){.cadence{display:none}nav{gap:16px}}
+@media(max-width:912px){
+  header .outer{gap:12px}
+  nav button{font-size:13px;padding-inline:0}
+  nav{gap:9px}
+  .benchSetup{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .benchSetup label:nth-child(4){grid-column:span 2}
+  #benchScope{grid-template-columns:1fr}
+  #bench .payload{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+  #bench .payload .sidehead{grid-column:1/-1}
+  #bench .payload .items{margin:0}
+}
+@media(max-width:759px){
+  header .outer{gap:4px}
+  nav{gap:6px}
+  .cadence{display:flex}
+  #benchEditors{grid-template-columns:1fr}
+  #bench textarea{height:330px;font-size:13px}
+}
+@media(max-width:600px){
+  nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px 8px}
+  nav button{font-size:13px;padding:8px 0}
+  #bench .payload{display:flex;align-items:stretch}
+  #bench .display{padding-inline:12px}
+  .benchSetup{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px}
+  .benchSetup label:nth-child(4){grid-row:3}
+  .benchSetup input{font-size:16px}
+  .benchHelp{padding:12px}
+}
+#benchScope.previous{opacity:.53}
+#teachForm{grid-template-columns:1fr 1fr minmax(120px,.5fr) auto;align-items:end;gap:14px}
+#teachRun{color:#fff;background:var(--teal);border-color:var(--teal);height:38px}
+#teachNote{margin:10px 3px 14px;font-size:13px;color:#345348}
+#teachNote.error{color:#893100}
+#teach .payload{display:flex;flex-direction:column;gap:13px}
+#teach .payload .items{margin-top:auto}
+#teach .payload button{font-size:13px}
+#teachResult.previous{opacity:.53}
+#teach .display{padding-bottom:15px}
+#teach .chart{margin-top:8px}
+#teachPipe{cursor:crosshair;touch-action:pan-y}
+#teachMap{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#teachMap button{padding:8px 0;color:#135a4f;font:650 14px/1.45 var(--mono);min-width:0}
+#teachMap button span{display:block;letter-spacing:0;font-size:12px;font-weight:450}
+#teachMap button[aria-pressed=true]{background:var(--teal);color:white}
+#teachDecode{font-size:14px}
+.teachSub{margin-top:17px;border-top:1px solid #36524f;padding-top:14px}
+.teachCaption{font:600 12px var(--mono);color:var(--orange)}
+.teachPicks{flex-wrap:wrap;gap:6px}
+@media(max-width:1170px){
+  header .cadence{display:none}
+  nav{margin-left:auto;gap:16px}
+}
+@media(max-width:950px){
+  #teachForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #teach .payload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #teachMap{grid-column:1;grid-row:2/5}
+  #teach .sidehead{grid-column:1/-1}
+  nav{gap:10px}
+  nav button{font-size:13px;padding-inline:2px}
+}
+@media(max-width:840px){
+  header .outer{flex-wrap:wrap;gap:5px;padding-top:10px}
+  header .cadence{display:flex;order:2;font-size:12px}
+  nav{display:flex;flex-wrap:wrap;order:3;flex-basis:100%;height:auto;gap:2px 10px;justify-content:space-between}
+  nav button{padding-block:8px;white-space:nowrap}
+}
+@media(max-width:650px){
+  nav{justify-content:center;gap:0 9px}
+  #teach .payload{display:flex}
+  #teachRun{font-size:13px}
+  #teachForm label:nth-child(1),#teachForm label:nth-child(2){grid-column:1/-1}
+}
+@media(max-width:440px){
+  header .cadence{font-size:11px}
+  #teach .display{padding-inline:12px}
+  .teachPicks button{padding:6px 8px}
+  #teachMap button{font-size:13px}
+  #teach .stat strong{font-size:17px}
+}
+#teachSwitch{display:flex;gap:3px;margin:16px 0 0;padding:4px;max-width:max-content;border:1px solid var(--line);border-radius:10px;background:#e6ebe6}
+#teachSwitch button{padding:6px 12px;font-size:13px;color:#47605b;background:none;border:1px solid transparent}
+#teachSwitch button[aria-pressed=true]{background:white;color:var(--teal);border-color:#c7d8d3;box-shadow:0 1px 2px #24482e12}
+#pairForm{grid-template-columns:1fr .7fr 1.2fr auto;gap:15px;align-items:end}
+#pairRun{color:white;background:var(--teal);border-color:var(--teal);height:38px}
+#pairNote{margin:10px 3px 14px;color:#345348;font-size:13px}
+#pairNote.error{color:#893100}
+#pairBadge.changed{background:#ffe8c1;color:#813d07}
+#pairResult.previous{opacity:.5}
+.pairRows{display:grid;gap:8px}
+.pairRows button{width:100%;text-align:left;padding:10px 12px}
+.pairRows button span{display:block;font-size:12px;font-weight:500}
+.pairRows button b{display:block;font:650 19px/1.7 var(--mono)}
+#pairShell #pairDetail{line-height:1.6}
+@media(max-width:950px){
+  #pairForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pairRows{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #pairRows button{font-size:12px}
+}
+@media(max-width:650px){
+  #pairRows{grid-template-columns:auto}
+  #pairRun{font-size:13px}
+  #pairForm{grid-template-columns:1fr .75fr;gap:9px;padding:13px}
+  #pairForm select{padding:4px}
+  #pairForm label:nth-child(3),#pairRun{grid-column:1/-1}
+  #pairForm label:first-child span{font-size:11px}
+}
 </style>
 
 <body>
 <header><div class="outer">
 <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M4 20h4V10h6v10h5V10h6v10h3" stroke="white" stroke-width="2.4" stroke-linejoin="round"/></svg>mimic</div>
-<nav aria-label="Experiments"><button id="turnTab" aria-pressed="true">Round trip</button><button id="wireTab" aria-pressed="false"><span class="long">USB </span>Reports</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button><button id="ledTab" aria-pressed="false">LED panel</button></nav>
+<nav aria-label="Experiments"><button id="turnTab" aria-pressed="true">Round trip</button><button id="benchTab" aria-pressed="false">Write PIO</button><button id="teachTab" aria-pressed="false">Teach replies</button><button id="wireTab" aria-pressed="false"><span class="long">USB </span>Reports</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button><button id="ledTab" aria-pressed="false">LED panel</button></nav>
 <div class="cadence">48 MHz · 20.833 ns / clock</div>
 </div></header>
 <main class="outer">
@@ -357,6 +543,23 @@ nav button{font-size:14px;padding:4px 0}
 <h1>USB to Ethernet and back</h1>
 <p class="sub" id="turnIntro">A USB report leaves as a network frame. The reply brings eight different bytes back to the same USB port.</p>
 </div><div id="outcome" role="status"><b id="turnVerdict"></b><span id="turnOutcome"></span></div></div>
+<form id="labForm" class="panel" autocomplete="off" novalidate>
+<div class="labGrid">
+<div class="labTitle"><strong>Try your own bytes</strong><span>Simulate RTL offline</span></div>
+<label>USB report<input type="text" id="labData" value="10FE20304050607F" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="labNote" disabled></label>
+<label>UDP reply <span>optional</span><input type="text" id="labBack" placeholder="Reverse &amp; XOR A5" spellcheck="false" autocapitalize="characters" aria-describedby="labNote" disabled></label>
+<label>Test<select id="labFault" disabled><option value="">Clean link</option><option value="usb_crc">Bad USB CRC</option><option value="udp">Bad UDP checksum</option><option value="no_ack">Missing final ACK</option></select></label>
+<button type="submit" id="labRun" disabled>Run circuit</button>
+</div>
+<div class="labInfo">
+<output id="labNote" role="status">Loading the four machines locally…</output>
+<div class="labActions">
+<button type="button" id="labShow" hidden>Your result</button>
+<button type="button" id="labBinary" hidden>Save replay</button>
+<button type="button" id="labPackets" hidden>Save PCAP</button>
+</div>
+</div>
+</form>
 <div class="turnCases" id="turnCases" role="group" aria-label="Recorded exchange">
 <button>Socket reply</button><button>Clean exchange</button><button>New USB report</button><button>New network reply</button>
 <button>Bad USB CRC</button><button>Bad UDP checksum</button><button>Missing final ACK</button>
@@ -409,6 +612,193 @@ nav button{font-size:14px;padding:4px 0}
 <div><h3><span>01</span>Change either end</h3><p>Select Clean exchange, then change the USB report or the network reply. Those three recordings use identical setup. Socket reply adds two verifier pages.</p></div>
 <div><h3><span>02</span>Find the overlap</h3><p>The chip begins the Ethernet preamble while sending the first USB ACK. It waits for the network reply before it sends USB OUT.</p></div>
 <div><h3><span>03</span>Break the exchange</h3><p>Try each damaged packet or remove the last ACK. The chip reports success only when the configured endpoint acknowledges the reply.</p></div>
+</div>
+</section>
+<section id="bench" hidden>
+<div class="topline"><div>
+  <div class="kicker">06 / Two chips · Editable PIO</div>
+  <h1>Invent a wire protocol</h1>
+  <p class="sub">Chip A sends short and long pulses. Chip B measures them, inverts the byte and replies with a clock. Edit either program and run both circuits again.</p>
+</div><div class="items benchButtons">
+  <button id="benchExample">Load example</button>
+  <button class="benchRun" id="benchRun" disabled>Run programs</button>
+</div></div>
+<div class="panel benchSetup">
+  <label>TX word A <span>hex</span><input type="text" id="wordA" maxlength="8" value="A6" spellcheck="false" autocomplete="off"></label>
+  <label>TX word B <span>optional</span><input type="text" id="wordB" maxlength="8" placeholder="Empty" spellcheck="false" autocomplete="off"></label>
+  <label>Run clocks<input type="number" id="benchLength" min="32" max="2048" value="256"></label>
+  <label>Force a long pulse on A<select id="benchMode">
+    <option value="off">No intervention</option>
+    <option value="legacy">Run SM1 · controls off</option>
+    <option value="sticky">Run SM1 · controls on</option>
+  </select></label>
+  <label>Bit index<select id="benchBit">
+    <option>0</option><option>1</option><option>2</option><option>3</option>
+    <option>4</option><option>5</option><option>6</option><option>7</option>
+  </select></label>
+</div>
+<p role="status" id="benchMessage">Preparing the circuit…</p>
+<div class="main" id="benchScope" hidden>
+  <div class="panel instrument">
+    <div class="display">
+      <div class="minihead"><span class="tiny">Six wires · GPIO to GPIO</span><span id="benchStamp"></span></div>
+      <svg class="chart" id="benchPlot" role="img" aria-label="Levels sent by the two programs at each clock. Use the range below for individual clocks."></svg>
+      <div class="tools">
+        <div class="items" id="benchZoom"><button>All clocks</button><button>32 clocks</button></div>
+        <span class="tiny" id="benchLevels"></span>
+      </div>
+      <div class="items benchSlider">
+        <button id="benchBack" aria-label="Previous clock">←</button>
+        <input type="range" id="benchClock" min="0" max="255" value="6" aria-label="Protocol clock">
+        <button id="benchNext" aria-label="Next clock">→</button>
+      </div>
+    </div>
+    <div class="insight" id="benchObservation"></div>
+  </div>
+  <aside class="panel payload">
+    <div class="sidehead"><h3>Received words</h3><span class="pill" id="benchDuration"></span></div>
+    <div class="benchWords"><div>At B <strong id="benchAtB"></strong></div><div>Back at A <strong id="benchAtA"></strong></div></div>
+    <p class="note">The first byte shifted in sits at the top of each 32-bit word. A dash means the queue was empty at readback.</p>
+    <div class="benchPcs"><span class="tiny">PC before this edge</span><div id="benchPCa"></div><div id="benchPCb"></div></div>
+    <div class="items benchButtons"><button id="benchA">Replay A ↓</button><button id="benchB">Replay B ↓</button></div>
+  </aside>
+</div>
+<div id="benchEditors">
+  <div class="panel"><div class="sidehead"><label for="codeA">A · Sender</label><span id="countA"></span></div>
+    <textarea id="codeA" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+  </div>
+  <div class="panel"><div class="sidehead"><label for="codeB">B · Listener</label><span id="countB"></span></div>
+    <textarea id="codeB" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+  </div>
+</div>
+<div class="benchBottom">
+  <button class="benchRun" id="benchAgain" disabled>Run programs</button>
+  <button id="benchSources">Save both sources</button>
+</div>
+<div class="panel sequence">
+  <div><h3><span>01</span>Change the reply</h3><p>In B, change <code>mov osr, !x</code> to <code>mov osr, x</code>. The next reply will echo the received byte.</p></div>
+  <div><h3><span>02</span>Change the sampling time</h3><p>Try <code>nop [0]</code> in place of <code>nop [3]</code> in B. It now samples both short and long pulses while they are high.</p></div>
+  <div><h3><span>03</span>Change a bit in flight</h3><p>Load the example, run SM1 with its controls off, then turn them on. One extra program stretches a pulse while the sender keeps running.</p></div>
+</div>
+<details class="panel benchHelp"><summary>How to write your own program</summary>
+<p>Each box accepts one <code>.program</code> of 1–32 words at origin 0. Use labels, integer <code>.define</code> values, <code>.word</code>, optional <code>.wrap_target</code> and <code>.wrap</code>, and up to two <code>.side_set</code> bits. The editor supports the nine base instructions. Use the command-line assembler for full SDK syntax, includes and host configuration.</p>
+<p>Both SM0s run at 48 MHz. OUT and SET write one data pin, GPIO8. Side-set writes GPIO9 and optionally GPIO10. GPIO8, 9 and 10 arrive at the other chip on inputs 0, 1 and 2. IN starts at input 0 and JMP PIN tests it. The wiring uses dedicated outputs, so PINDIRS has no effect. Inputs are synchronized. Both shift registers shift right, with manual PULL and PUSH. Unused instruction slots contain JMP 0. An empty TX field leaves the queue empty.</p>
+<p>SM1 on A can write the same data line at a specified time. The example uses 14 clocks per bit. SM1 raises GPIO10 during the override. Its two OUT instructions consume the four low bits of the word 3. With OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL set to 1, the first write holds high through a background write. The second releases the line when the sender writes low. Select no intervention to leave SM1 stopped.</p>
+<pre id="benchForce"></pre>
+<p>PC is the address observed before the edge in a separate run with a read every clock. A repeated address can mean delay, stall or loop. Pins are sampled after the edge. The display checks that observation leaves all outputs and final registers identical. Both replay downloads use the bus-idle run. This experiment models a clocked digital connection. It does not simulate pad delay, analog effects or host SPI timing.</p>
+</details>
+<details class="panel benchHelp" id="benchInspect" hidden><summary>Instruction words and register readback</summary><pre id="benchDump"></pre></details>
+</section>
+<section id="teach" hidden>
+<div id="teachSwitch" role="group" aria-label="What to teach">
+  <button id="teachSimple" aria-pressed="true">Pin replies</button>
+  <button id="teachCable" aria-pressed="false">Two-chip link</button>
+</div>
+<div id="teachReplies">
+<div class="topline">
+  <div>
+    <div class="kicker">07 / Self-programming · Digital simulation</div>
+    <h1>Teach the chip a reply</h1>
+    <p class="sub">Show the chip 15 examples on its pins. It turns each reply into a PIO instruction. Two machines then answer new queries while the other two keep loading pages.</p>
+  </div>
+  <div class="items benchButtons"><button id="teachReset">Example</button><button id="teachSwap">Reverse replies</button></div>
+</div>
+<form id="teachForm" class="panel benchSetup" autocomplete="off" novalidate>
+  <label>Replies for keys 1 to F<input id="teachTable" value="4FB3128DE60A95C" spellcheck="false" disabled></label>
+  <label>Test keys <span>1 to F</span><input id="teachKeys" value="37C4A91BDF2E865" spellcheck="false" disabled></label>
+  <label>Phase <span>clocks</span><input id="teachPhase" type="number" min="0" max="197" value="161" disabled></label>
+  <button id="teachRun" disabled>Teach and test</button>
+</form>
+<p role="status" id="teachNote">Preparing two copies of the circuit…</p>
+<div class="main" id="teachResult" hidden>
+  <div class="panel instrument">
+    <div class="meter">
+      <div class="stat"><strong id="teachWait"></strong><span>Request to SM3 release</span></div>
+      <div class="stat"><strong>3 clocks</strong><span>Key to reply</span></div>
+      <div class="stat"><strong>1 / clock</strong><span>Replies after startup</span></div>
+    </div>
+    <div class="display">
+      <div class="minihead"><span class="tiny">Two workers keep reloading</span><span class="teachCaption" id="teachMark"></span></div>
+      <svg id="teachTiming" class="chart" role="img" aria-label="First two workers mark reloads. Fixed priority keeps both responders waiting. Fair order releases them 99 clocks apart."></svg>
+      <div class="items teachPicks"><button id="teachNow">At handoff</button><button id="teachNext">One clock later</button></div>
+      <div class="minihead teachSub"><span class="tiny">One query per clock</span><span id="teachClock" class="teachCaption"></span></div>
+      <svg id="teachPipe" class="chart" role="img" aria-label="Keys and delayed replies on the fair circuit. Move the slider to inspect each query."></svg>
+      <div class="items benchSlider">
+        <button id="teachBack" aria-label="Previous query">←</button>
+        <input type="range" id="teachCursor" min="0" max="14" value="0" aria-label="Query number">
+        <button id="teachForward" aria-label="Next query">→</button>
+      </div>
+    </div>
+    <div class="insight" id="teachExplain"></div>
+  </div>
+  <aside class="panel payload">
+    <div class="sidehead"><h3>Instructions read back</h3><span id="teachMatch" class="pill"></span></div>
+    <p class="note">Each tile shows an input key, the reply and its instruction word. Pick a tile to inspect the program.</p>
+    <div id="teachMap" role="group" aria-label="Generated program"></div>
+    <div id="teachDecode"></div>
+    <div class="items benchButtons">
+      <button id="teachFair">Fair replay ↓</button>
+      <button id="teachFixed">Fixed replay ↓</button>
+    </div>
+  </aside>
+</div>
+<div class="panel sequence">
+  <div><h3><span>01</span>Program without SPI</h3><p>SM2 starts with 15 blank replies. It records each example as SET PINS with four new data bits. The host bus stays idle through teaching and use.</p></div>
+  <div><h3><span>02</span>Miss a turn</h3><p>Move the commit pulse one clock later. With fair order, both responders finish loading even when they miss the handoff. Under fixed priority neither starts in this run.</p></div>
+  <div><h3><span>03</span>Answer at full rate</h3><p>SM2 looks up one key while SM3 sends the previous reply. They swap jobs every clock. Try a repeated key or change the order of the queries.</p></div>
+</div>
+</div>
+<div id="pairShell" hidden>
+  <div class="topline">
+    <div>
+      <div class="kicker">07 / Two chips · Digital simulation</div>
+      <h1>Teach a serial transaction</h1>
+      <p class="sub">Give the first chip a pattern of clock and data levels. Ask for key 7 three times. Each time, the second chip sees only six wires and sends what it receives on a serial line.</p>
+    </div>
+    <button id="pairReset">Example</button>
+  </div>
+  <form id="pairForm" class="panel benchSetup" autocomplete="off" novalidate>
+    <label>Key 7 <span>1–3 bytes in hex</span><input id="pairHex" value="4F 4B 21" spellcheck="false"></label>
+    <label>Destination<select id="pairLane"><option>UART 0</option><option>UART 1</option><option selected>UART 2</option><option>UART 3</option></select></label>
+    <label>Change one thing<select id="pairChange">
+      <option value="clean">Clean link</option>
+      <option value="lesson">Flip a recorded bit</option>
+      <option value="jumper">Flip a bit on the first trip</option>
+      <option value="missing-clock">Lose the last clock</option>
+    </select></label>
+    <button id="pairRun">Teach and send</button>
+  </form>
+  <p id="pairNote" role="status">Preparing both chips…</p>
+  <div id="pairResult" class="main" hidden>
+    <div class="panel instrument">
+      <div class="meter">
+        <div class="stat"><strong>15</strong><span>Patterns recorded</span></div>
+        <div class="stat"><strong id="pairCmd"></strong><span>SPI command</span></div>
+        <div class="stat"><strong id="pairTotal"></strong><span>Serial bytes sent</span></div>
+      </div>
+      <div class="display">
+        <div class="minihead"><span class="tiny">One transaction</span><span class="teachCaption" id="pairIndex"></span></div>
+        <svg class="chart" id="pairBus" role="img" aria-label="Serial clock, data bit zero at each end of the link and the selected UART output"></svg>
+        <div class="items teachPicks" id="pairTrips" aria-label="Transmission">
+          <button aria-pressed="true">First</button><button aria-pressed="false">Second</button><button aria-pressed="false">Third</button>
+        </div>
+        <div class="minihead teachSub"><span class="tiny" id="pairWire"></span><span class="teachCaption">12 Mbaud</span></div>
+        <svg class="chart" id="pairBytes" role="img" aria-label="Start bit, eight bits in order from least significant to most significant and stop bit"></svg>
+      </div>
+      <div class="insight" id="pairStory"></div>
+    </div>
+    <aside class="panel payload">
+      <div class="sidehead"><h3>Decoded at the pin</h3><span id="pairBadge" class="pill"></span></div>
+      <div class="pairRows" id="pairRows"></div>
+      <p class="note" id="pairDetail"></p>
+      <div class="items benchButtons"><button id="pairA">Sender ↓</button><button id="pairB">Receiver ↓</button><button id="pairCSV">Wires ↓</button></div>
+    </aside>
+  </div>
+  <div class="panel sequence">
+    <div><h3><span>01</span>Record</h3><p>The first chip samples five pins every three clocks. Each sample becomes a SET instruction. It stores 15 pages in SRAM.</p></div>
+    <div><h3><span>02</span>Replay</h3><p>The first chip selects its neighbour and plays back the clock and four data lines. A serial address gives way to four data bits per edge.</p></div>
+    <div><h3><span>03</span>Listen</h3><p>The second chip writes whole bytes into its queue. A machine takes each byte and clocks ten bits onto the output. No host intervenes.</p></div>
+  </div>
 </div>
 </section>
 <section id="wire" hidden>
@@ -543,7 +933,7 @@ nav button{font-size:14px;padding:4px 0}
 </div>
 <div class="topline" id="warning">
   <div>
-    <div class="kicker">Same program · Four recordings</div>
+    <div class="kicker" id="warnSource">Same program · Four recordings</div>
     <h2>Can a warning hold the display?</h2>
     <p class="sub">SM2 writes a new number every clock. SM3 needs a page to cover it with a warning. Switch either option to see the same clock in another run.</p>
   </div>
@@ -551,6 +941,17 @@ nav button{font-size:14px;padding:4px 0}
     <button aria-pressed="true" id="warnFair">Fair order <span></span></button>
     <button aria-pressed="true" id="warnLayers">Output controls <span></span></button>
   </div>
+</div>
+<div class="panel" id="warnControl">
+  <div class="items">
+    <label>First pulse at clock <input id="warnInput" type="number" min="10" max="300" value="196" step="1" disabled></label>
+    <button id="warnRun" disabled>Run four modes</button>
+    <button id="warnNow" disabled>At handoff</button>
+    <button id="warnLater" disabled>One clock later</button>
+    <button id="warnOriginal" hidden>Restore recording</button>
+    <button id="warnSave" hidden>Save replay</button>
+  </div>
+  <p id="warnNote" role="status">Choose 10–300. SM3 asks for a page four clocks after the pulse. Try 196 and 197 on either side of a handoff.</p>
 </div>
 <div class="main" id="warnExperiment">
   <div class="panel instrument">
@@ -581,7 +982,7 @@ nav button{font-size:14px;padding:4px 0}
         <button>Request</button><button>Warning A</button><button>Release A</button><button>Warning 5</button><button>Release 5</button>
       </div>
     </div>
-    <p class="note">The page status is read before the edge. The display is sampled after it. Both runs with and without status reads gave the same outputs.</p>
+    <p class="note" id="warnHow">The page status is read before the edge. The display is sampled after it. Both runs with and without status reads gave the same outputs.</p>
   </aside>
 </div>
 </section>
@@ -879,7 +1280,10 @@ function bounds(){
 const alarmUi=(()=>{
   const chart=pages.warning;
   const tape=Object.fromEntries(Object.entries(chart.tapes).map(([id,a])=>[id,Uint8Array.from(atob(a),c=>c.charCodeAt(0))]));
-  const preset=[46,309,660,1494,1996],slider=el('warnSlider'),n=chart.n;
+  let preset=[46,309,660,1494,1996],results;
+  const originalNote=el('warnNote').textContent,originalHow=el('warnHow').textContent;
+  const mode=()=>Number(fair)+''+Number(layers);
+  const slider=el('warnSlider'),n=chart.n;
   let fair=true,layers=true,focus=660,firstDetail=0,zoom=1;
   const digit=n=>n.toString(16).toUpperCase();
   const pad=70;
@@ -925,7 +1329,13 @@ const alarmUi=(()=>{
   }
   function draw(t=focus){
     focus=clamp(t,0,n-1);
-    const b=tape[chart.series[Number(fair)+''+Number(layers)]];
+    const b=results?results[mode()].samples:tape[chart.series[mode()]];
+    if(results) {
+      const run=results[mode()],t=run.request,a=run.release;
+      const status=a===null?'Fixed priority kept SM3 waiting through clock 2,499.':
+        'Fair order released SM3 at '+a+' after '+(a-t)+' clocks. Its first instruction ran on clock '+(a+1)+'.';
+      set('warnNote','Input at '+(t-4)+' · Page request at '+t+' · '+status);
+    }
     const value=i=>b[i*3+1]&15,live=i=>i>=2?(b[(i-2)*3]>>1)&15:0;
     slider.value=focus;
     el('warnPrev').disabled=focus===0;el('warnNext').disabled=focus===n-1;
@@ -960,7 +1370,22 @@ const alarmUi=(()=>{
       draw((id==='warnAll'?0:firstDetail)+Math.min(count-1,Math.floor(ratio*count)));
     };
   }
-  return {draw};
+  function apply(newData){
+    results=newData;
+    el('warnOriginal').hidden=el('warnSave').hidden=!results;
+    set('warnSource',results?'Same program · Four new simulations':'Same program · Four recordings');
+    set('warnHow',results?'Each clock reads the PAGE_LOAD register before the edge and samples the display after it. Save replay exports the selected mode including the upload.':originalHow);
+    if(results){
+      const run=results['11'];
+      preset=[run.request,run.starts[0]+9,660,run.starts[1]+6,1996];
+      draw(run.release);
+    } else {
+      set('warnNote',originalNote);
+      preset=[46,309,660,1494,1996];
+      draw(660);
+    }
+  }
+  return {draw,apply,mode,current:()=>results[mode()]};
 })();
 function arbitration(){
   alarmUi.draw();
@@ -1175,7 +1600,8 @@ const routeUi=(()=>{
   const red="#ffac82";
   let trial=0,zoom=0,tick=612,clock=null,low=0,high=10240;
   const order=[6,0,1,2,3,4,5];
-  const record=()=>turns[trial];
+  let live;
+  const record=()=>trial<0?live:turns[trial];
   const over=()=>record().overlap.reduce((s,[a,b])=>s+b-a,0);
   const usb=()=>record().usb;
   const scale=()=>high-low;
@@ -1202,7 +1628,8 @@ const routeUi=(()=>{
   function card(){
     const d=record(),end=usb().at(-1),bad=damaged();
     const corrupt=bad==='usb_crc',drop=bad==='udp',lost=bad==='no_ack';
-    set('turnIntro',d.kernel?'A USB report reached a local UDP socket. The reply returned to the same USB port. The network stack was live and the chip was simulated.':
+    el('labShow').setAttribute('aria-pressed',String(trial<0));
+    set('turnIntro',trial<0?'Your simulation ran the compiled circuit from reset. The USB peripheral and network peer responded to its pins.':d.kernel?'A USB report reached a local UDP socket. The reply returned to the same USB port. The network stack was live and the chip was simulated.':
       'A USB report leaves as a network frame. The reply brings eight different bytes back to the same USB port.');
     set('turnVerdict',d.completed?'Exchange complete':lost?'Delivery unconfirmed':'Packet rejected');
     set('turnOutcome',d.completed?'Peripheral sent ACK':corrupt?'USB CRC16 failed':drop?'UDP checksum failed':'No ACK on the return');
@@ -1223,7 +1650,7 @@ const routeUi=(()=>{
     octets('ansUsb',usb()[4]?.bytes.slice(2,18));
     set('reqCheck',d.kernel?'A local server received these eight bytes on UDP port 48000. A damaged datagram was rejected.':corrupt?'The CRC16 is wrong. The chip withholds ACK and leaves the Ethernet outputs idle.':
       'Both four-byte words reach the network with their complements. The outgoing FCS is valid.');
-    set('ansCheck',d.kernel?'The server reversed the bytes and XORed each with A5. USB device 11 acknowledged all eight bytes.':drop?'The Ethernet FCS is good. The UDP checksum is wrong, so the chip never issues USB OUT.':
+    set('ansCheck',d.auto&&d.completed?'The simulated peer reversed the bytes it decoded and XORed each with A5. USB device 11 acknowledged the reply.':d.kernel?'The server reversed the bytes and XORed each with A5. USB device 11 acknowledged all eight bytes.':drop?'The Ethernet FCS is good. The UDP checksum is wrong, so the chip never issues USB OUT.':
       !rx()?'Without a network request, there is no reply or USB OUT transfer.':
       lost?'All eight bytes leave over USB. The peripheral stays silent.':
       'All eight bytes return to USB device 11, endpoint 1. The peripheral acknowledges DATA0.');
@@ -1311,7 +1738,7 @@ const routeUi=(()=>{
       tick<5?'Ready':tick>=Math.max(usb().at(-1).stop,rx()?.stop??0)?record().completed?'Final ACK received':'Pairs idle':'Between packets';
     const usbText=p?.packet==='damaged DATA'?'DATA0 with a bad CRC16':p?.packet;
     const message=both?'USB ACK overlaps the Ethernet preamble.':p?usbText+' · clocks '+fmt(p.start)+'–'+fmt(p.stop-1):
-      active(tx())?'Transmitting 74 bytes including FCS.':active(rx())?(trial===4?'Good FCS, damaged UDP checksum.':'Receiving 64 bytes including FCS.'):
+      active(tx())?'Transmitting 74 bytes including FCS.':active(rx())?(damaged()==='udp'?'Good FCS, damaged UDP checksum.':'Receiving 64 bytes including FCS.'):
       tick<5?'The launch pulse starts the exchange.':tick<usb()[1].start?'Waiting for the USB report.':
       tick<(tx()?.start??0)?'Checking the report before ACK.':tick<(rx()?.start??0)?'Waiting for the remote peer.':
       usb()[3]&&tick<usb()[3].start?'Checking the reply before USB OUT.':
@@ -1334,12 +1761,17 @@ const routeUi=(()=>{
     const ranges=[[0,duration()],[480,752],[0,7600],[7850,8920]];
     [low,high]=ranges[i];
     el('turnClock').min=low;el('turnClock').max=high-1;
-    move(focus??[trial===3?412:612,612,5810,8410][i]);
+    move(focus??[damaged()==='usb_crc'?412:612,612,5810,8410][i]);
   }
   function choose(i){
     trial=i;select('turnCases',order.indexOf(i));card();
     Array.from(el('turnZoom').children).forEach((b,j)=>b.disabled=(j===3&&!usb()[3])||((j===1||j===2)&&!tx()));
-    windowAt(0,[612,612,8400,446,5810,8630,612][i]);
+    let focus=[612,612,8400,446,5810,8630,612][i];
+    if(i<0){
+      const [a,b]=record().overlap[0]||[usb()[1].k,usb()[1].stop];
+      focus=damaged()==='udp'?rx().start+1900:damaged()==='no_ack'?usb()[4].stop+24:Math.floor((a+b)/2);
+    }
+    windowAt(0,focus);
   }
   group('turnZoom',windowAt);group('turnCases',i=>choose(order[i]));
   el('turnClock').oninput=e=>{stop();move(Number(e.target.value))};
@@ -1367,17 +1799,1723 @@ const routeUi=(()=>{
   el('turnTrace').onpointerdown=point;
   el('turnTrace').onpointermove=e=>{if(e.buttons===1)point(e)};
   choose(6);
-  return {stop,refresh:()=>move(tick)};
+  return {stop,refresh:()=>move(tick),show:result=>{live=result;choose(-1)}};
 })();
-function show(arb,third=false,fourth=false,round=false){
+// SPDX-License-Identifier: Apache-2.0
+// The only interface to the compiled design is its public replay port.
+const pinLab = (() => {
+  "use strict";
+  function check(ok, message) {
+    if (!ok) throw new Error(message);
+  }
+  const hex = values => Array.from(values, b => b.toString(16).padStart(2, "0")).join("");
+  function parse(value) {
+    check(/^[0-9a-fA-F]{16}$/.test(value), "Enter eight bytes as 16 hex digits.");
+    return value.match(/../g).map(b => parseInt(b, 16));
+  }
+  const be16 = n => [n >>> 8 & 255, n & 255];
+  const bits = data => data.flatMap(b => Array.from({length: 8}, (_, i) => b >> i & 1));
+  function bytes(data) {
+    check(data.length % 8 === 0, "Partial byte");
+    const out = Array(data.length / 8).fill(0);
+    data.forEach((b, i) => { out[i >> 3] |= b << (i & 7); });
+    return out;
+  }
+  function crc(data, poly, mask) {
+    let state = mask;
+    for (const b of data) state = (state >>> 1) ^ ((state ^ b) & 1 ? poly : 0);
+    return (state ^ mask) >>> 0;
+  }
+  const crc16 = data => crc(bits(data), 0xa001, 0xffff);
+  const crc32 = data => crc(bits(data), 0xedb88320, 0xffffffff);
+  function sum(data) {
+    let total = 0;
+    for (let i = 0; i < data.length; i += 2) total += data[i] * 256 + data[i + 1];
+    while (total >= 65536) total = (total & 65535) + (total >>> 16);
+    return total ^ 65535;
+  }
+
+  // The device inserts a transition after six ones, including at end of data.
+  function device(payload, broken = false) {
+    const raw = [0x80];
+    if (payload) {
+      const code = crc16(payload) ^ (broken ? 0x8000 : 0);
+      raw.push(0xc3, ...payload, code & 255, code >>> 8);
+    } else {
+      raw.push(0xd2);
+    }
+    let pair = 2, ones = 0;
+    const wave = [];
+    function symbol(level) { wave.push(level, level, level, level); }
+    for (const bit of bits(raw)) {
+      if (!bit) pair ^= 3;
+      symbol(pair);
+      ones = bit ? ones + 1 : 0;
+      if (ones === 6) {
+        pair ^= 3;
+        symbol(pair);
+        ones = 0;
+      }
+    }
+    symbol(0);
+    symbol(0);
+    symbol(2);
+    return wave;
+  }
+
+  // Read driven USB from levels at all four sample times, including the final J.
+  function usb(levels, start, source) {
+    const lead = levels.indexOf(1), end = levels.length - 12;
+    check(lead >= 0 && lead <= 4 && levels.slice(0, lead).every(p => p === 2), "USB lead");
+    check((end - lead) % 4 === 0 && levels.slice(end, end+8).every(p => p === 0)
+          && levels.slice(-4).every(p => p === 2), "USB end");
+    let previous = 2, ones = 0;
+    const data = [];
+    for (let i = lead; i < end; i += 4) {
+      const level = levels[i];
+      check((level === 1 || level === 2) && levels.slice(i,i+4).every(p => p === level), "USB cell");
+      const bit = Number(level === previous);
+      if (ones === 6) check(!bit, "USB stuffing");
+      else data.push(bit);
+      ones = bit ? ones + 1 : 0;
+      previous = level;
+    }
+    const raw = bytes(data);
+    const name = ({0x69:"IN", 0xe1:"OUT", 0xd2:"ACK", 0xc3:"DATA0"})[raw[1]];
+    check(ones < 6 && raw[0] === 0x80 && name, "USB sync or PID");
+    let valid = true;
+    if (name === "DATA0") {
+      check(raw.length === 12, "USB report length");
+      valid = crc16(raw.slice(2, -2)) === (raw[10] | raw[11] << 8);
+    } else if (name === "ACK") {
+      check(raw.length === 2, "ACK length");
+    } else {
+      check(raw.length === 4 && raw[2] === 0x8b && !(raw[3] & 7)
+            && (raw[3] >>> 3) === crc(data.slice(16,27),0x14,31), "USB token");
+    }
+    check(valid || source === "peer", "Chip sent bad CRC");
+    return {driver:source, packet:valid ? name : "damaged DATA", start, k:start+lead,
+            stop:start+levels.length, bytes:valid ? hex(raw.slice(1)) : ""};
+  }
+
+  // Decode the differential network pins. At 48 MHz a half bit spans
+  // 12/5 clocks. Validate every sample, including the positive end pulse.
+  function transmit(levels) {
+    check(levels[0] === 0 && levels.length === 3170, "TX length");
+    const samples = [], boundary = j => 1 + Math.floor((j*12+2)/5);
+    const n = 82*8;
+    for (let j = 0; j < 2*n+6; j++) {
+      const a = boundary(j), b = boundary(j+1), side = levels[a];
+      check((side === 1 || side === 2) && levels.slice(a,b).every(p => p === side), "TX half bit");
+      if (j >= 2*n) check(side === 1, "TX tail");
+      else if (j & 1) {
+        check((side ^ levels[a-1]) === 3, "Manchester transition");
+        samples.push(side & 1);
+      }
+    }
+    const raw = bytes(samples);
+    check(levels.slice(boundary(2*n+6)).every(p => !p) && hex(raw.slice(0,8)) === "55555555555555d5",
+          "TX preamble or release");
+    return raw.slice(8);
+  }
+
+  // Independent application peer. A 64-byte response occupies 72 bytes on
+  // the wire. Deliberate UDP damage is applied before computing Ethernet FCS.
+  function reply(payload, bad) {
+    const addr = [192,0,2,2,192,0,2,1];
+    const header = [0x45,0,0,46,0,0,64,0,64,17];
+    const ports = [...be16(48000), ...be16(47000), 0,26];
+    const app = [1,8];
+    for (const base of [0,4]) {
+      const part = payload.slice(base,base+4);
+      app.push(...part, ...part.map(b => 255-b));
+    }
+    const ip = sum([...header, 0,0, ...addr]);
+    const udp = sum([...addr, 0,17,0,26, ...ports, 0,0, ...app]) || 65535;
+    const body = [2,0,0,0,0,1, 2,0,0,0,0,2, 8,0, ...header,...be16(ip),...addr,
+                  ...ports,...be16(udp),...app];
+    if (bad) body[40] ^= 1;
+    const code = crc32(body);
+    return [...body, ...[0,8,16,24].map(n => code >>> n & 255)];
+  }
+  function datagram(raw, back, broken = false) {
+    check(raw.length === (back ? 64 : 74) && crc32(raw) === 0x2144df1c, "FCS or frame size");
+    const origin = back ? 2 : 1, target = 3-origin;
+    check(hex(raw.slice(0,14)) === hex([2,0,0,0,0,target, 2,0,0,0,0,origin, 8,0]), "MAC header");
+    const ip = raw.slice(14,34), udp = raw.slice(34,-4);
+    check(!sum(ip) && hex(ip.slice(0,10)) === hex([69,0,0,20+udp.length,0,0,64,0,64,17])
+          && hex(ip.slice(12)) === hex([192,0,2,origin,192,0,2,target]), "IPv4 header");
+    check(hex(udp.slice(0,6)) === hex([...be16(46000+1000*origin), ...be16(46000+1000*target), 0,udp.length]),
+          "UDP header");
+    check((udp[6] || udp[7]) && Boolean(sum([...ip.slice(12),0,17,0,udp.length,...udp])) === broken,
+          "UDP checksum");
+    const tail = udp.slice(-16);
+    check(hex(udp.slice(8,-16)) === (back ? "0108" : "010854580413ad49fbec52b6")
+          && tail.every((b,i) => (b ^ tail[i ^ 4]) === 255), "Payload format");
+    return [...tail.slice(0,4), ...tail.slice(8,12)];
+  }
+
+  // Digitise an independent +100 ppm sender at both edges. The receiver
+  // starts 4.7 ns after its selected launch. No random jitter in live mode.
+  function receive(frame, start) {
+    const data = bits([...Array(7).fill(0x55),0xd5,...frame]);
+    const half = 500/48, period = 100/1.0001;
+    const stop = start + Math.ceil((4.7 + data.length * period)*48/1000);
+    const line = [];
+    for (let i = -1; i < 2*(stop - start + 16); i++) {
+      const cell = (i*half - 4.7)/period;
+      let value = 0;
+      if (cell >= 0 && cell < data.length)
+        value = data[Math.floor(cell)] ^ (Math.floor(cell*2) % 2 === 0 ? 1 : 0);
+      else if (cell >= data.length && cell < data.length+3) value = 1;
+      line.push(value);
+    }
+    for (let j = 0; j < data.length; j++) {
+      const tap = p => line[1+Math.round((4.7+(j+p)*period)/half)];
+      check(tap(.25) !== tap(.75) && tap(.75) === data[j], "Reply sampling");
+    }
+    return {line, rx:{start, stop, bytes:hex(frame)}};
+  }
+
+  // The load contains no service clocks, reports, replies or test outcomes.
+  // Build a new, independently replayable 16-byte record for every new clock.
+  function load(core, setup, extra, variable=false) {
+    check((setup.length > 0 || variable) && setup.length % 16 === 0, "Setup length");
+    const tape = new Uint8Array(setup.length + extra*16);
+    tape.set(setup);
+    const view = new DataView(tape.buffer);
+    let pins = core.boot(), pos = 0;
+    function tick(pads, mid, flags=1, addr=0, data=0) {
+      const arming = pos < setup.length;
+      pins = core.tick(pads,mid,flags,addr,data);
+      const read = flags & 8 ? core.readback() >>> 0 : 0;
+      if (arming) {
+        check(pins === (view.getUint16(pos+10,true) | tape[pos+12] << 16), "Setup outputs at "+(pos/16));
+        if (flags & 8) check(read === data, "Setup read at "+(pos/16));
+      } else {
+        view.setUint16(pos,pads,true);
+        view.setUint16(pos+2,mid,true);
+        tape[pos+4] = flags;
+        tape[pos+5] = addr;
+        view.setUint32(pos+6,flags & 8 ? read : data,true);
+        view.setUint16(pos+10,pins & 65535,true);
+        tape[pos+12] = pins >>> 16;
+      }
+      pos += 16;
+      return read;
+    }
+    while (pos < setup.length)
+      tick(view.getUint16(pos,true),view.getUint16(pos+2,true),tape[pos+4],tape[pos+5],view.getUint32(pos+6,true));
+    return {tick, get pins(){return pins;}, capture(){
+      if (variable) return tape.slice(0,pos);
+      check(pos === tape.length,"Incomplete recording");
+      return tape;
+    }};
+  }
+  function arm(core, setup) {
+    const clocks = 10240;
+    const chip = load(core,setup,clocks+3);
+    let ready = true;
+    return (input, answer, fault = null) => {
+      const query = parse(input);
+      let response = answer === null ? null : parse(answer);
+      check([null,"usb_crc","udp","no_ack"].includes(fault), "Unknown test");
+      check(ready, "Run requires a fresh upload");
+      ready = false;
+      const packets = [], overlap = [], bus = [], pair = [], net = [];
+      let tx = null, rx = null, line, sent = 0;
+      function schedule(at, wave) {
+        const p = usb(wave,at,"peer");
+        check(p.packet === (sent === 1 ? (fault === "usb_crc" ? "damaged DATA" : "DATA0") : "ACK"),
+              "Invalid peripheral packet");
+        packets.push(p);
+        wave.forEach((v,i) => { bus[at+i] = v; });
+      }
+      function finishPacket(t) {
+        const p = usb(pair,t-pair.length,"chip");
+        pair.length = 0;
+        check(p.packet === ["IN","ACK","OUT","DATA0"][sent++], "USB packet order");
+        if (p.packet === "ACK" || p.packet === "DATA0") {
+          const gap = p.k - packets.at(-1).stop + 4;
+          check(gap >= 8 && gap <= 30, "Turnaround time");
+        }
+        packets.push(p);
+        if (p.packet === "IN") schedule(t+14,device(query,fault === "usb_crc"));
+        if (p.packet === "OUT") check(rx && p.start > rx.stop && fault !== "udp", "Early USB OUT");
+        if (p.packet === "DATA0") {
+          check(p.bytes.slice(2,18) === hex(response), "Wrong USB reply");
+          if (fault !== "no_ack") schedule(t+14,device(null));
+        }
+      }
+      function finishNetwork(t) {
+        check(tx === null, "Unexpected Ethernet burst");
+        const frame = transmit(net);
+        const observed = datagram(frame,false);
+        check(hex(observed) === hex(query), "Wrong Ethernet payload");
+        tx = {start:t-net.length, stop:t, bytes:hex(frame)};
+        net.length = 0;
+        // A user can provide an independent word. The default response
+        // depends strictly on the decoded Ethernet pins, never on query.
+        if (response === null) response = observed.reverse().map(b => b ^ 0xa5);
+        const wire = reply(response,fault === "udp");
+        check(hex(datagram(wire,true,fault === "udp")) === hex(response), "Reply payload");
+        ({rx,line} = receive(wire,t+510));
+      }
+      for (let t=0; t < clocks; t++) {
+        const out = chip.pins & 65535, oe = chip.pins >>> 16;
+        check(oe === 0 || oe === 12 || oe === 48 || oe === 60, "Unpaired pins at "+t);
+        if (oe & 12) {
+          check(bus[t] === undefined, "USB contention at "+t);
+          pair.push(out >> 2 & 3);
+        } else if (pair.length) finishPacket(t);
+        if (oe & 48) net.push(out >> 4 & 3);
+        else if (net.length) finishNetwork(t);
+        if (oe === 60) {
+          if (!overlap.length || overlap.at(-1)[1] !== t) overlap.push([t,t]);
+          overlap.at(-1)[1]++;
+        }
+        const dp = oe & 12 ? out & 12 : (bus[t] ?? 2) << 2;
+        const pads = dp | (out & oe & 48) | Number(t < 4);
+        const i = rx && 2*(t-rx.start);
+        const active = rx && i >= 0 && i+1 < line.length;
+        chip.tick(pads | (active ? line[i+1] << 6 : 0),pads | (active ? line[i] << 6 : 0));
+      }
+      const [irq,flevel,pending] = [4,3,29].map(a => chip.tick(8,0,12,a));
+      const completed = Boolean(irq & 2);
+      check(!net.length && !pair.length && packets.length === ({usb_crc:2,udp:3,no_ack:5}[fault] ?? 6),
+            "Missing or unexpected packet");
+      check((tx !== null) === (fault !== "usb_crc") && (!tx ? !overlap.length :
+            overlap.length === 1 && overlap[0][0] === tx.start && overlap[0][1] === packets[2].stop),
+            "Unexpected overlap");
+      check(!pending && completed === !fault && Boolean(irq & 64) === Boolean(fault)
+            && (!completed || !flevel), "Unexpected final status");
+      const record = {name:"live", request:hex(query),reply:response && hex(response),fault,clocks,
+                      usb:packets,tx,rx,overlap,completed,irq,flevel,pending,auto:answer === null};
+      return {record,tape:chip.capture()};
+    };
+  }
+  function instantiate(module) {
+    check(WebAssembly.Module.imports(module).length === 0, "Runtime must be isolated");
+    const core = new WebAssembly.Instance(module).exports;
+    return core;
+  }
+  // SM0 and SM1 request new pages at every opportunity. Drive a fresh
+  // warning into SM3. The two mode words are the only differences in setup.
+  function warning(core, original, config, rise, fair, layers, poll=true) {
+    check(Number.isInteger(rise) && rise >= 10 && rise <= 300, "Select a clock from 10 to 300");
+    const setup = original.slice();
+    check(setup.length === config.size && setup[config.layers] === 0 && setup[config.fair] === 0,
+          "Warning setup");
+    setup[config.fair] = Number(fair);
+    setup[config.layers] = Number(layers);
+    const n = 2500, chip = load(core,setup,n), samples = new Uint8Array(3*n);
+    const starts = [];
+    let previous = 0;
+    for (let t=0;t<n;t++) {
+      const number = 1 + 5*t%14;
+      const input = number*2 + Number((t >= rise && t < 657) || (t >= 1287 && t < 1993)) + (t>=1200?32:0);
+      const mask = poll ? chip.tick(input,0,12,29) : chip.tick(input,0,0);
+      const out = chip.pins >> 8 & 255;
+      if ((out & 64) && !(previous & 64)) starts.push(t);
+      check(mask <= 15, "Unexpected busy mask");
+      samples.set([input,out,mask],3*t);
+      previous = out;
+    }
+    const request = rise+4, release = starts.length ? starts[0]-1 : null;
+    check(starts.length === (fair ? 2 : 0), "Warning count");
+    if (fair) check(release-request >= 99 && release-request <= 397, "Service bound");
+    if (poll) {
+      const busy = t => Boolean(samples[3*t+2] & 8);
+      check(!busy(request) && busy(request+1), "SM3 request");
+      for (let t=request+1; t <= (release ?? n-1); t++) check(busy(t), "Early release");
+      if (fair) check(!busy(release+1), "SM3 still busy");
+    }
+    // Separately compare every displayed digit and the release clock.
+    for (let t=0; t<n; t++) {
+      let want = t < 2 ? 0 : samples[3*(t-2)] >> 1 & 15;
+      let high = false;
+      for (let j=0; j<starts.length; j++) {
+        const first = starts[j], stop = j === 0 ? 660 : 1996;
+        if (first <= t && t < stop) {
+          high = true;
+          if (layers || t === first || t === first+3) want = t < first+3 ? 15 : j === 0 ? 10 : 5;
+        } else if (t === stop && !layers) want = 0;
+      }
+      check((samples[3*t+1] & 79) === (want | (high?64:0)), "Display at "+t);
+    }
+    return {request,release,starts,samples,tape:chip.capture()};
+  }
+  return {instantiate, load, arm, warning};
+})();
+if (typeof module === "object") module.exports = pinLab;
+// SPDX-License-Identifier: Apache-2.0
+// A fresh instance boots and finishes its upload before any new report is read.
+const liveLab = (() => {
+  const data = {"variant":"D2","source":"3e76f18373550e7f4598937064d26abf276e0f7a","core":"9bc4ad625db2e82b2be875d0be57f8174a4d95a5b353539de72e9b71c38c3f49","sha256":"ffaacc5e6cf2b398ef943b94e87863ec846308d51048a9094c7145b34332efad","model":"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","setup":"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","warning":{"size":6528,"sha256":"a0db63c07499fdae4049812eed81c481761958857070b26ac8d1b52afef6a8da","fair":22,"layers":6,"setup":"eNrtVstKA0EQ7O01EFDYEbzFwxgUPWowIHpZJYEcY4jgMUfxAX7CHP2MfIb3/Ej8g3yCcxF2ZmGayrKHSPdhyVDdUFRXFyEi4lcKit+id4+SxcfOpvGVMJ+t0zgLuMRPccUVbw3vWWF+/zuN3wr3/bNM452FwF/Ip86nMK/5o7jiW+dD2TAfhpoPiiv+b/NhIeWDcN+5hOt9Kq74ruIFZcHbpPOgNm9ytH8N9cdv/28iQ+ZPaAP194kOkP6z99wcAf0X/mNBPq5F/nzoq6q3ifUP/XFa8w/vlH8uQf9cgf4ZgPoPPzD/3ID+GYD+Qflz31dVbxvrH/rjuuafvXC/tGy03xLc7z1BxQ+gPuOuK5H+yRZ8XIv8eeSrqncZ6x/ub1Tbbzfcr7PYva8wPUyG5YPhZnkyBf32SJvzMdA/A/f19HJXzoH+ZzBPZqDfUP785auqt4v1D/00j/dTFH+/fwHIQ0BM"}};
+  const inputs = ["labData","labBack","labFault","labRun"].map(el);
+  const warningInputs = ["warnInput","warnRun","warnNow","warnLater"].map(el);
+  let image, upload, run, previous, warnSetup;
+  async function expand(value) {
+    const raw = Uint8Array.from(atob(value), c => c.charCodeAt(0));
+    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  function message(value, error=false) {
+    set("labNote",value);
+    el("labNote").classList.toggle("error",error);
+  }
+  function fresh() {
+    run = pinLab.arm(pinLab.instantiate(image), upload);
+    for (const button of inputs) button.disabled = false;
+  }
+  async function init() {
+    try {
+      image = await WebAssembly.compile(await expand(data.model));
+      upload = await expand(data.setup);
+      warnSetup = await expand(data.warning.setup);
+      fresh();
+      warningInputs.forEach(b=>b.disabled=false);
+      message(data.variant+" ready after "+fmt(upload.length/16)+" clocks. Enter 16 hex digits. Leave the reply blank to reverse the received bytes and XOR each with A5.");
+      return true;
+    } catch (e) {
+      set("warnNote","The current browser supports recording playback only.");
+      message("This browser could not run the embedded circuit. The seven recordings are available below. "+e.message,true);
+      return false;
+    }
+  }
+  function download(name, content) {
+    const url = URL.createObjectURL(new Blob([content],{type:"application/octet-stream"}));
+    const a = document.createElement("a");
+    a.href=url;
+    a.download=name;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  // Nanosecond-resolution classic PCAP. Each timestamp is the simulation
+  // clock relative to launch. Keep Ethernet headers and strip the FCS.
+  function capture(record) {
+    const parts = [];
+    function word(n) { parts.push(...[0,8,16,24].map(i=>n>>>i & 255)); }
+    for (const n of [0xa1b23c4d,0x00040002,0,0,65535,1]) word(n);
+    for (const packet of [record.tx,record.rx]) {
+      const bytes = packet.bytes.slice(0,-8).match(/../g).map(b=>parseInt(b,16));
+      for (const n of [0,Math.round(packet.start*1000/48),bytes.length,bytes.length]) word(n);
+      parts.push(...bytes);
+    }
+    return new Uint8Array(parts);
+  }
+  function show() {
+    if (previous) routeUi.show(previous.record);
+  }
+  on("labShow",show);
+  on("labBinary",()=>download("mimic-"+previous.record.request+".bin", previous.tape));
+  on("labPackets",()=>download("mimic-"+previous.record.request+".pcap",capture(previous.record)));
+  el("labForm").onsubmit = e => {
+    e.preventDefault();
+    if (!run) return;
+    const clean = id => el(id).value.replace(/\s+/g,"");
+    const query=clean("labData"), answer=clean("labBack"), fault=el("labFault").value;
+    const valid = input => /^[0-9a-f]{16}$/i.test(input);
+    if (!valid(query) || (answer && !valid(answer))) {
+      message("Use exactly eight hex bytes per word, for example 01 23 45 67 89 AB CD EF.",true);
+      el(!valid(query) ? "labData" : "labBack").focus();
+      return;
+    }
+    for (const button of inputs) button.disabled = true;
+    message("Running 10,240 clocks with the host bus idle…");
+    const simulate = run;
+    run = null;
+    setTimeout(()=>{
+      try {
+        previous = simulate(query,answer||null,fault||null);
+        const r = previous.record;
+        show();
+        el("labShow").hidden = el("labBinary").hidden = false;
+        el("labPackets").hidden = !r.tx;
+        message(data.variant+" · "+fmt(previous.tape.length/16)+" clocks including setup and readback · IRQ 0x"+
+                r.irq.toString(16).toUpperCase()+(r.tx?" · FCS "+r.tx.bytes.slice(-8).toUpperCase():" · No Ethernet drive"));
+      } catch (e) {
+        message("Run stopped. "+e.message,true);
+      }
+      try { fresh(); }
+      catch(e) { message("Could not reload the circuit. "+e.message,true); }
+    },0);
+  };
+  function runWarnings(rise) {
+    if (!Number.isInteger(rise) || rise < 10 || rise > 300) {
+      set("warnNote","Choose a whole clock from 10 to 300.");
+      return;
+    }
+    el("warnInput").value = rise;
+    warningInputs.forEach(b=>b.disabled=true);
+    set("warnNote","Loading and running the four modes on the same inputs…");
+    setTimeout(()=>{
+      try {
+        const results = {};
+        for (const fair of [false,true]) for (const layers of [false,true]) {
+          const key = Number(fair)+""+Number(layers);
+          results[key] = pinLab.warning(pinLab.instantiate(image),warnSetup,data.warning,rise,fair,layers);
+        }
+        alarmUi.apply(results);
+      } catch(e) {
+        set("warnNote","Run stopped. "+e.message);
+      }
+      warningInputs.forEach(b=>b.disabled=false);
+    },0);
+  }
+  on("warnNow",()=>runWarnings(196));
+  on("warnLater",()=>runWarnings(197));
+  on("warnRun",()=>runWarnings(el("warnInput").valueAsNumber));
+  el("warnInput").onkeydown = e=>{
+    if(e.key==="Enter")runWarnings(el("warnInput").valueAsNumber);
+  };
+  on("warnOriginal",()=>alarmUi.apply(null));
+  on("warnSave",()=>{
+    const r=alarmUi.current();
+    download("mimic-warning-"+(r.request-4)+"-"+alarmUi.mode()+".bin",r.tape);
+  });
+  return {capture,download,expand,ready:init(),variant:data.variant,freshCore:()=>pinLab.instantiate(image)};
+})();
+// SPDX-License-Identifier: Apache-2.0
+// A bounded, origin-zero PIO v0 assembler. No browser or Node dependencies.
+const labAsm = (() => {
+  "use strict";
+
+  const reserved = new Set((
+    "jmp wait in out push pull mov irq set nop public opt optional side side_set sideset " +
+    "gpio pin pins x y osre null pindirs exec pc isr osr status block noblock iffull " +
+    "ifempty rel clear nowait one zero jmppin next prev tx rx txrx txput txget putget " +
+    "rp2040 rp2350 rxfifo txfifo left right auto manual"
+  ).split(" "));
+  const sources = ["pins", "x", "y", "null", null, "status", "isr", "osr"];
+  const outTo = ["pins", "x", "y", "null", "pindirs", "pc", "isr", "exec"];
+  const movTo = ["pins", "x", "y", null, "exec", "pc", "isr", "osr"];
+  const setTo = ["pins", "x", "y", null, "pindirs"];
+
+  function fail(line, message) {
+    const error = new Error("line " + line + ": " + message);
+    error.line = line;
+    throw error;
+  }
+
+  // Keep block comment boundaries separate from tokens and preserve source lines.
+  function scan(source) {
+    if (typeof source !== "string") fail(1, "expected PIO source text");
+    if (source.length > 16384) fail(1, "source exceeds 16384 characters");
+    const lines = source.split(/\r\n?|\n/);
+    if (lines.length > 512) fail(513, "source exceeds 512 lines");
+    const pattern = /[ \t]+|\/\*|\/\/|;|\.?[a-z_]\w*|0x[0-9a-f]+|0b[01]+|\d+|::|!=|--|[:,!~+*\-()[\]]/iy;
+    const rows = [];
+    let block = 0;
+    for (let line = 1; line <= lines.length; ++line) {
+      const text = lines[line - 1], tokens = [];
+      for (let i = 0; i < text.length;) {
+        if (block) {
+          const end = text.indexOf("*/", i);
+          if (end < 0) break;
+          block = 0;
+          i = end + 2;
+          continue;
+        }
+        pattern.lastIndex = i;
+        const found = pattern.exec(text);
+        if (!found) fail(line, "unexpected character at column " + (i + 1));
+        const token = found[0];
+        i = pattern.lastIndex;
+        if (token === "//" || token === ";") break;
+        if (token === "/*") { block = line; continue; }
+        if (/^[ \t]/.test(token)) continue;
+        if (tokens.length === 128) fail(line, "too many tokens on one line");
+        const lower = token.toLowerCase();
+        tokens.push(lower[0] === "." || reserved.has(lower) ? lower : token);
+      }
+      if (tokens.length) rows.push({line, tokens});
+    }
+    if (block) fail(block, "unterminated block comment");
+    return rows;
+  }
+
+  class Row {
+    constructor(line, tokens, resolve) {
+      this.line = line;
+      this.tokens = tokens;
+      this.index = 0;
+      this.resolve = resolve;
+    }
+    error(message) { fail(this.line, message); }
+    peek() { return this.tokens[this.index]; }
+    take() {
+      if (!this.peek()) this.error("unexpected end of line");
+      return this.tokens[this.index++];
+    }
+    accept(word) {
+      if (this.peek() !== word) return false;
+      ++this.index;
+      return true;
+    }
+    need(word) { if (!this.accept(word)) this.error("expected '" + word + "'"); }
+    finish() { if (this.peek()) this.error("unexpected token '" + this.peek() + "'"); }
+    id() {
+      const word = this.take();
+      if (!/^[a-z_]\w*$/i.test(word)) this.error("expected an identifier");
+      if (reserved.has(word)) this.error("'" + word + "' is reserved");
+      return word;
+    }
+    field(names) {
+      const value = names.indexOf(this.take());
+      if (value < 0) this.error("expected " + names.filter(Boolean).join(", "));
+      return value;
+    }
+    range(n, lo, hi, label) {
+      if (!Number.isSafeInteger(n) || n < lo || n > hi)
+        this.error(label + " must be in " + lo + ".." + hi);
+      return n;
+    }
+    value(depth = 0) {
+      if (depth > 32) this.error("expression is too deeply nested");
+      if (this.accept("(")) {
+        const n = this.sum(depth + 1);
+        this.need(")");
+        return n;
+      }
+      if (this.accept("one")) return 1;
+      if (this.accept("zero")) return 0;
+      if (/^\d/.test(this.peek())) return this.range(Number(this.take()), 0, 0x7fffffff, "integer");
+      return this.resolve(this.id(), this.line, depth + 1);
+    }
+    sum(depth = 0) {
+      const sign = this.accept("-") ? -1 : 1;
+      let n = sign * this.value(depth);
+      while (this.peek() === "+" || this.peek() === "-") {
+        const op = this.take();
+        const b = this.value(depth);
+        n = this.range(op === "+" ? n + b : n - b, -0x7fffffff, 0x7fffffff, "integer");
+      }
+      return n;
+    }
+    number(label, max, min = 0) { return this.range(this.value(), min, max, label); }
+    irq() { return this.number("IRQ number", 7) | (this.accept("rel") ? 16 : 0); }
+  }
+
+  function branch(r) {
+    if (r.accept("!")) return [1, 3, 7][r.field(["x", "y", "osre"])];
+    if (r.accept("x")) {
+      if (r.accept("!=")) { r.need("y"); return 5; }
+      r.need("--");
+      return 2;
+    }
+    if (r.accept("y")) { r.need("--"); return 4; }
+    return r.accept("pin") ? 6 : 0;
+  }
+
+  function instruction(r, length) {
+    const op = r.take();
+    switch (op) {
+      case "nop": return 0xa042;
+      case "jmp": {
+        const cond = branch(r);
+        if (cond) r.accept(",");
+        return (cond << 5) | r.range(r.sum(), 0, length - 1, "jump target");
+      }
+      case "wait": {
+        const names = ["gpio", "pin", "irq"];
+        const polarity = names.includes(r.peek()) ? 1 : r.number("wait polarity", 1);
+        const from = r.field(names);
+        r.accept(",");
+        return 0x2000 | (polarity << 7) | (from << 5) |
+          (from === 2 ? r.irq() : r.number("pin number", 31));
+      }
+      case "in":
+      case "out": {
+        const port = r.field(op === "in" ? sources : outTo);
+        r.accept(",");
+        const count = r.number("shift count", 32, 1);
+        return (op === "in" ? 0x4000 : 0x6000) | (port << 5) | (count === 32 ? 0 : count);
+      }
+      case "push":
+      case "pull": {
+        const pull = op === "pull";
+        const conditional = r.accept(pull ? "ifempty" : "iffull");
+        const blocking = !r.accept("noblock");
+        if (blocking) r.accept("block");
+        return 0x8000 | (pull ? 128 : 0) | (conditional ? 64 : 0) | (blocking ? 32 : 0);
+      }
+      case "mov": {
+        const to = r.field(movTo);
+        r.accept(",");
+        const transform = r.accept("::") ? 16 : r.accept("!") || r.accept("~") ? 8 : 0;
+        return 0xa000 | (to << 5) | transform | r.field(sources);
+      }
+      case "irq": {
+        let mode = 0;
+        if (r.accept("clear")) mode = 64;
+        else if (r.accept("wait")) mode = 32;
+        else if (!r.accept("nowait")) r.accept("set");
+        return 0xc000 | mode | r.irq();
+      }
+      case "set": {
+        const to = r.field(setTo);
+        r.accept(",");
+        return 0xe000 | (to << 5) | r.number("SET value", 31);
+      }
+      default: r.error("unknown instruction '" + op + "'");
+    }
+  }
+
+  function encode(r, length, count, optional) {
+    const delayBits = 5 - count - Number(optional);
+    const raw = r.accept(".word");
+    let word = raw ? r.number(".word", 65535) : instruction(r, length);
+    let side = false, delay = false;
+    while (!raw && r.peek()) {
+      if (r.accept("side") || r.accept("sideset") || r.accept("side_set")) {
+        if (!count) r.error("side requires a .side_set declaration");
+        if (side) r.error("duplicate side value");
+        side = true;
+        word |= r.number("side value", (1 << count) - 1) << (delayBits + 8);
+        if (optional) word |= 0x1000;
+      } else if (r.accept("[")) {
+        if (delay) r.error("duplicate delay");
+        delay = true;
+        word |= r.range(r.sum(), 0, (1 << delayBits) - 1, "delay") << 8;
+        r.need("]");
+      } else break;
+    }
+    r.finish();
+    if (count && !optional && !side) r.error("this program requires side on every instruction");
+    return word;
+  }
+
+  function assemble(source) {
+    const symbols = new Map(), code = [];
+    let name, programLine, side, wrap, wrapTarget, targetLine;
+
+    function define(r, key, value) {
+      if (symbols.has(key)) r.error("duplicate symbol '" + key + "'");
+      if (symbols.size >= 128) r.error("too many symbols");
+      symbols.set(key, value);
+    }
+
+    function resolve(key, line, depth) {
+      const item = symbols.get(key);
+      if (item === undefined) fail(line, "unknown symbol '" + key + "'");
+      if (typeof item === "number") return item;
+      if (item.busy) fail(line, "circular definition of '" + key + "'");
+      item.busy = true;
+      const value = item.sum(depth);
+      item.finish();
+      symbols.set(key, value);
+      return value;
+    }
+
+    // Bind labels first. Fields are encoded only after the final length is known.
+    for (const {line, tokens} of scan(source)) {
+      const r = new Row(line, tokens, resolve);
+      if (r.accept(".program")) {
+        if (name) r.error("only one .program is allowed");
+        name = r.id();
+        programLine = line;
+      } else if (r.accept(".define")) {
+        if (!r.accept("public")) r.accept("*");
+        define(r, r.id(), r);
+        continue;
+      } else {
+        if (!name) r.error("expected .program before this line");
+        if (r.peek() === "public" || r.peek() === "*" || tokens[1] === ":") {
+          if (!r.accept("public")) r.accept("*");
+          const label = r.id();
+          r.need(":");
+          define(r, label, code.length);
+          if (!r.peek()) continue;
+          if (r.peek()[0] === ".") r.error("place the directive on its own line");
+        }
+        if (r.accept(".side_set")) {
+          if (side || code.length) r.error("declare .side_set once before instructions");
+          side = r;
+          continue;
+        }
+        if (r.accept(".wrap_target")) {
+          if (wrapTarget !== undefined) r.error("duplicate .wrap_target");
+          wrapTarget = code.length;
+          targetLine = line;
+        } else if (r.accept(".wrap")) {
+          if (wrap !== undefined) r.error("duplicate .wrap");
+          if (!code.length) r.error(".wrap must follow an instruction");
+          wrap = code.length - 1;
+        } else {
+          if (r.peek()[0] === "." && r.peek() !== ".word") r.error("unsupported directive " + r.peek());
+          if (code.length === 32) r.error("a program may contain at most 32 words");
+          code.push(r);
+          continue;
+        }
+      }
+      r.finish();
+    }
+
+    if (!name) fail(1, "expected .program and a name");
+    if (!code.length) fail(programLine, "the program contains no instructions");
+    if (wrapTarget === code.length) fail(targetLine, ".wrap_target must precede an instruction");
+    for (const key of symbols.keys()) resolve(key, programLine, 0);
+    let sideCount = 0, sideOptional = false, sidePindirs = false;
+    if (side) {
+      sideCount = side.number("side-set width", 5, 1);
+      sideOptional = side.accept("opt") || side.accept("optional");
+      sidePindirs = side.accept("pindirs");
+      side.finish();
+      if (sideOptional && sideCount === 5) side.error("optional side-set uses at most four data bits");
+    }
+    const words = code.map(r => encode(r, code.length, sideCount, sideOptional));
+    return {name, words, wrapTarget: wrapTarget ?? 0, wrap: wrap ?? code.length - 1,
+            sideCount, sideOptional, sidePindirs};
+  }
+
+  return Object.freeze({assemble});
+})();
+
+if (typeof module !== "undefined" && module.exports) module.exports = labAsm;
+// SPDX-License-Identifier: Apache-2.0
+// Compile and load two programs. The only connection is through output pins.
+// No pre-recorded inputs, model of instruction execution or expected traces.
+const twoEnds = (() => {
+  "use strict";
+  function requireThat(ok,message) { if(!ok) throw new Error(message); }
+  const idle=0x100;   // idle host chip-select
+  function force(base, bit) {
+    requireThat(Number.isInteger(bit) && bit>=0 && bit<=7,"Choose bit 0 through 7");
+    if (!bit) return base;
+    return base.replace("    nop side 0 [3]",
+      "    set x, "+(bit-1)+" side 0\nagain:\n    jmp x-- again side 0 [13]\n    nop side 0 [2]");
+  }
+  function make(src, value, active, helper, asm) {
+    const prog = asm.assemble(src);
+    requireThat(prog.sideCount <= 2 && !prog.sidePindirs,
+                "The three wires allow up to two side-set bits for levels.");
+    requireThat(value === null || (Number.isInteger(value) && value>=0 && value<=0xffffffff),
+                "Use a 32-bit unsigned TX word.");
+    const writes = [];
+    function write(addr, data) { writes.push([addr,data>>>0]); }
+    write(0x6a,active==="sticky"?1:0);
+    function install(i,program,tx) {
+      const mask = 1 << i, reg=0x20+16*i;
+      const side = program.sideCount + Number(program.sideOptional);
+      const pins = 8 | 8<<5 | (i?10:9)<<10 | 1<<20 | 1<<26 | side<<29;
+      const exec = program.wrapTarget<<7 | program.wrap<<12 |
+                   (program.sideOptional ? 1<<30:0) | (i ? 7<<17 : 0);
+      write(0x0f,mask<<8);
+      for(let j=0;j<32;j++) write(0x10,program.words[j]??0);
+      // Mirror the public sm_init sequence. Avoid relying on RAM at reset.
+      write(0,0);
+      write(reg,0x10000);
+      write(reg+1,exec);
+      write(reg+2,0x000c0000);
+      write(reg+5,pins);
+      write(reg+8,0);
+      write(reg+2,0x800c0000);
+      write(reg+2,0x000c0000);
+      write(2,0x11111111<<i);
+      write(0,mask<<4);
+      write(0,mask<<8);
+      write(reg+4,0);
+      if(tx!==null) write(reg+6,tx);
+      else writes.push(null);
+    }
+    install(0,prog,value);
+    install(1,asm.assemble(helper),3);
+    requireThat(writes.length===93,"Upload length");
+    const mask=active==="off"?1:3;
+    return {prog,writes,enable:mask|mask<<8};
+  }
+  function board(api,core,code,n) {
+    const chip = api.load(core,new Uint8Array(0),n+280+11,true);
+    for(const access of code.writes) {
+      if(access) chip.tick(idle,0,2,access[0],access[1]);
+      else chip.tick(idle,0,0);
+      chip.tick(idle,0,0);
+      chip.tick(idle,0,0);
+    }
+    chip.tick(idle,0,2,0,code.enable);
+    const output=()=>chip.pins>>>8 & 7;
+    requireThat(!output() && !(chip.pins>>>16),"Unexpected launch pins");
+    const scan=[];
+    return {
+      output,
+      edge(peer,poll) {
+        const pc=chip.tick(idle|peer,0,poll?12:0,poll?0x23:0);
+        requireThat(!(chip.pins>>>16),"Input direction changed");
+        scan.push([output(),poll?pc:null]);
+      },
+      stop(peer) {
+        chip.tick(idle|peer,0,2,0,0);
+        const read = addr => chip.tick(idle|peer,0,12,addr);
+        const level=read(3),count=(level>>>4)&15;
+        requireThat(count<=4,"Unexpected RX depth");
+        const status={level,debug:read(2),irq:read(4),pc:read(0x23),x:read(0x29),y:read(0x2a),
+                      rx:Array.from({length:count},()=>read(0x27))};
+        return {status,scan,tape:chip.capture()};
+      }
+    };
+  }
+  function run(api,fresh,asm,{a,b,left,right,mode,bit,n,helper}) {
+    requireThat(["off","legacy","sticky"].includes(mode),"Unknown mode");
+    requireThat(Number.isInteger(n) && n>=32 && n<=2048,"Choose 32–2,048 clocks");
+    let plans=[],extra=force(helper,bit);
+    for(const [name,src,word,setting,aux] of [["A",a,left,mode,extra],["B",b,right,"off",helper]]) {
+      try { plans.push(make(src,word,setting,aux,asm)); }
+      catch(error) { throw Object.assign(new Error(name+" · "+error.message),{side:name,line:error.line}); }
+    }
+    function connect(poll) {
+      const [first,second]=plans.map(code=>board(api,fresh(),code,n));
+      for(let t=0;t<n;t++) {
+        const l=first.output(),r=second.output();
+        first.edge(r,poll);
+        second.edge(l,poll);
+      }
+      const l=first.output(),r=second.output();
+      return [first.stop(r),second.stop(l)];
+    }
+    const quiet=connect(false),trace=connect(true);
+    for(const i of [0,1]) {
+      requireThat(quiet[i].scan.every((row,j)=>row[0]===trace[i].scan[j][0]),"Observer changed outputs");
+      requireThat(JSON.stringify(quiet[i].status)===JSON.stringify(trace[i].status),"Observer changed status");
+    }
+    return {n,plans,quiet,trace,helper:extra};
+  }
+  return {force,make,run};
+})();
+if(typeof module==="object") module.exports=twoEnds;
+// SPDX-License-Identifier: Apache-2.0
+const benchUi = (() => {
+  const source={"send": "; Bit 0 first. High for 3 clocks means 0, high for 9 means 1.\n.program sender\n.wrap_target\n    pull block\n    set x, 7\nemit:\n    out y, 1\n    set pins, 1 [1]\n    jmp !y short\n    nop [4]\n    jmp tail\nshort:\n    set pins, 0 [5]\ntail:\n    set pins, 0 [2]\n    jmp x-- emit\n\n; Read a clocked reply on the other pair.\n    set y, 7\nreply:\n    wait 1 pin 1\n    in pins, 1\n    wait 0 pin 1\n    jmp y-- reply\n    push block\n.wrap\n", "answer": "; Measure each pulse five clocks after its leading edge.\n.program listener\n.side_set 1 opt\n.wrap_target\n    set y, 7\nsample:\n    wait 1 pin 0\n    nop [3]\n    in pins, 1\n    wait 0 pin 0\n    jmp y-- sample\n    mov x, isr\n    push block\n\n; Invert the received byte and return with a clock.\n    mov osr, !x\n    out null, 24\n    set y, 7\nsend:\n    out pins, 1 side 0 [1]\n    nop side 1 [1]\n    jmp y-- send side 0 [1]\n.wrap\n", "force": "; The TX word is 3. Bit 1 enables the output, bit 0 supplies data.\n; GPIO10 marks the intervention. Only OUT PINS is sticky.\n.program force_high\n.side_set 1\n    pull block side 0\n    nop side 0 [3]\n    out pins, 2 side 1 [6]\n    out pins, 2 side 0\ndone:\n    jmp done side 0\n"};
+  const example=()=>({a:source.send,b:source.answer,left:0xa6,right:null,n:256,bit:0,mode:"off",helper:source.force});
+  let result=null, inputs, selected=6, zoom=0, low=0, high=256, shown=false, running=false;
+  const dataIds=["codeA","codeB","wordA","wordB","benchMode","benchBit","benchLength"];
+  const pad32=n=>n.toString(16).toUpperCase().padStart(8,"0");
+  const pad16=n=>n.toString(16).toUpperCase().padStart(4,"0");
+  const outputs=i=>result.trace[i].scan[selected][0];
+  function say(msg,error=false) {
+    set("benchMessage",msg);
+    el("benchMessage").classList.toggle("error",error);
+  }
+  function word(id) {
+    const value=el(id).value.trim();
+    if(!value)return null;
+    if(!/^[0-9a-f]{1,8}$/i.test(value)) throw new Error("Use one to eight hex digits for TX "+id.slice(-1)+".");
+    return parseInt(value,16);
+  }
+  function read() {
+    return {a:el("codeA").value,b:el("codeB").value,left:word("wordA"),right:word("wordB"),
+            n:el("benchLength").valueAsNumber,mode:el("benchMode").value,bit:Number(el("benchBit").value),
+            helper:source.force};
+  }
+  function reset() {
+    const a=example();
+    for(const [i,value] of [a.a,a.b,"A6","",a.mode,a.bit,a.n].entries()) el(dataIds[i]).value=value;
+    set("benchForce",a.helper);
+  }
+  function plot() {
+    if(!result || el("bench").hidden)return;
+    const w=width("benchPlot"),small=w<460,left=small?55:94,x1=w-11,span=x1-left;
+    low=zoom?clamp(selected-16,0,result.n-32):0;high=zoom?low+32:result.n;
+    const pitch=span/(high-low);
+    const x=t=>left+(t-low)*pitch;
+    const rows=small?["A8→B0","A9→B1","A10→B2","B8→A0","B9→A1","B10→A2"]:
+                     ["A8  →  B0","A9  →  B1","A10 →  B2","B8  →  A0","B9  →  A1","B10 →  A2"];
+    let s=rect(x(selected),7,Math.max(2,pitch),189,"#fff3c31f",2);
+    const steps=small?4:8;
+    for(let i=0;i<=steps;i++) {
+      const clock=low+Math.floor((high-low)*i/steps);
+      const pos=x(clock);
+      s+=line(pos,7,pos,196,grid);
+      s+=text(pos,212,clock,"#a9c8c6",!i?"start":i===steps?"end":"middle",10);
+    }
+    for(let i=0;i<6;i++) {
+      const row=i%3,top=12+i*30+(i>=3?7:0),color=row===2?gold:i<3?green:blue;
+      const trace=result.trace[i<3?0:1].scan;
+      s+=text(1,top+13,rows[i],color,"start",small?10:12);
+      const level=t=>trace[t][0]>>row & 1;
+      const y=bit=>top+(bit?0:16);
+      let last=level(low),d="M"+left+" "+y(last);
+      for(let t=low+1;t<high;t++){
+        const bit=level(t);
+        if(bit!==last){
+          d+="H"+x(t)+"V"+y(bit);last=bit;
+        }
+      }
+      d+="H"+x1;
+      s+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="1.65" stroke-linejoin="round"/>';
+    }
+    s+=line(0,103,w,103,"#3a5657");
+    s+=line(x(selected+.5),3,x(selected+.5),195,"white",1.35);
+    svg("benchPlot",w,218,s);
+  }
+  function move(t=selected) {
+    if(!result)return;
+    selected=clamp(Math.round(t),0,result.n-1);
+    el("benchClock").value=selected;
+    el("benchBack").disabled=!selected;el("benchNext").disabled=selected===result.n-1;
+    set("benchStamp","CLK "+fmt(selected)+" · "+(selected/48).toFixed(3)+" µs");
+    set("benchLevels","A "+outputs(0).toString(2).padStart(3,"0")+" · B "+outputs(1).toString(2).padStart(3,"0")+"  (10…8)");
+    for(const [i,name] of ["A","B"].entries()) {
+      const pc=result.trace[i].scan[selected][1],word=result.plans[i].prog.words[pc];
+      set("benchPC"+name.toLowerCase(),name+" · PC "+String(pc).padStart(2,"0")+" · "+
+          (word===undefined?"0000 (padding)":pad16(word)));
+    }
+    plot();
+  }
+  function describe() {
+    const [a,b]=result.quiet.map(r=>r.status.rx);
+    const normal=inputs.a===source.send&&inputs.b===source.answer;
+    if(inputs.left===null && normal)return "A is waiting at PULL. Enter a TX word and run again.";
+    if(!a.length||!b.length)return "A queue is empty. Look for a WAIT or a blocking PULL, inspect the pin levels or increase the run length.";
+    if(!normal)return "The received words and pin traces come from your programs. Both runs agreed with and without program-counter reads.";
+    const bits=inputs.left & 255,got=b[0]>>>24;
+    if(got!==bits)return "SM1 extended pulse "+inputs.bit+". B read "+hex(got)+" instead of "+hex(bits)+
+      " and replied "+hex(a[0]>>>24)+". Select the same bit with output controls off to compare.";
+    if(inputs.mode==="legacy")return "SM1 wrote once, then SM0 shortened the pulse on the next instruction. The marker on GPIO10 shows when SM1 ran.";
+    if(inputs.mode==="sticky")return "Bit "+inputs.bit+" was already one. The forced level matched a long pulse, so B still received "+hex(got)+".";
+    return "B saw "+hex(got)+" and returned "+hex(a[0]>>>24)+". Short pulses last 3 clocks and long ones last 9. Move the cursor or use the arrow buttons.";
+  }
+  function display() {
+    el("benchScope").hidden=el("benchInspect").hidden=false;
+    el("benchScope").classList.remove("previous");
+    el("benchA").disabled=el("benchB").disabled=false;
+    const details=[];
+    for(const [i,name] of ["A","B"].entries()) {
+      const {status}=result.quiet[i],image=result.plans[i].prog;
+      const answers=status.rx.map(pad32);
+      set(i?"benchAtB":"benchAtA",answers.join(" ")||"—");
+      set("count"+name,image.words.length+" / 32 words");
+      details.push(name+" · "+image.name+" · wrap "+image.wrap+" → "+image.wrapTarget,
+                   image.words.map(pad16).join(" "),
+                   "PC "+status.pc+"   X "+pad32(status.x)+"   Y "+pad32(status.y),
+                   "IRQ "+pad32(status.irq)+"   FDEBUG "+pad32(status.debug)+"   FLEVEL "+pad32(status.level),"");
+    }
+    set("benchDump",details.join("\n"));
+    set("benchDuration",(result.n/48).toFixed(3)+" µs");
+    set("benchObservation",describe());
+    set("benchForce",result.helper);
+    el("benchClock").max=result.n-1;
+    zoom=0;select("benchZoom",zoom);
+    move(inputs.mode==="off"?6:6+inputs.bit*14);
+    say(liveLab.variant+" · Two independent circuits · "+fmt(result.n)+" clocks with idle host buses · Counter reads matched in a second run.");
+  }
+  function clear() {
+    result=null;
+    el("benchScope").hidden=el("benchInspect").hidden=true;
+    set("countA","");set("countB","");
+  }
+  async function simulate(scroll=false) {
+    if(running)return;
+    const ok=await liveLab.ready;
+    if(!ok){
+      say("This browser cannot run the local circuit. Use the recordings on the other tabs.",true);
+      return;
+    }
+    running=true;
+    for(const id of [...dataIds,"benchRun","benchAgain","benchExample"]) el(id).disabled=true;
+    say("Assembling and running two copies of the chip…");
+    setTimeout(()=>{
+      let issue;
+      try {
+        inputs=read();
+        result=twoEnds.run(pinLab,liveLab.freshCore,labAsm,inputs);
+        display();
+        if(scroll)el("benchMessage").scrollIntoView({block:"start"});
+      } catch(e) {
+        issue=e;
+        clear();
+        say(e.message,true);
+      } finally {
+        for(const id of [...dataIds,"benchRun","benchAgain","benchExample"]) el(id).disabled=false;
+        running=false;
+      }
+      if(issue?.side) {
+        const field=el("code"+issue.side);
+        field.focus();
+        if(issue.line) {
+          const lines=field.value.split("\n"),n=issue.line-1;
+          const a=lines.slice(0,n).reduce((s,l)=>s+l.length+1,0);
+          field.setSelectionRange(a,a+(lines[n]?.length||0));
+        }
+        el("benchMessage").scrollIntoView({block:"start"});
+      }
+    },0);
+  }
+  for(const id of dataIds)el(id).oninput=()=>{
+    if(result){
+      el("benchScope").classList.add("previous");
+      el("benchA").disabled=el("benchB").disabled=true;
+      set("countA","");set("countB","");
+    }
+    set("benchForce",twoEnds.force(source.force,Number(el("benchBit").value)));
+    say("Inputs changed. The previous capture is dimmed until you run the programs again.");
+  };
+  on("benchRun",()=>simulate());on("benchAgain",()=>simulate(true));
+  on("benchExample",()=>{reset();simulate()});
+  el("benchClock").oninput=e=>move(Number(e.target.value));
+  on("benchBack",()=>move(selected-1));on("benchNext",()=>move(selected+1));
+  group("benchZoom",i=>{zoom=i;select("benchZoom",i);move()});
+  el("benchPlot").onclick=e=>{
+    const r=el("benchPlot").getBoundingClientRect(),left=r.width<460?55:94;
+    const x=clamp((e.clientX-r.left-left)/(r.width-left-11),0,1);
+    move(Math.min(high-1,low+Math.floor(x*(high-low))));
+  };
+  on("benchSources",()=> {
+    const parts=["codeA","codeB","benchForce"].map(id=>el(id).value??el(id).textContent);
+    liveLab.download("programs.pio",parts.join("\n\n"));
+  });
+  for(const [i,name] of ["A","B"].entries())
+    on("bench"+name,()=>{if(result)liveLab.download("mimic-"+name+".bin",result.quiet[i].tape)});
+  reset();
+  return {refresh:plot,open:()=>{
+    if(shown)plot();else {shown=true;simulate();}
+  }};
+})();
+// SPDX-License-Identifier: Apache-2.0
+// Drive only port levels between enable and the final CTRL write.
+const taughtPins = (() => {
+  "use strict";
+  function requireThat(value, message) {
+    if (!value) throw new Error(message);
+  }
+  function lessons(mapping, requests, phase) {
+    requireThat(/^[0-9a-f]{15}$/i.test(mapping), "Provide 15 hex replies, one each for keys 1 through F.");
+    requireThat(/^[1-9a-f]{1,1024}$/i.test(requests), "Use 1–1,024 keys. Each must be 1 through F.");
+    requireThat(Number.isInteger(phase) && phase >= 0 && phase < 198, "Choose a phase from 0 through 197.");
+    const table = [...("0"+mapping)].map(d=>parseInt(d,16));
+    const keys = [...requests].map(d=>parseInt(d,16));
+    const levels = Array(70+phase).fill(0);
+    for (let i=1; i<=15; i++) {
+      const observation = i | (table[i]<<4);
+      levels.push(...Array(16).fill(observation|0x8000),...Array(8).fill(observation));
+    }
+    const commit = levels.length;
+    levels.push(...Array(10).fill(0xc002),...Array(400).fill(2));
+    const first = levels.length;
+    levels.push(...keys.map(key=>key<<1),...Array(6).fill(2));
+    return {levels,keys,table,first,commit,phase};
+  }
+  function capture(chip, lesson, fair) {
+    const {levels,keys,table,first,commit} = lesson;
+    const request = commit+5;
+    const pins = new Uint8Array(levels.length), ready = [];
+    let previous = 0;
+    for (const [i,port] of levels.entries()) {
+      chip.tick(256|port,0,0);
+      requireThat(!(chip.pins & ~0xf700), "Unexpected pin or enable");
+      const out = chip.pins>>>8;
+      pins[i] = out;
+      if ((out & 3) !== previous) {
+        previous = out & 3;
+        ready.push(i);
+      }
+    }
+    // The input remains key 1 after the query stream.
+    const tick=(flags=0,addr=0,value=0)=>chip.tick(258,0,flags,addr,value);
+    tick(2,0,0);
+    for(let i=0;i<410;i++)tick();
+    tick(2,27,0); tick();
+    const code=[];
+    for(let i=0;i<32;i++) {
+      code.push(tick(12,28));
+      tick();
+    }
+    requireThat(code[0]===0xa00b && code[1]===0xb803,"Control words changed");
+    for(let key=1;key<=15;key++) {
+      requireThat(code[2*key]===(0xe000 | table[key]) && code[2*key+1]===0xa0a0,
+                  "Wrong SRAM data for key "+key);
+    }
+    const replies = [];
+    if(fair) {
+      const grant=200+198*Math.ceil((request-200)/198);
+      requireThat(ready.length===2 && ready[0]===grant+100 && ready[1]===grant+199 &&
+                  (pins[ready[0]]&3)===1 && (pins[ready[1]]&3)===3,"Ready signals out of phase");
+      for(const reg of [0x44,0x54])for(let i=0;i<32;i++){
+        tick(2,reg,i);
+        tick(12,reg-1);
+        requireThat(tick(12,reg)===code[i],"Fetched instruction differs from SRAM");
+      }
+      for (const [i,key] of keys.entries()) {
+        const value = pins[first+i+3]>>4;
+        requireThat(value === table[key],"Incorrect reply at clock "+(first+i+3));
+        replies.push(value);
+      }
+    } else {
+      requireThat(!ready.length && !pins.some(v=>v & 0xf3),"Unexpected fixed-order reply");
+    }
+    for(let i=0; i<pins.length; i++) {
+      const active = i===0 || (i>=102 && (i-102)%99===0 && !ready.includes(i));
+      requireThat(Boolean(pins[i]&4)===active,"Background changed at "+i);
+    }
+    return {pins,ready,code,replies,tape:chip.capture(),request};
+  }
+  function prepare(api, fresh, upload) {
+    requireThat(upload.length===485*16 && upload[4]===2 && upload[5]===0x6b && upload[6]===1,
+                "Missing page order control");
+    const a = api.load(fresh(),upload,3400,true);
+    const b = api.load(fresh(),upload.slice(16),3400,true);
+    let available = true;
+    return lesson => {
+      requireThat(available,"Prepare both chips again");
+      available = false;
+      const fair=capture(a,lesson,true), fixed=capture(b,lesson,false);
+      requireThat(fair.code.every((w,i)=>w===fixed.code[i]),"Different training programs");
+      return {lesson,fair,fixed};
+    };
+  }
+  return {lessons,prepare};
+})();
+if(typeof module==="object")module.exports=taughtPins;
+// SPDX-License-Identifier: Apache-2.0
+const teachUi=(()=>{
+  let result, seen=false, running=false, selected=0, upload, arm;
+  let first=0, pitch=1, start=0, visible=0;
+  const digit=n=>n.toString(16).toUpperCase();
+  const fields=["teachTable","teachKeys","teachPhase","teachRun","teachNow","teachNext","teachReset","teachSwap"];
+  const say=(msg,error=false)=>{
+    set("teachNote",msg);
+    el("teachNote").classList.toggle("error",error);
+  };
+  function timing(){
+    const {fair:a,fixed:b,lesson}=result;
+    const w=width("teachTiming"),small=w<480,lead=small?69:100;
+    const min=a.request-116, end=Math.max(a.ready[1]+24,a.request+225);
+    const x=t=>lead+(t-min)*(w-lead-10)/(end-min);
+    let s="";
+    for (const [i,t] of [a.request,...a.ready].entries()){
+      s+=line(x(t),19,x(t),126,i?grid:gold);
+      s+=text(x(t),12,t,i?green:gold,"middle",small?10:11);
+    }
+    function wave(name,y,run,bit,colour) {
+      let d="";
+      for(let t=min;t<end;t++){
+        const v=y-((run.pins[t]&bit)?12:0);
+        if(!d)d="M"+x(t)+" "+v;
+        d+="V"+v+"H"+x(t+1);
+      }
+      s+=text(1,y-2,name,colour,"start",small?10:12);
+      s+='<path d="'+d+'" fill="none" stroke="'+colour+'" stroke-width="1.8"/>';
+    }
+    wave(small?"Reloads":"SM0 + SM1",37,b,4,blue);
+    wave(small?"Fixed 2,3":"Fixed · 2,3",63,b,3,blue);
+    wave(small?"Fair 2":"Fair · SM2",92,a,1,green);
+    wave(small?"Fair 3":"Fair · SM3",118,a,2,green);
+    s+=line(0,72,w,72,"#355154");
+    s+=text(x(a.request),139,"Request",gold,"middle",11);
+    s+=text(x(a.ready[1]),139,"Ready",green,"end",11);
+    svg("teachTiming",w,147,s);
+    set("teachMark","Request at "+a.request);
+    for(const [id,phase] of [["teachNow",161],["teachNext",162]])
+      el(id).setAttribute("aria-pressed",String(lesson.phase===phase));
+  }
+  function pipe(){
+    const {fair,lesson:{first:base,keys}}=result;
+    const w=width("teachPipe"),small=w<480;
+    start=small?44:78;
+    visible=Math.min(Math.floor((w-start-4)/(small?24:32)),keys.length+3);
+    visible=Math.max(4,visible);
+    first=clamp(selected-Math.floor((visible-4)/2),0,keys.length+3-visible);
+    pitch=(w-start-4)/visible;
+    const x=i=>start+pitch*(i-first+.5);
+    let s=text(0,35,small?"Key":"Key in",green)+text(0,93,small?"Out":"Reply",blue);
+    s+=line(x(selected),45,x(selected),52,gold,2);
+    s+=line(x(selected),52,x(selected+3),67,gold,2);
+    s+=line(x(selected+3),67,x(selected+3),75,gold,2);
+    for(let i=first;i<first+visible;i++){
+      s+=text(x(i),11,base+i,"#bad0cf","middle",small?9:11);
+      for(const [j,y,data,c] of [[i,18,keys,green],[i-3,76,fair.replies,blue]]){
+        const active=j===selected;
+        const val=data[j];
+        s+=rect(x(i)-pitch/2+1,y,pitch-2,26,active?c:grid,4,active?gold:"none");
+        s+=text(x(i),y+18,val===undefined?"·":digit(val),active?paper:c,"middle",15);
+      }
+    }
+    svg("teachPipe",w,108,s);
+    set("teachClock","CLK "+fmt(base+selected)+" → "+fmt(base+selected+3));
+    el("teachCursor").value=selected;
+    el("teachBack").disabled=selected===0;
+    el("teachForward").disabled=selected===keys.length-1;
+  }
+  function inspect(key){
+    const {fair:a}=result;
+    select("teachMap",key-1);
+    const pc=2*key,value=a.code[pc]&15;
+    set("teachDecode","Key "+digit(key)+" selects address "+pc+". Word 0x"+digit(a.code[pc])+
+      " executes SET PINS, "+value+". The next MOV PC, PINS selects another key.");
+  }
+  function refresh(){
+    if(!result || el("teach").hidden)return;
+    timing();pipe();
+  }
+  function move(t){
+    const {lesson, fair}=result;
+    selected=clamp(Math.round(t),0,lesson.keys.length-1);
+    inspect(lesson.keys[selected]);
+    set("teachExplain","Key "+digit(lesson.keys[selected])+" produced "+digit(fair.replies[selected])+
+        ". Both chips wrote identical instructions to SRAM. Only the fair circuit loaded them under this traffic. Its ready pins rose at "+
+        fair.ready[0]+" and "+fair.ready[1]+", exactly 99 clocks apart.");
+    pipe();
+  }
+  function display(){
+    const {lesson, fair}=result;
+    el("teachResult").hidden=false;
+    el("teachResult").classList.remove("previous");
+    el("teachFixed").disabled=el("teachFair").disabled=false;
+    set("teachWait",(fair.ready[1]-1-fair.request)+" clocks");
+    set("teachMatch","32 / 32 words");
+    const holder=el("teachMap");
+    holder.replaceChildren();
+    for(let k=1;k<=15;k++){
+      const word=fair.code[2*k], title=document.createElement("button");
+      title.textContent=digit(k)+"→"+digit(word&15);
+      const label=document.createElement("span");
+      label.textContent=digit(word);
+      title.append(label);
+      title.onclick=()=>{
+        const i=lesson.keys.indexOf(k);
+        if(i!==-1)move(i);else inspect(k);
+      };
+      holder.append(title);
+    }
+    el("teachCursor").max=lesson.keys.length-1;
+    timing();move(0);
+    say(liveLab.variant+" · "+fmt(lesson.keys.length)+" replies checked · "+fmt(lesson.levels.length)+
+        " clocks without a host access · Both instruction memories matched the generated program.");
+  }
+  function reset(){
+    for(const id of fields.slice(0,3))el(id).value=el(id).defaultValue;
+  }
+  function prepare(){
+    arm=taughtPins.prepare(pinLab,liveLab.freshCore,upload);
+  }
+  async function run(){
+    if(running)return;
+    running=true;
+    fields.forEach(id=>el(id).disabled=true);
+    say("Preparing both chips with blank replies…");
+    if(!(await liveLab.ready)){
+      say("This browser cannot simulate the circuit. The other tabs have recordings.",true);
+      running=false;
+      return;
+    }
+    setTimeout(async()=>{
+      try {
+        if(!upload)upload=await liveLab.expand("eNrtVjFLw0AYvSZCCwqJ4FbBS7HoqEXBoUMMEZxESwVHO5SCIjh1zlgX+xfyExz9KR0z9Af4E7wMhdwdfJ+PErR4NzRc3/sur9+93jvREMJ7Vh+rUc7bQptro8T3t3Ma9z9pXBQ0nueu3tW7+j9a35brng8M3mD0ceeTwx3u8F/D2zFTf1SzvndJ40m+Hu5/0Picef+C0V8w708faXzKrB8x52sU0/iYwVMGHzF4n9HXZeonDL5kcJnReMDsb5PpvyzW89eGnw9B5dtyHtL3Bas+9EE+fZ+w+OZcVmg/qY/EF8TvCLGD8LtPfrgH8I/VU4J6shr1e7tqVPsdmv3X/XFo+cfbKP+cgP45Bf3TA/t/DvrnAvRPD/QPqt/rqFHttzT7r/vjzPLPlr6/9H3E9oOomU/fX2x+ktfLp/PI5s9B/QuwPwWon74v2fwpqCcqQH6M8ccgPwX5I5DfB39vF1x/AvKXIJ++39n8APRzE/SPLGr9P5rzGMyjy6whbgB+IkQLWf9q9hK+AvxrMI9KPVmN+r1UjWq/Y7P/et6kRn2q77/Kp5bLJ5dPLp9cPv3LfLoF8+kOzKcBeL7fv2H59ADm0wDMJ1S/N1Oj2u/M7L+eN0OjfqifH96Bei6r9UGwgr8B/I2G3Q==");
+        if(!arm)prepare();
+        const get=id=>el(id).value.replace(/\s+/g,"");
+        const lesson=taughtPins.lessons(get("teachTable"),get("teachKeys"),el("teachPhase").valueAsNumber);
+        const attempt=arm;
+        arm=null;
+        result=attempt(lesson);
+        display();
+        prepare();
+      } catch(e){
+        say(e.message,true);
+        if(result)el("teachResult").classList.add("previous");
+      } finally {
+        fields.forEach(id=>el(id).disabled=false);
+        running=false;
+      }
+    },0);
+  }
+  for(const id of fields.slice(0,3))el(id).oninput=()=>{
+    el("teachResult").classList.add("previous");
+    el("teachFixed").disabled=el("teachFair").disabled=true;
+    say("Values changed. Teach and test to capture the new sequence.");
+  };
+  el("teachForm").onsubmit=e=>{e.preventDefault();run()};
+  on("teachReset",()=>{reset();run()});
+  on("teachSwap",()=>{const e=el("teachTable");e.value=[...e.value].reverse().join("");run()});
+  on("teachNow",()=>{el("teachPhase").value=161;run()});
+  on("teachNext",()=>{el("teachPhase").value=162;run()});
+  on("teachBack",()=>move(selected-1));
+  on("teachForward",()=>move(selected+1));
+  el("teachCursor").oninput=e=>move(Number(e.target.value));
+  el("teachPipe").onclick=e=>{
+    const r=el("teachPipe").getBoundingClientRect();
+    const column=first+clamp(Math.floor((e.clientX-r.left-start)/pitch),0,visible-1);
+    move(column-(e.clientY-r.top>60?3:0));
+  };
+  for(const mode of ["Fair","Fixed"])on("teach"+mode,()=>{
+    liveLab.download("mimic-teach-"+mode.toLowerCase()+".bin",result[mode.toLowerCase()].tape);
+  });
+  return {refresh,open(){if(seen)refresh();else{seen=true;run()}}};
+})();
+// SPDX-License-Identifier: Apache-2.0
+// Two independent replay_top instances and a third model of the host port.
+// Each half reads the other chip's previous pin state.
+const taughtBus = (() => {
+  "use strict";
+  function ensure(ok, why) {if (!ok) throw new Error(why);}
+  const hex = b=>b.toString(16).padStart(2,"0").toUpperCase();
+  const standard = [9,1,15,2,5,3,14,12,4,8,11,7,6,13,10,7,7,1];
+  function bytes(text) {
+    ensure(/^(?:[a-f0-9]{2}){1,3}$/i.test(text), "Enter one, two or three whole bytes in hex.");
+    return text.match(/../g).map(x=>parseInt(x,16));
+  }
+  function plan(inputs, mode, message=null, line=2, order=standard) {
+    ensure(["clean","key","lesson","missing-clock","jumper","new"].includes(mode), "Unknown case");
+    ensure(Number.isInteger(line) && line>=0 && line<4, "Line out of range");
+    const book = mode==="new" ? inputs.alternate : inputs.samples;
+    ensure(book.length===15, "Short book");
+    const patterns = book.map((value,i)=>{
+      const lane=i===6?line:i%4;
+      const data=bytes(i===6 && message!==null?message:value);
+      const command=0xa6+16*lane;
+      const bits=Array.from({length:8},(_,n)=>(command>>(7-n))&1);
+      for (const b of data) bits.push(b>>4,b&15);
+      const row=Array(31).fill(0);
+      let pos=1+i%2;
+      for (const nibble of bits) {
+        row[pos++]=nibble*2;
+        row[pos++]=nibble*2+1;
+      }
+      const pins=row.slice();
+      if (i===6) {
+        if (mode==="lesson") {pins[17]^=2; pins[18]^=2;}
+        if (mode==="missing-clock") pins[pos-1]^=1;
+      }
+      return {row,pins,lane,data};
+    });
+    const keys=order.slice();
+    ensure(keys.length && keys.every(k=>Number.isInteger(k)&&k>=1&&k<=15), "Unknown key");
+    if (mode==="key") {ensure(keys.includes(7), "Missing key 7"); keys[keys.indexOf(7)]=3;}
+    const pads=new Uint16Array(1730+700*keys.length).fill(256);
+    patterns.forEach(({row,pins},i)=>{
+      const a=50+112*i;
+      pads[a]|=64; pads[a+1]|=64;
+      row.forEach((sample,j)=>{
+        const t=a+2+3*j;
+        pads.fill(256|(sample<<11),t,t+3);
+        pads[t+1]=256|(pins[j]<<11);
+      });
+    });
+    keys.forEach((k,q)=>pads.fill(384|((k+16)<<11),1730+700*q,1744+700*q));
+    return {keys,patterns,pads,mode};
+  }
+
+  // A live fault is triggered by the observed edges, not the expected
+  // release time. The inverted DQ0 lasts exactly one complete nibble.
+  function jumper(program) {
+    let before=1, query=-1, pulses=0, remaining=0;
+    const damaged=program.mode==="jumper" ? program.keys.indexOf(7) : -1;
+    return sent=>{
+      if ((before&1) && !(sent&1)) {query++; pulses=0;}
+      if (query>=0 && !(sent&1)) {
+        if ((sent&2) && !(before&2)) pulses++;
+        if (query===damaged && !(sent&2) && (before&2) && pulses===8) remaining=6;
+      }
+      before=sent;
+      if (remaining>0) {remaining--; return sent^4;}
+      return sent;
+    };
+  }
+
+  function receiver(port,write,quiet) {
+    port.reset_port();
+    const writes=[];
+    let relative=-14;
+    function clock(cable) {
+      ensure(0<=cable && cable<=63,"Cable value");
+      const event=port.receive(cable);
+      ensure(!(event&0x60000),"Expected a write-only cable");
+      if (event&65536) {
+        const a=event>>8&127, byte=event&255;
+        ensure(!(event&0x80000) && [0x26,0x36,0x46,0x56].includes(a),"Unexpected bus transfer");
+        write(a,(byte*0x01010101)>>>0);
+        writes.push([a,byte,relative]);
+      } else quiet();
+      relative++;
+    }
+    return {clock,writes};
+  }
+
+  function decode(out) {
+    const frames=[];
+    for (let lane=0;lane<4;lane++) {
+      const level=t=>out[t]>>lane&1;
+      for (let t=0;t<out.length;) {
+        if (level(t)) {t++;continue;}
+        ensure(t+40<=out.length && level(t+36)===1, "Incomplete UART frame");
+        let byte=0;
+        for (let b=0;b<10;b++) {
+          const v=level(t+4*b);
+          for (let j=1;j<4;j++) ensure(level(t+4*b+j)===v,"Short UART bit");
+          if (b>0 && b<=8) byte|=v<<(b-1);
+        }
+        frames.push([t,lane,byte]);
+        t+=40;
+      }
+    }
+    return frames.sort((a,b)=>a[0]-b[0]);
+  }
+  function inspect(program,from,to,serial,writes) {
+    const frames=decode(serial);
+    const packets=[];
+    let index=0;
+    for (let t=0;t<to.length;t++) {
+      if (to[t]&1) {ensure(to[t]===1,"Clock outside select");continue;}
+      const start=t, rises=[];
+      for (;t<to.length && !(to[t]&1);t++) {
+        if (to[t]&2 && !(to[t-1]&2)) {
+          for (let j=0;j<3;j++) ensure(to[t+j]===to[t] && to[t-3+j]===(to[t]^2),"Malformed SCK phase");
+          rises.push(t);
+        }
+      }
+      ensure(t<to.length && rises.length>=9 && rises.length<=14,"Transaction unfinished");
+      const cmd=rises.slice(0,8).reduce((n,j)=>2*n+(to[j]>>2),0);
+      const key=program.keys[packets.length];
+      const spec=program.patterns[key-1];
+      ensure(cmd===0xa6+16*spec.lane,"Unexpected FIFO");
+      const bytes=[],sent=[];
+      for (let n=9;n<rises.length;n+=2) {
+        for (const [cable,store] of [[to,bytes],[from,sent]])
+          store.push((cable[rises[n-1]]>>2)*16+(cable[rises[n]]>>2));
+      }
+      const before=spec.data.slice();
+      if (program.mode==="lesson" && key===7) before[0]^=16;
+      if (program.mode==="missing-clock" && key===7) before.pop();
+      const wanted=before.slice();
+      if (program.mode==="jumper" && packets.length===program.keys.indexOf(7)) wanted[0]^=16;
+      ensure(String(before)===String(sent) && String(wanted)===String(bytes),"Different lesson");
+      ensure((rises.length%2===1)===(program.mode==="missing-clock" && key===7),"Unexpected partial byte");
+      const output=frames.filter(e=>e[0]>=start && e[0]<t);
+      ensure(output.length===bytes.length,"Dropped byte");
+      let free=start;
+      output.forEach(([at,lane,b],j)=>{
+        ensure(writes[index++]?.[2]===rises[9+j*2]+4,"Wrong FIFO write clock");
+        ensure(b===bytes[j] && lane===spec.lane,"Wrong serial output");
+        ensure(at===Math.max(free,rises[9+j*2]+7),"Wrong UART start");
+        free=at+40;
+      });
+      ensure(free<=t,"Select too short");
+      packets.push({key,start,stop:t,cmd,rises,bytes,sent,output,lane:spec.lane});
+    }
+    ensure(packets.length===program.keys.length,"Wrong transaction count");
+    ensure(packets.reduce((n,p)=>n+p.output.length,0)===frames.length,"Stray UART output");
+    ensure(writes.length===frames.length && writes.every(([a,b],j)=>
+      a===0x26+16*frames[j][1] && b===frames[j][2]),"Different FIFO writes");
+    return {frames,packets};
+  }
+
+  function run(api,fresh,port,setup,program) {
+    const {pads}=program;
+    const clocks=pads.length-14;
+    const a=api.load(fresh(),setup.recorder,pads.length), b=api.load(fresh(),setup.uart,pads.length);
+    const from=new Uint8Array(clocks), to=from.slice(), serial=from.slice();
+    const cable=jumper(program);
+    const device=receiver(port,(addr,data)=>b.tick(0,0,2,addr,data),()=>b.tick(0,0,0));
+    for (let i=0;i<pads.length;i++) {
+      const t=i-14;
+      const sent=((a.pins&31)<<1)|(a.pins>>8&1);
+      a.tick(pads[i]|(a.pins&31),0,0);
+      ensure((a.pins>>>16)===31,"Unexpected player direction");
+      if (t<0) device.clock(1);
+      else {
+        from[t]=sent;
+        to[t]=cable(sent);
+        device.clock(to[t]);
+        serial[t]=b.pins>>12&15;
+      }
+      ensure(!(b.pins>>>16),"Speaker drove cable");
+    }
+    return {...inspect(program,from,to,serial,device.writes),from,to,serial,
+            tapes:[a.capture(),b.capture()]};
+  }
+  return {plan,jumper,receiver,decode,inspect,run,hex};
+})();
+if (typeof module==="object") module.exports=taughtBus;
+// SPDX-License-Identifier: Apache-2.0
+const pairUi=(()=>{
+  const data={"recorder": {"size": 6336, "sha256": "b115e23de900d35f6a3434f8c3d5b8fe901142354ddd2dc0846221f39c2b8076", "blob": "eNrtl01OAkEQhYseERJNaBNdYcJINLpUoolLJJi4RKNGNx5ALzEr8Ray8ADK/z9x5TU8gAuOYM+C2N1jpnwZjSGZWgDF97qpFK+7gBJE4k49zMLPs2TkRvh8fakWzlNuOK8yvMbsz9UX8//lzgvD6wxvMLzJ8BbD2wzvMLzL8B7D+wwfMHzI8BHDxwyfhPIsiWj3g8Nw+R6fr5jHfE55RnvXz2X4fRBYLx1QH35fBPR27mqyn6zfIBf6vDzRMqLfunXkKqDfUc8uWI/3h/WLFRV6v6Xdf9MfmwH/iLnyzy7onz3QPwWw/wegfw5B/xRA/6D1i7wKvd+u3X/TH/sB/yxE808K+35kFdTXwHrCeayP9b+rD///9o2+DuoboL4J6lugvg3qO6C+C+p7oL4P6gegfgjqR6B+DOonkeZ1kchB1h/RNFEE9CVw3h2nP9aagP4EnNclcF6j9YuyCr3fRbv/5jwuB+Z12pqPHuaHbXCeovsvgvP9HtTfYL8/5St4nyQrYP3gvHgD+++C/Xco0nmvgL/PT+mZkPN+RnSN7H9BT0lk/ytwfvv1eH9Yv3hQoffbs/tvnudza3350fC7uKSU/zL3lU+NPKeOU13LKZOZ8U+NDlTX"}, "uart": {"size": 2080, "sha256": "3b44626d4c215981c5177f1a0e47062a3b04b98f3f7e7862fef7f5c5816b3c3d", "blob": "eNq1lTEKwkAQRSeDhUUg6w1iULTUoGAZQwRLDQqW4klSWngIL+BVPIPiAbyCC4LsbhNe4e8G/m7+/LcQERGNO0KkiSTebKIHOm+uDfOP4P3yYv7oxPyVwPufyB/OqUhEzvebI/peJhIT//ASGfBkdIzif/M0f8yvPSu3bxP27+XVQQufCeQzhXxyuN/8xvgsIJ8c8qH5NbNy+07D/j0EOmvhU0A+S8inhPut7ozPGvIpIR+aXysrt+8i7N/bTqsWPhvIZwv51HC//ZvxOUA+NeRD8+vZyu27CfvvevMu5JP8/u8fny4cag=="}, "warm": "00f00000f00000f00000f00000f00000f00000f00000f00000f00000f00000f00000f00000f00000f000", "spi": {"size": 2191, "sha256": "39fa389b9f2c2bac2ad2f927190a650d3b0397a617d7bfb5f88a70f265c23621", "blob": "eNqVVTtvJEUQ7sfszngf3ocfu97eR3WbwMmlY3SRG2nXOvEjMEIbYJ11THu10kXeQxccEoGDCwgILiC4gOACAgKQCAgO6QICAgICAgKCCxwQEN1R1d3rMUgOCHr365qar6q6v6phH56fccYYb8oTxk4YvzjhF/xCJpJxUZGciWqGBrv6LKmnWlbP5mcP3EPBam5+Pl988MkDt2AsdfOP5h8v50zUvm/LK84ss/wue/xktYpwtYa5eFJavwzwPXYoryJ8tFqt2ofyz/LJ7xGmh/LX0vpzCV+W8IcSflvCFyV8XsJnMQ+Wi89LeFnCp2t4l31BsE25sUFI/aal/qbJ37mwTKPvgfiDnhhO8BcPheVLI0FYsQRpeXGs8I/dCcdjEmUqwKeFqdIbvgCTkmtq0xmZXntTNjWSdt/53YatLK08NTUriils2M3CVmcFgsn7hakX5OhPxTQsOy4omL+AwjRVYTZBeg9/AKZF9Vhpf0qo1DvhTkxbQc3yBdIjabLErJ2V900Ho5KlPcOHUFeYk5hROXymTHdW6C0rLINNRfzxDg+EvzazHY5h++YxQKIQGen0jjii6P5YTW3a9AcPLctPKeIW+WZOQQt2lGZ1cSSOoOm9DsQ3/p1dKxf2b+YrC5KRS6eTBq/f8NEJ7nQPEvuWFboPGUbXe56NYnrQstJXh7FnViwctKZm4PAcydjAKEY52LP83PQcFXJuhuhmRs62felm7OzkOKT2m0+EL6GPLzs9idl8RWY9CWWMMZLwEa+jYADkHrlbiSASeTlrKIn4/yQaRaKvPdEoEDWwHhjYZOFs5kvyLEN8gQ7iFqZxZPLNpsfIBAOoomr+656Qrt6wwuld/4LvfO0V43tWD2BD9/D1jByTmMDQ2fR2ph4yYTiltEaQ2otzmxT4j+pJC2iiehTuSJpVxE5pE7ONEVEUY1yAa4JrhGsXF5JpQ4pBleoh+f8YejZqLegI+SkRSqBLkTE36FhxurAvKfu2KrA4bBZooZYXS8ig4ajBUqUHQXpNhodYXeqOTXUfw1HIbVxdXBVcO7j2MWOQU+0rtW95QTURP493XaFOUqE8fMkzmg55NWAn+kj6yUgdeDEzRcQHYSBjX2INVTzLPtn87MORFW3dG121sO/6JvND0+n9G1dC84K2l+HRNkg9pHyH+XoYgMrDgES4n0dKDJ5HCkw7F3HMQzcPExThTi7imIdKHm4BoclFnPjQy8NoRKhzEYc/7Oah8xHiQH+2HkhBo1gojHPxYm0NPYD3DqM8bMoW66EVcvF8bQ0dTLyTPGz8vNpDreIFoABqWOjrGLrjVQFb0FCQKcBhTXLIxdWa7ZVnq3mKBmwV//J6tfbynzxNHVmHKrQhxdHkpkWRi/gxRAEmuPBDUyj8Te6hQIArmt+tNdtf0bUxtV3SbBNV49tjw2Y462q2jb+Z7eBvH3bRBj1vYra/cGgj5eHUf/Tp4+z+sd3CJ9LV7/kDRqbrrzvtlt7w9NogguHy2iCX2J3x6xs+pfV/AExp4Z4="}, "inputs": {"port.py": "e8f30f308090919d4010ce1aaf48d9cef1dcfabf3bd01f584c3ca5d7e477c9bc", "words.py": "9bc4ad625db2e82b2be875d0be57f8174a4d95a5b353539de72e9b71c38c3f49", "mimic_spi.v": "b12ea355acf7a4421ca1b828324efc03ed320a396375c1a103138253e879b629"}, "samples": ["92", "5cdd", "3728db", "7c", "5b81", "8e6bf1", "09", "cf83", "dc1fad", "6a", "42ec", "06fcd5", "37", "1778", "6cf7c3"], "alternate": ["7e", "60ec", "2ea16d", "72", "80a4", "bf5237", "a2", "9941", "909295", "6f", "613b", "d96a66", "0f", "3002", "e5c4ca"]};
+  const hex=taughtBus.hex;
+  const format=values=>values.length?values.map(hex).join(" "):"—";
+  const controls=["pairHex","pairChange","pairLane","pairRun","pairReset"];
+  const saves=["pairA","pairB","pairCSV"];
+  const buttons=Array.from(el("pairTrips").querySelectorAll("button"));
+  const describe={
+    clean:"The two ends of the link agree. Each received byte appears as ten bits on the selected output.",
+    lesson:"The first data bit on DQ0 changed while the chip was learning. The same error returns on every trip.",
+    jumper:"Only the first transfer has a flipped DQ0. The recording stays intact, so the next two trips recover.",
+    "missing-clock":"The recording lost its last rising edge. A half byte reaches the receiver, which waits for a complete byte before sending."
+  };
+  let io, result, port, mode, requested, current=0, busy=false, seen=false;
+  function say(msg,error=false){
+    set("pairNote",msg);
+    el("pairNote").classList.toggle("error",error);
+  }
+  function trace(buf,bit,start,stop,x,y,c){
+    let d="";
+    for(let t=start;t<stop;t++){
+      const h=y-((buf[t]>>bit)&1)*15;
+      d+=(d?" V":"M"+x(t)+" ")+h+" H"+x(t+1);
+    }
+    return '<path fill="none" stroke="'+c+'" stroke-width="1.65" stroke-linejoin="round" d="'+d+'"/>';
+  }
+  function chart(p){
+    const w=width("pairBus"), small=w<475, pad=small?51:80;
+    const {from,to,serial}=result;
+    const first=p.rises[0]-5, last=(p.output.at(-1)?.[0]??p.rises.at(-1))+43;
+    const x=t=>pad+(t-first)*(w-pad-5)/(last-first);
+    const split=p.rises[8]-3;
+    let s=rect(x(first),18,x(split)-x(first),126,"#173539",3);
+    s+=text(x(first)+1,12,small?"Cmd":"Command",green);
+    s+=text(x(split)+2,12,small?"Data":"Quad data",gold);
+    for (const t of p.rises) s+=line(x(t),18,x(t),145,grid,1);
+    for (let i=first;i<last;i++){
+      if (from[i]!==to[i]) s+=rect(x(i),50,x(i+1)-x(i)+.4,61,"#604628");
+    }
+    const rows=[["SCK",to,1,green],["DQ0 out",from,2,green],["DQ0 in",to,2,gold],["UART "+p.lane,serial,p.lane,blue]];
+    rows.forEach(([name,buf,bit,c],i)=>{
+      const y=42+i*32;
+      s+=text(0,y-4,name,c,"start",small?10:12)+trace(buf,bit,first,last,x,y,c);
+    });
+    s+=text(pad,160,"CLK "+first)+text(w-5,160,last-1,"#bad0cf","end");
+    svg("pairBus",w,167,s);
+    set("pairIndex","Trip "+(current+1)+" / 3");
+    set("pairWire","UART "+p.lane+" · low bit first");
+    serialChart(p);
+  }
+  function serialChart(p){
+    const w=width("pairBytes"), pad=w<380?30:53;
+    const dx=(w-pad-3)/10;
+    let s="";
+    const names=["S","0","1","2","3","4","5","6","7","P"];
+    names.forEach((label,i)=>{s+=text(pad+(i+.5)*dx,12,label,"#bad0cf","middle")});
+    p.output.forEach(([t,lane,byte],j)=>{
+      const y=21+j*29;
+      s+=text(0,y+16,hex(byte),blue,"start",13);
+      for(let i=0;i<10;i++){
+        const bit=(result.serial[t+4*i]>>lane)&1;
+        const pos=pad+dx*i;
+        s+=rect(pos,y,dx-2,23,i===0||i===9?"#624620":bit?blue:grid,3);
+        s+=text(pos+dx*.5-1,y+16,bit,bit&&i!==9?paper:"#fff","middle",13);
+      }
+    });
+    if(!p.output.length) s=text(2,20,"Idle high · no whole byte",blue);
+    svg("pairBytes",w,Math.max(34,22+29*p.output.length),s);
+  }
+  function select(i){
+    current=i;
+    const p=result.packets[i];
+    buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+    Array.from(el("pairRows").children).forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+    const first=p.output[0];
+    const when=first?"The first start bit follows the first complete byte by "+
+       (first[0]-p.rises[9])+" clocks.":"No complete byte arrived.";
+    set("pairDetail","Input "+format(requested)+". Sent "+format(p.sent)+". Received "+format(p.bytes)+
+        ". "+when+" Each frame has a start (S), eight data bits and a stop (P).");
+    chart(p);
+  }
+  function display(){
+    el("pairResult").hidden=false;
+    el("pairResult").classList.remove("previous");
+    set("pairCmd",hex(result.packets[0].cmd));
+    set("pairTotal",result.frames.length);
+    const ok=result.packets.every(p=>String(p.bytes)===String(requested));
+    set("pairBadge",ok?"Match":"Changed");
+    el("pairBadge").classList.toggle("changed",!ok);
+    set("pairStory",describe[mode]);
+    el("pairRows").replaceChildren(...result.packets.map((p,i)=>{
+      const b=document.createElement("button"), caption=document.createElement("span");
+      const output=document.createElement("b");
+      caption.textContent="Trip "+(i+1)+" · UART "+p.lane;
+      output.textContent=format(p.output.map(f=>f[2]));
+      b.append(caption,output);
+      b.onclick=()=>select(i);
+      return b;
+    }));
+    select(0);
+    say(liveLab.variant+" · "+fmt(result.from.length)+" clocks after connection. The traces show the first bit of each four-bit transfer on DQ0.");
+  }
+  async function start(){
+    if(busy)return;
+    busy=true;
+    controls.concat(saves).forEach(k=>el(k).disabled=true);
+    say("Recording, sending and checking both chips…");
+    try{
+      if(!(await liveLab.ready))throw new Error("The embedded simulator is unavailable in this browser.");
+      if(!port){
+        const unpack=name=>liveLab.expand(data[name].blob);
+        const module=await WebAssembly.compile(await unpack("spi"));
+        if(WebAssembly.Module.imports(module).length)throw new Error("Unexpected SPI dependency");
+        io={recorder:await unpack("recorder"),uart:await unpack("uart")};
+        port=module;
+      }
+      // Paint the status before entering the synchronous clock loop.
+      await new Promise(done=>setTimeout(done,0));
+      const nextMode=el("pairChange").value;
+      const program=taughtBus.plan(data,nextMode,el("pairHex").value.replace(/\s/g,""),
+                                  el("pairLane").selectedIndex,[7,7,7]);
+      const rx=new WebAssembly.Instance(port).exports;
+      result=taughtBus.run(pinLab,liveLab.freshCore,rx,io,program);
+      mode=nextMode;
+      requested=program.patterns[6].data;
+      display();
+      saves.forEach(k=>el(k).disabled=false);
+    }catch(e){
+      say(e.message,true);
+      if(result)el("pairResult").classList.add("previous");
+    }finally{
+      controls.forEach(k=>el(k).disabled=false);
+      busy=false;
+    }
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>select(i));
+  el("pairForm").onsubmit=e=>{e.preventDefault();start()};
+  for(const id of controls.slice(0,3))el(id).oninput=()=>{
+    if(result)el("pairResult").classList.add("previous");
+    saves.forEach(k=>el(k).disabled=true);
+    say("Values changed. Teach and send to test the new transaction.");
+  };
+  on("pairReset",()=>{el("pairForm").reset();start()});
+  for(const [i,id] of ["pairA","pairB"].entries())
+    on(id,()=>liveLab.download("mimic-link-"+(i?"receiver":"sender")+".bin",result.tapes[i]));
+  on("pairCSV",()=>{
+    let csv="clk,sender_cs_sck_dq,receiver_cs_sck_dq,uart_mask\n";
+    for(let i=0;i<result.from.length;i++)csv+=[i,result.from[i],result.to[i],result.serial[i]].join(",")+"\n";
+    liveLab.download("mimic-link.csv",csv);
+  });
+  function refresh(){if(result)chart(result.packets[current])}
+  return {refresh,open(){if(seen)refresh();else {seen=true;start()}}};
+})();
+
+const lessonView=(()=>{
+  let cable=false, original;
+  function refresh(){(cable?pairUi:teachUi).refresh()}
+  function open(){
+    if(original===undefined)original=el("notes").textContent;
+    el("notes").textContent=cable?
+      "Two independent cores and the receiving SPI port run at 48 MHz. The simulator loads both cores at the register bus. After upload, the six wires are the only connection. A sampled wire value appears at the receiver on the next rising edge. In the CSV, bits 0 and 1 are chip select and clock, bits 2 through 5 are DQ0 through DQ3 and each UART uses its numbered bit. The two binary files replay the individual cores. See experiments/design3/learn/waveforms.":original;
+    el("teachReplies").hidden=cable;
+    el("pairShell").hidden=!cable;
+    for(const [i,b] of [el("teachSimple"),el("teachCable")].entries())
+      b.setAttribute("aria-pressed",String(i===Number(cable)));
+    (cable?pairUi:teachUi).open();
+  }
+  on("teachSimple",()=>{cable=false;open()});
+  on("teachCable",()=>{cable=true;open()});
+  return {open,refresh};
+})();
+function show(arb,third=false,fourth=false,round=false,bench=false,teach=false){
   routeUi.stop();
   el('turn').hidden=!round;el('turnTab').setAttribute('aria-pressed',String(round));
   el('matrix').hidden=!fourth;el('ledTab').setAttribute('aria-pressed',String(fourth));
   el('triple').hidden=!third;el('threeTab').setAttribute('aria-pressed',String(third));
-  el('arb').hidden=!arb;el('wire').hidden=round||arb||third||fourth;
-  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third&&!fourth&&!round));
+  el('arb').hidden=!arb;el('wire').hidden=teach||bench||round||arb||third||fourth;
+  el('bench').hidden=!bench;el('benchTab').setAttribute('aria-pressed',String(bench));
+  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third&&!fourth&&!round&&!bench&&!teach));
+  el('teach').hidden=!teach;el('teachTab').setAttribute('aria-pressed',String(teach));
+  if(teach) {
+    el('notes').textContent="A fresh simulation for each page policy runs the same blank upload, lessons and queries. Only the fair circuit receives the enable write to PAGE_ORDER. The background pulses on the upper graph show reloads in the fixed circuit. Each ready edge follows the store release by one clock. Both circuits read SRAM after stopping. The fair circuit also reads all 64 responder instruction words. Keys 1 through F are legal. A board would also need setup time, hold time and allowance for pad skew. See experiments/design3/learn.";
+    lessonView.open();return;
+  }
+  if(bench) {
+    el('notes').textContent="The page runs two independent copies of the Verilog replay top. Both clock at 48 MHz. Each receives 280 setup clocks at the internal register bus. Only the six wires carry information between the chips. All 32 instruction slots are written on both loaded machines. SM2 and SM3 stay stopped. PC reads use a second run. Replay exports contain one 16-byte record per clock, including upload and readback.";
+    benchUi.open();return;
+  }
   el('notes').innerHTML=round?
-    '<p>The first recording uses a UDP socket in a private network and 2,280 setup clocks. A peer converts pin levels to frames and back. The simulator pauses for the socket call, then schedules the response at a fixed gap. The time shown is simulated wire time and excludes server latency. The checksum error control is injected separately into the network stack. The other six recordings have 2,148 identical setup clocks. All seven have 10,240 clocks without a host access and three final reads. Zero is the first service clock. The last driven clock is one before the listed stop. The ranges show output enables and the receive frame through its FCS. The receiver samples the sliced signal twice a clock. Replay is slowed for inspection.</p><p>The endpoint is configured at device 11, endpoint 1. One configured exchange uses fixed addresses and an eight-byte report and reply. The remote peer supplies the answer after receiving the request. Ethernet receive and USB OUT take turns. The simulation omits enumeration, analog signalling, cables and line drivers.</p><p>All seven tapes matched the starting two-feature chip, B1, C2 and D2 in RTL simulation. The programs work on all four. The decoder checks both wires independently of the simulation. The JSON includes all 16-byte replay records as zlib data encoded in base64. Load them with <code>viewer/decode_turn.py</code>. To reproduce the program and peers use <code>experiments/design3/loop</code>.</p>':fourth?
+    '<p>Run circuit uses the Verilog replay top compiled to WebAssembly. All 2,148 upload clocks complete before the input fields unlock. The digital peer runs at +100 ppm without jitter. Its default reply is computed locally from the transmitted Ethernet pins. Save replay exports a new 16-byte record per clock. Save PCAP keeps both frames without FCS and uses simulated time from launch. The JSON below covers only the seven recordings.</p><p>The first recording uses a UDP socket in a private network and 2,280 setup clocks. A peer converts pin levels to frames and back. The simulator pauses for the socket call, then schedules the response at a fixed gap. The time shown is simulated wire time and excludes server latency. The checksum error control is injected separately into the network stack. The other six recordings have 2,148 identical setup clocks. All seven have 10,240 clocks without a host access and three final reads. Zero is the first service clock. The last driven clock is one before the listed stop. The ranges show output enables and the receive frame through its FCS. The receiver samples the sliced signal twice a clock. Replay is slowed for inspection.</p><p>The endpoint is configured at device 11, endpoint 1. One configured exchange uses fixed addresses and an eight-byte report and reply. The remote peer supplies the answer after receiving the request. Ethernet receive and USB OUT take turns. The simulation omits enumeration, analog signalling, cables and line drivers.</p><p>All seven tapes matched the starting two-feature chip, B1, C2 and D2 in RTL simulation. The programs work on all four. The decoder checks both wires independently of the simulation. The JSON includes all 16-byte replay records as zlib data encoded in base64. Load them with <code>viewer/decode_turn.py</code>. To reproduce the program and peers use <code>experiments/design3/loop</code>.</p>':fourth?
     '<p>Two D2 RTL simulations ran for 262,140 clocks apiece after setup. The receiver sees the positive Ethernet line at zero relative clock phase. The sender recording uses pre-edge samples, the panel uses post-edge samples. Each displayed image reconstructs one whole scan. The tiles are drawn from the six observed colour outputs at 30,720 rising shift clocks. Row pairs latch in the recorded order. Coordinates and scan numbers start at zero. Select a pixel with the arrow keys or a pointer. Hiding a channel affects only this view.</p><p>The USB endpoint has a fixed address. The panel accepts a fixed frame length with a good FCS without checking addresses or IP and UDP fields. The sender computes all three checksums. The recorded byte 56 inversion comes after transmission. These simulations omit cable, drivers and panel electronics. Reproduce the raw captures in <code>experiments/design3/panel</code> and the checks in <code>viewer/decode_panel.py</code>. The JSON stores compressed samples and the row and poll times.</p>':third?
     '<p>The time axis follows the recorded digital clock period of 20,834 ps. Clock zero follows the register load and 24 idle clocks. USB and TX change on the rising edge, half a clock before observation. The Ethernet input includes asynchronous transitions with jitter. Enable intervals are end exclusive.</p><p>The independent reader decodes all seven packets, checks frame and packet checksums, compares both enables and counts the overlap inside both Ethernet bodies. The original recording and the five control summaries are available below. See <code>experiments/design3/overlap/evidence.py</code> to reproduce them. A package load through SPI may shift the outgoing Ethernet phase by one clock.</p>':arb?
     '<p>The repeating C2 traces compare full state from clock 2. Eight separate D2 executions start at reset and reach the limits for each selected machine. They include a memory refill. Duplicate cases use consecutive writes on the internal host bus, faster than package SPI.</p><p>The proof assumes a running clock, reset released, fair mode enabled and no further host accesses. A buffered write may still drain. It bounds each pending machine, with one pending page per machine. A new host write to the same pending slot can replace the page. Time starts at the capture edge or just after the last host access. Read the full argument in <code>experiments/design3/fair/README.md</code>. A separate proof allows a PAGE_LOAD read on every clock. Other accesses can occupy a shared bus slot.</p><p>The warning experiment loads identical programs in four configurations. Its 2,500 clocks follow 408 setup clocks in each case. GPIO1–4 supply the live number. SM3 selects a warning from GPIO5. GPIO14 marks the warning interval. The release uses OUT_EN_SEL 4 to reveal the other writer on the same edge. See <code>experiments/design3/alarm</code> for the raw samples. The download includes three bytes per clock for each distinct trace.</p>':
@@ -1391,8 +3529,10 @@ function show(arb,third=false,fourth=false,round=false){
   el('notes').append(download);
   if(round)routeUi.refresh();else if(fourth)showScan(scan);else if(third)threeInfo(eventId);else if(arb)arbitration();else redraw()
 }
+on('teachTab',()=>show(false,false,false,false,false,true));
+on('benchTab',()=>show(false,false,false,false,true));
 on('turnTab',()=>show(false,false,false,true));on('ledTab',()=>show(false,false,true));on('threeTab',()=>show(false,true));on('pageTab',()=>show(true));on('wireTab',()=>show(false));
-window.addEventListener('resize',()=>!el('turn').hidden?routeUi.refresh():!el('matrix').hidden?drawMatrix():!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
+window.addEventListener('resize',()=>!el('teach').hidden?lessonView.refresh():!el('bench').hidden?benchUi.refresh():!el('turn').hidden?routeUi.refresh():!el('matrix').hidden?drawMatrix():!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
 poll(0);show(false,false,false,true);
 </script>
 </body>

@@ -2949,3 +2949,46 @@ have a SAT witness. The combined step is still running.
   compiler disagrees, retain the two-tool check and investigate
   the difference before using either for new data. No RTL
   change or added chip area.
+
+### 18:11 UTC · Two-chip link without runtime libraries
+
+* The first browser link passed four independent checks of the
+  exported CSV and eight native core replays. Flipping DQ0 on
+  the first trip changed 41 22 0C to 51 22 0C once. Teaching the
+  same mistake changed 00 F1 to 10 F1 three times. Deleting the
+  last pulse of a one-byte lesson gave three idle outputs.
+* The freestanding [SPI receiver](../experiments/design3/learn/waveforms/port.py)
+  compiled to 2,191 bytes. All 655,360 clock responses matched
+  the C++ reference, including short selects and glitches. A
+  fresh build reproduced the binary. Replaced the SPI model in
+  the viewer. The two native comparisons again matched six
+  full runs and 16 new messages.
+* The [pin-level cable](../experiments/design3/live/package) passed
+  on C2 and D2. All five trial traces and all five stimuli match.
+  Total 23,950 clocks on each pair. D2 took 106m27s elapsed and
+  11m57s CPU.
+* **Rank before the next audit.** First, make it hard to mistake
+  one successful route for a qualified chip. Bind original
+  replay, formal, emulator, board and pin evidence to a single
+  staged source before joining three layouts. Check the
+  intentional negative cases too. This costs no gates.
+  Second, make the checks runnable from a fresh checkout
+  without a collection of private paths. Defer additional
+  interactive examples until the comparison is reproducible.
+
+### 18:20 UTC · Check the output at the pins
+
+* [D2](../experiments/design3/fair/traffic/loaded-d2.json) completed the
+  same four-state FIFO and page test as C2. The input hash, every
+  marker and the output hash agree across 52,870 clocks and 2,902 SPI
+  writes. The D2 gate replay is separate and still running.
+* The regenerated [viewer](../experiments/design3/viewer/mimic.html)
+  passed 102 fixture tests. Checked the displays at different window
+  sizes, ran all four live controls and downloaded 15 distinct pin
+  recordings. Both native simulators reproduced every recording.
+  The documentation suite passed all 231 checks.
+* First trial of the combined evidence reader passed 44 tests and read
+  six D2 archives successfully. The earlier incomplete runs failed as
+  intended, including a missing receipt for the pin tests. New runs
+  belong in separate directories. Do not copy a good result over
+  the failed one.

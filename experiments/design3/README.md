@@ -2,7 +2,9 @@
 
 Open [the offline pin viewer](viewer/mimic.html) locally to follow a USB report
 into an Ethernet frame, then follow a [different reply](loop) back to
-the same USB port. For a start at address zero, see the
+the same USB port. Enter new data to [run the circuit](live) locally.
+Edit both ends of a custom protocol under **Write PIO**.
+For a start at address zero, see the
 [63-packet startup](boot) with a late choice of report. Or switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).
 Try [teaching the chip from its pins](learn). The host leaves
@@ -11,6 +13,9 @@ starves the original machines, the chip learns a lookup table and
 answers a different four-bit query on every clock. In [the bus
 recorder](learn/waveforms) the chip learns a six-wire transaction
 and chooses one of four serial outputs on a second chip.
+For a separate test of the store, send [512 bytes](fair/traffic)
+while three machines load pages. At a steady byte every 12
+clocks, the whole queue loses at most one clock to the host.
 
 See [the warning display](alarm) for a program that needs both fair
 service and the new PIO controls. In [the pulse exchange](live/wires)

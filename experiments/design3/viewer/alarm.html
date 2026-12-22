@@ -1,6 +1,6 @@
 <div class="topline" id="warning">
   <div>
-    <div class="kicker">Same program · Four recordings</div>
+    <div class="kicker" id="warnSource">Same program · Four recordings</div>
     <h2>Can a warning hold the display?</h2>
     <p class="sub">SM2 writes a new number every clock. SM3 needs a page to cover it with a warning. Switch either option to see the same clock in another run.</p>
   </div>
@@ -8,6 +8,17 @@
     <button aria-pressed="true" id="warnFair">Fair order <span></span></button>
     <button aria-pressed="true" id="warnLayers">Output controls <span></span></button>
   </div>
+</div>
+<div class="panel" id="warnControl">
+  <div class="items">
+    <label>First pulse at clock <input id="warnInput" type="number" min="10" max="300" value="196" step="1" disabled></label>
+    <button id="warnRun" disabled>Run four modes</button>
+    <button id="warnNow" disabled>At handoff</button>
+    <button id="warnLater" disabled>One clock later</button>
+    <button id="warnOriginal" hidden>Restore recording</button>
+    <button id="warnSave" hidden>Save replay</button>
+  </div>
+  <p id="warnNote" role="status">Choose 10–300. SM3 asks for a page four clocks after the pulse. Try 196 and 197 on either side of a handoff.</p>
 </div>
 <div class="main" id="warnExperiment">
   <div class="panel instrument">
@@ -38,6 +49,6 @@
         <button>Request</button><button>Warning A</button><button>Release A</button><button>Warning 5</button><button>Release 5</button>
       </div>
     </div>
-    <p class="note">The page status is read before the edge. The display is sampled after it. Both runs with and without status reads gave the same outputs.</p>
+    <p class="note" id="warnHow">The page status is read before the edge. The display is sampled after it. Both runs with and without status reads gave the same outputs.</p>
   </aside>
 </div>

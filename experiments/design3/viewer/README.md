@@ -1,7 +1,8 @@
 # At the pins
 
 Save [mimic.html](mimic.html) and open it in a browser. It is a
-self-contained digital logic viewer with the five experiments below.
+self-contained viewer with seven experiments. Four tabs can run fresh
+inputs through the [embedded circuit](../live).
 No server, network requests, browser storage or external fonts.
 
 * **Round trip** replays [one configured exchange](../loop) on one
@@ -19,6 +20,22 @@ No server, network requests, browser storage or external fonts.
   complete packets. The USB OUT timestamp is the start of its token.
   The last ACK ends at 181 µs on the clean example. The time from
   first clock to final ACK depends on the response and bit stuffing.
+  For an eighth case type your own bytes. **Run circuit** reloads
+  a D2 core, drives the pins, checks each response and offers both
+  replay and PCAP downloads. The interactive peer is local code.
+  It never contacts the socket used to make the first recording.
+* **Write PIO** assembles two [editable programs](../live/asm)
+  for two copies of the chip. Change a pulse length, remove the
+  inversion or force a sticky bit. Watch which clock each end
+  samples and which instruction runs. Each quiet run has a
+  second run with the host reading the program counters.
+* **Teach replies** starts with two blank responders. Edit the
+  lessons and queries, then move the commit one clock later.
+  The [page experiment](../learn) reads the generated instructions
+  back from memory. Choose **Two-chip link** to record a bus
+  transaction and send it three times. Change a bit in the
+  lesson or only on the wire. Download the sender and receiver
+  records, or read the CSV showing the cable and serial outputs.
 * **USB reports** compares two new reports and one repeated report
   over the 2,047 to 0 frame-number wrap. Follow a highlighted USB byte
   into either half of the UDP payload. Select a transmitted byte to
@@ -42,7 +59,8 @@ No server, network requests, browser storage or external fonts.
   an updating display. Turn fair order and output controls on or off.
   Use the same clock across all four captures. The lower graph shows
   the value that the lower layer writes and the value that reaches
-  the display. Its [reader](decode_alarm.py) reconstructs each release
+  the display. Try entering a different arrival clock, then export
+  the matching binary replay. Its [reader](decode_alarm.py) reconstructs each release
   and checks the observed display against each live input.
 * **LED panel** shows all 30 scans decoded from [two D2 chips](../panel).
   Pick a poll, hide the lower layer or use the slider. Click any dot
