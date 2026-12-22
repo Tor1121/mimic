@@ -580,3 +580,24 @@
   the lower 27 bits. Savings are two slots and either one or two
   clocks per CRC bit. Recheck all 2,048 frame numbers if this fits.
   A slower fallback is another 32-word program page.
+
+### C2 package recheck
+
+The named runs of report, repeat and recover passed for 48,704,
+96,286 and 254,038 clocks. The earlier combined run and its failed
+recover invocation remain recorded. The long run added 393,014 clocks
+of timer operation including setup and 319,598 for board image upload
+and service. The 296,192 timer service clocks produced digest
+`db3c24eeb73f02c07d7421d64cc292b696ff666a7c416880d4cd837720984914`.
+The 53,000 service clocks after board upload produced
+`8fae56c62e6c655aab9fd952010b669f027b823c0e150e5ea73448bee0b33812`.
+
+The 4,145-byte image SHA-256 was
+`f1fe10a411070deea9cf69982dd73640bdd5f85737dedb3c60f8accbf2f112f3`.
+Its 833 SPI transactions gave digest
+`1bf5f3e9c11b86503fd066a5b1840f2796cff57d312950fbdf4e23b919fab694`
+over 265,902 setup clocks. SOF and IN started their first K at 47,651
+and 47,974 after arming. The response gap was 19 clocks. ACK and
+Ethernet drive coincided from clock 48,550 up to but excluding
+48,613. The SPI rate comes from eight system clocks of 20,834 ps.
+No board or physical memory was used.

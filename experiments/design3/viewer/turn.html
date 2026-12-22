@@ -1,0 +1,60 @@
+<section id="turn">
+<div class="topline"><div>
+<div class="kicker">01 / One chip · RTL at 48 MHz</div>
+<h1>USB to Ethernet and back</h1>
+<p class="sub" id="turnIntro">A USB report leaves as a network frame. The reply brings eight different bytes back to the same USB port.</p>
+</div><div id="outcome" role="status"><b id="turnVerdict"></b><span id="turnOutcome"></span></div></div>
+<div class="turnCases" id="turnCases" role="group" aria-label="Recorded exchange">
+<button>Socket reply</button><button>Clean exchange</button><button>New USB report</button><button>New network reply</button>
+<button>Bad USB CRC</button><button>Bad UDP checksum</button><button>Missing final ACK</button>
+</div>
+<div class="main">
+<div class="panel instrument">
+<div class="meter">
+<div class="stat"><strong id="turnOver"></strong><span>USB ACK + Ethernet TX</span></div>
+<div class="stat"><strong id="turnTime"></strong><span id="turnTimeLabel">Through final ACK</span></div>
+<div class="stat"><strong>0 <em>accesses</em></strong><span>Host bus during exchange</span></div>
+</div>
+<div class="display">
+<div class="minihead"><span class="tiny">At the pins</span><div class="legend">
+<span><i class="legUSB"></i>USB</span><span><i class="legETH"></i>Ethernet</span><span><i class="legBOTH"></i>Both driven</span>
+</div></div>
+<svg class="chart" id="routeMap" aria-label="A USB peripheral and an Ethernet peer exchange data through one chip" role="img"></svg>
+<div class="tools"><div class="items" id="turnZoom" role="group" aria-label="Time window">
+<button>Overview</button><button>First ACK</button><button>Network</button><button>USB OUT</button></div>
+<output for="turnClock" id="turnStamp"></output></div>
+<svg class="chart" id="turnTrace" aria-label="Click a clock on the USB and Ethernet timeline or use the range below" role="img"></svg>
+<div class="turnTransport">
+<button id="turnPlay" aria-label="Play recorded exchange">▶︎ Play</button>
+<input type="range" id="turnClock" min="0" max="10239" value="612" aria-label="Sample clock">
+<button id="turnPrev" title="Previous event" aria-label="Previous event">←</button>
+<button id="turnNext" title="Next event" aria-label="Next event">→</button>
+</div>
+<div id="turnReading"><b id="turnMoment"></b> <span id="turnReadingDetail"></span></div>
+</div>
+<div class="insight" id="turnFact"></div>
+</div>
+<aside class="panel payload">
+<div class="sidehead"><h2>Report</h2><span id="reqBadge" class="pill"></span></div>
+<div class="turnLabel"><span>USB IN</span><span id="reqUsbTime"></span></div>
+<div class="hex" id="reqUsb"></div>
+<div class="turnLabel"><span>UDP request</span><span id="reqNetTime"></span></div>
+<div class="hex" id="reqNet"></div>
+<p class="note" id="reqCheck"></p>
+<div class="turnSecond">
+<div class="sidehead"><h2>Reply</h2><span id="ansBadge" class="pill"></span></div>
+<div class="turnLabel"><span>UDP reply</span><span id="ansNetTime"></span></div>
+<div class="hex" id="ansNet"></div>
+<div class="turnLabel"><span>USB OUT</span><span id="ansUsbTime"></span></div>
+<div class="hex" id="ansUsb"></div>
+<p class="note" id="ansCheck"></p>
+</div>
+<div class="turnChecks" id="turnStatus"></div>
+</aside>
+</div>
+<div class="panel sequence">
+<div><h3><span>01</span>Change either end</h3><p>Select Clean exchange, then change the USB report or the network reply. Those three recordings use identical setup. Socket reply adds two verifier pages.</p></div>
+<div><h3><span>02</span>Find the overlap</h3><p>The chip begins the Ethernet preamble while sending the first USB ACK. It waits for the network reply before it sends USB OUT.</p></div>
+<div><h3><span>03</span>Break the exchange</h3><p>Try each damaged packet or remove the last ACK. The chip reports success only when the configured endpoint acknowledges the reply.</p></div>
+</div>
+</section>

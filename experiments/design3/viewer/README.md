@@ -1,10 +1,25 @@
 # At the pins
 
 Save [mimic.html](mimic.html) and open it in a browser. It is a
-self-contained digital logic viewer with the four experiments below.
+self-contained digital logic viewer with the five experiments below.
 No server, network requests, browser storage or external fonts.
 
-* **USB → Ethernet** compares two new reports and one repeated report
+* **Round trip** replays [one configured exchange](../loop) on one
+  chip. The first recording uses a live [local UDP service](../loop/kernel_turn.py).
+  The simulator pauses while the server reverses and XORs the bytes.
+  The simulated 179.833 µs includes a scheduled 510-clock network gap
+  and excludes the server's wall time. The other six recordings share
+  one setup and use a fixed-format peer. Change the USB report and the request changes. Change the
+  Ethernet reply and the return to USB changes. Try a damaged USB CRC,
+  a bad UDP checksum inside a good Ethernet frame or a silent endpoint.
+  Use **First ACK** to resolve the 78 clocks when the two output pairs
+  are enabled. Press Play to follow the exchange in slow motion. Use
+  the arrows beside the slider to jump to a start or end, or focus the
+  slider and press the cursor keys for individual clocks. Rows show
+  complete packets. The USB OUT timestamp is the start of its token.
+  The last ACK ends at 181 µs on the clean example. The time from
+  first clock to final ACK depends on the response and bit stuffing.
+* **USB reports** compares two new reports and one repeated report
   over the 2,047 to 0 frame-number wrap. Follow a highlighted USB byte
   into either half of the UDP payload. Select a transmitted byte to
   zoom to its Manchester bits. Use the overview or pan controls, then
@@ -33,7 +48,13 @@ No server, network requests, browser storage or external fonts.
   timings come from the [panel decoder](../panel/panel_decode.py).
 
 “Evidence, controls and limits” exports the selected pin data, control results
-or page releases. The [report setup](../report) runs on the two-feature
+or page releases. The round trip uses the same program on the two-feature
+chip, B1, C2 and D2. Each one matched all 74,346 replay clocks, including
+the load, 61,440 service clocks and the final status reads. The service
+intervals have no host traffic. The added [socket recording](../loop/kernel.json)
+uses two additional verifier pages. It matched all four for 12,523
+more clocks each. The `exchanges.json` download includes the six fixed
+examples in their original order followed by this live peer example. The [report setup](../report) runs on the two-feature
 circuit as well as C2. The matching file covers 148,268 active clocks,
 150,340 including setup and readback. The page periods use C2 and the eight bounds use D2. The
 [decoder](decode.py) checks the samples without importing any part of
@@ -49,15 +70,22 @@ command uses the [staged C2 tree](../README.md) in a fresh directory
 and the Verilog tools on PATH. The inline test uses the original
 replay recorder. For a viewer-only rebuild without a simulator, use
 the exported wires.json and three-links.json as inputs to build.py.
-The [fourth decoder](decode_panel.py) reads the committed [recording](../panel/pins.json).
+The [panel decoder](decode_panel.py) reads the committed [recording](../panel/pins.json).
 See [Watch repeated polls](../panel/README.md#watch-repeated-polls) for
 the D2 regeneration steps. The exported panel-pins.json carries the same
-content. The three sample streams are zlib-compressed and base64-encoded.
+content. The sample streams are zlib-compressed and base64-encoded.
+[Roundtrip.json](roundtrip.json) contains the raw six tapes, including
+the program loads. The [independent decoder](decode_turn.py) reconstructs
+USB and both Ethernet directions from those records. The command below
+builds a clean simulator and compares every tape. To check another
+source, substitute its variant and staged directory. Use `a` for the
+[starting tree](../../design2/candidate_a).
 
 ```sh
 lab="$PWD/experiments/design3"
 work=$(mktemp -d)
 python3 -B "$lab/stage.py" --variant c2 "$work/c2"
+python3 -B "$lab/viewer/replay_turn.py" c2 "$work/c2" --socket
 make -C "$work/c2/verif/replay"
 (
   cd "$work/c2/sw"
@@ -68,5 +96,20 @@ make -C "$work/c2/verif/replay"
 PYTHONPATH="$work/c2/sw" python3 -B -S "$lab/overlap/evidence.py" -o "$work/three-links.json"
 python3 -B "$lab/viewer/build.py" "$work/wires.json" "$work/three-links.json" "$work/mimic.html"
 cmp "$work/mimic.html" "$lab/viewer/mimic.html"
-python3 -B -m pytest -q "$lab/viewer/check_decode.py" "$lab/viewer/check_panel.py"
+python3 -B -m pytest -q "$lab/viewer"/check_*.py
+```
+
+
+To regenerate the six underlying recordings, use two distinct staged
+RTL simulators. Both must match. Start with the variables above.
+
+```sh
+python3 -B "$lab/stage.py" --variant d2 "$work/d2"
+make -C "$work/d2/verif/replay"
+PYTHONPATH="$work/c2/sw:$work/c2/sw/tests:$PWD" python3 -B "$lab/loop/turn.py" --examples \
+  --sim "$work/c2/verif/replay/obj_dir/Vreplay_top" \
+  --sim "$work/d2/verif/replay/obj_dir/Vreplay_top" \
+  --wires "$work/turn.json" --tapes "$work/raw"
+python3 -B "$lab/viewer/decode_turn.py" "$work/turn.json" "$work/raw" "$work/roundtrip.json"
+cmp "$work/roundtrip.json" "$lab/viewer/roundtrip.json"
 ```

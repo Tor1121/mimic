@@ -234,18 +234,170 @@ nav button{font-size:14px;padding:4px 0}
   #matrix .stat strong{font-size:17px}
   #matrix .legend{font-size:10px}
 }
+#outcome{display:grid;gap:1px;border-left:3px solid #18836a;padding:4px 0 4px 13px;min-width:170px}
+#outcome b{font-size:17px;color:var(--teal);letter-spacing:-.025em}
+#outcome span{font-size:13px;color:var(--muted)}
+#outcome.fault{border-color:#db8629}
+#outcome.fault b{color:#92430b}
+.turnCases{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.turnCases button{font-size:13px;padding:8px 14px}
+.turnCases button:nth-child(5){margin-left:auto}
+.turnCases button:nth-child(n+5)[aria-pressed=true]{background:#8f460e;border-color:#8f460e}
+#turn .meter .stat strong{white-space:nowrap}
+#turn .display{padding-bottom:13px}
+#turn .payload{display:flex;flex-direction:column;padding:20px}
+.turnLabel{display:flex;gap:7px;justify-content:space-between;align-items:center;font-weight:610;font-size:13px}
+.turnLabel span+span{font:12px var(--mono);color:var(--muted)}
+#turn .hex{margin:6px 0 12px}
+#turn .hex b{padding:8px 0;color:#095c50;background:#d8f1e6}
+#turn .turnSecond .hex b{background:#e5efff;color:#154a93}
+#turn .hex b.absent{color:#96a5a2;background:#f2f5f3}
+#turn .hex b.damaged,#turn .pill.damaged{color:#863c08;background:#ffebd4}
+.turnSecond{border-top:1px solid var(--line);padding-top:18px;margin:18px 0}
+.turnChecks{margin-top:auto;padding:11px 12px;font-size:13px;line-height:1.5;background:#edf5ef;border-radius:8px;color:#165749}
+.turnChecks.damaged{background:#fff1e0;color:#85451c}
+#turnStamp{font:600 13px var(--mono);color:#ffcf7a}
+#turn .tools{margin:5px 0 0;border-top:1px solid #385658;padding-top:13px}
+#turnZoom{flex-wrap:wrap}
+#turnTrace{cursor:crosshair;margin-top:4px;touch-action:pan-y}
+#routeMap{margin-top:3px;cursor:default}
+.turnTransport{display:flex;align-items:center;gap:8px}
+.turnTransport input{display:block;min-width:40px;flex:1;accent-color:var(--lg)}
+.turnTransport button{font-size:14px;min-height:31px}
+#turnPlay{min-width:74px;background:#194640;border-color:#407267}
+#turnReading{font-size:13px;color:#c0d6d2;margin-top:10px;min-height:21px}
+#turnMoment{color:var(--lg);margin-right:5px}
+#turn .insight{min-height:70px}
+@media(max-width:1000px){
+  header .outer{gap:22px}
+  nav{gap:14px}
+  nav button{white-space:nowrap}
+  .cadence{display:none}
+  .turnCases button{padding:8px 10px}
+}
+@media(max-width:1010px){
+  .turnCases{display:grid;grid-template-columns:repeat(12, minmax(0,1fr))}
+  .turnCases button{grid-column:span 3}
+  .turnCases button:nth-child(n+5){grid-column:span 4}
+  .turnCases button:nth-child(5){margin-left:0}
+  #turn .topline{padding-bottom:15px}
+  #outcome{display:flex;align-items:center;gap:10px;padding-block:0}
+  #turn .main{grid-template-columns:1fr}
+  #turn .payload{display:grid;gap:0 24px;grid-template-columns:1fr 1fr}
+  .turnSecond{grid-column:2;grid-row:1/span 6;margin:0;border:0;padding:0}
+  .turnChecks{grid-column:1/span 2;margin-top:18px}
+}
+@media(max-width:759px){
+  header .outer{flex-wrap:wrap;gap:4px;padding-top:9px}
+  nav{order:3;flex-basis:100%;height:41px;gap:6px;justify-content:space-between}
+  nav button{font-size:clamp(11px,2.75vw,14px);padding:4px 0}
+  .cadence{display:flex;margin-left:auto}
+  .turnCases button{padding:7px 5px}
+}
+@media(max-width:610px){
+  #turn .payload{display:flex;padding:16px}
+  .turnSecond{margin:16px 0 0;border-top:1px solid var(--line);padding-top:16px}
+  #turn .hex b{font-size:14px}
+  #turn .display{padding:15px 12px}
+  .turnCases button{font-size:12px}
+  #turn .meter .stat{padding:0 9px}
+  #turn .meter .stat strong{font-size:18px}
+  #turn .meter .stat span,#turn .meter .stat em{font-size:11px}
+  #turn .meter{padding:12px 0}
+  #outcome b{font-size:15px}
+  #turnZoom button{font-size:11px;padding:6px 8px}
+  #turn .legend{gap:8px}
+  #turn .legend span{gap:4px}
+}
+@media(max-width:475px){
+  nav .long{display:none}
+  nav button{font-size:clamp(10px,3vw,13px)}
+  #turnReading{min-height:40px}
+  #turn .meter .stat{padding:0 7px}
+  #turn .meter .stat strong{font-size:16px}
+  #turn .meter .stat em{font-size:10px}
+  #turn .meter .stat span{display:block;line-height:1.3;margin-top:4px}
+}
+@media(max-width:364px){
+  .turnCases button{font-size:11px}
+  #turnZoom button{font-size:10px;padding:5px 6px}
+  #turn .meter .stat em{display:block}
+  #turn .meter .stat strong{font-size:17px}
+  #outcome{flex-wrap:wrap}
+  #turn .minihead .tiny{display:none}
+}
 </style>
 
 <body>
 <header><div class="outer">
 <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M4 20h4V10h6v10h5V10h6v10h3" stroke="white" stroke-width="2.4" stroke-linejoin="round"/></svg>mimic</div>
-<nav aria-label="Experiments"><button id="wireTab" aria-pressed="true">USB → Ethernet</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button><button id="ledTab" aria-pressed="false">LED panel</button></nav>
+<nav aria-label="Experiments"><button id="turnTab" aria-pressed="true">Round trip</button><button id="wireTab" aria-pressed="false"><span class="long">USB </span>Reports</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button><button id="ledTab" aria-pressed="false">LED panel</button></nav>
 <div class="cadence">48 MHz · 20.833 ns / clock</div>
 </div></header>
 <main class="outer">
-<section id="wire">
+<section id="turn">
 <div class="topline"><div>
-<div class="kicker">01 / Digital simulation · 48 MHz</div>
+<div class="kicker">01 / One chip · RTL at 48 MHz</div>
+<h1>USB to Ethernet and back</h1>
+<p class="sub" id="turnIntro">A USB report leaves as a network frame. The reply brings eight different bytes back to the same USB port.</p>
+</div><div id="outcome" role="status"><b id="turnVerdict"></b><span id="turnOutcome"></span></div></div>
+<div class="turnCases" id="turnCases" role="group" aria-label="Recorded exchange">
+<button>Socket reply</button><button>Clean exchange</button><button>New USB report</button><button>New network reply</button>
+<button>Bad USB CRC</button><button>Bad UDP checksum</button><button>Missing final ACK</button>
+</div>
+<div class="main">
+<div class="panel instrument">
+<div class="meter">
+<div class="stat"><strong id="turnOver"></strong><span>USB ACK + Ethernet TX</span></div>
+<div class="stat"><strong id="turnTime"></strong><span id="turnTimeLabel">Through final ACK</span></div>
+<div class="stat"><strong>0 <em>accesses</em></strong><span>Host bus during exchange</span></div>
+</div>
+<div class="display">
+<div class="minihead"><span class="tiny">At the pins</span><div class="legend">
+<span><i class="legUSB"></i>USB</span><span><i class="legETH"></i>Ethernet</span><span><i class="legBOTH"></i>Both driven</span>
+</div></div>
+<svg class="chart" id="routeMap" aria-label="A USB peripheral and an Ethernet peer exchange data through one chip" role="img"></svg>
+<div class="tools"><div class="items" id="turnZoom" role="group" aria-label="Time window">
+<button>Overview</button><button>First ACK</button><button>Network</button><button>USB OUT</button></div>
+<output for="turnClock" id="turnStamp"></output></div>
+<svg class="chart" id="turnTrace" aria-label="Click a clock on the USB and Ethernet timeline or use the range below" role="img"></svg>
+<div class="turnTransport">
+<button id="turnPlay" aria-label="Play recorded exchange">▶︎ Play</button>
+<input type="range" id="turnClock" min="0" max="10239" value="612" aria-label="Sample clock">
+<button id="turnPrev" title="Previous event" aria-label="Previous event">←</button>
+<button id="turnNext" title="Next event" aria-label="Next event">→</button>
+</div>
+<div id="turnReading"><b id="turnMoment"></b> <span id="turnReadingDetail"></span></div>
+</div>
+<div class="insight" id="turnFact"></div>
+</div>
+<aside class="panel payload">
+<div class="sidehead"><h2>Report</h2><span id="reqBadge" class="pill"></span></div>
+<div class="turnLabel"><span>USB IN</span><span id="reqUsbTime"></span></div>
+<div class="hex" id="reqUsb"></div>
+<div class="turnLabel"><span>UDP request</span><span id="reqNetTime"></span></div>
+<div class="hex" id="reqNet"></div>
+<p class="note" id="reqCheck"></p>
+<div class="turnSecond">
+<div class="sidehead"><h2>Reply</h2><span id="ansBadge" class="pill"></span></div>
+<div class="turnLabel"><span>UDP reply</span><span id="ansNetTime"></span></div>
+<div class="hex" id="ansNet"></div>
+<div class="turnLabel"><span>USB OUT</span><span id="ansUsbTime"></span></div>
+<div class="hex" id="ansUsb"></div>
+<p class="note" id="ansCheck"></p>
+</div>
+<div class="turnChecks" id="turnStatus"></div>
+</aside>
+</div>
+<div class="panel sequence">
+<div><h3><span>01</span>Change either end</h3><p>Select Clean exchange, then change the USB report or the network reply. Those three recordings use identical setup. Socket reply adds two verifier pages.</p></div>
+<div><h3><span>02</span>Find the overlap</h3><p>The chip begins the Ethernet preamble while sending the first USB ACK. It waits for the network reply before it sends USB OUT.</p></div>
+<div><h3><span>03</span>Break the exchange</h3><p>Try each damaged packet or remove the last ACK. The chip reports success only when the configured endpoint acknowledges the reply.</p></div>
+</div>
+</section>
+<section id="wire" hidden>
+<div class="topline"><div>
+<div class="kicker">02 / Digital simulation · 48 MHz</div>
 <h1 id="title">One report, one frame</h1>
 <p class="sub" id="subtitle">An eight-byte USB reply becomes a UDP datagram while the chip sends the ACK.</p>
 </div>
@@ -302,7 +454,7 @@ nav button{font-size:14px;padding:4px 0}
 </div>
 </section>
 <section id="triple" hidden>
-<div class="topline"><div><div class="kicker">02 / Independent traffic · 48 MHz</div>
+<div class="topline"><div><div class="kicker">03 / Independent traffic · 48 MHz</div>
 <h1>Three live links</h1>
 <p class="sub">Receive a ping. Send the reply to an earlier ping. Serve two USB polls at the same time.</p></div>
 <div class="pick" id="packFocus" role="group" aria-label="Inspect a USB interval">
@@ -340,7 +492,7 @@ nav button{font-size:14px;padding:4px 0}
 <div><h3><span>03</span>Disturb one link</h3><p>A bad Ethernet FCS leaves USB unchanged. A damaged USB token suppresses the USB reply and the Ethernet output still matches, clock for clock.</p></div>
 </div></section>
 <section id="arb" hidden>
-<div class="topline"><div><div class="kicker">03 / Store arbitration · 48 MHz</div><h1>Every machine gets a turn</h1><p class="sub">Four programs ask for another page as soon as they can. Follow any one machine.</p></div>
+<div class="topline"><div><div class="kicker">04 / Store arbitration · 48 MHz</div><h1>Every machine gets a turn</h1><p class="sub">Four programs ask for another page as soon as they can. Follow any one machine.</p></div>
 <div class="arb-controls" id="machines" role="group" aria-label="Follow a requesting machine"><button>SM0</button><button>SM1</button><button>SM2</button><button>SM3</button></div></div>
 <div class="main">
 <div class="panel instrument">
@@ -375,7 +527,7 @@ nav button{font-size:14px;padding:4px 0}
 </div>
 </section>
 <section id="matrix" hidden>
-<div class="topline"><div><div class="kicker">04 / Two chips · 48 MHz</div>
+<div class="topline"><div><div class="kicker">05 / Two chips · 48 MHz</div>
 <h1>From a USB report to 2,048 pixels</h1>
 <p class="sub">Choose a poll. The second chip keeps scanning while the first sends the new image.</p></div>
 <div class="arb-controls" id="colors" role="group" aria-label="Visible LED channels"><button>Both colours</button><button>Green</button><button>Blue</button></div>
@@ -872,28 +1024,230 @@ el('dots').addEventListener('keydown',e=>{
   dotX=clamp(0,dotX+step[0],63);dotY=clamp(0,dotY+step[1],31);drawMatrix()
 });
 
-function show(arb,third=false,fourth=false){
+const turns=[{"request":"7fc3ff018000a601","reply":"abffffffffffffcd","fault":null,"clocks":10240,"usb":[{"driver":"chip","packet":"IN","start":5,"k":8,"stop":148,"bytes":"698b90"},{"driver":"peer","packet":"DATA0","start":162,"k":162,"stop":566,"bytes":"c37fc3ff018000a601b1f3"},{"driver":"chip","packet":"ACK","start":576,"k":580,"stop":656,"bytes":"d2"},{"driver":"chip","packet":"OUT","start":8018,"k":8021,"stop":8161,"bytes":"e18b90"},{"driver":"chip","packet":"DATA0","start":8166,"k":8170,"stop":8598,"bytes":"c3abffffffffffffcd7b6a"},{"driver":"peer","packet":"ACK","start":8612,"k":8612,"stop":8688,"bytes":"d2"}],"tx":{"start":578,"stop":3748,"bytes":"020000000002020000000001080045000038000040004011b6b1c0000201c0000202b798bb800024b328010854580413ad49fbec52b67fc3ff01803c00fe8000a6017fff59fe96020dcb"},"rx":{"start":4258,"stop":7023,"bytes":"02000000000102000000000208004500002e000040004011b6bbc0000202c0000201bb80b798001a07950108abffffff54000000ffffffcd00000032cfe84476"},"overlap":[[578,656]],"completed":true,"irq":22,"pins_sha256":"94cf43764d9fb616ead9d662d6424407e4c03c27ab9e344fb34cc6db9d412017","setup":2148,"setup_sha256":"aa4154c2ee04a30b91c03abcf77c30a195a8ab9d5ed603dc5e239c93453f5735","replay_sha256":"b881021dae1d34ab5dfe9af384cba08c411b679b4ca7fbb157c5123f290fd2c4","replay_clocks":12391,"flevel":0,"pending":0,"name":"clean","rtl_matches":2,"tape":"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"},{"request":"0000000000000000","reply":"abffffffffffffcd","fault":null,"clocks":10240,"usb":[{"driver":"chip","packet":"IN","start":5,"k":8,"stop":148,"bytes":"698b90"},{"driver":"peer","packet":"DATA0","start":162,"k":162,"stop":562,"bytes":"c30000000000000000bff4"},{"driver":"chip","packet":"ACK","start":572,"k":576,"stop":652,"bytes":"d2"},{"driver":"chip","packet":"OUT","start":8015,"k":8018,"stop":8158,"bytes":"e18b90"},{"driver":"chip","packet":"DATA0","start":8163,"k":8167,"stop":8595,"bytes":"c3abffffffffffffcd7b6a"},{"driver":"peer","packet":"ACK","start":8609,"k":8609,"stop":8685,"bytes":"d2"}],"tx":{"start":575,"stop":3745,"bytes":"020000000002020000000001080045000038000040004011b6b1c0000201c0000202b798bb800024b328010854580413ad49fbec52b600000000ffffffff00000000ffffffff26522ab6"},"rx":{"start":4255,"stop":7020,"bytes":"02000000000102000000000208004500002e000040004011b6bbc0000202c0000201bb80b798001a07950108abffffff54000000ffffffcd00000032cfe84476"},"overlap":[[575,652]],"completed":true,"irq":22,"pins_sha256":"440504e8b79cd1c31570d52b19d65d15fa5fcbf2e03d802769bff8829e9e42d5","setup":2148,"setup_sha256":"aa4154c2ee04a30b91c03abcf77c30a195a8ab9d5ed603dc5e239c93453f5735","replay_sha256":"159f52f050f86b5f2284e6beb9a827b5b904280f61cc56a596441ebfb159c9b3","replay_clocks":12391,"flevel":0,"pending":0,"name":"new_report","rtl_matches":2,"tape":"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"},{"request":"7fc3ff018000a601","reply":"0001020304050607","fault":null,"clocks":10240,"usb":[{"driver":"chip","packet":"IN","start":5,"k":8,"stop":148,"bytes":"698b90"},{"driver":"peer","packet":"DATA0","start":162,"k":162,"stop":566,"bytes":"c37fc3ff018000a601b1f3"},{"driver":"chip","packet":"ACK","start":576,"k":580,"stop":656,"bytes":"d2"},{"driver":"chip","packet":"OUT","start":7994,"k":7997,"stop":8137,"bytes":"e18b90"},{"driver":"chip","packet":"DATA0","start":8142,"k":8146,"stop":8542,"bytes":"c30001020304050607b985"},{"driver":"peer","packet":"ACK","start":8556,"k":8556,"stop":8632,"bytes":"d2"}],"tx":{"start":578,"stop":3748,"bytes":"020000000002020000000001080045000038000040004011b6b1c0000201c0000202b798bb800024b328010854580413ad49fbec52b67fc3ff01803c00fe8000a6017fff59fe96020dcb"},"rx":{"start":4258,"stop":7023,"bytes":"02000000000102000000000208004500002e000040004011b6bbc0000202c0000201bb80b798001a0795010800010203fffefdfc04050607fbfaf9f80c035a7f"},"overlap":[[578,656]],"completed":true,"irq":22,"pins_sha256":"b5c3c8de62e7981f7008f7eb46d2216ace637e1d1448f5b26eda018677555ec8","setup":2148,"setup_sha256":"aa4154c2ee04a30b91c03abcf77c30a195a8ab9d5ed603dc5e239c93453f5735","replay_sha256":"fd9804ff759bd33a58062bc8f74575c7914b5c2023dca2742eaefd2597cf83d7","replay_clocks":12391,"flevel":0,"pending":0,"name":"new_reply","rtl_matches":2,"tape":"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"},{"request":"7fc3ff018000a601","reply":"abffffffffffffcd","fault":"usb_crc","clocks":10240,"usb":[{"driver":"chip","packet":"IN","start":5,"k":8,"stop":148,"bytes":"698b90"},{"driver":"peer","packet":"damaged DATA","start":162,"k":162,"stop":566,"bytes":""}],"tx":null,"rx":null,"overlap":[],"completed":false,"irq":112,"pins_sha256":"02aa317bd535c27887c6395e03ec258d8aaccdb9bff2ed18f041ff558a7fa758","setup":2148,"setup_sha256":"aa4154c2ee04a30b91c03abcf77c30a195a8ab9d5ed603dc5e239c93453f5735","replay_sha256":"60c8d2cf474dea5be3549a07a29cfd51c08083afee1a8e704bfaf52515355769","replay_clocks":12391,"flevel":134414595,"pending":0,"name":"bad_crc","rtl_matches":2,"tape":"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51/J63srcXyD54PE52s18flutdLi43Li+Sd0/xLXz5mrgfP5mU2F6W+5WL96occPLNT/+FLv/89m+/ab+bd0/2o95WM92f276akoT9zwRPfv9hzbnvb/v+0P21W//tT+D9vjPn88/+Kn+Hf7zm544zMcpz/P2Ri4d77djrU/3ParbvePqzz/xj3+ix/ih/jB9q/a1/74tW/8tG//Wd3rt/5rf5znr+fH+c34DW/8et/XDMPO08zMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMHO8sm5p4tt/1eq0+2eO9/8n/LyG4PZs="},{"request":"7fc3ff018000a601","reply":"abffffffffffffcd","fault":"udp","clocks":10240,"usb":[{"driver":"chip","packet":"IN","start":5,"k":8,"stop":148,"bytes":"698b90"},{"driver":"peer","packet":"DATA0","start":162,"k":162,"stop":566,"bytes":"c37fc3ff018000a601b1f3"},{"driver":"chip","packet":"ACK","start":576,"k":580,"stop":656,"bytes":"d2"}],"tx":{"start":578,"stop":3748,"bytes":"020000000002020000000001080045000038000040004011b6b1c0000201c0000202b798bb800024b328010854580413ad49fbec52b67fc3ff01803c00fe8000a6017fff59fe96020dcb"},"rx":{"start":4258,"stop":7023,"bytes":"02000000000102000000000208004500002e000040004011b6bbc0000202c0000201bb80b798001a06950108abffffff54000000ffffffcd0000003289d32313"},"overlap":[[578,656]],"completed":false,"irq":84,"pins_sha256":"2556f684eaa788d5b5160ac1e21b5315c0f3ccae51be7c943df45bcdb9411878","setup":2148,"setup_sha256":"aa4154c2ee04a30b91c03abcf77c30a195a8ab9d5ed603dc5e239c93453f5735","replay_sha256":"d783bad5bf5e7a2f61fae64ebc6c7742e898ed188c25ec730b89309dc9953125","replay_clocks":12391,"flevel":1088,"pending":0,"name":"bad_udp","rtl_matches":2,"tape":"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"},{"request":"7fc3ff018000a601","reply":"abffffffffffffcd","fault":"no_ack","clocks":10240,"usb":[{"driver":"chip","packet":"IN","start":5,"k":8,"stop":148,"bytes":"698b90"},{"driver":"peer","packet":"DATA0","start":162,"k":162,"stop":566,"bytes":"c37fc3ff018000a601b1f3"},{"driver":"chip","packet":"ACK","start":576,"k":580,"stop":656,"bytes":"d2"},{"driver":"chip","packet":"OUT","start":8018,"k":8021,"stop":8161,"bytes":"e18b90"},{"driver":"chip","packet":"DATA0","start":8166,"k":8170,"stop":8598,"bytes":"c3abffffffffffffcd7b6a"}],"tx":{"start":578,"stop":3748,"bytes":"020000000002020000000001080045000038000040004011b6b1c0000201c0000202b798bb800024b328010854580413ad49fbec52b67fc3ff01803c00fe8000a6017fff59fe96020dcb"},"rx":{"start":4258,"stop":7023,"bytes":"02000000000102000000000208004500002e000040004011b6bbc0000202c0000201bb80b798001a07950108abffffff54000000ffffffcd00000032cfe84476"},"overlap":[[578,656]],"completed":false,"irq":84,"pins_sha256":"b8c0bc51120d168c532121c3fc46e16d523bfc747fa2a696dc39593e4642d4ce","setup":2148,"setup_sha256":"aa4154c2ee04a30b91c03abcf77c30a195a8ab9d5ed603dc5e239c93453f5735","replay_sha256":"2b1d78409326cb600c9c55601941fbe2c7f17699d4f319835c12c5256d7e9caa","replay_clocks":12391,"flevel":0,"pending":0,"name":"lost_ack","rtl_matches":2,"tape":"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"},{"request":"7fc3ff018000a601","reply":"a403a525a45a66da","fault":null,"clocks":10240,"usb":[{"driver":"chip","packet":"IN","start":5,"k":8,"stop":148,"bytes":"698b90"},{"driver":"peer","packet":"DATA0","start":162,"k":162,"stop":566,"bytes":"c37fc3ff018000a601b1f3"},{"driver":"chip","packet":"ACK","start":576,"k":580,"stop":656,"bytes":"d2"},{"driver":"chip","packet":"OUT","start":7994,"k":7997,"stop":8137,"bytes":"e18b90"},{"driver":"chip","packet":"DATA0","start":8142,"k":8146,"stop":8542,"bytes":"c3a403a525a45a66da7b55"},{"driver":"peer","packet":"ACK","start":8556,"k":8556,"stop":8632,"bytes":"d2"}],"tx":{"start":578,"stop":3748,"bytes":"020000000002020000000001080045000038000040004011b6b1c0000201c0000202b798bb800024b328010854580413ad49fbec52b67fc3ff01803c00fe8000a6017fff59fe96020dcb"},"rx":{"start":4258,"stop":7023,"bytes":"02000000000102000000000208004500002e5f4a400040115771c0000202c0000201bb80b798001a07950108a403a5255bfc5adaa45a66da5ba599255f7a1be9"},"overlap":[[578,656]],"completed":true,"irq":22,"pins_sha256":"a4af7d5fcfbeccc01cd01c16ecac2636e1b60825c5c19126ae8057d7772781b9","setup":2280,"setup_sha256":"d798e8fb8afbb373708c03a71fa9b8563c268013e192f2ea3704f8ca66d911ca","replay_sha256":"b2a68ca0b1717e27e4f5976ba4689c582e5bb844c570f4480ab40a3d147198a3","replay_clocks":12523,"flevel":0,"pending":0,"kernel":{"socket":"7fc3ff018000a601","answer":"a403a525a45a66da","response":"02000000000102000000000208004500002e5f4a400040115771c0000202c0000201bb80b798001a07950108a403a5255bfc5adaa45a66da5ba59925","counters":{"InDatagrams":1,"OutDatagrams":1,"InCsumErrors":1},"ip_id":24394},"rtl_matches":2,"name":"kernel","gzip_sha256":"4be66b029f4a51822c45248790db52744641e0c16d657fe95d15dcc8332b0398","rtl":["C2","D2"],"tape":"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"}];
+const routeUi=(()=>{
+  const red="#ffac82";
+  let trial=0,zoom=0,tick=612,clock=null,low=0,high=10240;
+  const order=[6,0,1,2,3,4,5];
+  const record=()=>turns[trial];
+  const over=()=>record().overlap.reduce((s,[a,b])=>s+b-a,0);
+  const usb=()=>record().usb;
+  const scale=()=>high-low;
+  const duration=()=>record().clocks;
+  const rx=()=>record().rx;
+  const tx=()=>record().tx;
+  const active=e=>e&&e.start<=tick&&tick<e.stop;
+  const activeUsb=()=>usb().find(active);
+  const damaged=()=>record().fault;
+  const markers=()=>{
+    const values=[0,...[...usb(),tx(),rx()].filter(Boolean).flatMap(p=>[p.start,p.stop]),duration()-1];
+    return [...new Set(values.filter(v=>v!==undefined))].sort((a,b)=>a-b);
+  };
+  function stamp(p){return p?'CLK '+fmt(p.start):'—'}
+  function bytesAt(packet,start){
+    if(!packet)return '';
+    const data=packet.bytes;
+    return data.slice(start*2,(start+4)*2)+data.slice((start+8)*2,(start+12)*2);
+  }
+  function octets(id,value,kind=''){
+    const items=value?value.match(/../g):Array(8).fill('·');
+    el(id).innerHTML=items.map(v=>'<b class="'+(value?kind:'absent')+'">'+v.toUpperCase()+'</b>').join('');
+  }
+  function card(){
+    const d=record(),end=usb().at(-1),bad=damaged();
+    const corrupt=bad==='usb_crc',drop=bad==='udp',lost=bad==='no_ack';
+    set('turnIntro',d.kernel?'A USB report reached a local UDP socket. The reply returned to the same USB port. The network stack was live and the chip was simulated.':
+      'A USB report leaves as a network frame. The reply brings eight different bytes back to the same USB port.');
+    set('turnVerdict',d.completed?'Exchange complete':lost?'Delivery unconfirmed':'Packet rejected');
+    set('turnOutcome',d.completed?'Peripheral sent ACK':corrupt?'USB CRC16 failed':drop?'UDP checksum failed':'No ACK on the return');
+    el('outcome').classList.toggle('fault',!!bad);
+    const overlap=over();
+    el('turnOver').innerHTML=fmt(overlap)+' <em>clocks</em>';
+    const last=drop?rx().stop:end.stop;
+    el('turnTime').innerHTML=(last/48).toFixed(3)+' <em>µs</em>';
+    set('turnTimeLabel',d.completed?'Simulated through ACK':corrupt?'Through bad report':drop?'Through FCS':'Through USB data');
+    set('reqBadge',corrupt?'CRC error':tx().bytes.length/2+' B frame');
+    el('reqBadge').classList.toggle('damaged',corrupt);
+    set('ansBadge',!rx()?'No reply':drop?'UDP error':lost?'No ACK':rx().bytes.length/2+' B frame');
+    el('ansBadge').classList.toggle('damaged',!!bad);
+    set('reqUsbTime',stamp(usb()[1]));set('reqNetTime',stamp(tx()));
+    set('ansNetTime',stamp(rx()));set('ansUsbTime',stamp(usb()[3]));
+    octets('reqUsb',d.request,corrupt?'damaged':'');octets('reqNet',bytesAt(tx(),54));
+    octets('ansNet',bytesAt(rx(),44),drop?'damaged':'');
+    octets('ansUsb',usb()[4]?.bytes.slice(2,18));
+    set('reqCheck',d.kernel?'A local server received these eight bytes on UDP port 48000. A damaged datagram was rejected.':corrupt?'The CRC16 is wrong. The chip withholds ACK and leaves the Ethernet outputs idle.':
+      'Both four-byte words reach the network with their complements. The outgoing FCS is valid.');
+    set('ansCheck',d.kernel?'The server reversed the bytes and XORed each with A5. USB device 11 acknowledged all eight bytes.':drop?'The Ethernet FCS is good. The UDP checksum is wrong, so the chip never issues USB OUT.':
+      !rx()?'Without a network request, there is no reply or USB OUT transfer.':
+      lost?'All eight bytes leave over USB. The peripheral stays silent.':
+      'All eight bytes return to USB device 11, endpoint 1. The peripheral acknowledges DATA0.');
+    el('turnStatus').classList.toggle('damaged',!!bad);
+    set('turnStatus',bad?'Completion flag stays clear · IRQ6 set':'Completion flag set · Queues drained');
+    const explanation=d.kernel?'<b>A reply from a real socket.</b> The simulator paused for the server. The chip checked the header for IP ID 0x'+d.kernel.ip_id.toString(16).toUpperCase()+', the UDP checksum and FCS before issuing USB OUT. The ACK and preamble drives overlap for '+fmt(overlap)+' clocks.':
+      corrupt?'<b>No forwarding.</b> One flipped CRC bit stops the exchange before the network sees anything.':
+      drop?'<b>Two independent checks.</b> The reply carries a correct Ethernet FCS over a datagram with an incorrect UDP checksum.':
+      lost?'<b>Data sent, no confirmation.</b> The chip waits for the last ACK. A peer may have received the bytes even when its acknowledgement is lost.':
+      trial===1?'<b>New request, same reply.</b> The all-zero report changes the USB stuffing and the outgoing Ethernet FCS. The peer chooses the same return value.':
+      trial===2?'<b>Same request, new reply.</b> The Ethernet request stays identical. The chip sends 00 through 07 on the returning USB transfer.':
+      '<b>'+fmt(overlap)+' clocks together.</b> The Ethernet preamble begins '+(tx().start-usb()[2].start)+' clocks after USB ACK drive starts. Ethernet continues alone for '+fmt(tx().stop-usb()[2].stop)+' clocks.';
+    el('turnFact').innerHTML=explanation;
+  }
+  function map(){
+    const w=width('routeMap'),small=w<470,x=w/2,box=small?64:100,gap=small?6:13;
+    const centers=[box/2+2,x,w-box/2-2],p=activeUsb();
+    const nodes=[['USB','Device 11'],['mimic','48 MHz'],['Ethernet',record().kernel?'UDP socket':'UDP peer']];
+    const paths=[[p,p?.driver==='peer',green],[active(tx())||active(rx()),active(tx()),blue]];
+    let s='';
+    for(let i=0;i<2;i++){
+      const [hot,forward,color]=paths[i];
+      let a=centers[i]+box/2+gap,b=centers[i+1]-box/2-gap;
+      s+=line(a,48,b,48,hot?color:'#416263',hot?2:1);
+      if(hot){
+        const dest=forward?b:a,sign=forward?-1:1;
+        s+='<path d="M'+(dest+sign*6)+' 43L'+dest+' 48L'+(dest+sign*6)+' 53" fill="none" stroke="'+color+'" stroke-width="2"/>';
+        const item=i===0?p:active(tx())?tx():rx();
+        let pos=(tick-item.start)/(item.stop-item.start);
+        if(!forward)pos=1-pos;
+        s+='<circle cx="'+(a+(b-a)*pos)+'" cy="48" r="3.5" fill="'+color+'"/>';
+      }
+      if(b-a>43){
+        const name=i===0?(p?p.packet.replace('damaged DATA','Bad CRC'):'USB idle'):(active(tx())?'Request':active(rx())?'Reply':'Link idle');
+        s+=text((a+b)/2,35,name,hot?color:'#91aead','middle',b-a<72?9:11);
+      }
+    }
+    nodes.forEach(([label,sub],i)=>{
+      const cx=centers[i],hot=i===1||paths[i/2][0],fill=i===1?'#24494a':hot?'#1a3b40':'#193439';
+      const c=i===0?green:i===1?'#edf6f0':blue;
+      s+=rect(cx-box/2,21,box,54,fill,9,hot?c:'#446162');
+      s+=text(cx,44,label,c,'middle',small?11:14);
+      s+=text(cx,60,sub,'#c4d6d6','middle',small?9:11);
+    });
+    svg('routeMap',w,95,s);
+  }
+  function plot(){
+    const w=width('turnTrace'),small=w<475,x0=small?59:86,span=w-x0-10;
+    const x=n=>x0+span*(n-low)/scale();
+    const lanes=small?['USB out','USB in','ETH out','ETH in']:['USB drive','USB peer','Ethernet TX','Ethernet RX'];
+    const lines=small?4:6;
+    let s='';
+    for(let j=0;j<=lines;j++){
+      let edge=Math.round(low+j*(scale()-1)/lines);
+      s+=line(x(edge),20,x(edge),154,grid);
+      s+=text(x(edge),171,fmt(edge),'#aec8c4',j===0?'start':j===lines?'end':'middle',10);
+    }
+    lanes.forEach((title,i)=>{
+      const y=22+i*33;
+      s+=text(0,y+14,title,i<2?green:blue,'start',small?10:11);
+      s+=rect(x0,y,span,20,'#213b3e',3);
+    });
+    for(const [a,b] of record().overlap){
+      const start=x(Math.max(low,a)),end=x(Math.min(b,high));
+      if(end>start)s+=rect(start,14,Math.max(end-start,3),143,'#ffcb6c38',2)+line(start,14,start,157,gold,1.4);
+    }
+    function bar(p,lane,name,c){
+      if(!p||p.stop<=low||p.start>=high)return;
+      const a=x(Math.max(low,p.start)),b=x(Math.min(high,p.stop)),y=22+lane*33;
+      const hot=active(p);
+      s+=rect(a,y,Math.max(2,b-a),20,c,3,hot?'white':c);
+      if(b-a>name.length*6.7+8)s+=text((a+b)/2,y+14,name,paper,'middle',11);
+    }
+    usb().forEach(p=>bar(p,p.driver==='chip'?0:1,p.packet.replace('damaged DATA','Bad CRC'),p.packet==='damaged DATA'?red:green));
+    bar(tx(),2,'Request · 74 B',blue);bar(rx(),3,damaged()==='udp'?'Bad UDP':'Reply · 64 B',damaged()==='udp'?red:blue);
+    const cx=x(tick);
+    s+=line(cx,15,cx,154,'white',1.2)+'<path d="M'+(cx-4)+' 10h8l-4 6Z" fill="white"/>';
+    s+=text(0,171,'Clock','#a4bfbc','start',10);
+    svg('turnTrace',w,184,s);
+  }
+  function move(n){
+    tick=clamp(Math.round(n),low,high-1);
+    const p=activeUsb(),chip=p?.driver==='chip',both=p&&active(tx());
+    const title=both?'Two outputs active':p?(chip?'Chip drives USB':'Peripheral drives USB'):active(tx())?'Network request':active(rx())?'Network reply':
+      tick<5?'Ready':tick>=Math.max(usb().at(-1).stop,rx()?.stop??0)?record().completed?'Final ACK received':'Pairs idle':'Between packets';
+    const usbText=p?.packet==='damaged DATA'?'DATA0 with a bad CRC16':p?.packet;
+    const message=both?'USB ACK overlaps the Ethernet preamble.':p?usbText+' · clocks '+fmt(p.start)+'–'+fmt(p.stop-1):
+      active(tx())?'Transmitting 74 bytes including FCS.':active(rx())?(trial===4?'Good FCS, damaged UDP checksum.':'Receiving 64 bytes including FCS.'):
+      tick<5?'The launch pulse starts the exchange.':tick<usb()[1].start?'Waiting for the USB report.':
+      tick<(tx()?.start??0)?'Checking the report before ACK.':tick<(rx()?.start??0)?'Waiting for the remote peer.':
+      usb()[3]&&tick<usb()[3].start?'Checking the reply before USB OUT.':
+      usb()[4]&&tick<usb()[4].start?'Preparing USB DATA0.':
+      usb()[4]&&tick<(usb()[5]?.start??duration())?'Waiting for a USB ACK.':'Neither output pair is driven.';
+    set('turnMoment',title);set('turnReadingDetail',message);
+    set('turnStamp','CLK '+fmt(tick)+' · '+(tick/48).toFixed(3)+' µs');
+    el('turnClock').value=tick;
+    const ms=markers();
+    el('turnPrev').disabled=!ms.some(m=>m<tick);
+    el('turnNext').disabled=!ms.some(m=>m>tick);
+    map();plot();
+  }
+  function stop(){
+    if(clock!==null)cancelAnimationFrame(clock);
+    clock=null;set('turnPlay','▶︎ Play');el('turnPlay').setAttribute('aria-label','Play recorded exchange');
+  }
+  function windowAt(i,focus){
+    stop();zoom=i;select('turnZoom',zoom);
+    const ranges=[[0,duration()],[480,752],[0,7600],[7850,8920]];
+    [low,high]=ranges[i];
+    el('turnClock').min=low;el('turnClock').max=high-1;
+    move(focus??[trial===3?412:612,612,5810,8410][i]);
+  }
+  function choose(i){
+    trial=i;select('turnCases',order.indexOf(i));card();
+    Array.from(el('turnZoom').children).forEach((b,j)=>b.disabled=(j===3&&!usb()[3])||((j===1||j===2)&&!tx()));
+    windowAt(0,[612,612,8400,446,5810,8630,612][i]);
+  }
+  group('turnZoom',windowAt);group('turnCases',i=>choose(order[i]));
+  el('turnClock').oninput=e=>{stop();move(Number(e.target.value))};
+  on('turnPlay',()=>{
+    if(clock!==null){stop();return}
+    if(tick>=high-1||tick===612)move(low);
+    const begin=performance.now(),first=tick,rate=scale()/10000;
+    set('turnPlay','Ⅱ Pause');el('turnPlay').setAttribute('aria-label','Pause recorded exchange');
+    const animate=now=>{
+      move(first+(now-begin)*rate);
+      if(tick>=high-1)stop();else clock=requestAnimationFrame(animate);
+    };
+    clock=requestAnimationFrame(animate);
+  });
+  for(const [id,step] of [['turnPrev',-1],['turnNext',1]]){
+    on(id,()=>{
+      const next=(step>0?markers():markers().reverse()).find(m=>(m-tick)*step>0);
+      if(next!==undefined)windowAt(next<low||next>=high?0:zoom,next);
+    });
+  }
+  function point(e){
+    const box=el('turnTrace').getBoundingClientRect(),start=box.width<475?59:86;
+    stop();move(low+scale()*(e.clientX-box.left-start)/(box.width-start-10));
+  }
+  el('turnTrace').onpointerdown=point;
+  el('turnTrace').onpointermove=e=>{if(e.buttons===1)point(e)};
+  choose(6);
+  return {stop,refresh:()=>move(tick)};
+})();
+function show(arb,third=false,fourth=false,round=false){
+  routeUi.stop();
+  el('turn').hidden=!round;el('turnTab').setAttribute('aria-pressed',String(round));
   el('matrix').hidden=!fourth;el('ledTab').setAttribute('aria-pressed',String(fourth));
   el('triple').hidden=!third;el('threeTab').setAttribute('aria-pressed',String(third));
-  el('arb').hidden=!arb;el('wire').hidden=arb||third||fourth;
-  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third&&!fourth));
-  el('notes').innerHTML=fourth?
+  el('arb').hidden=!arb;el('wire').hidden=round||arb||third||fourth;
+  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third&&!fourth&&!round));
+  el('notes').innerHTML=round?
+    '<p>The first recording uses a UDP socket in a private network and 2,280 setup clocks. A peer converts pin levels to frames and back. The simulator pauses for the socket call, then schedules the response at a fixed gap. The time shown is simulated wire time and excludes server latency. The checksum error control is injected separately into the network stack. The other six recordings have 2,148 identical setup clocks. All seven have 10,240 clocks without a host access and three final reads. Zero is the first service clock. The last driven clock is one before the listed stop. The ranges show output enables and the receive frame through its FCS. The receiver samples the sliced signal twice a clock. Replay is slowed for inspection.</p><p>The endpoint is configured at device 11, endpoint 1. One configured exchange uses fixed addresses and an eight-byte report and reply. The remote peer supplies the answer after receiving the request. Ethernet receive and USB OUT take turns. The simulation omits enumeration, analog signalling, cables and line drivers.</p><p>All seven tapes matched the starting two-feature chip, B1, C2 and D2 in RTL simulation. The programs work on all four. The decoder checks both wires independently of the simulation. The JSON includes all 16-byte replay records as zlib data encoded in base64. Load them with <code>viewer/decode_turn.py</code>. To reproduce the program and peers use <code>experiments/design3/loop</code>.</p>':fourth?
     '<p>Two D2 RTL simulations ran for 262,140 clocks apiece after setup. The receiver sees the positive Ethernet line at zero relative clock phase. The sender recording uses pre-edge samples, the panel uses post-edge samples. Each displayed image reconstructs one whole scan. The tiles are drawn from the six observed colour outputs at 30,720 rising shift clocks. Row pairs latch in the recorded order. Coordinates and scan numbers start at zero. Select a pixel with the arrow keys or a pointer. Hiding a channel affects only this view.</p><p>The USB endpoint has a fixed address. The panel accepts a fixed frame length with a good FCS without checking addresses or IP and UDP fields. The sender computes all three checksums. The recorded byte 56 inversion comes after transmission. These simulations omit cable, drivers and panel electronics. Reproduce the raw captures in <code>experiments/design3/panel</code> and the checks in <code>viewer/decode_panel.py</code>. The JSON stores compressed samples and the row and poll times.</p>':third?
     '<p>The time axis follows the recorded digital clock period of 20,834 ps. Clock zero follows the register load and 24 idle clocks. USB and TX change on the rising edge, half a clock before observation. The Ethernet input includes asynchronous transitions with jitter. Enable intervals are end exclusive.</p><p>The independent reader decodes all seven packets, checks frame and packet checksums, compares both enables and counts the overlap inside both Ethernet bodies. The original recording and the five control summaries are available below. See <code>experiments/design3/overlap/evidence.py</code> to reproduce them. A package load through SPI may shift the outgoing Ethernet phase by one clock.</p>':arb?
     '<p>The repeating C2 traces compare full state from clock 2. Eight separate D2 executions start at reset and reach the limits for each selected machine. They include a memory refill. Duplicate cases use consecutive writes on the internal host bus, faster than package SPI.</p><p>The proof assumes a running clock, reset released, fair mode enabled and no further host accesses. A buffered write may still drain. It bounds each pending machine, with one pending page per machine. A new host write to the same pending slot can replace the page. Time starts at the capture edge or just after the last host access. Read the full argument and reproduce the checks in <code>experiments/design3/fair/README.md</code>.</p>':
     '<p>These 148,268 digital samples begin after setup. Each overview spans the first 4,608 clocks of a 48,000-clock poll. Time labels count rising edges from the same origin. OE means output enable. The USB pair reads the peripheral while USB OE is low. A low Ethernet OE means the line is undriven by the chip. Select a point on the traces or use the arrow keys, with Shift for eight-clock steps.</p><p>The independent decoder checks the USB NRZI encoding, stuffing, token CRC5, reply CRC16, Manchester symbols, IPv4 and UDP checksums and Ethernet FCS. The endpoint uses a fixed address and report size. The chip does not enumerate devices here. The model recording matched two RTL builds. There is no physical measurement of signal levels, jitter or analog compliance.</p><p>SHA-256 of the expanded input, enable and output triples<br><code>'+trace.sha256_pads_oe_out+'</code></p>';
-  const download=document.createElement('button');download.className='export';download.textContent=fourth?'Save both chips and panel samples · JSON':third?'Save all three signals and controls · JSON':arb?'Save release clocks · JSON':'Save raw pin trace · JSON';
+  const download=document.createElement('button');download.className='export';download.textContent=round?'Save all six exchanges · JSON':fourth?'Save both chips and panel samples · JSON':third?'Save all three signals and controls · JSON':arb?'Save release clocks · JSON':'Save raw pin trace · JSON';
   download.onclick=()=>{
-    const blob=new Blob([JSON.stringify(fourth?samples:third?triple:arb?pages:trace)+'\n'],{type:'application/json'});
+    const blob=new Blob([JSON.stringify(round?turns:fourth?samples:third?triple:arb?pages:trace)+'\n'],{type:'application/json'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
-    a.download=fourth?'panel-pins.json':third?'three-links.json':arb?'page-releases.json':'wires.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    a.download=round?'exchanges.json':fourth?'panel-pins.json':third?'three-links.json':arb?'page-releases.json':'wires.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   };
   el('notes').append(download);
-  if(fourth)showScan(scan);else if(third)threeInfo(eventId);else if(arb)arbitration();else redraw()
+  if(round)routeUi.refresh();else if(fourth)showScan(scan);else if(third)threeInfo(eventId);else if(arb)arbitration();else redraw()
 }
-on('ledTab',()=>show(false,false,true));on('threeTab',()=>show(false,true));on('pageTab',()=>show(true));on('wireTab',()=>show(false));
-window.addEventListener('resize',()=>!el('matrix').hidden?drawMatrix():!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
-poll(0);show(false);
+on('turnTab',()=>show(false,false,false,true));on('ledTab',()=>show(false,false,true));on('threeTab',()=>show(false,true));on('pageTab',()=>show(true));on('wireTab',()=>show(false));
+window.addEventListener('resize',()=>!el('turn').hidden?routeUi.refresh():!el('matrix').hidden?drawMatrix():!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
+poll(0);show(false,false,false,true);
 </script>
 </body>
 </html>

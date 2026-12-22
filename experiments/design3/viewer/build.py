@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from decode import decode, simultaneous
 from decode_panel import display
+from decode_turn import read as read_turns, socket_capture
 
 HERE = Path(__file__).resolve().parent
 
@@ -64,7 +65,12 @@ def build(path, second):
     samples = json.loads((HERE.parent / "panel/pins.json").read_bytes())
     panel = display(samples)
     source = (HERE / "viewer.html.in").read_text()
-    for token, obj in (("TRACE", data), ("PACKETS", packets), ("PAGES", pages), ("TRIPLE", three),
+    for ext in ("html", "css", "js"):
+        marker = "@@TURN_"+ext.upper()+"@@"
+        assert source.count(marker) == 1
+        source = source.replace(marker, (HERE/("turn."+ext)).read_text().rstrip())
+    turns = read_turns(HERE/"roundtrip.json") + [socket_capture()]
+    for token, obj in (("TURNS", turns), ("TRACE", data), ("PACKETS", packets), ("PAGES", pages), ("TRIPLE", three),
                        ("SAMPLES", samples), ("MATRIX", panel)):
         key = "@@" + token + "@@"
         assert source.count(key) == 1
