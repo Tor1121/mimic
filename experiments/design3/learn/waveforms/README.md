@@ -1,0 +1,211 @@
+# Teach a bus transaction with six wires
+
+The first machine to see the data is a recorder. It receives no
+instruction stream from the host once teaching starts. It takes
+31 samples and makes 31 **SET PINS** instructions. It adds a fixed
+exit instruction. A different machine can now play that page, selected
+by a four-bit key. Two other machines keep requesting pages.
+
+At 48 MHz, recording takes one sample every three clocks, or
+16 million samples per second **within a record**. Each of 15
+records has a 112-clock slot. Playback can run at the original
+rate or at 48 million samples per second. The clocks spent switching
+pages are extra. Nothing here measures board timing.
+
+| Machine | Job | What can reach the pins |
+| --- | --- | --- |
+| 0, 1 | Fill the service queue with page 16 requests | A one-clock pulse on pin 10 at the beginning of the worker program |
+| 2 | Wait in page 0, select pages 1 through 15 and return | Ready on pin 8, five playback lines on pins 0 through 4 |
+| 3 | Record from pins 11 through 15 on a pulse at pin 6 | A capture marker on pin 9 |
+
+The [program](sample.pio) uses 17 pages, 544 of 1,024 store words.
+Only pages 0 and 16 have their contents uploaded. The RX stream
+writes exactly 480 halfwords beginning at address 32. The recorder
+itself lives in its machine's local instruction memory. The host
+provides the two constants for constructing instructions before
+enabling all four machines.
+
+| Mode | Seed | Instruction from each successful IN | Last word |
+| --- | ---: | --- | ---: |
+| Four data wires and valid | 0xE01 | 0xE010 through 0xE01F | 0xF000 |
+| Five independently variable wires | 0x700 | 0xE000 through 0xE01F | 0xF000 |
+
+Each IN shifts left into a freshly prepared ISR and pushes the
+word. For a full receive queue, the IN waits and samples when
+space returns. Thus a delayed read can change its data. All
+possible samples still stay in the allowed set. The last word
+clears the outputs and issues a page-zero request by side-set.
+With an optional four-bit side-set and a base of 27 on the
+player, no ordinary data word triggers a page request.
+
+## Follow a request
+
+Count from the first service clock after setup. The first recording
+starts with a strobe at 50. Pins are sampled at 53, 56, through 143.
+The FIFO sees those words at 55, 58, through 145.
+Drive the key on pins 11 through 14, set pin 15 high and raise pin 7.
+The tests keep those inputs stable for 14 clocks. Key 0 is reserved.
+Give a new query only after ready has returned.
+
+For key 9 at clock 1,730 and playback divider 3, the pin reader
+found the following [events](records.json).
+
+| Page policy | Request | First sample | Exit word | Ready again |
+| --- | ---: | ---: | ---: | ---: |
+| Priority with two workers | 1,740 | none | none | none |
+| Priority without workers | 1,740 | 1,842 | 1,935 | 2,037 |
+| Fair with two workers | 1,740 | 1,884 | 1,977 | 2,181 |
+
+The priority experiment ends after 3,830 service clocks. The
+[store proof](../../fair) explains why priority can leave the
+request unanswered beyond that interval. **Two** loads are
+needed for the fair round trip. The longest observed request
+to ready interval in 18 trials was 589 clocks with divider 1 and
+585 with divider 3. The 397-clock bound applies separately to
+each fresh load, through release. It excludes execution.
+
+The six direct runs use 86,092 clocks per new circuit (C2 and D2).
+The two priority controls also ran for 21,696 clocks on candidate-A.
+Each replay checks the actual outputs, enables and memory readback.
+The [independent reader](observe.py) reconstructs the samples from
+the recorded pins without the assembler or chip model. It predicts
+each worker pulse, checks the 480 readbacks and rejects intervening
+host activity. The [corruption checks](controls.py) alter the data
+and refresh the outer digests.
+
+## Can it keep up while pages load?
+
+Yes, for the stated configuration. The [proof](drain.sv) connects
+the actual FIFO, store and write sequencer. At the start of the
+receive stream, the ordinary four-word queue is empty with equal
+pointers. No transmit stream, neighbour transfer, lookup or
+deferred host write is active. Configure the stream for machine
+3, lower halfword, addresses 32 through 511. Leave the host
+idle. Do not flush the queue or change any options. The other
+machines can keep requesting pages. The store may even need
+to refresh its host read-ahead after a pointer collision.
+
+| From a successful FIFO push | Earliest | Latest |
+| --- | ---: | ---: |
+| The store takes the word from the FIFO | 1 clock | 2 clocks |
+| The store writes the low 16 bits to the SRAM port | 2 clocks | 4 clocks |
+
+The induction cuts the trace just before a possible push.
+The queue is empty. The previous word can still occupy the
+store's input register, but then no read-ahead is owed. A page
+fetch can put its write off one more clock. Pushing an arbitrary
+word preserves this condition after three clocks. Skipping a
+push preserves it after one clock. The FIFO holds at most one
+word. The next destination counts completed writes plus any
+buffered word. The proof follows both data and address through
+a simultaneous write and pop, including at the final address.
+It covers every push through the end of the stream. Further
+input after the 480th word needs another stream.
+
+For example, [the reset run](scope.py) pushes 0xE001 at clock
+297. The page engine occupies the next bus slot. The store
+pops the queue on the jump at 299. At 300 a page fetch uses the
+SRAM port while the next sample enters the empty FIFO. At 301
+the store writes 0xE001 to address 102. It can accept a steady
+stream even though this particular word spent four clocks in
+transit. Two synchronizer clocks precede the push. From the
+original pad sample the upper bound is six clocks.
+
+The [measured distribution](observed.json) was identical for C2
+and D2. In 1,730 service clocks, 559 page reads shared that port
+with 480 recorded halfwords. The latencies from push to write
+were two clocks 315 times, three clocks 160 times and four clocks
+five times. Address 511 was written before the first query.
+
+The proof receipts cover [machine steps on C2](step-c2.json)
+and [D2](step-d2.json), then the [receive path on C2](drain-c2.json)
+and [D2](drain-d2.json). They list the source digests and counted
+cases. Deliberate damage widens IN, changes the exit instruction
+or selects the other halfword. Each must yield a counterexample.
+
+## Wire it to another chip
+
+Use the five-wire mode at divider 3. The sixth line, ready, is the
+second chip's active-low select. The other chip's four machines
+implement four separate 12 MBaud UART transmitters. The first eight
+clock edges name a narrow FIFO in serial mode. Subsequent pairs of
+edges convey one byte each, high nibble first. Rising and falling
+edges are three clocks apart.
+
+| Recorder | Receiver input | Role |
+| --- | --- | --- |
+| Output 0 | Input 0 | SPI select |
+| Bidirectional 0 | Input 1 | SCK |
+| Bidirectional 1 through 4 | Inputs 2 through 5 | DQ0 through DQ3 |
+
+The [two-state harness](chain.cc) and [four-state bench](chain.sv)
+instantiate two unmodified packages. Each package starts with its own
+SPI upload. After connection the only outside inputs are lessons
+and queries, except for the deliberate wire fault. The four-state
+bench includes 2.5 ns of cable delay. The [decoder](compare_chain.py)
+finds start bits directly in the four receiving outputs. It checks
+the framing and bit lengths independently of the SPI decoder.
+
+The first query for key 7 normally selects the third serial line
+and sends 0x09. Change one payload bit in the lesson to send 0x19
+on every replay of that key. Corrupt that bit on the wire instead
+and only one reply should change. Omit the last clock from the
+lesson and none of the three attempts should deliver a whole byte.
+The other controls change a query or replace the entire input book.
+
+The [six runs on D2](link.json) take 55,580 clocks apiece and
+have the same two uploads. The table counts **delivered UART
+bytes**, including repeats. Times below refer to the first
+start bit of the three responses to key 7, counted from plug-in.
+
+| Change | Line 0 | Line 1 | Line 2 | Line 3 | At 9,660 / 12,432 / 13,224 on line 2 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| None | 8 | 8 | 11 | 6 | 09 / 09 / 09 |
+| Ask for key 3 first instead of key 7 | 8 | 8 | 13 | 6 | 37 28 DB / 09 / 09 |
+| Change the lesson | 8 | 8 | 11 | 6 | 19 / 19 / 19 |
+| Change the wire | 8 | 8 | 11 | 6 | 19 / 09 / 09 |
+| Omit the last clock | 8 | 8 | 8 | 6 | All three absent |
+| Replace the book | 8 | 8 | 11 | 6 | A2 / A2 / A2 |
+
+The active-low select stays asserted while the first chip fetches
+a page. The bus clock is quiet during that wait. SPI at the receiving
+end takes 10, 12 or 14 rising edges for one, two or three bytes. Each
+transmitter starts as soon as its FIFO and program permit. The
+recorder and player never have to know a UART byte format.
+
+## Repeat the experiments
+
+Use the [staged source](../../README.md), an empty output directory
+and a Python interpreter with assertions enabled. `trial` is the
+chip root and `parent` is the staged two-feature tree. Build both
+replay programs with `make -C PATH/verif/replay`. Use an absolute
+`work` path and set `lab` to the absolute path of `experiments/design3`.
+Use another fresh directory to repeat with the other variant.
+
+```sh
+cd "$lab/learn/waveforms"
+export PYTHONPATH="$trial/sw"
+python3 -B capture.py "$work/records" --sim "$trial/verif/replay/obj_dir/Vreplay_top" \
+    --parent "$parent/verif/replay/obj_dir/Vreplay_top"
+python3 -B observe.py "$work/records" | cmp - records.json
+python3 -B controls.py "$work/records"
+python3 -B prove.py "$trial" "$work/records" "$work/proof"
+python3 -B receipt.py "$trial" "$work/records" "$work/proof"
+python3 -B drain.py "$trial" "$work/drain"
+python3 -B scope.py "$trial" "$work/records" "$work/capture"
+python3 -B scope.py "$trial" "$work/records" "$work/capture" --audit | cmp - observed.json
+python3 -B -m pytest -q check_decoders.py
+bash package.sh "$trial" "$work/pair"
+python3 -B chain.py "$work/pair/obj_dir/chain" "$work/chain" --all
+python3 -B four.py "$trial" "$work/independent"
+python3 -B compare_chain.py "$work/chain" --independent "$work/independent" | cmp - link.json
+```
+
+The [transition proof](transition.sv) uses the real machine RTL
+and programs read from the setup writes. It covers the recorder and
+player in separate local steps, assuming the two constant FIFO
+inputs on the recorder and a valid current image on the player.
+It checks both divider settings, waits, full and empty queues and
+an arbitrary pin word. It has no SRAM model. The direct replay and
+the package experiments exercise the complete path with finite
+stimuli. [The fairness proof](../../fair) covers arbitration.

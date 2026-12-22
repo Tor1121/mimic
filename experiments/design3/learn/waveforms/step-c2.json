@@ -1,0 +1,28 @@
+{
+  "inputs": {
+    "mimic_sm.v": "cc3c37fdea54c4acbc833ebf50b9d2694d2f1127f3852f736d5b47b0839e8170",
+    "transition.sv": "e58c91ffc330e5572a313e05d389208c0b8522cd8a4e741e2fa30b177dc6a358",
+    "prove.py": "efa16d11753d1f9d4ff3e27535b3abad2854993e7dd8f30d472594b8fa77ee46",
+    "records.json": "19f612b7d8bf18824218e2d352811da36320d12313cb8d15f6b8deab668f2d01"
+  },
+  "play": {
+    "assertions": 12,
+    "witnesses": 66,
+    "result": "proved"
+  },
+  "play-bad": {
+    "assertions": 12,
+    "witnesses": 0,
+    "result": "counterexample"
+  },
+  "capture": {
+    "assertions": 11,
+    "witnesses": 47,
+    "result": "proved"
+  },
+  "capture-bad": {
+    "assertions": 11,
+    "witnesses": 0,
+    "result": "counterexample"
+  }
+}

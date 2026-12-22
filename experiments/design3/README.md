@@ -8,7 +8,9 @@ forever, then finish within 397 clocks with [fair arbitration](fair).
 Try [teaching the chip from its pins](learn). The host leaves
 before a single example arrives. Under the same traffic that
 starves the original machines, the chip learns a lookup table and
-answers a different four-bit query on every clock.
+answers a different four-bit query on every clock. In [the bus
+recorder](learn/waveforms) the chip learns a six-wire transaction
+and chooses one of four serial outputs on a second chip.
 
 See [the warning display](alarm) for a program that needs both fair
 service and the new PIO controls. In [the pulse exchange](live/wires)

@@ -8,6 +8,11 @@ answers per second. It requires no per-query SRAM access. The host
 uploads the learner once. It can disconnect before the first example
 and stay disconnected through a second round of teaching and use.
 
+For a longer reply, [record a bus transaction](waveforms).
+Replay one key into another chip. The second chip emits up to
+three bytes on one of four serial lines. A single changed sample
+can change the response every time that key is used.
+
 The [three short programs](teach.pio) fit in 96 store words, including
 padding. The [loader](translator.py) knows no answers. Every response
 instruction in the upload is SET PINS, 0. The host leaves the clock
