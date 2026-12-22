@@ -3174,8 +3174,8 @@ input is the unused enable, as on the first route.
 
 The first 47% run stopped during the final design rule check when
 the session was interrupted. The saved netlist passed the latch
-check and both comparisons with RTL. A deliberate change to bit 3
-of machine 0's next program counter failed the comparison. The
+check and both comparisons with RTL. Replacing one NAND gate with a NOR
+caused a difference at bit 3 of machine 0's next program counter. The
 interruption also stopped pin test 37 of 64 and the software replay
 after 2,025 cases. I restarted both suites at the beginning. A partial
 run never counts as a pass. All seven layout inputs and 47 source
@@ -3208,6 +3208,24 @@ builds. At 40%, 47% and 48% the reports held 115,236, 115,235 and
 memory. None was on the layer used for the power stripes. The final
 placement files matched their earlier checksums. Three new tests
 exercise incomplete, empty and inconsistent records.
+
+The third run at 47% used the same seven views. It gave the same
+netlist, routing counts and 19 measurements again. This time I had
+both complete voltage drop state files for runs two and three.
+[Comparing every field](../experiments/design2/reserve/repeat.py)
+found only nine differences among 244 measurements. All nine are
+the time the computer spent on parts of routing. The [record](../experiments/design2/reserve/repeat-47.json)
+gives both times in seconds. An altered voltage drop would fail
+this comparison.
+
+The first 48% attempt stopped when the session ended during the rule
+check. It had already saved the netlist and timing. At the same time,
+the 47% pin run stopped in test 64 of 64. I kept the incomplete logs,
+checked the source files and route inputs again and restarted the
+pin suite at test one. I also repeated both comparisons on the 48%
+netlist. They passed. Replacing one NAND gate with a NOR
+caused a difference at bit 30 of machine 1's next output shift
+register value.
 
 **What I did not check.** The interrupted run and the empty report
 cannot clear the new 47% layout. A separate build must pass through
@@ -3772,6 +3790,12 @@ the same binaries at the expected locations in both temporary trees.
 All six replay checks then passed in each tree. The affected batch
 passed all 70 tests when repeated. I restarted the full candidate
 suite from the beginning.
+
+A later session interruption stopped the new candidate run after
+517 cases and the two-chip replay in a USB batch. I divided the
+candidate tests into 16 groups too. Only a complete group with the
+expected test names, chips and clock counts can be reused. I kept
+the interrupted logs separate.
 
 **What I did not check.** These are controls for a new comparison at
 `c4a2562`. The full comparison is running. The replay observes pad

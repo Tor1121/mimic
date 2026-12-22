@@ -63,5 +63,78 @@
       28,
       0
     ]
+  },
+  "third": {
+    "from_ir_state": "2f59281959729ac68c1a166d57ce0d86a18c4a5d6e205416145ef80d7eb1a84d",
+    "nl_sha256": "b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d",
+    "route": {
+      "setup_ns": 0.97473143426719,
+      "hold_ns": 0.3305631417713764,
+      "cells": 42957,
+      "area_um2": 624816,
+      "macro_um2": 79673.7,
+      "wire_um": 3147559,
+      "drc": 0,
+      "antenna": 0,
+      "antenna_pins": 0,
+      "open": 0,
+      "disconnected": 1,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "setup_fail": 0,
+      "hold_fail": 0,
+      "grid": 0,
+      "VPWR": 0.196099,
+      "VGND": 0.206815
+    },
+    "routing_violations": [
+      295,
+      255,
+      251,
+      28,
+      0
+    ]
+  },
+  "second_to_third": {
+    "metrics": 244,
+    "time_s": {
+      "global_route__fastroute__congestion_rsmt_s": [
+        0.000138665,
+        0.000160231
+      ],
+      "global_route__fastroute__finalization_s": [
+        0.000997852,
+        0.0214941
+      ],
+      "global_route__fastroute__initial_rsmt_s": [
+        0.00012862,
+        0.000141785
+      ],
+      "global_route__fastroute__monotonic_s": [
+        0.104893,
+        0.396128
+      ],
+      "global_route__fastroute__new_route_l_s": [
+        3.2548e-05,
+        3.3168e-05
+      ],
+      "global_route__fastroute__overflow_iterations_s": [
+        4.8e-07,
+        1.4261e-05
+      ],
+      "global_route__fastroute__route_l_s": [
+        6.9262e-05,
+        0.000175463
+      ],
+      "global_route__fastroute__route_z_s": [
+        9.555e-06,
+        9.564e-06
+      ],
+      "global_route__fastroute__spiral_s": [
+        4.3173e-05,
+        7.3025e-05
+      ]
+    }
   }
 }
