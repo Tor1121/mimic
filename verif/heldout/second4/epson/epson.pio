@@ -1,0 +1,128 @@
+; SM0, 1 us/tick. SET drives DONE:carrier:envelope on pads 14:13:12.
+; First word = leader space, 13 pairs of length bits, trailer mark.
+; Each bit adds one extra 577 us unit when set. Second word times the gap.
+.program epson
+frame:
+    pull
+    set y, 3
+mark:
+    set pins, 3             ; launch carrier at phase zero
+    jmp mcount [21]         ; 23 ticks including SET, plus final OSRE test
+more_mark:
+    nop [23]                ; don't restart the carrier
+mcount:
+    set x, 18
+mhold:
+    jmp x-- mhold [28]      ; 19 * 29
+    jmp y-- more_mark
+    jmp !osre space
+
+    set pins, 0
+    pull
+    out x, 16
+    out y, 1
+gap:
+    jmp x-- gap [24]        ; 25 us per iteration
+    jmp !y frame [18]       ; 4 + 19 + 2 ticks outside loop
+    nop [1]
+    set pins, 4             ; final gap complete
+finished:
+    jmp finished
+
+space:
+    set pins, 0
+    out y, 1
+    jmp scount [18]         ; 21 ticks up front, 3 after loop
+more_space:
+    nop [23]
+scount:
+    set x, 18
+shold:
+    jmp x-- shold [28]
+    jmp y-- more_space
+    out x, 1
+    mov y, x
+    jmp mark
+
+; SM1, one tick per chip clock. Three periods occupy exactly 625*MHz/8
+; clocks. Round each half-cycle edge from the burst start, ties up.
+.program carrier
+.define mhz 40
+.define half (625 * mhz)
+.define a ((half + 24) / 48)
+.define b ((2 * half + 24) / 48)
+.define c ((3 * half + 24) / 48)
+.define d ((4 * half + 24) / 48)
+.define e ((5 * half + 24) / 48)
+.define f ((6 * half + 24) / 48)
+.define loops (a / 32)
+.define base (loops * 32)
+
+public armed:
+    wait 1 pin 0            ; one clock after SM0's rising edge
+high_a:
+    set x, (loops-1) [a-base-3]
+ha:
+    jmp x-- ha [31]
+    set pins, 0
+    set x, (loops-1) [b-a-base-3]
+la:
+    jmp x-- la [31]
+    jmp pin rise_b
+    jmp armed
+rise_b:
+    set pins, 1
+    set x, (loops-1) [c-b-base-2]
+hb:
+    jmp x-- hb [31]
+    set pins, 0
+    set x, (loops-1) [d-c-base-3]
+lb:
+    jmp x-- lb [31]
+    jmp pin rise_c
+    jmp armed
+rise_c:
+    set pins, 1
+    set x, (loops-1) [e-d-base-2]
+hc:
+    jmp x-- hc [31]
+    set pins, 0
+    set x, (loops-1) [f-e-base-3]
+lc:
+    jmp x-- lc [31]
+    jmp pin rise_a
+    jmp armed
+rise_a:
+    set pins, 1
+    jmp high_a
+
+; SM2, 1 us/tick. A missing pulse trips the watchdog back to quiet.
+.program detect
+public quiet:
+    set pins, 0
+pulse:
+    wait 1 pin 0
+    set pins, 1
+    wait 0 pin 0
+    jmp pulse
+
+; SM3, 2 us/tick. Measure SM2's output in 4 us steps.
+.program measure
+    pull                    ; space timeout count
+.wrap_target
+    wait 1 pin 0
+    mov x, !null
+high_sample:
+    jmp pin high_more
+    mov isr, !x
+    push
+    mov y, osr
+low_sample:
+    jmp pin low_end
+    jmp y-- low_sample
+low_end:
+    mov isr, y              ; low 16 bits = 0xffff at timeout
+    push
+.wrap
+high_more:
+    jmp x-- high_sample
