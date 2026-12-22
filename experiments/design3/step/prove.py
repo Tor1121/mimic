@@ -24,16 +24,14 @@ def command(args, log):
         raise SystemExit(f"{log} failed\n{log.read_text()[-1400:]}")
 
 
-def check(source, dst, machine, direct, legacy):
-    dst.mkdir()
+def step_script(files, machine, direct, legacy):
+    source = files[0]
     defines = [f"-DMACHINE=2'd{machine}"]
     if direct:
         defines.append("-DDIRECT")
     if legacy:
         defines.append("-DLEGACY")
-    files = (source, HERE / 'contract.sv', HERE / 'induction.sv')
-    identity = {path.name: digest(path) for path in files}
-    ys = f"""read_verilog -formal "{source}"
+    return f"""read_verilog -formal "{source}"
 chparam -set SM_ID {machine} -set MRX {int(machine == 0)} -set SUPPORT_COMPAT 1 mimic_sm
 proc
 expose {' '.join('mimic_sm/w:' + name for name in EXPOSE)}
@@ -47,7 +45,13 @@ select -assert-any t:$assert
 dffunmap
 write_smt2 -wires step.smt2
 """
-    (dst / "step.ys").write_text(ys)
+
+
+def check(source, dst, machine, direct, legacy):
+    dst.mkdir()
+    files = (source, HERE / 'contract.sv', HERE / 'induction.sv')
+    identity = {path.name: digest(path) for path in files}
+    (dst / "step.ys").write_text(step_script(files,machine,direct,legacy))
     command(["yosys", "-Q", "-T", "step.ys"], dst / "elaborate.log")
     command(["yosys-smtbmc", "-s", "bitwuzla", "--presat", "--unroll", "--noprogress",
              "-t", "2", "--dump-vcd", "failure.vcd", "step.smt2"], dst / "step.log")

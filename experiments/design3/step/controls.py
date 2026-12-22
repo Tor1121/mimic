@@ -90,13 +90,7 @@ def trial(i, case, fast):
             for fault, goal in [(0, "-verify"), (i, f"-falsify -dump_vcd fault-{i}.vcd")]]
 
 
-def run(chip, out):
-    path = chip / 'src/mimic_sm.v'
-    rtl = path.read_text()
-    fast = 'direct_instr' in rtl
-    cases = COMMON + (DIRECT if fast else ())
-    out.mkdir()
-    (out / 'mutant.v').write_text(edit(rtl, cases))
+def control_script(cases, fast):
     ys = f"""read_verilog -formal mutant.v
 chparam -set SM_ID 0 -set MRX 1 -set SUPPORT_COMPAT 1 mimic_sm
 proc
@@ -111,7 +105,17 @@ select -assert-any t:$assert
 """
     for i, case in enumerate(cases, 1):
         ys += "\n".join(trial(i, case, fast)) + "\n"
-    (out / "check.ys").write_text(ys)
+    return ys
+
+
+def run(chip, out):
+    path = chip / 'src/mimic_sm.v'
+    rtl = path.read_text()
+    fast = 'direct_instr' in rtl
+    cases = COMMON + (DIRECT if fast else ())
+    out.mkdir()
+    (out / 'mutant.v').write_text(edit(rtl, cases))
+    (out / "check.ys").write_text(control_script(cases,fast))
     print(f"mimic_sm.v {digest(path)}", flush=True)
     n = 0
     with (out / 'check.log').open("w") as log, subprocess.Popen(

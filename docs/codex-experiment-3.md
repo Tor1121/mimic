@@ -2315,3 +2315,79 @@ all durations and the six log hashes exactly. Kept the raw numbers.
 The extra duplicate-pair rejection test passed. The unchanged
 fixture now exercises 42 reader checks. The 20 writer slots each
 have a SAT witness. The combined step is still running.
+
+### 15:45 UTC. Rank an extension to real SPI traffic
+
+* Pushed 08a804d to the experiment branch. The four
+  [C2 hold runs](https://github.com/Tor1121/mimic/actions/runs/51099195898)
+  are queued. The one draft remains open with its original title.
+* All 20 writer instruction positions have initial models. C2
+  passed the inductive transition, including a full receiver FIFO
+  and arbitrary pin values. Changing IN Y,4 to IN Y,3 caused the
+  expected failure. This result describes the command sent to
+  the FIFO. The other half of the example uses the full chip to
+  check what was written, loaded and driven.
+
+1. A judge can now keep an SPI transaction open and send words
+   during a four-way page load. Test whether that can reproduce the
+   internal bus counterexample. Prove a limit on the rate of
+   strobes from the actual SPI receiver and a separate limit on the
+   delay each imposes. Keep the fair bit set and do not overwrite the
+   request being timed. Check the decoder connecting the two claims.
+   This is a stronger environment than the requested idle host.
+   No new hardware. Cost a short window of SAT plus a new one-edge
+   check. Preserve the original proof without changes.
+2. If this holds, find a physical-connection example near the limit,
+   plus a bus-level sequence reaching or approaching it. Distinguish
+   allowed SPI timing from a faster digital sample stream. Report a
+   safe upper bound separately from any measured maximum. Cost a
+   new testbench and a few SPI frames.
+3. If a complete bound fails, characterize the exact missing
+   condition with an executable witness. Either way leave the
+   established idle and safe-polling numbers intact.
+
+### 15:48 UTC. First busy-host result
+
+* The request decoder matched for all 128 addresses. No FIFO access
+  targets the sequencer. Starting with arbitrary SPI state and digital
+  input samples, no two emitted strobes are closer than four clocks,
+  or 16 if either address is outside the eight FIFO words. Both reads
+  and writes have four-clock examples. This includes clocks outside
+  the board specification.
+* **Failed** to extend the shorter 396-clock starting budget for
+  machines 0…2 to an active host. A concurrent host STORE_DATA write
+  when owner 1 was active and 0 asked left 397 clocks of budget for
+  machine 0. This is a state in the stronger one-step proof and does
+  not establish reachability at the pins. Keep 396 only on a quiet
+  capturing edge. Require a witness for the larger budget and
+  charge separately for later accesses. No change to hardware.
+* All 231 documentation checks passed. The extended phase sweep
+  caught both a wrong teaching bit and a changed query at exactly
+  the predicted clock for all 198 offsets on C2 and D2. That is
+  396 deliberately wrong replays per circuit in addition to 198
+  exact matches.
+
+### 15:52 UTC. Bound the SPI configurations as well
+
+* With the wider starting budget, the live-bus C2 step passed.
+  The remaining initial-state and changed-decoder checks are
+  still running. A FIFO access can cost one extra clock, another
+  access up to three. Arbitrary bus traffic can still block all
+  loads. The point of the SPI proof is to bound the rate of these
+  accesses when they actually come from the pins.
+* All four C2 instruction proofs are finished. The strengthened
+  reader matched both sets of 21 assertion sites plus eight
+  assumption sites at all four IDs, exact scripts and the negative
+  controls. Re-reading both prior runs produced the same counts.
+  All 26 tests of the reader passed. The D2 learner passed the
+  writer proof and detected a short shift.
+
+1. Prove stronger limits with a fixed filter and physical SCK
+   half-periods of at least two, three or four clocks, matching the
+   separate write and read cases. Check the calculation two ways,
+   by a charging argument and by exact maximization of legal strobe
+   costs. No extra hardware, longer solver windows.
+2. Build a demonstration using the fastest supported FIFO writes,
+   clocked at one quarter of the core clock with the filter disabled.
+   A separate experiment can use abusive samples, labeled as such.
+   The purpose is page service. The FIFO can fill and reject writes.

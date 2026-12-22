@@ -81,17 +81,20 @@ count as additional instructions proved.
 
 ## Evidence
 
-[D2](d2.json) passed 21 assertions for each ID, with the options free
-to change, and exposed all 14 deliberate errors. The
+[C2](c2.json) and [D2](d2.json) each passed 21 assertions on each
+of the four IDs with the options free to change. C2 exposed all
+nine applicable edits, D2 all 14. The
 [reviewer](review.py) verifies the staged tree, machine parameters,
 source hashes, assumption and assertion checks at both steps, the
 unmodified and edited stimuli in order, and the actual selector in
-each of the 14 counterexamples. A legacy-only run cannot supply a
+each of the counterexamples. A legacy-only run cannot supply a
 full receipt. For separate solver runs list the directories containing
 sm0 through sm3 in any order, with no repetitions.
 
 ```sh
-python3 -B "$lab/step/review.py" "$work/d2" "$work/d2-faults" "$work/d2-step" \
-    > "$work/d2.json"
-cmp "$work/d2.json" "$lab/step/d2.json"
+for v in c2 d2; do
+    python3 -B "$lab/step/review.py" "$work/$v" "$work/$v-faults" "$work/$v-step" \
+        > "$work/$v.json"
+    cmp "$work/$v.json" "$lab/step/$v.json"
+done
 ```

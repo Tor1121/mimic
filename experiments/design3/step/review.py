@@ -6,8 +6,8 @@ from pathlib import Path
 import re
 import subprocess
 
-from controls import COMMON, DIRECT, edit, trial
-from prove import HERE, digest
+from controls import COMMON, DIRECT, control_script, edit
+from prove import HERE, digest, step_script
 
 
 def require(condition, message):
@@ -15,19 +15,37 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def read_steps(roots, direct, sources):
+def smt_sites(text):
+    """Match named checks to every source location, excluding the legacy-only constraint."""
+    source = (HERE/"induction.sv").read_text().splitlines()
+    for kind, size in (("assert",21), ("assume",8)):
+        target = []
+        legacy = False
+        for n, line in enumerate(source,1):
+            if line.startswith("`ifdef LEGACY"):
+                legacy = True
+            if line.startswith("`endif"):
+                legacy = False
+            if not legacy and re.search(r"\b"+kind+r"\s*\(",line):
+                target.append(n)
+        tag = "; yosys-smt2-"+kind+" "
+        marks = re.findall(r"(?m)^"+tag+r"(\d+) .*induction\.sv:(\d+)\.",text)
+        require(len(marks)==text.count(tag)==size and sorted(int(i) for i,_ in marks)==list(range(size))
+                and sorted(int(pos) for _,pos in marks)==target, "Wrong "+kind+" locations")
+
+
+def read_steps(roots, direct, sources, rtl):
     jobs = [d for root in roots for d in sorted(root.glob("sm[0-3]"))]
     require(sorted(d.name for d in jobs) == ["sm0","sm1","sm2","sm3"], "Expected each machine once")
     totals = []
     for d in sorted(jobs,key=lambda a:a.name):
         i = int(d.name[2:])
         spec = (d/"step.ys").read_text()
-        require(f"chparam -set SM_ID {i} -set MRX {int(i==0)} -set SUPPORT_COMPAT 1 mimic_sm\n" in spec
-                and f"-DMACHINE=2'd{i} " in spec and ("-DDIRECT" in spec) == direct and
-                "-DLEGACY" not in spec and "-DREACH" not in spec, f"Wrong step mode {i}")
+        files = (rtl.resolve(), HERE/"contract.sv", HERE/"induction.sv")
+        require(spec == step_script(files,i,direct,False), f"Wrong step commands for machine {i}")
         smt = (d/"step.smt2").read_text()
         count = smt.count("; yosys-smt2-assert ")
-        require(count == 21 and smt.count("; yosys-smt2-assume ") >= 6, "Assertion or assumption count")
+        smt_sites(smt)
         receipt = json.loads((d/"receipt.json").read_bytes())
         require(receipt == dict(machine=i, direct=direct, legacy=False, files=sources, solver="bitwuzla",
                                 assertions=count,result="passed"),f"Unmatched receipt {i}")
@@ -44,9 +62,7 @@ def controls(folder, rtl, direct):
     cases = COMMON + (DIRECT if direct else ())
     require((folder/"mutant.v").read_text() == edit(rtl,cases), "Different mutant")
     script = (folder/"check.ys").read_text()
-    require("-DREACH" in script and ("-DDIRECT" in script) == direct, "Not a reset check")
-    stimuli = [cmd for i,c in enumerate(cases,1) for cmd in trial(i,c,direct)]
-    require([s for s in script.splitlines() if s.startswith("sat ")] == stimuli,"Changed stimulus")
+    require(script==control_script(cases,direct), "Changed reset or stimulus commands")
     log = (folder/"check.log").read_text()
     good = "SAT proof finished - no model found: SUCCESS!"
     bad = "SAT proof finished - model found: FAIL!"
@@ -72,7 +88,7 @@ def review(chip, folders, mutations):
             "Wrong staged revision")
     subprocess.run(["git","diff","--exit-code","--","src"],cwd=chip,check=True,stdout=subprocess.DEVNULL)
     return dict(variant=variant, source=version["src"],files=sources,
-                assertions_by_machine=read_steps(folders,direct,sources),
+                assertions_by_machine=read_steps(folders,direct,sources,rtl),
                 faults_detected=controls(mutations,rtl.read_text(),direct))
 
 
