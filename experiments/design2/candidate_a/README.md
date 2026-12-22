@@ -243,3 +243,28 @@ git -C "$work/recent" write-tree --prefix=src/
 **What I did not check.** This verification copy has no layout
 of its own. The newer job needs the two explicit observations
 above to check this candidate. The tag keeps the measured source.
+
+## Check the later software without moving the base
+
+Use the same exported simulator paths as for the pinned replay
+and have `21c88f7` in the local clone. Keep the assembler and both
+example directories set as in [the original tests](../README.md#pico-compatibility).
+[This command](after_freeze.py) makes two temporary checkouts. It
+requires the old and new hardware source IDs and checks for changes
+to the original drivers before using the existing binaries.
+
+```sh
+REPLAY_SIM="$work/both" python3 -B "$a/after_freeze.py" > "$work/after-freeze.json"
+diff -u "$a/after-freeze.json" "$work/after-freeze.json"
+```
+
+Use `--exact` to require the local executable hashes too. The
+launcher deliberately makes each simulator fail once at register
+`0x69` before the real tests, to make sure they are different and
+failures are visible. It then runs the new test files, the expanded
+page checks and the paired-board simulation in both checkouts.
+These comparisons use both circuits for every recording.
+
+**What I did not check.** This is a supplement to the full suite
+on the pinned chip. It does not repeat every unchanged test on
+the later checkout. It uses simulated boards.

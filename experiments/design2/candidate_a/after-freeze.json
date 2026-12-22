@@ -1,0 +1,27 @@
+{
+  "revision": "21c88f7e7f1ed4f8cab09aa5172944507686d4cf",
+  "tests": {
+    "docs": {
+      "cases": 285,
+      "chips": 0,
+      "clocks": 0,
+      "tests_sha256": "02037c5d53b693f06a7aadd548c46dde1bdea0d215a0baf13c6b9e3f7f859e77"
+    },
+    "new": {
+      "cases": 79,
+      "chips": 41,
+      "clocks": 823248,
+      "tests_sha256": "4a206801316b9c508370fa981aaf3adfd905b63774318cc7d8f74f34a4019a38"
+    },
+    "paired": {
+      "cases": 149,
+      "chips": 666,
+      "clocks": 3254087,
+      "tests_sha256": "6016075a4574ce5233a6ef2e4b977ce2cb78d1fd1c6dae9caf1ae2332a3843b5"
+    }
+  },
+  "trees": {
+    "candidate": "091de08092aa26bb95d267d5d4ba0dc6ae1d0a63",
+    "control": "216bbc3f447cdad085654da2aa071969c1cb8c66"
+  }
+}

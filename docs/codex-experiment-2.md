@@ -4800,3 +4800,28 @@ No cell, area, wire or timing change is claimed. The receipts,
 tag and board comparison all refer to the original hardware.
 A future integration must account for both assumptions in that
 later job.
+
+### Did the programs added after the freeze still work?
+
+**Yes. Both circuits matched both sets of recordings.** At
+`21c88f7` the chip, drivers, examples and Verilog replay engine
+on main still matched the pinned base. I applied the same patch
+in a separate checkout of that revision. The [additional runs](../experiments/design2/candidate_a/after-freeze.json)
+used the two original simulator binaries. Each row counts one
+checkout. The other produced the same test names and totals.
+
+| Group | Passes | Chips | Clocks | Differences |
+| --- | ---: | ---: | ---: | ---: |
+| Two new software files | 79 | 41 | 823,248 | 0 |
+| Updated page checks | 285 | 0 | 0 | 0 |
+| Paired-board simulation | 149 | 666 | 3,254,087 | 0 |
+
+Two early batches left complete logs but their wrapper scripts
+reported a shell error at exit. I had edited a running script.
+I repeated both batches with the script fixed and checked each
+job's exit status. [The repeat command](../experiments/design2/candidate_a/README.md#check-the-later-software-without-moving-the-base)
+runs in fresh directories.
+
+**What I did not check.** I did not add these numbers to the
+full suite at `e25d5a3`. The page checks overlap and the board
+checks use simulation. I did not run either board myself.
