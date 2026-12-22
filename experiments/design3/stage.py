@@ -51,6 +51,8 @@ def create(path, variant="b1"):
     allowed = set(ALLOWED) if "pio/compat.patch" in s["patches"] else set()
     if "fair/order.patch" in s["patches"]:
         allowed.update({"src/mimic_store.v", "sw/mimic/store.py", "src/mimic_regs.vh", "sw/mimic/regs.py"})
+    if "variants/immediate.patch" in s["patches"]:
+        allowed.add("sw/mimic/debugger.py")
     require(set(names.splitlines()), allowed)
     require(git(path, "diff", "--name-only"), "")
     require(git(path, "write-tree"), s["tree"])

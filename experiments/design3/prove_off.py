@@ -41,7 +41,7 @@ def build(work):
     if "pio_compat" in b["netnames"]:
         modes = b["netnames"]["output_modes"]["bits"]
         options = b["netnames"]["pio_compat"]["bits"]
-        assert len(options) in (4, 5) and len(modes) == 28
+        assert len(options) in (4, 5, 6) and len(modes) == 28
         controls.update(options + modes)
         enables.append(f"(h_addr == 7'h6a && |h_wdata[{len(options)-1}:0])")
     if "u_store.fair_pages" in b["netnames"]:
