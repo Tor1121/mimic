@@ -375,3 +375,17 @@ Started generating the reference top-level LEF for a local precheck.
 23:11. The 50% pilot has spent 78 minutes in global routing, including
 16 clock-net spacing relaxations by the router. No new placements
 released. The preliminary rc1 job remains in progress.
+
+23:45 UTC. The foreground log stopped updating when the outer client
+closed. Confirmed the dev4 process and router are alive inside the
+container. The pilot's internal flow log shows 22 clock-net spacing
+relaxations, still in step 41. At this pace the six-hour hosted job
+limit could matter for the next two placements. No final timing
+measurement. The 51% rc1 route is also still active.
+
+Reran 149 archive, measurement and decision tests, three pin
+regressions and all 43 unchanged layout tests on the updated staging.
+All passed. Scheduled hourly follow-up on this pilot for the next
+48 hours alongside the daily notebook task. Require its own complete
+sign-off before the 51% and 52% release. The reference checks alone
+cannot release those jobs.
