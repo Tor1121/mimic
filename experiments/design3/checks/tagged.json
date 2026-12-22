@@ -1,0 +1,62 @@
+{
+  "reference": "773f7fb7de14f41ede6586c1e976e08766734a80",
+  "switch": {
+    "clocks": 104848,
+    "commands_sha256": "da47c74764c4894ed88f0b69f064f588e21eeecbfb17ffa2501c255dce4b71bc",
+    "injected_x": [
+      "pin",
+      "state"
+    ],
+    "packets": [
+      [
+        65,
+        false
+      ],
+      [
+        65,
+        true
+      ],
+      [
+        64,
+        true
+      ]
+    ],
+    "readback": [
+      0,
+      2,
+      2,
+      2,
+      2,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      2,
+      2,
+      2,
+      2,
+      0
+    ],
+    "transfers": 268
+  },
+  "address": {
+    "clocks": 475159,
+    "counts": {
+      "endpoint_1_edge_5": 576,
+      "endpoint_2_edge_5": 576,
+      "no_reply": 17280,
+      "requests": 18432
+    },
+    "first_sample_phase": null,
+    "instructions": [
+      4,
+      4
+    ],
+    "program": "two",
+    "setup_sha256": "32225610b82193d3d9163d1649f47ff76f267c351683df3af8164da6835a0fa1",
+    "spi": 37,
+    "waveform_sha256": "44fcaf758ec0b6c8423af13466a58c7346326eb25947b43a1246f60e42481165"
+  }
+}

@@ -21,7 +21,7 @@ case "$suite" in
         cp trial/evidence/grid.{json,log} results/
         bash "$here/post.sh" trial physical results/physical
         ;;
-    logic|precheck|gate|pair|links|return|additional|overlay)
+    logic|precheck|gate|pair|links|return|additional|overlay|inherited)
         bash "$here/post.sh" trial "$suite" "results/$suite"
         ;;
     *) echo "Unknown post-route suite: $suite" >&2;exit 2 ;;

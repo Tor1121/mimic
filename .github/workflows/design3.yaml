@@ -351,7 +351,7 @@ jobs:
       matrix:
         route:
           - {variant: c2, density: 40, run: '51035967233', archive: d3-c2-40}
-        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[reserve design3]') && '["reserve"]' || '["physical","logic","precheck","gate","overlay","links","pair"]') }}
+        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[reserve design3]') && '["reserve"]' || '["physical","logic","gate","inherited","precheck","links","additional","return","pair","overlay"]') }}
     name: '${{ matrix.route.variant }} at ${{ matrix.route.density }} · ${{ matrix.suite }}'
     env:
       PDK_ROOT: ${{ github.workspace }}/process
@@ -397,7 +397,7 @@ jobs:
           key: nix-${{ hashFiles('trial/chip/tt/precheck/default.nix') }}
           nix_file: trial/chip/tt/precheck/default.nix
       - name: Install the pin simulation tools
-        if: contains(fromJSON('["gate","overlay","links","return","pair","additional"]'), matrix.suite)
+        if: contains(fromJSON('["gate","overlay","links","return","pair","additional","inherited"]'), matrix.suite)
         run: |
           wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
           sudo apt-get update -y

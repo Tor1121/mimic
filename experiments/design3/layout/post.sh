@@ -63,6 +63,10 @@ case "$suite" in
     return)
         python3 -B "$lab/checks/pins.py" "$chip" "$out/pins" retry recover return --gates "$nl"
         ;;
+    inherited)
+        variant=$(cat "$work/evidence/variant.txt")
+        python3 -B "$lab/checks/inherited.py" "$chip" "$variant" --gates "$nl" > "$out/inherited.json"
+        ;;
     additional)
         python3 -B "$lab/checks/pins.py" "$chip" "$out/pins" additional --gates "$nl"
         ;;

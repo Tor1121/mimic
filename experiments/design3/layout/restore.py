@@ -11,6 +11,7 @@ No post-layout check is inferred from the project name or the density.
 import argparse
 from hashlib import file_digest
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -171,6 +172,38 @@ def guide_plan(work, folder, checks, capture):
     return receipt
 
 
+def verify_corners(run, details, nl_hash):
+    """Check each value even for archives predating the detailed text reports."""
+    sta, = run.glob("*-openroad-stapostpnr")
+    state = sta/"state_out.json"
+    require(details["sta_sha256"] == digest(state) and details["nl_sha256"] == nl_hash,
+            "Unmatched corner summary")
+    timed = load(state)["metrics"]
+    final = load(run/"final/metrics.json")
+    fields = dict(corners.COUNTERS, setup_ns="timing__setup__ws", hold_ns="timing__hold__ws")
+    # The original counter includes ena as well as unused clock tree outputs.
+    outputs = details.get("unused_clock_outputs")
+    require(type(outputs) is int and outputs >= 0, "Corner metric missing unused clock outputs")
+    for corner in corners.CORNERS:
+        row = details.get(corner)
+        require(isinstance(row, dict) and row.keys() == fields.keys(), f"Corner metric list at {corner}")
+        values = {field: row[key] for key, field in fields.items()}
+        values["timing__unannotated_net__count"] = outputs+1
+        for field, summary in values.items():
+            key = field+"__corner:"+corner
+            observed = (summary, timed.get(key), final.get(key))
+            if field in ("timing__setup__ws", "timing__hold__ws"):
+                valid = all(type(n) in (float, int) and math.isfinite(n) for n in observed)
+            else:
+                valid = all(type(n) is int and n >= 0 for n in observed)
+            require(valid and summary == observed[1] == observed[2], f"Corner metric mismatch for {key}")
+    names = ("ws.min.rpt", "ws.max.rpt", "filter_unannotated.log")
+    files = [sta/c/name for c in corners.CORNERS for name in names]
+    if any(p.exists() for p in files):
+        require(all(p.is_file() for p in files), "Incomplete corner reports")
+        require(corners.extract(run) == details, "Corner reports differ")
+
+
 def restore(work, reports, physical=None, database=None, paths=None, capture=None, *, diagnostic=False):
     require(diagnostic or physical is not None, "Need the physical archive")
     folder, variant, config = inputs(work, reports, diagnostic=diagnostic)
@@ -199,6 +232,9 @@ def restore(work, reports, physical=None, database=None, paths=None, capture=Non
                 (sta/corner).mkdir(exist_ok=True)
                 shutil.copyfile(path, sta/corner/name)
     saved = load(folder/"final-hashes.json")
+    final_metrics = run/"final/metrics.json"
+    require(final_metrics.is_file() and saved.get("final/metrics.json") == digest(final_metrics),
+            "Final metrics differ from original manifest")
     verified = views(physical, PHYSICAL, saved, run, PHYSICAL)
     if database:
         verified.update(views(database, DATABASE, saved, run, ("odb", "sdc")))
@@ -218,11 +254,7 @@ def restore(work, reports, physical=None, database=None, paths=None, capture=Non
     require(m["nl_sha256"] == verified["nl"] and m["def_sha256"] == verified["def"],
             "Timed netlist or layout differs from final archive")
     details = load(folder/"corners.json")
-    sta, = run.glob("*-openroad-stapostpnr")
-    require(details["sta_sha256"] == digest(sta/"state_out.json")
-            and details["nl_sha256"] == verified["nl"], "Unmatched corner summary")
-    if list(sta.glob("*/filter_unannotated.log")):
-        require(corners.extract(run) == details, "Corner reports differ")
+    verify_corners(run, details, verified["nl"])
     info = dict(variant=variant, requested=m["request"], initial=m["initial"],
                 clock_ns=config["CLOCK_PERIOD"], librelane_status=int((folder/"exit.code").read_text()),
                 staged_tree=(folder/"stage.txt").read_text().splitlines()[-2].split()[-1],

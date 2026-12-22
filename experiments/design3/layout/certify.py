@@ -16,6 +16,7 @@ import prechecks
 
 sys.path.insert(0, str(LAB/"checks"))
 import pins  # noqa: E402
+import inherited  # noqa: E402
 
 REQUIRED = ("logic", "physical", "precheck", "gate")
 MODULES = {"gate": ["chip", "features"], "overlay": ["pages"],
@@ -29,7 +30,7 @@ def complete(root):
     plans = [load(p) for p in root.rglob("post-suites.json")]
     require(plans and all(p == plans[0] for p in plans), "Missing or conflicting post-route plans")
     plan = plans[0]
-    allowed = set(REQUIRED) | set(MODULES) | {"pair"}
+    allowed = set(REQUIRED) | set(MODULES) | {"pair", "inherited"}
     require(isinstance(plan, list) and len(plan) == len(set(plan))
             and set(REQUIRED) <= set(plan) <= allowed, "Invalid post-route plan")
     runs = {}
@@ -39,7 +40,7 @@ def complete(root):
             require(filename.with_name("finished").is_file(), f"Unfinished check {filename.parent}")
     for path in root.rglob("finished"):
         suite = path.read_text().strip()
-        require(suite == path.parent.name and suite in (*REQUIRED, *MODULES, "pair") and suite not in runs,
+        require(suite == path.parent.name and suite in (*REQUIRED, *MODULES, "pair", "inherited") and suite not in runs,
                 f"Unknown or duplicate check {path}")
         record = load(path.with_name("verified.json"))
         if reference is None:
@@ -79,6 +80,17 @@ def verify_gates(folder, suite, nl):
         require(scan["circuit"] == nl and scan["sdk"] and scan["mode"] == "both"
                 and scan["differences"] == 0 and scan["pixels"], "Overlay mismatch")
     return total
+
+
+def verify_inherited(folder, variant, nl):
+    reference = load(LAB/"checks/tagged.json")
+    require(reference["reference"] == inherited.ORIGIN, "Wrong candidate reference")
+    reference.update(variant=variant, nl=nl)
+    reference["switch"].update(state=inherited.PIN_COUNT[variant], nl=nl)
+    reference["address"].update(nl=nl)
+    observed = load(folder/"inherited.json")
+    require(reference == observed, "Wrong tagged workload or unknown state")
+    return observed
 
 
 def verify_pair(folder, nl):
@@ -162,6 +174,8 @@ def certify(root):
             checks["routed_gate" if suite == "gate" else suite] = verify_gates(runs[suite], suite, nl)
     if "pair" in runs:
         checks["pair"] = verify_pair(runs["pair"], nl)
+    if "inherited" in runs:
+        checks["inherited"] = verify_inherited(runs["inherited"], row["variant"], nl)
     row["checks"] = checks
     row["post_suites"] = sorted(runs)
     row["grade"] = grade(row)

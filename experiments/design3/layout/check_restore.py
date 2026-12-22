@@ -43,18 +43,29 @@ def archive(d):
         hashes["final/"+k+"/"+name] = r.digest(src)
         if k not in ("gds", "lef"):
             views[k] = "/prior/location/runs/wokwi/51-routing/"+name
-    write(old/"final-hashes.json", hashes)
     metrics = {key: 0 for key in KEYS.values()}
     metrics[KEYS["setup_ns"]] = 1.125
     metrics[KEYS["hold_ns"]] = 0.25
+    details = dict(nl_sha256=hashes["final/nl/sample.nl.v"], unused_clock_outputs=0)
+    for i, c in enumerate((SLOW, TYP, FAST)):
+        details[c] = dict.fromkeys(r.corners.COUNTERS, 0)
+        details[c].update(setup_ns=1.125+i, hold_ns=.75-.25*i)
+        for tag in r.corners.COUNTERS.values():
+            metrics[tag+"__corner:"+c] = 0
+        metrics["timing__setup__ws__corner:"+c] = details[c]["setup_ns"]
+        metrics["timing__hold__ws__corner:"+c] = details[c]["hold_ns"]
+        metrics["timing__unannotated_net__count__corner:"+c] = 1
     state = dict(views, metrics=metrics)
     write(sta/"state_out.json", state)
     write(ir/"state_in.json", state)
-    write(old/"corners.json", dict(sta_sha256=r.digest(sta/"state_out.json"), nl_sha256=hashes["final/nl/sample.nl.v"]))
+    write(old/"corners.json", dict(details, sta_sha256=r.digest(sta/"state_out.json")))
     for net in ("VPWR", "VGND"):
         metrics[f"design_powergrid__drop__worst__net:{net}__corner:{TYP}"] = 0.002
     write(ir/"state_out.json", state)
     write(old/"82-final/state_out.json", state)
+    write(old/"final/metrics.json", metrics)
+    hashes["final/metrics.json"] = r.digest(old/"final/metrics.json")
+    write(old/"final-hashes.json", hashes)
     write(ir/"irdrop.rpt", "All shapes on net VPWR are connected.\nAll shapes on net VGND are connected.")
     write(old/"collection.json", {"measure": 0, "latches": 0})
     for c in (SLOW, TYP, FAST):
@@ -119,6 +130,89 @@ def test_early_database(tmp_path):
     for key in ("vh", "json_h", "pnl"):
         (args[3]/key).rename(args[3]/("other-"+key))
     assert set(r.restore(*args)["verified_sha256"]) == {*r.PHYSICAL, "odb", "sdc"}
+
+
+@pytest.mark.parametrize("corner", [SLOW, TYP, FAST])
+@pytest.mark.parametrize("field", ["hold_ns", "setup_ns", *r.corners.COUNTERS])
+def test_early_corner_summary(tmp_path, corner, field):
+    args = archive(tmp_path)
+    path = args[1]/"evidence/corners.json"
+    record = r.load(path)
+    record[corner][field] += 1
+    write(path, record)
+    with pytest.raises(ValueError, match="Corner metric"):
+        r.restore(*args)
+    assert not (args[0]/"evidence/verified.json").exists()
+
+
+@pytest.mark.parametrize("fault", ["changed file", "absent digest", "names", "final", "STA",
+                                  "missing counter", "bool", "infinite"])
+def test_counter_sources(tmp_path, fault):
+    args = archive(tmp_path)
+    old = args[1]/"evidence"
+    sta = old/"63-openroad-stapostpnr/state_out.json"
+    final = old/"final/metrics.json"
+    hashes = r.load(old/"final-hashes.json")
+    details, state, metrics = r.load(old/"corners.json"), r.load(sta), r.load(final)
+    key = "timing__hold__ws__corner:"+TYP
+    if fault == "changed file":
+        # Same parsed numbers, different bytes.
+        write(final, final.read_text()+"\n")
+    elif fault == "absent digest":
+        del hashes["final/metrics.json"]
+    elif fault == "names":
+        details["unused_clock_outputs"] += 1
+    else:
+        if fault == "final":
+            metrics[key] = .4
+        elif fault == "STA":
+            state["metrics"][key] = .4
+        elif fault == "missing counter":
+            del metrics["timing__unannotated_net_filtered__count__corner:"+FAST]
+        elif fault == "bool":
+            name = r.corners.COUNTERS["cap"]+"__corner:"+SLOW
+            state["metrics"][name] = metrics[name] = details[SLOW]["cap"] = False
+        elif fault == "infinite":
+            state["metrics"][key] = metrics[key] = details[TYP]["hold_ns"] = float("inf")
+        write(final, metrics)
+        hashes["final/metrics.json"] = r.digest(final)
+        write(sta, state)
+        write(old/"64-mimic-openroad-irdropreport/state_in.json", state)
+        details["sta_sha256"] = r.digest(sta)
+    write(old/"final-hashes.json", hashes)
+    write(old/"corners.json", details)
+    with pytest.raises(ValueError, match="Corner metric|Final metrics"):
+        r.restore(*args)
+    assert not (args[0]/"evidence/verified.json").exists()
+
+
+@pytest.mark.parametrize("fault", [None, "partial", "no logs", "wrong slack", "wrong name"])
+def test_annotation_reports(tmp_path, fault):
+    args = archive(tmp_path)
+    old = args[1]/"evidence"
+    sta = old/"63-openroad-stapostpnr"
+    nl = args[2]/"nl/sample.nl.v"
+    write(nl, "module sample(ena); input ena; endmodule\n")
+    for name, key in (("final-hashes.json", "final/nl/sample.nl.v"),
+                      ("measure.json", "nl_sha256"), ("corners.json", "nl_sha256")):
+        write(old/name, {**r.load(old/name), key: r.digest(nl)})
+    rows = r.load(old/"corners.json")
+    for c in (SLOW, TYP, FAST):
+        for field, mode in (("setup_ns", "max"), ("hold_ns", "min")):
+            write(sta/c/f"ws.{mode}.rpt", f"{c}: {rows[c][field]}\n")
+        if fault == "no logs" or (fault == "partial" and c == TYP):
+            continue
+        driver = "bad" if fault == "wrong name" else "ena"
+        write(sta/c/"filter_unannotated.log",
+              f"Reported nets:\n['{driver}']\nFiltered nets:\nFound 0 partially unannotated drivers.\n")
+    if fault == "wrong slack":
+        write(sta/SLOW/"ws.min.rpt", f"{SLOW}: -1.0\n")
+    if fault is None:
+        assert r.restore(*args)["corners"] == rows
+    else:
+        with pytest.raises(ValueError):
+            r.restore(*args)
+        assert not (args[0]/"evidence/verified.json").exists()
 
 
 def test_measured_input_differs(tmp_path):
