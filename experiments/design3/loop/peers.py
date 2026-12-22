@@ -14,8 +14,8 @@ CLOCK = 48_000_000
 COLUMNS = ["clock", "mid", "pads", "out", "oe", "peer"]
 IN_FAULTS = ("usb_crc", "usb_sync", "usb_toggle", "usb_se1", "usb_eop",
              "usb_short", "usb_long", "usb_stuff", "usb_nak", "usb_silence")
-RX_FAULTS = ("fcs", "mirror", "ip", "udp", "disabled", "port", "length",
-             "short", "long", "reflect", "net_silence")
+RX_FAULTS = ("fcs", "fcs_only", "mirror", "ip", "udp", "disabled", "port", "length",
+             "short", "long", "reflect", "net_silence", "balanced", "balanced_tail")
 ACK_FAULTS = ("no_ack", "nak", "ack_sync", "ack_se1", "ack_eop", "ack_j")
 FAULTS = IN_FAULTS + RX_FAULTS + ACK_FAULTS
 MAC = (bytes.fromhex("020000000001"), bytes.fromhex("020000000002"))
@@ -65,6 +65,14 @@ def reply_frame(report, fault="", *, ident=0):
     body = MAC[0] + MAC[1] + b"\x08\x00" + ip + ports + pack("!H", udp) + content
     if fault in ("mirror", "ip", "udp", "length"):
         body = _change(body, {"mirror": 48, "ip": 24, "udp": 40, "length": 39}[fault])
+    if fault in ("balanced", "balanced_tail"):
+        # Swap unequal words in distinct pairs. Both Internet
+        # checksums still pass. Only the complement invariant fails.
+        n = 44 if fault == "balanced" else 52
+        k = n + (2 if body[n:n+2] != body[n+2:n+4] else 6)
+        changed = bytearray(body)
+        changed[n:n+2], changed[k:k+2] = changed[k:k+2], changed[n:n+2]
+        body = bytes(changed)
     if fault == "disabled":
         body = body[:40] + b"\0\0" + body[42:]
     if fault == "short":
@@ -72,6 +80,8 @@ def reply_frame(report, fault="", *, ident=0):
     if fault == "long":
         body += b"\x00"
     wire = frame(body)
+    if fault == "fcs_only":
+        return _change(wire, -1)
     return _change(wire, 45) if fault == "fcs" else wire
 
 
@@ -196,11 +206,13 @@ def _sample_receiver(samples, first, bit, length):
 
 class Peers:
     """React only to observed transitions. No access to a chip or its state."""
-    def __init__(self, request, reply, options=Options(), *, service=None, series=False, toggle=0):
+    def __init__(self, request, reply, options=Options(), *, service=None, series=False,
+                 toggle=0, launch=True):
         assert len(request) == len(reply) == 8 and options.fault in ("", *FAULTS)
         assert options.gap_in >= 8 and options.gap_ack >= 8 and options.gap_net >= 461
         self.cfg, self.request, self.reply, self.service = options, request, reply, service
         self.series, self.toggle, self.pid = series, toggle, "DATA%d" % toggle
+        self.launch = launch
         self.trace, self.usb = bytearray(), []
         self.tx = self.rx = None
         self.packet, self.burst = [], []
@@ -285,7 +297,7 @@ class Peers:
                 self.overlap.append([t, t])
             self.overlap[-1][1] += 1
         pair = (out >> 2 & 3) if oe & 12 else self.usb_drive.get(t, 2)
-        base = (pair << 2) | (out & oe & 48) | int(t < 4)
+        base = (pair << 2) | (out & oe & 48) | int(self.launch and t < 4)
         i = 2*(t-self.at)
         mid, pads = base, base
         if 0 <= i < len(self.ether):
@@ -313,6 +325,15 @@ class Peers:
             samples = [((trace[n+j] >> 6) & 1) for n in range(0, len(trace), 5) for j in (0, 1)]
             got = _sample_receiver(samples, self.first, self.bit, len(self.wire))
             assert got == self.wire
+            assert (crc32(got) == 0x2144DF1C) == (fault not in ("fcs", "fcs_only"))
+            if fault == "fcs_only":
+                assert network(frame(got[:-4]), returning=True) == self.reply
+            if fault in ("balanced", "balanced_tail"):
+                assert checksum(got[14:34]) == 0
+                pseudo = got[26:34] + b"\x00\x11" + got[38:40]
+                assert checksum(pseudo + got[34:-4]) == 0 and got[40:42] != bytes(2)
+                n = 44 if fault == "balanced" else 52
+                assert any(got[k] ^ got[k+4] != 255 for k in range(n, n+4))
             if fault not in RX_FAULTS:
                 assert network(got, returning=True) == self.reply
         assert not self.usb_drive or max(self.usb_drive) < self.age

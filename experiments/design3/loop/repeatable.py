@@ -33,7 +33,7 @@ def _last(name, destination):
     return page
 
 
-def pages():
+def pages(*, timer=False):
     names = {
         9: "listen_usb", 11: "interpret_reply", 12: "next_pair", 15: "arm_input",
         16: "read_report", 17: "route_header", 21: "receive_ack", 22: "next_turn",
@@ -59,6 +59,16 @@ def pages():
     tx.instructions[park] = isa.encode_wait(1, isa.WAIT_IRQ, 5)
     tx.instructions[park+1] = isa.encode_set(isa.SET_PINS, 23)
     assert set(image) == set(range(9, 30))
+    if timer:
+        tx.instructions[park+1] = isa.encode_set(isa.SET_PINS, 30)
+        image[30] = BLOCKS["holdoff"]
+        # The live image still waits for a trigger once after power-up.
+        # Only the saved page is unconditionally armed after the delay.
+        for level in (0, 1):
+            wait = isa.encode_wait(level, isa.WAIT_GPIO, 0)
+            assert image[23].instructions[1+level] == wait
+            nop = isa.encode_mov(isa.MOVD_Y, isa.MOV_OP_NONE, isa.SRC_Y)
+            image[23].instructions[1+level] = nop
     return image
 
 
@@ -69,9 +79,9 @@ def samples():
     return [sum(pairs[i+j] << (j*2) for j in range(5)) for i in range(0, len(pairs), 5)]
 
 
-def setup(host):
+def setup(host, *, timer=False):
     """Request low during setup, USB idle J and Ethernet idle."""
-    image = pages()
+    image = pages(timer=timer)
     host.manchester_rx_clock(48, follow=True)
     host.coder_config(nrzi=True, stuff=6, pair=RD, manchester=True)
     host.crc_config(0, 32, 0x04C11DB7, residue=0xC704DD7B, init_ones=True, send_inverted=True)
@@ -103,7 +113,7 @@ def setup(host):
     cfg.set_out_pins(DM, 2).set_set_pins(27, 5).set_sideset_pins(24).set_jmp_pin(DM)
     cfg.set_in_shift(True, True, 10).set_out_shift(True, False, 32)
     cfg.set_mov_status(False, 1).set_status_irq(7)
-    host.load_program(image[23], 2)
+    host.load_program(BLOCKS["start_in"], 2)
     host.sm_init(2, cfg)
     host.sm_set_pins(2, 1 << DP, 3 << DM)
 

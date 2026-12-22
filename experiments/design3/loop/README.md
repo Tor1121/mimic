@@ -207,3 +207,85 @@ python3 -B "$lab/check_wires.py" "$out/kernel/kernel.json" \
 ```
 
 The kernel chooses fresh identifiers. Exact wire digests may differ.
+
+## One launch for many exchanges
+
+```sh
+python3 -B "$lab/series.py" --timer --sim "$sim" \
+    --wires "$out/timer.json" --tape "$out/timer.gz"
+python3 -B "$lab/check_series.py" "$out/timer.json" "$out/timer.gz"
+python3 -B "$lab/series.py" --timer --loss --sim "$sim"
+```
+
+With this option, only the first IN needs an external trigger.
+Eight instructions in one additional page count 48,000 clocks
+after each successful round. The original repeating program uses
+950 of 1,024 store words. With this interval it uses **982**.
+No SPI or second software request is needed. The two links still
+take turns. There is no SOF. The interval between INs depends on
+response times and stuffing. To request a fixed one-millisecond
+cadence, leave off `--timer` and supply external pulses.
+
+The three example INs began their first K at clocks 8, 58,501
+and 116,954. C2 and D2 each matched 167,961 clocks including the
+3,007-clock setup and three final reads. The final ACK loss test
+added a second pulse after the fault and 48,000 clocks of silence.
+After a fault the program requires a reset.
+
+## Test through the package
+
+```sh
+PYTHONPATH="$lab:$PYTHONPATH" \
+    COCOTB_RESULTS_FILE="$out/package.xml" \
+    "$lab/../report/package.sh" "$trial" loop_pins
+```
+
+[Both tests](loop_pins.py) use only package pins. They apply a
+cold reset, disable the SPI input filter, upload at one SPI bit per
+four system clocks and read back at one per eight. The clock period
+is rounded to 20,834 ps. During service both Ethernet samples per
+clock are driven explicitly and chip select stays inactive. The
+first case reuses the exact recorded Linux response with no socket
+needed. The other runs three new transfers at stress spacing.
+
+SM3 checks for launch every three clocks, so the observed single
+exchange overlap varies with initial phase. Direct setups with
+zero, one and two extra idle clocks gave 78, 76 and 77 clocks of
+overlap. A one-clock delay after SPI setup aligned the recording
+exactly. The C2 compiled two-state package passed that case in
+154,978 clocks and three turns in 182,145. All four service traces
+match the direct replay digests. This simulator uses a behavioral
+array and initialized bits. It cannot check unknown startup states,
+pad timing or electrical behavior.
+
+## Inspect limits
+
+```sh
+python3 -B "$lab/trip_checks.py" --sim "$sim" \
+    --only damage --only timing --only ids --only launch
+```
+
+The USB response gap runs from the first J of the chip's EOP to
+the peer's first K. The two sampled limits differ because different
+programs wait for DATA and ACK. Independent silence traces predict
+a last accepted DATA gap of 69 clocks and an ACK gap of 65.
+The C2 and D2 input sweeps agreed at 8, 18, 30 and every integer
+from 63 through 73. The 70th and 66th clocks respectively were
+too late. Both cutoffs are in the 16 to 18 bit-time timeout range
+at four clocks per full-speed bit. These long gaps test the host
+timeout. A normally responding peripheral answers much earlier.
+
+Thirty rejection cases cover USB reception, the network reply and
+the final handshake. Two exchange pairs of unequal payload words
+while preserving both Internet checksums and refreshing Ethernet
+FCS. Both were rejected by the complement check. With no network
+response the program waits. There is no deadline for the network
+peer. The missing-response test establishes silence only through
+the capture. The ID comparison covers all 65,536 values in an
+arithmetic model. Seven complete IPv4 identifiers including ffff
+and b6bb were tested through both RTL builds with correct and
+deliberately damaged checksums.
+
+The [recorded clocks and trace digests](results.json) identify the two
+RTL sources and the C2 SPI pin results. Keep the simulator and pin
+counts separate. The latter include initialization through the package.

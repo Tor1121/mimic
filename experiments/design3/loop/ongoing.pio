@@ -454,3 +454,19 @@ bad:
     irq 6
 stop:
     jmp stop
+
+; Optional SM2 page 30. The body runs 15*(1+1+3*1024+1+4*31+1)
+; clocks, plus SET Y and the page request. USB is idle J throughout.
+.program holdoff
+.side_set 2 opt
+    set y, 14
+group:
+    mov osr, !null
+    out x, 10
+long_delay:
+    jmp x-- long_delay [2]
+    set x, 30
+short_delay:
+    jmp x-- short_delay [3]
+    jmp y-- group
+    set pins, 23

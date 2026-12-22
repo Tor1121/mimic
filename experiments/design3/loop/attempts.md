@@ -279,3 +279,178 @@ This schedule gives up the single exchange's preamble/ACK overlap.
 2. Do not interleave the page with a SOF sender. Doing so would
    require a second independent timing owner or a fixed and proved
    turn length including the kernel peer.
+
+### 13:21 UTC. Limits and further interoperability ranked before coding
+
+1. Check every CRC, PID, handshake, missing peer, malformed reply
+   and checksum control exposed by the command. Compare the USB
+   response cutoff with the 16–18 bit range. Check the subtraction
+   for all 65,536 IDs in a separate arithmetic model, with targeted
+   full wire replays including the canonical zero checksum.
+2. Attempt repeated live kernel requests after the timer and
+   controls. A fresh identifier on each reply must pass on chip
+   without edits by a helper. Budget 23 pages, 256 waveform words
+   and 18 expected halfwords, 1,010 words total. Put IP length, ID
+   and checksum on SM1 and give the remaining nine words to SM3.
+   Use a seventeenth sentinel bit for a four-step nibble loop.
+   SM2 sees X nonzero before generating Ethernet FCS and X zero
+   after completing USB DATA. Use that distinction to share a
+   timer page. Require normal toggles and no request after a
+   failed round. Original external timing remains available.
+3. Reject 8-bit subtraction. A long borrow sequence would take
+   over 1,000 clocks. At 154 clocks per received word, the
+   incoming four-word FIFO could overflow. Retaining the original
+   11 comparisons in addition to a full IP checker would need
+   another page.
+* For repeated transfers also reconstruct the test from the saved
+  tape. Require the exact launch pattern, inactive SPI, final three
+  reads, separate real peer drive intervals and release after a
+  fault. Ignore model-only internal swap times during independent
+  replay. Keep the compact one-shot manifest format.
+* The C2 package observed the Linux fixture's exact USB and
+  Ethernet bytes and final status. The first case then failed
+  its final one-clock alignment check. Direct setup used
+  [578,656), but SPI setup gave [579,656) with paired pin
+  SHA256 `c7b9b4480887342e9b3a00a8a9783c52eeb37e91fda482459a055fab126d2d48`.
+  The free-running guard on SM3 checks once every three clocks.
+  Rank a new approach before rerunning. Sweep the prelaunch
+  idle in the model, compare all three phases to C2 and D2,
+  then align the SPI launch to the exact saved phase and require
+  the whole paired digest as well as both intervals. Retain
+  77 clocks as the observed unaligned package result.
+* The first three-turn package test passed. Verilator and cocotb
+  used only the C2 package ports for 182,145 clocks including cold
+  startup, upload, the 36,864-clock test and final SPI reads. Each
+  of the three paired pin digests exactly matched its direct
+  stress replay. The first package session as a whole failed
+  because of the separate one-turn assertion above.
+* The two assemblers matched all fifteen programs in the extended
+  repeated source including the eight-instruction holdoff. The
+  nominal body is 15 × (1 + 1 + 3 × 1,024 + 1 + 4 × 31 + 1).
+* The prelaunch sweep passed 50,098 clocks per C2 and D2 replay.
+  Idle intervals of 0, 1, 2 and 3 clocks gave Ethernet enables
+  beginning at 578, 580, 579 and 578. USB ACK ended at 656 in
+  every case. The two-clock idle reproduced the complete SPI
+  sample digest from the failed assertion. Three idle clocks
+  reproduced the saved phase. The next SPI test waits one
+  additional clock and uses the stored reply bytes directly.
+* One startup pulse gave three changing turns without another
+  request. The first IN K occurred at clock 8, the next at
+  58,501 and the third at 116,954. The 58,493 and 58,453-clock
+  intervals include the 48,000-clock body, the response packet
+  times, application delays and program changes. The compiled
+  C2 and D2 replays matched the 3,007-clock setup, all 164,951
+  service clocks without a register access and three final reads.
+  Full replay SHA256
+  `9c4787384182e241b251f17358f3645378f441eab63dbb70308e180983f86e64`.
+  The first two rounds made 22 swaps, including the timer and
+  the next IN. The third made 21, ending in the timer. On final
+  read IRQ was 2, FLEVEL 0x30000, no page change pending.
+* With the timer option off, the original 39,808-clock stress
+  tape remained byte identical on C2 and D2. No change in setup
+  or service sample SHA256.
+* Before running the rejection sweep, add one stricter control.
+  Swap two unequal 16-bit payload words from different pairs
+  without changing any Internet checksum, then give the packet
+  a fresh FCS. A matching port and both valid network checksums
+  must still fail the application's complement test. This costs
+  one extra negative replay and no program change.
+* Omitting the third final ACK on the automatic series yielded
+  IRQ 0x40. One extra pulse and another 48,000 clocks did not
+  produce a drive. Both C2 and D2 matched 215,961 clocks with
+  replay SHA256
+  `7202e50f2489ee8f0f75d1f22a2fb0d5352e8e5fdcf48a67fb3759b70c84033e`.
+* Independent series readback matched all eight distinct recordings
+  (766,772 clocks) plus the repeated 39,808-clock timer-off check.
+  It checks both sample edges, drive intervals and link packets,
+  the launch schedule, silence on the bus and final status reads.
+  Intermediate IRQ and swap counts remain model observations.
+* The existing FCS fault changes a data byte with the old FCS.
+  That also invalidates UDP. Add a separate FCS-only fault to the
+  planned controls. Leave every other byte unchanged. Exercise
+  the valid-checksum complement swap on both 32-bit halves.
+* The aligned one-turn C2 package retest passed, including the
+  original [578,656) overlap and a new full sample comparison.
+  Its 154,978 clocks include cold start, SPI upload, one idle
+  clock for alignment, 10,240 clocks of service and final reads.
+  The paired SHA256 is the saved kernel fixture's
+  `a4af7d5fcfbeccc01cd01c16ecac2636e1b60825c5c19126ae8057d7772781b9`.
+  Across the two independently passing cases the package checks
+  total 337,123 clocks. Only the one-turn case was rerun.
+* The initial boundary trial passed IN gaps through 69 clocks
+  but the prediction for gap 70 failed. The model showed only
+  IN and IRQ 0x70. No RTL assertion was run for that rejected
+  prediction. The first estimate treated 64 as the register
+  value. `set_watchdog_ticks` writes 63 so the 64th stalled
+  tick takes the vector. The next approach is to run independent
+  silence cases and measure the actual SM1 deadline. Subtract
+  two pin synchronization clocks and the wire EOP first J. Then
+  verify the derived last starts and both sides of the required
+  range on the pins. Do not change the chip or the watchdog.
+
+### 13:58 UTC. Detailed schedule for repeated kernel traffic
+
+1. Keep fixed-ID and external-pulse operation byte-identical. Add
+   a repeated option with 23 pages and 18 expected halfwords. Pass
+   static header words 0..3, 5 and 7..10. Check the other two with
+   the ID calculation. SM1's page 17 forwards four words, sets up
+   the initial sum and checks length. Page 30 calculates the sum
+   one nibble at a time with a sentinel at bit 16 of OSR. Page 31
+   sends word 5, checks the checksum and address fragment, then
+   routes the rest and checks both application words. First test
+   the hardest ID, 0xffff, the zero-checksum case and corruptions
+   using a synthetic peer. Then enable the internal timer.
+2. Put a conditional branch at the front of SM2 page 25. X is
+   nonzero at FCS entry and zero after OUT. When the timer and
+   ID checking are both active, send these two paths through the
+   same page, leaving pages 30 and 31 for SM1. Measure both IN
+   intervals and compare setup with and without a final fault.
+3. Only after these tests, give the same sequence to one persistent
+   socket in a temporary isolated network namespace. Use a fresh
+   setup for each run. Preserve raw frames, kernel counters, paired
+   samples and status reads. No external network or physical claim.
+* All 65,536 IPv4 identifications passed the separate arithmetic
+  comparison. The complete chip tests used IDs 0000, 0001, 5f4a,
+  b6ba, b6bb, b6bc and ffff. Each matched the computed checksum,
+  including zero for b6bb. Each corresponding one-bit checksum
+  change with a new valid FCS suppressed OUT. C2 and D2 matched
+  all 175,322 clocks per simulator. Concatenated tape SHA256
+  `5eba1a6ce195a817073a59d30c4912b573e9e20f0ecbc17dd7510b6d556c3f37`.
+* On closer inspection the receive path has two linked four-word
+  queues, SM0 RX and SM1 TX. The earlier four-word estimate was
+  conservative. Keep the faster nibble method and record the
+  measured combined occupancy in the repeated tests. Place the
+  new ID handling in two separate files so the one-shot source
+  and its comparison digests remain unchanged.
+* All 30 fixed-ID rejection tests passed on C2 and D2. There
+  were ten IN-response faults, fourteen network faults and six
+  final-handshake faults. The latter still let valid OUT data
+  leave the chip but prevented final acceptance. The network
+  controls included a wrong FCS alone and a preserved IP checksum,
+  UDP checksum and FCS while breaking each application half.
+  The silent network case left IRQ 0x14, waiting for a response.
+  This tests silence within the observation window, not a network
+  timeout. Each replay suite covered 371,730 clocks. Concatenated
+  SHA256 `60e897a59d02c79368a90b65982bf4889ebd37474d303efcaab574a2e241e89f`.
+  The four launch cases also passed through the new command.
+  This first combined job still returned failure for the initial
+  70-clock prediction alone.
+* On silence the model takes the SM1 watchdog at 215 after the
+  IN token ends at first J 144. For the final ACK these indices
+  are 8,661 and 8,594. Removing the two synchronizer clocks
+  predicts maximum accepted gaps of 69 and 65. Both silence
+  tapes and all 28 packet trials matched C2 and D2. At each
+  boundary we tested 8, 18, 30 and every gap from 63 to 73.
+  DATA after IN last passed at 69 and was blocked at 70. ACK
+  after OUT DATA last passed at 65 and was blocked at 66.
+  The 28 trials totaled 346,948 clocks per simulator with SHA256
+  `72447b5b84eb9dacd2358a91b5294c409772e95bc814c554f774b56783f3d54b`.
+  The two 12,391-clock silence records are also in the damage
+  suite. No chip code changed.
+* Before assembling the new repeated path, a read-through found
+  the SM2 word-count patch must retain its explicit side 0
+  when releasing CRC. Both assemblers agreed on all three
+  extension programs. The two variants each need 23 pages,
+  plus 256 waveform and 18 expected words. Page 17 holds 30
+  instructions, page 30 has 25 and page 31 has 30. Folding the
+  timer into page 25 brings it from 18 to 27 instructions.
