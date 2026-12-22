@@ -330,3 +330,46 @@ receiver with no forced instruction or restart. The SPI test covers
 a specific forced use of the CRC pins between frames. A forced write
 to the output shift register would destroy the saved bit. The memory
 outside the received frame still has no initial value.
+
+## Does read-ahead stay inside every frame?
+
+**Both readers leave a written word for read-ahead.** To check the
+actual [store controller](../../../src/mimic_store.v), run
+
+```sh
+python3 -B experiments/design2/startup/prove_addresses.py "$candidate"
+```
+
+Add `--keep` followed by a new directory to keep solver logs and
+traces. The driver check records both stream commands and compares
+the length formula with polls around zero, 64 bytes and the maximum.
+It checks one poll before the last write and one after it. It also
+counts transfers for the shipped reader.
+
+The [proof](addresses.v) starts the controller at reset. It accepts
+any length from 0 to 12,145 bits, including an overflow, at each new
+arm. Either reader may follow the other. The host may read other
+core registers and the queue may run dry for any number of clocks.
+Writes must go to consecutive addresses starting at zero. Even when
+the pointer left by the previous frame causes an automatic refresh,
+every read address must be below the number of words written for
+this frame.
+
+Pick an arbitrary word. Record its value at the head of the queue,
+check the value at the write port, then model a synchronous memory
+for just that address. All other memory output is free. If the host
+reads that word it must see the original value. The choice of address
+is unrestricted, so this check covers every requested word. A cover
+requires two different values at the same address under different
+readers.
+
+Two controls must fail from reset. The first reads through the last
+written word, as the shipped reader does, so the next fetch runs past
+the end. The second removes the idle clock after pointer and data
+accesses. It can read stale data. The software bus supplies this gap.
+SPI takes longer than one clock between accesses.
+
+**What I did not check.** The proof starts at the RX queue. It
+assumes the specified number of words and a correctly reported packet
+length. It allows permanent pauses and proves safety, with no bound
+on completion time. It excludes page transfers and other store users.

@@ -1,0 +1,41 @@
+[tasks]
+order
+again
+past
+fast
+
+[options]
+order: mode prove
+order: depth 5
+again: mode cover
+again: depth 32
+past: mode bmc
+past: expect fail
+past: depth 18
+fast: mode bmc
+fast: expect fail
+fast: depth 18
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog mimic_store.v
+proc
+expose -input mimic_store/w:m_dout
+expose mimic_store/w:m_ren mimic_store/w:m_wen mimic_store/w:m_addr mimic_store/w:m_din
+expose mimic_store/w:ptr mimic_store/w:ahead mimic_store/w:rx_have mimic_store/w:rx_word
+expose mimic_store/w:pg_busy mimic_store/w:pend mimic_store/w:tx_run mimic_store/w:refill
+expose mimic_store/w:rx_run mimic_store/w:rx_addr mimic_store/w:rx_end mimic_store/w:rx_sm
+expose mimic_store/w:rx_wr mimic_store/w:rx_look mimic_store/w:rx_bytes mimic_store/w:rx_poke
+past: verilog_defines -DCONTROL -DREAD_FLAG
+fast: verilog_defines -DCONTROL -DTOO_FAST
+read_verilog -formal addresses.v
+prep -top addresses -flatten
+async2sync
+
+[files]
+mimic_store.v
+mimic_regs.vh
+addresses.v
+streams.vh

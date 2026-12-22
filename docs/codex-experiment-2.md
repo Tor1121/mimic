@@ -3881,3 +3881,28 @@ the driver's settings. It does not model a host forcing instructions
 into it. The routed simulation uses functional cells, the SRAM model
 and no wire delays. These are separate driver and program trials.
 The shipped reader and the board image have not changed.
+
+### Can a pointer from an earlier frame cause another unwritten read?
+
+**Neither new reader can fetch an unwritten word during these
+receives.** The pointer may be left in the middle of a later frame.
+Writing that address triggers another read. The [store
+proof](../experiments/design2/startup/README.md#does-read-ahead-stay-inside-every-frame)
+requires even that read to stay within the part already written.
+It also follows an arbitrary word from the queue through the write
+port to the host. Both the candidate and frozen source passed.
+
+Every arm can choose any of 12,146 lengths and either the extra
+word or the saved bit. Queue and host pauses have no time limit.
+At step 24 the solver found two different values read from the same
+address under the two policies. Reading through the last written
+word caused an out-of-range fetch at step 14. Skipping the required
+bus gap broke the data comparison at step 12. Both controls start
+at reset. The host check independently counted 40 and 40 transfers
+on the original reader, 41 and 41 with the extra word and 39 and 40
+with the saved bit for 64 and 65 bytes.
+
+**What I did not check.** This proof assumes the right number of
+queue words for the reported length, one clock for a memory response
+and exclusive use of the store. It does not prove that the queue
+or host will make progress.
