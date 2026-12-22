@@ -2,8 +2,24 @@
 
 See the [ranked plan and notebook](../../docs/codex-experiment-3.md).
 This branch keeps the original build of record and existing tests unchanged.
-The proposed chip is a small [reviewable change](pio/compat.patch) on
-top of the [two-feature tree](../design2/candidate_a/identity.json).
+Each build below starts from the [two-feature tree](../design2/candidate_a/identity.json).
+The new controls can be selected independently. Only a layout and
+complete test results with the matching source ID count for submission.
+
+| Pass `--variant` to the staging and proof tools | Hardware change |
+| --- | --- |
+| `b1` (default) | [Output controls](pio/compat.patch) and PIO_COMPAT bits 0…3 |
+| `b2` | B1 with [input timing](variants/feedback.patch) |
+| `fair` | [Fair page arbitration](fair) alone |
+| `c2` | B2 and fair pages |
+| `d1` | C2 with [immediate instruction issue](immediate) |
+
+See the [differences and costs](../../docs/design3-compatibility.md),
+[Pico comparison](pico), [USB report sender](report),
+[concurrent Ethernet and USB endpoint](overlap) and
+[two-chip experiment](link). The packet programs run on the starting
+circuit as well. The [page demonstration](fair) requires the new policy.
+
 Run from the experiment checkout with the repository's tools on PATH.
 The staging tool refuses to reuse a destination. It verifies both input
 and output identities, including the files outside the RTL.
@@ -11,8 +27,8 @@ and output identities, including the files outside the RTL.
 ```sh
 lab="$PWD/experiments/design3"
 trial="$PWD/../design3-trial"
-python3 -B "$lab/stage.py" "$trial"
-python3 -B "$lab/prove_off.py"
+python3 -B "$lab/stage.py" --variant c2 "$trial"
+python3 -B "$lab/prove_off.py" --variant c2
 (
     cd "$trial"
     make lint
@@ -57,6 +73,14 @@ independent. Set only the ones a program needs.
 | 1 | Reverses and inverts reserved MOV operation 3 as in the saved silicon observations |
 | 2 | Ignores a directly forced instruction's delay, keeping normal program delays |
 | 3 | Makes pins 16…31 read zero for programs expecting unconnected inputs. This hides the virtual signals from pin reads, including both match flags |
+| 4 | In B2, C2 and D1, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
+| 5 | In D1, executes a directly written instruction on that bus edge and reads instruction memory at the current PC. Ignores the forced delay regardless of bit 2 |
+
+Fair arbitration uses bit 0 at **0x6b** on the builds that support it.
+Call `StoreHost.page_fair()` once at setup. With a quiet host a fresh
+request starts in at most 298 clocks and finishes in at most 397.
+[Proof and reproduction](fair/README.md) include the separate bound
+for an earlier host duplicate, and the exact edge-count convention.
 
 With all options off, host calls emit their original transfers. In
 particular, resetting a never-enabled driver emits no extra control write.
