@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import re
-from decode import decode
+from decode import decode, simultaneous
 
 HERE = Path(__file__).resolve().parent
 
@@ -32,14 +32,16 @@ def grants(path):
     return trace
 
 
-def build(path):
+def build(path, second):
     data = json.loads(path.read_bytes())
     packets = decode(data)
+    three = json.loads(second.read_bytes())
+    simultaneous(three)
     assert [r["frame"] for r in data["polls"]] == [2047, 0, 1]
     assert [r["duplicate"] for r in data["polls"]] == [False, True, False]
     pages = grants(HERE.parent / "fair/evidence/c2-cycles.txt")
     source = (HERE / "viewer.html.in").read_text()
-    for token, obj in (("TRACE", data), ("PACKETS", packets), ("PAGES", pages)):
+    for token, obj in (("TRACE", data), ("PACKETS", packets), ("PAGES", pages), ("TRIPLE", three)):
         key = "@@" + token + "@@"
         assert source.count(key) == 1
         source = source.replace(key, json.dumps(obj, separators=(",", ":")).replace("<", r"\u003c"))
@@ -51,7 +53,8 @@ if __name__ == "__main__":
         raise RuntimeError("Keep assertions enabled")
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("trace", type=Path)
+    p.add_argument("three", type=Path)
     p.add_argument("html", type=Path)
     a = p.parse_args()
-    out = build(a.trace)
+    out = build(a.trace, a.three)
     a.html.write_text(out)

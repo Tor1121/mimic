@@ -166,12 +166,29 @@ nav button{font-size:13px}
 .tracehead{align-items:baseline;flex-wrap:wrap}
 #arb .tools{gap:7px}
 }
+#triple .tripleInfo{padding:18px}
+#traffic{display:grid;gap:4px;margin:12px 0 18px}
+#traffic button{display:flex;align-items:center;justify-content:space-between;font-size:13px;text-align:left;padding:8px 10px}
+#traffic button span{font:12px var(--mono);opacity:.85}
+#triple #wireBytes{margin:11px 0 6px}
+#triple #wireBytes b{font-size:12px;background:#edf2f0}
+#triple #wireBytes b.report{background:var(--pale)}
+#triple #wireBytes b.fcs{background:#fbedd3}
+#packetMeta{margin-top:4px}
+#sample{color:var(--orange);font-weight:700}
+#lanes,#traces{cursor:crosshair}
+@media(max-width:530px){
+header .outer{flex-wrap:wrap;gap:4px;padding-top:8px}
+header .cadence{display:flex;order:2;font-size:11px}
+nav{order:3;flex-basis:100%;height:41px;justify-content:space-between}
+nav button{font-size:14px;padding:4px 0}
+}
 </style>
 
 <body>
 <header><div class="outer">
 <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M4 20h4V10h6v10h5V10h6v10h3" stroke="white" stroke-width="2.4" stroke-linejoin="round"/></svg>mimic</div>
-<nav aria-label="Experiments"><button id="wireTab" aria-pressed="true">USB → Ethernet</button><button id="pageTab" aria-pressed="false">Page loads</button></nav>
+<nav aria-label="Experiments"><button id="wireTab" aria-pressed="true">USB → Ethernet</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button></nav>
 <div class="cadence">48 MHz · 20.833 ns / clock</div>
 </div></header>
 <main class="outer">
@@ -233,8 +250,46 @@ nav button{font-size:13px}
 <div><h3><span>03</span>Finish the frame</h3><p>While the fixed prefix is on the wire, the chip encodes the report and computes the FCS. The SPI host stays idle between polls and during transfers.</p></div>
 </div>
 </section>
+<section id="triple" hidden>
+<div class="topline"><div><div class="kicker">02 / Independent traffic · 48 MHz</div>
+<h1>Three live links</h1>
+<p class="sub">Receive a ping. Send the reply to an earlier ping. Serve two USB polls at the same time.</p></div>
+<div class="pick" id="packFocus" role="group" aria-label="Inspect a USB interval">
+<button>DATA0<small>8-byte reply</small></button><button>NAK<small>Empty poll</small></button>
+<button>ACK<small>Host responds</small></button>
+</div></div>
+<div class="main">
+<div class="panel instrument">
+<div class="meter"><div class="stat"><strong>476 <em>clocks</em></strong><span>Three-way overlap</span></div>
+<div class="stat"><strong>65 <em>bytes</em></strong><span>Frame received</span></div>
+<div class="stat"><strong>102 <em>bytes</em></strong><span>Frame sent</span></div></div>
+<div class="display">
+<div class="minihead"><span class="tiny">Full capture · 4,344 clocks</span><div class="legend">
+<span><i class="legUSB"></i>USB</span><span><i class="legETH"></i>Ethernet</span><span><i class="legBOTH"></i>All three</span></div></div>
+<svg id="lanes" role="img" class="chart" aria-label="USB packets overlap the outgoing and incoming Ethernet frame bodies."></svg>
+<div class="tools"><div class="items" id="threeScales" role="group" aria-label="Window width in clocks">
+<button>48 clocks</button><button>120</button><button>512</button><button>All</button></div>
+<div class="items"><button id="back" aria-label="Earlier clocks">←</button><button id="next" aria-label="Later clocks">→</button></div>
+</div>
+<svg id="traces" class="chart" aria-label="Digital edges of the three signals in the current time window" role="img"></svg>
+<div class="readout"><span id="sample"></span><span id="laneStates"></span></div>
+</div>
+<div class="insight"><b id="tripleHeading"></b> <span id="tripleDetail"></span></div>
+</div>
+<aside class="panel payload tripleInfo">
+<div><div class="sidehead"><h2>Traffic at the pins</h2><span class="pill">7 packets</span></div>
+<p class="note">Select a packet to inspect its first bits.</p>
+<div id="traffic"></div></div>
+<div><h3 id="whichPacket"></h3><p class="note" id="packetMeta"></p><div class="hex" id="wireBytes"></div>
+<p id="whatBytes" class="note"></p></div>
+</aside></div>
+<div class="panel sequence">
+<div><h3><span>01</span>Replies are preloaded</h3><p>The USB report and the Ethernet reply were ready before clock zero. The input frame has different data and length. No host register accesses occur in the capture.</p></div>
+<div><h3><span>02</span>Count only real overlap</h3><p>The USB output stays enabled for 398 clocks on DATA0 and 78 on NAK. Both intervals fall inside the received and transmitted Ethernet bodies. Host-driven packets do not count.</p></div>
+<div><h3><span>03</span>Disturb one link</h3><p>A bad Ethernet FCS leaves USB unchanged. A damaged USB token suppresses the USB reply and the Ethernet output still matches, clock for clock.</p></div>
+</div></section>
 <section id="arb" hidden>
-<div class="topline"><div><div class="kicker">02 / Store arbitration · 48 MHz</div><h1>Every machine gets a turn</h1><p class="sub">Four programs ask for another page as soon as they can. Follow any one machine.</p></div>
+<div class="topline"><div><div class="kicker">03 / Store arbitration · 48 MHz</div><h1>Every machine gets a turn</h1><p class="sub">Four programs ask for another page as soon as they can. Follow any one machine.</p></div>
 <div class="arb-controls" id="machines" role="group" aria-label="Follow a requesting machine"><button>SM0</button><button>SM1</button><button>SM2</button><button>SM3</button></div></div>
 <div class="main">
 <div class="panel instrument">
@@ -523,23 +578,127 @@ function arbitration(){
 group('machines',n=>{machine=n;arbitration()});
 el('progress').oninput=arbitration;
 on('backlog',()=>{queued=!queued;bounds()});
-function show(arb){
-  el('arb').hidden=!arb;el('wire').hidden=arb;
-  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb));
-  el('notes').innerHTML=arb?
+const triple=@@TRIPLE@@;
+const edges=triple.signals,dt=triple.period_ps,total=triple.clocks*dt;
+let eventId=3,origin=0,scale=120,probe=0;
+function threeWidth(){return width('traces')}
+function threeInfo(id){
+  eventId=id;select('packFocus',[3,6,4].indexOf(id));
+  const p=triple.packets[id],u=p.lane==='usb',net=p.lane==='tx';
+  const title=p.name,source=p.source==='chip'?'Chip':'Peer',data=p.hex.toUpperCase().match(/../g);
+  set('whichPacket',title);
+  set('packetMeta',source+' · '+data.length+' byte'+(data.length===1?'':'s')+' · '+(p.start_ps/1e6).toFixed(3)+' µs');
+  el('wireBytes').innerHTML=data.slice(0,24).map((v,i)=>'<b class="'+(id===3&&i>0&&i<=8?'report':u&&[3,6,7].includes(data.length)&&i>0?'fcs':'')+'">'+v+'</b>').join('');
+  set('whatBytes',u?id===3?'PID, eight report bytes and the USB CRC16.':id===6?'The second IN finds no report ready. The endpoint sends NAK.':id===4?'The host, now driving the USB pair, acknowledges the report.':'A host IN token addresses device 44, endpoint 1.':'First 24 bytes. The full frame includes the FCS. Both the IPv4 and ICMP checksums passed.');
+  select('traffic',id);
+  set('tripleHeading',net?'Sent while receiving.':u&&p.source==='chip'?'Both Ethernet directions are busy.':u?'The USB host drives this packet.':'A separate request arrives.');
+  set('tripleDetail',net?'SM3 transmits a preloaded reply to an earlier ping. The chip still receives a different 65-byte frame.':u&&p.source==='chip'?'USB drives '+(id===3?'DATA0 for 398 clocks.':'NAK for 78 clocks.')+' The count includes the two idle J clocks just before SYNC.':u?'These clocks are visible on the line. They do not count as the chip driving USB.':'SM0 samples the Manchester signal and checks the incoming FCS. The received frame does not supply the simultaneous reply.');
+  threeMove(p.start_ps+dt*21,120,p.start_ps+dt);
+}
+function at(events,t){
+  let l=0,r=events.length;
+  while(l+1<r){const mid=(l+r)>>1;if(events[mid][0]<=t)l=mid;else r=mid}
+  return events[l][1]
+}
+function threeMove(center,size=scale,mark=center){
+  scale=size;
+  const length=size*dt;
+  origin=clamp(0,Math.round(center-length/2),total-length);
+  probe=clamp(origin,Math.round(mark),origin+length-1);
+  threeDraw()
+}
+function threeDraw(){
+  const w=threeWidth(),pad=w<450?44:65,stop=w-4,L=dt*scale,z=origin+L;
+  const overview=t=>pad+(stop-pad)*t/total;
+  const x=t=>pad+(stop-pad)*(t-origin)/L;
+  const lanes=['usb','rx','tx'],colors=[green,blue,blue],names=['USB','RX','TX'];
+  let s='',g='';
+  lanes.forEach((name,i)=>{
+    const y=11+i*26;
+    s+=text(0,y+13,names[i],colors[i])+rect(pad,y,stop-pad,18,grid,2);
+  });
+  triple.packets.forEach((p,i)=>{
+    const l=lanes.indexOf(p.lane),y=11+l*26,a=overview(p.start_ps),b=overview(p.end_ps);
+    const c=l?blue:p.source==='chip'?green:'#c0d9ce';
+    s+=rect(a,y,b-a,18,c,2,i===eventId?'white':'none');
+    const caption=l?p.name:p.name==='DATA0'?'DATA0':p.name;
+    if(b-a>caption.length*6+3)s+=text((a+b)/2,y+12,caption,paper,'middle',10)
+  });
+  for(const [a,b] of triple.facts.USB_enable_ps){
+    s+=rect(overview(a),7,overview(b)-overview(a),78,'#ffcf7a4a',2,gold);
+    g+=rect(x(clamp(origin,a,z)),19,x(clamp(origin,b,z))-x(clamp(origin,a,z)),189,'#ffcf7a18')
+  }
+  s+=rect(overview(origin),2,overview(z)-overview(origin),88,'#ffffff18',3,'#fff');
+  s+=text(pad,104,'0 µs')+text(stop,104,(total/1e6).toFixed(2)+' µs','#bad0cf','end');
+  if(w>370)s+=text((pad+stop)/2,104,'Click to inspect','#99b6b4','middle',10);
+  svg('lanes',w,110,s);
+  const ticks=w<440?3:6;
+  for(let i=0;i<=ticks;i++){
+    const t=origin+i*L/ticks,v=x(t);
+    g+=line(v,19,v,209,grid);
+    g+=text(v,225,(t/1e6).toFixed(scale<1000?2:1),'#b8ccc9',i===0?'start':i===ticks?'end':'middle',10)
+  }
+  g+=text(0,225,'µs');
+  function signal(label,ev,mask,y,c){
+    let bit=at(ev,origin)&mask;
+    let d='M'+pad+' '+(bit?y-16:y);
+    for(const [t,v] of ev){
+      if(t<=origin)continue;if(t>=z)break;
+      if((v&mask)!==bit){bit=v&mask;d+=' H'+x(t).toFixed(2)+' V'+(bit?y-16:y)}
+    }
+    g+=line(pad,y,stop,y,grid)+text(0,y-4,label,c,'start',11);
+    g+='<path d="'+d+' H'+stop+'" stroke="'+c+'" fill="none" stroke-width="'+(scale>1000?.8:1.4)+'" stroke-linejoin="round"/>'
+  }
+  signal('USB OE',edges.usb,4,40,green);signal('D+',edges.usb,2,65,green);
+  signal('D−',edges.usb,1,90,green);signal('RX',edges.rx,1,123,blue);
+  signal('TX OE',edges.tx,4,154,blue);signal('TD+',edges.tx,1,179,blue);signal('TD−',edges.tx,2,204,blue);
+  g+=line(x(probe),14,x(probe),209,'#fff',1.2);
+  const u=at(edges.usb,probe),r=at(edges.rx,probe),t=at(edges.tx,probe);
+  const all=triple.facts.USB_enable_ps.some(([a,b])=>probe>=a&&probe<b);
+  g+=text(pad,12,all?'Three-way overlap':'Signal levels',all?gold:'#dae6e4');
+  svg('traces',w,232,g);
+  set('sample',(probe/1e6).toFixed(4)+' µs');
+  set('laneStates',(u&4?'Chip':'Bus')+' '+['SE0','K','J','SE1'][u&3]+' · RX '+r+' · TX '+(t&4?['00','TD+','TD−','11'][t&3]:'Off'));
+  select('threeScales',[48,120,512,triple.clocks].indexOf(scale));
+  el('back').disabled=origin===0;el('next').disabled=z>=total;
+}
+triple.packets.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.textContent=(p.lane==='usb'?'USB · ':'')+p.name;
+  const a=document.createElement('span');a.textContent=(p.start_ps/1e6).toFixed(3)+' µs';b.append(a);
+  b.onclick=()=>threeInfo(i);el('traffic').append(b)
+});
+group('packFocus',i=>threeInfo([3,6,4][i]));
+group('threeScales',i=>threeMove(probe,[48,120,512,triple.clocks][i]));
+on('back',()=>threeMove(origin+scale*dt*.05));
+on('next',()=>threeMove(origin+scale*dt*.95));
+for(const id of ['lanes','traces'])el(id).onclick=e=>{
+  const w=threeWidth(),p=w<450?44:65;
+  const u=clamp(0,(e.clientX-el(id).getBoundingClientRect().left-p)/(w-4-p),1);
+  if(id==='lanes')threeMove(u*total,Math.min(512,scale));
+  else threeMove(origin+dt*scale/2,scale,origin+u*dt*scale)
+};
+
+
+function show(arb,third=false){
+  el('triple').hidden=!third;el('threeTab').setAttribute('aria-pressed',String(third));
+  el('arb').hidden=!arb;el('wire').hidden=arb||third;
+  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third));
+  el('notes').innerHTML=third?
+    '<p>The time axis follows the recorded digital clock period of 20,834 ps. Clock zero follows the register load and 24 idle clocks. USB and TX change on the rising edge, half a clock before observation. The Ethernet input includes asynchronous transitions with jitter. Enable intervals are end exclusive.</p><p>The independent reader decodes all seven packets, checks frame and packet checksums, compares both enables and counts the overlap inside both Ethernet bodies. The original recording and the five control summaries are available below. See <code>experiments/design3/overlap/evidence.py</code> to reproduce them. A package load through SPI may shift the outgoing Ethernet phase by one clock.</p>':arb?
     '<p>Source is the four-machine C2 RTL simulation. Each test begins after a warm-up and reset. The repeating state is measured from clock 2. The two period traces and the two tight upper-bound witnesses are separate executions. The latter use continuous contention with a delayed memory refill.</p><p>The proof assumes a running clock, reset released, fair mode enabled and no further host accesses. A buffered write may still drain. It bounds each pending machine, with one pending page per machine. A new host write to the same pending slot can replace the page. Time starts at the capture edge or just after the last host access. Read the full argument and reproduce the checks in <code>experiments/design3/fair/README.md</code>.</p>':
     '<p>These 148,268 digital samples begin after setup. Each overview spans the first 4,608 clocks of a 48,000-clock poll. Time labels count rising edges from the same origin. OE means output enable. The USB pair reads the peripheral while USB OE is low. A low Ethernet OE means the line is undriven by the chip. Select a point on the traces or use the arrow keys, with Shift for eight-clock steps.</p><p>The independent decoder checks the USB NRZI encoding, stuffing, token CRC5, reply CRC16, Manchester symbols, IPv4 and UDP checksums and Ethernet FCS. The endpoint uses a fixed address and report size. The chip does not enumerate devices here. The model recording matched two RTL builds. There is no physical measurement of signal levels, jitter or analog compliance.</p><p>SHA-256 of the expanded input, enable and output triples<br><code>'+trace.sha256_pads_oe_out+'</code></p>';
-  const download=document.createElement('button');download.className='export';download.textContent=arb?'Save release clocks · JSON':'Save raw pin trace · JSON';
+  const download=document.createElement('button');download.className='export';download.textContent=third?'Save all three signals and controls · JSON':arb?'Save release clocks · JSON':'Save raw pin trace · JSON';
   download.onclick=()=>{
-    const blob=new Blob([JSON.stringify(arb?pages:trace)+'\n'],{type:'application/json'});
+    const blob=new Blob([JSON.stringify(third?triple:arb?pages:trace)+'\n'],{type:'application/json'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
-    a.download=arb?'page-releases.json':'wires.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    a.download=third?'three-links.json':arb?'page-releases.json':'wires.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   };
   el('notes').append(download);
-  if(arb)arbitration();else redraw()
+  if(third)threeInfo(eventId);else if(arb)arbitration();else redraw()
 }
-on('pageTab',()=>show(true));on('wireTab',()=>show(false));
-window.addEventListener('resize',()=>el('wire').hidden?arbitration():redraw());
+on('threeTab',()=>show(false,true));on('pageTab',()=>show(true));on('wireTab',()=>show(false));
+window.addEventListener('resize',()=>!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
 poll(0);show(false);
 </script>
 </body>

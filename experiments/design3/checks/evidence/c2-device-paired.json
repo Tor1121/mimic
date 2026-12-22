@@ -1,0 +1,11 @@
+{
+  "mode": "device",
+  "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+  "passed": 123,
+  "xfailed": 0,
+  "tests": 123,
+  "models": 123,
+  "clocks": 3860031,
+  "excluded_models": 0,
+  "tsv_sha256": "9a22a3cfd149c6ab219f828fa7f5bee04d54144a17a4e056046db2efef9ebeea"
+}

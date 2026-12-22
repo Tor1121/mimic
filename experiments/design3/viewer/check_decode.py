@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 import pytest
-from decode import decode
+from decode import decode, simultaneous
 from build import build
 
 HTML = Path(__file__).resolve().parent / "mimic.html"
@@ -18,7 +18,9 @@ def capture():
 def test_round_trip(tmp_path):
     path = tmp_path / "trace.json"
     path.write_text(json.dumps(capture()))
-    assert build(path) == HTML.read_text()
+    second = tmp_path / "three.json"
+    second.write_text(json.dumps(three()))
+    assert build(path, second) == HTML.read_text()
 
 
 @pytest.mark.parametrize("offset,field,mask", [
@@ -46,3 +48,24 @@ def test_bad_annotation(key):
     data["polls"][0][key] = "incorrect"
     with pytest.raises(AssertionError):
         decode(data)
+
+
+def three():
+    return json.loads(re.search(r"^const triple=(.*);$", HTML.read_text(), re.M)[1])
+
+
+@pytest.mark.parametrize("lane", ("tx", "rx", "usb", "go"))
+def test_changed_wire(lane):
+    data = three()
+    signal = data["signals"][lane]
+    signal[len(signal) // 2][1] ^= 1
+    with pytest.raises((AssertionError, ValueError, KeyError)):
+        simultaneous(data)
+
+
+@pytest.mark.parametrize("key", ("concurrent_drive_clocks", "host_accesses", "ACK"))
+def test_bad_count(key):
+    data = three()
+    data["facts"][key] = not data["facts"][key]
+    with pytest.raises(AssertionError):
+        simultaneous(data)

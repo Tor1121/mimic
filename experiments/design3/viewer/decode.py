@@ -44,11 +44,11 @@ def usb(line, start, end):
     assert line[first-1] == 2 and line[i:i+12] == bytes(8) + b"\x02" * 4
     raw = octets(bits)
     assert raw[0] == 0x80 and (raw[1] ^ raw[1] >> 4) & 15 == 15
-    kind = {0xa5: "sof", 0x69: "in", 0xc3: "DATA0", 0x4b: "DATA1", 0xd2: "ack"}[raw[1]]
+    kind = {0xa5: "sof", 0x69: "in", 0xc3: "DATA0", 0x4b: "DATA1", 0xd2: "ack", 0x5a: "nak"}[raw[1]]
     if kind in ("sof", "in"):
         assert len(raw) == 4
         assert usb_remainder(bits[16:27], 5, 0x14) == lsb(bits[27:])
-    elif kind == "ack":
+    elif kind in ("ack", "nak"):
         assert len(raw) == 2
     else:
         assert len(raw) == 12
@@ -151,3 +151,98 @@ def decode(trace):
         decoded.append(records)
     assert set(data[t:]) == {2}
     return decoded
+
+
+def simultaneous(capture):
+    """Check the independent ping, earlier reply and endpoint transfer."""
+    from bisect import bisect_right
+
+    dt = capture["period_ps"]
+    n = capture["clocks"]
+    facts = capture["facts"]
+    assert dt == 20834 and n == facts["clocks"] == 4344
+    assert facts["host_accesses"] == 0 and facts["ACK"] and facts["RX_good"]
+    assert (capture["address"], capture["endpoint"]) == (44, 1)
+    signals = capture["signals"]
+
+    def reader(name):
+        times, values = zip(*signals[name])
+        assert times[0] == 0 and times[-1] < n*dt
+        assert all(a < b for a, b in zip(times, times[1:]))
+        assert all(0 <= x < (8 if name in ("tx", "usb") else 2) for x in values)
+        return lambda t: values[bisect_right(times, t)-1]
+
+    line = {}
+    for lane in ("tx", "usb", "go", "rx"):
+        get = reader(lane)
+        line[lane] = bytes(get(t*dt) for t in range(n))
+    assert intervals(line["go"], 1) == [[12, 20]]
+    tx = line["tx"]
+    resolved = line["usb"]
+    drive = bytes(x if x & 4 else 2 for x in resolved)
+    # Host bits affect the resolved wire while the chip is listening.
+    assert sha256(drive).hexdigest() == facts["USB_output_sha256"]
+    assert sha256(tx).hexdigest() == facts["TX_output_sha256"]
+    assert intervals(drive, 4) == facts["USB_enable"]
+    assert intervals(tx, 4) == [facts["TX_enable"]]
+    for key, spans in (("USB", facts["USB_enable"]), ("TX", [facts["TX_enable"]])):
+        observed = [[(2*t-1)*dt//2 for t in ab] for ab in spans]
+        assert observed == (facts[key+"_enable_ps"] if key == "USB" else [facts[key+"_enable_ps"]])
+    data = bytes(x & 3 for x in resolved)
+    records = capture["packets"]
+    assert [r["name"] for r in records] == [
+        "ICMP echo request", "ICMP echo reply", "IN", "DATA0", "ACK", "IN", "NAK"]
+    start = 0
+    for row in records[2:]:
+        p = usb(data, start, n)
+        assert row["lane"] == "usb" and p["kind"].upper() == row["name"]
+        assert p["hex"][2:] == row["hex"] == row["expected"]
+        assert [p["first"], p["end"]] == row["span"]
+        chip = row["name"] in ("DATA0", "NAK")
+        assert row["source"] == ("chip" if chip else "peer")
+        assert all(bool(v & 4) == chip for v in resolved[p["first"]:p["end"]])
+        offset = dt//2 if chip else 0
+        assert row["start_ps"] == p["first"]*dt-offset
+        assert row["end_ps"] == p["end"]*dt-offset
+        assert row["eop_j_ps"] == row["end_ps"]-4*dt
+        if p["kind"] == "DATA0":
+            assert p["hex"][4:-4] == capture["report"]
+        elif p["kind"] == "in":
+            assert int.from_bytes(bytes.fromhex(p["hex"])[2:], "little") & 2047 == 44+128
+        start = p["end"]
+    assert set(data[start:]) == {2}
+
+    for lane, row in zip(("rx", "tx"), records):
+        assert row["lane"] == lane
+        assert row["source"] == ("chip" if lane == "tx" else "peer")
+        frame = bytes.fromhex(row["hex"])
+        assert row["hex"] == row["expected"] and frame[12:14] == b"\x08\x00"
+        assert crc32(frame[:-4]) == int.from_bytes(frame[-4:], "little")
+        assert checksum(frame[14:34]) and frame[23] == 1  # IPv4 with ICMP
+        assert checksum(frame[34:-4] + bytes(len(frame) % 2))
+        assert frame[34] == (8 if lane == "rx" else 0)
+        if lane == "rx":
+            assert sha256(frame).hexdigest() == facts["RX_sha256"]
+        get = reader(lane)
+        count = 8*(len(frame)+8)
+        # Recover the bit period from the recorded preamble and end.
+        start = row["start_ps"]
+        duration = row["end_ps"]-start
+        assert abs(duration/count - 100000) < 100
+        mid = [get(start+(2*i+1)*duration//(4*count)) & 1 for i in range(2*count)]
+        assert all(a != b for a, b in zip(mid[::2], mid[1::2]))
+        assert octets(mid[1::2]) == b"\x55"*7 + b"\xd5" + frame
+        a, b = row["body_ps"]
+        lo, hi = facts[lane.upper()+"_body"]
+        assert start < a <= lo*dt < (hi-1)*dt < b < row["end_ps"]
+    lo = max(facts["RX_body"][0], facts["TX_body"][0])
+    hi = min(facts["RX_body"][1], facts["TX_body"][1])
+    count = sum(bool(tx[t] & drive[t] & 4) for t in range(lo, hi))
+    assert count == facts["concurrent_drive_clocks"] == 476
+    ctrls = capture["controls"]
+    for m in ("usb", "bad_ethernet"):
+        assert ctrls[m]["USB_output_sha256"] == facts["USB_output_sha256"]
+    for m in ("ethernet", "bad_usb", "bad_ack", "bad_ethernet"):
+        assert ctrls[m]["TX_output_sha256"] == facts["TX_output_sha256"]
+    assert not ctrls["bad_usb"]["USB_enable"] and not ctrls["bad_ack"]["ACK"]
+    assert not ctrls["bad_ethernet"]["RX_good"] and ctrls["bad_ethernet"]["ACK"]
