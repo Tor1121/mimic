@@ -1,0 +1,151 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 3b5f61e0852c0826fc522a0d45980ec37cd07790..8833b7620b3c300dd0674b79d88c42c44f610255 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -104,15 +104,15 @@ module mimic_core #(
+     wire        sw_sel_sm = (sw_addr >= A_SM_BASE) && (sw_index < N_SM);
+     wire        sw_imem   = (sw_addr == A_IMEM_DATA);
+
+-    // ----------------------------------------------------------- pin vector
++    reg [4:0] pio_compat; reg [15:0] input_stage;
+     wire        loopback = syscfg[SYSCFG_LOOPBACK_LSB];
+     // Loopback reads driven pads directly. A released bidirectional pad reads high.
+     wire [15:0] drv_out = pad_out ^ out_inv;
+     wire [7:0]  drv_oe  = pad_oe ^ oe_inv;
+     wire [15:0] raw_in = (loopback ? {drv_out[15:8], (drv_out[7:0] & drv_oe) | ~drv_oe}
+                                    : pads_in) ^ in_inv;
+-    wire [15:0] phys   = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
+-    // pins 16..23 read the IRQ flags, pins 24 and 25 the CRC unit
++    wire [15:0] sampled = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
++    wire [15:0] phys = pio_compat[PIO_COMPAT_INPUT_STAGE_LSB] ? input_stage : sampled;
+     wire        crc_ok, crc_send_bit;
+     wire [N_SM-1:0] crc_send;
+     // Pin 27 is high when either side of the enabled pair is high.
+@@ -141,7 +141,7 @@ module mimic_core #(
+         else match_b_q <= (pin_match_b[31:16] != 16'd0)
+                           && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
+     end
+-    reg [3:0] pio_compat; wire [7*N_SM-1:0] output_modes;
++    wire [7*N_SM-1:0] output_modes;
+     wire [15:0] virtual_pins = {1'b0, match_b_q, 2'd0, line_on, match_q, crc_send_bit, crc_ok, irq};
+     wire [31:0] pins = {pio_compat[PIO_COMPAT_PAD_INPUTS_LSB] ? 16'd0 : virtual_pins, phys};
+     wire [N_SM*16-1:0] f_pins_val, f_pins_mask;
+@@ -545,7 +545,7 @@ module mimic_core #(
+                 A_PIN_MATCH:         bus_rdata = pin_match;
+                 A_PIN_MATCH_B:       bus_rdata = pin_match_b;
+                 A_MRX_CLOCK:         bus_rdata = {30'd0, mrx_clock};
+-                A_PIO_COMPAT:        bus_rdata = {28'd0, pio_compat};
++                A_PIO_COMPAT:        bus_rdata = {27'd0, pio_compat};
+                 A_PINS:              bus_rdata = pins;
+                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                 A_CRC_REG:           bus_rdata = crc_value;
+@@ -567,8 +567,16 @@ module mimic_core #(
+     // pending sequencer write must never interpret idle inputs as a command.
+     wire wr_compat = h_we && (h_addr == A_PIO_COMPAT);
+     always @(posedge clk or negedge rst_n)
+-        if (!rst_n)         pio_compat <= 4'd0;
+-        else if (wr_compat) pio_compat <= h_wdata[3:0];
++        if (!rst_n)         pio_compat <= 5'd0;
++        else if (wr_compat) pio_compat <= h_wdata[4:0];
++
++    // Optional input stage after synchronization. A SET followed by INs
++    // on the same pin now sees the new level after two clocks with the
++    // synchronizer bypassed and four otherwise. Keep sampling while off.
++    // The dedicated Manchester receiver has its own timing and taps.
++    always @(posedge clk or negedge rst_n)
++        if (!rst_n) input_stage <= 16'd0;
++        else        input_stage <= sampled;
+
+     generate
+         for (g = 0; g < N_SM; g = g + 1) begin : g_output_mode
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 73971b092954529bbc0af3887951efd0c54dba08..80d557bb7f157d38f30c9f058c08937c3ea8dab2 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -161,5 +161,6 @@ localparam integer PIO_COMPAT_OUTPUTS_LSB = 0;
+ localparam integer PIO_COMPAT_MOV_LSB = 1;
+ localparam integer PIO_COMPAT_IGNORE_DELAY_LSB = 2;
+ localparam integer PIO_COMPAT_PAD_INPUTS_LSB = 3;
+-localparam [31:0] PIO_COMPAT_WMASK = 32'h0000000F;
++localparam integer PIO_COMPAT_INPUT_STAGE_LSB = 4;
++localparam [31:0] PIO_COMPAT_WMASK = 32'h0000001F;
+ localparam [31:0] EXECCTRL_OUT_WMASK = 32'h00FE0000;
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index bd3a179816539751cf8c493b148ddaa909e1c210..d9263190e2530b517282a2c0411d1c35ac1e8d9d 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -175,7 +175,8 @@ class Host:
+         self._rx48 = False
+         self._pio_options = 0
+
+-    def pio_compat(self, outputs=True, mov=False, ignore_delay=False, pad_inputs=False):
++    def pio_compat(self, outputs=True, mov=False, ignore_delay=False, pad_inputs=False,
++                   input_stage=False):
+         """Choose the block-wide options before loading programs.
+
+         outputs enables EXECCTRL[23:17]. Turning it off clears those fields.
+@@ -183,11 +184,14 @@ class Host:
+         ignore_delay skips delay on an instruction forced by the host.
+         pad_inputs makes unavailable GPIO inputs read zero instead of virtual
+         signals. Leave this off for programs using the CRC or match inputs.
++        input_stage delays the PIO inputs by one more core clock for
++        RP2040 feedback timing. Leave it off for the original wire programs.
+         """
+         value = (int(bool(outputs)) << R.PIO_COMPAT_OUTPUTS_LSB |
+                  int(bool(mov)) << R.PIO_COMPAT_MOV_LSB |
+                  int(bool(ignore_delay)) << R.PIO_COMPAT_IGNORE_DELAY_LSB |
+-                 int(bool(pad_inputs)) << R.PIO_COMPAT_PAD_INPUTS_LSB)
++                 int(bool(pad_inputs)) << R.PIO_COMPAT_PAD_INPUTS_LSB |
++                 int(bool(input_stage)) << R.PIO_COMPAT_INPUT_STAGE_LSB)
+         self.bus.write(R.PIO_COMPAT, value)
+         self._pio_options = value
+
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index f6c3206e906286c1f1a203ee7d909a061de39948..e602542cb56f186ec516812dfbee7d93923bf77c 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -286,6 +286,7 @@ class Mimic:
+         self.pad_oe = 0             # 8 output enables (bidirectional pads only)
+         self.sync0 = 0
+         self.sync1 = 0
++        self.input_stage = 0
+         # Manchester receiver: the line sampled on the falling edge of the
+         # clock too, the decoder's state (mrx_sample), and the bit it holds
+         # for a machine's coded IN
+@@ -327,6 +328,8 @@ class Mimic:
+         """The 32-bit pin vector the state machines see this cycle."""
+         raw = self._pad_inputs(pads_in)
+         phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
++        if self.pio_compat & (1 << R.PIO_COMPAT_INPUT_STAGE_LSB):
++            phys = self.input_stage
+         if self.pio_compat & (1 << R.PIO_COMPAT_PAD_INPUTS_LSB):
+             return phys
+         v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
+@@ -408,6 +411,7 @@ class Mimic:
+         Returns the bus read data for a read, else None.
+         """
+         raw = self._pad_inputs(pads_in)
++        sampled = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
+         raw_mid = self._pad_inputs(self.pads_before if mid is None else mid)
+         self.pads_before = pads_in
+         mrx_pair = (self.cod_ctrl >> R.CODER_PAIR_LSB) & 15      # the receiver's pad, whether it is on or not
+@@ -686,6 +690,7 @@ class Mimic:
+             self.mrx_clock = host["mrx_clock"]
+
+         # input synchronisers
++        self.input_stage = sampled
+         self.sync1 = self.sync0
+         self.sync0 = raw
+         self.cycle += 1
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index 56c9d564b50bec39e78698903e1e2e1ac65a7d5b..e910f0dafb759b37b9f193f7e4b7b6b8c406c609 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -219,5 +219,6 @@ PIO_COMPAT_OUTPUTS_LSB = 0
+ PIO_COMPAT_MOV_LSB = 1
+ PIO_COMPAT_IGNORE_DELAY_LSB = 2
+ PIO_COMPAT_PAD_INPUTS_LSB = 3
+-PIO_COMPAT_WMASK = 0x0F
++PIO_COMPAT_INPUT_STAGE_LSB = 4
++PIO_COMPAT_WMASK = 0x1F
+ EXECCTRL_OUT_WMASK = 0x00FE0000

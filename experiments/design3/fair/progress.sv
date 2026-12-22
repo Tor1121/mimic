@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: Apache-2.0
+// Adapts the store/seq boundary from verif/formal/program/store.sv at
+// 01ea03688d35dbf126e0fecf8c6b68de5ba0c408. Here setup need not drain.
+// Check reset and arbitrary host induction separately from progress.
+module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val,
+    input [3:0] tx_full, rx_empty, rx_top, sm_enable, input [127:0] rx_head,
+    input [1:0] choose, input [6:0] h_addr, input [31:0] h_wdata,
+    input h_we, h_re, host_sequenced, live);
+
+    reg second = 0;
+    wire rst_n = second || live;
+    wire [6:0] addr, sw_addr;
+    wire [31:0] data, sw_data;
+    wire [3:0] hold, pend, pages_en;
+    wire [19:0] pend_page, page_pins;
+    wire [4:0] pg_page;
+    wire [1:0] owner, ew;
+    wire [5:0] word;
+    wire we, setup, go, busy, have, jump, wait_q, refill, fair_pages, h_bus, eng_imem;
+    wire idle = !setup && !go;
+    // Arbitrary host target decode also covers a buffered retry, even if
+    // host wires change. Only IMEM_DATA goes to the sequencer for the engine.
+    wire target = h_bus ? host_sequenced : addr == 16;
+    mimic_seq seq(.clk(clk), .rst_n(rst_n), .req(we && target), .req_imem(addr == 16),
+        .req_addr(addr), .req_data(data), .imem_ptr(5'b0), .imem_mask(4'b0),
+        .sw_setup(setup), .sw_go(go), .sw_addr(sw_addr), .sw_data(sw_data));
+    mimic_store store(.m_dout(m_dout), .clk(clk), .rst_n(rst_n),
+        .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata),
+        .c_addr(addr), .c_we(we), .c_wdata(data), .c_rdata(32'b0),
+        .seq_idle(idle), .seq_target(target), .seq_setup(setup),
+        .seq_addr(sw_addr), .seq_data(sw_data), .tx_full(tx_full), .rx_empty(rx_empty),
+        .rx_top(rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
+        .page_mask(page_mask), .page_val(page_val), .hold(hold), .pages_en(pages_en),
+        .pg_busy(busy), .pg_have(have), .pg_jump(jump), .pg_sm(owner),
+        .pg_word(word), .pend(pend), .wait_q(wait_q), .refill(refill), .ew(ew),
+        .fair_pages(fair_pages), .h_bus(h_bus), .eng_imem(eng_imem),
+        .pg_page(pg_page), .pend_page(pend_page), .page_pins(page_pins));
+
+    wire [3:0] serving = busy ? 4'b1 << owner : 0;
+    // This invariant is established by reset, then preserved even with
+    // arbitrary host activity. In particular, a host can queue a duplicate.
+    wire shape = !(setup && go) && hold == (pend | serving) && word <= 32 &&
+        (busy || (!have && !hold)) && (!have || word < 32) &&
+        (!jump || (busy && word == 32 && idle)) &&
+        (!ew[0] || setup) && (!ew[1] || go) &&
+        (!(wait_q || |ew) || (busy && word != 0 && !jump));
+
+    // The sequencer and the next fetch overlap. If a write was deferred,
+    // budget another acceptance, setup and go after the current write.
+    wire [2:0] seq_delay = (setup ? 3'd2 : go ? 3'd1 : 3'd0) + (wait_q ? 3'd3 : 3'd0);
+    wire [2:0] mem_delay = word == 32 || have ? 0 : refill ? 2 : 1;
+    wire [2:0] delay = seq_delay > mem_delay ? seq_delay : mem_delay;
+    wire [8:0] left = jump ? 1 : (32 - word)*3 + 2 + delay;
+
+    reg [1:0] saved_id;
+    wire [1:0] id = second ? saved_id : choose;
+    wire [1:0] distance = id - owner;  // modulo four
+    wire duplicate = serving[id] && pend[id];
+    wire [2:0] turns = duplicate ? 3'd4 : {1'b0, distance};
+    wire [8:0] rank = !hold[id] ? 0 : left + 100*turns;
+
+    wire ask = !hold[id] && pages_en[id] && |page_mask[5*id +: 5];
+    wire [4:0] asked_page = (page_pins[5*id +: 5] & ~page_mask[5*id +: 5]) |
+                            (page_val[5*id +: 5] & page_mask[5*id +: 5]);
+    reg [8:0] previous;
+    reg [4:0] queued_page, active_page;
+    reg release_due, requested, queued, active, enabled, was_reset;
+    always @(posedge clk) begin
+        second <= 1;
+        saved_id <= choose;
+        previous <= rank;
+        release_due <= jump && serving[id] && !pend[id];
+        requested <= ask;
+        queued <= pend[id] || ask;
+        queued_page <= ask ? asked_page : pend_page[5*id +: 5];
+        active <= serving[id] && !jump;
+        active_page <= pg_page;
+        enabled <= fair_pages;
+        was_reset <= !rst_n;
+    end
+
+    always @* begin
+        if (!second && rst_n) begin
+            assume (shape);
+            assert (h_bus || !we || (eng_imem && addr == 16) ||
+                (addr >= 32 && addr < 96 && (addr[3:0] == 4 || addr[3:0] == 6)));
+        end
+        if (second) begin
+            assert (shape);
+            if (was_reset) assert (!fair_pages && !busy && !hold);
+        end
+`ifndef STRUCTURE
+        assume (live && !h_we && !h_re);
+        if (!second) begin
+`ifdef PRIORITY
+            assume (!fair_pages);
+`else
+            assume (fair_pages);
+`endif
+            assert (!busy || (left >= 1 && left <= 100));
+            assert (rank <= (duplicate ? 500 : 400));
+            assert ((rank != 0) == hold[id]);
+        end else begin
+            assert (enabled == fair_pages);
+            // A ranking proof alone could be fooled by dropping a request.
+            assert (hold[id] == (requested || (previous != 0 && !release_due)));
+            if (active) assert (serving[id] && pg_page == active_page);
+            if (queued) begin
+                assert (pend[id] || serving[id]);
+                if (pend[id]) assert (pend_page[5*id +: 5] == queued_page);
+                else assert (pg_page == queued_page);
+            end
+            if (requested) assert (!duplicate && rank <= 400);
+            if (previous != 0) assert (rank < previous);
+        end
+`endif
+    end
+endmodule

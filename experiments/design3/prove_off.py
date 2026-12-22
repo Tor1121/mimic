@@ -5,6 +5,7 @@ First materialise both exact source trees with stage.py. Use the FF form of
 configuration memory as in the parent proof. The latch timing contract and
 both storage implementations in lockstep are separate checks.
 """
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -35,8 +36,19 @@ def build(work):
     assert split(a, gold[1], list(pairs)) == split(b, trial[1], list(pairs.values()))
     assert a["ports"].keys() == b["ports"].keys()
     extra = sorted(trial[1].keys() - set(pairs.values()))
-    controls = set(b["netnames"]["pio_compat"]["bits"] + b["netnames"]["output_modes"]["bits"])
-    assert len(controls) == 4 + 7 * 4 and controls <= set(extra)
+    controls = set()
+    enables = []
+    if "pio_compat" in b["netnames"]:
+        modes = b["netnames"]["output_modes"]["bits"]
+        options = b["netnames"]["pio_compat"]["bits"]
+        assert len(options) in (4, 5) and len(modes) == 28
+        controls.update(options + modes)
+        enables.append(f"(h_addr == 7'h6a && |h_wdata[{len(options)-1}:0])")
+    if "u_store.fair_pages" in b["netnames"]:
+        controls.update(b["netnames"]["u_store.fair_pages"]["bits"])
+        enables.append("(h_addr == 7'h6b && h_wdata[0])")
+    assert controls and controls <= set(extra)
+    activating = " || ".join(enables)
     assert all(trial[1][q][1] == "0" for q in controls)
     old_reset = [gold[1][q][1] for q in pairs]
     print(len(pairs), "shared bits,", len(extra), "added,", len(controls),
@@ -67,19 +79,19 @@ def build(work):
     top = ["module check(", ",\n".join(inputs) + ");", *wires,
            "reference a(" + ", ".join(ref) + ");",
            "variant b(" + ", ".join(rev) + ");",
-           "assign legal = rst_n && !(h_we && h_addr == 7'h6a && |h_wdata[3:0]);",
+           f"assign legal = rst_n && !(h_we && ({activating}));",
            "assign same = " + " &&\n".join(check) + ";",
            "assign invariant = ctrl_next == 0;",
-           "assign enable_from_reset = rst_n && h_we && !h_re && h_addr == 7'h6a &&",
+           f"assign enable_from_reset = rst_n && h_we && !h_re && ({activating}) &&",
            f"    h_wdata == 1 && past == {binary(old_reset)} && extra == 0;", "endmodule"]
     (work / "check.v").write_text("\n".join(top) + "\n")
     (work / "cores.json").write_text(json.dumps({"modules": {"reference": a, "variant": b}}))
 
 
-def prove(work):
+def prove(work, variant="b1"):
     for name, key in [("parent", "parent_src"), ("trial", "src")]:
-        print(name, spec()[key], flush=True)
-        extract(work, name, spec()[key])
+        print(name, spec(variant)[key], flush=True)
+        extract(work, name, spec(variant)[key])
     build(work)
     for fill in ("zero", "one"):
         run(work, f"""
@@ -101,5 +113,7 @@ def prove(work):
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run with assertions enabled")
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--variant", choices=["b1", *spec()["variants"]], default="b1")
     with tempfile.TemporaryDirectory() as temp:
-        prove(Path(temp))
+        prove(Path(temp), args.parse_args().variant)

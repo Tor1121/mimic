@@ -23,23 +23,35 @@ def require(actual, expected):
         raise ValueError(f"Expected {expected}, got {actual}")
 
 
-def spec():
-    return json.loads((HERE / "identity.json").read_bytes())
+def spec(variant="b1"):
+    root = json.loads((HERE / "identity.json").read_bytes())
+    root["patches"] = ["pio/compat.patch"]
+    root["layers"]["pio/compat.patch"] = root["patch_sha256"]
+    if variant != "b1":
+        root.update(root["variants"][variant])
+    return root
 
 
-def create(path):
-    s = spec()
+def create(path, variant="b1"):
+    s = spec(variant)
     old = json.loads((PREVIOUS / "identity.json").read_bytes())
     require((old["tree"], old["src"]), (s["parent"], s["parent_src"]))
-    patch = (HERE / "pio" / "compat.patch").read_bytes()
-    require(hashlib.sha256(patch).hexdigest(), s["patch_sha256"])
+    layers = []
+    for name in s["patches"]:
+        data = (HERE / name).read_bytes()
+        require(hashlib.sha256(data).hexdigest(), s["layers"][name])
+        layers.append(data)
     if path.exists():
         raise ValueError("Choose a fresh destination")
     subprocess.run([sys.executable, "-B", PREVIOUS / "stage.py", path], check=True, cwd=REPO)
     require(git(path, "write-tree"), s["parent"])
-    git(path, "apply", "--index", "--whitespace=error", "-", data=patch)
+    for patch in layers:
+        git(path, "apply", "--index", "--whitespace=error", "-", data=patch)
     names = git(path, "diff", "--cached", "--name-only", s["parent"])
-    require(set(names.splitlines()), ALLOWED)
+    allowed = set(ALLOWED) if "pio/compat.patch" in s["patches"] else set()
+    if "fair/order.patch" in s["patches"]:
+        allowed.update({"src/mimic_store.v", "sw/mimic/store.py", "src/mimic_regs.vh", "sw/mimic/regs.py"})
+    require(set(names.splitlines()), allowed)
     require(git(path, "diff", "--name-only"), "")
     require(git(path, "write-tree"), s["tree"])
     require(git(path, "write-tree", "--prefix=src/"), s["src"])
@@ -50,4 +62,6 @@ def create(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path, help="new worktree to create")
-    create(parser.parse_args().path.resolve())
+    parser.add_argument("--variant", choices=["b1", *spec()["variants"]], default="b1")
+    a = parser.parse_args()
+    create(a.path.resolve(), a.variant)

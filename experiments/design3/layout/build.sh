@@ -7,6 +7,7 @@ lab="$(cd "$(dirname "$0")/.." && pwd)"
 target="${1:?new work directory}"
 tools="$(realpath "${2:?tt-support-tools checkout}")"
 density="${3:?target density}"
+variant="${4:-b1}"
 pdk=ihp-sg13cmos5l
 pdk_ref=e73adb4045731ddec21634146d536380057f6a26
 image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
@@ -16,8 +17,9 @@ test -z "$(git -C "$tools" status --porcelain --untracked-files=no)"
 mkdir "$target"
 cd "$target"
 mkdir evidence
-python3 -B "$lab/stage.py" "$PWD/index" | tee evidence/stage.txt
+python3 -B "$lab/stage.py" "$PWD/index" --variant "$variant" | tee evidence/stage.txt
 tree=$(git -C index write-tree)
+printf '%s\n' "$variant" >evidence/variant.txt
 mkdir chip
 git -C index archive "$tree" | tar -x -C chip
 git -C "$tools" archive HEAD | (mkdir chip/tt && tar -x -C chip/tt)
