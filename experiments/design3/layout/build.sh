@@ -10,9 +10,7 @@ density="${3:?target density}"
 variant="${4:-b1}"
 routing="${5:-original}"
 pdk=ihp-sg13cmos5l
-pdk_ref=e73adb4045731ddec21634146d536380057f6a26
-image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
-image_id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+source "$lab/layout/toolchain.sh"
 test "$(git -C "$tools" rev-parse HEAD)" = a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
 test -z "$(git -C "$tools" status --porcelain --untracked-files=no)"
 mkdir "$target"
@@ -25,6 +23,7 @@ mkdir chip
 git -C index archive "$tree" | tar -x -C chip
 git -C "$tools" archive HEAD | (mkdir chip/tt && tar -x -C chip/tt)
 cp "$lab/identity.json" evidence/
+python3 -B "$lab/layout/dev4.py" adapt chip --evidence evidence
 cd chip
 ./tt/tt_tool.py --create-user-config --pdk "$pdk"
 python3 - "$density" <<'PY'
@@ -41,6 +40,7 @@ assert json.loads(new) == dict(json.loads(s), PL_TARGET_DENSITY_PCT=d)
 p.write_text(new)
 PY
 cp src/config_merged.json ../evidence/
+python3 -B "$lab/layout/dev4.py" config src/config_merged.json
 sha256sum src/*.v src/*.vh src/config*.json > ../evidence/source.sha256
 mounts=()
 case "$routing" in
@@ -59,17 +59,11 @@ esac
 if [[ "${PREPARE_ONLY:-0}" == 1 ]]; then exit 0; fi
 if [[ -z "${PDK_ROOT:-}" ]]; then
     export PDK_ROOT="$(realpath ..)/pdks/$pdk_ref"
-    mkdir -p "$PDK_ROOT"
-    while read -r sha asset; do
-        curl -fsSL --retry 3 "https://github.com/fossi-foundation/ciel-releases/releases/download/ihp-sg13-$pdk_ref/$asset" -o "../$asset"
-        echo "$sha  ../$asset" | sha256sum -c -
-        tar xf "../$asset" -C "$PDK_ROOT"
-    done < "$lab/layout/pdk.sha256"
+    mkdir -p "$(dirname "$PDK_ROOT")"
+    bash "$lab/layout/install_pdk.sh" "$PDK_ROOT"
 fi
 test -s "$PDK_ROOT/$pdk/libs.tech/librelane/config.tcl"
-if ! docker image inspect "$image_id" >/dev/null 2>&1; then docker pull "$image"; fi
-docker image inspect --format '{{.Id}}' "$image_id" | tee ../evidence/image.txt
-test "$(cat ../evidence/image.txt)" = "$image_id"
+check_dev4 ../evidence
 mkdir -p runs/wokwi
 date -u +%FT%TZ > ../evidence/start
 rc=0

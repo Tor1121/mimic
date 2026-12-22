@@ -21,6 +21,16 @@ def collect(folder):
     chip = folder / "chip"
     run = chip / "runs" / "wokwi"
     out.mkdir(exist_ok=True)
+    # Preserve both clean and failed runs, including the exact diagnostics of
+    # steps which do not reach state_out. Keep a fresh grid run separate.
+    grid = chip / "runs/grid"
+    if grid.is_dir():
+        for pat in ("resolved.json", "error.log", "warning.log", "*-mimic-checkpowergrid/*.log",
+                    "*-mimic-checkpowergrid/*.rpt", "*-mimic-checkpowergrid/state_*.json"):
+            for p in grid.glob(pat):
+                target = out / "repeat-grid" / p.relative_to(grid)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(p, target)
     states = {}
     audit = (out/"guide-overlay").exists()
     failed = not (out/"exit.code").is_file() or (out/"exit.code").read_text().strip() != "0"
@@ -46,7 +56,11 @@ def collect(folder):
                     "*-project-repairrouting/guides/guide-audit.json",
                     "*-openroad-globalplacement/openroad-globalplacement.log",
                     "*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",
-                    "*-openroad-stapostpnr/*/filter_unannotated.log", "*-mimic-openroad-irdropreport/irdrop.rpt",
+                    "*-openroad-stapostpnr/*/filter_unannotated.log", "*-openroad-irdropreport/irdrop.rpt",
+                    "*-openroad-irdropreport/*.log", "*-mimic-checkpowergrid/*.rpt",
+                    "*-mimic-checkpowergrid/*.log", "*-project-*/*.log",
+                    "*-openroad-generatepdn/*-grid-errors.rpt", "*-checker-powergridviolations/*.log",
+                    "*-magic-spiceextraction/*.log", "*-netgen-lvs/*.log", "*-netgen-lvs/reports/lvs.netgen.*",
                     "*-magic-drc/magic-drc.log", "*-magic-drc/reports/drc.magic.rpt",
                     "*-magic-spiceextraction/feedback.txt", "*-project-holdreserve/*.log",
                     "*-netgen-lvs/reports/lvs.rpt", "*-yosys-synthesis/reports/stat.rpt"):
@@ -77,8 +91,17 @@ def collect(folder):
                     judgements[0], out/"repair.json"]
             with (out/"guide-result.json").open("w") as f, (out/"guide-result.err").open("w") as err:
                 rc["guides"] = subprocess.run(args, stdout=f, stderr=err).returncode
-    for script in ("measure", "corners", "completion"):
+    for script in ("measure", "corners", "completion", "power"):
         src = (PRIOR / "reserve" if script == "completion" else PRIOR) / (script + ".py")
+        if script == "measure":
+            src = Path(__file__).with_name("metrics.py")
+        if script == "power":
+            with (out/"power.log").open("w") as log:
+                rc[script] = subprocess.run([sys.executable, "-B", Path(__file__).with_name("power.py"),
+                                             folder], stdout=log, stderr=subprocess.STDOUT).returncode
+            if rc[script]:
+                print((out/"power.log").read_text(), file=sys.stderr)
+            continue
         cmd = [sys.executable, "-B", src, run]
         if script == "measure" and (out / "placement").exists():
             cmd += ["--placement-run", out / "placement"]

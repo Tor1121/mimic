@@ -1,5 +1,40 @@
 # Which physical builds count?
 
+**E1 is frozen as the lead. C2 is the fallback.** Every current
+layout uses LibreLane **3.1.0.dev4** and its selected process revision
+`89d42ee6d2fd9b50b86a1aada6fee6673c3e6008`. The first run is one
+E1 placement at 49%. It must pass the custom steps, grid checks,
+native IR report, extraction and LVS before more placements start.
+The earlier [layout records](evidence) without a toolchain field are
+**3.1.0rc1 results for historical comparison only**. Read those
+archives with the tools at `819d9f57`. Do not use a database from
+that release to start a dev4 repair.
+
+The [adapter](dev4.py) works on the build copy. Before synthesis it
+checks the old configuration, verifies the original stripe code and
+replaces the check-only plugin with [one grid check](foundry.py).
+The clock and RTL are unchanged. The flow runs the following steps.
+
+1. ExtendPowerStripes returns the straps to the SRAM. Mimic.CheckPowerGrid
+   reads that database, checks both supplies and leaves the original
+   SRAM master in place. Any Tcl command failure stops the step.
+2. The original routing repair measures this chip and selects its
+   changes. Keep the trial records separate from the final extraction.
+3. OpenROAD.IRDropReport uses the timing step's output. The voltage
+   report must cover both nets. Magic.SpiceExtraction uses the process
+   LEF. Netgen compares the SPICE output to the circuit. Check both
+   the raw report and the error counts.
+4. Start with empty metrics and independently [repeat the grid
+   check](grid.py) on the exact final database and constraints.
+   [Read back the evidence](power.py) including hashes of the
+   reports, supply inputs, step outputs, image and SRAM LEF.
+
+The SHA-256 of the original SRAM LEF is
+`a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a`.
+It is the same file in the two process revisions. The image and
+four process archive digests identify the kit. A LEF digest alone
+cannot tell the releases apart. Keep all four downloads with the kit.
+
 The [experiment notebook](../../../docs/codex-experiment-3.md) keeps
 the trial history. Each route starts with a fresh detached worktree,
 the exact indexed source and the 48 MHz clock. Different requested
@@ -20,10 +55,15 @@ work=$(mktemp -d)
 tools=/absolute/path/to/tt-support-tools
 export PDK_ROOT="$work/process"
 bash "$lab/layout/install_pdk.sh" "$PDK_ROOT"
-bash "$lab/layout/build.sh" "$work/route" "$tools" 49 d2
+bash "$lab/layout/build.sh" "$work/route" "$tools" 49 e1
 bash "$lab/layout/grid.sh" "$work/route"
 python3 -B "$lab/layout/collect.py" "$work/route"
 ```
+
+The current layout target is E1 with C2 as the fallback. All 16
+timing comparisons on the board favour C2's one-clock offset. No
+further same-clock D2 layouts are planned. The [49% D2](evidence/d2-49.json)
+and [D1 guide trials](evidence/d1-49-preserve.json) were interrupted.
 
 The workflow runs collection after failure too. A pre-routing estimate
 or a stopped job is never a signoff result. A second experiment uses
@@ -69,7 +109,7 @@ The [list of suites](post-suites.json) is shipped with each verification
 archive. Both command lines below and the final decision require all
 twelve suites, even if every archive has the same shortened plan. The
 library can also grade a partial experiment against its own plan.
-For the first full set, use the three original C2 layouts from
+The historical rc1 set used the three original C2 layouts from
 [one run](https://github.com/Tor1121/mimic/actions/runs/51035967233).
 Their archive suffixes 40, 49 and 50 denote requests. Their measured
 initial densities are 48, 49 and 50 percent.
@@ -95,7 +135,7 @@ python3 -B "$lab/layout/assess.py" "$work/49.json" "$work/50.json" "$work/51.jso
   package tests. **Return** checks damaged reports and replies in
   both directions. **Inherited** compares both SPI transcripts to
   [the frozen workload results](../checks/tagged.json) and checks
-  all 5,724 (C2) or 5,726 (D2) state elements for unknowns in the
+  all 5,724 (C2), 5,726 (D2) or 5,742 (E1 target) state elements for unknowns in the
   receiver trial. The saved values exclude the SRAM cells. The test
   separately checks early SRAM access. The control reads use the
   same command bytes, timestamps, expected data and two inserted

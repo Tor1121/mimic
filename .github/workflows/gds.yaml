@@ -6,6 +6,9 @@ on:
 
 jobs:
   gds:
+    # This branch runs the selected variant through the design3 workflow.
+    # An explicit control run builds the unchanged root circuit separately.
+    if: github.ref != 'refs/heads/exp/design3' || startsWith(github.event.head_commit.message, '[root control]')
     runs-on: ubuntu-24.04
     steps:
       - name: checkout repo
@@ -13,9 +16,14 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Use the native dev4 checks with the original SRAM LEF
+        if: github.ref == 'refs/heads/exp/design3'
+        run: python3 -B experiments/design3/layout/dev4.py adapt .
+
       - name: Build GDS
         uses: TinyTapeout/tt-gds-action@ttihp27a
         with:
+          librelane-version: ${{ github.ref == 'refs/heads/exp/design3' && '3.1.0.dev4' || '' }}
           pdk: ihp-sg13cmos5l # or ihp-sg13g2
 
   precheck:
@@ -140,6 +148,9 @@ jobs:
         run: |
           # the liberty file of the process, at the commit of the PDK the build used
           PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26
+          if [[ "$GITHUB_REF" = refs/heads/exp/design3 ]]; then
+            PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+          fi
           curl -fsSL -o stdcell.lib $PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
           sha256sum stdcell.lib
       - name: The routed netlist is the Verilog

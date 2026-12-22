@@ -1,0 +1,151 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Stage the dev4 flow around a frozen circuit. Check its selection and retained evidence."""
+from argparse import ArgumentParser
+import hashlib
+import json
+from pathlib import Path
+import shutil
+
+HERE = Path(__file__).resolve().parent
+VERSION = "3.1.0.dev4"
+PDK = "ihp-sg13cmos5l"
+RAM = "RM_IHPSG13_1P_1024x16_c2_bm_bist"
+LEF = f"libs.ref/sg13cmos5l_sram/lef/{RAM}.lef"
+GRID = "design__power_grid_violation__count"
+STRIPES = "+OpenROAD.GeneratePDN"
+SUPPLY = "+Project.ExtendPowerStripes"
+REPAIR = "-OpenROAD.DetailedRouting"
+STEPS = {STRIPES: "Project.ExtendPowerStripes", SUPPLY: "Mimic.CheckPowerGrid",
+         REPAIR: "Project.RepairRouting"}
+OLD = {**STEPS, SUPPLY: "Mimic.SRAMCheckPowerGrid",
+       "OpenROAD.IRDropReport": "Mimic.OpenROAD.IRDropReport",
+       "Magic.SpiceExtraction": "Mimic.Magic.SpiceExtraction"}
+RESUME = {**STEPS, REPAIR: "Project.RestoreObstructions",
+          "+Project.RestoreObstructions": "Project.HoldReserve"}
+FILES = {"librelane_plugin_mimic.py": "foundry.py", "flow/check_power_grid.tcl": "foundry.tcl"}
+ORIGINAL = {"librelane_plugin_mimic.py": "8c2ebc59afc4184b43f8332a1f73516e7de9228ba8250392f187945fb52f0cf7",
+            "flow/check_power_grid.tcl": "7ded7d099011750e628dbd74670adaa1194bb79552151e87ea78605aad6d4715"}
+UNCHANGED = {"librelane_plugin_sram_pdn.py": "d29be95d737b7151113248f071aa2e28fe929db0a11f3c89978bfb2199ed2d89",
+             "odb_stripes.py": "c063dcc45d375f23c25736def0ea2c3b535ea07a2fe178032270d2dab0582d8c"}
+
+
+def identify():
+    return dict(version=VERSION,
+                image="sha256:0ee0c29375b52a4b4e5b567d18ce37f4e6d85207f5b27e6990fed347cd3e9b15",
+                manifest="sha256:af2405f5d48d8fe14d406ecce913811177a95e365e3b625859677307cace2469",
+                pdk="89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+                lef_sha256="a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a")
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def dump(path, record):
+    with path.open("x") as f:
+        json.dump(record, f, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def kit(root):
+    root = root.resolve()
+    require(digest(root / PDK / LEF) == identify()["lef_sha256"], "Different SRAM LEF")
+    require((root / PDK / "libs.tech/librelane/config.tcl").is_file(), "Missing PDK")
+    # The raw downloads have not been unpacked over an older kit.
+    sources = {}
+    for line in (HERE / "pdk.sha256").read_text().splitlines():
+        expected, name = line.split()
+        require(digest(root / name) == expected, f"Unexpected dev4 asset {name}")
+        sources[name] = expected
+    return dict(root=str(root), assets=sources, toolchain=identify())
+
+
+def validate(config, *, resolved=False, resume=False):
+    require(config["meta"]["flow"] == "Classic", "Different flow")
+    require(config["meta"]["substituting_steps"] == (RESUME if resume else STEPS),
+            "Unexpected step substitution")
+    for key in ("EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER", "RUN_IRDROP_REPORT", "RUN_LVS",
+                "ERROR_ON_PDN_VIOLATIONS", "ERROR_ON_ILLEGAL_OVERLAPS"):
+        require(config[key] is True, "Missing check " + key)
+    require(config["CLOCK_PERIOD"] == 20.833333, "48 MHz required")
+    require(list(config["MACROS"]) == [RAM], "Other SRAM")
+    target = "pdk_dir::" + LEF
+    if resolved:
+        require(config["meta"]["librelane_version"] == VERSION and config["PDK"] == PDK,
+                "Wrong LibreLane or PDK")
+        target = str(Path(config["PDK_ROOT"]) / PDK / LEF)
+        require(not config.get("EXTRA_LEFS"), "Unexpected extra LEF")
+    require(config["MACROS"][RAM]["lef"] == [target], "Changed SRAM LEF path")
+
+
+def fingerprint(chip):
+    files = {k: digest(chip / k) for k in (*FILES, *UNCHANGED, "src/config.json",
+                                          "librelane_plugin_route.py", "src/librelane_plugin_mimic_repair.py")}
+    for k, v in UNCHANGED.items():
+        require(files[k] == v, "Changed stripe code " + k)
+    for k, v in FILES.items():
+        require(files[k] == digest(HERE / v), "Changed checker " + k)
+    return files
+
+
+def adapt(chip, evidence=None):
+    """Only the build copy changes. Keep source identities and old test fixtures intact."""
+    path = chip / "src/config.json"
+    cfg = load(path)
+    require(cfg["meta"]["substituting_steps"] == OLD, "Unknown input flow")
+    for key, original in ORIGINAL.items():
+        require(digest(chip / key) == original, "Unexpected input " + key)
+    for key, value in UNCHANGED.items():
+        require(digest(chip / key) == value, "Unexpected stripe step")
+    for key in ("RUN_IRDROP_REPORT", "RUN_LVS", "ERROR_ON_PDN_VIOLATIONS", "ERROR_ON_ILLEGAL_OVERLAPS"):
+        require(key not in cfg, "Unexpected input control " + key)
+        cfg[key] = True
+    cfg["meta"]["substituting_steps"] = STEPS
+    # The tool that merges the config assigns the submission clock.
+    validate(dict(cfg, CLOCK_PERIOD=20.833333))
+    cfg.pop("//", None)
+    path.write_text(json.dumps(cfg, indent=2) + "\n")
+    for dest, src in FILES.items():
+        shutil.copyfile(HERE / src, chip / dest)
+    if evidence:
+        dump(evidence / "toolchain.json", identify())
+        dump(evidence / "flow-inputs.json", fingerprint(chip))
+
+
+def verify(work):
+    """Called on the original or independently reconstructed reports and final views."""
+    from power import check
+    evidence = work / "evidence"
+    require(load(evidence / "toolchain.json") == identify(), "Different toolchain")
+    require(load(evidence / "flow-inputs.json") == fingerprint(work / "chip"), "Altered flow input")
+    validate(load(evidence / "config_merged.json"))
+    require(load(evidence / "power.json") == check(work), "Power or layout evidence changed")
+
+
+if __name__ == "__main__":
+    p = ArgumentParser(description=__doc__)
+    p.add_argument("action", choices=("adapt", "pins", "kit", "verify", "config"))
+    p.add_argument("path", nargs="?", type=Path)
+    p.add_argument("--evidence", type=Path)
+    a = p.parse_args()
+    if a.action == "pins":
+        profile = identify()
+        print(profile["pdk"], profile["image"], profile["manifest"])
+    elif a.action == "kit":
+        print(json.dumps(kit(a.path), indent=2, sort_keys=True))
+    elif a.action == "adapt":
+        adapt(a.path, a.evidence)
+    elif a.action == "verify":
+        verify(a.path)
+    else:
+        validate(load(a.path))

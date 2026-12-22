@@ -1,5 +1,11 @@
 # Experiment 3 · One chip, two live links at 48 MHz
 
+**Current selection.** E1 is frozen for the first LibreLane
+3.1.0.dev4 placement. C2 is the fallback. All earlier physical
+layout results in this notebook use 3.1.0rc1 and are historical.
+Only [dev4 runs with the original SRAM LEF](../experiments/design3/layout)
+can qualify. Standalone synthesis comparisons have no routed slack.
+
 ## Ranked before building · December 22, 2026, 09:16 UTC
 
 The two-feature chip can switch between USB and Ethernet by changing
@@ -3713,3 +3719,140 @@ The two board reruns use the named recovery callback tested locally.
   version passed six widths in a local browser with no network
   requests and all labels visible. The first lost ACK forces a USB
   replay with no second copy of the corresponding network frame.
+
+### 21:14 UTC · Plan to check more of the extracted timing
+
+* **1.** Investigate indexing the names of the elaborated modules
+  in a private copy of the simulation delay reader. At 21:13 the
+  reference process had reached 22,328 of about 102,000 wire entries
+  after 1,863 CPU seconds in this shared machine. The loader walks
+  the scope to find an instance repeatedly. In a flat chip the
+  number of comparisons grows with netlist size for every lookup.
+  The judge would get a direct check of the delayed traces within
+  a shorter run time. This costs no cells. Keep all circuits, benches,
+  inputs, SDF text, path operations and existing test launchers
+  intact. Compare the output against the unmodified loader before
+  using this as an additional result. Keep the standard jobs running.
+* **2.** Avoid simplifying wires or replacing extracted delays with
+  single representative values. They would no longer test this
+  routing. Changing the clock rate would also defeat the comparison.
+  No new layouts proposed. New local tool work is secondary to the
+  pending placement and proof results.
+* The [C2 data stream proof](../experiments/design3/scope/evidence/c2-stream.json)
+  finished. Its three controls changed the stride, the address
+  sequence and the trigger cursor. All failed the expected property.
+  The separate E2 run matched E1 on the 318 board tests in 352
+  machine instances over 156,669 clocks with the watchdog disabled.
+  Turning it on in a control exposed the intentional difference on
+  clock 30. No new board reading is inferred.
+
+### 21:18–21:30 UTC · Clock inputs and next-state tests
+
+* The [latch and clock gate equivalence check](../experiments/design3/cells/e1.json)
+  finished both fills on E1 against C2. All 2,645 common flip-flops,
+  2,963 latches, 40 gate enables and 94 SRAM controls agreed.
+  Swapping whole clock banks failed the structural check. Crossing
+  one data input, one latch enable or one clock enable each produced
+  a counterexample on both fills. The domain and cost checks passed
+  all 26 tests. C2 against the tagged design has one fill left.
+* [All four machines](../experiments/design3/measured/properties.json)
+  passed three frames from arbitrary state. Eight required cases per
+  machine were possible. All ten deliberately changed machines
+  failed. Two frames had missed the effect of a retained write that
+  should have been withdrawn. Including the subsequent issue makes
+  it visible at the interface.
+* The [control comparison](../experiments/design3/fair/check_before_repair.py)
+  passed three groups of tests with nine damaged inputs. Only typical
+  timing is comparable at step 46. The other corners can still show
+  results from an earlier step. Two C2 reserve placements started
+  while the other two, all four E1 placements and the extra control
+  reports were still waiting.
+* The private delay reader compiled from the pinned source. For
+  four and 521 pairs of cells the original, rebuilt and indexed
+  loaders gave identical traces and path reports at both minimum
+  and maximum delay. All 2,100 transitions had the time calculated
+  from their two cell arcs and connecting wire. Each deliberate wire
+  change was caught. Started a local comparison with the existing
+  D2 50% slow image. This uses a completed route and creates no
+  placement or qualification result.
+
+### 21:34–21:38 UTC · New fabrication baseline, ranked before building
+
+All layout timing above this point is **LibreLane 3.1.0rc1,
+historical**. Single-unit maps and simulations are separate experiments.
+The running container reported 3.1.0rc1. The new baseline is **3.1.0.dev4**.
+The newer power-grid checker can produce false positives PSM-0043
+and PSM-0069. Use the original SRAM LEF in every dev4 step. Leave
+the grid, stripe extension, voltage-drop report, extraction and LVS on.
+
+1. **Prove the fabrication path first.** One ordinary E1 pilot
+   at 49%. Four programmed machines and the SRAM, no design change.
+   Use the dev4-selected PDK `89d42ee6` and the pinned Linux image.
+   Run ExtendPowerStripes, Mimic.CheckPowerGrid, the routing repair,
+   native OpenROAD IR report, native Magic extraction and Netgen
+   LVS. Repeat the grid check on the final database. Keep complete
+   failure logs. Do not start another layout until these steps pass.
+2. **Keep the evidence apart.** Record the tool and process, including
+   the LEF hash, before building. Bind those fields through reopening,
+   post-route checks and the three-density decision. Test rejection of
+   mixed data in addition to reading historical results. Costs one
+   new set of layouts and checks, no new gates. No rc1 result qualifies.
+3. **Only after the pilot**, replace the remaining E1 and C2
+   placements on dev4. Start a new C2 placement before any hold
+   work on it. Never convert an rc1 database. Prefer three strong
+   dev4 margins from a single design. Repeat the controls separately
+   for an equal comparison.
+
+The four E1 placements in 51153640081 were cancelled in the queue
+together with the two interface tests on that run. The pending
+automatic rc1 GDS run 51170874384 also shows cancelled. C2 requests
+40 and 49 in 51099195898 were running, 50 and 51 waiting. Both
+individual cancel requests returned HTTP 404. The published REST
+operations cancel a whole run. Doing so now would kill both active
+builds. Keep their results separate. The original post-route checks
+are on existing hardware. The E1 digital runs remain independent.
+The E1 schedule proof passed all four machines. All 232 existing
+documentation and README checks completed in the latest local run.
+
+### 21:40–21:49 UTC · Freeze E1, assemble one dev4 pilot
+
+* The third [unaltered Pico capture](../experiments/design3/pico/measured/2026-12-22/pico-2026-12-22-d3y.txt)
+  has 3,039 bytes and 92 rows. Both unattended IRQ WAIT probes
+  read `35000000`. The first follow-up is to put the lower
+  writer on the same pin as the waiting instruction in a two-machine
+  program and survey existing uses. The second is to replay and
+  tabulate all 92 observations against the previous hypotheses.
+  Counts 6 and 7 stay unsupported, with the shift rule recorded as
+  an observation. **Freeze E1**, including the instruction issue,
+  watchdog and side-set logic. No further hardware trials unless
+  a check fails. C2 remains the fallback.
+* The REST job cancellation path returned 404 twice. The REST
+  specification lists only run-level cancellation. The GraphQL
+  schema has no action to cancel an individual workflow job either.
+  C2 request 50 started in that same rc1 run by 21:41. Keep all
+  timing from this run historical. An automatic rc1 layout on every
+  push would also break the single-pilot rule. On this branch the
+  independent root circuit now has an explicit control trigger and
+  the same dev4 requirement. No tests changed.
+* The [kit selection](../experiments/design3/layout/dev4.py) came
+  from the dev4 distribution. The registry and four release archive
+  digests agree with the fetched files. The raw SRAM LEF at the
+  selected revision has SHA-256
+  `a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a`.
+  The original baseline file happens to be byte-identical. No
+  substitutions are allowed in dev4.
+* The first E1 preparation at 49% retained hardware tree
+  `7239f6f45000627f9e97f9d0e987a4254d120329`.
+  Only the layout configuration and grid checker change in the
+  build copy. The power-grid Tcl now lets command failures propagate.
+  Dev4 calls the LVS reports `lvs.netgen.rpt` and `lvs.netgen.json`.
+  Save both. Both workflow files passed actionlint. All 30 local
+  staging and rejection tests passed, including deliberate Tcl
+  failures on either supply. These are readiness tests. No dev4
+  physical pass is claimed here. The first pilot is the only new
+  layout in the next push.
+* The second C2 latch fill passed against candidate-A. The identical
+  three miswirings triggered counterexamples for each fill. The
+  old and indexed readers have now traversed a common portion of
+  a single existing timing image. The alternate reader resolved
+  44,120 modules and 203,661 wire endpoints with no fallback.

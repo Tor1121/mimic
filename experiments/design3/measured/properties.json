@@ -1,0 +1,33 @@
+{
+  "rtl": "f2b48c8f187b5c9510e3b451a7ed57fd26d12b978412039c808f6adbeb914904",
+  "solver": "bitwuzla",
+  "frames": 3,
+  "harness": "285bc4fa1f00a3bfdf3758e69b62c9d25621bda02db9e8cbf359124dd3b69903",
+  "reference": "63bb67dd77adaaa711cbf009539b10d20b75eb8b63e508c91192ba632e16b448",
+  "covers": {
+    "suppressed": "p_write 1 p_mov 1 p_allowed 0 p_pin_side 1",
+    "direction": "p_write 1 p_mov 1 p_dir 1 p_enable 0 p_dir_side 1",
+    "peek": "evaluate 1 op 4 p_peek 1 tx_empty 0",
+    "indexed": "evaluate 1 op 4 p_need 1 idx 31 rx_push 1",
+    "force": "forced 1 en 0 exec_new 1 stall 0",
+    "child": "evaluate 1 exec_valid 1 stall 1 forced 0",
+    "wait": "p_wait 1 exec_valid 0 phase 0",
+    "paused": "phase 1 forced 1 stall 0 delay 17"
+  },
+  "checks": {
+    "bypass": "bdd952c15728e86e05e4acb62b4bded184e86a12bd1e9f7520e81b191d1de81d",
+    "direction": "365e1ab60bb8856183cf5b0ab90e2f093f796c0f88379a541cd3d5d856e8cab8",
+    "stale": "2a3143cbb3e58b123f0e918c8143b0511dbf8e4e9c4e47e7010475f0eec20bde",
+    "side": "19f63a6456f16fb035799c3e2d76738a7010ac5933c7b140589521c458a53d66",
+    "fifo": "4f68de4c8abd84d75dcb3abc36acd76bfbd21cbd5247cff060e9781e4ade4b81",
+    "peek": "e37f9c08240f6cdae9a73bacdf068c55a329e0b4393e66e4a07de03ef2c1cdb0",
+    "child": "9536bdb789bb2ec2f956a4597dd39c67ae8d43e88dfcd5c6f685ad732361ff88",
+    "stalled": "588db265f0b1bb8601337052a8b71b367dffc65c29abb979856f52ca0ccd9c0f",
+    "irq": "6183618171c41a558163aec3b6a1b3897efba238881da2f0948645a5eef130e4",
+    "delay": "dc938f1b538c0c7e3e626ac6c0d6d09c0f65a5f11cfbf3f5a717b7ae961016f1",
+    "sm0": "174846521cf028234ce321d92864cde60ab2c97b7057dada90a9fbc50e3ffbeb",
+    "sm1": "174846521cf028234ce321d92864cde60ab2c97b7057dada90a9fbc50e3ffbeb",
+    "sm2": "174846521cf028234ce321d92864cde60ab2c97b7057dada90a9fbc50e3ffbeb",
+    "sm3": "174846521cf028234ce321d92864cde60ab2c97b7057dada90a9fbc50e3ffbeb"
+  }
+}

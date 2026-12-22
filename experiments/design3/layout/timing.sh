@@ -69,7 +69,7 @@ else
     repeating=1
     (
         cd "$chip"
-        image_id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+        source "$here/toolchain.sh"
         test -s "${PDK_ROOT:?}/ihp-sg13cmos5l/libs.tech/librelane/config.tcl"
         mkdir runs/delay-files
         docker run --rm --network none -v "$PDK_ROOT:$PDK_ROOT:ro" -v "$PWD:$PWD" -w "$PWD" \

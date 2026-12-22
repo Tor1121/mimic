@@ -156,3 +156,23 @@ def test_witnesses_and_proof_inputs():
         assert row["cases"] == (512 if trial.startswith("levels") else 64)
         assert row["off_control"] == ("identical" if trial.endswith("-03") else "rejected")
         digest(row["sha256"])
+
+
+def test_three_frame_property_record():
+    proof = read("properties")
+    assert proof["frames"] == 3 and proof["solver"] == "bitwuzla"
+    assert proof["rtl"] == read("maps")["maps"]["e1"]["sm_sha256"]
+    for field, path in (("harness", "properties.py"), ("reference", "observations.vh")):
+        assert proof[field] == sha256((HERE / path).read_bytes()).hexdigest()
+    assert set(proof["covers"]) == {
+        "suppressed", "direction", "peek", "indexed", "force", "child", "wait", "paused"}
+    machines = {f"sm{sm}" for sm in range(4)}
+    failures = {
+        "bypass", "direction", "stale", "side", "fifo", "peek", "child", "stalled", "irq", "delay"}
+    cases = proof["checks"]
+    assert set(cases) == machines | failures
+    for h in cases.values():
+        digest(h)
+    # Each clean input file is the same. The four IDs are synthesis parameters.
+    assert len({cases[key] for key in machines}) == 1
+    assert len(set(cases.values())) == 1 + len(failures)

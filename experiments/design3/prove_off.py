@@ -63,13 +63,26 @@ def build(work, separate=False):
     extra = sorted(trial[1].keys() - set(pairs.values()))
     controls = set()
     enables = []
+    from_c2 = "pio_compat" in a["netnames"]
+    activate_data = "h_wdata == 1"
     if "pio_compat" in b["netnames"]:
         modes = b["netnames"]["output_modes"]["bits"]
         options = b["netnames"]["pio_compat"]["bits"]
-        assert len(options) in (4, 5, 6) and len(modes) == 28
-        controls.update(options + modes)
-        enables.append(f"(h_addr == 7'h6a && |h_wdata[{len(options)-1}:0])")
-    if "u_store.fair_pages" in b["netnames"]:
+        assert len(options) in (4, 5, 6, 8) and len(modes) == 28
+        if from_c2:
+            assert len(a["netnames"]["pio_compat"]["bits"]) == 5 and len(options) == 8
+            shared = options[:5] + modes + b["netnames"]["u_store.fair_pages"]["bits"]
+            assert set(shared) <= set(pairs.values()) and len(extra) == 19
+            controls.update(options[5:])
+            enables.append("(h_addr == 7'h6a && |h_wdata[7:6])")
+            activate_data = "(h_wdata == 64 || h_wdata == 128)"
+        else:
+            controls.update(options + modes)
+            if len(options) == 8:
+                enables.append("(h_addr == 7'h6a && |(h_wdata[7:0] & 8'hdf))")
+            else:
+                enables.append(f"(h_addr == 7'h6a && |h_wdata[{len(options)-1}:0])")
+    if "u_store.fair_pages" in b["netnames"] and not from_c2:
         controls.update(b["netnames"]["u_store.fair_pages"]["bits"])
         enables.append("(h_addr == 7'h6b && h_wdata[0])")
     assert controls and controls <= set(extra)
@@ -108,7 +121,7 @@ def build(work, separate=False):
            "assign same = " + " &&\n".join(check) + ";",
            "assign invariant = ctrl_next == 0;",
            f"assign enable_from_reset = rst_n && h_we && !h_re && ({activating}) &&",
-           f"    h_wdata == 1 && past == {binary(old_reset)} && extra == 0;", "endmodule"]
+           f"    {activate_data} && past == {binary(old_reset)} && extra == 0;", "endmodule"]
     (work / "check.v").write_text("\n".join(top) + "\n")
     (work / "cores.json").write_text(json.dumps({"modules": {"reference": a, "variant": b}}))
 

@@ -10,7 +10,8 @@ import re
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from restore import HERE, IMAGE, corners, digest, load, measurements, one, require
+from restore import HERE, IMAGE, corners, digest, load, one, require
+from metrics import measurements
 
 HEX = r"[0-9a-f]{64}"
 
@@ -22,7 +23,18 @@ def inspect_reports(folder):
     expect = [identity["parent"], identity["parent_src"], source["tree"], source["src"]]
     hashes = [line.split()[-1] for line in (folder / "stage.txt").read_text().splitlines()]
     require(hashes == expect, "Unknown stage")
-    require((folder / "image.txt").read_text().strip() == IMAGE, "Unknown image")
+    image = (folder / "image.txt").read_text().strip()
+    current = (folder / "toolchain.json").exists()
+    if current:
+        import dev4
+        version = load(folder/"toolchain.json")
+        require(version == dev4.identify() and image == version["image"], "Unknown toolchain")
+        dev4.validate(load(folder/"config_merged.json"))
+        if (folder/"resolved.json").exists():
+            resolved = load(folder/"resolved.json")
+            dev4.validate(resolved, resolved=True, resume=(folder/"selection.json").exists())
+    else:
+        require(image == IMAGE, "Unknown image")
     config = load(folder / "config_merged.json")
     require(config["CLOCK_PERIOD"] == 20.833333, "Wrong period")
     start = datetime.fromisoformat((folder / "start").read_text().strip())
@@ -39,6 +51,8 @@ def inspect_reports(folder):
                   reported_checks=load(folder / "collection.json"),
                   last_step=sorted(path.name for path in folder.glob("[0-9]*-*") if path.is_dir())[-1])
     result["phase"] = "incomplete"
+    if current:
+        result["toolchain"] = version
     if not finished:
         result["interrupted"] = True
     # An interrupted route can still have a valid post-route STA report.

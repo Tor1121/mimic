@@ -81,7 +81,15 @@ the option undoes those changes.
 
 Repeat with both zero and one as fills for unspecified logic. Each
 run also requires a legal input and two witnesses that the new controls
-can actually be selected. The latch implementation has separate tests.
+can actually be selected.
+
+The separate [latch and clock-gate proof](../cells) follows
+all 2,645 shared flip-flops, 2,963 latches, and the 40 clock gates
+that drive 1,280 of the flip-flops. Both fills gave the same result.
+Swapping full clock banks failed the connectivity check. Forcing
+one wrong data input, latch enable or clock enable each gave a
+counterexample. The [E1 receipt](../cells/e1.json) identifies both
+circuits and the two writes that can enable the new modes.
 
 ```sh
 # From experiments/design3 after staging C2 and E1 in separate directories.
@@ -124,6 +132,38 @@ also runs C2's original software against E1 on the 623 supplied rows.
 ```sh
 python3 -B checks/pins.py /tmp/e1 /tmp/e1-ff measured --storage ff
 python3 -B checks/pins.py /tmp/e1 /tmp/e1-latch measured --storage latch
+```
+
+## What happens on an arbitrary edge?
+
+[The assertions](observations.vh) leave the machine state, the
+next instruction, host traffic, interrupt flags and a five-bit
+pin index free. The write test derives the selected MOV bit from
+the source, inversion and bit reversal. It checks both planes,
+including side-set, and the write retained for the next clock.
+The plane comparison excludes a separate Manchester return half.
+The queue test derives whether each possible instruction needs a
+transfer, blocks or peeks. It checks both the data and its count
+before any independent background refill. In measured mode the status
+bit distinguishes an ordinary EXEC child that stalled from one still
+waiting for its first attempt. A forced word has its own status rule.
+
+The [proof driver](properties.py) checks the consequences of one
+arbitrary transition. Its clocked assertions inspect the saved
+transition on the second edge. The solver first sees those results
+in frame three. All four machine IDs passed with eight activity
+witnesses each. Ten single changes to machine zero failed. They
+include retaining a suppressed write, suppressing direction or
+side-set writes, popping a peek, dropping a delay, and saving
+the wrong IRQ number. These symbolic witnesses demonstrate that
+the cases can occur given the free inputs. Use the native traces
+for examples reached from reset. The [record](properties.json)
+identifies the checked source, monitor and altered copies.
+
+```sh
+python3 -B measured/properties.py /tmp/e1 /tmp/e1-assertions
+cmp /tmp/e1-assertions/proof.json measured/properties.json
+python3 -B -m pytest -q measured/test_costs.py
 ```
 
 ## What the changes cost

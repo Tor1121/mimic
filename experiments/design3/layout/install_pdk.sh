@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Expand the technology assets used by the original layout in an empty directory.
+# Install the four release archives pinned by the dev4 flow in a fresh directory.
 set -euo pipefail
 lab=$(realpath "$(dirname "$0")")
-pdk_ref=e73adb4045731ddec21634146d536380057f6a26
+source "$lab/toolchain.sh"
 mkdir "${1:?new PDK directory}"
 cd "$1"
 while read -r sha asset; do
@@ -13,3 +13,4 @@ while read -r sha asset; do
     tar xf "$asset"
 done < "$lab/pdk.sha256"
 test -s ihp-sg13cmos5l/libs.tech/librelane/config.tcl
+python3 -B "$lab/dev4.py" kit .

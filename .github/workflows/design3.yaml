@@ -34,7 +34,8 @@ jobs:
           if-no-files-found: error
 
   design3-routes:
-    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[measured design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
+    # Exactly one route while the native dev4 checks are being confirmed.
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[dev4 pilot]')
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:
@@ -42,14 +43,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: >-
-          ${{ fromJSON(startsWith(github.event.head_commit.message, '[fair design3]')
-          && '[{"variant":"fair","density":47,"plan":"original"},
-          {"variant":"fair","density":48,"plan":"original"}]'
-          || '[{"variant":"e1","density":49,"plan":"original"},
-          {"variant":"e1","density":50,"plan":"original"},
-          {"variant":"e1","density":51,"plan":"original"},
-          {"variant":"e1","density":52,"plan":"original"}]') }}
+        include:
+          - {variant: e1, density: 49, plan: original}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -66,7 +61,7 @@ jobs:
           python-version: '3.11'
       - name: Install the support tool dependencies
         run: python -m pip install -r tools3/requirements.txt
-      - name: Build the staged circuit at 48 MHz
+      - name: Build the frozen E1 circuit at 48 MHz with LibreLane 3.1.0.dev4
         timeout-minutes: 337
         run: bash experiments/design3/layout/build.sh trial tools3 ${{ matrix.density }} ${{ matrix.variant }} ${{ matrix.plan }}
       - name: Repeat supply checks using the final database and no inherited counts
@@ -75,6 +70,22 @@ jobs:
       - name: Check timing, latches and memory geometry
         if: always() && hashFiles('trial/chip/flow.log') != ''
         run: python3 -B experiments/design3/layout/collect.py trial
+      - name: Verify both grid checks, both rail reports, extraction, LVS and custom steps
+        run: python3 -B experiments/design3/layout/dev4.py verify trial
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-diagnostics
+          path: |
+            trial/chip/flow.log
+            trial/chip/runs/**/*.log
+            trial/chip/runs/**/feedback.txt
+            trial/chip/runs/**/*grid-errors.rpt
+            trial/chip/runs/**/reports/lvs.netgen.*
+            trial/chip/runs/**/irdrop.rpt
+            trial/chip/runs/**/reproducible/*.tcl
+            trial/chip/runs/**/reproducible/*.sh
+            trial/evidence/*.err
       - name: Recompute guide classifications from the read-only repair input
         if: always() && matrix.plan == 'preserve' && hashFiles('trial/capture/before.odb') != ''
         run: bash experiments/design3/layout/reinspect.sh trial
@@ -370,7 +381,9 @@ jobs:
             edits/stimulus.hex
 
   design3-post:
-    if: startsWith(github.event.head_commit.message, '[post design3]') || startsWith(github.event.head_commit.message, '[reserve design3]')
+    # No pre-dev4 archive may start a new repair. Replace these inputs only
+    # after the native power and LVS pilot has been read back.
+    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[post design3]') || startsWith(github.event.head_commit.message, '[reserve design3]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:

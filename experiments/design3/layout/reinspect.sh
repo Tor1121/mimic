@@ -7,7 +7,7 @@ work=$(realpath "${1:?selected guide experiment}")
 reports=$work/evidence
 guide=$reports/guide-overlay
 test -s "$work/capture/before.odb"
-id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+source "$here/toolchain.sh"
 expected=$(python3 -B -c 'import sys,json;print(json.load(open(sys.argv[1]))["state_in"]["odb"])' "$reports/repair.json")
 python3 -B "$here/guides/stage.py" "$work/chip/verif/layout/obstacle.py" "$guide" --check
 mkdir "$reports/inspection"

@@ -10,14 +10,13 @@ tools=$(realpath "${3:?support tools}")
 variant=$(cat "$base/evidence/variant.txt")
 density=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["requested"])' "$base/evidence/verified.json")
 shift 3
+source "$here/toolchain.sh"
 PREPARE_ONLY=1 bash "$here/build.sh" "$work" "$tools" "$density" "$variant"
+cmp "$work/evidence/toolchain.json" "$base/evidence/toolchain.json"
+python3 -B "$here/dev4.py" verify "$base"
 python3 -B "$here/delay.py" "$base" "$work" "$@"
-image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
-id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
 test -s "${PDK_ROOT:?use the pinned PDK}/ihp-sg13cmos5l/libs.tech/librelane/config.tcl"
-if ! docker image inspect "$id" >/dev/null 2>&1; then docker pull "$image"; fi
-docker image inspect --format '{{.Id}}' "$id" | tee "$work/evidence/image.txt"
-test "$(cat "$work/evidence/image.txt")" = "$id"
+check_dev4 "$work/evidence"
 cd "$work/chip"
 mkdir -p runs/wokwi
 date -u +%FT%TZ > ../evidence/start

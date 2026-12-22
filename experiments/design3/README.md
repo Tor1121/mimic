@@ -1,5 +1,9 @@
 # Experiment 3
 
+**E1 is frozen for layout. C2 is the fallback.** Only [dev4
+builds with the original SRAM LEF](layout) can qualify now.
+LibreLane 3.1.0rc1 timing is kept separately as historical evidence.
+
 Open [the offline pin viewer](viewer/mimic.html) locally to follow a USB report
 into an Ethernet frame, then follow a [different reply](loop) back to
 the same USB port. Enter new data to [run the circuit](live) locally.
@@ -13,7 +17,8 @@ error on TD− with four probes and then with only three.
 For a start at address zero, see the
 [63-packet startup](boot) with a late choice of report. A separate
 [two-chip run](bridge) starts at USB address zero, rejects a damaged
-network report and transfers two new ones. The first ACK disappears
+network report and transfers two new ones. Follow it on the
+[offline timeline](bridge/timeline.html). The first ACK disappears
 on the cable. USB retries and the network still sees one copy.
 Switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).
@@ -46,7 +51,7 @@ complete test results with the matching source ID count for submission.
 | `d1` | C2 with [immediate instruction issue](immediate) |
 | `d2` | Same instructions as D1, [parallel selector and watchdog decode](immediate) |
 | `e1` | C2 plus [the measured RP2040 behaviours](measured). The Pico released the counter one clock after IRQ_FORCE in all 16 rounds, as on main, C2 and E1. Direct issue in D1/D2 missed all 16 |
-| `e2` | E1 with a separate [watchdog correction](variants/watchdog.patch) so an abandoned wait cannot delay its handler. The watchdog is a Mimic extension |
+| `e2` | E1 with a separate [watchdog correction](variants/watchdog.patch) so an abandoned wait cannot delay its handler. The watchdog is a Mimic extension. E2 [reproduces E1's results](pico/E2.md) on the board traces with the watchdog disabled |
 
 See the [differences and costs](../../docs/design3-compatibility.md),
 [Pico comparison](pico), [SDK loader](pico/SDK.md), [USB report sender](report),

@@ -9,12 +9,14 @@ suite=${3:?suite}
 tools=${4:?support checkout}
 base=${5:?path prefix of unpacked archives}
 PREPARE_ONLY=1 bash "$here/build.sh" trial "$tools" "$density" "$variant"
+readarray -t profiles < <(find "$base-reports" -type f -name toolchain.json)
+test "${#profiles[@]}" = 1
+cmp trial/evidence/toolchain.json "${profiles[0]}"
 args=()
 if [[ -d "$base-paths" ]]; then args+=(--paths "$base-paths"); fi
 if [[ -d "$base-capture" ]]; then args+=(--capture "$base-capture"); fi
 if [[ "$suite" == reserve || "$suite" == physical || ( "$suite" == timed-* && ! -d "$base-delays" ) ]]; then
-    id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
-    image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+    source "$here/toolchain.sh"
     if ! docker image inspect "$id" >/dev/null 2>&1; then docker pull "$image"; fi
     test "$(docker image inspect --format '{{.Id}}' "$id")" = "$id"
 fi

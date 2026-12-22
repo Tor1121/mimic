@@ -3,7 +3,7 @@
 # Only for early archives with checksums but no copies of PNL, VH and JSON_H.
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
-id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+source "$here/toolchain.sh"
 work=$(realpath "${1:?staged chip}")
 reports=$(realpath "${2:?reports}")
 database=$(realpath "${3:?database}")

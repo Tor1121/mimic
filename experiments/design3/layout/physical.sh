@@ -7,7 +7,7 @@ work=$(realpath "${1:?restored trial}")
 out=$(realpath "${2:?output}")
 chip="$work/chip"
 run="$chip/runs/wokwi"
-image_id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+source "$here/toolchain.sh"
 cd "$chip"
 test -s "${PDK_ROOT:?}/ihp-sg13cmos5l/libs.tech/librelane/config.tcl"
 macro="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram"
