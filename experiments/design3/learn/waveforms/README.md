@@ -64,7 +64,7 @@ to ready interval in 18 trials was 589 clocks with divider 1 and
 585 with divider 3. The 397-clock bound applies separately to
 each fresh load, through release. It excludes execution.
 
-The six direct runs use 86,092 clocks per new circuit (C2 and D2).
+The six direct runs use 86,092 clocks per circuit (C2, D2 and E1).
 The two priority controls also ran for 21,696 clocks on candidate-A.
 Each replay checks the actual outputs, enables and memory readback.
 The [independent reader](observe.py) reconstructs the samples from
@@ -111,8 +111,8 @@ stream even though this particular word spent four clocks in
 transit. Two synchronizer clocks precede the push. From the
 original pad sample the upper bound is six clocks.
 
-The [measured distribution](observed.json) was identical for C2
-and D2. In 1,730 service clocks, 559 page reads shared that port
+The [measured distribution](observed.json) was identical for C2,
+D2 and E1. In 1,730 service clocks, 559 page reads shared that port
 with 480 recorded halfwords. The latencies from push to write
 were two clocks 315 times, three clocks 160 times and four clocks
 five times. Address 511 was written before the first query.

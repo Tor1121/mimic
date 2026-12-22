@@ -4568,3 +4568,22 @@ experiment still uses the pinned repository checker and a second
 integer check. A real clearance on the 1 nm placement grid is
 already larger than the tolerance. Neither check permits an entry
 over metal.
+
+#### 23:50 UTC · E1 package traffic and writes under contention
+
+Reopened the seven groups of XML and raw pin logs in
+[the E1 links archive](https://github.com/Tor1121/mimic/actions/runs/51158753845/artifacts/17607880779).
+All ten passed. They include USB and Ethernet working together,
+the return path through a real UDP socket, retries, timed reports,
+recovery and the board image. Each named simulation duration in
+the E1 XML equals its C2 and D2 counterpart. Checking durations
+alone would miss a changed response. The pin tests compare the
+actual responses too. Reassembled all 21 pinned digital archives.
+The three E1 suites agree on the circuit, with seven still due.
+
+The E1 reset run of the [waveform recorder](../experiments/design3/learn/waveforms)
+reproduced the complete store event summary. There were 559 page
+reads while storing 480 generated instructions in 1,730 service
+clocks. The wait from push to write was two clocks 315 times,
+three clocks 160 times, and four clocks five times. A fresh
+audit of the raw log and input file gave the same counts.
