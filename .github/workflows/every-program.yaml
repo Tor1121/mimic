@@ -18,6 +18,10 @@ jobs:
         with:
           version: '2026-06-01'
           github-token: ${{ github.token }}
+      - name: Compare all words and side-set settings
+        run: |
+          python3 verif/formal/program/encodings.py
+          sh verif/formal/program/decode.sh
       - name: Reach all nine instructions within four clocks
         working-directory: verif/formal
         run: sby -f every.sby cover
