@@ -133,3 +133,21 @@ Review each measurement and the original logs. In particular confirm
 the IR and extraction steps each used the 32 verified cuts, the IR step
 restored the master, both rails are connected, LVS completed, and the
 precheck ran the full deck. A missing result remains open.
+
+### 16:23 · All 32 gap checks passed
+
+The [gap audit](../experiments/double_store/gaps.py) regenerated the wide
+supply map from the build kit and matched the stored map exactly. It
+intersected the recursive Metal4 drawing layer (50/0) with both the
+entire gap between each pair of pins and the corresponding cut including
+the extra side clearance. [All 32 intersections were empty](../experiments/double_store/results/gaps.txt).
+For each gap I added a 100 by 100 database-unit square to a temporary
+GDS, read it back, regenerated its map and required the trim to reject
+that metal. All 32 separate controls failed for that reason. The last
+line records the original LEF and GDS digests. This tests the SRAM's
+own Metal4 before the chip's supply stripes cross it.
+
+The ordinary post-clock-tree repair inserted 4,664 hold buffers.
+Global routing reached extra iterations and relaxed the nondefault
+routing rule on eight clock nets to reduce congestion. The later
+extra hold pass remains gated on the full first layout.
