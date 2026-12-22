@@ -1,0 +1,31 @@
+protocol	input	hz	sequences	exit	stdout	stderr_bytes
+Epson	epson0/epson-40-0-0.txt	38400	3	0	<LF>	0
+Epson	epson0/epson-40-0-1.txt	38400	3	0	<LF>	0
+Epson	epson1/epson-40-1-0.txt	38400	3	0	<LF>	0
+Epson	epson1/epson-40-1-1.txt	38400	3	0	<LF>	0
+Epson	epson2/epson-40-2-0.txt	38400	3	0	<LF>	0
+Epson	epson2/epson-40-2-1.txt	38400	3	0	<LF>	0
+Epson	epson3/epson-8-0-0.txt	38400	3	0	<LF>	0
+Epson	epson3/epson-8-0-1.txt	38402	3	0	<LF>	0
+Epson	epson4/epson-8-1-0.txt	38401	3	0	<LF>	0
+Epson	epson4/epson-8-1-1.txt	38402	3	0	<LF>	0
+Epson	epson5/epson-8-2-0.txt	38401	3	0	<LF>	0
+Epson	epson5/epson-8-2-1.txt	38402	3	0	<LF>	0
+Xiaomi	xiaomi-00/0-good.txt	36000	2	0	<LF>	0
+Xiaomi	xiaomi-00/0-bad.txt	36000	2	0	<LF>	0
+Xiaomi	xiaomi-10/1-good.txt	35999	2	0	<LF>	0
+Xiaomi	xiaomi-10/1-bad.txt	35999	2	0	<LF>	0
+Xiaomi	xiaomi-20/2-good.txt	35999	2	0	<LF>	0
+Xiaomi	xiaomi-20/2-bad.txt	36000	2	0	<LF>	0
+Humax 4Phase	humax-40000000-00/good.txt	55999	2	0	Humax 4Phase: {D=20,S=27,F=50}	0
+Humax 4Phase	humax-40000000-00/bad.txt	56001	2	0	Humax 4Phase: {D=20,S=24,F=50}	0
+Humax 4Phase	humax-5600000-00/good.txt	56000	2	0	Humax 4Phase: {D=20,S=27,F=50}	0
+Humax 4Phase	humax-5600000-00/bad.txt	56000	2	0	Humax 4Phase: {D=20,S=24,F=50}	0
+Humax 4Phase	humax-5600000-10/good.txt	56000	2	0	Humax 4Phase: {D=23,S=62,F=70}	0
+Humax 4Phase	humax-5600000-10/bad.txt	56000	2	0	Humax 4Phase: {D=20,S=2,F=64}	0
+Humax 4Phase	humax-40000000-10/good.txt	56002	2	0	Humax 4Phase: {D=23,S=62,F=70}	0
+Humax 4Phase	humax-40000000-10/bad.txt	56000	2	0	Humax 4Phase: {D=20,S=2,F=64}	0
+Humax 4Phase	humax-5600000-20/good.txt	56000	2	0	Humax 4Phase: {D=44,S=30,F=106}	0
+Humax 4Phase	humax-5600000-20/bad.txt	56000	2	0	Humax 4Phase: {D=32,S=18,F=10}	0
+Humax 4Phase	humax-40000000-20/good.txt	56000	2	0	Humax 4Phase: {D=44,S=30,F=106}	0
+Humax 4Phase	humax-40000000-20/bad.txt	55999	2	0	Humax 4Phase: {D=32,S=18,F=10}	0

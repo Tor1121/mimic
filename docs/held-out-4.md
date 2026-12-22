@@ -320,3 +320,47 @@ In the same Bash shell, use `read -r randomness` and paste just the verified
 64 lowercase hex characters. Run the registered `draw` command. Use
 `IFS= read -r name` and paste one exact output line before `task`.
 Repeat for the four selected names. Quotes preserve spaces and case.
+
+### After the round, not scored
+
+**Only Humax 4Phase yielded named readings.** The organiser committed
+the [gap rule](../verif/heldout/draw4/bracket-rule.md) in
+[`5956684`](https://github.com/Tor1121/mimic/commit/595668486b0c1698a941f656290efc20acae3a68)
+and froze both sets of verdicts in
+[`97c161d`](https://github.com/Tor1121/mimic/commit/97c161de6d6a7660e58cd81befb01b881d0a0e50)
+before the [diagnostic run](../verif/heldout/draw4/after/times.txt).
+
+Take each full flat capture from the unchanged test, including each
+writer's wrong-program control. End a sequence **after every measured
+space of at least 5,000 µs**, including that space. Put square brackets
+around the resulting sequences on one line. No duration, ordering,
+carrier frequency, protocol name or decoder option changed. Removing
+the delimiters and their separating spaces restored all 30 original
+files byte for byte. There was no second split.
+
+| Press and chip clocks | Measured gaps ending sequences, µs | Original | Same inputs, wrong program |
+| --- | --- | --- | --- |
+| Epson · 40 and 8 MHz | 75,000, 75,000, 250,000 | 6 blank | 6 blank |
+| Xiaomi · 40 MHz | Two equal gaps per press, 11,600, 9,280 or 11,020 by seed | 3 blank | 3 blank |
+| Humax 4Phase · 40 and 5.6 MHz | 89,960, 89,960 | D/S/F = (20,27,50), (23,62,70), (44,30,106) at both clocks | D/S/F = (20,24,50), (20,2,64), (32,18,10) at both clocks |
+
+All 30 strict invocations exited 0 with empty stderr. Each Humax
+original matched its seed and each control lost that match. These
+are direct decoder readings. The delivered Humax test still fails
+on flat input and its parser expects additional frame metadata.
+For Epson and Xiaomi the blanks provide no positive reading to lose.
+Both formulas begin with a zero-or-more repeat and have no separate
+introduction. A gap identifies a boundary but cannot tell the decoder
+that its introduction should be empty. This experiment establishes
+only what happened with this one split.
+
+The [per-file record](../verif/heldout/draw4/after/results.tsv) lists
+measured Hz, sequence count, exit status and readings. It shows a lone
+line feed as `<LF>` and omits the leading tab on named results. The
+[raw archive](../verif/heldout/draw4/after/decoder.tar.gz) contains each
+bracketed input and both output streams. To repeat, use the matching
+file and Hz from the record with the same Java 21 command.
+
+```sh
+java -jar "$IRP_JAR" decode --strict --keep-defaulted --protocol "$name" --frequency "$hz" --input "$file"
+```
