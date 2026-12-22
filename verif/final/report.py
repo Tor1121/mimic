@@ -7,11 +7,14 @@ import sys
 import traceback
 
 import audit
+import reset_check
 from record import TOP, capture, check, digest, git
 
 TASKS = {
     "layout": ["GDS signal connectivity"],
-    "slow": ["Slow SDF pins"], "typ": ["Typical SDF pins"], "fast": ["Fast SDF pins"],
+    "slow": ["Slow SDF pins", "Slow reset within one clock"],
+    "typ": ["Typical SDF pins", "Typical reset within one clock"],
+    "fast": ["Fast SDF pins", "Fast reset within one clock"],
     "power": ["Idle power", "UART power", "USB power"],
     "replay": ["Software replay"],
 }
@@ -55,6 +58,10 @@ def evaluate(task, work, sub):
         log = work / "idle/power.log"
     else:
         results = [audit.timed(work, task)]
+        try:
+            results.append(reset_check.score(work))
+        except (ValueError, OSError) as error:
+            results.append([False, str(error)])
         log = work / "sta.log"
     sta = capture(r"OpenSTA (\S+)", log.read_text())
     tools = f"OpenSTA {sta}, {version('iverilog', '-V')}, cocotb {version('cocotb-config', '--version')}"
@@ -116,7 +123,11 @@ def render(record, directory):
             groups.setdefault(", ".join(corners), []).append(f"`{name}`")
         for corners, names in groups.items():
             lines += [f"**{corners}** ({len(names)}) " + ", ".join(names), ""]
-    lines += ["", "SDF verdicts cover completed tests only. The test clocks and stimuli are unchanged. "
+    lines += ["", "The original 1 ns reset assertion was written for simulation without wire delays. "
+              "It still counts in the SDF pin verdict. The separate limit allows one 48 MHz period "
+              "(20.833 ns) for bus handoff after reset. All eight enables must drop and stay off, "
+              "and dedicated outputs must settle low for the rest of the 100 ns observation.",
+              "", "SDF verdicts cover completed tests only. The test clocks and stimuli are unchanged. "
               "The simulator uses unconditional delays, one SRAM bus delay and no dynamic timing checks.",
               "", "GDS coverage ends at named cell pins. Power uses functional gate VCD, typical libraries "
               "and nominal SPEF at 48 MHz. It excludes pad loads, board losses and delay glitches. "

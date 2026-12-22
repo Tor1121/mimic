@@ -7,8 +7,12 @@ from pathlib import Path
 import cocotb
 from cocotb.triggers import Timer
 
+from release import measure
 
-def register(fullname):
+RESET = "test.reset_held_releases_the_pads"
+
+
+def register(fullname, skip):
     mod, name = fullname.split(".")
     body = getattr(importlib.import_module(mod), name).func
 
@@ -17,9 +21,12 @@ def register(fullname):
         with open("started.txt", "a") as out:
             print(fullname, file=out)
         try:
-            await body(dut)
+            if fullname == RESET:
+                await measure(dut, body)
+            else:
+                await body(dut)
         finally:
-            if time.time() >= float(os.environ["DEADLINE"]):
+            if "DEADLINE" in os.environ and time.time() >= float(os.environ["DEADLINE"]):
                 # Pinned cocotb checks this flag before starting each test.
                 for pending in cocotb._regression_manager._test_queue:
                     pending.skip = True
@@ -27,8 +34,10 @@ def register(fullname):
             print(fullname, file=out)
 
     run.__qualname__ = run.__name__ = name
-    globals()[name] = cocotb.test()(run)
+    globals()[name] = cocotb.test(skip=skip)(run)
 
 
-for case in Path(__file__).with_name("order.txt").read_text().split():
-    register(case)
+cases = Path(__file__).with_name("order.txt").read_text().split()
+completed = int(os.getenv("COMPLETED_CASES", "0"))
+for index, case in enumerate(cases):
+    register(case, index < completed and case != RESET)

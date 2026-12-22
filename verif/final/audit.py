@@ -1,5 +1,6 @@
 """Reject vacuous runs, missing annotation, skipped replay or substituted activity."""
 from collections import Counter, defaultdict
+import filecmp
 import math
 import re
 import xml.etree.ElementTree as ET
@@ -121,22 +122,45 @@ def annotate(folder, corner):
             f"Separate static reset-to-OE estimate {lo:.4f}–{hi:.4f} ns")
 
 
-def timed(folder, corner):
-    detail = annotate(folder, corner)
+def pin_run(folder, expected):
     started = (folder / "started.txt").read_text().split()
     passed = (folder / "passed.txt").read_text().split()
-    check(started and started == CASES[:len(started)] and len(set(started)) == len(started),
+    check(started and started == expected[:len(started)] and len(set(started)) == len(started),
           "empty or invalid pin test selection")
     cases = ET.parse(folder / "results.xml").findall(".//testcase")
     check(len(cases) == len(CASES), "missing test results")
+    ran = [(n, c) for n, c in zip(CASES, cases) if c.find("skipped") is None]
     check([c.get("name") for c in cases] == [n.split(".")[1] for n in CASES]
-          and all(c.find("skipped") is not None for c in cases[len(started):])
-          and all(float(c.get("sim_time_ns")) > 0 for c in cases[:len(started)]),
+          and [n for n, _ in ran] == started
+          and all(float(c.get("sim_time_ns")) > 0 for _, c in ran),
           "test log does not match run list")
-    failed = sorted(set(started) - set(passed))
-    return [not failed and passed == started and all(not len(c) for c in cases[:len(started)]),
-            f"{len(passed)}/{len(CASES)} passed, {len(CASES)-len(started)} unrun. {detail}. "
-            + ("Failed " + ", ".join(failed) + ". " if failed else "") + "Ran " + ", ".join(started)]
+    failed = set(started) - set(passed)
+    failed.update(n for n, c in ran if len(c))
+    check([n for n in started if n in passed] == passed, "invalid pass list")
+    return started, failed
+
+
+def timed(folder, corner, previous=None):
+    detail = annotate(folder, corner)
+    if previous is None:
+        started, failed = pin_run(folder, CASES)
+    else:
+        # Local continuation of a budget-limited simulation. A repeat of
+        # reset gives us the longer observation, never a second pass credit.
+        for name in ("dut.v", "raw.sdf", "trial.sdf", "sta.log", "reset.log"):
+            check(filecmp.cmp(previous / name, folder / name, shallow=False),
+                  "different simulation input " + name)
+        check(annotate(previous, corner) == detail, "different delay annotation")
+        prefix, failed = pin_run(previous, CASES)
+        reset = "test.reset_held_releases_the_pads"
+        check(reset in prefix, "missing original reset test")
+        more, failures = pin_run(folder, [reset] + CASES[len(prefix):])
+        started = prefix + more[1:]
+        check(started == CASES, "incomplete continuation")
+        failed.update(failures)
+    return [not failed,
+            f"{len(started)-len(failed)}/{len(CASES)} passed, {len(CASES)-len(started)} unrun. {detail}. "
+            + ("Failed " + ", ".join(sorted(failed)) + ". " if failed else "") + "Ran " + ", ".join(started)]
 
 
 def trace(path, case):
