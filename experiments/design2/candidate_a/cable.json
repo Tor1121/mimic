@@ -1,0 +1,85 @@
+{
+  "files": {
+    "board48.py": {
+      "length": 702,
+      "printed": "281de40c9ec9d3e1",
+      "sha256": "13286f406c0926de61e95c71e61c29fb315b8b82a18e570d4e90229a0afcd2f8"
+    },
+    "eth_ping.py": {
+      "length": 5562,
+      "printed": "a8a263d7b73475e6",
+      "sha256": "f3963c8cb61b69a2dc2d28b7a30c56d566f2f5109929b23df3bea5c4915adee2"
+    },
+    "mimic/drivers/ethernet.py": {
+      "length": 17476,
+      "printed": "6244f8b6b2bae0c2",
+      "sha256": "eb23636b3b46617f926716be40669b7e40bfa172bf3e0a55f362ff0402156a68"
+    },
+    "mimic/host.py": {
+      "length": 21653,
+      "printed": "2a0f2fc2b8f0d428",
+      "sha256": "07c9fa498e8ac0d524175e63fbf3c55ba71b7fd602f8d1a9b3f5b5c9dde5b618"
+    },
+    "mimic/isa.py": {
+      "length": 6795,
+      "printed": "698b77c9d71b03e2",
+      "sha256": "c9ff8c966a981adf5b72f9b20a6046e1cd7a1bfb3e2dfb89daa18e1d9116ecd4"
+    },
+    "mimic/program.py": {
+      "length": 2486,
+      "printed": "7de57d7c948f03b3",
+      "sha256": "0093dee15a74c0b9b675689fce2cbfacd023e824ac61868273a1d3b2880b4761"
+    },
+    "mimic/regs.py": {
+      "length": 13500,
+      "printed": "c07e60d2fda0dcaf",
+      "sha256": "831f5081ac12dec9442c362c11004a06a5f2960e321cd932d288a24a6465ac8e"
+    },
+    "mimic/spi.py": {
+      "length": 12251,
+      "printed": "deebe2f15f17ef54",
+      "sha256": "cf2f45cc893394bd65991833069ed8ec1d3dbe72581cdbc61056a105b346e783"
+    },
+    "pace48.py": {
+      "length": 586,
+      "printed": "8ff9fdeadce6e97c",
+      "sha256": "a64c8f9ffb8e59c62f5aab35c069d4f530b8a37e4d02393186c6be8e6b19d83e"
+    },
+    "pico_fpga.py": {
+      "length": 1469,
+      "printed": "6556e19a40857b72",
+      "sha256": "d2641a9fe7b6c97ec51031b4c603a0e0e4e4e6e45924a570258cb04992c784ef"
+    },
+    "ping48.py": {
+      "length": 3596,
+      "printed": "d3d088d97d78001e",
+      "sha256": "678aa651303ddccee3337b36f667acdbe07ece6180e5dd1f1395173f2122b6a4"
+    },
+    "programs.py": {
+      "length": 10705,
+      "printed": "d5df723088d7120e",
+      "sha256": "6f100a95abda2639ff7b657fb1123e4b1462b117bda25e55131547d1092cbf42"
+    },
+    "witness.py": {
+      "length": 1468,
+      "printed": "0de1d95ef729384c",
+      "sha256": "72f23c36f66c913debba64f617bc1bc7a408adfbeec7306969bf0c2df5bcc965"
+    }
+  },
+  "log_revision": "e25d5a3b407777420b64b6606996e36e449bc5b6",
+  "log_sha256": "ea2a22019652036cd45a211f6eaa87493db06e809e247bbd322b0991b78437d6",
+  "revision": "33cdce2e3d9819edf98f3d61df03607b8c1d1d65",
+  "rounds": [
+    [
+      5,
+      5,
+      0
+    ],
+    [
+      300,
+      300,
+      0
+    ]
+  ],
+  "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca"
+}

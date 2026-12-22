@@ -4397,3 +4397,34 @@ hold. A later feature must earn the cost of giving up any margin.
 
 **What I did not check.** This is the order of work. Nothing in
 the table qualifies a new chip or reports a physical board result.
+
+### Did this receiver answer a real cable?
+
+**The archived 48 MHz trial reports 5 replies to 5 pings, then
+300 to 300.** It used the tracking window, `MRX_CLOCK = 2`. The
+control at 40 MHz reported 5 of 5, then 299 of 300 on the same
+wiring. A difference of one packet in separate runs does not tell
+us which receiver is more reliable. The host still read the store,
+made the reply and supplied its checksum.
+
+The logs came in with `e25d5a3` under
+`flow/fpga/de10_standard/witness/`. I checked the two runs in
+`2026-12-21-trial-ethernet-fast-clock.txt` against the actual
+board source at `33cdce2e`. Its entire `src/` tree matches
+the candidate, `9ee3be29`. All 13 file fingerprints printed by
+the board match that revision. The ten files shared with the
+candidate are byte for byte identical. The other three were
+the board scripts. The [receipt](../experiments/design2/candidate_a/cable.json)
+and [commands](../experiments/design2/candidate_a/README.md)
+let a reader repeat the comparison.
+
+The [staging command](../experiments/design2/candidate_a/stage.py)
+also checks that the same 40-file patch applies to `e25d5a3`.
+Its new tree is `755596f`. The update since `c4a2562` changes
+pages, board records and six additional tests in the witness
+file. The hardware, drivers and proofs are unchanged.
+
+**What I did not check.** I did not repeat the run on a board.
+The log has aggregate counts for the 300 pings. The keyboard
+ran separately. FPGA timing and cable tests cannot establish
+the timing or pad behaviour of manufactured silicon.
