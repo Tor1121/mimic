@@ -1,0 +1,26 @@
+tests/test_deadlines.py::test_can_ack[normal-both]	48	191016	identical
+tests/test_deadlines.py::test_can_ack[normal-no CRC]	48	293640	identical
+tests/test_deadlines.py::test_can_ack[normal-no coder]	48	189384	identical
+tests/test_deadlines.py::test_can_ack[stuffed-both]	48	193320	identical
+tests/test_deadlines.py::test_can_ack[stuffed-no CRC]	48	295944	identical
+tests/test_deadlines.py::test_can_ack[stuffed-no coder]	48	191688	identical
+tests/test_deadlines.py::test_can_ack[bad-both]	48	191016	identical
+tests/test_deadlines.py::test_can_ack[bad-no CRC]	48	293448	identical
+tests/test_deadlines.py::test_can_ack[bad-no coder]	48	189240	identical
+tests/test_deadlines.py::test_usb_ack[normal-driver]	32	196048	identical
+tests/test_deadlines.py::test_usb_ack[normal-both]	32	186672	identical
+tests/test_deadlines.py::test_usb_ack[normal-no CRC]	32	192112	identical
+tests/test_deadlines.py::test_usb_ack[normal-no coder]	32	188816	identical
+tests/test_deadlines.py::test_usb_ack[stuffed-driver]	32	208336	identical
+tests/test_deadlines.py::test_usb_ack[stuffed-both]	32	198960	identical
+tests/test_deadlines.py::test_usb_ack[stuffed-no CRC]	32	204400	identical
+tests/test_deadlines.py::test_usb_ack[stuffed-no coder]	32	201104	identical
+tests/test_deadlines.py::test_usb_ack[bad-driver]	32	195952	identical
+tests/test_deadlines.py::test_usb_ack[bad-both]	32	186576	identical
+tests/test_deadlines.py::test_usb_ack[bad-no CRC]	32	192016	identical
+tests/test_deadlines.py::test_usb_ack[bad-no coder]	32	188720	identical
+tests/test_deadlines.py::test_usb_other_address[driver]	1	6139	identical
+tests/test_deadlines.py::test_usb_other_address[both]	1	5846	identical
+tests/test_deadlines.py::test_usb_other_address[no CRC]	1	6016	identical
+tests/test_deadlines.py::test_usb_other_address[no coder]	1	5913	identical
+tests/test_deadlines.py::test_deadline_numbers	0	0	identical

@@ -1,7 +1,8 @@
 # What fits at 48 MHz
 
-For the separate 40 MHz programs, see [E1 after the last SPI
-transaction](DISCONNECT.md).
+See the [48 MHz reply deadlines on E1](REPLIES.md) for the
+acknowledgement margins and [E1 after the last SPI
+transaction](DISCONNECT.md) for two separate 40 MHz programs.
 
 **C2 and D2 each passed all 79 new cases.** The 10 wire comparisons
 matched 41 simulated chips over 823,248 clocks per implementation.

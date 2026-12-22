@@ -4548,3 +4548,23 @@ Ranked before the E1 replay.
   image checks also passed. Reopened all 20 downloaded digital
   archives using their exact digests. The E1 reader reports two
   of ten suites, still incomplete.
+
+#### 23:49 UTC · E1 reply and waveform evidence
+
+The [reply results](../experiments/design3/additions/REPLIES.md)
+retain the upstream tests, reference hashes and each of the
+26 measured lengths. The driver checked all phase groups by their
+complete identifiers. The ten controls for these results and the
+disconnect replay passed. The first E1 waveform replay also matched
+the original records across six runs, with two control runs on
+candidate-A. All 17 damaged traces were rejected despite regenerated
+hashes. The step proofs and the activity inside the store are
+separate checks.
+
+Rechecked the current draft #176 geometry change at `d7801d52`.
+The other checker now treats a gap of at most a millionth of a
+micrometre as touching. This fixes the coincident-edge case. The
+experiment still uses the pinned repository checker and a second
+integer check. A real clearance on the 1 nm placement grid is
+already larger than the tolerance. Neither check permits an entry
+over metal.
