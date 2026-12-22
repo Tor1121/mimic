@@ -1,0 +1,33 @@
+140d02c38b27edab87d2253a89deab69129f7994e0970ad1b2153b4767c34645  runs/wokwi/41-openroad-globalrouting/openroad-globalrouting.log
+6daf940115950e56770675ed62f0896c17056ffa2c75dd8151b93b1dd63eb5b5  runs/wokwi/42-openroad-checkantennas/openroad-checkantennas.log
+a63d10ad4e29d961993be4d3b387d80b15adb078d0125d0d11735d32abb199fe  runs/wokwi/44-openroad-repairantennas/1-openroad-diodeinsertion/openroad-diodeinsertion.log
+8379701af7cf87ad49b93578889177b177e755bda8d9967fc72a999603e59320  runs/wokwi/44-openroad-repairantennas/2-openroad-checkantennas/openroad-checkantennas.log
+3eeac15e36149bf256facd85b1f04af486e22f28a2024ee1d5c08378d17de596  runs/wokwi/44-openroad-repairantennas/1-openroad-diodeinsertion/tt_um_tor1121_mimic.def
+4c91d51f890d306bd6adec3538075b5d52172b1bc4ae6b422a1eebe835635499  runs/wokwi/44-openroad-repairantennas/state_out.json
+[INFO GRT-0096] Final congestion report:
+Layer         Resource        Demand        Usage (%)    Max H / Max V / Total Congestion
+---------------------------------------------------------------------------------------
+Metal1               0             0            0.00%             0 /  0 /  0
+Metal2          183275        163237           89.07%             1 /  5 / 995
+Metal3          230502        223180           96.82%            10 /  1 / 16056
+Metal4          178284         91133           51.12%             2 /  4 / 265
+---------------------------------------------------------------------------------------
+Total           592061        477550           80.66%            13 / 10 / 17316
+
+[INFO GRT-0018] Total wirelength: 4959079 um
+[INFO GRT-0014] Routed nets: 43775
+[WARNING GRT-0115] Global routing finished with congestion. Check the congestion regions in the DRC Viewer.
+[INFO GRT-0303] Global routing runtime = 00:10:34
+[INFO ANT-0002] Found 29 net violations.
+[INFO ANT-0001] Found 29 pin violations.
+[INFO GRT-0012] Found 29 antenna violations.
+[INFO GRT-0302] Inserted 3 jumpers for 3 nets.
+[INFO GRT-0012] Found 27 antenna violations.
+[INFO GRT-0015] Inserted 32 diodes.
+[INFO GRT-0012] Found 0 antenna violations.
+[INFO ANT-0002] Found 0 net violations.
+[INFO ANT-0001] Found 0 pin violations.
+        "antenna__violating__nets": 0,
+        "antenna__violating__pins": 0,
+        "antenna_diodes_count": 32,
+u_core.u_store.u_sram (RM_IHPSG13_1P_1024x32_c2_bm_bist at 3.36, 3.78, FS): 38 supply stripes on its columns, 17 stretches of stripe over empty space

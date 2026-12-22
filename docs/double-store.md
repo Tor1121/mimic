@@ -151,3 +151,26 @@ The ordinary post-clock-tree repair inserted 4,664 hold buffers.
 Global routing reached extra iterations and relaxed the nondefault
 routing rule on eight clock nets to reduce congestion. The later
 extra hold pass remains gated on the full first layout.
+
+### 16:32–16:34 · First antenna repair on global routes
+
+The original offline build was still running. No restart. Step 41
+relaxed the nondefault rule on a ninth clock net and finished with
+17,316 units of congestion, 16,056 on Metal3. These are estimates of
+local demand above routing capacity. The detailed router has yet to
+measure shorts or spacing violations.
+
+The [global routing and antenna record](../experiments/double_store/results/global-antenna.txt)
+shows 29 violating nets and 29 pins in step 42. After three jumpers
+the repair still saw 27 violations. It inserted 32 diodes, which I
+also counted in the resulting DEF. A separate check in step 44 found
+zero violating nets and zero pins. That DEF still passed the wide
+supply map check with 38 stripes and 17 empty crossings. Step 45
+started timing repair. Repeat the antenna and supply checks after
+detailed routing.
+
+The repair step discards its temporary route when it exits. I started
+[a report keeper](../experiments/double_store/retain_probe.py) inside
+the same container to retain its temporary text reports and logs in
+`provisional-reports/`. A scratch check preserved a later log append
+and skipped the database. Treat these files as diagnostics only.
