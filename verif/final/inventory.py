@@ -78,6 +78,9 @@ def scan():
                    or name.endswith(("-log.md", "-notes.md"))
                    or name in ("docs/program-limits.md", "docs/store-study.md",
                                "sw/tests/test_macro_supply.py", "verif/replay/README.md"))
+        # Per-run traces can identify the build only in the filename.
+        if archive and path.suffix == ".csv" and IDENTIFIER.search(path.name):
+            yield archive, name, None, IDENTIFIER.findall(path.name), path.name
         for i, line in enumerate(data.decode(errors="replace").splitlines(), 1):
             hits = anchors.findall(line)
             tests = "test_" in name or name in ("src/config.json", "info.yaml")
@@ -104,14 +107,16 @@ def inventory(verbose=False):
         if verbose:
             print(f"{name}:{i}: {line}")
         nums, tokens = sections[history].setdefault(name, ([], {}))
-        nums.append(str(i))
+        if i is not None:
+            nums.append(str(i))
         tokens.update(dict.fromkeys(values))
     result = [BEGIN]
     for title, groups in zip(("Review current claims and their guards", "Preserve dated evidence"), sections):
         result.extend(["", "### " + title, ""])
         for name, (nums, tokens) in sorted(groups.items()):
             text = ", ".join(tokens)
-            result.append(f"- `{name}` lines {', '.join(nums)}" + (f" — {text}" if text else ""))
+            location = f"lines {', '.join(nums)}" if nums else "filename"
+            result.append(f"- `{name}` {location}" + (f" — {text}" if text else ""))
     return "\n".join(result + ["", END])
 
 
