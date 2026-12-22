@@ -317,6 +317,32 @@ complete logs, once per group. The [record](combined/current-replay.json)
 includes checksums of both simulators, their two disagreement controls
 and the test totals.
 
+### Give both chips the held-out rounds
+
+Use the same `work` directory and the `rounds` function above. Leave
+the executables in place and run from the experiment checkout.
+The candidate model now supplies the inputs to both simulators.
+
+```sh
+(
+    export FROZEN_SIM="$PWD/../control/verif/replay/obj_dir/Vreplay_top"
+    export CANDIDATE_SIM="$PWD/../trial/verif/replay/obj_dir/Vreplay_top"
+    export REPLAY_SIM="$work/both"
+    python3 -B "$lab/combined/identify.py"
+    cd ../trial
+    rounds
+)
+python3 -B "$lab/test_regression_repeat.py"
+```
+
+The two replay summaries should show 543 and 190 tests and no
+differences. The [current checks](combined/current-checks.json)
+give the pass counts as well. The six expected failures in the
+third round still contribute their clocks. Keep the results of
+the tests separate from the agreement of the two circuits.
+The last command checks the recorded numbers, source trees and
+tables in the notebook.
+
 ## Proving compatibility on the old register map
 
 Run one case or all six. The proof uses a temporary Git index and

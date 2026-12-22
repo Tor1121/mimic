@@ -1,0 +1,239 @@
+{
+  "base": "c4a2562677d45c77a56ef3bfb092e0e15b9f7ae0",
+  "tested_tree": "a891c6decc88d7237b6218c7315a8ce106e9d85c",
+  "source": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "patch_sha256": "261a74ac54a807464d7d01bf2345c7fd821d7f097482f6e4cef1df0623ce3203",
+  "lint": true,
+  "lockstep_ff": {
+    "new": 4,
+    "existing": 15,
+    "extra": 36,
+    "random_clocks": 109379,
+    "names_sha256": "7595d84a146e9b97b2879dcd62650acba250c93227c81287f98e0f557bd4e5f5"
+  },
+  "lockstep_latch": {
+    "new": 4,
+    "existing": 15,
+    "extra": 36,
+    "random_clocks": 109379,
+    "names_sha256": "7595d84a146e9b97b2879dcd62650acba250c93227c81287f98e0f557bd4e5f5"
+  },
+  "pins": {
+    "chip": 58,
+    "additional": {
+      "window_pins": 4,
+      "wait_bursts": 2,
+      "test_ethernet_store_chip": 1
+    },
+    "feature": [
+      "combined_pins.simultaneous_replies",
+      "match_pins.shared_address",
+      "mrx48_pins.receive_at_48_mhz",
+      "mrx_track_pins.follow_the_sender",
+      "exchange_pins.loop_back_ethernet",
+      "burst_pins.receive_without_host"
+    ],
+    "names_sha256": "05b1b4e9af85c4567e769d461a5d4243cb4b1a59551a9caeb1ada1a3860f28dc"
+  },
+  "pico": {
+    "cases": 16400,
+    "instructions": 2303768,
+    "extra_assembler_tests": 70,
+    "version": "1.4.4",
+    "mismatches": 0,
+    "instructions_per_run": [
+      1194029,
+      609513,
+      500226
+    ],
+    "runs": [
+      {
+        "cases": 10000,
+        "endings": {
+          "limit": 5659,
+          "known:iffull-without-autopush": 1013,
+          "known:ifempty-without-autopull": 728,
+          "known:out-stall-pc": 555,
+          "known:autopull-race": 538,
+          "known:mov-pindirs": 487,
+          "known:wait-jmppin": 251,
+          "known:pull-barrier": 212,
+          "deadlock": 161,
+          "known:out-exec-32": 158,
+          "known:pin30-31": 113,
+          "starved": 79,
+          "known:out-stall-sideset": 46
+        },
+        "out32": 8789,
+        "exec16": 28967
+      },
+      {
+        "cases": 3400,
+        "endings": {
+          "limit": 2840,
+          "starved": 184,
+          "deadlock": 102,
+          "known:pull-barrier": 73,
+          "known:autopull-race": 67,
+          "known:out-stall-sideset": 45,
+          "known:pin30-31": 44,
+          "known:out-stall-pc": 25,
+          "known:ifempty-without-autopull": 19,
+          "known:wait-jmppin": 1
+        },
+        "out32": 3535,
+        "exec16": 1
+      },
+      {
+        "cases": 3000,
+        "endings": {
+          "limit": 2443,
+          "known:out-stall-pc": 347,
+          "known:autopull-race": 88,
+          "known:pull-barrier": 45,
+          "known:out-stall-sideset": 36,
+          "starved": 20,
+          "known:pin30-31": 14,
+          "known:wait-jmppin": 5,
+          "known:mov-pindirs": 1,
+          "deadlock": 1
+        },
+        "out32": 641,
+        "exec16": 2
+      }
+    ]
+  },
+  "formal": {
+    "passed": [
+      "cfg_cover",
+      "cfg_prove",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "check",
+      "crc_cover",
+      "crc_prove",
+      "fifo_cover",
+      "fifo_gates",
+      "fifo_prove",
+      "fifo_scratch",
+      "mrx_cover",
+      "mrx_prove",
+      "reset_cover",
+      "reset_prove",
+      "seq_cover",
+      "seq_prove",
+      "sm_cover",
+      "sm_prove",
+      "spi_cover",
+      "spi_fastcover",
+      "spi_fastcover_off",
+      "spi_fastwrite",
+      "spi_fastwrite_off",
+      "spi_prove",
+      "spi_prove_off",
+      "store_cover",
+      "store_prove",
+      "wdt_cover",
+      "wdt_prove"
+    ],
+    "counterexamples": [
+      "check",
+      "mrx_boundary",
+      "sm_boundary"
+    ],
+    "mrx48": [
+      "mrx48_cover",
+      "mrx48_prove"
+    ],
+    "mrx_track": [
+      "mrx_track_cover",
+      "mrx_track_prove"
+    ]
+  },
+  "programs": {
+    "passed": [
+      "i2c",
+      "i2c_cover",
+      "ow",
+      "ow_cover",
+      "spi",
+      "spi_cover",
+      "usb",
+      "usb_cover",
+      "can",
+      "can_slot",
+      "can_cover"
+    ],
+    "caught": [
+      "i2c_nop",
+      "i2c_late",
+      "ow_nop",
+      "ow_late",
+      "spi_nop",
+      "spi_fast",
+      "spi_short",
+      "usb_nop",
+      "usb_late",
+      "can_early",
+      "can_late"
+    ]
+  },
+  "heldout": {
+    "rounds_1_2": {
+      "cases": 543,
+      "chips": 693,
+      "clocks": 72834421,
+      "tests_sha256": "4ecb9382dcb5215506191ab15ae6b8bcf46c16efcb1c4cd2b6481984b6841dec"
+    },
+    "round_3": {
+      "cases": 190,
+      "chips": 223,
+      "clocks": 55620948,
+      "tests_sha256": "29033a80f38cc104dcaa0a215a18aca6be4551221d3eb67234e6a1324a0881b0"
+    },
+    "passed": 727,
+    "expected": 6,
+    "altered_models": 0,
+    "paired": {
+      "runner_sha256": "e14da58f93379d2a2fa96b6e5be1c6c314e5686f1233f3f41344cdecd807f631",
+      "source_sha256": "5c2180916e0cf5312a070291296f5397cad2708e7be01065744dbfa80694ec5a",
+      "frozen_sha256": "b19fa8923e5a2c8bc6fe955c7ea5dd63324170e9233d3dc438c65ac5118d1003",
+      "candidate_sha256": "63b3359a4d8fd128f8f7471355f174612694b6e4ceb3557801c20b31f62de6ca",
+      "controls": [
+        "2 clocks identical",
+        "candidate replay failed (256) clock 1: read of 0x69: the Verilog answers 0x00000002, the model answered 0x00000000",
+        "frozen replay failed (256) clock 1: read of 0x69: the Verilog answers 0x00000000, the model answered 0x00000002"
+      ],
+      "differences": 0
+    },
+    "groups": 39,
+    "groups_by_round": [
+      {
+        "groups": 16,
+        "passed": 543,
+        "expected": 0
+      },
+      {
+        "groups": 23,
+        "passed": 184,
+        "expected": 6
+      }
+    ]
+  }
+}

@@ -38,7 +38,9 @@ The [software replay](#the-same-recording-for-both-circuits)
 at `c4a2562` gave **2,937 passes**, 32 expected failures and no skips
 with the candidate patch applied. Both circuits matched the same
 108,602,708 clocks of the original tests. The candidate matched
-another 728,744 clocks in the new tests.
+another 728,744 clocks in the new tests. Both circuits also
+matched [all 733 held-out cases](#the-three-held-out-rounds-on-one-recording)
+on the same revision.
 
 The separate board staging commit `33cdce2` has the same hardware.
 GDS run `50691903293`, attempt 2, reproduced the ordinary 40% route.
@@ -3861,6 +3863,57 @@ and reads in RTL. The build-of-record test reads the committed
 files, with `HEAD` still at `c4a2562`. The green result does not
 clear the [separate failure](#what-passed-at-48-mhz) on a commit
 that records the candidate hardware.
+
+### The three held-out rounds on one recording
+
+**Both circuits agreed with the candidate model over 128,455,369
+clocks.** The programs and tests in all 39 groups were unchanged. I sent
+each [recording to both simulators](../experiments/design2/README.md#give-both-chips-the-held-out-rounds).
+The six [expected failures](held-out-3.md) are still present.
+Their clocks matched too. No model was excluded in these runs.
+
+| Rounds | Groups | Passed | Expected failures | Chips | Clocks | Differences |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 and 2 | 16 | 543 | 0 | 693 | 72,834,421 | 0 |
+| 3 | 23 | 184 | 6 | 223 | 55,620,948 | 0 |
+
+I repeated the [other checks](../experiments/design2/combined/current-checks.json)
+on the same candidate at `c4a2562`. All 71 RTL pin tests passed,
+including 58 from `make chip`, seven additional existing tests
+and six for the candidate. Both storage choices passed the same
+55 lockstep tests each, including 109,379 random clocks apiece.
+Lint passed. The usual formal run gave 46 passes and three
+expected counterexamples. Both receiver proofs and both covers
+passed.
+
+The first program proof run ran out of memory at USB. I had limited
+each process to 960,000 KiB while a physical check was running.
+I restarted the full suite after that check with the limit removed.
+All 11 proofs and covers passed. All 11 deliberate errors failed
+at the required bounds. No proof or test changed.
+
+### How much of the Pico programs did the comparison cover?
+
+**The model matched all 2,303,768 instructions compared.** The
+[usual comparison](../experiments/design2/README.md#pico-compatibility)
+stops at the first known difference. That happened in 4,911 cases.
+The other columns say how many cases reached the instruction
+limit, ran out of input or stalled without progress.
+
+| Source | Cases | Instructions compared | Known difference | Limit | Starved | Deadlock |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Random | 10,000 | 1,194,029 | 4,101 | 5,659 | 79 | 161 |
+| Official examples | 3,400 | 609,513 | 274 | 2,840 | 184 | 102 |
+| Other examples | 3,000 | 500,226 | 536 | 2,443 | 20 | 1 |
+
+The existing harness applied its two corrections for 32-bit OUT
+and the width of an EXEC instruction 12,965 and 28,970 times
+respectively. The 70 additional assembler tests passed.
+
+**What I did not check.** The Pico comparison covers shared
+instructions only. It cannot establish agreement beyond a known
+difference or check the candidate registers. The paired replay
+tests digital behaviour. It cannot establish pad timing.
 
 ## Can delays in a cold start expose the SRAM?
 
