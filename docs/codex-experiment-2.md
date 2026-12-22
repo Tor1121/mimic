@@ -4632,9 +4632,33 @@ run to correct a width warning on the monitor's file handle. Both
 controls gave the same results on the repeat. The existing replay
 wrapper leaves the optional filter output unconnected.
 
-**What I did not check.** This first result covers four lengths.
-The [full sweep](../experiments/design2/candidate_a/README.md#alternate-long-and-short-packets-on-one-chip)
-also uses the core bus. The monitor adds no hardware to the layouts.
+**The same reader then passed every length without a chip reset.**
+I alternated the shortest and longest lengths left, starting
+with 64, 1,518, 65 and 1,517 bytes and ending with 791. At each
+size I sent a damaged frame followed by the correct frame in the
+fixed 48 MHz window. I switched off, checked that the selection
+read zero, repeated the pair with tracking on, and switched off
+again. The chip ran at 48 MHz throughout.
+
+| Run | Frames | SRAM writes | SRAM reads | Automatic refreshes | Replay clocks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Four lengths | 16 | 6,356 | 6,363 | 15 | 506,446 |
+| All lengths | 5,820 | 2,311,996 | 2,314,178 | 5,094 | 184,120,222 |
+
+The [port record](../experiments/design2/candidate_a/live.json)
+includes the read ahead and automatic refreshes in the read count.
+The host polled and rearmed the receiver between frames. Every read
+was within the part written since the latest arm. Putting each
+window's results back in order gave the same 2,301,810 bytes and
+2,910 verdicts as the 40 MHz control. The [check](../experiments/design2/test_live_record.py)
+rebuilds the complete access and packet records and checks their
+hashes.
+
+**What I did not check.** The [continuous run](../experiments/design2/candidate_a/README.md#alternate-long-and-short-packets-on-one-chip)
+uses the core bus and two-state replay. It checks addresses even
+when the memory model starts full of zeroes. The separate SPI and
+four-state gate tests cover a smaller set of lengths. The monitor
+adds no hardware to the layouts.
 
 ### Do the receivers deliver the same bytes at 40 and 48 MHz?
 

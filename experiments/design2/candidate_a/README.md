@@ -102,7 +102,7 @@ control packet file from the [handover](../HANDOVER.md#repeat-the-five-candidate
 
 ```sh
 bash "$a/live_replay.sh" "$trial" "$work/live-store"
-python3 -B "$a/live_store.py" "$work/live-store" "$work/main40.bin"
+python3 -B "$a/live_store.py" "$work/live-store" "$work/main40.bin" | diff -u "$a/live.json" -
 ```
 
 The first job **must** fail at word 34 in frame 1. The script looks
@@ -129,7 +129,9 @@ ascending order. It compares them with the original receiver's
 data and flags and checks the CRC independently. For every frame
 it predicts the number of reads. Count the words holding bytes,
 one read ahead, and one refresh if the writes reached the pointer
-left by the last packet.
+left by the last packet. The [complete run](live.json) took
+184,120,222 clocks. On the test machine the sweep alone took
+about four hours. Exact times depend on the machine.
 
 **What I did not check.** This uses the core bus directly with
 the usual two-state RTL replay. The monitor catches invalid
