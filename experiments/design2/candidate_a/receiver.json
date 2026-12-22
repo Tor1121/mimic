@@ -1,0 +1,47 @@
+{
+  "packets": {
+    "accepted": 1455,
+    "first": 64,
+    "flipped_data": 727,
+    "flipped_fcs": 728,
+    "last": 1518,
+    "lengths": 1455,
+    "received_bytes": 2301810,
+    "rejected": 1455,
+    "sha256": "3a0386d94a7c95bf8ad9e38c295c079a9dfd583cf41807f37e8ed1cc7c877751"
+  },
+  "spi": {
+    "fixed48": {
+      "clocks": 1156171,
+      "replay_sha256": "9d794d4ccc8cec4d03881921c6c4bed83c811837b07dd737153dc0f6bb094082",
+      "tests": 8
+    },
+    "follow48": {
+      "clocks": 2762959,
+      "replay_sha256": "98a0c70bd4aed313f3c81ee51fca91827e9be78187f165ca76835892040f0917",
+      "tests": 5
+    },
+    "main40": {
+      "clocks": 873752,
+      "replay_sha256": "842ada468949ff3403d2f8ef601ce4f54ce57f4d16e90a08a9eff57cee296d33",
+      "tests": 4
+    },
+    "off40": {
+      "clocks": 1092362,
+      "replay_sha256": "ca195b22af1b2f2baac31fad4ed6c4eea3e38e1aae6d2291ae2081aa0003126f",
+      "tests": 8
+    }
+  },
+  "sweep": {
+    "follow48": {
+      "clocks": 92464464,
+      "replay_sha256": "9ecfb4efa8dd36b2056b7450bf61c9fd900d8906d7af15077b8fcd90bb24b2c6",
+      "tests": 1455
+    },
+    "main40": {
+      "clocks": 77559086,
+      "replay_sha256": "0949345d030048d3dc500f6d6320dc63832f02a9b9396e507603cc29671edda9",
+      "tests": 1455
+    }
+  }
+}

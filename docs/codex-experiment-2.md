@@ -4542,3 +4542,52 @@ wrapper leaves the optional filter output unconnected.
 **What I did not check.** This first result covers four lengths.
 The [full sweep](../experiments/design2/candidate_a/README.md#alternate-long-and-short-packets-on-one-chip)
 also uses the core bus. The monitor adds no hardware to the layouts.
+
+### Do the receivers deliver the same bytes at 40 and 48 MHz?
+
+**Every byte and every verdict matched.** Main at 40 MHz and the
+candidate tracking at 48 MHz each returned 2,301,810 bytes including
+the frame check sequences (FCS). Each rejected 1,455 damaged packets
+and then accepted all 1,455 good copies. No reset separated a damaged
+packet from its good copy. The test started a fresh chip for each
+length from 64 to 1,518 bytes. The host read and rearmed it between
+the two packets.
+
+The [sender](../experiments/design2/candidate_a/lengths.py) changes
+one bit per damaged packet, 727 in the payload and 728 in the FCS.
+It picks one start time per length from 32 choices. The sender can
+run 100 parts per million fast or slow, or on time. It moves each edge
+by up to 3.5 ns. Both chips see the same edge times in nanoseconds.
+The [comparison](../experiments/design2/candidate_a/compare.py) also
+checks each recording against the transmitted bytes and recomputes
+the CRC over the whole packet. The digest including the lengths
+and flags starts with `3a0386d94a7c` on both chips.
+
+In the [results](../experiments/design2/candidate_a/receiver.json),
+`main40` is the original recording replayed on both circuits.
+`off40` uses the candidate with the option disabled at 40 MHz.
+`fixed48` and `follow48` use settings 1 and 2 at 48 MHz. The clock
+column counts a recording once even when both circuits replayed it.
+
+| Check | Mode | Tests | Clocks |
+| --- | --- | ---: | ---: |
+| Length sweep | `main40` | 1,455 | 77,559,086 |
+| Length sweep | `follow48` | 1,455 | 92,464,464 |
+| Recovery and controls | `main40` | 4 | 873,752 |
+| Recovery and controls | `off40` | 8 | 1,092,362 |
+| Recovery and controls | `fixed48` | 8 | 1,156,171 |
+| Recovery and controls | `follow48` | 5 | 2,762,959 |
+
+All four modes passed the SPI recovery cases. They rejected a
+63-byte runt, 137 bytes plus three bits, a 1,519-byte packet and a
+damaged FCS, then accepted 65 good bytes after each. The two rows
+of eight include direct bus tests at 64, 65, 1,517 and 1,518 bytes.
+The fifth tracking test is the 1,860,984-clock switch and readback
+test above. The [log checker](../experiments/design2/test_candidate_lengths.py)
+reconstructs the expected digest and checks this table.
+
+**What I did not check.** These are digital samples with one chosen
+timing pattern per length. The sweep uses the original reader on the
+core bus. It checks what the host receives. The [port monitor](#does-the-previous-packet-leave-a-dangerous-pointer)
+checks every memory read separately with the saved-bit reader.
+This is not a test of the pads or a bound on cable jitter.
