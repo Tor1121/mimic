@@ -6,7 +6,12 @@ from hashlib import file_digest
 import json
 from pathlib import Path
 import re
+import sys
+import dev4
 from reproduce_sta import CORNERS, load, require, sha
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timed import binding  # noqa: E402
 
 COUNT={"c2":5724,"d2":5726,"e1":5742}
 TAG="773f7fb7de14f41ede6586c1e976e08766734a80"
@@ -21,6 +26,11 @@ def receipt(folder,corner):
     result=load(folder/"result.json")
     token=ref["variant"]
     require(token in COUNT,"Unexpected circuit")
+    version=binding.profile(ref,False)
+    if version==dev4.VERSION:
+        require(binding.DEV4==dev4.identify() and result.get("models")==binding.MODELS,
+                "Different dev4 simulation models or toolchain")
+        binding.check_reference(ref,setup,None)
     require(ref["clock_ns"]==20.833333 and ref["source"]==setup["source"]
             and ref["initial"]==setup["initial"] and setup["views"]==ref["verified_sha256"],
             "Wrong physical input")
@@ -72,6 +82,9 @@ def receipt(folder,corner):
 
 def pair(slow,fast):
     timed={"slow":receipt(slow,"slow"),"fast":receipt(fast,"fast")}
+    references=[load(folder/"verified.json") for folder in (slow,fast)]
+    if any("toolchain" in ref for ref in references):
+        require(references[0]==references[1],"Mismatched dev4 routes")
     for key in ("nl_sha256","variant","extraction","commands_sha256","models","state"):
         require(timed["slow"][key]==timed["fast"][key],"Mismatched corners")
     require(timed["slow"]["sdf_sha256"]!=timed["fast"]["sdf_sha256"],"Repeated delay annotation")

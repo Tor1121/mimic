@@ -15,6 +15,26 @@ SLOW, TYP, FAST = CORNERS = ("nom_slow_1p08V_125C", "nom_typ_1p20V_25C", "nom_fa
 PARAMETERS = {"slow": (SLOW, "1.080", "125.000"), "fast": (FAST, "1.320", "-40.000")}
 SUFFIX = dict(nl="nl.v", pnl="pnl.v", json_h="h.json")
 REPEATED = ("repeat.log", "repeat-state_in.json", "repeat-state_out.json", "corner.sdf.gz")
+LAB = Path(__file__).resolve().parents[1]
+LEGACY = "3.1.0rc1"
+DEV4 = {
+    "version": "3.1.0.dev4",
+    "image": "sha256:0ee0c29375b52a4b4e5b567d18ce37f4e6d85207f5b27e6990fed347cd3e9b15",
+    "manifest": "sha256:af2405f5d48d8fe14d406ecce913811177a95e365e3b625859677307cace2469",
+    "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+    "lef_sha256": "a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a",
+}
+MODELS = {
+    "sg13cmos5l_udp.v": "5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055",
+    "sg13cmos5l_stdcell.v": "485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735",
+    "RM_IHPSG13_1P_core_behavioral_bm_bist.v":
+        "d0a6258f8e9c93d1d5b1f78c0a1d66f30d28b1ad8037e5e07f53d1a4e3670b12",
+    "RM_IHPSG13_1P_1024x16_c2_bm_bist.v":
+        "c02a559c25515dc90f7a2266ef4b1eb2dc50d8a779f1853b2ca698fe980acc11",
+}
+STATE = {"c2": 5724, "d2": 5726, "e1": 5742}
+REFERENCE = "773f7fb7de14f41ede6586c1e976e08766734a80"
+COMMANDS = "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a"
 
 
 def require(ok, message):
@@ -44,9 +64,38 @@ def relative(view):
     return f"final/{view}/{TOP}.{SUFFIX.get(view, view)}"
 
 
+def profile(ref, require_dev4):
+    """Validate the restored route's identity before accepting either corner."""
+    variant = ref["variant"]
+    require(variant in STATE, "Unknown circuit")
+    current = "toolchain" in ref
+    version = DEV4["version"] if current else LEGACY
+    require(ref.get("toolchain_version", version) == version
+            and ref.get("historical", not current) is (not current), "Conflicting toolchain label")
+    if not current:
+        require(not require_dev4 and variant != "e1" and "power" not in ref
+                and "power" not in ref.get("reported_checks", {}), "Missing dev4 toolchain")
+        return version
+    require(ref["toolchain"] == DEV4, "Wrong dev4 toolchain")
+    identity = json.loads((LAB / "identity.json").read_bytes(), object_pairs_hook=unique)
+    expected = identity["variants"][variant]
+    require(ref["source"] == expected["src"] and ref.get("staged_tree") == expected["tree"],
+            "Wrong staged source or tree")
+    power = ref.get("power", {})
+    require(power.get("toolchain") == DEV4, "Power and route toolchains differ")
+    zero(ref.get("reported_checks", {}), "power")
+    require(power.get("step_sha256", {}).get("openroad-stapostpnr") == ref["corners"]["sta_sha256"],
+            "Power and route STA states differ")
+    for view in ("odb", "sdc"):
+        require(power.get("grid", {}).get(view + "_sha256") == ref["verified_sha256"][view],
+                "Grid and timing inputs differ for " + view)
+    require(power.get("resumed") is ("ordinary" in ref), "Missing or unexpected original route")
+    return version
+
+
 def check_reference(ref, report, manifest):
     views = ref["verified_sha256"]
-    require(ref["variant"] in ("c2", "d2") and re.fullmatch("[0-9a-f]{40}", ref["source"])
+    require(ref["variant"] in STATE and re.fullmatch("[0-9a-f]{40}", ref["source"])
             and number(ref["initial"]) and 0 < ref["initial"] < 100
             and ref["clock_ns"] == 20.833333, "Wrong circuit, density or clock")
     require(all(ref[k] == report[k] for k in ("variant", "source", "initial"))
@@ -133,7 +182,7 @@ def check_delay(path, corner, expected):
     require(h.hexdigest() == expected, "Wrong delay digest")
 
 
-def check(directory, corner, manifest=None, sdf=None, timing_only=False):
+def check(directory, corner, manifest=None, sdf=None, timing_only=False, require_dev4=False):
     evidence = {}
 
     def read(path):
@@ -145,6 +194,13 @@ def check(directory, corner, manifest=None, sdf=None, timing_only=False):
 
     ref, report = (read(directory / k) for k in ("verified.json", "timing.json"))
     check_reference(ref, report, read(manifest) if manifest is not None else None)
+    version = profile(ref, require_dev4)
+    current = version == DEV4["version"]
+    if "ordinary" in ref:
+        base = ref["ordinary"]
+        require("ordinary" not in base and profile(base, current) == version
+                and all(base[k] == ref[k] for k in ("variant", "source", "staged_tree")),
+                "Mismatched original route")
     name = PARAMETERS[corner][0]
     row = report["corners"][name]
     repeated = any(not r["same_file"] for r in report["corners"].values())
@@ -164,7 +220,15 @@ def check(directory, corner, manifest=None, sdf=None, timing_only=False):
         require(result["variant"] == ref["variant"] and result["corner"] == result["timing"]["corner"]
                 == corner and result["sdf_sha256"] == row["sdf"]
                 and result["nl_sha256"] == report["views"]["nl"], "Wrong simulator inputs")
+        if current:
+            require(result.get("models") == MODELS, "Different dev4 simulation models")
+            require(result.get("state") == STATE[ref["variant"]] and result.get("latches") == 2963,
+                    "Different state inventory")
+            require(result.get("reference") == REFERENCE and result.get("commands_sha256") == COMMANDS,
+                    "Different saved workload")
     return dict(variant=ref["variant"], initial=ref["initial"], source=ref["source"], corner=corner,
+                toolchain_version=version, historical=not current,
+                models_checked=current and not timing_only,
                 repeated=repeated, manifest_checked=manifest is not None, simulator_bound=not timing_only,
                 same_file=row["same_file"], nl_sha256=report["views"]["nl"], sdf_sha256=row["sdf"],
                 spef_sha256=report["spef"], evidence_sha256=evidence,
@@ -178,4 +242,5 @@ if __name__ == "__main__":
     parser.add_argument("--manifest", type=Path, help="Original route final-hashes.json")
     parser.add_argument("--sdf", type=Path, help="External raw delay file, required for an original job")
     parser.add_argument("--timing-only", action="store_true", help="Skip the simulator result")
+    parser.add_argument("--require-dev4", action="store_true", help="Reject historical timing archives")
     print(json.dumps(check(**vars(parser.parse_args())), sort_keys=True, allow_nan=False))

@@ -90,6 +90,10 @@ if (( repeating )); then
     save_delay "${delays[0]}"
     repeating=0
 fi
+readarray -t manifests < <(find "$base-reports" -type f -name final-hashes.json)
+test "${#manifests[@]}" == 1
+binding=("$out" "$corner" --require-dev4 --manifest "${manifests[0]}" --sdf "${delays[0]}")
+python3 -B "$lab/timed/binding.py" "${binding[@]}" --timing-only >"$out/check-input.json"
 gate="$chip/runs/wokwi/final/nl/tt_um_tor1121_mimic.nl.v"
 actual=("$chip" "$variant" "$gate" "${delays[0]}" "$corner")
 test ! -e "$work/full"
@@ -100,4 +104,5 @@ for file in "${raw[@]}"; do cp "$work/full/$file" "$out/"; done
 simulating=0
 python3 -B "$lab/timed/run.py" "${actual[@]}" --audit "$out" | tee "$out/audit.log"
 python3 -B "$here/timed_receipt.py" "$out" "$corner"
+python3 -B "$lab/timed/binding.py" "${binding[@]}" >"$out/binding.json"
 echo "timed-$corner" >"$out/finished"
