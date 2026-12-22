@@ -4274,3 +4274,14 @@ software checks in 305.24 seconds. The package check is compiling.
    Keep the existing WAIT and IRQ SET controls and mark which
    readings are only end points on hardware. An offline display
    adds no chip area or timing paths.
+
+### 22:59 UTC · Pilot review inputs
+
+* Replaced the historical repair inputs in the workflow with only
+  run 51189364602, E1 at 49%. A separate label selects just the
+  original physical and precheck suites. An ordinary signoff still
+  requires all twelve suites. Hold repairs now repeat the same
+  dev4 verification command after collection.
+* Workflow lint passed. All 68 focused physical record, assessment
+  and private-reader controls passed. No additional job submitted.
+  The three pilot jobs were still queued at 22:57 UTC.

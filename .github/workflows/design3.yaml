@@ -381,9 +381,8 @@ jobs:
             edits/stimulus.hex
 
   design3-post:
-    # No pre-dev4 archive may start a new repair. Replace these inputs only
-    # after the native power and LVS pilot has been read back.
-    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[post design3]') || startsWith(github.event.head_commit.message, '[reserve design3]'))
+    # The pilot review reads the original dev4 views. It starts no layout.
+    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[pilot review]') || startsWith(github.event.head_commit.message, '[post design3]') || startsWith(github.event.head_commit.message, '[reserve design3]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:
@@ -393,10 +392,8 @@ jobs:
       fail-fast: false
       matrix:
         route:
-          - {variant: c2, density: 40, run: '51035967233', archive: d3-c2-40}
-          - {variant: c2, density: 49, run: '51035967233', archive: d3-c2-49}
-          - {variant: c2, density: 50, run: '51035967233', archive: d3-c2-50}
-        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[reserve design3]') && '["reserve"]' || '["physical","logic","gate","inherited","precheck","links","additional","return","pair","overlay","timed-slow","timed-fast"]') }}
+          - {variant: e1, density: 49, run: '51189364602', archive: d3-e1-49}
+        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[pilot review]') && '["physical","precheck"]' || startsWith(github.event.head_commit.message, '[reserve design3]') && '["reserve"]' || '["physical","logic","gate","inherited","precheck","links","additional","return","pair","overlay","timed-slow","timed-fast"]') }}
     name: '${{ matrix.route.variant }} at ${{ matrix.route.density }} · ${{ matrix.suite }}'
     env:
       PDK_ROOT: ${{ github.workspace }}/process
@@ -469,6 +466,9 @@ jobs:
       - name: Record the second route even on failure
         if: always() && matrix.suite == 'reserve' && hashFiles('second/chip/flow.log') != ''
         run: python3 -B "$LAB/layout/collect.py" second
+      - name: Verify both grids and all native checks on the second route
+        if: matrix.suite == 'reserve'
+        run: python3 -B "$LAB/layout/dev4.py" verify second
       - uses: actions/upload-artifact@v7
         if: always()
         with:

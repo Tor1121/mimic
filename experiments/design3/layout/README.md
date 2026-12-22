@@ -4,7 +4,8 @@
 layout uses LibreLane **3.1.0.dev4** and its selected process revision
 `89d42ee6d2fd9b50b86a1aada6fee6673c3e6008`. The first run is one
 E1 placement at 49%. It must pass the custom steps, grid checks,
-native IR report, extraction and LVS before more placements start.
+native IR report, antenna, extraction, LVS, the physical review
+and all ten prechecks before more placements start.
 The earlier [layout records](evidence) without a toolchain field are
 **3.1.0rc1 results for historical comparison only**. Read those
 archives with the tools at `819d9f57`. Do not use a database from
@@ -28,6 +29,11 @@ The clock and RTL are unchanged. The flow runs the following steps.
    check](grid.py) on the exact final database and constraints.
    [Read back the evidence](power.py) including hashes of the
    reports, supply inputs, step outputs, image and SRAM LEF.
+5. On the [49% pilot](https://github.com/Tor1121/mimic/actions/runs/51189364602),
+   restore those exact files in two independent jobs. The physical
+   check rereads the feedback, geometry and rule reports. Precheck
+   uses the final GDS, LEF and netlist. This early review cannot
+   qualify a layout for submission. That requires all twelve suites.
 
 ### What counts as a safe overlap?
 
