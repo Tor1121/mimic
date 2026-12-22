@@ -4375,3 +4375,25 @@ bound for its 16 bits. I did not check all packet phases, the
 ignored conditions, electrical behaviour or a minimum safe
 reset interval. The 20,834 ps simulation period is rounded to
 the simulator's precision.
+
+## Candidate A first
+
+**Freeze a reproducible chip before trying another change.** The
+second address match and the 48 MHz receiver are the only hardware
+options in this candidate. The delay pass uses each layout's own
+reports. The earlier [ranking](#plan-to-january-2--ranked-before-the-next-builds)
+now follows the three checks below. The decision date is January 4.
+
+| Order | What a reader should be able to see | Change | Cost to measure |
+| ---: | --- | --- | --- |
+| 1 | A driven receive path after reset, the fate of each planted edit and a complete layout at each density | Checks of the combined chip | Delay cells, area, wire and timing against the ordinary route |
+| 2 | Two masked addresses on one bus, two independent replies while the host is silent | Programs on both chips | Machines, program words, shortest useful strobe and reply time over the same start times |
+| 3 | The same received bytes and verdict at 40 and 48 MHz, including a good frame after a bad one | Programs and tests on both chips | Every whole length from 64 through 1,518 bytes including FCS, plus clock selection and recovery through SPI |
+
+Keep the 0.300 ns fast hold target for the first candidate. A later
+trial needs a complete clean build at all three placements with
+at least 0.500 ns slow setup and 0.150 ns fast hold. Prefer 0.300 ns
+hold. A later feature must earn the cost of giving up any margin.
+
+**What I did not check.** This is the order of work. Nothing in
+the table qualifies a new chip or reports a physical board result.
