@@ -1,0 +1,51 @@
+; SPDX-License-Identifier: Apache-2.0
+; SM2, one DATA0 after SM1 recognizes the entire OUT token.
+; X=14, Y=SYNC+PID, OSR=526. SE0 on pin 26 and J on pin 30.
+.program receive
+.side_set 3 opt
+    wait 1 gpio 16
+    wait 1 pin 0 [1]
+head:
+    in pins, 1
+    jmp pin stop
+    jmp x-- head [1]
+    in pins, 1
+    mov x, isr
+    jmp x!=y stop
+    mov isr, null side 5
+    in pins, 1
+    jmp pin stop
+    out x, 10 [1]
+more:
+    in pins, 1
+    jmp pin stop
+    jmp x-- more [1]
+    jmp pin low
+    jmp stop
+low:
+    mov osr, pins
+public crc:
+    out null, 22 side 0
+    out x, 1
+    jmp pin ended
+    jmp stop
+ended:
+    jmp !x stop [1]
+    nop
+    wait 1 gpio 30
+    irq 1
+stop:
+    jmp stop
+
+; SM3 holds the ACK in its OSR. Its TX FIFO stores the first 32 bytes.
+.program respond
+    wait 1 irq 1
+    set pindirs, 3
+loop:
+    out pins, 2 [2]
+    jmp x-- loop
+    set pins, 0 [7]
+    set pins, 2 [3]
+    set pindirs, 0
+stop:
+    jmp stop
