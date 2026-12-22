@@ -109,7 +109,7 @@ packet and 18 on a repeat. With serial retry the gap is 18 for both.
 | SM2 | Watch SE1, then send whole frame | Build token, send IN and ACK, encode tail and clean up on pages 1 through 4 |
 | SM3 | Send IN and ACK | Watch SE1, then send tail and end pulse |
 | Store | 145 waveform words and one page, 177 words | 192 lookup words and six pages, 384 words |
-| Program sizes | 22, 32, 14, 22 resident and 28 overlay | At most 32 words per machine on every page |
+| Program sizes | SM0 through SM3 use 32, 14, 22, 22 words. The overlay uses 28 | At most 32 words per machine on every page |
 
 In the one-shot path a transmit stream starts with the preamble. The
 encoder receives the USB words over a linked FIFO, then uses a receive

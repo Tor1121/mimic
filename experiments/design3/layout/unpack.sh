@@ -19,7 +19,12 @@ if [[ "$suite" == reserve || "$suite" == physical ]]; then
     test "$(docker image inspect --format '{{.Id}}' "$id")" = "$id"
 fi
 if [[ "$suite" == reserve ]]; then
-    test -d "$base-paths"
+    if [[ "$variant" == b1 && ! -d "$base-paths" ]]; then
+        # The first trial retained the six paths inside its report ZIP.
+        args+=(--paths "$base-reports")
+    else
+        test -d "$base-paths"
+    fi
     if [[ "$variant" == c2 || "$variant" == fair || "$variant" == b1 ]]; then
         bash "$here/headers.sh" trial "$base-reports" "$base-database" "$base-physical"
     fi

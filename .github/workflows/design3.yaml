@@ -9,7 +9,7 @@ permissions:
 # The existing workflows and their tests always run independently.
 jobs:
   design3-routes:
-    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[parallel design3]') || startsWith(github.event.head_commit.message, '[probe design3]'))
+    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[parallel design3]') || startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:
@@ -18,7 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include: >-
-          ${{ fromJSON(startsWith(github.event.head_commit.message, '[probe design3]')
+          ${{ fromJSON(startsWith(github.event.head_commit.message, '[fair design3]')
+          && '[{"variant":"fair","density":47,"plan":"original"},
+          {"variant":"fair","density":48,"plan":"original"}]'
+          || startsWith(github.event.head_commit.message, '[probe design3]')
           && '[{"variant":"d1","density":49,"plan":"preserve"}]'
           || '[{"variant":"d2","density":40,"plan":"original"},
           {"variant":"d2","density":49,"plan":"original"},
@@ -98,14 +101,14 @@ jobs:
             trial/chip/runs/wokwi/final/json_h/
 
   design3-rtl:
-    if: startsWith(github.event.head_commit.message, '[parallel design3]') || startsWith(github.event.head_commit.message, '[probe design3]')
+    if: startsWith(github.event.head_commit.message, '[parallel design3]') || (startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON(startsWith(github.event.head_commit.message, '[probe design3]') && '["c2","d2"]' || '["d2"]') }}
-        test: ${{ fromJSON(startsWith(github.event.head_commit.message, '[probe design3]') && '["links"]' || '["ff","latch","package","links"]') }}
+        variant: ${{ fromJSON((startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]')) && '["c2","d2"]' || '["d2"]') }}
+        test: ${{ fromJSON((startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]')) && '["links"]' || '["ff","latch","package","links"]') }}
     steps:
       - uses: actions/checkout@v6
         with:

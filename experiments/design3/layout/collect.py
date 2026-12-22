@@ -41,7 +41,8 @@ def collect(folder):
     (out / "repair.json").write_text(json.dumps(states, indent=2) + "\n")
     for pattern in ("resolved.json", "error.log", "warning.log", "final/metrics.*", "*/runtime.txt",
                     "*/state_out.json", "*/state_in.json", "*/trial-metrics.json", "*/*repair*.log",
-                    "*-project-repairrouting/repairs.json", "*-project-repairrouting/guides/*.log",
+                    "*-project-repairrouting/apply/*.log", "*-project-repairrouting/repairs.json",
+                    "*-project-repairrouting/guides/*.log",
                     "*-project-repairrouting/guides/guide-audit.json",
                     "*-openroad-globalplacement/openroad-globalplacement.log",
                     "*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",

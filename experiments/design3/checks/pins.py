@@ -10,6 +10,7 @@ import ast
 from collections import Counter
 import gzip
 from hashlib import sha256
+from importlib.machinery import PathFinder
 import json
 import os
 from pathlib import Path
@@ -45,12 +46,28 @@ EXTRA = [LAB / part for part in ("pio", "fair", "report", "overlap", "link", "im
     OLD / "ethernet48", OLD / "burst", ROOT]
 
 
-def discovered(chip, key):
-    modules, count = SUITES[key]
+def sources(chip, key):
     base = chip / ("verif/lockstep" if key in CORE else "test")
+    return {name: next(d / f"{name}.py" for d in [base, *EXTRA] if (d / f"{name}.py").is_file())
+            for name in SUITES[key][0].split(",")}
+
+
+def dependencies(chip, key):
+    """Put the selected suite before helpers that may have the same filename."""
+    modules = sources(chip, key)
+    dirs = [chip / "sw", *(path.parent for path in modules.values()), chip / "sw/tests", *EXTRA]
+    paths = list(dict.fromkeys(map(str, dirs)))
+    for name, path in modules.items():
+        found = PathFinder.find_spec(name, paths)
+        if not found or not found.origin or Path(found.origin).resolve() != path.resolve():
+            raise ValueError(f"Wrong import for {name}, expected {path}, got {found}")
+    return paths
+
+
+def discovered(chip, key):
+    _, count = SUITES[key]
     result = []
-    for module in modules.split(","):
-        src = next(d / f"{module}.py" for d in [base, *EXTRA] if (d / f"{module}.py").is_file())
+    for module, src in sources(chip, key).items():
         for node in ast.parse(src.read_text()).body:
             if isinstance(node, ast.AsyncFunctionDef):
                 if any(ast.unparse(d).startswith("cocotb.test(") for d in node.decorator_list):
@@ -80,7 +97,7 @@ def run(chip, out, key, storage, netlist):
         raise ValueError("Use --storage latch for lockstep or --gates for routed pins")
     required = discovered(chip, key)
     modules = SUITES[key][0]
-    dep = [chip / "sw", chip / "sw/tests", *EXTRA]
+    dep = dependencies(chip, key)
     env = dict(os.environ, PWD=str(wd), PYTHONPATH=os.pathsep.join(map(str, dep)),
                PYTHONDONTWRITEBYTECODE="1", BURST_MHZ="48", OVERLAP_FAST="1")
     for name in ("COCOTB_TESTCASE", "COCOTB_TEST_FILTER", "COCOTB_TEST_MODULES",
@@ -117,6 +134,7 @@ def main():
     chip = a.chip.resolve()
     if a.list:
         for key in a.suites:
+            dependencies(chip, key)
             print(key, len(discovered(chip, key)))
         return
     out = a.out.resolve()

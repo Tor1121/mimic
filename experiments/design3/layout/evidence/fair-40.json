@@ -1,0 +1,33 @@
+{
+  "archive": {
+    "run": 51035967233,
+    "head": "3909e849cac287c74f8ad89eff8faa8ff41e0117",
+    "artifact": 17552544793,
+    "name": "d3-fair-40-reports",
+    "archive_sha256": "4140cbce09ae4ebcfb02ddef54b491cdbfb9bc2858e6fdf0e581ea66a0630ec0"
+  },
+  "variant": "fair",
+  "source": "8f4045305475e86e3326e3e3705bb514ae6936b6",
+  "staged_tree": "2cc26b78aae4ea207a7e374a16bcbccea6f1823e",
+  "requested": 40,
+  "clock_ns": 20.833333,
+  "stage_seconds": 9551,
+  "tool_exit": 1,
+  "reported_checks": {
+    "measure": 1,
+    "corners": 1,
+    "latches": 1,
+    "supply": 1,
+    "macro_drc": 1,
+    "overlaps": 1
+  },
+  "last_step": "47-project-repairrouting",
+  "phase": "incomplete",
+  "intermediate_only": {
+    "design__instance__count__stdcell": 42269,
+    "design__instance__area__stdcell": 614652,
+    "design__instance__area__macros": 79673.7,
+    "timing__setup__ws__corner:nom_typ_1p20V_25C": 5.14121,
+    "timing__hold__ws__corner:nom_typ_1p20V_25C": 0.502639
+  }
+}

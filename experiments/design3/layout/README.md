@@ -32,6 +32,24 @@ also saves the incoming database and runs an [independent inspection](guides).
 Its input scripts, SRAM obstructions, placement target and clock are
 unchanged. Use only the archived input when reproducing an inspection.
 
+### Read an exploration record
+
+The [single-ZIP reader](explore.py) checks the archive digest, source,
+clock and stage, then compares the saved measurements with the separate
+timing and power steps. Its JSON files record attempts, including
+incomplete ones. They cannot establish that a layout qualifies. To
+repeat one, download the reports ZIP from the run and artifact in its
+`archive` field. Use the original ZIP, including its timestamps.
+
+```sh
+python3 -B "$lab/layout/explore.py" d3-c2-50-reports.zip "$lab/layout/evidence/c2-50.json"
+```
+
+For the first record, pass just the archive object in a JSON file,
+with the digest and IDs from the artifact listing. Retain the output
+alongside the [other attempts](evidence). The reader leaves intermediate
+estimates in `intermediate_only`. Minima appear only after post-route STA.
+
 ## Reopen and check
 
 The route jobs save the reports, max/min paths, final physical views,

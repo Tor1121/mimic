@@ -1575,3 +1575,223 @@ checks at three distinct initial densities remains the selection test.
   identify 2,780,846 direct C2 replay clocks, 994,694 coupled clocks
   on each of A and C2 and the separate package checks. They cover the
   final versions only. Earlier failures remain above.
+
+### 13:29–13:38 UTC. First completed route and the host phase
+
+* Pushed 9c0b542 to the experiment branch, checked that the single
+  [draft](https://github.com/Tor1121/mimic/pull/159) still pointed there.
+  [Probe run](https://github.com/Tor1121/mimic/actions/runs/51069646305)
+  queues the protected D1 repair, two new package link suites, both
+  held-out inventories and the separate D2 fault experiment.
+* [B1, request 50](https://github.com/Tor1121/mimic/actions/runs/51025505065)
+  completed the ordinary flow. Placement started at 50%, minimum
+  congestion at 62.45%. Setup and hold in ns were +1.114719 / +1.016931
+  slow, +5.026976 / +0.481766 typical and +5.465043 / +0.174218 fast.
+  43,562 standard cells occupied 639,282 µm², SRAM 79,673.7 µm²,
+  wire 3,276,384 µm. Supply drops 0.213424 and 0.323537 mV.
+  Zero route violations, critical opens, antenna, LVS or overlap errors.
+  One noncritical disconnect, 15 unused clock outputs, 115,231 rule
+  boxes confined to the SRAM, 22 supply stripes and 9 gaps. This
+  experiment predates the fair option. One density clearing the two
+  thresholds leaves the series and independent checks open.
+* Downloaded and checked the SHA-256 of each of the four archives.
+  Fresh staging and restore matched all six saved design views,
+  timing, corners and power. The separately saved nominal SPEF
+  matched the final manifest as well. Started independent grid and
+  physical checks using the same image already running locally, with
+  networking disabled and the PDK read only. This avoids copying the
+  disk image again.
+* Changing pre-trigger idle time by 0, 1 or 2 clocks gave network
+  starts at 578, 580 or 579. Two idle clocks matched the SPI trace
+  including the 77-clock overlap on both C2 and D2. The separate
+  three-exchange package case passed 182,145 clocks including
+  36,864 clocks without host service. Preserve the off-phase result.
+* C2 passed both newly published test files unchanged, 10 wire cases
+  on 41 models and 823,248 clocks, and 69 fits checks. D2 follows.
+  Measure the full 1,514-byte transmit plus 1,518-byte receive case
+  next. Keep the disjoint storage case as a separate control. Cost
+  roughly 59,000 simulation clocks per variant and a memory-use audit.
+* An internal 48,000-clock holdoff now runs three exchanges on one
+  trigger. C2 and D2 agreed over 167,961 clocks, including 164,951
+  clocks of service. The measured starts were 58,493 and 58,453
+  clocks apart. DATA0, DATA1, DATA0. No SOF. See the
+  [bench notes](../experiments/design3/loop/attempts.md) for breakdowns.
+* Adapted the independent single-step contract for all output settings,
+  optional MOV and forced delay rules, and direct injection. Removed
+  the unused sample-program arm left in the initial draft before
+  elaboration. Started with D2 machine 0. Unchanged tests stay separate.
+
+### 13:39–13:49 UTC. What survives independent decoding
+
+* [The report reader](../experiments/design3/layout/explore.py)
+  reproduced [B1 at 50](../experiments/design3/layout/evidence/b1-50.json)
+  from the original ZIP. The [stopped D1 run](../experiments/design3/layout/evidence/d1-49.json)
+  stops at step 47. Its intermediate typical estimate is distinct from
+  a timed layout. The earlier B1 ZIP embeds all six path reports in
+  the reports archive. This gives a way to test early header recovery
+  and selection before spending time on a new route. Started a clean
+  local preparation to try exactly that. The independent power grid
+  check has connected VPWR, with VGND still running.
+* Fresh candidate-A compilation and replay matched the six exchanges
+  for 74,346 clocks. The alternative timer on C2 and D2 left the
+  old 39,808 clocks identical. Dropping the last ACK raised IRQ 0x40
+  and stopped the timer for the balance of 215,961 clocks, even with a
+  second trigger. Eight complete series tapes and the disabled control
+  passed independent decoding.
+* An independent reader first dispatched each page at the pulse. That
+  left PAGE_LOAD high one clock too long at 102. Dispatch at capture
+  and release 99 clocks later, then issue on the next edge. The new
+  reader now checks all input, worker, status and display bits, including
+  re-signed corrupt samples. Four configurations, three distinct tapes.
+  The new checks passed 24/24, the full viewer 102/102. Desktop and
+  mobile tests passed with the 7th exchange, controls, bounds and
+  downloaded raw traces. See the [viewer](../experiments/design3/viewer).
+* C2 also reached all 19 witnesses for polling. Reading 0x6b each
+  clock defeated progress on both C2 and D2. The new D2 latch job
+  finished successfully. The independent machine step reached its
+  second frame. Started the separate single-edit checks on a copy.
+* At 13:46 the two reference heads still read f4c5118 and 21c88f7,
+  with no advertised candidate tag.
+
+### 13:49 UTC. Ranked before building a USB host startup
+
+1. **From address zero to a live UDP packet without another host
+   access.** Bring up a known full-speed device, use SET_ADDRESS,
+   complete status on the old address, then SET_CONFIGURATION, then
+   run the existing SOF, retry and overlapping transmitter. Try reading
+   its descriptors and checking replies on the chip. A judge can
+   see a real device change state, then vary its report after setup.
+   Spend at most the 448 spare halfwords of the recovery program.
+   Use the free TX stream for commands and keep the lookup port for the
+   Ethernet prefix. Budget two bootstrap machines and the existing
+   48,000-clock frame timebase. No RTL change. Count any unsupported
+   controls explicitly. Refuse to start data service after a wrong
+   response. Test bus reset and recovery at full duration separately
+   from accelerated development runs.
+2. If startup cannot fit, run the same low-level control transfers with
+   an external register driver between transactions. Count its reads,
+   writes and reload time. Require silent host service after handoff.
+3. Keep an independent packet peer and the two-chip USB fixture for a
+   failure control. It must be possible to reject wrong status, wrong
+   address, damaged checksums, lost replies and bus contention. A
+   script that simply assumes successful configuration adds no evidence.
+   Fixed-address interrupt polling remains a separate, smaller result.
+
+### 13:50–14:05 UTC. First combined layout and USB startup
+
+* [C2 at 50](../experiments/design3/layout/evidence/c2-50.json)
+  completed at 48 MHz. Recomputed from the digest-checked reports
+  archive. Placement 50%, lowest congestion 65.08%. Slow, typical,
+  fast setup / hold in ns were +1.097682 / +1.010216, +5.331112 /
+  +0.493542 and +5.726535 / +0.185463. 43,828 standard cells,
+  641,951 µm² excluding the same 79,673.7 µm² SRAM, 3,218,764 µm
+  wire. Worst rail drops 0.222367 and 0.240513 mV. Zero route errors,
+  antenna, critical opens, LVS or overlaps. One noncritical
+  disconnect, 14 unused clock outputs. 115,229 rule markers within
+  SRAM. Clears the two timing floors at one density, still subject
+  to all independent tests and two more placements.
+* B1 at 50 passed fresh rail connectivity on the final database,
+  2,963-latch structure, 22 stripe and zero illegal overlap tests.
+  A second preparation rebuilt all three absent headers and matched
+  both powered and regular netlists byte for byte. With the six
+  archived path reports, a **dry** selection at .330/.400 ns examined
+  2,000 hold and 2,000 setup paths. 265 were below target. 355
+  pins selected including the reset guard, 90 long, 119 medium,
+  145 short and one small delay. Kept the ordinary layout unchanged.
+  Earlier archives put the six path files directly in reports.
+  The first expanded reader test command included a nonexistent
+  guides/check_* glob and collected nothing. Corrected to the
+  actual layout suite. Guide checks are a separate invocation.
+* The D2 latch archive contains 58 passes including the same 15
+  lockstep tests, two extra lockstep tests, 36 store checks, four
+  candidate workloads and the output case. The two recent suites on
+  D2 matched C2, 79 passes including 41 chips and 823,248 clocks.
+  For the added timing probes seven checks on five chips passed
+  6,610 D2 clocks. All eight schedules per setting predict equal
+  PCs across restart. The delay at 31 then 30 distinguishes the direct
+  path. These two [hardware observations](../experiments/design3/pico/TIMING.md)
+  remain open.
+* D2 machines 0 and 1 passed their 21 independent step assertions
+  each. Single-edit controls continue. The C2 package fixture for one
+  round trip passed 154,978 clocks, including 10,240 service clocks.
+  ACK and network output coincide on [578,656). With three turns the
+  two tests total 337,123 clocks. The [bench log](../experiments/design3/loop/attempts.md)
+  includes the failed first timeout estimate for a 70-clock IN gap.
+  In a separate ID test, C2 and D2 each matched 175,322 clocks for
+  seven complete IP packets and seven errors. All 65,536 IP IDs
+  passed the checksum arithmetic test.
+* First bootstrap assembler attempt used a reserved name, changed
+  it to bus_reset. The initial full-duration command format used
+  228 halfwords without descriptors and 556 with both. Only 352
+  available after adding three pages to the 576-word service. The
+  accelerated small version completed 14 control-phase packets
+  including SOFs and delivered 7fc3ff018000a601 at the receiver.
+* Second approach used remaining space in the reset page for the
+  recovery SOFs. Required 164, 312, 344 or 492 halfwords for
+  neither descriptor, device only, configuration only or both.
+  The accelerated 18-byte device probe passed 29 packets and
+  delivered the report. Third approach folded the packet length
+  into the command, put the next action in the EOP sentinel,
+  preloaded one entry and moved the launch handshake to IRQ 4.
+  116, 214, 236 or **334** halfwords respectively. The largest
+  version uses 1,006 of 1,024 words including steady service.
+  A scripted peer passed 47 packets and delivered the same report.
+  These three accelerated trials ended at clock 39,278, with 8,192
+  clocks per frame and one tick per recovery interval.
+* Wired a second chip running the existing USB device example to
+  the first. Accelerated run, both pairs released except by their
+  active driver. The function saw RESET, SETUP, OUT, SETUP, SETUP,
+  OUT, SETUP and queued the interrupt payload at 29,919. Address 11,
+  configuration 1. The first chip never touched its host port for
+  39,768 clocks. Ethernet drive [33,699,36,787), ACK through 33,761.
+  The first full-duration fixture budgeted 25 ticks plus 7,000
+  clocks. Recounting 11 reset, 11 recovery, 3 address recovery and
+  the first serving tick gives **26**. Retain the former for control
+  evidence. The second version derives its end from the SOF number
+  and uses a different interrupt payload.
+
+### 14:06–14:09 UTC. Two failures and the next trials in order
+
+* [Fair alone at request 40](../experiments/design3/layout/evidence/fair-40.json)
+  stopped in step 47 during split_signal in the long-net repair.
+  The original archive includes the Tcl caller but lacks the nested
+  error log. The last typical estimate before detailed routing was
+  +5.141210 / +0.502639 ns. The pre-repair detailed-route trial
+  had 42,296 cells, 614,799 µm², **−1.831028** slow setup and
+  +0.177702 fast hold. No final STA or completed flow here.
+* D2 package links, run 51047489862, job 157610858131. Overlap and
+  reverse passed. In reports the harness found two requested tests
+  but one result. The invocation had imported sw/tests/report_pins.py
+  (an unrelated peripheral helper) before the new report_pins.py.
+  Repeat passed, one-shot never ran. Preserve the rejection. The
+  two probes queued from 9c0b542 have this same path order. They
+  cannot substitute for a complete run.
+* The pin-only cold-boot decoder verified each USB cell and every
+  field of the accelerated transcript, each SOF interval and the
+  outgoing checksums. Minimum gap 13 clocks, host ACK gaps 19–21.
+  129 layout-reader tests passed. In the separate loop 30 rejection
+  cases matched C2 and D2 for 371,730 clocks per variant, including
+  an FCS-only fault and a balanced payload edit.
+* **Next 1.** Isolate import resolution per suite before spending
+  more simulator time. Resolve each requested module to the source
+  from which the name list came. Reject a helper with the same
+  name. Run the complete additional link sweep from both trees
+  with no changes in any test body. Cost two RTL jobs.
+* **Next 2.** Use the two exact placement targets of the other
+  candidate-A baselines, 47 and 48, for the arbiter-only delta.
+  A denser initial placement changes the long nets that require
+  repair. Keep the flow and its failure rules identical, retaining
+  nested diagnostics on failure. Budget two ordinary layout jobs
+  to see the size of placement variation. The failed low-density
+  attempt stays in the record. No re-run at 40.
+* **Next 3.** Verify all ordinary combined layouts that meet the
+  floor. Try the extra hold pass first where setup headroom is
+  largest. Rebuild all evidence from the new layout for any
+  improved result. A selection by itself never counts.
+
+At 14:10, the import preflight reproduced the collision then matched
+all 17 module groups on both C2 and D2 with the new selection order.
+The first local XML check on Python 3.12 summed the edge durations as
+202171.99999999997 ns against 202172.0 ns from Python 3.11. Rechecking
+on the pinned 3.11 reproduced the [58 passes](../experiments/design3/checks/evidence/d2-latch.json),
+all durations and the six log hashes exactly. Kept the raw numbers.
