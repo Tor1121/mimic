@@ -403,3 +403,49 @@ includes all storage bits regardless of name.
 This is a propagation calculation for a chip held in reset with the
 clock low. It gives no minimum reset pulse width for a board and no
 bound on the time needed to release reset safely.
+
+## Read three frames with extracted delays
+
+Use the same [candidate checkout](../README.md#read-just-the-combined-change)
+as for the other gate tests. The files `netlist`, `slow_sdf` and
+`fast_sdf` must come from one completed layout. Either plain or
+gzip files work. The [runner](timed_saved.py) uses the repository
+environment, including `PDK_ROOT`. Each command needs a temporary
+folder large enough for the uncompressed timing file and simulator.
+To keep it, add `--keep` followed by a new directory name.
+
+```sh
+startup=experiments/design2/startup
+python3 -B "$startup/timed_saved.py" "$chip" "$netlist" "$slow_sdf" slow >slow.log
+python3 -B "$startup/timed_saved.py" "$chip" "$netlist" "$fast_sdf" fast >fast.log
+tail -1 slow.log
+tail -1 fast.log
+```
+
+A zero exit status requires the three correct byte streams and CRC
+verdicts. The final line gives the timing audit and the checksums of
+the netlist, SDF and input commands. The [bench](timed_saved.sv)
+drives every input from time zero. It asserts reset with the clock
+low, looks at every reset pin and Q after 10,416 ps, then looks
+again 100 ns later. The first clock edge follows one picosecond
+after this second observation. From the second observation through
+the last reply, any unknown on a pin or a stored bit fails the run.
+
+The memory model has no reset. A read is allowed only at an address
+already written. The monitor checks the address and active write data
+at the clock pin of the memory. After a read, all 16 bits must be
+known by the next rising edge there. The check follows the address
+sequence through the extra word fetched after the last SPI read.
+
+`COMPLETE` ends ordinary traffic. On the next clock, a 100 ps
+unknown on the output and another in the copy of stored state
+must cause exactly two detections, at the specified times, then
+`RECOVERED`. Only then can the [delay audit](../delays/README.md#what-the-simulator-can-check)
+accept the run. Keep the simulator's output streams separate until
+it exits. Interleaved lines can make a diagnostic unreadable.
+
+**What I did not check.** A half-period is 10,417 ps in this test.
+The resulting period is 20,834 ps. The 100 ns reset lead gives the
+models time to settle. It is not a measured minimum. The simulator
+ignores conditional timing paths and timing-check blocks. The static
+timing reports remain necessary. No pad or board timing is included.

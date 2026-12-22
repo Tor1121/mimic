@@ -1,0 +1,101 @@
+[
+  {
+    "layout": "results/routed-48.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        7210,
+        7080
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [
+        3336,
+        3342,
+        3343,
+        3344,
+        3345,
+        3346,
+        3348,
+        3349,
+        3350,
+        3352,
+        3358,
+        3360
+      ],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 68,
+      "pins_ps": 7110,
+      "reset_ps": 11614,
+      "state_ps": 11614,
+      "unknown": 68
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "81bf4abb017ec4d43712cf4a5330856aadb0c7d1af283e6e5c14dfacd354d471",
+    "state": 5534,
+    "timing": {
+      "corner": "slow",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 94775,
+      "wire_delays": 97613,
+      "zero_wire_delays": 24257
+    }
+  },
+  {
+    "layout": "results/routed-48.json",
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "macro": {
+      "clock_to_output_ps": [
+        2630,
+        2600
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 60367
+    },
+    "nl_sha256": "e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 0,
+      "pins_ps": 3022,
+      "reset_ps": 4559,
+      "state_ps": 4559,
+      "unknown": 0
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "fca2a6fd98f0cba739d2ad27585fdf3e91817ddcd900f6888b53a6a92149e71b",
+    "state": 5534,
+    "timing": {
+      "corner": "fast",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5574,
+      "ignored_conditions": 54793,
+      "paths_checked": 94775,
+      "wire_delays": 97613,
+      "zero_wire_delays": 25334
+    }
+  }
+]

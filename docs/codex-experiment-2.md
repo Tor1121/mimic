@@ -4108,3 +4108,61 @@ form and rejects missing or mismatched reset connections.
 Counting late reset inputs cannot tell us the exact time of the
 last unknown at Q. The reset assertion paths alone also cannot
 establish a safe release time in silicon.
+
+### Does the saved verdict still work with wire delays?
+
+**All three frames came back correctly with slow and fast delays.**
+The [test](../experiments/design2/startup/README.md#read-three-frames-with-extracted-delays)
+holds the clock low for 100 ns after asserting reset. Every input
+has a driver from the start. The clock then runs with 10,417 ps
+between edges. Reset stays asserted for another 2 µs. At 1 ps
+before the first rising edge the test starts watching for unknowns
+on any pin or any of the 5,534 stored bits. It watches changes
+between edges too.
+
+Each run sends two good frames and a bad one. The Ethernet
+sender runs 100 parts per million fast, with up to 5 ns of jitter
+in either direction.
+The test reads the bytes and verdicts through SPI. It checks
+every memory request at the memory's clock input and all 104
+replies. It rejects even a speculative read beyond the written
+words. The 243 SPI transfers took 8,920 bit samples. The test counted
+99,822 rising edges through the end of traffic. Only after this did the test inject
+two 100 ps unknowns. Both were detected, at 2,079,802,065 and
+2,079,802,265 ps.
+
+The first two counts below are reset inputs still waiting and
+unknown Q outputs 10,416 ps after assertion, with the clock held
+low. The next three columns give the time each group became known.
+The [records](../experiments/design2/startup/timed-receipts.json)
+include the command and input file checksums.
+
+| Layout | Request | Corner | Waiting | Unknown Q | Pins (ps) | Reset inputs (ps) | Q (ps) | Cell paths | Wires |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 48% | slow | 68 | 68 | 7,110 | 11,614 | 11,614 | 94,775 | 97,613 |
+| Original | 48% | fast | 0 | 0 | 3,022 | 4,559 | 4,559 | 94,775 | 97,613 |
+
+On the original 48% layout the first 12 unknown bits matched
+the first 12 late reset inputs in the calculation. The latest
+observed reset was 4 ps earlier than the rounded slow estimate
+and 2 ps earlier than the rounded fast estimate. These are the
+measured times on the cell models. The late bits had all settled
+before the first clock, well before reset release.
+
+My first compile hit a memory limit. A later interruption lost a
+run. With the clock starting immediately the early check caught
+the 68 bits described above. With the extra time the simulation
+finished but the reader rejected an unrecognized warning in the
+combined log. I kept the two output streams separate until exit
+and repeated the run. The exact text of the first warning was
+lost. Both new logs account for every timing warning. The two
+audits match those for the earlier protocol switch on the same
+layout. There were 54,793 unsupported conditions and 5,574
+unsupported timing-check blocks per corner. The audit checked
+all unconditional paths and the delays on all 16 memory outputs.
+
+**What I did not check.** The memory output model uses a single
+bound for its 16 bits. I did not check all packet phases, the
+ignored conditions, electrical behaviour or a minimum safe
+reset interval. The 20,834 ps simulation period is rounded to
+the simulator's precision.
