@@ -1,0 +1,19 @@
+27cd25120ae3209e8f2d9f27dee85758251834172f6310a0e604dd2c24da5f51  runs/wokwi/30-openroad-globalplacement/openroad-globalplacement.log
+4b04f39d60fc58966b9d8782da4a2e3e9b7d6d600528e4ed402afaa09a236dae  runs/wokwi/39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.def
+c6c3c76008305bd12ba4d9247861f247e33023163187f8f9df3d285811b35319  runs/wokwi/39-openroad-resizertimingpostcts/openroad-resizertimingpostcts.log
+27d31c0348df2ce6ee8fa275ff850bd075f3c3be10b2431b5a78a5ceae31a8d0  runs/wokwi/40-openroad-stamidpnr-2/state_out.json
+27d31c0348df2ce6ee8fa275ff850bd075f3c3be10b2431b5a78a5ceae31a8d0  runs/wokwi/41-openroad-globalrouting/state_in.json
+[INFO GPL-0023] Placement target density:       0.5100
+[INFO GPL-0057] Target density at minimum routing congestion: 0.7199
+[INFO RSZ-0032] Inserted 4908 hold buffers.
+u_core.u_store.u_sram (RM_IHPSG13_1P_1024x32_c2_bm_bist at 3.36, 3.78, FS): 38 supply stripes on its columns, 17 stretches of stripe over empty space
+Accepted the inner box touching the top and right edges
+Rejected left
+Rejected bottom
+Rejected right
+Rejected top
+Rejected outside
+Rejected Metal4
+Rejected M4
+Rejected incomplete count
+Rejected empty report

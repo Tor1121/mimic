@@ -307,3 +307,17 @@ empty space. Placement started at 51% for the 40% request.
 The first dev4 layout is still in progress. Routing repair, IR drop,
 extraction, LVS, the final grid recheck, timing and DRC are open.
 No other dev4 layout has been launched.
+
+### 22:33 · dev4 after clock-tree synthesis
+
+The [placement and grid record](../experiments/double_store/results/dev4-post-cts.txt)
+shows a 51% start and 71.99% at the lowest estimated congestion in
+that same placement. The ordinary clock-tree repair inserted 4,908
+hold buffers. All seven early grid digests still match. Step 40's
+output and step 41's input are byte-identical.
+
+The DEF entering global routing still has 38 stripes on the memory
+columns and 17 stretches over empty space. All nine synthetic marker
+controls were rejected and the interior box was accepted. The dev4
+reader verified the original LEF and version through the current
+step. Global routing is still working on congestion. No new run.
