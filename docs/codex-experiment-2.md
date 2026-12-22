@@ -3141,13 +3141,14 @@ The counts alone cannot establish the new margins or their cost.
 
 ### Measured cost of the extra hold margin
 
-**The 47% and 48% requests cleared both timing limits.** At 47%, hold rose by 0.142444 ns
-at a cost of 51 cells, 753 µm² and 659 µm of wire. The
+**The 47% route cleared both timing limits and all the physical
+checks.** Hold rose by 0.142444 ns at a cost of 51 cells,
+753 µm² and 659 µm of wire. The
 0.001533 ns rise in setup is too small to call an improvement.
-At 48% the setup loss of 0.102753 ns is also within the variation
-between routes. Hold cleared the target by only 2.820 ps. At this
-stage I prefer 47% for hold. The 40% result and the final checks
-are pending.
+The 48% timing report also clears both limits. Its 0.102753 ns
+setup loss is within the variation between routes. Hold clears the
+target by only 2.820 ps. The 40% result and the full physical
+check at 48% are pending.
 
 At each density I rebuilt the original route from its ten placement
 inputs first.
@@ -3228,9 +3229,35 @@ netlist. They passed. Replacing one NAND gate with a NOR
 caused a difference at bit 30 of machine 1's next output shift
 register value.
 
-**What I did not check.** The interrupted run and the empty report
-cannot clear the new 47% layout. A separate build must pass through
-the last check.
+### Which routes finished all the checks?
+
+**The third 47% run finished.** The rule checker found 115,235
+boxes inside the unchanged SRAM. We checked the location of
+every box and found none outside. The overlap report was empty.
+The layout matched the schematic. All 22 supply stripes crossed
+the right columns. An independent grid check on the final database
+found both rails connected. Comparing RTL to the gates passed with
+each fill value. All 64 routed pin tests passed in one run.
+
+The first column links to each route's data. The [decision
+check](../experiments/design2/reserve/decision.py) verifies each row.
+Start is the density used by the placer. The next two columns count
+the original cell positions checked and the loads selected for
+extra delay. Inside and outside refer to the memory outline.
+
+| Request | Start | Positions | Pins | Inside | Outside | Overlaps | Latches | Prechecks | Pin tests |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [47%](../experiments/design2/reserve/combined/joined-47.json) | 47% | 42,806 | 87 | 115,235 | 0 | 0 | 2,963 | 10 | 64 |
+
+The [table check](../experiments/design2/test_extra_hold.py)
+recomputes the costs against the same placement. It also compares
+the interrupted runs with the finished one. Changing a pin count,
+the placement checksum, the ground connection or a wire length
+made the check fail.
+
+**What I did not check.** This is one complete local build at 47%.
+Its result cannot establish the other two placements or the default
+build on a server.
 
 ## Can a mistake in either new feature escape the checks?
 
@@ -3702,7 +3729,7 @@ runs use 48 MHz. The percentages are placement requests.
 | Original 40%, [`edc025a03d15`](../experiments/design2/results/routed-40.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
 | Original 47%, [`f6e591fd5e14`](../experiments/design2/results/routed-47.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
 | Original 48%, [`e29f9891e3e6`](../experiments/design2/results/routed-48.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
-| Extra hold 47%, `b07c69514ff2` (provisional) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
+| Extra hold 47%, [`b07c69514ff2`](../experiments/design2/reserve/combined/joined-47.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
 
 All inputs were driven from the first clock. Both versions read
 the complete 65-byte frame and its good verdict through SPI.
