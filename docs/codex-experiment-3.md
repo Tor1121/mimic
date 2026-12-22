@@ -896,3 +896,70 @@ Deleting the failed copy required first making its directories writable.
 * Submit D2 for exploration on four fresh ordinary routes and compare
   the storage choices, package pins and two directions of packet
   transfer separately. There is no new routed timing claim yet.
+
+### 11:45 UTC. Replaying old inputs and one missing response
+
+* D2 repeated the [41 direct-issue cases](../experiments/design3/immediate/replay.tsv)
+  on 43 chip instances. Its per-case results and 11,890 clocks were
+  byte-identical to D1. A separate [state comparison](../experiments/design3/checks/evidence/d2-issue.json)
+  lasted 5,939 clocks. It covered all 64 switch settings and, across
+  the trials, all eight instruction classes on each machine. It included
+  131 interruptions of a forced instruction, 96 of a pending child
+  and 69 during delay.
+* A [three-chip replay launcher](../experiments/design3/checks/compare_three.sh)
+  runs each original recording through A, C2 and D2, checking the
+  individual replies. The first complete idle record was accepted.
+  A truncated record and replacing each of the three simulators
+  with an executable that simply returns success all failed. Begin
+  with the held-out programs.
+* The overlapping USB retry program lost part of its next token after
+  silence. Clock 913,760 of the damaged run exposed a wrong SYNC bit.
+  At 54,327 of the smaller case the transmitter had one word left
+  instead of three. Include flag 6 in the park test. A change from
+  OUT X,6 to OUT X,7 in the two retry images restored the word count
+  and the next SOF. No new slot, clock or circuit. The short silent
+  trial, 102,327 clocks through a fresh response, and the clean
+  289,720-clock trial passed. The [fault log](../experiments/design3/report/attempts.md)
+  includes old and corrected setup hashes. The old long damage result
+  is a failure. Repeat that run and the affected pin tests with the
+  corrected image before giving credit.
+* The repaired image produced exactly the viewer recording again on
+  two RTL builds, 150,340 clocks each. The 148,268-clock capture file
+  has SHA256 `d382dc8a8176ae99f813cdb1ab52b86d366ba6bb8700c87a60b5d94469b8603b`.
+  Independent source-clock tests found one failing phase per direction
+  for a heavily stuffed response at ±2,500 ppm. The ±2,000 ppm
+  endpoint trials passed. The log ranks an optional phase correction
+  ahead of alternating receive images.
+* For layout archive reconstruction, start from a clean generated
+  configuration, match source, view hashes and the configuration,
+  compare all saved post-STA state paths, and recalculate the numbers.
+  Grid verification and delay selection expect the raw checksums at
+  different directory levels. Provide the same list at both.
+
+### Next demonstration, ranked before building
+
+1. **Show an incoming USB report on a scanned LED panel.** A live USB
+   report goes into a network frame. A second chip receives it while
+   scanning a 64 × 32 two-bank display. Make the report visible with
+   overlapping PIO layers, then corrupt one frame and show the previous
+   image staying up. Use the pixels decoded from real simulated pins,
+   including blanking and row addresses. No processor traffic after
+   setup. This would connect the new output settings and the 48 MHz
+   bridge in one observable result. Cost on the receiving chip is all
+   four machines, about 13 output pads and one input, the receive
+   clock and CRC, plus a small set of linked FIFO words. Budget one
+   frame of display latency. No extra silicon or claim of an electrical
+   interface. Start with an eight-byte tile and a repeated backdrop.
+   Require the selector, sticky hold, and a changing lower writer to
+   make a measurable difference.
+2. **Expose the same trace at the receiving port only.** If the bridge
+   cannot feed the display directly, demonstrate arbitrary received
+   tiles and bad FCS with an independent packet source. Same receiver
+   cost, fewer physical assumptions. This tests the display but leaves
+   the USB source as a separate experiment.
+3. **Keep the existing scanline and packet views separate.** No extra
+   engineering or silicon. The viewer already shows the real link
+   overlap, but a judge must connect the examples by inspection.
+
+The display work can proceed while physical checks run. Passing all
+checks at three distinct initial densities remains the selection test.

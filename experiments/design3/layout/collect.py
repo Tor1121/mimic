@@ -30,7 +30,8 @@ def collect(folder):
     for pattern in ("resolved.json", "error.log", "warning.log", "final/metrics.*", "*/runtime.txt",
                     "*/state_out.json", "*/state_in.json", "*/trial-metrics.json", "*/*repair*.log",
                     "*-openroad-globalplacement/openroad-globalplacement.log",
-                    "*-openroad-stapostpnr/*/summary.rpt", "*-mimic-openroad-irdropreport/irdrop.rpt",
+                    "*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",
+                    "*-openroad-stapostpnr/*/filter_unannotated.log", "*-mimic-openroad-irdropreport/irdrop.rpt",
                     "*-magic-drc/reports/drc.magic.rpt", "*-magic-spiceextraction/feedback.txt",
                     "*-netgen-lvs/reports/lvs.rpt", "*-yosys-synthesis/reports/stat.rpt"):
         for path in run.glob(pattern):

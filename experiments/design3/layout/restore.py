@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Rejoin archived views only after matching a fresh build of the inputs.
+
+Use build.sh with PREPARE_ONLY=1 in a new directory. Unpack the report,
+physical, optional database and optional timing-path archives separately.
+Inputs include the original final-view digests and every saved step state.
+No post-layout check is inferred from the project name or the density.
+"""
+import argparse
+from hashlib import file_digest
+import json
+from pathlib import Path
+import re
+import shutil
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1]/"design2"))
+from measure import measurements  # noqa: E402
+import corners  # noqa: E402
+
+IMAGE = "sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190"
+PHYSICAL = ("def", "nl", "lef", "gds")
+DATABASE = ("odb", "sdc", "pnl", "json_h", "vh")
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def digest(p):
+    with p.open("rb") as f:
+        return file_digest(f, "sha256").hexdigest()
+
+
+def require(predicate, failure):
+    if not predicate:
+        raise ValueError(failure)
+
+
+def one(folder, relative):
+    possible = [p for p in folder.rglob(Path(relative).name)
+                if p.is_file() and (p == folder/relative or str(p).endswith("/"+str(relative)))]
+    if len(possible) != 1:
+        raise ValueError(f"Expected one {relative} in {folder}, got {possible}")
+    return possible[0]
+
+
+def inputs(work, reports):
+    """Require a separately recreated index and byte-for-byte matching merged file."""
+    fresh = work/"evidence"
+    old = one(reports, "stage.txt").parent
+    for name in ("source.sha256", "stage.txt", "config_merged.json"):
+        require((fresh/name).read_bytes() == (old/name).read_bytes(), f"Reconstruction differs in {name}")
+    variant = (fresh/"variant.txt").read_text().strip()
+    if (old/"variant.txt").exists():
+        require((old/"variant.txt").read_text().strip() == variant, "Different experiment")
+    else:
+        require(variant == "b1", "Only the first route archive had no variant label")
+    require((old/"image.txt").read_text().strip() == IMAGE, "Different layout image")
+    require((old/"exit.code").read_text().strip() == "0", "Layout tool did not finish")
+    config = load(fresh/"config_merged.json")
+    require(config["CLOCK_PERIOD"] == 20.833333, "Wrong clock")
+    recorded = set()
+    for item in (fresh/"source.sha256").read_text().splitlines():
+        expected, name = item.split("  ", 1)
+        path = Path(name)
+        require(path not in recorded and path.parent == Path("src") and digest(work/"chip"/path) == expected,
+                f"Different source file {name}")
+        recorded.add(path)
+    actual = {p.relative_to(work/"chip") for pattern in ("*.v", "*.vh", "config*.json")
+              for p in (work/"chip/src").glob(pattern)}
+    require(recorded and recorded == actual, "Missing or extra design files")
+    require(load(work/"chip/src/config_merged.json") == config, "Unmatched configuration")
+    return old, variant, config
+
+
+def views(folder, keys, saved, dest, required):
+    checked = {}
+    state, = dest.glob("*-openroad-stapostpnr/state_out.json")
+    timed = load(state)
+    for key in keys:
+        entries = [(Path(name), h) for name, h in saved.items()
+                   if name.startswith("final/"+key+"/")]
+        # The powered netlist directory may contain additional variants.
+        if key in (*DATABASE, "nl", "def"):
+            entries = [(p, h) for p, h in entries if p.name == Path(timed[key]).name]
+        if not entries and key not in required:
+            continue
+        require(len(entries) == 1, f"Need one {key} in the final state")
+        path, h = entries[0]
+        require(path.parent == Path("final")/key, f"Unexpected view path {path}")
+        options = [p for p in folder.rglob(path.name) if p.is_file() and p.parent.name == key]
+        if not options and key not in required:
+            # The earliest archives do not carry all the database views.
+            continue
+        src = one(folder, path.relative_to("final"))
+        require(digest(src) == h, f"Different final view {path}")
+        target = dest/path
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(src, target)
+        checked[key] = h
+    return checked
+
+
+def track(run, hashes):
+    """Trace the same view path from STA through IR to the final flow state.
+
+    The SHA comes from the original runner's manifest, before moving
+    anything. A digest of an unchecked restored file would be circular.
+    """
+    sta, = run.glob("*-openroad-stapostpnr")
+    stop = int(sta.name.split("-")[0])
+    states = sorted((int(p.parent.name.split("-")[0]), p) for p in run.glob("[0-9]*-*/state_out.json"))
+    steps = [p for n, p in states if n >= stop]
+    require(len(steps) > 1 and steps[0] == sta/"state_out.json", "Need all post-STA states")
+    sta_state = load(steps[0])
+    ir, = run.glob("*-mimic-openroad-irdropreport/state_in.json")
+    require(sta_state == load(ir), "IR inputs differ from timing")
+    entries = []
+    timed = set(hashes) & set((*DATABASE, "nl", "def"))
+    for k in sorted(timed):
+        name = sta_state[k]
+        suffix = "/runs/wokwi/"
+        require(name.count(suffix) == 1, f"Unrecognised timing path for {k}")
+        rel = Path(name.split(suffix)[-1])
+        require(not rel.is_absolute() and ".." not in rel.parts, f"Unsafe path for {k}")
+        require((run/"final"/k/rel.name).is_file(), f"Unmatched {k} name")
+        for file in steps:
+            require(load(file)[k] == name, f"View {k} changed at {file.parent.name}")
+        entries.append(f"{hashes[k]}  runs/wokwi/{rel}")
+    return "\n".join(entries)+"\n"
+
+
+def restore(work, reports, physical, database=None, paths=None):
+    folder, variant, config = inputs(work, reports)
+    run = work/"chip/runs/wokwi"
+    run.mkdir(parents=True, exist_ok=False)
+    for name in ("resolved.json", "error.log", "warning.log"):
+        if (folder/name).is_file():
+            shutil.copyfile(folder/name, run/name)
+    for step in folder.iterdir():
+        if step.is_dir() and (step.name == "final" or re.fullmatch(r"[0-9]+-[\w-]+", step.name)):
+            shutil.copytree(step, run/step.name)
+    if paths:
+        sta, = run.glob("*-openroad-stapostpnr")
+        for name in ("min.rpt", "max.rpt"):
+            for corner in ("nom_fast_1p32V_m40C", "nom_slow_1p08V_125C", "nom_typ_1p20V_25C"):
+                path = one(paths, corner+"/"+name)
+                (sta/corner).mkdir(exist_ok=True)
+                shutil.copyfile(path, sta/corner/name)
+    saved = load(folder/"final-hashes.json")
+    verified = views(physical, PHYSICAL, saved, run, PHYSICAL)
+    if database:
+        verified.update(views(database, DATABASE, saved, run, ("odb", "sdc")))
+    sums = track(run, verified)
+    # The grid and corner readers consult runs/. The original delay
+    # selection script looks in the base design directory.
+    for base in (run.parent, run.parent.parent):
+        (base/"raw-checksums").write_text(sums)
+    m = measurements(run)
+    require(m == load(folder/"measure.json"), "Fresh timing, layout or power summary differs")
+    require(m["request"] == config["PL_TARGET_DENSITY_PCT"], "Different density request")
+    require(m["nl_sha256"] == verified["nl"] and m["def_sha256"] == verified["def"],
+            "Timed netlist or layout differs from final archive")
+    details = load(folder/"corners.json")
+    sta, = run.glob("*-openroad-stapostpnr")
+    require(details["sta_sha256"] == digest(sta/"state_out.json")
+            and details["nl_sha256"] == verified["nl"], "Unmatched corner summary")
+    if list(sta.glob("*/filter_unannotated.log")):
+        require(corners.extract(run) == details, "Corner reports differ")
+    info = dict(variant=variant, requested=m["request"], initial=m["initial"],
+                source=(folder/"stage.txt").read_text().splitlines()[-1].split()[-1],
+                verified_sha256=verified, reported_checks=load(folder/"collection.json"),
+                timing=m, corners=details)
+    (work/"evidence/verified.json").write_text(json.dumps(info, indent=2)+"\n")
+    return info
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ("work", "reports", "physical"):
+        p.add_argument(name, type=Path)
+    p.add_argument("--database", type=Path)
+    p.add_argument("--paths", type=Path)
+    args = p.parse_args()
+    print(json.dumps(restore(**{k: v.resolve() if v else v for k, v in vars(args).items()}), indent=2))
