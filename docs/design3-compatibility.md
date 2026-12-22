@@ -131,6 +131,16 @@ that distinguish C2 and D2, all four agree with C2. The two-clock and
 four-clock feedback predictions agree on 72/72 observations. One and
 three clocks miss 12. The restart test resolves only odd parity.
 
+Across [the two new files and the historical comparison](../experiments/design3/pico/measured),
+E1 matches 939 of 944 values. Excluding 300 older programs whose raw
+printouts are missing leaves 639 of 644. Three discrepancies require
+a side-set width over five. Two require a host restart. No tested
+ordinary autonomous program shows an E1 difference. Check the
+[per-row predictions and readings](../experiments/design3/pico/measured/rows.tsv)
+for the series, stimulus and conditions. The [interruption rule](../experiments/design3/interruption)
+explains why a force can replace a waiting EXEC child while leaving
+the normal program's delay intact.
+
 The [full probe record](../experiments/design3/pico/replay.tsv) includes
 D1 and D2. Both passed 94 checks on 81 simulated chips, 244,659 replay
 clocks each. Adding the SDK

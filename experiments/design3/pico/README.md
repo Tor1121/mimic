@@ -1,8 +1,13 @@
 # Three layers on one byte-wide bus
 
 [Run the four non-driving Pico probes in one command](BOARD.md). The
-guide explains the 416 observations and 16 timing rounds. A real board
-capture is still needed.
+guide explains the 416 observations and 16 timing rounds.
+[The December 22 measurements](measured/README.md) include those probes,
+62 interruption readings, 50 interactions, seven timing checks and 72
+GPIO2 loopback readings. [See every original prediction beside the Pico W
+result](measured/rows.tsv). The [emulator comparison](measured/README.md#cross-check-with-the-emulator)
+distinguishes differences from the earlier predictions and differences
+from the actual board.
 
 * [Load a program with the SDK assembler](SDK.md), including the
   generated defaults, placement, float divider and host IRQ limitations.
@@ -14,6 +19,8 @@ capture is still needed.
   on forced instructions, pending EXEC children and delays.
 * An independent [side-set and branch probe](#side-set-and-branch-interactions)
   checks direction writes, transparency and EXEC through a host branch.
+* [The D3Y follow-up](measured/FOLLOWUP.md) tests side-set during IRQ WAIT,
+  MOV qualification after inversion or bit reversal, and oversized side-set.
 * The separate [physical feedback check](#optional-physical-feedback-check)
   drives one selected GPIO. Use only a bare board with that pin isolated.
 * [Repeat the actual line on a Pico](#repeat-the-actual-line-on-a-pico)
@@ -117,7 +124,8 @@ using the current mapping. The remaining questions follow below.
 
 ## What to measure on a Pico
 
-**There is no new silicon capture.** [The board code](on_pico.py) has no
+The [captured transcript](measured/2026-12-22/raw.txt) includes all 106
+rows. [The board code](on_pico.py) has no
 expected answers. [The host checker](check_pico.py) labels the design's
 predictions and reports every differing value. A result on a reserved
 encoding characterizes that device only.
@@ -143,32 +151,34 @@ and firmware version. No model, assembly tools or JS runtime are required
 for this comparison. Samples pack the low output byte in bits 7–0 and
 directions in 15–8 except where specified.
 
-### Unresolved questions and controls
+<a id="unresolved-questions-and-controls"></a>
 
-The expected values below are hexadecimal, including the byte pairs.
-Check each group separately. A disagreement in a control can invalidate
-other rows that use it. A complete clean result would support the stated
-interpretation on that board and firmware.
+### Original predictions and measured controls
 
-| Probe rows | Question | Predicted observation |
-| --- | --- | --- |
-| `readback`, `plain`, `suppress`, `outside-mask`, `bit31`, `above-shift` | Is the selector inside the zero-extended shifted data, before OUT_COUNT? | `fff000 0609 0609 060a 0609 0609`. Bit 2 can gate two pads. Bit 31 works on a 32-bit shift and is zero for a four-bit shift. |
-| `left-data`, `left-suppressed` | Does the same rule use the leading nibble on a left shift? | `02 02`, even when bit 3 of the original word disagrees with the shifted field. |
-| `background`, `sel00`–`sel31` | Does every selector reveal a lower writer upon release? | Background `30`. Each row packs hit above release. Expect `00100030`, `00200030`, then thirty copies of `00000030`. |
-| `stopped`, `idle-latch`, `release`, `restart-latch`, `restart` | Does the last value persist without a writer after a transparent OUT or restart? | `02 02 01 02 03`. The competing write takes effect only after release. |
-| `disabled`, `reenabled`, `restart-active` | Does halting preserve a running machine's claim? | `20 20 30`. Only restart releases it. |
-| `set`, `hold-set`, `mov`, `hold-mov` | Can SET and MOV bypass inline and still hold? | `01 01 02 02`. Bit 2 is clear in both payloads. |
-| `hold-dirs`, `release-dirs`, `hold-setdirs`, `switch-plane` | Does inline qualify OUT PINDIRS? Is there a single held write across both destinations? | `0201 0301 0201 0103`. A level write replaces the old direction claim. |
-| `live-set`, `live-mov`, `live-setdirs`, `live-outdirs`, `live-skipdirs`, `live-change` | Do those cases hold up against a live writer, even between ticks at divider 7? | Low halves `0001 0002 0200 0200 0300 0103`. PC 3 occupies bits 20–16. Bit 31 must stay clear over eight software samples. This can detect intermittent assertion but cannot prove every clock. |
-| `replace-mask`, `remap`, `set-remap`, `zero-width` | Does a new claim replace the previous mask and follow PINCTRL, including a write at width zero? | `0b a6 d0 08`. The wider mapping exposes additional stored data bits. |
-| `toggle`, `enable-after-write`, `reselect` | Can a setting change revive or cancel an old claim? | `03 03 02`. Sticky off clears ownership. Enabling it alone cannot restore it. Selection happens at write time. |
-| `side-suppressed`, `side-priority`, `stall-side`, `after-side`, `after-side-pc` | Does side-set survive suppression, win overlap and end when a stall clears? | `03 02 03 02 03`. The underlying held write reappears after WAIT. |
-| `out-stall`, `out-release` | Does an autopull stall preserve the previous claim before the next transparent word? | `10002 10003`, including PC 1 in the upper half. |
-| `forced00`, `forced31`, `done00`, `done31` | Does the injected IRQ's delay affect the race? | Both leave 1, with PCs `0704`. Preserving the old delay leaves 2 in the second race. The separate timing probe below tests relative launch latency. |
-| `irq-index`, `irq-race0`, `irq-race1` | Is index bit 3 ignored, and does set win over simultaneous clear in either order? | `09 08 08`. |
-| `left-*`, `right-*`, `early-*` count, ISR, X and Y | Does shifting beyond 32 pad with zeros, while passing threshold 16 keeps the rest of that word? | `30 9a 123456 7800`, `30 f0 345678 12`, `30 9a 123 45`. |
-| `op3`, `double-join`, `out33`, `set7`, `side7` | Can we repeat the [earlier MOV measurement](../../../verif/silicon/pio_reserved-2026-12-13.txt)? How do unsupported counts behave? | `57ffffff 01010101 ff e0 e0`. Counts above the valid range clamp here. Both joins disabled by simultaneous selection is a documented control. |
-| `indexed`, `indexed-data`, `movdirs`, `wait-jmp0`, `wait-jmp1` | How does RP2040 decode later instruction encodings? | `01 00 0300 00 01`. This chip ignores the indexed words, implements MOV PINDIRS and waits on the selected jump pin. GPIO31 has no pad. |
+These are the original hexadecimal predictions with the December 22
+result in the last column. The controls passed. Eight rows differed.
+In particular, INLINE_OUT_EN also gates MOV PINS. The running machine
+exposed the lower writer's 3. The stopped machine retained the previous 1.
+
+| Probe rows | Question | Predicted observation | Pico W |
+| --- | --- | --- | --- |
+| `readback`, `plain`, `suppress`, `outside-mask`, `bit31`, `above-shift` | Is the selector inside the zero-extended shifted data, before OUT_COUNT? | `fff000 0609 0609 060a 0609 0609`. Bit 2 can gate two pads. Bit 31 works on a 32-bit shift and is zero for a four-bit shift. | Matched. |
+| `left-data`, `left-suppressed` | Does the same rule use the leading nibble on a left shift? | `02 02`, even when bit 3 of the original word disagrees with the shifted field. | Matched. |
+| `background`, `sel00`–`sel31` | Does every selector reveal a lower writer upon release? | Background `30`. Each row packs hit above release. Expect `00100030`, `00200030`, then thirty copies of `00000030`. | Matched. |
+| `stopped`, `idle-latch`, `release`, `restart-latch`, `restart` | Does the last value persist without a writer after a transparent OUT or restart? | `02 02 01 02 03`. The competing write takes effect only after release. | Matched. |
+| `disabled`, `reenabled`, `restart-active` | Does halting preserve a running machine's claim? | `20 20 30`. Only restart releases it. | Matched. |
+| `set`, `hold-set`, `mov`, `hold-mov` | Can SET and MOV bypass inline and still hold? | `01 01 02 02`. Bit 2 is clear in both payloads. | `01 01 01 01`. |
+| `hold-dirs`, `release-dirs`, `hold-setdirs`, `switch-plane` | Does inline qualify OUT PINDIRS? Is there a single held write across both destinations? | `0201 0301 0201 0103`. A level write replaces the old direction claim. | Matched. |
+| `live-set`, `live-mov`, `live-setdirs`, `live-outdirs`, `live-skipdirs`, `live-change` | Do those cases hold up against a live writer, even between ticks at divider 7? | Low halves `0001 0002 0200 0200 0300 0103`. PC 3 occupies bits 20–16. Bit 31 must stay clear over eight software samples. This can detect intermittent assertion but cannot prove every clock. | Low halves `0001 0003 0200 0200 0300 0103`. PC 3 throughout. |
+| `replace-mask`, `remap`, `set-remap`, `zero-width` | Does a new claim replace the previous mask and follow PINCTRL, including a write at width zero? | `0b a6 d0 08`. The wider mapping exposes additional stored data bits. | Matched. |
+| `toggle`, `enable-after-write`, `reselect` | Can a setting change revive or cancel an old claim? | `03 03 02`. Sticky off clears ownership. Enabling it alone cannot restore it. Selection happens at write time. | Matched. |
+| `side-suppressed`, `side-priority`, `stall-side`, `after-side`, `after-side-pc` | Does side-set survive suppression, win overlap and end when a stall clears? | `03 02 03 02 03`. The underlying held write reappears after WAIT. | Matched. |
+| `out-stall`, `out-release` | Does an autopull stall preserve the previous claim before the next transparent word? | `10002 10003`, including PC 1 in the upper half. | Matched. |
+| `forced00`, `forced31`, `done00`, `done31` | Does the injected IRQ's delay affect the race? | Both leave 1, with PCs `0704`. Preserving the old delay leaves 2 in the second race. The separate timing probe below tests relative launch latency. | Matched. |
+| `irq-index`, `irq-race0`, `irq-race1` | Is index bit 3 ignored, and does set win over simultaneous clear in either order? | `09 08 08`. | Matched. |
+| `left-*`, `right-*`, `early-*` count, ISR, X and Y | Does shifting beyond 32 pad with zeros, while passing threshold 16 keeps the rest of that word? | `30 9a 123456 7800`, `30 f0 345678 12`, `30 9a 123 45`. | Matched. |
+| `op3`, `double-join`, `out33`, `set7`, `side7` | Can we repeat the [earlier MOV measurement](../../../verif/silicon/pio_reserved-2026-12-13.txt)? How do unsupported counts behave? | `57ffffff 01010101 ff e0 e0`. Counts above the valid range clamp here. Both joins disabled by simultaneous selection is a documented control. | `57ffffff 01010101 ff e0 83`. |
+| `indexed`, `indexed-data`, `movdirs`, `wait-jmp0`, `wait-jmp1` | How does RP2040 decode later instruction encodings? | `01 00 0300 00 01`. This chip ignores the indexed words, implements MOV PINDIRS and waits on the selected jump pin. GPIO31 has no pad. | `10 33 00 00 00`. |
 
 ### Two independent follow-ups on stopped and running machines
 
@@ -187,7 +197,9 @@ python3 check_latency.py latency.txt
 
 [Status and FIFO script](on_pico_status.py) · [checker](check_status.py).
 This replaces slots 0–4 and SM0's settings and queues. The 21 rows test
-three questions.
+three questions. All 21 triples matched. On this device IN 5 shifted STATUS
+and counted the bits. Partial and newly full OSRs behaved as predicted.
+Both join bits together exposed both empty and full flags on each FIFO.
 
 * **Does reserved IN source 5 read STATUS?** §3.4.4 p. 325 reserves 101.
   The SDK's [C instruction definitions](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_pio/include/hardware/pio_instructions.h#L78)
@@ -236,7 +248,9 @@ exactly. The checker rejects unstable or uncalibrated results. Equal counts
 mean equal release offsets. A forced count one smaller means one extra
 clock. The direct-issue trial gives equal counts with bit 5 set. The original
 issue path has one extra clock. This compares two register effects under
-equal CPU store timing. It cannot establish absolute APB or pad latency.
+equal CPU store timing. The Pico W gave decimal counts **0 10 11 9 10**
+in every round, supporting the original one-clock lag. The probe cannot
+establish absolute APB or pad latency.
 
 ### IRQ ties, count limits and unofficial encodings
 
@@ -259,7 +273,8 @@ python3 check_edges.py --read "$work/edges.txt"
   add bits 0 through 5, ending in `ffff`. Wider settings give the same
   result here. Then prefill ones and clear via SET, mandatory side-set
   and enabled optional side-set, each in its own trial. These bytes pack
-  into `small-0` through `small-7`. Widths 5–7 all give `e0e0f0` here.
+  into `small-0` through `small-7`. The prediction for widths 5–7 was
+  `e0e0f0` throughout. The Pico gave `e0e0f0 e0c1e1 e083c3`.
   Table 386 p. 378 specifies widths 0–32 and 0–5. Out-of-range readings
   only characterize that device. A separate race tests whether any
   delay bits remain at each side-set width. With all five bits high
@@ -281,7 +296,11 @@ python3 check_edges.py --read "$work/edges.txt"
   the OSR after the indexed PULL. Empty the TX queue, then test the
   indexed PUSH. The packed bytes hold FLEVEL at each PUSH and the
   captured data. The local behaviour gives `110000` for indices 1–31
-  and `101031` for the ordinary index 0 control.
+  and `101031` for the ordinary index 0 control. The Pico gave
+  `101031` for **all 32**. In ordinary FIFO mode E1 treats these low
+  bits as ignored. With TX_PEEK enabled the extension keeps its own rules.
+  These 31 rows and `small-6` and `small-7` were the only disagreements
+  with the 289 initial predictions.
 * **Does IRQ SET beat IRQ CLEAR? Does it beat a consuming WAIT?** Each of the
   12 ordered pairs of different machines starts on one CTRL write with
   dividers reset and visits flags 0–7 in consecutive ticks. For every
@@ -302,11 +321,13 @@ python3 check_edges.py --read "$work/edges.txt"
   reach PC 3 and leave only the marker. SM0 acts on every clock to
   remove any dependence on host write timing. Repeat on all eight flags.
 
-In 141 stopped observations the pinned emulator differs on 41. Its
+The pinned emulator differed from the original predictions on 41 of 141
+stopped observations. Its
 `pinValuesChanged` and `pinDirectionsChanged` explicitly omit wrapping
 after 31, affecting counts 27–63. This includes six **valid** counts
 required by §3.5.6 p. 341. It also allows SET and side-set widths 6 and 7
-and stalls on WAIT 0 GPIO 30 and 31. It agrees on all the index rows.
+and stalls on WAIT 0 GPIO 30 and 31. It agrees with the original predictions on all index rows. On the board
+the FIFO index sweep instead gave the ordinary-transfer value throughout.
 
 ### Optional physical feedback check
 
@@ -340,7 +361,9 @@ edge at divider 1 the six samples should give `1f` and `07` under the
 reference delays, or `3f` and `0f` under the design delays. At dividers
 2 and 4 both cases agree. The falling edge complements all seven bits.
 The reader reports differences from both predictions and returns nonzero
-if the board data depart from the reference delays. Pad loading and
+if the board data depart from the reference delays. The physical GPIO2
+capture matched two and four clocks on all 72 rows. The one- and
+three-clock path differed on 12 rows. Pad loading and
 propagation can add delay. Bypassing synchronizers requires controlled
 synchronous signals. This experiment uses only the pin's own output.
 
@@ -363,7 +386,9 @@ python3 check_force.py --immediate --read "$work/force.txt"
 The default reader predicts next-clock issue with the forced-delay
 exception enabled. The second reader predicts direct issue with bit 5
 set. Both readers return 1 for differences. The predictions differ on
-21 rows. In most rows bit 31 is EXEC_STALLED.
+21 rows. The [Pico W readings](measured/2026-12-22/raw.txt) differed
+from the first prediction on 31 rows and the second on 18. In most
+rows bit 31 is EXEC_STALLED.
 From high to low the bytes hold PC, IRQ, FIFO levels and output bits.
 
 * Section 3.5.7 pp. 343–344 says a stalled direct word stays pending.
@@ -406,7 +431,16 @@ From high to low the bytes hold PC, IRQ, FIFO levels and output bits.
   pin value. An unchanged control other than `050202` makes the race
   inconclusive. It detects which side of eight ticks remained.
 
-The pinned emulator differs on **12 of 18** stopped-machine observations
+The Pico reported `e00d` and `e009` at the indicated readbacks.
+The normal IRQ WAIT had already advanced to PC 1. After the host
+cleared the flag, both injected cases reached PC 2 with data 9.
+An EXEC child waiting at PC 1 asserted EXEC_STALLED. The injected NOP
+displaced that pending child. A forced EXEC of SET 9 had already written
+9 while disabled. All three delay races ended at `050202`, consistent
+with the old delay surviving the interruption.
+
+Against the original predictions, the pinned emulator differs on
+**12 of 18** stopped-machine observations
 with next-clock issue and **7 of 18** with direct issue. Its SMx_INSTR
 readback matches the PC-addressed word. Its forced completions can
 advance PC, restart leaves a stall reported and both disabled EXEC
@@ -448,9 +482,9 @@ destinations. The low bytes always pack direction above level.
 | `blocked`, `released` | `80000101 0201` | `80000101 0102` | A stalled WAIT asserts side 1 on the held pins. After IRQ 4 clears, the held data should reappear. |
 | `suppressed`, `lower` | `0001 0301` | `0100 0103` | With both writers targeting the same register, a transparent OUT allows side 0 and then the lower writer's 3. |
 
-Page 332 specifies immediate side-set on a stall. Whether this wins
-again when a lower writer arrives **later** in the stall needs a
-measurement. The unmodified emulator differs on 10 of these 20
+Page 332 specifies immediate side-set on a stall. The Pico matched every
+one of these 20 predictions, including a lower writer arriving **later**
+during the stalled WAIT. The unmodified emulator differs on 10 of these 20
 stopped-machine observations. It allows the lower writer's 3 through
 during the stall in both directions, and has no retained pin claim.
 Use `python3 check_interactions.py --emulator` to see individual values.
@@ -463,18 +497,24 @@ branch falling through and a MOV that writes the same PC back. The
 [SDK restart rule](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_pio/include/hardware/pio.h#L1150-L1168)
 and Table 368 p. 372 clear the pending child while preserving PC.
 For both MOV EXEC and OUT EXEC the child waits for IRQ 4 at PC 1.
-Every `before` row should be `01000000`. The high byte includes PC,
+The prediction for every `before` row was `01000000`. The Pico gave
+`81000000` on all ten, with EXEC_STALLED high. The high byte includes PC,
 the next byte holds IRQ and the low byte holds the output. A preserved
 child leaves `01000000` before IRQ, consumes IRQ 4 and finishes at
 `02000001`. If dropped, the program runs early and IRQ 4 stays high.
 
-| Host command | After resume | After IRQ 4 |
-| --- | --- | --- |
-| None | `01000000` | `02000001` |
-| JMP 3 | `04000002` | `04100002` |
-| JMP !X, 3 with X = 1, direct issue | `01000000` | `02000001` |
-| JMP !X, 3 with X = 1, next-clock issue | `02000001` | `02100001` |
-| MOV PC, X with X = 1, or restart | `02000001` | `02100001` |
+| Host command | Predicted after resume | Predicted after IRQ 4 | Pico after resume | Pico after IRQ 4 |
+| --- | --- | --- | --- | --- |
+| None | `01000000` | `02000001` | `81000000` | `02000001` |
+| JMP 3 | `04000002` | `04100002` | `04000002` | `04100002` |
+| JMP !X, 3 with X = 1, direct issue | `01000000` | `02000001` | `02000001` | `02100001` |
+| JMP !X, 3 with X = 1, next-clock issue | `02000001` | `02100001` | `02000001` | `02100001` |
+| MOV PC, X with X = 1, or restart | `02000001` | `02100001` | `02000001` | `02100001` |
+
+The two JMP !X rows show two predictions for the **same** observations.
+Both EXEC parents gave those values. All four readings that distinguish
+the two predictions agreed with C2. Its 12 differences are confined to
+EXEC_STALLED, on the ten initial snapshots and both unmodified resumes.
 
 The readers differ on four rows. Each exits 1 if any observed value
 differs from its own prediction. Record discrepancies even if both
@@ -504,7 +544,7 @@ chip an empty nonblocking PULL also sets TXSTALL. The old behaviour is
 covered by `sw/tests/test_defined_behaviour.py`. A program polling that
 flag might see a normal PWM fallback as a stall.
 
-The [December 22 Pico W measurement](https://github.com/Tor1121/mimic/blob/21c88f7e7f1ed4f8cab09aa5172944507686d4cf/verif/silicon/pio_txstall-2026-12-22.txt)
+The [December 22 Pico W measurement](measured/2026-12-22/pio_txstall-2026-12-22.txt)
 resolves the basic running case. After a clear, a loop at 2 MHz for
 1 ms left the flag clear with no pull and with data ready. An empty
 nonblocking pull set it, matching the existing RTL. A blocking empty
@@ -596,6 +636,8 @@ feedback interval cannot verify absolute physical input and output timing.
 
 ### Revision with direct issue
 
+The Pico disagreed with direct issue in all 16 relative timing rounds.
+This section reproduces the earlier digital experiment.
 [The direct issue checks](check_immediate.py) need a chip revision with
 `PIO_COMPAT.IMMEDIATE` at bit 5. Keep bit 2 clear to check that direct
 issue ignores the delay field on its own. Run the timing, interruption
@@ -622,8 +664,8 @@ The [launcher tests](check_bundle.py) use synthetic transcripts and
 never open a serial port. They run separately from RTL replay.
 
 [The unpatched emulator](emulator.js) receives the same stopped-machine
-writes and reads from the board script. Version 1.4.4 gives **23 differences
-in 41 observations**. It reads all three fields back and ignores their
+writes and reads from the board script. Version 1.4.4 differs from the
+original predictions on **23 of 41 observations**. It reads all three fields back and ignores their
 output effects. Sixteen differences involve those effects, one is MOV
 operation 3 and six are corner rows. Its PIO implementation retains fixed
 four-entry FIFOs, has no sticky handling in the pin writer and marks restart
@@ -714,8 +756,9 @@ revision passed 80 checks on 69 chips over 150,757 clocks.
 
 The ten direct-issue checks passed with ten chips over 84,578 clocks.
 The issued word released the counter at the same offset as IRQ_FORCE.
-All 62 interruption observations matched direct issue, including the
-21 differences from next-clock issue. All three relocated line images
+All 62 **digital** results matched the direct-issue predictions, including
+the 21 differences from next-clock issue. The physical Pico W later
+disagreed with 18 of those 62 predictions and with equal issue offsets. All three relocated line images
 retained the complete expected traces when used with direct issue and
 the additional input stage. All 80 prior checks matched the preceding
 combined revision in outcome and per-test clock counts with bit 5 clear.

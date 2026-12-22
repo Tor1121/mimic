@@ -9,7 +9,8 @@
     "fair/order.patch": "e13da3c1a34f5590588d826d3fef5ccf5621879fd027cc3f8f4062c0c9099b51",
     "variants/immediate.patch": "7da1d00e23e4a84d5471c8936e910fe305922eea29bcb0dbb93334c137f298af",
     "variants/parallel.patch": "8fb65285ea2cd9ed4d1932db132aafc84d6f58feb8eed366d7c6c4fb707eb682",
-    "variants/measured.patch": "2a48c566b429a8077f9a50e9b81c94146e672df2480cc46f833eae4e179f4b42"
+    "variants/measured.patch": "2a48c566b429a8077f9a50e9b81c94146e672df2480cc46f833eae4e179f4b42",
+    "variants/watchdog.patch": "f17b2ddd014e52cd8b345e2392e35768299284fd72d5c17db74816e4aea8446f"
   },
   "variants": {
     "b2": {
@@ -65,6 +66,17 @@
         "variants/feedback.patch",
         "fair/order.patch",
         "variants/measured.patch"
+      ]
+    },
+    "e2": {
+      "tree": "3cc8aed88d461f8ef0844ea4de1f2a8ecbedbeb4",
+      "src": "70c7652aded866a2ab3667f1eb054d1de7b8c089",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch",
+        "fair/order.patch",
+        "variants/measured.patch",
+        "variants/watchdog.patch"
       ]
     }
   }

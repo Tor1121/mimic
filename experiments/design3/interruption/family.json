@@ -1,0 +1,65 @@
+{
+  "captures": {
+    "raw.txt": "842d99a4eba66a0d857f26f8a3278cf3727069d3047ff03c98daac94ecedf70d",
+    "pico-2026-12-22-extra.txt": "daa309680ec212b804d2e4d1f1cf6e7ae72be4d96d08b8630bee8a583838a594"
+  },
+  "policy_count": 4096,
+  "matching": 16,
+  "matching_cartesian_product": {
+    "read_program": [
+      true
+    ],
+    "report_child": [
+      true
+    ],
+    "force_descends": [
+      true
+    ],
+    "replace_child": [
+      true
+    ],
+    "retry_every_clock": [
+      true
+    ],
+    "retire_before_wait": [
+      true
+    ],
+    "keep_irq": [
+      false,
+      true
+    ],
+    "keep_delay": [
+      true
+    ],
+    "charge_delay_tick": [
+      false,
+      true
+    ],
+    "release_poll": [
+      false,
+      true
+    ],
+    "restart_loss": [
+      1,
+      3
+    ]
+  },
+  "first_disagreement": {
+    "D3X/delay-nop-result": 32,
+    "D3X/mov0-blocked": 256,
+    "D3X/mov0-stopped": 128,
+    "D3X/mov1-after": 64,
+    "D3X/nop-read": 2048,
+    "D3X/paused-ready": 512,
+    "D3X/slow-winner": 1024,
+    "match": 16,
+    "timing/3": 16
+  },
+  "prefix_leaves": 132,
+  "group_runs": {
+    "D3X": 215,
+    "D3P": 8,
+    "timing": 40
+  },
+  "concrete_cross_checks": 32
+}

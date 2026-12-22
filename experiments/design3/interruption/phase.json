@@ -1,0 +1,29 @@
+{
+  "mode": "synthetic",
+  "rows_per_mode": 24,
+  "spacings": 3,
+  "autonomous_sm1_pc_and_level_ticks_0_to_7": {
+    "hold": [
+      "44444445",
+      "11111111"
+    ],
+    "retire": [
+      "55555555",
+      "11111000"
+    ],
+    "retire-repeat": [
+      "55555555",
+      "11111111"
+    ],
+    "retire-release": [
+      "55555555",
+      "11111001"
+    ]
+  },
+  "delta_from_retire": {
+    "hold": 8,
+    "retire": 0,
+    "retire-repeat": 6,
+    "retire-release": 4
+  }
+}

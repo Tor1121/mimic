@@ -2,7 +2,8 @@
 
 The two original RP2040 probes in commit
 `21c88f7e7f1ed4f8cab09aa5172944507686d4cf` ask different questions.
-Neither has a captured answer in that commit. The December 22
+The [December 22 extra capture](measured/2026-12-22/pico-2026-12-22-extra.txt)
+includes both sets of readings. The separate December 22
 [TXSTALL measurement](README.md#does-a-nonblocking-pull-set-txstall)
 answered a separate question about an empty nonblocking PULL.
 
@@ -46,22 +47,26 @@ calibration, partial transfer or an existing output folder. Keep `raw.txt`,
 
 ## Read the seven values
 
-These are **hand predictions**. The ordered answer for direct issue
-is `0 1 0 0 0 1 0`. Queued issue gives `0 1 0 0 0 1 1` with bit 2 either
-off or on.
+The two **hand predictions** were `0 1 0 0 0 1 0` for direct issue and
+`0 1 0 0 0 1 1` for the original queue with bit 2 either off or on.
+The recorded vector is **`0 1 1 1 0 1 0`**. All four controls passed.
+The original reader would return 1 on these values. A separate IRQ
+counter found one extra clock for instruction issue in all 16 rounds.
+Retaining a delay is compatible with that extra clock.
 
-| Row | Direct | Queued | Meaning |
-| --- | ---: | ---: | --- |
-| Neither restarted | 0 | 0 | Both two-word loops end at the same address. |
-| Deliberate PC offset | 1 | 1 | A forced jump on stopped SM0 must make the two addresses differ. |
-| Only SM0 restarted | 0 | 0 | Equal PCs fit advancement on the restart clock. A one indicates an odd issue difference. |
-| Only SM1 restarted | 0 | 0 | Swap the two machines to expose asymmetric behaviour. |
-| Delay held | 0 | 0 | With no intervening instruction the next tick still belongs to the first NOP's delay. PC remains on the second word. |
-| Delay cleared | 1 | 1 | Restart clears the countdown. The second NOP executes and wraps to the first word. |
-| NOP during delay | 0 | 1 | D2 bit 5 preserves the old countdown on successful direct NOP. The queued host path clears it when loading the instruction. |
+| Row | Direct | Queued | Pico W | Meaning |
+| --- | ---: | ---: | ---: | --- |
+| Neither restarted | 0 | 0 | 0 | Both two-word loops end at the same address. |
+| Deliberate PC offset | 1 | 1 | 1 | A forced jump on stopped SM0 must make the two addresses differ. |
+| Only SM0 restarted | 0 | 0 | 1 | Equal PCs fit advancement on the restart clock. A one indicates an odd issue difference. |
+| Only SM1 restarted | 0 | 0 | 1 | Swap the two machines to expose asymmetric behaviour. |
+| Delay held | 0 | 0 | 0 | With no intervening instruction the next tick still belongs to the first NOP's delay. PC remains on the second word. |
+| Delay cleared | 1 | 1 | 1 | Restart clears the countdown. The second NOP executes and wraps to the first word. |
+| NOP during delay | 0 | 1 | 0 | D2 bit 5 preserves the old countdown on successful direct NOP. The queued host path clears it when loading the instruction. |
 
-A two-word loop detects one lost issue. Losing any even number would also
-give equal PCs. This is a PC test. It does not measure a FIFO pop. The
+Both isolated restarts left the PCs different. Relative to the running
+control this detects an **odd number of missed issues**, which might be
+one. Losing any even number would also give equal PCs. This is a PC test. It does not measure a FIFO pop. The
 second probe requests a divider near 60,000 and disables processor
 interrupts around two control writes. Its controls check the PC outcomes,
 not the number of system clocks between the writes. The result distinguishes
@@ -113,7 +118,7 @@ run kept 31 ticks after the interrupted NOP, dropping to 30 after the
 next pulse. The queued runs cleared the remaining delay. Both machines
 advanced in the single-restart trials. Both digital blocking PULL controls
 read the waiting word and distinguished OSR counts 0 and 32.
-**No new Pico measurement is reported.**
+The figures below count only that digital run. The physical readings are above.
 
 | Check | Instances | Replay clocks |
 | --- | ---: | ---: |

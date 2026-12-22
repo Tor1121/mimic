@@ -1,0 +1,57 @@
+{
+  "captures": {
+    "raw.txt": "842d99a4eba66a0d857f26f8a3278cf3727069d3047ff03c98daac94ecedf70d",
+    "pico-2026-12-22-extra.txt": "daa309680ec212b804d2e4d1f1cf6e7ae72be4d96d08b8630bee8a583838a594"
+  },
+  "matched": {
+    "D3X": 62,
+    "D3P": 30,
+    "timing": 7
+  },
+  "one_change_errors_and_first_row": {
+    "read_program": [
+      7,
+      "D3X/nop-read"
+    ],
+    "report_child": [
+      18,
+      "D3X/mov0-blocked"
+    ],
+    "force_descends": [
+      6,
+      "D3X/mov0-stopped"
+    ],
+    "replace_child": [
+      16,
+      "D3X/mov1-after"
+    ],
+    "retry_every_clock": [
+      1,
+      "D3X/slow-winner"
+    ],
+    "retire_before_wait": [
+      3,
+      "D3X/paused-ready"
+    ],
+    "keep_delay": [
+      3,
+      "D3X/delay-nop-result"
+    ],
+    "restart_loss": [
+      2,
+      "timing/3"
+    ]
+  },
+  "family": [
+    "keep_irq",
+    "release_poll",
+    "charge_delay_tick",
+    "restart_loss"
+  ],
+  "policies_checked": 32,
+  "fitting_policies": 16,
+  "restart_losses_checked": [
+    0,
+    31
+  ]
+}

@@ -3428,3 +3428,96 @@ The two board reruns use the named recovery callback tested locally.
   failures), 916 models, 128,455,369 clocks and no excluded models.
   Verified all 15 digital archives collected so far against their ZIP
   hashes. Only E1 and C2 remain candidates for the new circuit.
+
+### 20:19 UTC · Cross-checks and next display choices
+
+* The FF implementation and E1 model agreed on every edge of 10,222
+  clocks in [the new lockstep test](../experiments/design3/measured/measured_lockstep.py).
+  It reached all 128 legal combinations of the options. The trace
+  includes 1,707 machine-clocks of forces over a pending IRQ wait,
+  1,339 over a delay and eight observed blocked non-forced children.
+  Start the latch version. [E1 digital checks](https://github.com/Tor1121/mimic/actions/runs/51158753845)
+  are queued. For the separate SM proof, a joint SAT query was still
+  running after 18 minutes. A second approach separated eight
+  reachability checks from an independent bit-vector solver. Those
+  checks all reached the requested combinations.
+* The first compiled recorder rerun matched the four saved package
+  recordings and both controls. Sixteen exchanges include 5,160 and
+  65,535 clocks of quiet, both cable faults on three and four probes
+  and 14 additional rejections. One wire flipped for one clock
+  escapes the three-probe check. The fourth probe catches it even
+  when FCS still checks. Test the new display in the browser before
+  publishing it.
+* **1 · Expose the E1 MOV fix in Write PIO.** Make the same two
+  programs either finish a six-wire exchange or block the receiver
+  by changing one control bit. Use a hidden zero bit in a MOV PINS
+  source to release a shared pin. Cost is a choice in an existing
+  example and one replacement instruction. No more gates. Compare
+  both settings directly to RTL with a third control that drives
+  the hidden bit high.
+* **2 · Parked pin test.** In the merge experiment two driven pins
+  keep complementary levels after the last instruction. No sampling
+  instrument is needed to distinguish them. Both options gave the
+  expected output at clock 235 and thereafter. Reuse those records
+  and the simple viewing instructions for the static case.
+
+### 20:26 UTC · A watchdog interaction, and an E2 candidate
+
+* [All 944 observations](../experiments/design3/pico/measured) now
+  have [per-row evidence](../experiments/design3/pico/measured/rows.tsv).
+  For 300 early programs the equality is inferred from the published
+  comparison. Excluding them leaves 644. Of those, main matched 480,
+  C2 557, D2 551 and E1 639. For these PIO cases, supported programs
+  running unattended can encounter 70, 3, 3 and 0 of the respective
+  mismatches. The [independent interruption model](../experiments/design3/interruption)
+  and the probe for the unresolved cases use separate inputs.
+* **1 · E2, cancel the abandoned delay on watchdog redirect.**
+  Independent review found an interaction outside the Pico cases.
+  With E1's bit 6 on, a machine reaches the recovery PC at t1 after
+  IRQ WAIT 4 [31] and an exact one-tick watchdog. The first instruction
+  in the handler drives a pin at t33. With [0] it drives at t2. A
+  judge could see the handler act immediately after redirection with
+  either delay. Add a conditional clear to the five delay bits per
+  machine, zero extra state. Include forced stalls and preserve the
+  delay on ordinary release. Keep E1 and C2 intact and compare all
+  three. Measure it separately before choosing any new route.
+* **2 · Widths 6 and 7.** Offsetting the side-set base by the excess
+  width could explain all three observations. Leaving low bits alone
+  or forcing those bits high can produce exactly the same data in
+  these tests. The optional D3Y test resets the previous value to
+  both extremes before testing the field. Defer a gate change pending
+  discrimination. Valid counts keep their original mapping.
+* SM0's complete symbolic two-edge test passed with Bitwuzla, including
+  both edges with unconstrained initial machine state. Forcing MOV
+  always enabled made it fail. Run all four machines and ten edits.
+* First browser build reused the existing waveform element ID, so
+  opening Capture timed out. A distinct element name fixed it. Ten
+  widths, the four stored sample files, new input, both native
+  exports and a changed single wire passed. The E1 image passed
+  427,339 clocks and an independent 262,144 clocks of mixed bus and
+  pin traffic. The MOV experiment passed 78,248 E1 clocks, 52,158
+  C2 clocks and 22 negative controls. Separately, a 55,580-clock
+  four-state run verified the previously saved two-chip teaching
+  trace, down to the last observed wire.
+
+### 20:31 UTC · Emulator and later controls
+
+* [Seven archive checks](../experiments/design3/pico/measured/test_evidence.py)
+  pass, including changed or missing readings, and the comparison
+  regenerates byte for byte. The pinned emulator differs from the
+  actual Pico on [110 of 229 stopped-machine observations](../experiments/design3/pico/measured/emulator.json).
+  It disagreed with the old predictions on only 86. For example,
+  emulator MOV and held MOV are 2 and 1, predicted 2 and 2, measured
+  1 and 1. The 92 new D3Y questions remain unmeasured. Six rehearsal
+  and refusal checks passed on 21,603 digital clocks.
+* E2 first failed to stage because a generated source edit broke
+  a multiline string. The new edit preserves the line breaks. E2
+  stages with [one added RTL line](../experiments/design3/variants/watchdog.patch)
+  and matching code for both kinds of timeouts. Tree
+  `3cc8aed88d461f8ef0844ea4de1f2a8ecbedbeb4`, source
+  `70c7652aded866a2ab3667f1eb054d1de7b8c089`. The redirect is
+  conditional on measured mode. All previous trees stay pinned.
+* E1's live recorder and native E1 and C2 simulators now agree on
+  825,820 clocks per native core, over 16 different captures. Earlier
+  native and later live sender inputs remain separate. Hash the
+  independent memory readout before comparing it to the package test.
