@@ -259,8 +259,10 @@ module pio_step (
             end
             if (write_level) begin level_mask = writes; levels = rotate(data,base); end
             if (write_dir) begin dir_mask = writes; directions = rotate(data,base); end
-            // Side-set applies even on a stall and wins on overlapping bits.
-            if (!optional_side || timing[4]) begin
+            // IRQ-WAIT-SIDE (D3Y). The first IRQ WAIT raises the flag
+            // and writes side-set. Later polls, including release, do
+            // neither. Ordinary WAIT still writes on every evaluation.
+            if (!waiting && (!optional_side || timing[4])) begin
                 if (execctrl[29]) begin
                     dir_mask = dir_mask | side_mask;
                     directions = (directions & ~side_mask) | (side_value & side_mask);

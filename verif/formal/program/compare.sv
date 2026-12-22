@@ -87,9 +87,28 @@ module compare(input clk);
 
     wire [2:0] opcode = instruction[15:13];
 
+    // IRQ-WAIT-SIDE. Independently locate the extra writes, one data
+    // bit at a time. The invariant identifies waiting as IRQ WAIT only.
+    // Index 12 is the enable instead of data when SIDE_EN is set.
+    wire [2:0] width = pinctrl[31:29];
+    wire retry = issue && waiting && (!execctrl[30] || instruction[12]);
+    reg [31:0] extra, repeated;
+    integer k;
+    always @* begin
+        extra = 0;
+        repeated = 0;
+        for (k=0; k<5; k=k+1)
+            if (retry && k + execctrl[30] < width) begin
+                extra[(pinctrl[14:10] + k) % 32] = 1;
+                repeated[(pinctrl[14:10] + k) % 32] = instruction[13 - width + k];
+            end
+    end
+    wire [31:0] extra_levels = execctrl[29] ? 0 : extra;
+    wire [31:0] extra_dirs = execctrl[29] ? extra : 0;
+
     // All uninterrupted programs. Also check the force latch on a stopped,
     // quiescent machine, in the common slot convention of the two models.
-    // Neither exception may supply a witness for a planted fault.
+    // Neither host exception may supply a witness for a planted fault.
     always @* if (run) begin
         assume (!restart);
         if (inject) assume (!enabled && !pending && !waiting && delay == 0 &&
@@ -150,7 +169,11 @@ module compare(input clk);
         assert ({tx_pop,rx_push} == {pop,push});
         if (push) assert (rx_data == pushed);
         assert ({irq_set,irq_clr} == {raise_irq,clear_irq});
-        assert ({pins_mask,dirs_mask} == {level_mask,dir_mask});
+        // Exact difference, no unconstrained bits on either write plane.
+        if (waiting) assert ({level_mask,dir_mask} == 0);
+        assert (pins_mask == (level_mask | extra_levels));
+        assert (dirs_mask == (dir_mask | extra_dirs));
+        assert (((pins_val & extra_levels) | (dirs_val & extra_dirs)) == repeated);
         assert ((pins_val & level_mask) == (levels & level_mask));
         assert ((dirs_val & dir_mask) == (directions & dir_mask));
         assert ({crc_step,crc_sent,mrx_take,wdt_fire,page_mask,crc_pins_mask} == 0);

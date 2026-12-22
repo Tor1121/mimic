@@ -1,17 +1,18 @@
 # Which programs match the written PIO rules?
 
-On the RP2040, restarting one of two synchronized machines left their
-program counters out of step. Forcing a NOP during a delay left the
-program waiting on its next tick. Mimic advances in both cases. The
-uninterrupted-program proof is against a written specification. It
-cannot establish equivalence to Raspberry Pi's silicon.
+**Even with the host idle, IRQ WAIT can change a shared pin differently.**
+On the Pico W it writes side-set once. Mimic repeats the write while
+waiting. Ordinary WAIT repeats on both. The proof below compares Mimic
+with a written specification. It cannot establish equivalence to
+Raspberry Pi's silicon.
 
 | Named exceptions or conditions | Result within that scope |
 | --- | --- |
 | **No word exclusions for decoding.** First issue, automatic transfers off, no pending IRQ acknowledgement. | **Proved** for all 65,536 words, every valid side-set layout, pin base and direction, and all four machine numbers. |
 | **Word exceptions for portability** are WAIT-JMPPIN, IN-4, IN-STATUS, INDEXED-FIFO, MOV-DIRS, MOV-4, MOV-3, IRQ-7 and SET-DEST. They apply to fetched, forced and EXEC words alike. | **Exhaustive partition** into 41,824 ordinary and 23,712 exceptional words. The tick checker also checks the specified Mimic behaviour of the exceptional words. |
 | **Missing settings** are OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL. **Interface differences** are PRIVATE-IMEM, PAD-MAP, DEBUG-READ, HOSTW, HOSTRX_TOP, HOST-LATENCY and HOST-DELAY. | **Proved at the machine boundary** with those settings clear, equal fetched words and equal logical inputs. A separate core check covers the configuration masks, force selection, memory writes, fetch and pin mapping. |
-| **RESTART-EDGE** and **INJECT-DELAY** are measured exceptions. No SM restart or host instruction during the program. **Extensions off** means no WDT, EDGESYNC, CODER, CRC, TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX or TX-PEEK. | **Theorem 1, unbounded.** On each of the four machines, every clock from reset matches the written step under these conditions and the settings above. Program-generated EXEC, stalls, delay and debug events including TXSTALL-EMPTY are covered. |
+| **IRQ-WAIT-SIDE** adds exactly the [retry writes below](#when-is-a-program-unaffected). **RESTART-EDGE** and **INJECT-DELAY** are host exceptions. No SM restart or host instruction during the program. **Extensions off** means no WDT, EDGESYNC, CODER, CRC, TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX or TX-PEEK. | **Theorem 1, unbounded.** On each of the four machines, every clock from reset matches the written step apart from those extra writes, given the same inputs and the settings above. Program-generated EXEC, stalls, delay and debug events including TXSTALL-EMPTY are covered. |
+| **IRQ-WAIT-SIDE** with two writers, no host intervention. | **Equality fails.** The [level trace](../verif/formal/program/irq-wait-levels.vcd) and [direction trace](../verif/formal/program/irq-wait-dirs.vcd) select opposite next latch values at depth 3. Both require ordinary WAIT to agree. |
 | **RESTART-EDGE** on an enabled PULL, **INJECT-DELAY** on a stopped machine with a pending delay. | **Equality fails.** See the [restart trace](../verif/formal/program/restart-edge.vcd) at depth 4 and [delay trace](../verif/formal/program/inject-delay.vcd) at depth 6. Each reaches a different PC. |
 | **Shared paths** are IRQ flags, FIFO links, store traffic and page loads, CRC and receiver signals, shared pins and feedback, and host writes. Match the observations listed below and keep the selected machine's incident links idle. | **Theorem 2, unbounded.** In two four-machine cores the selected machine's state, queue actions and pin requests agree. Its exclusive pad bits agree. Each of the four positions was checked. |
 | **Store service** starts with a clean sequencer and no further host traffic. The bound includes the machine's own load, counted from assertion of the hold bit. | **At most 200 clocks for machine 0 and 300 for machine 1. No finite bound for 2 or 3.** With unrestricted host traffic there is no general bound even for machine 0. |
@@ -35,7 +36,7 @@ after the edge. I wrote that step from chapter 3 of the
 [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf)
 (build `576cee3-clean`) and [the ISA notes](isa.md) **before reading**
 `src/mimic_sm.v`. Commit `308ab48` records the first version. I added the
-reserved IRQ bit 7 guard when connecting it. The three measurement-based rules
+reserved IRQ bit 7 guard when connecting it. The four measurement-based rules
 and their evidence are below.
 
 The [comparison](../verif/formal/program/compare.sv) checks X and Y, both
@@ -44,7 +45,8 @@ latch while live, force and IRQ-wait state, divider countdown and fractional
 carry. It checks the tick and issue decisions, stalls, TX pops, RX pushes
 and pushed data, IRQ sets and clears, TXSTALL, RXSTALL and EXEC_STALLED.
 It compares masks and values for levels and directions after side-set,
-including on a stall. A masked-off data bit writes nothing. No extension
+including on a stall. It checks the mask and data of each extra IRQ WAIT
+write separately. A masked-off data bit writes nothing. No extension
 may request a page, watchdog action, receiver bit or CRC operation.
 
 The [merge check](../verif/formal/program/merge.sv) starts at the core's
@@ -73,6 +75,45 @@ injected word zero. The checker and RTL use the same next-clock slot
 here. This does not compare host bus latency with the RP2040. No
 uninterrupted program needs this extra case.
 
+### When is a program unaffected?
+
+**At the machine boundary**, the write requests agree exactly if no
+evaluated tick meets all three conditions below. This includes instructions
+supplied by EXEC.
+
+1. The machine is already waiting for acknowledgement of an `irq wait`.
+   The first issue sets the flag and writes side-set on both sides.
+2. The machine evaluates another tick of that instruction, including
+   the tick that sees the flag clear. Disabled clocks and gaps between
+   divider pulses do not count.
+3. There is at least one side-set **data** bit and side-set is enabled
+   on this word. With optional side-set, subtract the enable bit from
+   the configured width and require instruction bit 12 to be one.
+   A data value of zero still writes.
+
+On precisely those ticks the reference makes no pin request. Mimic
+writes the side-set data to the configured consecutive pins, wrapping
+at 32, on the level or direction plane selected by `SIDE_PINDIR`.
+The comparison reconstructs those bits individually. It checks that
+there are no other writes on either plane. All other outputs and next
+state still have to match for equal inputs. The exception does not
+apply to `wait 1 irq`, which tests a flag instead of raising it.
+
+**At the pin latches**, the exact test is less restrictive. Start with
+equal latches. For each clock and each mapped bit, separately for levels
+and directions, take the highest-numbered writer. Remove all extra
+IRQ WAIT writes and choose again. With no writer, keep the previous
+bit. The latches stay equal if and only if the two choices give the
+same value on every such clock. This follows from the priority rule
+checked by the merge proof above. An unmapped bit cannot change a pad.
+
+For example, with fixed settings and exclusive use of that bit, the
+first write already left the requested value there. A higher-priority
+writer can also hide a repeat. Conversely, a competing write **between**
+divider pulses can leave a different value for the next repeat to
+overwrite, even with no simultaneous writer. If a changed pin feeds
+back as an input, subsequent program state can diverge too.
+
 ### Why two frames can establish an unbounded result
 
 The [induction run](../verif/formal/program/tick.sh) checks one arbitrary
@@ -84,7 +125,8 @@ edge with two choices of starting state.
    If a word is forced, it is pending with a zero timing field. A pending
    word has no old delay in this domain. An IRQ retry
    is a waiting IRQ instruction without delay. No encoded half-bit is due.
-   All actions and the next registers must agree with the specification.
+   The next registers must agree. Every action must match the written
+   step plus the precise extra writes above.
 
 Both choices must establish the invariant for the next edge. That makes
 the second choice available again after any number of clocks. The solver
@@ -121,13 +163,46 @@ side-set. The full step adds automatic transfers, retries and later clocks.
 | WDT, EDGESYNC, CODER, CRC | No stall vector, edge realignment, line coding or checksum intervention. |
 | TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX, TX-PEEK | No linked queues, alternate STATUS, page replacement, streaming bus transfers or peek. The checker gives the machine ordinary queue inputs and sets the extension controls to zero. |
 
-This establishes completeness **against the written checker**. Every
-allowed transition has to agree on the entire comparison, even if
-several special fields occur together. The proof does not establish an
+This establishes completeness **against the written checker**. The only
+permitted difference on an allowed transition is IRQ-WAIT-SIDE, even
+when several special fields occur together. The proof does not establish an
 exhaustive list of undocumented silicon behaviour or the effects of
 turning on each extension. See [the documented differences](isa.md#differences-from-the-rp2040).
 
 ## What the traces taught us
+
+### IRQ-WAIT-SIDE with the host idle
+
+The reported Pico W measurement comes from the `levels-irqwait-*`
+and `dirs-irqwait-*` rows of
+[D3Y on exp/design3](https://github.com/Tor1121/mimic/tree/exp/design3/experiments/design3/pico/measured).
+The [probe code](https://github.com/Tor1121/mimic/blob/819d9f57330e07ce12fd9b573995c92d93f05468/experiments/design3/pico/measured/followup.py#L18-L58)
+defines the programs. The earlier checker repeated side-set for all
+stalls. The measurement distinguishes two instructions.
+
+| SM1 instruction | SM0 writes low while SM1 waits | Mimic |
+| --- | --- | --- |
+| `irq wait 4 side 1` (`0xd824`) | Low wins on the Pico W. SM1 wrote once. | High wins again. |
+| `wait 1 irq 4 side 1` (`0x38c4`) | High wins on the Pico W. SM1 repeats. | High wins again. |
+
+The [short covers](../verif/formal/program/irq_side.sv) start from reset.
+On step 1 SM1 writes one and SM0 executes a NOP. On step 2 SM0 writes
+zero. In each waveform compare `irq_wait.spec_next` with
+`irq_wait.rtl_next`, then the same two signals under `ordinary_wait`.
+They show the next latch values selected from the two requests.
+As a control, suppressing the repeated writes in a temporary RTL copy
+made both depth-3 covers unreachable.
+
+The [Python setup](../verif/formal/program/irq_side.py) and
+[full-core simulation](../verif/formal/program/irq_replay.sv) also replay
+the longer `auto` cases. SM0 writes low on tick 5 and releases SM1 on
+tick 6. The host is idle after launch. After release the reference
+latch stays low for IRQ WAIT. Both Mimic implementations keep it high.
+For WAIT all three keep it high. This holds for levels and directions.
+The checker models the release poll as part of the wait. Latch readings
+alone do not establish the internal PC timing or every intervening clock.
+
+### Host timing and debug flags
 
 The two timing runs used a Pico W with RP2040, `CHIP_ID 20002927`, at
 125 MHz on 2026-12-22. The linked printouts are unedited. Both probes
@@ -172,12 +247,12 @@ short example programs.
   [earlier trace](../verif/formal/program/delay.vcd) shows a different
   collision, a host write as SET requests a delay.
 
-The [directed comparisons](../verif/formal/program/host.sv) follow the
+The [host comparisons](../verif/formal/program/host.sv) follow the
 reference's own PC, delay and latch after divergence. They compress idle
 clocks between pulses. The [Python and Verilog replay](../verif/formal/program/host.py)
-checks Mimic on the same short programs. The counterexamples are outside
-the induction assumptions. No register or pin equality is masked inside
-the theorem.
+checks Mimic on the same short programs. The two host counterexamples are outside
+the induction assumptions. The IRQ WAIT difference stays inside the
+induction check.
 
 Other real RP2040 runs include the [six cases](../verif/silicon/pio_corner_cases.py),
 [stalled IN](../verif/silicon/pio_in_stall.py), [300 programs](../verif/silicon/random/)
@@ -263,15 +338,19 @@ All nine instructions completed at step 1 in the depth-4 cover run, with
 actual transfers for PUSH and PULL. The first-instruction check uses
 depth 3 and the isolated debug check uses depth 2. The restart and delay
 covers require the exact differences at steps 3 and 5 (depths 4 and 6).
-A successful cover finds an example. The instruction covers assume
+The level and direction covers each require the IRQ WAIT difference
+and the WAIT control at step 2 (depth 3). A successful cover finds an
+example. The instruction covers assume
 allowed queue levels and do not show how a host set up the queues.
 
-All 31 tick faults and all 30 wiring faults produced counterexamples.
+All 32 tick faults and all 30 wiring faults produced counterexamples.
 The [fault results](../verif/formal/program/faults.txt) list the individual
 outcomes. The [tick mutations](../verif/formal/program/tick_faults.py)
-use a temporary source copy and depth 3 from reset. Thirty have injection
+use a temporary source copy and depth 3 from reset. Thirty-one have injection
 disabled. Fault 29 uses the stopped-machine NOP case above. None can
-trigger either measured exception. The two-copy mutations
+trigger either host exception. Fault 32 inverts the extra side-set
+value only on an IRQ WAIT retry with flag 4 high. Detecting it checks
+that the comparison still tests the repeated data. The two-copy mutations
 bridge a neighbour's X bit into one of ten register inputs in both copies.
 They challenge the one-edge induction property. A fault must produce a
 satisfying counterexample. Tool errors and time limits do not count.

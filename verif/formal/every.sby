@@ -3,6 +3,8 @@ cover
 first
 restart host
 delay host
+levels side
+dirs side
 fdebug
 
 [options]
@@ -14,6 +16,8 @@ restart: mode cover
 restart: depth 4
 delay: mode cover
 delay: depth 6
+side: mode cover
+side: depth 3
 fdebug: mode bmc
 fdebug: depth 2
 
@@ -32,7 +36,12 @@ restart: read_verilog -formal -sv host.sv
 delay: read_verilog -formal -sv -DDELAY_TRACE host.sv
 first: read_verilog -formal -sv -DFIRST compare.sv
 host: prep -top host
-~host: prep -top compare
+side: read_verilog -formal -sv irq_side.sv
+dirs: chparam -set DIR 1 irq_side
+side: prep -top irq_side
+cover: prep -top compare
+first: prep -top compare
+fdebug: prep -top compare
 async2sync
 
 [files]
@@ -40,3 +49,4 @@ async2sync
 program/reference.sv
 program/compare.sv
 program/host.sv
+program/irq_side.sv

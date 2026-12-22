@@ -38,6 +38,8 @@ FAULTS = [
     ("injection latch", "a042", "exec_instr <= force_instr;", "force_instr", "~force_instr"),
     ("divider fraction", "a042", "div_frac <= frac_sum[7:0];", "frac_sum[7:0]", "8'd0"),
     ("divider period", "a042", "div_cnt  <= div_m1 +", "div_m1", "~div_m1"),
+    ("IRQ WAIT retry value", "d824", "rotl32({27'd0, ss_field}, sideset_base)",
+     "ss_field", "(phase ? ~ss_field : ss_field)"),
 ]
 
 
@@ -67,10 +69,15 @@ chformal -lower
 opt -full
 check -assert"""]
         for i, (label, word, *_) in enumerate(FAULTS, 1):
-            # Thirty mutations must fail without host intervention. Exercise
+            # Thirty-one mutations must fail without host intervention. Exercise
             # the latch mutation with a stopped, delay-free NOP only.
             host = ("-set enabled 0 -set-at 2 inject 1 -set-at 2 injected 16'ha042"
                     if label == "injection latch" else "-set inject 0")
+            if label == "IRQ WAIT retry value":
+                # SM0 waiting for flag 4, side 1 on level 0. Only the
+                # second evaluation is faulty. Keep the flag high.
+                host += (" -set enabled 1 -set clkdiv 65536 -set pinctrl 32'h40000000"
+                         " -set execctrl 32'h4001f000 -set-at 2 irq 0 -set-at 3 irq 16")
             commands.append(f"sat -seq 3 -set-assumes {host} -set dut.fault {i} -set-at 2 fetched 16'h{word} "
                             "-prove-asserts -falsify -show dut.fault -show fetched")
         script = Path(tmp) / "faults.ys"
