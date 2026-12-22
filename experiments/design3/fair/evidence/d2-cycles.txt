@@ -1,3 +1,5 @@
+priority registers 3481 period 198 first 2 releases 0@99 1@198 0@297 1@396 0@495 1@594 0@693 1@792 0@891 1@990 0@1089 1@1188
+fair registers 3481 period 396 first 2 releases 0@99 1@198 2@297 3@396 0@495 1@594 2@693 3@792 0@891 1@990 2@1089 3@1188
 finished 100 0
 finished 199 1
 finished 298 2
@@ -9,5 +11,3 @@ finished 298 2
 finished 397 3
 finished 496 0
 last grant 397 release 496
-priority registers 3481 period 198 first 2 releases 0@99 1@198 0@297 1@396 0@495 1@594 0@693 1@792 0@891 1@990 0@1089 1@1188
-fair registers 3481 period 396 first 2 releases 0@99 1@198 2@297 3@396 0@495 1@594 2@693 3@792 0@891 1@990 2@1089 3@1188

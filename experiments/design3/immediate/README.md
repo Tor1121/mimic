@@ -123,3 +123,12 @@ done
 python3 -B "$lab/immediate/compare.py" "$work/map/a" "$work/map/c2" \
     "$work/map/d1" "$work/second/d2"
 ```
+
+The [D1 proof](d1-off.txt) and [D2 proof](d2-off.txt) both passed for
+the zero and one assignments to unspecified outputs. The induction
+pairs 5,418 old bits and fixes 35 new option and mode bits at reset.
+It leaves the other 156 new bits unrestricted. Each run requires a
+witness that a host can enable the new mode. The proof constrains
+the host to leave the new features off when comparing old programs.
+The memories here use the flip-flop configuration. The physical latch
+contract and gate-level checks are separate.

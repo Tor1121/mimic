@@ -22,11 +22,28 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
     wire idle = !setup && !go;
     // Arbitrary host target decode also covers a buffered retry, even if
     // host wires change. Only IMEM_DATA goes to the sequencer for the engine.
+`ifdef TRANSFER
+    wire [9:0] m_addr;
+    wire m_ren, m_wen, f_page, seq_accept;
+    wire [15:0] pg_data;
+    wire [4:0] eng_ptr, iw_ptr;
+    wire [3:0] eng_mask, iw_mask;
+`endif
     wire target = h_bus ? host_sequenced : addr == 16;
     mimic_seq seq(.clk(clk), .rst_n(rst_n), .req(we && target), .req_imem(addr == 16),
-        .req_addr(addr), .req_data(data), .imem_ptr(5'b0), .imem_mask(4'b0),
+        .req_addr(addr), .req_data(data),
+`ifdef TRANSFER
+        .imem_ptr(eng_imem ? eng_ptr : 5'b0), .imem_mask(eng_imem ? eng_mask : 4'b0),
+        .iw_addr(iw_ptr), .iw_mask(iw_mask), .accept(seq_accept),
+`else
+        .imem_ptr(5'b0), .imem_mask(4'b0),
+`endif
         .sw_setup(setup), .sw_go(go), .sw_addr(sw_addr), .sw_data(sw_data));
     mimic_store store(.m_dout(m_dout), .clk(clk), .rst_n(rst_n),
+`ifdef TRANSFER
+        .eng_ptr(eng_ptr), .eng_mask(eng_mask), .pg_data(pg_data), .f_page(f_page),
+        .m_addr(m_addr), .m_ren(m_ren), .m_wen(m_wen),
+`endif
         .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata),
         .c_addr(addr), .c_we(we), .c_wdata(data), .c_rdata(32'b0),
         .seq_idle(idle), .seq_target(target), .seq_setup(setup),
@@ -77,6 +94,17 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
     wire ask = !hold[id] && pages_en[id] && |page_mask[5*id +: 5];
     wire [4:0] asked_page = (page_pins[5*id +: 5] & ~page_mask[5*id +: 5]) |
                             (page_val[5*id +: 5] & page_mask[5*id +: 5]);
+    // Host requests replace just the selected pending slot. The
+    // machine's backing page-pin latch keeps its own masked value.
+    wire host_load = h_we && h_addr == 7'h1d && h_wdata[9:8] == id;
+    wire [4:0] old_pins = page_pins[5*id +: 5];
+    wire [4:0] candidate = ask ? asked_page : pend_page[5*id +: 5];
+    wire [4:0] host_page = h_wdata[4:0];
+    (* keep *) wire collision = host_load && ask && asked_page != host_page;
+    (* keep *) wire replacing = host_load && pend[id] && candidate != host_page;
+    (* keep *) wire on_jump = host_load && jump && serving[id];
+    (* keep *) wire duplicate_same = duplicate && pg_page == pend_page[5*id +: 5];
+    reg [4:0] expected_pins;
     reg [8:0] previous, prev_grant;
     reg [4:0] queued_page, active_page;
     reg release_due, requested, queued, active, enabled, was_reset;
@@ -87,8 +115,9 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
         prev_grant <= to_grant;
         release_due <= jump && serving[id] && !pend[id];
         requested <= ask;
-        queued <= pend[id] || ask;
-        queued_page <= ask ? asked_page : pend_page[5*id +: 5];
+        expected_pins <= ask ? asked_page : old_pins;
+        queued <= pend[id] || ask || host_load;
+        queued_page <= host_load ? host_page : candidate;
         active <= serving[id] && !jump;
         active_page <= pg_page;
         enabled <= fair_pages;
@@ -104,6 +133,21 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
         if (second) begin
             assert (shape);
             if (was_reset) assert (!fair_pages && !busy && !hold);
+            else begin
+                // No quiet-host assumption in STRUCTURE. Track one
+                // symbolic ID even when the host overwrites its slot
+                // on the edge that starts the next page.
+                assert (old_pins == expected_pins);
+                assert (hold[id] == (active || queued));
+                assert (pend_page[5*id +: 5] == queued_page);
+                if (active) begin
+                    assert (serving[id] && pg_page == active_page);
+                    assert (pend[id] == queued);
+                end else if (serving[id]) begin
+                    assert (queued && !pend[id] && pg_page == queued_page);
+                    assert (word == 0 && !jump && !have);
+                end else assert (pend[id] == queued);
+            end
         end
 `ifndef STRUCTURE
         assume (live && !h_we && !h_re);
@@ -131,10 +175,16 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
                 if (pend[id]) assert (pend_page[5*id +: 5] == queued_page);
                 else assert (pg_page == queued_page);
             end
-            if (requested) assert (!duplicate && rank <= 397 && to_grant <= 298);
+            if (requested) begin
+                assert (!duplicate && rank <= 397 && to_grant <= 298);
+                if (id != 3) assert (rank <= 396 && to_grant <= 297);
+            end
             if (prev_grant != 0) assert (to_grant < prev_grant);
             if (previous != 0) assert (rank < previous);
         end
 `endif
     end
+`ifdef TRANSFER
+    `include "words.svh"
+`endif
 endmodule

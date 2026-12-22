@@ -47,7 +47,8 @@ def check(folder, fair):
     out = subprocess.check_output(["vvp", "sim"] + (["+fair"] if fair else []),
                                   cwd=folder, text=True)
     releases = re.findall(r"release (\d+) (\d+)", out)
-    assert len(releases) == 12
+    order = 4 if fair else 2
+    assert [(int(t), int(m)) for t, m in releases] == [(99*(i+1), i % order) for i in range(12)]
     seen = {}
     for edge, state in enumerate(snapshots(folder / "cycle.vcd")):
         if state in seen:
@@ -77,4 +78,14 @@ if __name__ == "__main__":
     subprocess.run(["iverilog", "-g2012", "-I", src, "-s", "limit", "-o", "limit",
                     HERE / "limit.sv", *files], cwd=a.out, check=True)
     for options in ([], ["+duplicate"]):
-        subprocess.run(["vvp", "limit", *options], cwd=a.out, check=True)
+        events = subprocess.check_output(["vvp", "limit", *options], cwd=a.out, text=True)
+        # A simulator may append a source pathname and time for $finish.
+        # Check every event and print in the same Python stream as the periods.
+        n = 5 if options else 4
+        expected = [f"finished {100+99*i} {i%4}" for i in range(n)]
+        expected += [f"last grant {1+99*(n-1)} release {1+99*n}"]
+        observed = [line for line in events.splitlines() if not
+                    re.fullmatch(r".*limit\.sv:\d+: \$finish called at \d+ \(1ps\)", line)]
+        if observed != expected:
+            raise ValueError(events)
+        print(*observed, sep="\n")

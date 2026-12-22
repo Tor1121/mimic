@@ -102,6 +102,28 @@ For an input of 1 + 1/512 the original Python helper rounds the tie to
 even and writes `00010000`. The SDK and this converter write `00010100`.
 Those schedules differ by one system clock every 256 machine ticks.
 
+Keep assembler directives distinct from runtime float arguments.
+For `.clock_div 1.999` the pinned assembler emits the fields 1 and
+255 in both JSON and the C header. The loader keeps `0001ff00`.
+The SDK float helper and `--divider 1.999` give `00020000`.
+Both assembler backends reject `.clock_div 65536`. Use the runtime
+setting or the pair `(0, 0)` for this valid hardware endpoint.
+
+## Register and setup boundaries
+
+* For compatibility with Table 379 on p. 375, compare
+  `host.bus.read(R.DBG_CFGINFO) & 0x003f0f3f` with `0x00200404`
+  after importing `from mimic import regs as R`. The three defined
+  fields give 32 instruction slots, four machines and FIFO depth four.
+  This chip also returns its version in the upper byte. Its complete
+  readback is `01200404`.
+* The SDK's [masked pin helper](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_pio/pio.c#L265-L281)
+  uses one SET per selected pin. `host.sm_set_pins` groups adjacent
+  pins in batches of up to five. With the output option enabled both
+  temporarily clear sticky mode. The same final level on idle pins
+  can have a different sequence of edges. Use a PIO program for
+  timed changes. Writing `ab` under mask `ff` took two SETs here.
+
 ## IRQ boundary
 
 All eight internal flags remain available to PIO. The RP2040 has two

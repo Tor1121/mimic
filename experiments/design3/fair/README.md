@@ -1,14 +1,18 @@
 # Taking turns on page loads
 
 Enable once at setup with `StoreHost.page_fair()` or write 1 to bit 0 of
-word address 0x6b. Read the word to check. Reset, `page_fair(False)` or
-`clear()` on the same host restores the old policy. No PIO program
-changes. This control is separate from PIO_COMPAT.
+word address 0x6b. Read the word to check. Reset or a zero write
+restores the old policy. If you used the helper, `page_fair(False)` or
+`clear()` on that host also does so. The driver cannot detect raw writes
+through a different interface. No PIO program changes. This control is
+separate from PIO_COMPAT.
 
 | With a quiet host | Clocks to grant | Clocks through release |
 | --- | ---: | ---: |
 | One request, no contention, store idle | 0 | 99 normally, at most 100 |
-| Any fresh machine request, even with three other machines requesting continuously | ≤298 | ≤397 |
+| Fresh request from 0, 1 or 2, with any traffic from the others | ≤297 | ≤396 |
+| Fresh request from 3, with any traffic from the others | ≤298 | ≤397 |
+| Already queued at the last host access, one load per machine | ≤298 | ≤397 |
 | Host already queued a second load for the active machine | ≤397 for the second grant | ≤496 for both |
 
 Start at the edge that captures a request, or immediately after the
@@ -63,11 +67,30 @@ the possible handoff credit, and 99 per step to the target. It proves
 strict decrease on each held clock, correct page retention and no early
 release. A pending duplicate must remain pending until the first
 service ends, even if the two page numbers are equal. The induction
-also checks the time until the target starts. The separate store tests
-check the program data. The extreme
-values are 100 + 2×99 = 298 to start and 100 + 3×99 = 397 to finish.
-Host duplicates can add another 99. There is no bound for continuous
-host traffic. The host can take every bus slot.
+also checks the time until the target starts. The largest values are
+100 + 2×99 = 298 to start and 100 + 3×99 = 397 to finish. A duplicate
+can add another 99. There is no bound for continuous host traffic.
+The host can take every bus slot.
+
+**Why one clock less for 0, 1 and 2?** A new request needs three
+predecessors and all 100 clocks of the first to wait 397. If a service
+was in progress and continues across the capture edge, a clock has
+already gone by. When idle, the only way to put three machines ahead
+of a new request is to start at 0 with 3 last. At a handoff, serving
+the three others first would require starting immediately after the
+requester in cyclic order. With the requester already eligible this
+requires the requester itself to be retiring. A machine is held on its
+retirement edge and cannot make a new request there. The last argument
+does not apply to requests the host has already placed in the queue.
+
+The [word check](words.svh) covers all host activity, either policy and
+arbitrary data returned by the synchronous memory. A load starts at
+word 0. Each fetch reads its page and offset. The data stays buffered
+until a sequenced write to that offset with just the owner's mask.
+The setup and open phases carry the same data, address and mask. The
+counter advances only on accepted writes. Only after word 31 can the
+engine issue JMP 0 to the owner. This proves what the sequencer receives.
+A concurrent SRAM writer can still change a word before it is fetched.
 
 ## Reproduce
 
@@ -82,6 +105,8 @@ work=$(mktemp -d)
 python3 -B experiments/design2/candidate_a/stage.py "$work/parent"
 python3 -B "$lab/stage.py" "$work/chip" --variant fair
 python3 -B "$lab/fair/progress.py" "$work/chip" "$work/proof"
+python3 -B "$lab/fair/words.py" "$work/chip" "$work/words"
+python3 -B "$lab/fair/worst.py" "$work/chip" "$work/limits"
 python3 -B "$lab/fair/equivalence.py" "$work/parent" "$work/chip" "$work/equal"
 python3 -B "$lab/fair/cycle.py" "$work/chip" "$work/traces"
 python3 -B "$lab/checks/pins.py" "$work/chip" "$work/pins" order pages
@@ -90,12 +115,27 @@ python3 -B "$lab/checks/pins.py" "$work/chip" "$work/pins" order pages
 The proof runs a reset case and a one-step induction over arbitrary
 host history. The second induction leaves memory data, streams, machine
 requests and unstrobbed host wires arbitrary and checks a freely selected
-machine. Eight deliberate SAT witnesses test the extreme ranks. A final
-negative control requires the old policy to **fail** the ranking check.
+machine. There are twelve witnesses for simultaneous requests,
+replacement and retirement, then sixteen for the maximum ranks. Four
+more exercise particular word transfers. The old priority must
+**fail** the ranking check. Changing the page address, corrupting a
+host load or skipping an offset must each break the transfer proof.
+
 The [equivalence check](equivalence.py) compares all old flip-flops,
 outputs and SRAM commands under both unspecified-bit fills. With fair
-mode off it covers arbitrary contention. With either mode it covers
-uncontested decisions. The policy word has its specified new readback.
+mode off it covers arbitrary contention, including the edge enabling the
+option. With either mode it covers idle and uncontested decisions. A
+separate cyclic selector checks both winners. From equal state, the
+only differing decision is a tie at retirement where the two rules pick
+different winners. Of the old state, only the 11 bits for owner, page
+and pending flags may then differ on that transition. The policy word
+has its specified new readback. Once owners diverge, later transfers
+can of course differ.
+
+The [data test](payload) exercises four distinct pages and a different
+host repeat. It checks all 160 words, the running instruction memories
+and which of the five installed programs execute. Try the checked and
+intentionally damaged images on both storage implementations.
 
 The [repeat check](cycle.sv) reproduces the four-machine example from
 [the original proof](https://github.com/Tor1121/mimic/blob/01ea03688d35dbf126e0fecf8c6b68de5ba0c408/docs/proved-for-every-program.md#why-a-page-request-can-wait-forever).
@@ -105,6 +145,10 @@ An RX stream writes the word the host just selected. Releases land at
 100, 199, 298 and 397. A second trial adds consecutive core-bus writes,
 faster than package SPI can produce, to reach 496. The package test
 uses separate output pads to make each completion visible.
+The [eight reset traces](evidence/d2-maxima.tsv) reach every fresh and
+duplicate limit. For a first owner other than 0 the other three machines
+execute NOP [1] instead of NOP, so their requests arrive one clock later.
+The first job then has only 99 clocks left for a fresh requester.
 
 For a pre-layout cost comparison, set PDK_ROOT as in the physical
 build, use the same tool versions for both maps and run the following

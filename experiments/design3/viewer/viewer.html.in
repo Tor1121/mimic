@@ -183,12 +183,63 @@ header .cadence{display:flex;order:2;font-size:11px}
 nav{order:3;flex-basis:100%;height:41px;justify-content:space-between}
 nav button{font-size:14px;padding:4px 0}
 }
+#matrix .stat span{display:block}
+#matrix .minihead{gap:8px}
+#matrix .minihead h2{font:600 13px var(--mono)}
+#matrix .tools{flex-wrap:nowrap;gap:11px;padding:12px 0}
+#matrix input{flex:1;min-width:40px}
+#matrix .readout{font-size:12px;gap:6px;margin-bottom:2px}
+#matrix .readout span:first-child{font-weight:700;color:var(--orange)}
+#matrix .insight{min-height:4.45em}
+#matrix .payload{padding:20px}
+#matrix .note{font-size:13.5px}
+#matrix .hex b{background:#eef3f1}
+#matrix .hex b.report{background:#d4f1e1}
+#matrix .hex b.bad{color:#8a5110;background:#fff2d7;border-color:#f2d7a6}
+#matrix .hex b.empty{color:var(--muted);font-weight:400}
+#dots{width:100%;display:block;aspect-ratio:2;cursor:crosshair;margin:11px 0 12px;background:#0a1d21;border-radius:7px;touch-action:pan-y}
+#dots:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+#scanNo{min-width:6.6em;font:600 13px var(--mono);color:#cce1de;text-align:center}
+#pollSteps{display:grid;gap:5px;margin:13px 0 18px}
+#pollSteps button{display:grid;grid-template-columns:6em 1fr auto;align-items:center;padding:12px 9px;font-size:13px;text-align:left}
+#pollSteps small,#pollSteps b{font:12px var(--mono)}
+#pollSteps small{opacity:.9}
+#pollSteps b{justify-self:end}
+#scanStory{border-top:1px solid var(--line);padding-top:16px}
+#scanStory h3{font-size:17px}
+#scanStory p{margin:6px 0 13px}
+#ledFcs{font:12px/1.6 var(--mono);overflow-wrap:anywhere}
+#matrix .sequence p{font-size:14px}
+@media(max-width:870px){
+  header .outer{gap:16px}
+  nav{gap:14px}
+  nav button{font-size:14px;padding-inline:1px}
+  .cadence{font-size:11px}
+}
+@media(max-width:758px){.cadence{display:none}}
+@media(max-width:690px){
+  #matrix .payload{padding:15px}
+  #matrix .readout{font-size:11px}
+  #matrix .minihead h2{font-size:12px}
+  #matrix .tools{gap:7px}
+  #matrix .tools button{padding:6px 8px}
+  #scanNo{font-size:12px}
+  #matrix .insight{min-height:6em}
+}
+@media(max-width:580px){
+  header .outer{flex-wrap:wrap;gap:4px;padding-top:8px}
+  header .cadence{display:flex;order:2;font-size:11px}
+  nav{order:3;flex-basis:100%;height:41px;gap:6px;justify-content:space-between}
+  nav button{font-size:clamp(11px,3.37vw,14px);padding:4px 0}
+  #matrix .stat strong{font-size:17px}
+  #matrix .legend{font-size:10px}
+}
 </style>
 
 <body>
 <header><div class="outer">
 <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M4 20h4V10h6v10h5V10h6v10h3" stroke="white" stroke-width="2.4" stroke-linejoin="round"/></svg>mimic</div>
-<nav aria-label="Experiments"><button id="wireTab" aria-pressed="true">USB → Ethernet</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button></nav>
+<nav aria-label="Experiments"><button id="wireTab" aria-pressed="true">USB → Ethernet</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button><button id="ledTab" aria-pressed="false">LED panel</button></nav>
 <div class="cadence">48 MHz · 20.833 ns / clock</div>
 </div></header>
 <main class="outer">
@@ -321,6 +372,51 @@ nav button{font-size:14px;padding:4px 0}
 <div><h3><span>01</span>A repeating state</h3><p>The same 3,481 known register values recur every 198 clocks with fixed priority. That proves machines 2 and 3 can wait forever in this program.</p></div>
 <div><h3><span>02</span>A finite wait</h3><p>Each release starts the search just past the old owner. While a request waits, each rival can win at most once. New arrivals cannot break the bound.</p></div>
 <div><h3><span>03</span>One new control bit</h3><p>Write 1 to word 0x6B to enable rotation. Reset keeps the old policy. With only one request both policies choose the same machine on the same edge.</p></div>
+</div>
+</section>
+<section id="matrix" hidden>
+<div class="topline"><div><div class="kicker">04 / Two chips · 48 MHz</div>
+<h1>From a USB report to 2,048 pixels</h1>
+<p class="sub">Choose a poll. The second chip keeps scanning while the first sends the new image.</p></div>
+<div class="arb-controls" id="colors" role="group" aria-label="Visible LED channels"><button>Both colours</button><button>Green</button><button>Blue</button></div>
+</div>
+<div class="main">
+<div class="panel instrument">
+<div class="meter">
+<div class="stat"><strong id="ledClock"></strong><span>Scan start · clock</span></div>
+<div class="stat"><strong>8,738 <em>clocks</em></strong><span>Time per scan</span></div>
+<div class="stat"><strong id="lit"></strong><span>Visible pixels</span></div>
+</div>
+<div class="display">
+<div class="minihead"><h2>64 × 32 · Panel pins</h2><div class="legend"><span><i class="legUSB"></i>Report</span><span><i class="legETH"></i>Lower layer</span></div></div>
+<canvas id="dots" tabindex="0" width="1536" height="768" role="img" aria-label="Decoded LED matrix. Click a pixel or use the arrow keys to inspect it."></canvas>
+<div class="readout" id="pixelRead" aria-live="polite"><span id="whichDot"></span><span id="dotClk"></span><span id="dotLat"></span></div>
+<div class="tools">
+<button id="lastScan" aria-label="Previous scan">Prev</button>
+<input type="range" min="0" max="29" value="6" step="1" id="slider" aria-label="Scan index">
+<output for="slider" id="scanNo"></output>
+<button id="nextScan" aria-label="Next scan">Next</button>
+</div></div>
+<div class="insight" id="ledInsight" aria-live="polite"></div>
+</div>
+<aside class="panel payload">
+<div><div class="sidehead"><h2>Five USB polls</h2><span class="pill">1 ms apart</span></div>
+<p class="note">Jump to the next full scan after a transfer or a missed reply.</p>
+<div id="pollSteps" role="group" aria-label="Go to a USB poll"></div></div>
+<div id="scanStory">
+<h3 id="ledVerdict"></h3><p class="note" id="ledWhy"></p>
+<div class="tiny" id="ledUsbLabel">USB report</div>
+<div class="hex" id="ledUsb"></div>
+<div class="tiny">From the green pixels</div>
+<div class="hex" id="ledPixels"></div>
+<div id="ledFcs"></div>
+</div>
+</aside>
+</div>
+<div class="panel sequence">
+<div><h3><span>01</span>Two wires at once</h3><p>Ethernet starts during the USB acknowledgement. Both outputs drive for 65 clocks together. The host bus stays quiet on both chips.</p></div>
+<div><h3><span>02</span>Two words together</h3><p>The receiver checks frame length and FCS. The drawing program waits for both 32-bit words before changing the image. A damaged frame leaves the last image in place.</p></div>
+<div><h3><span>03</span>Two writers on one pin</h3><p>Sticky output keeps a green foreground pixel above a later blue write. Inline enable releases a transparent pixel. Select a pixel to see its shift and latch clocks.</p></div>
 </div>
 </section>
 <footer><details><summary>Evidence, controls and limits</summary>
@@ -559,12 +655,12 @@ function plot(id,n){
   set(id==='priority'?'fixedStats':'fairStats','SM'+machine+' · '+count+' release'+(count===1?'':'s'));
 }
 function bounds(){
-  const raw=queued?pages.queued:pages.fresh;
+  const raw=pages.bounds[queued?'duplicate':'fresh'][machine];
   const last=raw[raw.length-1][1];
   set('grant',fmt(last-99)+' clocks');set('release',fmt(last)+' clocks');
   set('limit',(last/48).toFixed(4)+' µs at 48 MHz');
-  set('boundNote',queued?'A second request for the active machine was already pending when the host stopped.':'A new request arrives behind three other machines. The first load pays one extra clock.');
-  set('explain',queued?'Count through both loads. SM0 has an active load and a second queued page. The other machines each get a turn before SM0 wins again.':'The first three loads finish by clocks 100, 199 and 298. The last machine starts at 298 and releases at 397. The next instruction comes later.');
+  set('boundNote',queued?'The host queued another load for SM'+machine+' before going idle.':'SM'+machine+' asks for a page. Three other machines load first.');
+  set('explain',queued?'SM'+machine+' finishes its first load at 100. The other three machines each get a turn. Count through the release of the second load.':machine===3?'All four ask at once. A memory refill delays the first load one clock. SM3 starts at 298 and releases at 397.':'SM'+raw[0][0]+' starts a clock before the other three ask. There are 99 clocks of that first load left. SM'+machine+' starts at 297 and releases at 396.');
   el('queue').innerHTML=raw.map(([id,t],i)=>'<span class="'+(i===raw.length-1?'end':'')+'">SM'+id+'<br>'+t+'</span>').join('');
   el('backlog').setAttribute('aria-pressed',String(queued));
   set('backlog',queued?'Return to a fresh request':'Show a queued duplicate');
@@ -680,25 +776,123 @@ for(const id of ['lanes','traces'])el(id).onclick=e=>{
 };
 
 
-function show(arb,third=false){
+const samples=@@SAMPLES@@;
+const led=@@MATRIX@@;
+const scans=samples.summary.scans,events=samples.summary.events;
+const scanTime=samples.summary.clocks/scans.length;
+const milestones=events.map((e,i)=>Math.ceil((e.end||e.release||led.transfers[i].usb[1].end)/scanTime));
+const stepNames=['New image','Duplicate','Bad FCS','No reply','New image'];
+let scan=milestones[0],layer=0,dotX=26,dotY=2;
+function showReport(id,bytes,style){
+  const row=el(id);row.replaceChildren();
+  for(let i=0;i<8;i++){
+    const b=document.createElement('b');
+    b.textContent=bytes?bytes.slice(2*i,2*i+2).toUpperCase():'·';
+    b.className=bytes?style:'empty';row.append(b)
+  }
+}
+function drawMatrix(){
+  const canvas=el('dots'),ctx=canvas.getContext('2d');
+  const pixels=led.tiles[led.index[scan]],unit=canvas.width/64;
+  const colors=['#193037','#70adff','#68f9a0'];
+  let lit=0;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();ctx.scale(unit,unit);
+  for(let level=0;level<3;level++){
+    if(level>0&&(layer===1&&level!==2||layer===2&&level!==1))continue;
+    ctx.beginPath();
+    for(let n=0;n<pixels.length;n++){
+      const p=+pixels[n],visible=(!layer||layer===1&&p===2||layer===2&&p===1)?p:0;
+      if(visible!==level)continue;
+      if(level)lit++;
+      const x=n%64+.5,y=Math.floor(n/64)+.5;
+      ctx.moveTo(x+.355,y);ctx.arc(x,y,.355,0,2*Math.PI);
+    }
+    ctx.fillStyle=colors[level];ctx.shadowBlur=level?unit*.58:0;
+    ctx.shadowColor=colors[level];ctx.fill()
+  }
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=gold;ctx.lineWidth=.13;
+  ctx.strokeRect(dotX-.08,dotY-.08,1.16,1.16);ctx.restore();
+  const kind=+pixels[dotX+64*dotY];
+  const latch=scans[scan].latched.find(pair=>pair[1]===dotY%16)[0];
+  const read=['Off','Blue','Green'][kind]+(layer&&kind===layer?' (hidden)':'');
+  set('whichDot','('+dotX+', '+dotY+') · '+read);
+  set('dotClk','CLK ↑ '+fmt(latch+led.columnOffsets[dotX]));set('dotLat','LAT ↑ '+fmt(latch));
+  set('lit',fmt(lit)+' / 2,048');select('colors',layer);
+}
+function showScan(n){
+  scan=clamp(0,n,scans.length-1);
+  const j=milestones.filter(x=>x<=scan).length-1;
+  const e=events[j], transfer=led.transfers[j],start=scan*scanTime;
+  const next=events[j+1],nextAt=next&&milestones[j+1];
+  const source=j<0?null:e.report;
+  const why=[
+    'DATA0 supplies eight new bytes. Both words reach the drawing machines before scan 6.',
+    'The repeated DATA0 gets another ACK. No second Ethernet frame leaves the chip.',
+    'The USB transfer succeeds. A single flipped Ethernet bit changes byte 56 after the sender computes its checksum.',
+    'The addressed device stays silent. The polling chip sends neither an ACK nor a network frame.',
+    'After the missed reply, DATA0 brings a new pattern. The next complete scan shows the heart.'
+  ];
+  set('ledClock',fmt(start));set('scanNo','Scan '+scan+' / 29');
+  el('slider').value=scan;el('lastScan').disabled=scan===0;el('nextScan').disabled=scan===scans.length-1;
+  select('pollSteps',j);
+  set('ledUsbLabel',j<0?'Before the first poll':'USB · SOF '+e.frame+(source?' · '+e.pid:''));
+  showReport('ledUsb',source,j===2?'bad':'');showReport('ledPixels',scans[scan].read,'report');
+  set('ledVerdict',j<0?'Blank at reset':['Smile received','Same report, one delivery','Bad frame rejected','Still scanning','Heart received'][j]);
+  set('ledWhy',j<0?'Both colour channels start dark. Scan 5 contains the first USB poll.':why[j]);
+  set('ledFcs',transfer?.fcs?'FCS '+transfer.fcs.toUpperCase()+(transfer.damage?' ≠ '+transfer.computed.toUpperCase()+' computed':' · verified'):'No Ethernet frame');
+  let note=scan===0?'Both machines start with zeroed display words.':j<0?'All eight display bytes are still zero.':'The same two display words repeat, with no change in the scan timing.';
+  if(j>=0&&milestones[j]===scan){
+    if(j===0||j===4)note='The first full scan with this report starts <b>'+fmt(start-e.end)+' clocks</b> after the Ethernet output turns off.';
+    else if(j===2)note='The receiver kept the smile. <b>Bit 3 of byte 56</b> changed on the line at clocks '+fmt(transfer.damage[0])+'–'+fmt(transfer.damage[1]-1)+'.';
+    else note='The display repeats its last accepted report. The panel clock continues through the entire '+(j===1?'duplicate transfer.':'silent poll.');
+  }
+  if(next&&next.sof>=start&&next.sof<start+scanTime)note+='<br><b>During this scan</b> the first chip sends SOF '+next.frame+'. See scan '+nextAt+' for the outcome.';
+  el('ledInsight').innerHTML=note;
+  drawMatrix()
+}
+events.forEach((e,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<small>SOF '+e.frame+'</small><span>'+stepNames[i]+'</span><b>Scan '+milestones[i]+'</b>';
+  b.onclick=()=>showScan(milestones[i]);el('pollSteps').append(b)
+});
+group('colors',i=>{layer=i;drawMatrix()});
+on('lastScan',()=>showScan(scan-1));on('nextScan',()=>showScan(scan+1));
+el('slider').oninput=e=>showScan(+e.target.value);
+el('dots').addEventListener('click',e=>{
+  const r=e.target.getBoundingClientRect();
+  dotX=clamp(0,Math.floor((e.clientX-r.left)*64/r.width),63);
+  dotY=clamp(0,Math.floor((e.clientY-r.top)*32/r.height),31);
+  drawMatrix();
+});
+el('dots').addEventListener('keydown',e=>{
+  const step=({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]})[e.key];
+  if(!step)return;e.preventDefault();
+  dotX=clamp(0,dotX+step[0],63);dotY=clamp(0,dotY+step[1],31);drawMatrix()
+});
+
+function show(arb,third=false,fourth=false){
+  el('matrix').hidden=!fourth;el('ledTab').setAttribute('aria-pressed',String(fourth));
   el('triple').hidden=!third;el('threeTab').setAttribute('aria-pressed',String(third));
-  el('arb').hidden=!arb;el('wire').hidden=arb||third;
-  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third));
-  el('notes').innerHTML=third?
+  el('arb').hidden=!arb;el('wire').hidden=arb||third||fourth;
+  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!arb&&!third&&!fourth));
+  el('notes').innerHTML=fourth?
+    '<p>Two D2 RTL simulations ran for 262,140 clocks apiece after setup. The receiver sees the positive Ethernet line at zero relative clock phase. The sender recording uses pre-edge samples, the panel uses post-edge samples. Each displayed image reconstructs one whole scan. The tiles are drawn from the six observed colour outputs at 30,720 rising shift clocks. Row pairs latch in the recorded order. Coordinates and scan numbers start at zero. Select a pixel with the arrow keys or a pointer. Hiding a channel affects only this view.</p><p>The USB endpoint has a fixed address. The panel accepts a fixed frame length with a good FCS without checking addresses or IP and UDP fields. The sender computes all three checksums. The recorded byte 56 inversion comes after transmission. These simulations omit cable, drivers and panel electronics. Reproduce the raw captures in <code>experiments/design3/panel</code> and the checks in <code>viewer/decode_panel.py</code>. The JSON stores compressed samples and the row and poll times.</p>':third?
     '<p>The time axis follows the recorded digital clock period of 20,834 ps. Clock zero follows the register load and 24 idle clocks. USB and TX change on the rising edge, half a clock before observation. The Ethernet input includes asynchronous transitions with jitter. Enable intervals are end exclusive.</p><p>The independent reader decodes all seven packets, checks frame and packet checksums, compares both enables and counts the overlap inside both Ethernet bodies. The original recording and the five control summaries are available below. See <code>experiments/design3/overlap/evidence.py</code> to reproduce them. A package load through SPI may shift the outgoing Ethernet phase by one clock.</p>':arb?
-    '<p>Source is the four-machine C2 RTL simulation. Each test begins after a warm-up and reset. The repeating state is measured from clock 2. The two period traces and the two tight upper-bound witnesses are separate executions. The latter use continuous contention with a delayed memory refill.</p><p>The proof assumes a running clock, reset released, fair mode enabled and no further host accesses. A buffered write may still drain. It bounds each pending machine, with one pending page per machine. A new host write to the same pending slot can replace the page. Time starts at the capture edge or just after the last host access. Read the full argument and reproduce the checks in <code>experiments/design3/fair/README.md</code>.</p>':
+    '<p>The repeating C2 traces compare full state from clock 2. Eight separate D2 executions start at reset and reach the limits for each selected machine. They include a memory refill. Duplicate cases use consecutive writes on the internal host bus, faster than package SPI.</p><p>The proof assumes a running clock, reset released, fair mode enabled and no further host accesses. A buffered write may still drain. It bounds each pending machine, with one pending page per machine. A new host write to the same pending slot can replace the page. Time starts at the capture edge or just after the last host access. Read the full argument and reproduce the checks in <code>experiments/design3/fair/README.md</code>.</p>':
     '<p>These 148,268 digital samples begin after setup. Each overview spans the first 4,608 clocks of a 48,000-clock poll. Time labels count rising edges from the same origin. OE means output enable. The USB pair reads the peripheral while USB OE is low. A low Ethernet OE means the line is undriven by the chip. Select a point on the traces or use the arrow keys, with Shift for eight-clock steps.</p><p>The independent decoder checks the USB NRZI encoding, stuffing, token CRC5, reply CRC16, Manchester symbols, IPv4 and UDP checksums and Ethernet FCS. The endpoint uses a fixed address and report size. The chip does not enumerate devices here. The model recording matched two RTL builds. There is no physical measurement of signal levels, jitter or analog compliance.</p><p>SHA-256 of the expanded input, enable and output triples<br><code>'+trace.sha256_pads_oe_out+'</code></p>';
-  const download=document.createElement('button');download.className='export';download.textContent=third?'Save all three signals and controls · JSON':arb?'Save release clocks · JSON':'Save raw pin trace · JSON';
+  const download=document.createElement('button');download.className='export';download.textContent=fourth?'Save both chips and panel samples · JSON':third?'Save all three signals and controls · JSON':arb?'Save release clocks · JSON':'Save raw pin trace · JSON';
   download.onclick=()=>{
-    const blob=new Blob([JSON.stringify(third?triple:arb?pages:trace)+'\n'],{type:'application/json'});
+    const blob=new Blob([JSON.stringify(fourth?samples:third?triple:arb?pages:trace)+'\n'],{type:'application/json'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
-    a.download=third?'three-links.json':arb?'page-releases.json':'wires.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    a.download=fourth?'panel-pins.json':third?'three-links.json':arb?'page-releases.json':'wires.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   };
   el('notes').append(download);
-  if(third)threeInfo(eventId);else if(arb)arbitration();else redraw()
+  if(fourth)showScan(scan);else if(third)threeInfo(eventId);else if(arb)arbitration();else redraw()
 }
-on('threeTab',()=>show(false,true));on('pageTab',()=>show(true));on('wireTab',()=>show(false));
-window.addEventListener('resize',()=>!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
+on('ledTab',()=>show(false,false,true));on('threeTab',()=>show(false,true));on('pageTab',()=>show(true));on('wireTab',()=>show(false));
+window.addEventListener('resize',()=>!el('matrix').hidden?drawMatrix():!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
 poll(0);show(false);
 </script>
 </body>

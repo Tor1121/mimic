@@ -65,23 +65,40 @@ def build(folder, gold, new):
     port(b, "enabled_next", "output", [new[1][extra][0]])
     rev.extend([".enabled(enabled)", ".enabled_next(enabled_next)"])
     wires.append("wire enabled_next;")
-    for n in ("pg_busy", "pg_jump", "pend"):
+    for n in ("pg_busy", "pg_jump", "pend", "pg_sm"):
         bits = a["netnames"][n]["bits"]
         port(a, n+"_seen", "output", bits)
         ref.append(f".{n}_seen({n})")
         wires.append(f"wire [{len(bits)-1}:0] {n};")
+    chosen = {q for key in ("pg_sm", "pg_page", "pend") for q in a["netnames"][key]["bits"]}
+    assert len(chosen) == 11 and chosen <= set(pairs)
+    winner = [list(pairs).index(q) for q in reversed(a["netnames"]["pg_sm"]["bits"])]
+    for key in ("old", "new"):
+        parts = ", ".join(f"{key}_future[{i}]" for i in winner)
+        wires.append(f"wire [1:0] {key}_winner = {{" + parts + "};")
+    mask = sum(1 << i for i, q in enumerate(pairs) if q not in chosen)
+    always_equal = [test for test in equal if test != "(old_future == new_future)"]
+    assert len(always_equal) == len(equal) - 1
+    always_equal += [f"(((old_future ^ new_future) & {len(pairs)}'h{mask:x}) == 0)"]
     outputs.extend(["input enabled", "output legacy", "output off_ok", "output same",
-                    "output contest", "output policy_ok", "output uncontested", "output grant"])
+                    "output contest", "output policy_ok", "output uncontested", "output grant",
+                    "output bounded", "output isolated", "output enabling", "output idle", "output correct", "output exact"])
     top = ["module compare(", ",\n".join(outputs) + ");", *wires,
            "reference a(" + ", ".join(ref) + ");",
            "variant b(" + ", ".join(rev) + ");",
            "wire datapath = " + " &&\n".join(equal) + ";",
+           "wire outside = " + " &&\n".join(always_equal) + ";",
            """wire order_addr = h_addr == 7'h6b;
 wire writing = h_we && order_addr;
 assign legacy = rst_n && !enabled && !(writing && h_wdata[0]);
 assign off_ok = datapath && (old_h_rdata == new_h_rdata) && !enabled_next;
 assign policy_ok = enabled_next == (writing ? h_wdata[0] : enabled);
-assign same = datapath && (new_h_rdata == (order_addr && enabled ? 1 : old_h_rdata));
+wire response = new_h_rdata == (order_addr && enabled ? 1 : old_h_rdata);
+assign same = datapath && response;
+assign isolated = outside && response;
+assign bounded = rst_n && !(|(pend & ~old_hold));
+assign idle = rst_n && !pg_busy;
+assign enabling = rst_n && !enabled && writing && h_wdata[0];
 wire [3:0] from_machine;
 genvar i;
 generate for (i=0;i<4;i=i+1) begin
@@ -92,6 +109,23 @@ wire [3:0] pending = pend | from_machine | from_host;
 wire can_grant = !pg_busy || pg_jump;
 assign contest = can_grant && |(pending & (pending-4'b1));
 assign grant = can_grant && |pending;
+// Independent scan around the ring. The RTL masks higher entries
+// and otherwise chooses the first low entry.
+function automatic [1:0] first;
+    input [1:0] start;
+    input [3:0] requests;
+    begin
+        if (requests[start]) first = start;
+        else if (requests[start+2'd1]) first = start+2'd1;
+        else if (requests[start+2'd2]) first = start+2'd2;
+        else first = start+2'd3;
+    end
+endfunction
+wire [1:0] lowest = first(2'd0,pending);
+wire [1:0] rotated = first(pg_sm+2'd1,pending);
+wire [1:0] expected = enabled && pg_busy ? rotated : lowest;
+assign correct = !grant || (old_winner == lowest && new_winner == expected);
+assign exact = same == !(grant && lowest != expected);
 assign uncontested = rst_n && !contest;
 endmodule"""]
     (folder / "compare.v").write_text("\n".join(top) + "\n")
@@ -122,9 +156,18 @@ setundef -{fill}
 opt -full
 sat -set rst_n 1 -prove policy_ok 1 -verify
 sat -set legacy 1 -prove off_ok 1 -verify
+sat -set rst_n 1 -set enabled 0 -prove same 1 -verify
 sat -set uncontested 1 -prove same 1 -verify
+sat -set idle 1 -prove same 1 -verify
+sat -set bounded 1 -prove isolated 1 -verify
+sat -set rst_n 1 -prove correct 1 -verify
+sat -set rst_n 1 -prove exact 1 -verify
+sat -set enabling 1 -prove contest 0 -falsify
 sat -set legacy 1 -prove contest 0 -falsify
 sat -set uncontested 1 -set enabled 1 -prove grant 0 -falsify
-sat -set rst_n 1 -set enabled 1 -set h_we 0 -set h_re 0 -set contest 1 -prove same 1 -falsify
+sat -set bounded 1 -set enabled 1 -set h_we 0 -set h_re 0 -set contest 1 -prove same 1 -falsify
 """)
-        print(fill, "policy, arbitrary off, uncontested, two witnesses, contention control OK")
+        log = (a.out / (fill + ".log")).read_text()
+        assert log.count("SUCCESS!") == 8 and log.count("FAIL!") == 4
+        print(fill, "policy, arbitrary off, enabling edge, uncontested, idle, isolated grant,"
+              " exact winners and exception, three witnesses, contention control OK")

@@ -36,11 +36,30 @@ check -assert
 select -assert-any t:$assert
 sat -seq 2 -set-assumes -prove-asserts {result} -show {show} -dump_vcd {name}.vcd
 """
+    witnesses = []
     if name == "idle":
         for i in range(4):
-            for bound in (397, 496):
-                job += (f"sat -seq 1 -set-assumes -set id {i} -set rank {bound} "
-                        "-prove rank 0 -falsify -show id,rank,left,to_grant,hold,pend,owner\n")
+            # One actual transition, requiring a captured request for
+            # the fresh bound. Occupy even the rival slots for a backlog.
+            fresh = 397 if i == 3 else 396
+            witnesses.append(f"-set-at 1 id {i} -set-at 1 ask 1 -set-at 2 rank {fresh} "
+                             f"-set-at 2 to_grant {fresh-99} -set-at 2 hold 15")
+            witnesses.append(f"-set-at 1 id {i} -set-at 1 rank 397 -set-at 1 duplicate 0 "
+                             f"-set-at 1 left 100 -set-at 1 hold 15 -set-at 1 pend {15 ^ (1 << ((i+1)%4))}")
+            for same in (0, 1):
+                witnesses.append(f"-set-at 1 id {i} -set-at 1 rank 496 -set-at 1 duplicate_same {same} "
+                                 "-set-at 1 left 100 -set-at 1 pend 15")
+    if name == "structure":
+        for case in ("collision", "replacing", "on_jump"):
+            for i in range(4):
+                witnesses.append(f"-set-at 1 live 1 -set-at 1 id {i} -set-at 1 {case} 1")
+    if name == "structure":
+        trace = "id,hold,pend,owner,ask,host_load,pg_page,queued_page,collision,replacing,on_jump"
+    else:
+        trace = "id,rank,left,to_grant,hold,pend,owner,ask,duplicate,pg_page,queued_page"
+    for wanted in witnesses:
+        job += (f"sat -seq 2 -set-assumes {wanted} -prove second 0 -falsify "
+                f"-show {trace}\n")
     path = folder / (name + ".ys")
     path.write_text(job)
     log = path.with_suffix(".log")
@@ -49,8 +68,8 @@ sat -seq 2 -set-assumes -prove-asserts {result} -show {show} -dump_vcd {name}.vc
                        stdout=f, stderr=subprocess.STDOUT)
     output = log.read_text()
     assert output.count("SUCCESS!") == int(name != "priority")
-    assert output.count("FAIL!") == {"idle": 8, "priority": 1, "structure": 0}[name]
-    print(name, "OK", log, flush=True)
+    assert output.count("FAIL!") == len(witnesses) + int(name == "priority")
+    print(name, "OK", len(witnesses), "witnesses", log, flush=True)
 
 
 if __name__ == "__main__":

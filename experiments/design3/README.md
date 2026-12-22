@@ -83,7 +83,8 @@ independent. Set only the ones a program needs.
 
 Fair arbitration uses bit 0 at **0x6b** on the builds that support it.
 Call `StoreHost.page_fair()` once at setup. With a quiet host a fresh
-request starts in at most 298 clocks and finishes in at most 397.
+request starts by 297 clocks and finishes by 396 for machines 0–2.
+Machine 3 takes at most 298 and 397 respectively.
 [Proof and reproduction](fair/README.md) include the separate bound
 for an earlier host duplicate, and the exact edge-count convention.
 
