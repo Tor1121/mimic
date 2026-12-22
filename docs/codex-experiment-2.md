@@ -4495,3 +4495,27 @@ margin result, complete length comparison, routed endpoint result
 or final rerun with the new board logs. The last complete software
 replay above was on `c4a2562`. There is no simultaneous USB and
 Ethernet result here.
+
+### Can a host change the clock setting in the middle of a frame?
+
+**The receiver kept its setting and returned the right bytes.**
+One chip received a damaged 65-byte frame with tracking, the intact
+frame with the fixed window and a good 64-byte frame with tracking.
+It rejected the first and accepted the other two without a reset.
+With decoding off between frames the host could restore zero and
+select the next mode. With decoding on it could read the register
+but could not change it.
+
+The [two replays](../experiments/design2/candidate_a/README.md#change-the-receiver-setting-during-a-packet)
+took 88,496 clocks with SPI during reception and 92,528 clocks
+with the same writes before the frames. Both used the saved CRC
+bit. My first pin sequence finished the writes before the frame
+arrived. It passed at 109,686 clocks but did not test the overlap.
+I moved the four transfers into the frame, starting 10 µs after
+launch. RTL then passed at 104,848 clocks with 268 transfers,
+16 setting reads and no unwritten read. The monitor detected
+both short unknowns injected in separate runs on rising edge 150.
+
+**What I did not check.** These three frames use the 48 MHz clock
+throughout. The check samples one interval during the payload.
+It does not try every phase or a clock change during reception.

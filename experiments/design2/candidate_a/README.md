@@ -53,3 +53,41 @@ python3 "$a/cable.py" --collect | diff -u "$a/cable.json" -
 individual replies in the long run. The board test used a cable for
 Ethernet and a separate run for USB. It says nothing about two buses
 running at once or the electrical behaviour of a manufactured chip.
+
+## Change the receiver setting during a packet
+
+Use the paths and the shell function `run_receiver_test` from the
+[handover](../HANDOVER.md#repeat-the-five-candidate-checks) and a
+fresh output directory. The two software cases use the
+[saved verdict](../startup/last_read.py). One tries to change the
+setting before each packet arrives. The other tries during the
+packet. Both leave the receiver enabled for the forbidden writes.
+
+```sh
+run_receiver_test follow48 live "$a/check_mid_frame.py" "$a/check_saved_switch.py"
+python3 -B "$a/saved_switch.py" "$trial" > "$work/live-rtl.log"
+```
+
+For the gate checks, set `g40`, `g47` and `g48` to the functional
+netlist files from the three extra hold runs. Each file can be plain
+text or compressed with gzip. Keep the logs separate.
+
+```sh
+python3 -B "$a/saved_switch.py" "$trial" --gates "$g40" > "$work/live-40.log"
+python3 -B "$a/saved_switch.py" "$trial" --gates "$g47" > "$work/live-47.log"
+python3 -B "$a/saved_switch.py" "$trial" --gates "$g48" > "$work/live-48.log"
+python3 -B "$a/switch_records.py" "$trial" "$work/live" "$work/live-rtl.log" \
+  "$work/live-40.log" "$work/live-47.log" "$work/live-48.log"
+```
+
+The pin test starts four SPI commands 10 µs into each packet.
+Two writes try the other two register settings. Each has a read
+immediately afterwards. The expected replies come from a separate
+list in the test. At 5 MHz the four commands and gaps take 33.6 µs.
+The 64-byte frame and its preamble take about 57.6 µs, so even the
+last read finishes before the frame ends.
+
+**What I did not check.** The pin test holds the chip clock near
+48 MHz throughout. It reads zero between frames with decoding
+disabled. The separate software tests check reception at 40 MHz.
+The functional gate run applies no wire delays.
