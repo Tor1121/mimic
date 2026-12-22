@@ -29,11 +29,36 @@ def match(gold, trial):
     return pairs
 
 
-def build(work):
+def separate_instructions(mod):
+    """Compare the selectors directly, then all their consumers for every word."""
+    targets = [b for sm in range(4) for b in
+               mod["netnames"][f"g_sm[{sm}].u_sm.instr"]["bits"]]
+    assert len(targets) == len(set(targets)) == 64 and all(isinstance(q, int) for q in targets)
+    first = max(q for net in mod["netnames"].values() for q in net["bits"] if isinstance(q, int)) + 1
+    mapped = {b: first + i for i, b in enumerate(targets)}
+    seen = set()
+    for c in mod["cells"].values():
+        for pin, conn in c["connections"].items():
+            if c["port_directions"][pin] != "output":
+                continue
+            for i, b in enumerate(conn):
+                if b in mapped:
+                    assert b not in seen
+                    seen.add(b)
+                    conn[i] = mapped[b]
+    assert seen == set(targets)
+    port(mod, "words", "input", targets)
+    port(mod, "selected", "output", list(mapped.values()))
+
+
+def build(work, separate=False):
     gold, trial = [cut(work / (k + ".json")) for k in ("parent", "trial")]
     a, b = gold[0], trial[0]
     pairs = match(gold, trial)
     assert split(a, gold[1], list(pairs)) == split(b, trial[1], list(pairs.values()))
+    if separate:
+        separate_instructions(a)
+        separate_instructions(b)
     assert a["ports"].keys() == b["ports"].keys()
     extra = sorted(trial[1].keys() - set(pairs.values()))
     controls = set()
@@ -88,11 +113,11 @@ def build(work):
     (work / "cores.json").write_text(json.dumps({"modules": {"reference": a, "variant": b}}))
 
 
-def prove(work, variant="b1"):
+def prove(work, variant="b1", separate=False):
     for name, key in [("parent", "parent_src"), ("trial", "src")]:
         print(name, spec(variant)[key], flush=True)
         extract(work, name, spec(variant)[key])
-    build(work)
+    build(work, separate)
     for fill in ("zero", "one"):
         run(work, f"""
             read_json cores.json
@@ -115,5 +140,8 @@ if __name__ == "__main__":
         sys.exit("Run with assertions enabled")
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--variant", choices=["b1", *spec()["variants"]], default="b1")
+    args.add_argument("--separate", action="store_true",
+                      help="Compare word selectors and decoders independently")
+    options = args.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        prove(Path(temp), args.parse_args().variant)
+        prove(Path(temp), options.variant, options.separate)

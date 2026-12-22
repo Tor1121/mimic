@@ -1,5 +1,7 @@
 # Experiment 3
 
+Open [the offline pin viewer](viewer/mimic.html) locally to follow a USB report
+into a packet or to inspect four machines competing for pages.
 See the [ranked plan and notebook](../../docs/codex-experiment-3.md).
 This branch keeps the original build of record and existing tests unchanged.
 Each build below starts from the [two-feature tree](../design2/candidate_a/identity.json).
@@ -13,6 +15,7 @@ complete test results with the matching source ID count for submission.
 | `fair` | [Fair page arbitration](fair) alone |
 | `c2` | B2 and fair pages |
 | `d1` | C2 with [immediate instruction issue](immediate) |
+| `d2` | Same instructions as D1, [parallel selector and watchdog decode](immediate) |
 
 See the [differences and costs](../../docs/design3-compatibility.md),
 [Pico comparison](pico), [USB report sender](report),

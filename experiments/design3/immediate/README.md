@@ -83,3 +83,38 @@ The [recorded run](replay.tsv) on the staged D1 source passed all
 41 cases, including 43 simulated chips and 11,890 replay clocks.
 The [companion Pico checks](../pico) include the six-word example
 from §3.5.7 and a separately assembled version of the example.
+
+## Comparing decoders
+
+D2 expresses selection as three mutually exclusive enables. The new
+watchdog next value has its own decode. It shares the budget register
+with ordinary execution. [The four comparative maps](maps.json)
+cover the same machine, inputs and clock. The register and pin columns
+are worst slow-corner setup. Hold is the minimum at the fast corner.
+
+| Trial | Cells | FF | Area µm² | Registers ns | Pins ns | Hold ns |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starting machine | 4,450 | 227 | 55,613.1744 | +10.283519 | +9.913232 | +0.039932 |
+| C2 | 4,567 | 262 | 58,209.1650 | +9.714163 | +9.738339 | +0.039985 |
+| D1 | 4,607 | 262 | 58,871.9880 | +8.888658 | +9.178787 | +0.040009 |
+| D2 | 4,604 | 262 | 59,215.7790 | +9.374369 | +10.024519 | +0.040008 |
+
+With D2, injection can only change the watchdog on the same conditions
+as D1. To check this, [compare](equal.py) all four machine identities
+and the disabled build. Compare the selected instruction for every
+state and input, and compare every consumer with an arbitrary common
+word. This includes the two clock gate enables and their data. A
+deliberately overlapping selector has to fail. Use the staged tree
+and matching source identities above.
+
+```sh
+python3 -B "$lab/stage.py" --variant d2 "$work/d2"
+python3 -B "$lab/immediate/equal.py" "$work/d1" "$work/d2" "$work/same" --separate
+python3 -B "$lab/prove_off.py" --variant d2 --separate
+python3 -B "$lab/immediate/map.py" "$work/second" "$work/d2"
+for c in slow typ fast; do
+    (cd "$work/second/d2" && CORNER="$c" sta -no_splash -exit ../timing.tcl >"$c.log")
+done
+python3 -B "$lab/immediate/compare.py" "$work/map/a" "$work/map/c2" \
+    "$work/map/d1" "$work/second/d2"
+```

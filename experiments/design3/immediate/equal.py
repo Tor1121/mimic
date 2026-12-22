@@ -19,14 +19,26 @@ def yosys(folder, name, script):
                        stdout=f, stderr=subprocess.STDOUT)
 
 
-def module(folder, name, src, sm, support, mutant):
+def module(folder, name, src, sm, support, mutant, separate):
     file = src / "mimic_sm.v"
+    text = file.read_text()
     if mutant:
-        text = file.read_text()
         old = "16{!inject && exec_valid}"
         assert text.count(old) == 1
-        file = folder / "fault.v"
-        file.write_text(text.replace(old, "16{exec_valid}"))
+        text = text.replace(old, "16{exec_valid}")
+    if separate:
+        # Compare the output of each mux on the actual select signals.
+        # Feed an arbitrary common independent word to every consumer,
+        # *including* any logic feeding back to D or a clock gate.
+        clock = "    input  wire        clk,"
+        decl = "    wire [15:0] instr ="
+        assert text.count(clock) == text.count(decl) == 1
+        text = text.replace(clock, """    input wire [15:0] instr,
+    output wire [15:0] selected,
+""" + clock).replace(decl, "    assign selected =")
+    if mutant or separate:
+        file = folder / (name + ".v")
+        file.write_text(text)
     yosys(folder, name, f"""read_verilog -I{src} {file}
 chparam -set SM_ID {sm} -set MRX {int(sm==0)} -set SUPPORT_COMPAT {support} mimic_sm
 hierarchy -check -top mimic_sm
@@ -41,10 +53,10 @@ write_json {name}.json
     return cut(folder / (name+".json"))
 
 
-def prove(folder, a, b, sm, support, mutant=False):
+def prove(folder, a, b, sm, support, separate, mutant=False):
     folder.mkdir(exist_ok=False)
-    first = module(folder, "a", a, sm, support, False)
-    second = module(folder, "b", b, sm, support, mutant)
+    first = module(folder, "a", a, sm, support, False, separate)
+    second = module(folder, "b", b, sm, support, mutant, separate)
     pairs = match(first, second)
     assert len(pairs) == len(second[1]) and len(pairs) > 200
     pair = {}
@@ -79,6 +91,8 @@ if __name__ == "__main__":
     p.add_argument("d1", type=Path)
     p.add_argument("d2", type=Path)
     p.add_argument("out", type=Path)
+    p.add_argument("--separate", action="store_true",
+                   help="Prove selector equality and decoder equality independently")
     a = p.parse_args()
     out = a.out.resolve()
     out.mkdir(exist_ok=False)
@@ -87,6 +101,6 @@ if __name__ == "__main__":
             and p.read_bytes() != (src[1] / p.name).read_bytes()]
     assert diff == ["mimic_sm.v"], diff
     for sm in range(4):
-        prove(out / ("sm" + str(sm)), *src, sm, 1)
-    prove(out / "nocompat", *src, 0, 0)
-    prove(out / "mutant", *src, 0, 1, mutant=True)
+        prove(out / ("sm" + str(sm)), *src, sm, 1, a.separate)
+    prove(out / "nocompat", *src, 0, 0, a.separate)
+    prove(out / "mutant", *src, 0, 1, a.separate, mutant=True)
