@@ -33,6 +33,18 @@ sample. This is a fixed-input replay. In particular, the resolved
 SDA input is recorded. The external controller does not react to a
 different SDA value during this check.
 
+## With responding devices
+
+The [package result](peers-e1.json) closes that gap for these two
+programs. The peer models saw the live outputs and supplied new
+inputs at the next sample. E1 passed both package tests and all
+seven software checks. The 48,203 Ethernet and 46,485 I²C change
+records matched the original traces byte for byte after
+decompression. There were 296 store writes while preparing
+Ethernet and 256 for I²C. Neither trace has a later SPI access.
+These were simulations with digital peers. Cable delays and
+electrical behaviour at the pads remain unmeasured.
+
 ## Reproduce
 
 Use a full clone containing commit `6034bc5c`. Run in
@@ -60,4 +72,9 @@ to `icarus` or `verilator` and use a fresh path for each run.
 
 ```bash
 SIM=verilator bash additions/no_host.sh e1 "$work/package"
+python3 -B additions/peer_receipt.py e1 "$work/package" | cmp - additions/peers-e1.json
 ```
+
+The last command reopens the two test reports and measured CSVs,
+checks the original staged and peer files, and reads the reference
+traces from Git. It uses the same simulator as the recorded run.

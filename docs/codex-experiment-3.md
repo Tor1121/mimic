@@ -4476,3 +4476,75 @@ timing reader checks passed 72 cases and 57 subtests, including
 readback and mismatched log digests. See the
 [probe and commands](../experiments/design3/timed/word_probe).
 No dev4 timing job has used the new diagnostic yet.
+
+#### 23:33 UTC · Ranked review of real extraction feedback
+
+1. While the pilot is queued, extract the already routed historical
+   C2 48% DEF with the installed dev4 Python step and its original
+   LEF. See the markers that Magic itself writes. Check the exact
+   marker commands, counts, units, stripes and metal against this
+   DEF. No placement, routing or retiming. Use a local build of the
+   dev4 release's Magic version for a format check. The pinned
+   image has 8.3.677. The other local image has 8.3.706, a different
+   package, so it cannot supply this tool.
+2. If that produces markers, try the four requested bad kinds in
+   copies of the actual stream, one at a time. Check the exact
+   exit status and diagnostic including the offending position.
+   Cost is four geometry checks. This has no bearing on the
+   E1 pilot's required checks until that layout supplies its own
+   feedback. Keep the official image and PDK pins intact.
+
+#### 23:40 UTC · Check the numbers in the one-page comparison on E1
+
+* The frozen E1 simulator passed 26 reply-window tests at the
+  upstream revision `2a397131`. Of 4,392,322 clocks, 2,028,696
+  covered CAN, 2,339,712 covered USB acknowledgement and 23,914
+  checked other device addresses. The model and Verilog agreed on
+  all 820 instances. Recalculation from all named cases, with
+  the expected phase count for each, matched the saved receipt.
+  The C2 comparison started at 23:36 UTC.
+* The Magic snapshot lookup returned no tree field. A first shell
+  invocation had a missing space after a brace and stopped at
+  `syntax error near unexpected token '}'`. Checked the exact
+  release via Git instead. Source `3f1747b1` gave tree `065c39c0`.
+  Loaded the native dev4 extractor, C2 configuration and both
+  original view digests. The dependencies and Tcl/Tk configuration
+  passed. The local build is headless. No new placement.
+
+Ranked before the E1 replay.
+
+1. Reproduce the two program overlap figures, 476 clocks with
+   preloaded data and 78 on the live return, directly on E1.
+   Current recorded runs cover C2 and D2. Verify the same delayed
+   launch still gives the wrong frame check. Cost is one complete
+   85-case replay using the existing tests on the compiled model.
+2. Reproduce the six waveform trials with the same inputs,
+   including the priority control. Check 15 recordings with
+   31 samples each, the request waits, store writes and readback.
+   Cost is 86,092 replay clocks. Keep the previously recorded
+   C2 and D2 proof results separate from direct E1 measurements.
+3. If the waveform runs agree, check the local step and receive
+   arguments on the E1 sources with their original planted faults.
+   Cost is three step checks plus the receive-path proof and its
+   control. No new circuit options or layout changes.
+
+#### 23:43 UTC · Independent package and interface readback
+
+* The 40 MHz E1 package run finished both tests with responding
+  devices and no SPI traffic after either disconnect. Seven
+  software tests also passed. The package wrote 296 store words
+  during Ethernet setup and 256 for I²C. Both new captures matched
+  their originals after decompression, across 425,765 clocks.
+  Reopened the simulator XML, checked the staged files and the
+  upstream test sources, then compared every byte in both new
+  CSVs with Git. The [receipts](../experiments/design3/additions/peers-e1.json)
+  cover 48,203 and 46,485 change records respectively. This adds a
+  live, responding peer to the earlier fixed-input test. The
+  fallback's separate interpreted package run remains in progress.
+* E1 [interface archive](https://github.com/Tor1121/mimic/actions/runs/51158753845/artifacts/17607486028)
+  passed its independent readback. Six board tests at 24 MHz, three
+  at 48 MHz and 15 with the memory model passed. The host logs
+  show 14 pings, five datagrams and 15 edits. The two recovery and
+  image checks also passed. Reopened all 20 downloaded digital
+  archives using their exact digests. The E1 reader reports two
+  of ten suites, still incomplete.
