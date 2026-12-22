@@ -47,7 +47,7 @@ module replay;
         if (chip.g_sm[0].pc !== 1 || chip.g_sm[0].d_osr !== 0 ||
             chip.g_sm[0].d_state[13:8] !== 0 || chip.g_sm[0].d_state[20:16] !== 31)
             $fatal(1, "unexpected PULL result");
-        if (result !== 32'h01000000) $fatal(1, "saved counterexample was not reproduced");
+        if (result !== 32'h01000000) $fatal(1, "TXSTALL disagrees with the measurement");
         $finish;
     end
 endmodule

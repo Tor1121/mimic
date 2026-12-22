@@ -24,7 +24,7 @@ verif/lockstep/*.fst
 node_modules/
 verif/formal/*/
 !verif/formal/program/
-!verif/formal/program/first.vcd
+!verif/formal/program/*.vcd
 flow/local/*/
 flow/local/*.log
 flow/local/*.sum

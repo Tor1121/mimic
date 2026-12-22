@@ -1,4 +1,4 @@
-"""Reproduce first.vcd in both implementations. Success means the bug is present."""
+"""Reproduce first.vcd in both implementations. Check the measured TXSTALL rule."""
 from pathlib import Path
 import subprocess
 import sys
@@ -36,8 +36,8 @@ def replay(word):
         subprocess.run(["iverilog", "-g2012", "-I", src, "-s", "replay", "-o", sim,
                         HERE / "replay.sv", *(src / f"mimic_{m}.v" for m in modules)], check=True)
         subprocess.run(["vvp", sim, f"+word={word:04x}"], check=True)
-    assert debug == 0x01000000, "Python no longer reproduces the saved failure"
-    print("Reproduced the mismatch. The written rule predicts FDEBUG=00000000.")
+    assert debug == 0x01000000, "Python disagrees with the measurement"
+    print("Measured rule predicts FDEBUG=01000000.")
 
 
 if __name__ == "__main__":

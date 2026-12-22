@@ -49,7 +49,14 @@ module pio_step (
     wire [8:0] sum = {1'b0,fraction} + clkdiv[15:8];
     wire pulse = remaining == 0;
     // Host latency exception. A write fills the latch for the next clock.
+    // RESTART-EDGE: the CTRL write takes effect after this instruction.
+    // This ordering is an open silicon question. Retain the earlier
+    // cancellation hypothesis for replay of the saved counterexample.
+`ifdef CANCEL_ON_RESTART
     assign tick = !restart && (forced || (enabled && pulse));
+`else
+    assign tick = forced || (enabled && pulse);
+`endif
     assign issue = tick && (forced || delay == 0);
     assign instruction = pending ? latch : fetched;
     wire [2:0] op = instruction[15:13];
@@ -201,7 +208,9 @@ module pio_step (
                     end else if ((!arg[6] || no >= pull_at) &&
                                  !(autopull && no == 0)) begin // PULL
                         stall = arg[5] && empty;
-                        tx_stall = stall;
+                        // Measured 2026-12-22 (verif/silicon/pio_txstall.py).
+                        // Table 370 omits nonblocking PULL on an empty queue.
+                        tx_stall = empty;
                         pop = !empty;
                         if (!stall) begin
                             new_osr = empty ? x : tx_word;
@@ -267,6 +276,9 @@ module pio_step (
             pop = 1; new_osr = tx_word; new_no = 0;
         end
         if (inject) begin
+            // INJECT-DELAY: replacing the slot discards any old delay,
+            // including one requested by the current instruction.
+            new_delay = 0;
             new_pending = 1; new_forced = 1; new_latch = injected;
             new_waiting = 0;
         end

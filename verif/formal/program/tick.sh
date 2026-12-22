@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+trap 'rm -f "$work/step.smt2"; rmdir "$work"' EXIT
+for machine in ${MACHINES:-0 1 2 3}; do
+    echo "Reset and inductive step for machine $machine"
+    yosys -Q -T -p "
+        read_verilog -formal ../../src/mimic_sm.v
+        chparam -set SM_ID $machine -set MRX $((machine == 0)) mimic_sm
+        proc
+        expose mimic_sm/w:stall mimic_sm/w:div_cnt mimic_sm/w:div_frac mimic_sm/w:exec_instr mimic_sm/w:cod_tx_flip mimic_sm/w:active mimic_sm/w:evaluate
+        read_verilog -formal -sv -DINDUCT -DMACHINE=2'd$machine program/reference.sv program/compare.sv
+        prep -top compare -flatten
+        async2sync
+        chformal -lower
+        opt -full
+        check -assert
+        select -assert-any t:\$assert
+        dffunmap
+        write_smt2 -wires $work/step.smt2
+    "
+    # Frame 0 represents reset OR an arbitrary invariant state. Frame 1
+    # checks its successor, including preservation of the invariant.
+    yosys-smtbmc -s bitwuzla --presat --unroll --noprogress -t 2 \
+        --dump-vcd "tick-$machine.vcd" "$work/step.smt2"
+done

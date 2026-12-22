@@ -2,7 +2,7 @@
 // A separate reference for the combinational decoder. No imports from
 // the step checker, the model or the implementation. RP2040 ch. 3.4-3.5.
 // Compare routing requests on issue, with both automatic transfers off,
-// room to push, a word to pull, and no outstanding IRQ acknowledgement.
+// arbitrary full and empty signals, and no outstanding IRQ acknowledgement.
 module decode(
     input [15:0] word,
     input [2:0] width,

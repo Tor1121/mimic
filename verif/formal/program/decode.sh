@@ -2,7 +2,7 @@
 # Symbolic combinational check. Fail if any state remains in the query.
 set -eu
 cd "$(dirname "$0")/.."
-for machine in 0 1 2 3; do
+for machine in ${MACHINES:-0 1 2 3}; do
     echo "Checking 65536 words, all side-set settings, machine $machine"
     yosys -Q -T -p "
         read_verilog -formal ../../src/mimic_sm.v

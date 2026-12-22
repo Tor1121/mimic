@@ -1,0 +1,71 @@
+December 22, 2026   RTL at e25d5a3
+FAIL means a counterexample to equality was found with this fault alone.
+No source files in src/ were changed.
+
+Theorem 1    Reset, first issue, successor (depth 3)
+ID  Word  Mutation and result
+01 0001 JMP unconditional: FAIL (depth 3)
+02 0022 JMP X zero: FAIL (depth 3)
+03 0062 JMP Y zero: FAIL (depth 3)
+04 00a2 JMP comparison: FAIL (depth 3)
+05 00c2 JMP pin: FAIL (depth 3)
+06 00e2 JMP OSR threshold: FAIL (depth 3)
+07 2080 WAIT polarity: FAIL (depth 3)
+08 4003 IN count: FAIL (depth 3)
+09 4001 IN data: FAIL (depth 3)
+10 60c3 OUT to ISR: FAIL (depth 3)
+11 6001 OUT empty stall: FAIL (depth 3)
+12 80c0 PULL empty event: FAIL (depth 3)
+13 80a0 PULL removes word: FAIL (depth 3)
+14 80a0 PULL data: FAIL (depth 3)
+15 8000 PUSH full event: FAIL (depth 3)
+16 8020 PUSH transfer: FAIL (depth 3)
+17 a081 MOV EXEC latch: FAIL (depth 3)
+18 a0e1 MOV OSR: FAIL (depth 3)
+19 c000 IRQ set: FAIL (depth 3)
+20 c020 IRQ phase: FAIL (depth 3)
+21 e021 X write: FAIL (depth 3)
+22 e041 Y write: FAIL (depth 3)
+23 a042 wrap target: FAIL (depth 3)
+24 a042 PC advance: FAIL (depth 3)
+25 a142 delay load: FAIL (depth 3)
+26 b042 side-set enable: FAIL (depth 3)
+27 e001 pin mask: FAIL (depth 3)
+28 e081 direction mask: FAIL (depth 3)
+29 a042 injection latch: FAIL (depth 3)
+30 a042 divider fraction: FAIL (depth 3)
+31 a042 divider period: FAIL (depth 3)
+
+Theorem 2    Counterexamples to the arbitrary-state inductive step
+XOR a neighbour's X bit into the named next-state bit in both copies.
+The baseline passes in all four positions. Each fault targets machine 0.
+Bridge 1 SM1.X[0] into SM0.x[0]  FAIL
+Bridge 2 SM1.X[0] into SM0.y[0]  FAIL
+Bridge 3 SM1.X[0] into SM0.isr[0]  FAIL
+Bridge 4 SM1.X[0] into SM0.osr[0]  FAIL
+Bridge 5 SM1.X[0] into SM0.isr_cnt[0]  FAIL
+Bridge 6 SM1.X[0] into SM0.osr_cnt[0]  FAIL
+Bridge 7 SM1.X[0] into SM0.pc[0]  FAIL
+Bridge 8 SM1.X[0] into SM0.delay[0]  FAIL
+Bridge 9 SM1.X[0] into SM0.exec_instr[0]  FAIL
+Bridge 10 SM1.X[0] into SM0.div_cnt[0]  FAIL
+Bridge 11 SM2.X[0] into SM0.x[0]  FAIL
+Bridge 12 SM2.X[0] into SM0.y[0]  FAIL
+Bridge 13 SM2.X[0] into SM0.isr[0]  FAIL
+Bridge 14 SM2.X[0] into SM0.osr[0]  FAIL
+Bridge 15 SM2.X[0] into SM0.isr_cnt[0]  FAIL
+Bridge 16 SM2.X[0] into SM0.osr_cnt[0]  FAIL
+Bridge 17 SM2.X[0] into SM0.pc[0]  FAIL
+Bridge 18 SM2.X[0] into SM0.delay[0]  FAIL
+Bridge 19 SM2.X[0] into SM0.exec_instr[0]  FAIL
+Bridge 20 SM2.X[0] into SM0.div_cnt[0]  FAIL
+Bridge 21 SM3.X[0] into SM0.x[0]  FAIL
+Bridge 22 SM3.X[0] into SM0.y[0]  FAIL
+Bridge 23 SM3.X[0] into SM0.isr[0]  FAIL
+Bridge 24 SM3.X[0] into SM0.osr[0]  FAIL
+Bridge 25 SM3.X[0] into SM0.isr_cnt[0]  FAIL
+Bridge 26 SM3.X[0] into SM0.osr_cnt[0]  FAIL
+Bridge 27 SM3.X[0] into SM0.pc[0]  FAIL
+Bridge 28 SM3.X[0] into SM0.delay[0]  FAIL
+Bridge 29 SM3.X[0] into SM0.exec_instr[0]  FAIL
+Bridge 30 SM3.X[0] into SM0.div_cnt[0]  FAIL

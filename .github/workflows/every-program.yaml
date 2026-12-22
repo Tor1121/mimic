@@ -1,4 +1,4 @@
-name: First PIO instruction
+name: PIO instruction and isolation proofs
 on:
   workflow_dispatch:
   pull_request:
@@ -9,28 +9,27 @@ on:
       - '.github/workflows/every-program.yaml'
 
 jobs:
-  first-instruction:
+  compare:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [sm0, sm1, sm2, sm3, covers, core, faults]
     steps:
       - uses: actions/checkout@v6
       - uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           version: '2026-06-01'
           github-token: ${{ github.token }}
-      - name: Compare all words and side-set settings
-        run: |
-          python3 verif/formal/program/encodings.py
-          sh verif/formal/program/decode.sh
-      - name: Reach all nine instructions within four clocks
+      - name: Check the current sources
         working-directory: verif/formal
-        run: sby -f every.sby cover
-      - name: Check reset and the first instruction (depth 2)
-        working-directory: verif/formal
-        run: sby -f every.sby first
-      - name: Keep the failing waveform
+        run: sh program/run.sh ${{ matrix.part }}
+      - name: Keep counterexamples
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: first-instruction
-          path: verif/formal/every_first/engine_0/trace*.vcd
+          name: pio-${{ matrix.part }}
+          path: |
+            verif/formal/*.vcd
+            verif/formal/every_*/engine_*/trace*.vcd

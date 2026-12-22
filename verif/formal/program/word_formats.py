@@ -62,7 +62,7 @@ if __name__ == "__main__":
     if regular != grammar:
         raise SystemExit(f"Word partition differs at {min(regular ^ grammar):#06x}")
     if 0x9fc0 not in regular:
-        raise SystemExit("The counterexample was incorrectly excluded")
+        raise SystemExit("The measured PULL word was incorrectly excluded")
     print(f"{len(regular)} ordinary, {65536 - len(regular)} exceptional, 0x9fc0 ordinary")
     for name, count in sorted(Counter(t for tags in tagged.values() for t in tags).items()):
         print(name, count)
