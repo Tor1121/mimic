@@ -25,6 +25,7 @@ SUITES = {
     "lockstep": ("test_lockstep,test_isa_encodings,test_watchdog_pin", 15),
     "edges": ("pin_contract,test_collisions,wait_edges,long_run_finds,window_bus", 36),
     "two": ("two_matches,mrx48,mrx_track,address_and_frame", 4),
+    "issue": ("issue_lockstep", 1),
     "outputs": ("output_lockstep", 1),
     "order": ("order_lockstep", 1),
     "pages": ("page_pins", 2),
@@ -35,9 +36,12 @@ SUITES = {
     "reports": ("report_pins,repeat_pins", 2),
     "retry": ("retry_pins", 1),
     "timer": ("timer_pins", 1),
+    "recover": ("sof_retry_pins", 1),
+    "return": ("filtered_pins,udp_pins", 2),
+    "image": ("board_image_pins", 1),
 }
-CORE = ("lockstep", "edges", "two", "outputs", "order")
-EXTRA = [LAB / part for part in ("pio", "fair", "report", "overlap", "link")] + [
+CORE = ("lockstep", "edges", "two", "outputs", "order", "issue")
+EXTRA = [LAB / part for part in ("pio", "fair", "report", "overlap", "link", "immediate", "pico")] + [
     OLD / "ethernet48", OLD / "burst", ROOT]
 
 

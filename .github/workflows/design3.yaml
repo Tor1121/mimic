@@ -9,7 +9,7 @@ permissions:
 # The existing workflows and their tests always run independently.
 jobs:
   design3-routes:
-    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[qualify design3]')
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[parallel design3]')
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:
@@ -18,7 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {variant: d1, density: 49}
+          - {variant: d2, density: 40}
+          - {variant: d2, density: 49}
+          - {variant: d2, density: 50}
+          - {variant: d2, density: 51}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,6 +41,9 @@ jobs:
       - name: Build the staged circuit at 48 MHz
         timeout-minutes: 337
         run: bash experiments/design3/layout/build.sh trial tools3 ${{ matrix.density }} ${{ matrix.variant }}
+      - name: Repeat supply checks using the final database and no inherited counts
+        timeout-minutes: 9
+        run: bash experiments/design3/layout/grid.sh trial
       - name: Check timing, latches and memory geometry
         if: always() && hashFiles('trial/chip/flow.log') != ''
         run: python3 -B experiments/design3/layout/collect.py trial
@@ -81,14 +87,66 @@ jobs:
             trial/chip/runs/wokwi/final/vh/
             trial/chip/runs/wokwi/final/json_h/
 
-  design3-digital:
-    if: startsWith(github.event.head_commit.message, '[qualify design3]')
+  design3-rtl:
+    if: startsWith(github.event.head_commit.message, '[parallel design3]')
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     strategy:
       fail-fast: false
       matrix:
-        variant: [c2]
+        variant: [d2]
+        test: [ff, latch, package, links]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Reconstruct the chip with its unmodified tests
+        run: python3 -B experiments/design3/stage.py --variant ${{ matrix.variant }} trial
+      - name: Install the same tools as the pin tests
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          pip install -r trial/test/requirements.txt
+      - name: Compare all expected cases with simulator reports
+        env:
+          SUITE: ${{ matrix.test }}
+        run: |
+          lab=experiments/design3
+          export PDK_ROOT="$PWD/process"
+          if [[ "$SUITE" == latch ]]; then
+            bash "$lab/layout/install_pdk.sh" "$PDK_ROOT"
+            export PDK_CELLS="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog"
+          fi
+          case "$SUITE" in
+            package) python3 -B "$lab/checks/pins.py" trial evidence pages chip additional features ;;
+            links) python3 -B "$lab/checks/pins.py" trial evidence overlap reports retry recover timer return ;;
+            ff|latch)
+              python3 -B "$lab/checks/pins.py" trial evidence issue order lockstep edges two outputs --storage "$SUITE"
+              ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.variant }}-${{ matrix.test }}-checks
+          path: |
+            evidence/*.xml
+            evidence/*.log
+            evidence/receipt.json
+
+  design3-digital:
+    if: startsWith(github.event.head_commit.message, '[verify design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [d2]
         suite: [formal, common, device, heldout, examples]
     steps:
       - uses: actions/checkout@v6

@@ -759,3 +759,140 @@ Deleting the failed copy required first making its directories writable.
   The local decoder setup already exported the pinned path. Resolved
   relative decoder prefixes before changing directories in the shared
   script so the standalone instructions work in a fresh shell.
+
+### 11:15 UTC. D2 has enough margin to test on real wires
+
+* The isolated D2 map uses 4,604 cells, two clock gates and 262 FF.
+  It costs 59,215.7790 µm², up 343.7910 from D1. Worst register setup
+  rises by 0.485711 ns to +9.374369 ns and worst pin setup by
+  0.845732 ns to +10.024519 ns. The former path goes from EXEC_VALID
+  to watchdog bit 23. Memory has +10.137143 ns and the new input has
+  +10.413977 ns. These are unmixed slow-library results without routing.
+* The first D1 versus D2 proof puts the equivalent but differently
+  encoded instruction muxes in front of two full decoders. Its first
+  instance has 77,289 SAT variables. In parallel test a different
+  decomposition. First compare the selected words, then compare the
+  decoders and every next state for **any** common word, independent
+  of the muxes. There is no combinational path back to the selects.
+  Repeat with a fault in the selects. Also replay the D1 instruction
+  and probe tests on D2.
+* Both A and C2 matched the shorter trace for a viewer, including all
+  150,340 configuration, active and readback cycles. It covers three
+  successive frame numbers across wrap. The longer test above spans six.
+
+### 11:23 UTC. Two independent observations
+
+* The [offline viewer](../experiments/design3/viewer) uses 148,268 pin
+  samples after arming. A second decoder using only the Python standard
+  library recovered the SYNC and PID bytes, 11-bit frame numbers,
+  endpoint, three replies, three ACKs and two 72-byte MAC frames.
+  It verifies CRC5, CRC16, both halves of each Manchester bit on the
+  12/5 clock grid, IPv4, UDP, FCS and both report words and inverses.
+  Fresh reports shared 63 and 62 clocks of output enable. The first
+  network half-symbol starts one clock after enable. The retry has zero.
+  The checked-in test regenerates the file and rejects eight altered
+  recordings with updated digests and six false labels. The default
+  interpreter lacked pytest. All 15 passed in the tool environment.
+  The browser's file URL policy blocked the first headless UI test.
+  Feed the generated HTML as an in-memory test fixture instead.
+* D1 reached 90 probe checks, 79 simulated chips and 235,335 clocks.
+  Its 80 checks shared with C2 have identical results and counts.
+  The [four isolated maps](../experiments/design3/immediate/maps.json)
+  include all path groups and three corners, verified against the
+  corresponding source, period and endpoint counts.
+* Separate word selection works for the first three D1/D2 machine
+  instances. Try it next on the full D2 versus A induction with the
+  options off. Redirect only the drivers of each instruction bus to a
+  new observed output. The consumers then see independent 16-bit words
+  shared by both builds. Require agreement on the drivers in addition
+  to all existing checks. This also removes a structural difference in
+  the select path that is slowing the flat SAT check on D1.
+
+### 11:31 UTC. Parallel selector proof complete
+
+* [All five instances](../experiments/design3/immediate/equivalence.txt)
+  agreed on each of 262 state bits, scratch data, gate enables and
+  outputs for both undefined-value fills. Selecting the EXEC word
+  during direct injection as well as the new word failed for zero
+  and one fills. Stopped the original unsplit SM0 SAT problem after
+  19 minutes without a verdict once the stronger split proof passed.
+  D1 versus A also passed the first unsplit fill. Both complete
+  disabled-mode comparisons are still in progress.
+* The [interaction probe](../experiments/design3/pico/check_interactions.py)
+  exercised 50 more rows, four cases on two chips, 9,324 clocks.
+  D1 now has 94 cases on 81 chips, 244,659 replay clocks. Side-set
+  retained priority and an OUT to X left the sticky claim in place.
+  An untaken jump preserved a pending child only on immediate issue.
+  Writing the current PC back with MOV cancelled it. The emulator
+  disagreed on ten of twenty stopped observations. Keep these as
+  silicon questions.
+* Both viewer tabs, all three polls, jumping to byte 0x34, cursor
+  keys, zoom, switching machines, stepping to the first release,
+  changing to a queued duplicate and exporting JSON passed in a
+  headless browser at 1,280 and 375 pixels. The narrow overview
+  highlighted the payload over the last letters of the label. Use a
+  shorter label on narrow displays.
+* A separate trace covers the independent three-way transfer.
+  It has 4,344 clocks, 476 with both transmitters and an incoming
+  frame body. The network reply is to an earlier request. Recovering
+  a packed USB drive digest directly from the bidirectional line
+  failed because it includes the peer during receive. Check the
+  recorded drive latch against its idle J value then, and decode the
+  actual peer on the resolved line.
+* A fresh D2 index generated the 51% input using the pinned tools.
+  Test discovery counted 58 per storage type including an additional
+  stress test of immediate writes, 73 package cases including both
+  policies, nine simultaneous-link and return tests and one literal
+  board image case. The suite interpreter lacks PyYAML. A separate
+  host interpreter verified all three branch-only job definitions
+  and their expanded shell syntax. No test suite result follows
+  from discovery. The new grid check starts at the end of layout
+  with no measurements carried over from placement.
+
+### Next physical comparison, ordered before routing
+
+1. Check D2 at 40, 49, 50 and 51 percent. The fourth request protects
+   against a density floor or variation between placements. Compare
+   each against the same request on C2, including runs that miss the
+   margin. The judge would gain same-edge INSTR and PC readback
+   without sacrificing sticky output, input latency or page progress.
+   Budget the extra 1,006.6140 µm² per isolated MRX-capable machine
+   over C2 plus the shared controls and wiring. Only the routed
+   figure gives a chip cost.
+2. For a design with positive reported slack but insufficient hold,
+   select and route delays from its own extracted paths if the setup
+   cost permits. Check the actual added cells, rail geometry, functional
+   netlist and every sign-off result afresh. A repeated placement or
+   old counts from a different route cannot qualify.
+3. Add the independent preloaded three-way trace to the judge viewer
+   so its genuine concurrency and its limit are visible next to
+   the live data transfer. No circuit cost.
+
+### 11:36 UTC. Old device programs and three simultaneous links
+
+* The sealed [device recording](../experiments/design3/checks/evidence/c2-device-paired.tsv)
+  passed on both A and C2. The [receipt](../experiments/design3/checks/evidence/c2-device-paired.json)
+  covers 123 cases, 123 chips and 3,860,031 clocks per implementation.
+  The command used the original two-executable replay launcher,
+  the C2 test tree, the pinned decoder build and 40 MHz IR checks.
+  No skips, expected failures or deliberately different models here.
+* On the independent three-way trace, comparing the chip drive with
+  idle J during receive restored the digest. The first body-range
+  assertion compared the exclusive end of the sample interval to the
+  continuous end of a frame. Compare the last included sample instead.
+  Both Manchester streams, the five USB packets and their exact enables
+  then passed a fresh decode. The nominal network bit periods came from
+  frame length and duration. The viewer rebuild and rejection tests
+  passed 22/22 including damaged GO, USB, RX and TX traces. The new tab,
+  individual packets, scale, full view, mobile navigation, export and
+  the older tabs passed headless checks without a server.
+* In the separate three-chip test, a source chosen after setup
+  determines the report seen at the far end. Five tests, 21 instances
+  and 211,303 clocks on each of A and C2. This includes a disconnected
+  input, wrong data toggle, empty IN and 2047 wrap. First-pass coupling
+  checks had compared pre-edge and post-edge observations. The
+  [detailed log](../experiments/design3/report/attempts.md) records
+  the corrections. No downstream host access during transfer.
+* Submit D2 for exploration on four fresh ordinary routes and compare
+  the storage choices, package pins and two directions of packet
+  transfer separately. There is no new routed timing claim yet.
