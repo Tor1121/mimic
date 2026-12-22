@@ -3313,6 +3313,25 @@ netlist. They passed. Replacing one NAND gate with a NOR
 caused a difference at bit 30 of machine 1's next output shift
 register value.
 
+### How much does the complete candidate cost against the original chip?
+
+**At the chosen 47% request the whole change costs 21,541 µm²
+and 131,442 µm of wire.** That is 3.57% more cell area and 4.36%
+more wire. These numbers include both features and the hold pass.
+The [smaller costs above](#measured-cost-of-the-extra-hold-margin)
+are for the hold pass alone. Each row subtracts the original chip
+at that same placement request. The links give the original runs.
+
+| Original chip | Cells added | Area added (µm²) | Extra wire (µm) | Change in slow setup (ns) | Change in fast hold (ns) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [40% request](../experiments/design2/results/base-40.json) | +1,232 | +13,911 | +129,502 | +0.002391 | +0.144722 |
+| [47% request](../experiments/design2/results/base-47.json) | +1,697 | +21,541 | +131,442 | +0.352427 | +0.294226 |
+| [48% request](../experiments/design2/results/base-48.json) | +1,431 | +20,444 | +93,208 | +0.124768 | +0.273738 |
+
+**What I did not check.** The setup differences are within the
+0.5 ns allowance. The conclusion is that all three new layouts
+pass the 48 MHz limits. I have no evidence here of a faster clock.
+
 ### Which routes finished all the checks?
 
 **All three finished.** On the 40% request, the placer started at
