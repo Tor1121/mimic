@@ -2023,3 +2023,270 @@ all durations and the six log hashes exactly. Kept the raw numbers.
   The simulation must settle all delta cycles at each phase. A
   single evaluation per edge is insufficient. Compiling the 5 MiB
   generated C++ with its public inputs and outputs only.
+
+### 14:47 UTC. Evidence and ranked next experiment
+
+* The strengthened archive reader rejected the deliberate +1 ns
+  edit. [97 checks and two original downloads](../experiments/design3/layout/restore-notes.md)
+  passed. The oldest archives lack unannotated driver names. Their
+  numeric checks matched the final manifests. Later runs must also
+  carry the full set of nine text reports when any are present.
+* The arbiter-only design also passed the complete polling, occupancy,
+  structure, idle and priority comparisons. The C2 step controls
+  detected all nine edits. The slower all-word induction is separate.
+* The warning model exercised five new timing trials per mode. A
+  high request at 196 makes SM3 ask at 200, on SM1's handoff.
+  SM3 finishes at 299. Move just the rising edge to 197 and it
+  finishes at 497. The waits are 99 and 296, both within the bound.
+  Check both sides of this handoff with compiled circuits.
+* [The published criteria](https://blog.janestreet.com/protocol-emulator-asic-competition/)
+  emphasize reprogramming after fabrication, including protocols the
+  designers did not anticipate. They also distinguish the timing of
+  the core from that of the oscillator, pads and multiplexer. They
+  value an explanation of how to reproduce independent checks.
+
+1. **Let the reader invent the protocol.** A new program typed into
+   the offline file should run on the real RTL and communicate with
+   an independently editable program on another instance. Start with
+   a small self-clocking exchange. Show both sides, the recovered
+   word, and a timing error the reader can cause and fix. A saved
+   file should re-run on a separate Verilog simulator. This is a
+   way to test reprogrammability even without a board. Costs two
+   short configurations, cycle-by-cycle wiring, and an assembler
+   for a clearly bounded dialect checked against two existing ones.
+   Reject unsupported syntax, keep the examples executable outside
+   the viewer and use no network or service. No extra cells or pads.
+2. **A new circuit-level test at the pins.** Run the strongest
+   exchange on a gate netlist after each layout. Give the two peers
+   the same stimulus as for RTL, including handoffs one clock apart.
+   Budget two external endpoints and one short gate job. Existing
+   checks take priority over the optional demo.
+3. **Document the complete path.** Put a short reproducible guide
+   next to the comparison. Separate evidence for the program,
+   the chip, the precheck and the physical board. Keep the long
+   experiment notebook for the failures and the raw measurements.
+
+### 14:49–15:03 UTC. Two programs talking over six wires
+
+* The [pulse exchange](../experiments/design3/live/wires) ran on both
+  C2 and D2. With no second writer, A sent A6, B received A6 and A
+  got 59 back. Enabling SM1 with the output options off gave the
+  same words. Change the output mode bit alone and B receives A7.
+  The reply becomes 58. All eight choices of pulse to extend passed,
+  as did the case where the selected bit was already high.
+* Fourteen examples, each with 280 clocks of setup, 256 working
+  clocks and final readback on each of two chips. Counted both
+  machines with idle buses and again with a read every working
+  clock. The Python driver checked each program word against the SDK.
+  Both Verilog builds matched 30,464 clocks apiece. Saved separate
+  digests for all 56 traces. The two chips share only the wires
+  after setup. The Python driver uses the internal host bus.
+* [Assembler trials](../experiments/design3/live/asm/attempts.md)
+  include the initial dialect errors. The final editor assembled
+  190 programs, 3,896 words matching the two reference assemblers.
+  It diagnosed 136 rejected cases at their expected lines. The
+  accepted dialect is deliberately bounded.
+* A small dummy module without chip entry points exercised the
+  recorded mode. It disabled the live controls. A click test
+  timed out because there are now three details sections. The
+  hidden program help was first in document order. Narrowed the
+  temporary test selector to the footer. No change to an existing
+  repository test.
+* Added an independent offline browser check for new bytes and
+  fault injections, PCAP header and payloads, the handoff edge,
+  program edits and error selection. It will also give each
+  downloaded replay to a standalone Verilog executable.
+* [Rechecked the original routes](../experiments/design3/layout/evidence)
+  from the archived corner reports and hashes. The two C2 results
+  at initial densities 48 and 50 clear the minimum slack floor.
+  The other C2 routes and all D2 routes have yet to report.
+
+### 15:08 UTC. A new use for the arbiter, ranked before building
+
+1. **Teach the chip a reply table on its own pins.** Let a judge
+   choose the mapping *after* SPI is idle. One program should turn
+   observations into executable SET instructions in SRAM. Two machines
+   should load the new code while two lower-numbered machines keep
+   asking for pages, then answer a stream of *new* combinations at
+   one result per core clock. Send another command to teach new
+   replies without the host. This combines read/write lookup with
+   executable pages. The old fixed order can keep both waiting.
+   Cost target is four machines, three pages, 15 four-bit keys, a
+   training strobe and a mode line. Budget 24 clocks per observation,
+   400 clocks for each transition and 3 clocks of lookup latency.
+   Restrict generated instructions to SET PINS with four data bits.
+   Discard key zero during teaching to protect the entry point.
+   Compare every ordered pair of inputs and the instructions in the
+   store independently. Verify the rate at the digital core before
+   making any claim about the board.
+2. **Give it an independent external check.** Reapply the setup
+   through actual SPI, use only package pins, and try a damaged
+   program and an out-of-order request. Keep gate cost bounded by
+   using one short transaction sequence. If the idea works, let a
+   reader change the training set and measure the cost of reloading.
+3. **Close the proof across the four output writers.** The existing
+   step proof checks per-machine masks and data. A separate check of
+   the actual merge should compare every lane, tie, release and
+   independent direction write. Include the old pad value and clear
+   cases. This costs proof time, with no RTL changes.
+
+### 15:08–15:15 UTC. One answer every clock
+
+* [New program](../experiments/design3/learn). The first model
+  test changed an inverted lookup into an identity lookup without
+  stopping. All 15 keys answered. The second training session
+  replaced only the 15 even instruction slots from 2 to 30.
+* C2 and D2 then matched the two-session test at every edge
+  (4,776 clocks apiece). The original training pairs arrived
+  during operation. The first commit was at 430, with ready lines
+  rising at 696 and 795. A second commit at 2,305 gave 2,478 and
+  2,577. SM0 and SM1 continuously reloaded a heartbeat program.
+  Both times, **99** clocks separated the two responders.
+* An [independent reader](../experiments/design3/learn/read.py)
+  reconstructed both tables from the pins. It checked 901 responses
+  in each session including all 225 ordered pairs on both phases,
+  one query per clock. Both chips produced the new answer after
+  three clocks. The second session included a repeated key and two
+  invalid lessons. SRAM and both 32-word instruction memories agreed
+  at readback. For all 3,622 clocks of service there was no host
+  transaction. At 48 MHz the digital rate is 48 million lookups/s
+  or 192 Mbit/s on four wires. Pad and board limits are separate.
+* Fixed priority gave the same SRAM words for the first version.
+  The two respondents never became ready during those 1,747
+  service clocks. With both workers disabled, fixed priority
+  handled both sessions. These two controls also matched candidate-A
+  (2,708 and 4,775 clocks). Full package testing has started.
+* The recorded-only browser test now passes the entire older tour
+  and the exports. All 190 layout reader tests passed. The C2 step
+  proof passed ID 1 as well as 0.
+* The new fair order trades some worst-case latency for 0 and 1
+  for finite service on 2 and 3. See the exact meaning of
+  [one at a time](../experiments/design3/fair) and the three-way
+  example. An independent check of all 60 retirement choices found
+  the same winner on all 16 singleton decisions. Of the 44 ties,
+  23 select a different machine.
+
+### 15:15 UTC. Put a different mapping on the wires
+
+1. Give the reader control over every training byte and a query
+   sequence. Have a fresh pair of circuit simulations read exactly
+   the same input levels with the order bit either clear or set.
+   Inspect the actual stored instructions **after** the trial.
+   Show the failed fixed-order case beside the successful one.
+   Price about 5,000 simulated clocks and one more offline tab.
+2. Sweep the phase of the commit and the value of every generated
+   instruction. Try disrupting an input both during recording and
+   on the next access. The cost is simulation time. Document the
+   contract on the address pins, including how to lose a turn.
+3. Verify the response pair as a streaming lookup with arbitrary
+   valid keys and all 60 bits of the mapping free. A short
+   induction can separate the clocking guarantee once the two
+   programs are in phase from the timing checks at startup.
+   No extra hardware.
+
+### 15:21 UTC. Rank the simulator build alternatives
+
+* The circuit export has 56,039 C++ lines. One generated function
+  holds over 42,000 lines. The single-function build has taken
+  over 40 minutes on this shared machine, about 14 CPU minutes.
+  The first 161 commit offsets have passed on the independent
+  Verilog runs. The timed package compile is separate.
+
+1. Try splitting the two largest generated methods at complete
+   statement boundaries. An immediately invoked reference-capturing
+   function can leave declarations, operations, execution order and
+   assignments intact. Check that removing only the wrappers
+   reproduces the original input byte for byte. Compare outside
+   the viewer against independent Verilog. Price extra calls, some
+   stack and another build check. This does not alter the chip.
+2. If the unmodified C++ finishes soon, measure both load time and
+   runtime as well as size and compiler effort. Prefer the simplest
+   build with acceptable performance.
+
+### 15:28 UTC. Require real witnesses
+
+* All 198 commit phases passed on both C2 and D2. Per circuit that
+  covers 405,801 clocks, 28,314 replies and all 16 possible answers
+  for each key. At phase 161 the request after pulse 591 took 198
+  clocks from request 596 to release 794. Delaying the pulse one
+  clock produced a 395-clock wait from 597 to 992. Both ready pins
+  then rose by 993, at most 401 clocks after the external pulse.
+* The first C2 steady-state proof was **vacant**. The final SAT
+  check reported success, but none of six phase witnesses existed.
+  After full optimization a starting-state constraint had collapsed
+  to constant zero. This attempt proves nothing.
+* The four writers have also run together on both variants. All
+  eleven records match between the variants. Both sticky writers
+  yielded on clock 235 and exposed a fresh 0f with direction 33.
+  The next checks are a symbolic priority check, SPI and emulator.
+
+1. Keep all initial flop values symbolic through the proof. Remove
+   the post-flattening synthesis optimization, then demand models
+   of all six cases and two independently falsifiable claims.
+   This buys confidence in the argument for a larger SAT instance.
+2. Compare a hold repair with a slightly higher target at the first
+   C2 density. This is insurance against route variation. Cost is
+   one more route and some short-path delay cells. Keep the same
+   constraints and report actual times even on a miss. The regular
+   three-density attempt has priority for compute time.
+
+### 15:34 UTC. Rank the remaining checks on learning from pins
+
+* The first four phase witnesses now exist. The new setup reader
+  passes the three recordings with no edits and also checks every
+  warm-up and drain value, program counter read, return pulse and
+  worker handoff. The pulse and restart arithmetic relies on a common
+  worker launch as specified in the example. The first reader test
+  sweep has at least one failed diagnostic. Record the details below.
+* A fresh build of C2 reproduced the six live USB/Ethernet records
+  over 74,346 clocks. The local 0.355 ns guard chose 158 sinks,
+  including nine long and 22 medium delays. No timing result yet.
+
+1. Prove the **writer** as well as the two readers. The external
+   source controls four data bits. It must never be able to name
+   a control instruction as its target or change an opcode. Use
+   the real SM2 and symbolic keys, replies and FIFO stalls. Require
+   nonempty starting cases and a deliberately bad shift. This
+   costs solver time only.
+2. Run continuously through all 256 possible old-to-new value
+   transitions for each entry. A sequence that contains each pair
+   of values lets us test every transition on every key in a few
+   hundred thousand clocks. Try both parities of the return
+   command and keep the workers running. Price one replay per
+   circuit. A model of the bus may only prepare the initial upload.
+3. Add a counterexample to misusing the interface. In particular
+   advancing without waiting for both ready pins can miss an
+   intermediate response, and zero is reserved. Show the earliest
+   pin at which an observer can tell, at no hardware cost.
+
+### 15:34–15:41 UTC. Every reply transition
+
+* The reader rejected every damaged trace. The first diagnostic
+  run passed 38 checks and misidentified the intended rejection
+  twice. Removing commit on the first clock looked like an extra
+  lesson. Replacing the last key preserved all pairs because the
+  pair also appeared earlier. Kept both failure types and damaged
+  a later commit clock and a unique pair. **41 passed.**
+* C2's six initial cases all have witnesses with the incoming flops
+  preserved. The symbolic two-edge service check passed. Rotating
+  the key produced the required counterexample. Separate checks on
+  data and on the writer are in progress.
+* The [continuous retraining run](../experiments/design3/learn/evidence/retrain.json)
+  matched C2 and D2 for 319,466 clocks each. One blank upload,
+  318,504 consecutive clocks with the bus silent and one final SRAM
+  readout. All 256 transitions on each of 15 keys, including writing
+  a value back to itself. The 256 rounds contained 8,064 replies,
+  using both clock parities for the return to teaching. Every
+  re-entry kept the worker heartbeat aligned. The combined replay
+  used 159 commit offsets. The separate sweep covers all 198.
+* The original compiler and the split export are both still running.
+  The package test is compiling. The standalone 0.355 ns guard
+  selection reached the restore step on the original C2 database.
+* Compared the remote identifiers again. The tag still peels to
+  773f7fb7 and our last push is f46e7f99. A local diff using the
+  remote-tracking name failed because this clone fetches one branch.
+  Comparing by object ID covers 77 changed paths since that push.
+
+* Flipping answer bit zero for one slot also gave a C2 proof
+  counterexample. Both negative controls are required for success.
+  The D2 proof has started from its own machine file.

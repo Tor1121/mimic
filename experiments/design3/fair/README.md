@@ -65,6 +65,24 @@ The choice costs no clock. Only one new bit stores the policy. Even with
 the switch on, the order cannot change when there is only one contender.
 A change of policy takes effect after any decision on the writing edge.
 
+**What changes for the other machines?** The original idle-host
+[analysis](https://github.com/Tor1121/mimic/blob/01ea03688d35dbf126e0fecf8c6b68de5ba0c408/docs/proved-for-every-program.md#why-a-page-request-can-wait-forever)
+gave upper budgets of 200 and 300 clocks for 0 and 1 with no
+deferred host write or duplicate. Rotation can make each wait
+396 clocks from a new request. In the four-way repeat, 0 and 1
+each get a turn every 396 clocks instead of every 198. Machines
+2 and 3 get the other two turns. A single transfer still has
+the same timing. Keep the old policy for a workload that relies on
+the earlier preference.
+
+**What counts as one at a time?** At each decision there must be
+at most one distinct machine to choose, including requests arriving
+on that clock. Individual request pulses on different clocks can
+still create a tie. Suppose 1 is loading. Machine 2 asks, then 0 asks
+on a later clock before 1 finishes. On retirement the old order
+picks 0 and the new order picks 2. Neither selection depends on which
+request arrived first.
+
 A request holds the machine, so the machine cannot enter the queue twice.
 While a machine waits, the owner can only move towards it in cyclic order.
 After a grant, at most three other services can be ahead of a fresh
@@ -224,6 +242,16 @@ recording in every setting. The [D2 traces](evidence/d2-cycles.txt)
 also reach the bounds from reset. The [full-state induction](evidence/store-equivalent.txt)
 also covers programs outside that set. The [C2 cycle traces](evidence/c2-cycles.txt)
 include the exact maxima and the two repeat periods.
+
+### What does a lost turn cost a program?
+
+In the [teaching experiment](../learn), a fresh pair of requests
+lands on a handoff from machine 1. With a pulse at 591, both replies
+are ready at 795. Move the pulse to 592 and both are ready at 993.
+The second release took 395 clocks after the request, within the
+397-clock bound. Here a load is already in flight and there is
+no extra read-ahead. The host need not be present and
+the page changes make both ready pins observable.
 
 ### Area and timing before layout
 

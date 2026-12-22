@@ -1,0 +1,26 @@
+; Bit 0 first. High for 3 clocks means 0, high for 9 means 1.
+.program sender
+.wrap_target
+    pull block
+    set x, 7
+emit:
+    out y, 1
+    set pins, 1 [1]
+    jmp !y short
+    nop [4]
+    jmp tail
+short:
+    set pins, 0 [5]
+tail:
+    set pins, 0 [2]
+    jmp x-- emit
+
+; Read a clocked reply on the other pair.
+    set y, 7
+reply:
+    wait 1 pin 1
+    in pins, 1
+    wait 0 pin 1
+    jmp y-- reply
+    push block
+.wrap

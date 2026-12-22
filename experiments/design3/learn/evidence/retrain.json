@@ -1,0 +1,18 @@
+{
+  "tables": 256,
+  "pairs": 3840,
+  "answers": 8064,
+  "service": 318504,
+  "phases": 159,
+  "return_parities": [
+    128,
+    127
+  ],
+  "first": 205,
+  "last": 401,
+  "changes_sha256": "4a52e0264b312c47d105858a8d894f243b9ff691cb414b13139339a30bb25800",
+  "pin_sha256": "3cf6348394f250470ad315f672b1fb235867b843ba04edfc14cea17958ebee2b",
+  "clocks": 319466,
+  "upload": "5d6f000fdf47c774d4108d04c99785f2250c9ba583f656f6af5dd1b122467a6a",
+  "sha256": "a0a640a025f57195748350fb665181f48353d33003b5ec68c8a9f09043fd9405"
+}

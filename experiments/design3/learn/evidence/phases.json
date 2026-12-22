@@ -1,0 +1,45 @@
+{
+  "phases": 198,
+  "upload": "5d6f000fdf47c774d4108d04c99785f2250c9ba583f656f6af5dd1b122467a6a",
+  "clocks": 405801,
+  "replies": 28314,
+  "first": 204,
+  "last": 401,
+  "receipts_sha256": "38f14a96bca5b6850bcdbccae5e106432348121943a65685709ac12d0f6d7ab0",
+  "earliest": {
+    "examples": 15,
+    "table": "6b05af49e38d27c",
+    "commit": 591,
+    "queries": 143,
+    "ready": [
+      696,
+      795
+    ],
+    "both_after": 204,
+    "latency": 3,
+    "answers": 143,
+    "grant": 596,
+    "request": 596,
+    "phase": 161,
+    "clocks": 2112,
+    "sha256": "74ca766741090eef4ac8b9cfcc243f827e1b8f550c9f9d430dbe746bd692a90c"
+  },
+  "latest": {
+    "examples": 15,
+    "table": "7c16b05af49e38d",
+    "commit": 592,
+    "queries": 143,
+    "ready": [
+      894,
+      993
+    ],
+    "both_after": 401,
+    "latency": 3,
+    "answers": 143,
+    "grant": 794,
+    "request": 597,
+    "phase": 162,
+    "clocks": 2113,
+    "sha256": "a2b34079f1fb3041a44081055631652e908409e5a098d82c2a22aef11e8cb485"
+  }
+}

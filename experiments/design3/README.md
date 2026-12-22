@@ -5,8 +5,14 @@ into an Ethernet frame, then follow a [different reply](loop) back to
 the same USB port. For a start at address zero, see the
 [63-packet startup](boot) with a late choice of report. Or switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).
+Try [teaching the chip from its pins](learn). The host leaves
+before a single example arrives. Under the same traffic that
+starves the original machines, the chip learns a lookup table and
+answers a different four-bit query on every clock.
+
 See [the warning display](alarm) for a program that needs both fair
-service and the new PIO controls. The [panel demo](panel) carries a live USB report through Ethernet
+service and the new PIO controls. In [the pulse exchange](live/wires)
+a sticky write to a live wire changes a reply on a second chip. The [panel demo](panel) carries a live USB report through Ethernet
 to a continuously scanned display and checks all 2,048 pixels.
 See the [ranked plan and notebook](../../docs/codex-experiment-3.md).
 This branch keeps the original build of record and existing tests unchanged.
