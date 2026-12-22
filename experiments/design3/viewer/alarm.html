@@ -1,0 +1,43 @@
+<div class="topline" id="warning">
+  <div>
+    <div class="kicker">Same program · Four recordings</div>
+    <h2>Can a warning hold the display?</h2>
+    <p class="sub">SM2 writes a new number every clock. SM3 needs a page to cover it with a warning. Switch either option to see the same clock in another run.</p>
+  </div>
+  <div class="items" id="warnToggles">
+    <button aria-pressed="true" id="warnFair">Fair order <span></span></button>
+    <button aria-pressed="true" id="warnLayers">Output controls <span></span></button>
+  </div>
+</div>
+<div class="main" id="warnExperiment">
+  <div class="panel instrument">
+    <div class="display">
+      <div class="minihead"><span class="tiny">2,500 clocks · Select an edge</span><span id="warnTime"></span></div>
+      <svg class="chart" id="warnAll" role="img" aria-label="Request, page busy and warning indicator over all clocks"></svg>
+      <div class="minihead"><span class="tiny" id="warnZoom"></span><div class="legend"><span><i class="legETH"></i>Live</span><span><i class="legBOTH"></i>Display</span></div></div>
+      <svg class="chart" id="warnDetail" role="img" aria-label="Hexadecimal value from the background machine and the actual display on each clock"></svg>
+      <div class="tools">
+        <button id="warnPrev" aria-label="Previous display clock">Prev</button>
+        <input type="range" id="warnSlider" min="0" max="2499" value="660" step="1" aria-label="Display clock">
+        <button id="warnNext" aria-label="Next display clock">Next</button>
+      </div>
+    </div>
+    <div class="insight" aria-live="polite" id="warnResult"></div>
+  </div>
+  <aside class="panel payload">
+    <div>
+      <div class="sidehead"><h3>GPIO8–11</h3><span id="warnFlag" class="pill"></span></div>
+      <div id="warnDigits">
+        <div>Live <strong id="warnLive"></strong></div>
+        <div>Display <strong id="warnActual"></strong></div>
+      </div>
+      <p id="warnState" class="note"></p>
+    </div>
+    <div><h3>Jump to a clock</h3>
+      <div class="items" id="warnJump" role="group" aria-label="Display checkpoints">
+        <button>Request</button><button>Warning A</button><button>Release A</button><button>Warning 5</button><button>Release 5</button>
+      </div>
+    </div>
+    <p class="note">The page status is read before the edge. The display is sampled after it. Both runs with and without status reads gave the same outputs.</p>
+  </aside>
+</div>

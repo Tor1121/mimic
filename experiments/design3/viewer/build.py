@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 from decode import decode, simultaneous
+from decode_alarm import CAPTURE, decode as read_warning
 from decode_panel import display
 from decode_turn import read as read_turns, socket_capture
 
@@ -62,13 +63,15 @@ def build(path, second):
     pages["bounds"] = maxima(HERE.parent / "fair/evidence/d2-maxima.tsv")
     assert pages["fresh"] == pages["bounds"]["fresh"][3]
     assert pages["queued"] == pages["bounds"]["duplicate"][0]
+    pages["warning"] = read_warning(json.loads(CAPTURE.read_bytes()))
     samples = json.loads((HERE.parent / "panel/pins.json").read_bytes())
     panel = display(samples)
     source = (HERE / "viewer.html.in").read_text()
-    for ext in ("html", "css", "js"):
-        marker = "@@TURN_"+ext.upper()+"@@"
-        assert source.count(marker) == 1
-        source = source.replace(marker, (HERE/("turn."+ext)).read_text().rstrip())
+    for unit in ("turn", "alarm"):
+        for ext in ("html", "css", "js"):
+            marker = f"@@{unit.upper()}_{ext.upper()}@@"
+            assert source.count(marker) == 1
+            source = source.replace(marker, (HERE / f"{unit}.{ext}").read_text().rstrip())
     turns = read_turns(HERE/"roundtrip.json") + [socket_capture()]
     for token, obj in (("TURNS", turns), ("TRACE", data), ("PACKETS", packets), ("PAGES", pages), ("TRIPLE", three),
                        ("SAMPLES", samples), ("MATRIX", panel)):

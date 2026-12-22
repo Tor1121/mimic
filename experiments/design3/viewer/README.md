@@ -38,6 +38,12 @@ No server, network requests, browser storage or external fonts.
   counts releases in the repeating traces. A memory refill takes an
   extra clock in the separate limit traces. For fresh requests from
   machines 0, 1 and 2 this clock elapses before they ask.
+  Below the bounds, try a [warning](../alarm) that competes with
+  an updating display. Turn fair order and output controls on or off.
+  Use the same clock across all four captures. The lower graph shows
+  the value that the lower layer writes and the value that reaches
+  the display. Its [reader](decode_alarm.py) reconstructs each release
+  and checks the observed display against each live input.
 * **LED panel** shows all 30 scans decoded from [two D2 chips](../panel).
   Pick a poll, hide the lower layer or use the slider. Click any dot
   and use the arrow keys to see the actual shift and latch clocks.
