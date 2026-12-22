@@ -226,7 +226,7 @@ module pio_step (
                         7: begin new_osr = data; new_no = 0; end
                     endcase
                 end
-                6: begin // IRQ. Clear takes priority over Wait. Bit 3 ignored.
+                6: if (!arg[7]) begin // IRQ. Clear takes priority over Wait. Bit 3 ignored.
                     if (arg[6]) clear_irq[flag] = 1;
                     else begin
                         if (!waiting) raise_irq[flag] = 1;

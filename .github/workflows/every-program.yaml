@@ -1,0 +1,32 @@
+name: First PIO instruction
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'verif/formal/every.sby'
+      - 'verif/formal/program/**'
+      - '.github/workflows/every-program.yaml'
+
+jobs:
+  first-instruction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - name: Reach all nine instructions within four clocks
+        working-directory: verif/formal
+        run: sby -f every.sby cover
+      - name: Check reset and the first instruction (depth 2)
+        working-directory: verif/formal
+        run: sby -f every.sby first
+      - name: Keep the failing waveform
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-instruction
+          path: verif/formal/every_first/engine_0/trace*.vcd
