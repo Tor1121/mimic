@@ -120,7 +120,7 @@ Use Python with assertions, Yosys and Icarus Verilog.
 traffic="$lab/fair/traffic"
 python3 -B "$traffic/prove.py" "$chip" "$work/loads"
 python3 -B "$traffic/spacing.py" "$chip" "$work/edges"
-python3 -B "$traffic/rates.py"
+python3 -B "$traffic/rates.py" --chip "$chip" --out "$work/windows"
 python3 -B "$traffic/loaded.py" "$chip" "$work/markers"
 ```
 
