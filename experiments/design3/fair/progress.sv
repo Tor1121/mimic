@@ -123,6 +123,9 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
             // A ranking proof alone could be fooled by dropping a request.
             assert (hold[id] == (requested || (previous != 0 && !release_due)));
             if (active) assert (serving[id] && pg_page == active_page);
+            // Even if a host duplicate names the very same page, the
+            // first service cannot silently consume the second one.
+            if (active && queued) assert (pend[id]);
             if (queued) begin
                 assert (pend[id] || serving[id]);
                 if (pend[id]) assert (pend_page[5*id +: 5] == queued_page);

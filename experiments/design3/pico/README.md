@@ -665,8 +665,21 @@ combined revision in outcome and per-test clock counts with bit 5 clear.
 Together these runs passed 90 checks on 79 chip instances over 235,335
 clocks. Four more interaction checks compared both assemblers, the
 emulator and both issue paths. Each issue path used 4,662 replay clocks.
-The direct-issue revision passed **94 checks on 81 chips over 244,659
-clocks** including these follow-ups.
+The direct-issue revision and its revised instruction mux and watchdog
+logic each passed **94 checks on 81 chips over 244,659 clocks** including
+these follow-ups. Each test matched in chip count, clocks and verdict
+between source trees `5bde6ecf` and `3e76f183`. These totals include
+host controls and exclude the separate package runs. To repeat the
+second revision's two groups with the host environment above, use
+
+```sh
+python3 -m pytest -q -s -p recorder "$demo/check_immediate.py" \
+  "$demo/check_force.py" "$demo/check_interactions.py"
+python3 -m pytest -q -s -p recorder "$demo/check_input_stage.py" \
+  "$demo/check_edges.py" "$demo/check_feedback.py" "$demo/check_board_scan.py" \
+  "$demo/check_rehearsal.py" "$demo/check_latency.py" "$demo/check_scanline.py" \
+  "$demo/check_status.py" "$demo/check_bundle.py"
+```
 
 [Five package records](package-runs.json) include the source tree for each
 run, the process model digests, transfers, launch clock, total clocks and

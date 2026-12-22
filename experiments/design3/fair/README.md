@@ -19,7 +19,10 @@ do not include execution of the program. They assume the clock continues,
 reset stays released, fair mode is set and the host issues no further
 reads or writes. The sequencer can still be draining an old write.
 Separate host loads for the same pending machine overwrite its requested
-page as before. There is one pending slot per machine.
+page as before. There is one pending slot per machine. For a new
+machine request, the capturing edge must itself be quiet to guarantee
+its page identity. A simultaneous host PAGE_LOAD can replace that page.
+The bound for an existing backlog starts after the last host strobe.
 
 ## Why even the last machine finishes
 
@@ -58,7 +61,10 @@ are left anyway.
 The [induction](progress.sv) therefore budgets the current remainder,
 the possible handoff credit, and 99 per step to the target. It proves
 strict decrease on each held clock, correct page retention and no early
-release. It also checks the time until the target starts. The extreme
+release. A pending duplicate must remain pending until the first
+service ends, even if the two page numbers are equal. The induction
+also checks the time until the target starts. The separate store tests
+check the program data. The extreme
 values are 100 + 2×99 = 298 to start and 100 + 3×99 = 397 to finish.
 Host duplicates can add another 99. There is no bound for continuous
 host traffic. The host can take every bus slot.
@@ -139,7 +145,9 @@ instances, 2,294,158 recorded clocks in **each** of the three
 settings. This includes page loads from code and from the host, USB,
 CAN, unrelated machines continuing through a swap, the waiting host
 write and two long store demonstrations. No old pins, enables or reads
-differed. The [full-state induction](evidence/store-equivalent.txt)
+differed. The [D2 replay](evidence/d2-programs.json) agrees on the identical
+recording in every setting. The [D2 traces](evidence/d2-cycles.txt)
+also reach the bounds from reset. The [full-state induction](evidence/store-equivalent.txt)
 also covers programs outside that set. The [C2 cycle traces](evidence/c2-cycles.txt)
 include the exact maxima and the two repeat periods.
 

@@ -1,0 +1,5 @@
+parent 9ee3be291a15e3c1265f8ba729b41dde86263eca
+trial 5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b
+5418 shared bits, 191 added, 35 at reset, other extra bits unrestricted
+zero non-vacuity, enable witness and induction passed
+one non-vacuity, enable witness and induction passed

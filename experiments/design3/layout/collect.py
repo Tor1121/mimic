@@ -32,7 +32,8 @@ def collect(folder):
                     "*-openroad-globalplacement/openroad-globalplacement.log",
                     "*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",
                     "*-openroad-stapostpnr/*/filter_unannotated.log", "*-mimic-openroad-irdropreport/irdrop.rpt",
-                    "*-magic-drc/reports/drc.magic.rpt", "*-magic-spiceextraction/feedback.txt",
+                    "*-magic-drc/magic-drc.log", "*-magic-drc/reports/drc.magic.rpt",
+                    "*-magic-spiceextraction/feedback.txt", "*-project-holdreserve/*.log",
                     "*-netgen-lvs/reports/lvs.rpt", "*-yosys-synthesis/reports/stat.rpt"):
         for path in run.glob(pattern):
             if path.is_file():
@@ -43,11 +44,21 @@ def collect(folder):
         shutil.copyfile(chip / "flow.log", out / "flow.log")
     hashes = {str(p.relative_to(run)): digest(p) for p in sorted((run / "final").rglob("*")) if p.is_file()}
     (out / "final-hashes.json").write_text(json.dumps(hashes, indent=2) + "\n")
+    # Keep hashes of the original inputs at the paths in the timing state,
+    # before archiving or renaming any files.
+    for path in run.glob("*-openroad-stapostpnr/state_out.json"):
+        timed = json.loads(path.read_bytes())
+        sums = {key: digest(Path(timed[key])) for key in ("def", "nl", "odb", "sdc", "pnl", "vh", "json_h")
+                if timed.get(key) and Path(timed[key]).is_file()}
+        (out / "timed-hashes.json").write_text(json.dumps(sums, indent=2) + "\n")
     rc = {}
-    for script in ("measure", "corners"):
+    for script in ("measure", "corners", "completion"):
+        src = (PRIOR / "reserve" if script == "completion" else PRIOR) / (script + ".py")
+        cmd = [sys.executable, "-B", src, run]
+        if script == "measure" and (out / "placement").exists():
+            cmd += ["--placement-run", out / "placement"]
         with (out / (script + ".json")).open("w") as f, (out / (script + ".err")).open("w") as err:
-            rc[script] = subprocess.run([sys.executable, "-B", PRIOR / (script + ".py"), run],
-                                        stdout=f, stderr=err).returncode
+            rc[script] = subprocess.run(cmd, stdout=f, stderr=err).returncode
     checks = {
         "latches": ("verif/netlist/check_latches.py", *run.glob("final/nl/*.nl.v")),
         "supply": ("verif/layout/macro_supply.py", "check", *run.glob("final/def/*.def")),

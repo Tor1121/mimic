@@ -79,8 +79,13 @@ for v in a c2 d1; do
 done
 ```
 
-The [recorded run](replay.tsv) on the staged D1 source passed all
+The [recorded run](replay.tsv) on both staged D1 and D2 passed all
 41 cases, including 43 simulated chips and 11,890 replay clocks.
+The per-case logs are byte-identical. A [separate stress test](issue_lockstep.py)
+checks each state transition, including 131 instructions injected over
+a forced instruction, 96 over a pending child and 69 during a delay.
+[D1 versus A](d1-off.txt) passed the options-off induction on all
+5,418 shared bits for both undefined-value fills.
 The [companion Pico checks](../pico) include the six-word example
 from §3.5.7 and a separately assembled version of the example.
 

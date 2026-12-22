@@ -1,0 +1,4 @@
+tests/test_board_limits.py::test_display_nine[False]	1	364	identical
+tests/test_board_limits.py::test_display_nine[True]	1	364	identical
+tests/test_board_limits.py::test_caliper_sign_and_units	1	26063	identical
+tests/test_board_limits.py::test_caliper_third_round_positions_in_inches	1	81766	identical

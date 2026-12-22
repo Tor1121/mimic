@@ -2,6 +2,8 @@
 
 Open [the offline pin viewer](viewer/mimic.html) locally to follow a USB report
 into a packet or to inspect four machines competing for pages.
+The [panel demo](panel) carries a live USB report through Ethernet
+to a continuously scanned display and checks all 2,048 pixels.
 See the [ranked plan and notebook](../../docs/codex-experiment-3.md).
 This branch keeps the original build of record and existing tests unchanged.
 Each build below starts from the [two-feature tree](../design2/candidate_a/identity.json).

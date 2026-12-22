@@ -119,3 +119,79 @@ def test_early_database(tmp_path):
     for key in ("vh", "json_h", "pnl"):
         (args[3]/key).rename(args[3]/("other-"+key))
     assert set(r.restore(*args)["verified_sha256"]) == {*r.PHYSICAL, "odb", "sdc"}
+
+
+def test_measured_input_differs(tmp_path):
+    args = archive(tmp_path)
+    old = args[1]/"evidence"
+    values = {Path(p).parent.name: sha for p,sha in r.load(old/"final-hashes.json").items()}
+    write(old/"timed-hashes.json", dict(values, sdc="untimed"))
+    with pytest.raises(ValueError, match="Untimed final sdc"):
+        r.restore(*args)
+
+
+def test_delay_selection(tmp_path):
+    """Use original parser, selection, input copier and setup guards on a tiny fixture."""
+    import shutil
+    import subprocess
+    import delay
+
+    base, reports, *other = archive(tmp_path)
+    old, fresh = reports/"evidence", base/"evidence"
+    cfg = dict(r.load(fresh/"config_merged.json"), DESIGN_NAME="sample",
+               PL_RESIZER_HOLD_SLACK_MARGIN=.30, GRT_RESIZER_HOLD_SLACK_MARGIN=.30,
+               meta={"substituting_steps": {"-OpenROAD.DetailedRouting": "Project.RepairRouting"}},
+               PDN_CFG="dir::x", VERILOG_FILES=["dir::mimic_store.v"], FP_DEF_TEMPLATE="dir::y")
+    write(old/"resolved.json", cfg)
+    src = base/"chip/src"
+    write(src/"config_merged.json", cfg)
+    (src/"module.v").rename(src/"mimic_store.v")
+    index = base/"index"
+    subprocess.run(["git", "init", "-q", "-b", "fixture", index], check=True)
+    write(index/"src/mimic_store.v", (src/"mimic_store.v").read_text())
+    subprocess.run(["git", "add", "src/mimic_store.v"], cwd=index, check=True)
+    rev, idx = delay.index(index)
+    for root in (old, fresh):
+        write(root/"config_merged.json", cfg)
+        write(root/"stage.txt", f"Design 3 tree {rev}\nDesign 3 src/ {idx}\n")
+        write(root/"source.sha256", "".join(f"{r.digest(p)}  src/{p.name}\n" for p in sorted(src.iterdir())))
+
+    def path(pin, slack):
+        return ("Startpoint: test\n   0.0 test/"+pin+" (sg13cmos5l_dfrbpq_1)\n"
+                "    1.0 data arrival time\n   "+str(slack)+" slack (MET)\n")
+
+    write(other[-1]/FAST/"min.rpt", path("D", .25)+path("RESET_B", .41))
+    write(other[-1]/SLOW/"max.rpt", path("D", 1.125)+path("RESET_B", 2.56))
+    work = tmp_path/"second"
+    shutil.copytree(base, work)
+    r.restore(base, reports, *other)
+    choice = delay.prepare(base, work)
+    assert choice["delay_types"] == {"medium": 1} and choice["selected"] == 1
+    assert len(choice["inputs_sha256"]) == 7
+    assert (work/"evidence/reserve-pins.txt").read_text() == "test/D medium\n"
+    assert r.load(work/"chip/reserve.json")["VERILOG_FILES"] == ["dir::src/mimic_store.v"]
+    with pytest.raises(ValueError, match="new destination"):
+        delay.prepare(base, work)
+
+
+@pytest.mark.parametrize("fault", [None, "error", "failure", "skipped", "duplicate", "missing"])
+def test_precheck_list(tmp_path, fault):
+    import xml.etree.ElementTree as et
+    import prechecks
+    suite = et.Element("testsuite")
+    names = list(prechecks.REQUIRED)
+    if fault == "duplicate":
+        names[-1] = names[0]
+    if fault == "missing":
+        names.pop()
+    for name in names:
+        case = et.SubElement(suite, "testcase", name=name)
+    if fault in ("error", "failure", "skipped"):
+        et.SubElement(case, fault)
+    xml = tmp_path/"result.xml"
+    et.ElementTree(suite).write(xml)
+    if fault:
+        with pytest.raises(ValueError):
+            prechecks.check(xml)
+    else:
+        assert len(prechecks.check(xml)) == 10

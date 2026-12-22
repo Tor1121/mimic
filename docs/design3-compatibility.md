@@ -30,8 +30,8 @@ matter because PDF viewers count the front matter differently.
 | 147–152 | The watchdog, divider edge sync, line coder, serial CRC, adjacent FIFO links and direct register reads extend the PIO block. The full RP2040 has DMA requests and a separate DMA CRC sniffer (p95 and Table 146 p118). Ordinary shift, pin and FIFO semantics remain selectable. | Leave the optional controls off. Reading debug registers needs no injected instruction. Relying on an extension when going in the other direction can cost another machine, a host loop or several PIO instructions. |
 | 153 | OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL use bits 17, 18 and 23…19 of EXECCTRL, as in Table 382 p376. Enable with PIO_COMPAT bit 0. | 4 × (7 configuration bits + 32 data bits + valid, SET-map and direction bits), shared mapping, 32-way enables and four global options. The FF-form comparison counts **172 additional state bits** for the whole patch. This count is independent of the final placed area. |
 | 154 | Neighbouring IRQ blocks and indexed RX FIFO moves are later-generation features. Section 3.4.9 p330 assigns bits 2…0 and 4. Mimic ignores IRQ index bit 3, uses local flags and adds the machine ID modulo four on a relative access. Probe bit 3 on silicon. Nonzero PUSH/PULL indices fall through except for explicitly enabled extensions such as PEEK. | No RP2040 feature is missing here. Exact later-chip support needs actual neighbours, IRQ exchange wiring and indexed access to the receive memory. A local flag or a host queue is only a source-level substitute. |
-| 155 | Bit 2 ignores the delay of a host instruction (§3.5.7 pp343–344). A legacy Manchester setup relies on counting it. Bit 2 alone still starts the instruction one clock after the bus write. [D1 bit 5](../experiments/design3/immediate) also executes on that edge and reads the instruction at PC (Table 385 p378). | One local delay inhibit per machine for bit 2. Immediate issue adds one global bit, four 16-bit selects, host decode and interruption control. It reuses the EXEC latch. No change to page-engine timing. |
-| 145, 187–222 | §3.5.6.1 p342 specifies two clocks from SET to IN with synchronizers bypassed and four with them active. Bit 4 on B2, C2 and D1 gives those numbers for zero-delay loopback. The legacy numbers are one and three. | One mode bit, 16 flip-flops and a vector selection. All 144 loopback observations under the two settings passed. The [optional physical probe](../experiments/design3/pico/README.md#optional-physical-feedback-check) measures additional board propagation. |
+| 155 | Bit 2 ignores the delay of a host instruction (§3.5.7 pp343–344). A legacy Manchester setup relies on counting it. Bit 2 alone still starts the instruction one clock after the bus write. [D1 or D2 bit 5](../experiments/design3/immediate) also executes on that edge and reads the instruction at PC (Table 385 p378). | One local delay inhibit per machine for bit 2. Immediate issue adds one global bit, four 16-bit selects, host decode and interruption control. It reuses the EXEC latch. No change to page-engine timing. |
+| 145, 187–222 | §3.5.6.1 p342 specifies two clocks from SET to IN with synchronizers bypassed and four with them active. Bit 4 on B2, C2, D1 and D2 gives those numbers for zero-delay loopback. The legacy numbers are one and three. | One mode bit, 16 flip-flops and a vector selection. All 144 loopback observations under the two settings passed. The [optional physical probe](../experiments/design3/pico/README.md#optional-physical-feedback-check) measures additional board propagation. |
 | 157–185 | IN and MOV source 4 already match the archived zero-source probes. PIO_COMPAT bit 1 makes MOV operation 3 both reverse and invert. X = 21 gives 0x57ffffff. The normal assembler emits neither reserved choice. | Split two operator enables on the existing MOV path. The archived `verif/silicon/pio_reserved-2026-12-13.txt` is the evidence for these specific inputs. The datasheet leaves the fields reserved. No blanket claim about undocumented opcodes. |
 
 ### Output arbitration
@@ -86,13 +86,19 @@ separate model predictions from actual readings. The scripts include a
 safety check for the GPIOs and cover both running and stopped machines.
 Keep an unedited transcript and identify the silicon and firmware.
 Run the timing probe separately. Relative to forcing an IRQ directly,
-the injected word costs one more clock in B1 and C2. D1 bit 5
+the injected word costs one more clock in B1 and C2. Bit 5 on D1 or D2
 removes that extra clock. Include `--interruptions` to distinguish
 the two predictions. Of 62 observations, 21 discriminate. For 18
 stopped cases in the pinned emulator, seven disagree with immediate
 issue, including PC advance after a forced word, stale stall after a
 restart, and execution of a forced EXEC child while stopped. That
 comparison does not decide which behaviour silicon implements.
+
+The [full probe record](../experiments/design3/pico/replay.tsv) includes
+D1 and D2. Both passed 94 checks on 81 simulated chips, 244,659 replay
+clocks each. The [decoder comparison](../experiments/design3/immediate/equivalence.txt)
+checks the two implementations with arbitrary state and port values.
+The tests predict what a Pico should do. They are not board captures.
 
 The pinned emulator, version 1.4.4, accepts the fields on readback and
 does not implement their effect. Its four-word TX queue also cannot
@@ -212,7 +218,7 @@ a result is explicitly stated.
 | Line | Verdict | Cost or remaining condition |
 | ---: | --- | --- |
 | 362 | Hardware | A fifth simultaneous machine needs another execution path, register file, instruction store and arbitration input. A 32-word local image still uses five-bit targets. The compact USB endpoint uses two machines at the price of a narrower role. |
-| 363 | Program | Leave roughly 100 uncontended clocks per page load plus arbitration time. The report bridge exploits the time occupied by its header. |
+| 363 | Program | With [fair order](../experiments/design3/fair) and an idle host, budget 99–100 clocks alone or up to 397 including contention from other machines. The report bridge exploits the time occupied by its header. |
 | 364 | Hardware | Four words per direction or eight joined match the reference shape. One extra independent 32-bit entry in each direction for every machine costs at least 256 storage bits plus selection. Use the existing forward links when possible. |
 | 365 | Program | Complement, decrement and complement implement an increment. A lookup needs both queues. Match registers, side-set and synchronized helpers save instructions at the cost of fixed routing. |
 | 366 | Hardware | The parent adds a second registered match. General arithmetic, a third independent comparison, another scratch register or arbitrary edge capture need more datapath and feedback. A third mask and value alone require 32 bits. |

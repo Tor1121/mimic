@@ -103,7 +103,7 @@ def views(folder, keys, saved, dest, required):
     return checked
 
 
-def track(run, hashes):
+def track(run, hashes, selection=None):
     """Trace the same view path from STA through IR to the final flow state.
 
     The SHA comes from the original runner's manifest, before moving
@@ -122,8 +122,13 @@ def track(run, hashes):
     for k in sorted(timed):
         name = sta_state[k]
         suffix = "/runs/wokwi/"
-        require(name.count(suffix) == 1, f"Unrecognised timing path for {k}")
-        rel = Path(name.split(suffix)[-1])
+        if name.count(suffix) == 1:
+            rel = Path(name.split(suffix)[-1])
+        else:
+            require(selection and name.endswith(f"/inputs/{k}/"+Path(name).name)
+                    and selection["inputs_sha256"][k] == hashes[k],
+                    f"Unrecognised timing path for {k}")
+            rel = Path("inputs", k, Path(name).name)
         require(not rel.is_absolute() and ".." not in rel.parts, f"Unsafe path for {k}")
         require((run/"final"/k/rel.name).is_file(), f"Unmatched {k} name")
         for file in steps:
@@ -153,12 +158,17 @@ def restore(work, reports, physical, database=None, paths=None):
     verified = views(physical, PHYSICAL, saved, run, PHYSICAL)
     if database:
         verified.update(views(database, DATABASE, saved, run, ("odb", "sdc")))
-    sums = track(run, verified)
+    if (folder/"timed-hashes.json").exists():
+        original = load(folder/"timed-hashes.json")
+        for key in verified.keys() & set((*DATABASE, "nl", "def")):
+            require(verified[key] == original[key], f"Untimed final {key}")
+    delayed = (folder/"selection.json").exists()
+    sums = track(run, verified, load(folder/"selection.json") if delayed else None)
     # The grid and corner readers consult runs/. The original delay
     # selection script looks in the base design directory.
     for base in (run.parent, run.parent.parent):
         (base/"raw-checksums").write_text(sums)
-    m = measurements(run)
+    m = measurements(run, placement_run=folder/"placement" if delayed else None)
     require(m == load(folder/"measure.json"), "Fresh timing, layout or power summary differs")
     require(m["request"] == config["PL_TARGET_DENSITY_PCT"], "Different density request")
     require(m["nl_sha256"] == verified["nl"] and m["def_sha256"] == verified["def"],
@@ -173,6 +183,9 @@ def restore(work, reports, physical, database=None, paths=None):
                 source=(folder/"stage.txt").read_text().splitlines()[-1].split()[-1],
                 verified_sha256=verified, reported_checks=load(folder/"collection.json"),
                 timing=m, corners=details)
+    if delayed:
+        info.update(selection=load(folder/"selection.json"), compare=load(folder/"compare.json"))
+        require(info["selection"]["src"] == info["source"], "Different delay selection source")
     (work/"evidence/verified.json").write_text(json.dumps(info, indent=2)+"\n")
     return info
 
