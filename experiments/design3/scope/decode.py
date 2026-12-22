@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Recover one full-speed IN and the resulting frame from three digital probes.
+"""Recover one full-speed IN and the resulting frame from three or four probes.
 
 No sender model, expected bytes, original trace, clock number or direction signals.
 All intervals in the result are half-open and index the oldest-first recording.
@@ -92,8 +92,8 @@ def listen_net(levels):
         left, right = (levels[start+(24*i+n)//5] for n in (6, 18))
         expect(left != right, "Ethernet missing middle transition")
         raw[i//8] |= right << (i%8)
-    # Check every clock including the end pulse. Only the positive
-    # output is probed. Inactive must resolve low on this connection.
+    # Check every clock including the end pulse on TD+. The optional
+    # fourth probe checks TD- separately. Inactive must resolve low.
     for t, actual in enumerate(levels[start:]):
         slot = (10*t + 5)//24
         if slot < 2*count:
@@ -118,9 +118,17 @@ def listen_net(levels):
 
 
 def decode(samples):
-    expect(len(samples) == 5120 and all(0 <= s <= 7 for s in samples), "three probes")
+    width = {5120: 3, 4096: 4}.get(len(samples))
+    expect(width and all(0 <= s < (1 << width) for s in samples), "three or four probes")
     usb = listen_usb(bytes(s & 3 for s in samples))
-    net = listen_net(bytes(s >> 2 for s in samples))
+    if width == 4:
+        pair = bytes(s >> 2 for s in samples)
+        active = pair.strip(b"\x00")
+        expect(active and all(x in (1, 2) for x in active), "Ethernet differential levels")
+    net = listen_net(bytes(s >> 2 & 1 for s in samples))
+    if width == 4:
+        expect(pair.index(active) == net["frame"][0] and
+               len(active) == net["pulse"][1] - net["frame"][0], "Ethernet differential interval")
     expect(usb["report"] == net["report"], "USB and UDP reports differ")
     a, b = usb["ack"]
     c, d = net["frame"]
@@ -129,5 +137,5 @@ def decode(samples):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("samples", type=Path, help="5120 bytes, one three-bit sample per byte")
+    parser.add_argument("samples", type=Path, help="5120 three-bit or 4096 four-bit samples, one byte each")
     print(json.dumps(decode(parser.parse_args().samples.read_bytes()), indent=2))

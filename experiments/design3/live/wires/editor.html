@@ -15,6 +15,9 @@
     <option value="off">No intervention</option>
     <option value="legacy">Run SM1 · controls off</option>
     <option value="sticky">Run SM1 · controls on</option>
+    <option value="mov-old">MOV · E1 option off</option>
+    <option value="mov-release">MOV · enable bit 0</option>
+    <option value="mov-drive">MOV · enable bit 1</option>
   </select></label>
   <label>Bit index<select id="benchBit">
     <option>0</option><option>1</option><option>2</option><option>3</option>
@@ -69,6 +72,7 @@
 <p>Both SM0s run at 48 MHz. OUT and SET write one data pin, GPIO8. Side-set writes GPIO9 and optionally GPIO10. GPIO8, 9 and 10 arrive at the other chip on inputs 0, 1 and 2. IN starts at input 0 and JMP PIN tests it. The wiring uses dedicated outputs, so PINDIRS has no effect. Inputs are synchronized. Both shift registers shift right, with manual PULL and PUSH. Unused instruction slots contain JMP 0. An empty TX field leaves the queue empty.</p>
 <p>SM1 on A can write the same data line at a specified time. The example uses 14 clocks per bit. SM1 raises GPIO10 during the override. Its two OUT instructions consume the four low bits of the word 3. With OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL set to 1, the first write holds high through a background write. The second releases the line when the sender writes low. Select no intervention to leave SM1 stopped.</p>
 <pre id="benchForce"></pre>
+<p>In the three MOV settings the final OUT becomes <code>mov pins, osr</code>. It still has a zero data bit. With the E1 option off, the write keeps the line low. With it on, a zero in OSR bit 1 suppresses the write immediately. Try bit index 0 with the example programs. B can now finish reading the byte and reply. A one in OSR bit 1 keeps the line low again. The gold marker is independent side-set.</p>
 <p>PC is the address observed before the edge in a separate run with a read every clock. A repeated address can mean delay, stall or loop. Pins are sampled after the edge. The display checks that observation leaves all outputs and final registers identical. Both replay downloads use the bus-idle run. This experiment models a clocked digital connection. It does not simulate pad delay, analog effects or host SPI timing.</p>
 </details>
 <details class="panel benchHelp" id="benchInspect" hidden><summary>Instruction words and register readback</summary><pre id="benchDump"></pre></details>

@@ -147,7 +147,14 @@ above as a test on the reference model.
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
 | `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | not implemented (bits read 0) |
 | `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented. Mimic is one block and has no previous or next one. The words of `irq prev n` and `irq next n` are not no-ops, though: they act on this block's own flags by the RP2040's rule for the index (bit 4 adds the machine's number to the two low bits; bit 3 is not looked at), so `prev` reaches flag `n` itself and `next` the flag `rel` would, and `wait 1 irq prev/next n` waits on the same flags. The words of `mov rxfifo[]` (a PUSH or PULL with a non-zero index) execute as no-ops |
-| Instruction written to `SMx_INSTR` | executes immediately | executes on the next clock, whether or not the machine is enabled and whatever the divider; its delay then counts in ticks as usual |
+| Instruction written to `SMx_INSTR` | Forced issue ignores the divider and the instruction delay. In [16 Pico trials](../experiments/design3/pico/measured), the counter was released one clock later than with `IRQ_FORCE` | Executes on the next clock regardless of enable or divider. The original chip then counts the delay in ticks |
+
+The datasheet calls forced execution “immediate” in §3.5.7.
+The relative timing experiment compared two ways to release a waiting
+machine. All 16 offsets were +1 clock. Main and C2 predicted that offset.
+The same-clock issue experiment predicted zero. The observations measure
+the difference between the two paths, without establishing an absolute
+bus latency.
 
 Reserved encodings are meant to execute as no-ops and take one tick (and
 then any delay their delay field asks for, as every instruction does).

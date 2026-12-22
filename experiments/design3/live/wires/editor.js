@@ -81,6 +81,13 @@ const benchUi = (() => {
     const [a,b]=result.quiet.map(r=>r.status.rx);
     const normal=inputs.a===source.send&&inputs.b===source.answer;
     if(inputs.left===null && normal)return "A is waiting at PULL. Enter a TX word and run again.";
+    if(normal && inputs.mode.startsWith("mov-") && inputs.n>=200) {
+      if(inputs.mode==="mov-release" && b.length && a.length)
+        return "MOV tried to write zero. Its hidden enable bit was zero too, so the background sender took over. B got "+hex(b[0]>>>24)+" and returned "+hex(a[0]>>>24)+".";
+      if(inputs.mode!=="mov-release" && !b.length && inputs.bit<7)
+        return (inputs.mode==="mov-drive"?"The hidden bit enabled MOV.":"The E1 option was off, so MOV ignored the hidden bit.")+
+          " SM1 holds the data line low. B waits for another pulse. Try MOV · enable bit 0.";
+    }
     if(!a.length||!b.length)return "A queue is empty. Look for a WAIT or a blocking PULL, inspect the pin levels or increase the run length.";
     if(!normal)return "The received words and pin traces come from your programs. Both runs agreed with and without program-counter reads.";
     const bits=inputs.left & 255,got=b[0]>>>24;
@@ -162,7 +169,7 @@ const benchUi = (() => {
       el("benchA").disabled=el("benchB").disabled=true;
       set("countA","");set("countB","");
     }
-    set("benchForce",twoEnds.force(source.force,Number(el("benchBit").value)));
+    set("benchForce",twoEnds.force(source.force,Number(el("benchBit").value),el("benchMode").value));
     say("Inputs changed. The previous capture is dimmed until you run the programs again.");
   };
   on("benchRun",()=>simulate());on("benchAgain",()=>simulate(true));

@@ -1,0 +1,379 @@
+{
+  "quick": false,
+  "clock_hz": 48000000,
+  "duration": 1542612,
+  "host_sha256": "adf464cdde90903c68d845c4d68012ea2c85277514c02a2189814ee017b31014",
+  "device_sha256": "05e4d40ba02aa7a71e74e2cd1f3e7b153e3d685d128a2433782288f48ec7a8e6",
+  "boot": {
+    "clock_hz": 48000000,
+    "accelerated": false,
+    "session": 1207000,
+    "host": {
+      "clocks": 1210097,
+      "setup": 3097,
+      "setup_sha256": "25ae09675de7147012f11b19a767966be314b780f2ac06d47f53ea1c34514712",
+      "replay_sha256": "520c2ccab14f43e5fc0c317d9be18085a784fb22deac9e9cc9aba866f9b7353c",
+      "reads": 0,
+      "writes": 0
+    },
+    "device": {
+      "clocks": 1209574,
+      "setup": 2574,
+      "setup_sha256": "f47fbf9529e78f4632de998a918dfdbb4045fc417a79d7f9d90578ad6057d0bd",
+      "replay_sha256": "0b15de2f0d3d8e180f70f9648d9f1361c55985f575e71b8bf67d1fad8647ced1",
+      "reads": 95122,
+      "writes": 3402
+    },
+    "se0": [
+      4,
+      528003
+    ],
+    "reset_recovery": 528373,
+    "address_recovery": 138921,
+    "sof_k": [
+      576012,
+      624012,
+      672012,
+      720012,
+      768012,
+      816012,
+      864012,
+      912012,
+      960012,
+      1008012,
+      1056012,
+      1104012,
+      1152012,
+      1200012
+    ],
+    "setup_k": [
+      1056376,
+      1060081,
+      1200275,
+      1204745
+    ],
+    "packet_count": 59,
+    "device_gaps": [
+      20,
+      13,
+      13,
+      13,
+      20,
+      20,
+      13,
+      20,
+      13,
+      13,
+      13,
+      13,
+      20,
+      20,
+      13
+    ],
+    "host_ack_gaps": [
+      21,
+      21,
+      21,
+      21,
+      21,
+      21,
+      21,
+      21,
+      21
+    ],
+    "min_gap": 13
+  },
+  "status_end": 1206014,
+  "pages_sha256": "3e14f0f5e72270f1d2bea9be3002116c7abd8c468c2b925c0c6728195808fb32",
+  "switch": 1207000,
+  "armed": 1207723,
+  "switch_reads": 5,
+  "switch_writes": 276,
+  "instruction_words": 119,
+  "idle_before_sof": 40289,
+  "reports": [
+    "ecfe96a539a46629",
+    "ec2375e6a0662f49"
+  ],
+  "packet_count": 83,
+  "inputs": [
+    {
+      "raw": "02000000000102000000000208004500002e6ce74000401149d4c0000202c0000201bb80b798001ab40a4d494d49432d52580108ecff96a539a46629938e2bb6",
+      "id": "6ce7",
+      "udp_valid": false,
+      "transitions": 898,
+      "window": [
+        1247812,
+        1250812
+      ],
+      "first_high": 1247839,
+      "carried": "ecff96a539a46629",
+      "recovered": "ecfe96a539a46629"
+    },
+    {
+      "raw": "02000000000102000000000208004500002e94ba400040112201c0000202c0000201bb80b798001ab40a4d494d49432d52580108ecfe96a539a4662974ca1300",
+      "id": "94ba",
+      "udp_valid": true,
+      "transitions": 906,
+      "window": [
+        1343812,
+        1346812
+      ],
+      "first_high": 1343838,
+      "carried": "ecfe96a539a46629",
+      "recovered": "ecfe96a539a46629"
+    },
+    {
+      "raw": "02000000000102000000000208004500002eb2a3400040110418c0000202c0000201bb80b798001aa5c24d494d49432d52580108ec2375e6a0662f49c2146073",
+      "id": "b2a3",
+      "udp_valid": true,
+      "transitions": 910,
+      "window": [
+        1476012,
+        1479012
+      ],
+      "first_high": 1476039,
+      "carried": "ec2375e6a0662f49",
+      "recovered": "ec2375e6a0662f49"
+    }
+  ],
+  "polls": [
+    {
+      "sof": {
+        "source": "host",
+        "kind": "sof",
+        "start": 1248010,
+        "k": 1248012,
+        "end": 1248152,
+        "value": 14
+      },
+      "token": {
+        "source": "host",
+        "kind": "in",
+        "start": 1248333,
+        "k": 1248335,
+        "end": 1248475,
+        "value": 139
+      },
+      "response": {
+        "source": "device",
+        "kind": "nak",
+        "start": 1248487,
+        "k": 1248489,
+        "end": 1248565,
+        "value": ""
+      },
+      "gap": 18
+    },
+    {
+      "sof": {
+        "source": "host",
+        "kind": "sof",
+        "start": 1296010,
+        "k": 1296012,
+        "end": 1296152,
+        "value": 15
+      },
+      "token": {
+        "source": "host",
+        "kind": "in",
+        "start": 1296333,
+        "k": 1296335,
+        "end": 1296475,
+        "value": 139
+      },
+      "response": {
+        "source": "device",
+        "kind": "nak",
+        "start": 1296487,
+        "k": 1296489,
+        "end": 1296565,
+        "value": ""
+      },
+      "gap": 18
+    },
+    {
+      "sof": {
+        "source": "host",
+        "kind": "sof",
+        "start": 1344010,
+        "k": 1344012,
+        "end": 1344152,
+        "value": 16
+      },
+      "token": {
+        "source": "host",
+        "kind": "in",
+        "start": 1344333,
+        "k": 1344335,
+        "end": 1344475,
+        "value": 139
+      },
+      "response": {
+        "source": "device",
+        "kind": "nak",
+        "start": 1344487,
+        "k": 1344489,
+        "end": 1344565,
+        "value": ""
+      },
+      "gap": 18
+    },
+    {
+      "sof": {
+        "source": "host",
+        "kind": "sof",
+        "start": 1392010,
+        "k": 1392012,
+        "end": 1392152,
+        "value": 17
+      },
+      "token": {
+        "source": "host",
+        "kind": "in",
+        "start": 1392333,
+        "k": 1392335,
+        "end": 1392475,
+        "value": 139
+      },
+      "response": {
+        "source": "device",
+        "kind": "DATA0",
+        "start": 1392488,
+        "k": 1392491,
+        "end": 1392891,
+        "value": "ecfe96a539a46629"
+      },
+      "gap": 20,
+      "ack": {
+        "source": "host",
+        "kind": "ack",
+        "start": 1392905,
+        "k": 1392906,
+        "end": 1392982,
+        "value": ""
+      },
+      "ack_gap": 19,
+      "fresh": true,
+      "tx": [
+        1392919,
+        1396007
+      ],
+      "overlap": 63
+    },
+    {
+      "sof": {
+        "source": "host",
+        "kind": "sof",
+        "start": 1440010,
+        "k": 1440012,
+        "end": 1440152,
+        "value": 18
+      },
+      "token": {
+        "source": "host",
+        "kind": "in",
+        "start": 1440333,
+        "k": 1440335,
+        "end": 1440475,
+        "value": 139
+      },
+      "response": {
+        "source": "device",
+        "kind": "DATA0",
+        "start": 1440488,
+        "k": 1440491,
+        "end": 1440891,
+        "value": "ecfe96a539a46629"
+      },
+      "gap": 20,
+      "ack": {
+        "source": "host",
+        "kind": "ack",
+        "start": 1440904,
+        "k": 1440905,
+        "end": 1440981,
+        "value": ""
+      },
+      "ack_gap": 18,
+      "fresh": false
+    },
+    {
+      "sof": {
+        "source": "host",
+        "kind": "sof",
+        "start": 1488010,
+        "k": 1488012,
+        "end": 1488152,
+        "value": 19
+      },
+      "token": {
+        "source": "host",
+        "kind": "in",
+        "start": 1488333,
+        "k": 1488335,
+        "end": 1488475,
+        "value": 139
+      },
+      "response": {
+        "source": "device",
+        "kind": "DATA1",
+        "start": 1488488,
+        "k": 1488491,
+        "end": 1488887,
+        "value": "ec2375e6a0662f49"
+      },
+      "gap": 20,
+      "ack": {
+        "source": "host",
+        "kind": "ack",
+        "start": 1488901,
+        "k": 1488902,
+        "end": 1488978,
+        "value": ""
+      },
+      "ack_gap": 19,
+      "fresh": true,
+      "tx": [
+        1488915,
+        1492003
+      ],
+      "overlap": 63
+    },
+    {
+      "sof": {
+        "source": "host",
+        "kind": "sof",
+        "start": 1536010,
+        "k": 1536012,
+        "end": 1536152,
+        "value": 20
+      },
+      "token": {
+        "source": "host",
+        "kind": "in",
+        "start": 1536333,
+        "k": 1536335,
+        "end": 1536475,
+        "value": 139
+      },
+      "response": {
+        "source": "device",
+        "kind": "nak",
+        "start": 1536487,
+        "k": 1536489,
+        "end": 1536565,
+        "value": ""
+      },
+      "gap": 18
+    }
+  ],
+  "masked": [
+    1392905,
+    1392982
+  ],
+  "forwarded": [
+    "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b01ecfe96a51301695a39a46629c65b99d606152c9b",
+    "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b01ec2375e613dc8a19a0662f495f99d0b67f93f7cf"
+  ]
+}

@@ -342,6 +342,6 @@ const pinLab = (() => {
     }
     return {request,release,starts,samples,tape:chip.capture()};
   }
-  return {instantiate, load, arm, warning};
+  return {instantiate, load, arm, warning, probes:{device,usb,hex,crc32,sum}};
 })();
 if (typeof module === "object") module.exports = pinLab;

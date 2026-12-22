@@ -1,0 +1,83 @@
+{
+  "clean": {
+    "clocks": 365403,
+    "boot": 80176,
+    "holdoff": 17123,
+    "cursor": 20,
+    "history_start": -679,
+    "recording": "08dc1724a21ca5bee51d102342fc04567572961560c8704d7bfc3197aa14a47c",
+    "result": {
+      "usb": {
+        "address": 11,
+        "endpoint": 1,
+        "toggle": 0,
+        "token": [
+          686,
+          822
+        ],
+        "data": [
+          836,
+          1236
+        ],
+        "ack": [
+          1251,
+          1323
+        ],
+        "report": "7fc3ff018000a601"
+      },
+      "ethernet": {
+        "frame": [
+          1257,
+          4022
+        ],
+        "pulse": [
+          4022,
+          4036
+        ],
+        "ports": [
+          47000,
+          48000
+        ],
+        "fcs": "02b408d5",
+        "report": "7fc3ff018000a601"
+      },
+      "simultaneous_clocks": 66
+    },
+    "input_sha256": "beb848311062d9816977146d95dc3063a03cd5a92988c68ead4d69ad192bc74a",
+    "trace_sha256": "14c8d8ff77614fe662afc565024e35557ded3027e6cd01987800601611e0c40b"
+  },
+  "negative": {
+    "clocks": 365403,
+    "boot": 80176,
+    "holdoff": 17123,
+    "cursor": 20,
+    "history_start": -679,
+    "recording": "4a0b66d593aa173eaf96011a28b7ae92d33c51fe7068f0f02ab3e155d48ffcc7",
+    "result": {
+      "rejected": "Ethernet differential levels"
+    },
+    "input_sha256": "351282051abc085de14e78018edb092c85160e629624046dd3e44d967bd566c7",
+    "trace_sha256": "a2ea176139c10f7091fdc98e12640b864150f71b754bb137fd4fefaf318775de",
+    "changed": [
+      2575,
+      2576
+    ]
+  },
+  "coherent": {
+    "clocks": 365403,
+    "boot": 80176,
+    "holdoff": 17123,
+    "cursor": 20,
+    "history_start": -679,
+    "recording": "25aecbb502224efb5b1306e8ee57015b480225873f126be3797c63927400abb0",
+    "result": {
+      "rejected": "Ethernet FCS"
+    },
+    "input_sha256": "f6b64c6901f5fade333f421cb6c954da2685f82d837d5946f3b9d774400b95b4",
+    "trace_sha256": "b647fb3ca81636d772c3a82a8a57b62f76ada24f0aa8aada6ce160cdc7ee91e3",
+    "changed": [
+      2575,
+      2580
+    ]
+  }
+}

@@ -24,6 +24,44 @@ mode the first write lasts just one clock. Change the intervention
 position or the byte and compare the actual receive words. Forcing
 a bit that was high already leaves it high.
 
+## When a hidden MOV bit can stop a reply
+
+In **Write PIO**, load the default A6, bit 0 and select one of the
+three MOV settings. The sender and receiver run unchanged. On A,
+SM1 stretches the first high pulse with OUT as before. It then
+executes `mov pins, osr` on the same single data pin. OSR bit 0
+is zero in all three cases. OSR bit 1, outside the pin range, is
+the selected inline enable.
+
+| MOV selection | Option at 0x6A | SM1 TX | Data line at clock 17 | B / reply |
+| --- | ---: | ---: | --- | --- |
+| E1 option off | 01 | 03 | MOV still holds low | waiting / waiting |
+| Enable bit 0 | 41 | 03 | SM0 drives high | A7 / 58 |
+| Enable bit 1 | 41 | 0B | MOV still holds low | waiting / waiting |
+
+The control register, transmitted words and replies are in hex.
+Sticky and inline output control are enabled throughout. In the
+middle row MOV suppresses the high-priority write, including its
+claim on the pin. The background writer's next pulse becomes
+visible. Moving the intervention to bit 7 can let B finish even
+if the line stays low since B needs no further pulse.
+
+The [test](mov.cjs) compares all 280 setup clocks in each pair,
+including the exact bit that changes. It checks the unchanged
+side-set signals, the first distinguishing edge and both replies.
+The [12 trials](mov.json) include all eight positions and four
+other data choices. Each replays the active and quiet observations
+against native E1. The C2 check runs on the common subset. The 22
+negative controls substitute the other two uploads for each
+observable release and require the native checker to reject that
+exact edge.
+
+```sh
+cd experiments/design3/live/wires
+node mov.cjs "$work/e1/verif/replay/obj_dir/Vreplay_top" \
+             "$work/c2/verif/replay/obj_dir/Vreplay_top" | cmp - mov.json
+```
+
 ## Wiring and clocking
 
 On each chip, output 8 goes to input 0 of the other, 9 to 1 and

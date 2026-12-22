@@ -1,0 +1,460 @@
+{
+  "wasm": "cc306e3b53ecddf4e42849c460a50a53c784496f20f5c3912a7c25fea52bfe11",
+  "clocks": 78248,
+  "c2clocks": 52158,
+  "controls": 22,
+  "rows": [
+    {
+      "bit": 0,
+      "word": 166,
+      "first": 17,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            88
+          ],
+          [
+            167
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "115978b4437d81b3cea05f5ff705bfd05a62721b15683be41dcd876c9765404b",
+          "c0a6c16cc5cf5a5d42c5aef9fa87068999a208f6f53da354e7f83a9fb4daf807"
+        ],
+        [
+          "869f29dec282e146dbc7b75784f137ce684cd71c26d65c2931baac49cd663ec5",
+          "9b7500699336c4be3fd989bb764c514dac64b82817a548298fa4deb9f9d2ca01"
+        ],
+        [
+          "17ddaa698b2f3797e8ccb802bace232c37ae180616544a2068ce3a95b283e8cc",
+          "c0a6c16cc5cf5a5d42c5aef9fa87068999a208f6f53da354e7f83a9fb4daf807"
+        ]
+      ]
+    },
+    {
+      "bit": 1,
+      "word": 166,
+      "first": 31,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            89
+          ],
+          [
+            166
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "dc7684b5f15dbc1bb8ae0f38744989e410d7c2c05eaf47749c6377bbcb7c6a32",
+          "be73c2c9abec70880230e1cc7b0e821f3f042a646cfd94b5b77d256b9eee9c32"
+        ],
+        [
+          "1d56d444069a07e7c3a1b77e38104151e5e3ba0b41fb9fabfe5b3bf804ebae49",
+          "ea1d347ed256a48faae6cb41405cbf888561397c17df027bb8b6132e0154ded5"
+        ],
+        [
+          "00873bc46426e19632c6e6ed8e6ea1ee8c9e14f38d551886e0f00611e825b4e5",
+          "be73c2c9abec70880230e1cc7b0e821f3f042a646cfd94b5b77d256b9eee9c32"
+        ]
+      ]
+    },
+    {
+      "bit": 2,
+      "word": 166,
+      "first": 45,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            89
+          ],
+          [
+            166
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "8c2a7a1fc49b86cf8924cf127d1b12d203601400e4b8d7dea327f2596757b8ab",
+          "b28363c1621f6499a8cb21679ebd4cc1c73c6f7ee3b4d55be6f8892567c7aa7f"
+        ],
+        [
+          "e9c7a0e66d7ea312ab11bede13828a96636337678aacf07146d14803f960b1e0",
+          "43f8dd197198bbb72237ec43eddc8a666405299e5a3542de6464ba6ce287a3cf"
+        ],
+        [
+          "d74a69ab06a313d55f0b0b5304cecd3fb839f6b3790059a960cc22e08ccd3afa",
+          "b28363c1621f6499a8cb21679ebd4cc1c73c6f7ee3b4d55be6f8892567c7aa7f"
+        ]
+      ]
+    },
+    {
+      "bit": 3,
+      "word": 166,
+      "first": 59,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            81
+          ],
+          [
+            174
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "00e61294b8f25d3e83cd65723f86d2d33b07700a93fad8a02e3e407a6e037603",
+          "301ddb450c280b8db0fb12685ce581459813ac62ace3b3fc598713967160dc50"
+        ],
+        [
+          "ea12fe64be5ad305c190ea9875dfc4b4f52eb7d53415ae763455be35e942f504",
+          "a54a9acd75cc45f7343a14c5acdd3e30d69fc02b83c9bee21ee51703c2187000"
+        ],
+        [
+          "895764b9407fb35c34e708a88d290ddd1a6047a654307ab5e56de57f83080595",
+          "301ddb450c280b8db0fb12685ce581459813ac62ace3b3fc598713967160dc50"
+        ]
+      ]
+    },
+    {
+      "bit": 4,
+      "word": 166,
+      "first": 73,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            73
+          ],
+          [
+            182
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "1d96f8dd3aade54334918399765448059834e30bcb4cfa9a6a4eb4d04efcfd39",
+          "1f99cfb86648f5c19c9b259621497b8c0101a078dd9df38d5b3ddcbf152f8b6d"
+        ],
+        [
+          "fd9c639fe034adc1179f88123199d43144bb926499f9e9a06788052a7e69de1c",
+          "422bc051acb497258276028e72e628d08c29decbd4eb6bce82fd771f226368c4"
+        ],
+        [
+          "9b131c773d1349bec7cb4b072a04df905702b1df86d7e819d5d1a286e22541ef",
+          "1f99cfb86648f5c19c9b259621497b8c0101a078dd9df38d5b3ddcbf152f8b6d"
+        ]
+      ]
+    },
+    {
+      "bit": 5,
+      "word": 166,
+      "first": 87,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            89
+          ],
+          [
+            166
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "f84b2322d070a0d2dc48d649aa3261027e040cbba0b8559fee7ddd5c9acc636c",
+          "72b0110ed5c4b7286cba1710c74d39f2e5d6f4bf05ac6e01c7d0f2cff564168b"
+        ],
+        [
+          "1f15e348f627e93667fe2a405f65b35fe1c74638f3b807f3d612f8cf883b1b1a",
+          "6fda07df2c3824b482ab34a061dcc9a25ab3e1850d7deb3f73d2d7ffca5fe9ba"
+        ],
+        [
+          "f5cfb84578b8689aa83c9d546d840210de8bb6f28379a2a62585b16de335c837",
+          "72b0110ed5c4b7286cba1710c74d39f2e5d6f4bf05ac6e01c7d0f2cff564168b"
+        ]
+      ]
+    },
+    {
+      "bit": 6,
+      "word": 166,
+      "first": 101,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            25
+          ],
+          [
+            230
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "78d9826734d94b5ed4dcaba5bba1a4d9bece6c8fd4ea311737f8a1a45a3f5ba7",
+          "4ba5efa9686d81d6bfb0ab1928694fa2f31278e65b2ba1d723546144dd52e303"
+        ],
+        [
+          "b6ba76845d9951242fb4053d09555e38c10b2ce350c8fe4d8d26a67a733e42c2",
+          "a95b1bf2de7a3540d36be09ddc54d1b558ec7a3ccecf3c88cce151c5b6d63fd1"
+        ],
+        [
+          "ff07b56dcb622b17ba01415c67766c0560ce22bae9f6a273e168f9b454e2ab8f",
+          "4ba5efa9686d81d6bfb0ab1928694fa2f31278e65b2ba1d723546144dd52e303"
+        ]
+      ]
+    },
+    {
+      "bit": 7,
+      "word": 166,
+      "first": -1,
+      "replies": [
+        [
+          [
+            89
+          ],
+          [
+            166
+          ]
+        ],
+        [
+          [
+            89
+          ],
+          [
+            166
+          ]
+        ],
+        [
+          [
+            89
+          ],
+          [
+            166
+          ]
+        ]
+      ],
+      "sha256": [
+        [
+          "b44b627dd6a83519be69a75a83ca8dfb6925b3da69c37c02224ef931e9723d76",
+          "f6532fdfec40940dbcefd9f720c96d4abf9031f8df693453ac6fbb456d90ec1b"
+        ],
+        [
+          "4e6e9dc9038d30e8209939a082c81d7dac256cd3de86a1ea6eac6a5c709d2680",
+          "f6532fdfec40940dbcefd9f720c96d4abf9031f8df693453ac6fbb456d90ec1b"
+        ],
+        [
+          "56d2733bdd78549fb087c5c65e840b792e23b4d9c87824946a6168faba0ec889",
+          "f6532fdfec40940dbcefd9f720c96d4abf9031f8df693453ac6fbb456d90ec1b"
+        ]
+      ]
+    },
+    {
+      "bit": 0,
+      "word": 255,
+      "first": 17,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            0
+          ],
+          [
+            255
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "e55b4f364052bb4d8d5e1e39e90e44f802ee75204fe31a5b090c3c3699d61510",
+          "c0a6c16cc5cf5a5d42c5aef9fa87068999a208f6f53da354e7f83a9fb4daf807"
+        ],
+        [
+          "864a9e06fe16c03b45ea1ecf1003f2668ab1e694f1d1c774cdc2214f7db51497",
+          "50160ad549a581ae69672dcfc58c8ebf247cf52896c5d795b15e37fc9b0c06fe"
+        ],
+        [
+          "ef82df10a1be4c3af52dc2ebc09effcb8e4306b55ef48c6555e0367aa61e7b40",
+          "c0a6c16cc5cf5a5d42c5aef9fa87068999a208f6f53da354e7f83a9fb4daf807"
+        ]
+      ]
+    },
+    {
+      "bit": 2,
+      "word": 0,
+      "first": 45,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            251
+          ],
+          [
+            4
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "6c05879ed658d5d5c0ed5fc4b868c5d21bc0056dd21eb4cdf51cd1f6bd4bc1a6",
+          "4479d934e5fe3dff0cc7ae0fb3105d39039840032a36b900b50327ede56dd99d"
+        ],
+        [
+          "77e180268b73823750254fb994daa71ea0ceb935f2fcd5ee4483c1a5739e2070",
+          "7d33be0476faa8c24acf65db4ece1c0a811a8607290a72c63db717c02243e321"
+        ],
+        [
+          "70732a229a4787ff7ec69d19c776d433281c6efccf0d11ea42c031d8031a5078",
+          "4479d934e5fe3dff0cc7ae0fb3105d39039840032a36b900b50327ede56dd99d"
+        ]
+      ]
+    },
+    {
+      "bit": 5,
+      "word": 86,
+      "first": 87,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            137
+          ],
+          [
+            118
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "7253083d798922af60ee33e763f753608e63d9a09c9039933cb6b2a191d0bdfc",
+          "f77f140718c575b0d9003af3eed80f31fa3dc78afb6695e1986f0d9c71a01ada"
+        ],
+        [
+          "52d412933b02c26ba626820840cef721dfb89de2a743344152c01536683e3d2d",
+          "42f4a7398c17dcd73335c4a1a8f21a388c5ea924d6348817240131d3a698b429"
+        ],
+        [
+          "22d3d458c19adc3d9edf6dff57f6f6cb68dc10274d7b7096694de367f0c13276",
+          "f77f140718c575b0d9003af3eed80f31fa3dc78afb6695e1986f0d9c71a01ada"
+        ]
+      ]
+    },
+    {
+      "bit": 6,
+      "word": 129,
+      "first": 101,
+      "replies": [
+        [
+          [],
+          []
+        ],
+        [
+          [
+            62
+          ],
+          [
+            193
+          ]
+        ],
+        [
+          [],
+          []
+        ]
+      ],
+      "sha256": [
+        [
+          "66102bd938c44ebfc5ddaf21e8c7960f1b70de481882b6507248a6aed2a0a8dd",
+          "e2afbd40f7a4f87edb58946799e01496fe14e4717ad71cde8a7fa67312ea2d23"
+        ],
+        [
+          "41b3ad58be7db0012127c21e02e5e8dda61f251a3f54b4fb84f9d650243724fc",
+          "738e40d85e1034d7dbc9c79334990c45c82e5b5862b9ea89bac7fec5fdbba170"
+        ],
+        [
+          "72fa7f456eb9713597c2e363138ef0de16f6f5665439eb7c632e6282d62958c2",
+          "e2afbd40f7a4f87edb58946799e01496fe14e4717ad71cde8a7fa67312ea2d23"
+        ]
+      ]
+    }
+  ]
+}

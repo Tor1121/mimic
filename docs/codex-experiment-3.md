@@ -3521,3 +3521,56 @@ The two board reruns use the named recovery callback tested locally.
   825,820 clocks per native core, over 16 different captures. Earlier
   native and later live sender inputs remain separate. Hash the
   independent memory readout before comparing it to the package test.
+
+### 20:43 UTC · Eight live and recorded experiments, two clocks for overlap
+
+* Both simulations of the E1 configuration bank passed the new
+  10,222-clock lockstep test. Flip-flops and latches covered the
+  same 128 mode combinations, 7,753 pending-phase clocks, 1,707
+  forced words during that phase, 1,339 during a delay and eight
+  stalled child cases. The earlier direct two-edge SAT query on
+  machine zero also finished successfully. The independent solver
+  reached all eight antecedents on each of the first two machines.
+* The [browser test](../experiments/design3/scope/browser.py)
+  checked the revised navigation over 320–1,280 pixels, all three
+  MOV selections, all four memory captures, edited bytes and exports
+  from both live cores. Both native circuits accepted the downloads.
+  The earlier interactive tabs also exported 15 distinct
+  traces tested against both cores. In the full 129-record series,
+  changing the embedded simulator to E1 preserved all 427,339 clocks
+  and all recording hashes. The separate MOV trials took 78,248
+  E1 clocks and 52,158 C2 clocks. The 22 wrong-upload controls
+  failed at their predicted first edges.
+* [Decoder checks](../experiments/design3/scope/test_decoder.py)
+  passed five groups including repaired outer checksums, an intact
+  USB message paired with another valid UDP report and an error
+  on the previously invisible fourth wire. The first attempt to
+  regenerate the setup used no software import path and stopped on
+  import. With the staged E1 software on the path the C2 and E1
+  setup file is identical. C2 address induction passed with all
+  its witnesses and all three deliberate changes. Stream proof in
+  progress. No electrical checks are inferred from digital samples.
+* The two-chip cold-start experiment passed 1,545,712 host clocks
+  and 1,545,189 peripheral clocks in C2. It includes a driver
+  change after configuration. Seven polls return two new reports
+  and one retry. The Ethernet output and USB ACK drivers are both
+  on for 63 clocks and the visible preamble and ACK overlap by 58.
+  The separate one-shot trace in Capture has 66 visible clocks.
+  The round trip has 78 jointly driven, 72 visible. Each answer
+  depends on both the program and the chosen interval. Rechecked
+  all 101 survey classifications after recording the new limits.
+* A second watchdog proof now tests just the selected IRQ, holds
+  other flags high and distinguishes raw WAIT 1 IRQ4 in the forced
+  slot from other possible stalls. The first comparison had allowed
+  all flags low on release and any forced stall for that witness.
+  The unqualified whole-state comparison is unchanged. The isolated
+  E2 machine uses 59,715.9864 µm², 266 flip-flops, +10.091344 ns
+  setup and +0.039932 ns hold with ideal clocks. The delay clear
+  changed the mapped area by +237.9510 µm² vs E1. This is separate
+  from the C2 and E1 route experiments. No new D2 placement.
+* D2 vs candidate-A also passed both off-mode proofs retaining
+  2,963 physical latches and 40 clock gates. Started the
+  corresponding E1 vs C2 comparison, keeping C2 settings live.
+  The elaborated PIO_COMPAT bus has a constant-zero bit 5 kept as
+  an invariant before optimization. The two modes need two new
+  programmable bits.

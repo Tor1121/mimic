@@ -1,0 +1,100 @@
+{
+  "inputs": {
+    "mimic_sm.v": "cc3c37fdea54c4acbc833ebf50b9d2694d2f1127f3852f736d5b47b0839e8170",
+    "mimic_regs.vh": "2bef664475222e405aac46d5487bbb35df1c01d9ebfd02640c70ce0587dd1b09",
+    "quad.pio": "211d12746947bbc82e3acae0fe4a4b729003b703f85459f7a8f7b167af174802",
+    "quad.py": "55a1f6c3e57c98907253379abef1b5a6fe39811ee30a21839dc4c4e97decece6",
+    "unit.svh": "f23557d0ea54bdee9c2fb46591ce5a8c2e8f8d8a9bdb9c18b86f454c27ec6465",
+    "address.sv": "a56901855db614e479544a04213048eaab05e9e241ba14a2d23d5de590479349"
+  },
+  "config": [
+    {
+      "DIVIDER": 65536,
+      "EXEC": 0,
+      "SHIFT": 17367040,
+      "PADS": 0,
+      "EXTRA": 0
+    },
+    {
+      "DIVIDER": 65536,
+      "EXEC": 369111040,
+      "SHIFT": 17367040,
+      "PADS": 360448,
+      "EXTRA": 2048
+    },
+    {
+      "DIVIDER": 65536,
+      "EXEC": 33624064,
+      "SHIFT": 786432,
+      "PADS": 5242884,
+      "EXTRA": 0
+    },
+    {
+      "DIVIDER": 262144,
+      "EXEC": 126976,
+      "SHIFT": 786432,
+      "PADS": 0,
+      "EXTRA": 0
+    }
+  ],
+  "cases": [
+    "bank-0",
+    "bank-1",
+    "bank-2",
+    "bank-3",
+    "bank-4",
+    "bank-5",
+    "bank-6",
+    "bank-7",
+    "bank-8",
+    "bank-9",
+    "bank-10",
+    "bank-11",
+    "bank-12",
+    "bank-13",
+    "bank-14",
+    "bank-15",
+    "bank-16",
+    "bank-17",
+    "bank-18",
+    "bank-19",
+    "bank-20",
+    "bank-21",
+    "bank-22",
+    "bank-23",
+    "bank-24",
+    "bank-25",
+    "bank-26",
+    "bank-27",
+    "bank-28",
+    "bank-29",
+    "bank-30",
+    "bank-31",
+    "boot",
+    "reload-1-0",
+    "reload-3-0",
+    "reload-1-1",
+    "reload-3-1",
+    "first-high",
+    "expire",
+    "stop",
+    "park"
+  ],
+  "detected": {
+    "reload": [
+      2,
+      11,
+      57438
+    ],
+    "bank": [
+      3,
+      16,
+      57091
+    ],
+    "stop": [
+      2,
+      16,
+      49157
+    ]
+  }
+}

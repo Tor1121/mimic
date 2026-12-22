@@ -25,9 +25,20 @@ in the page. It opens no socket.
   release. With fixed priority the stalled machine remains blocked.
   The [induction](../fair) explains why the wait can be infinite.
 
+* In **Capture**, one chip records the physical data lines of another
+  in its own SRAM. Choose a one-clock error on TD−, run with all
+  four probes, then repeat with three. The frame checks agree, but
+  only the four-probe recording catches the wire error. See the
+  [pin capture](../scope) for the separate SPI experiment.
+* In **Write PIO**, keep the default programs and bit 0. Compare
+  **MOV · E1 option off** with **MOV · enable bit 0**. The receiver
+  changes from waiting indefinitely to replying with 58 in hex.
+  The [parked output test](../merge/MOV.md) shows the same rule
+  without a second chip.
+
 ## What is live
 
-The embedded [image](image.json) is D2. [Yosys and Clang](build.sh)
+The embedded [image](image.json) is E1. [Yosys and Clang](build.sh)
 compile the same Verilog wrapper used by the existing native replay
 test. It has four state machines, the store and the physical receive
 sampling edge. Each run starts in a fresh WebAssembly instance.
@@ -71,7 +82,7 @@ The viewer does not send the generated traffic to a real device.
 
 ## Reproduce the model
 
-Use staged C2 and D2 trees, Python 3.11 or later, Node with
+Use staged C2 and E1 trees, Python 3.11 or later, Node with
 WebAssembly, Yosys from OSS CAD Suite 2026-06-01 and Clang 19 with
 the WebAssembly linker. Start at the experiment checkout, using an
 empty work directory. The main build and the receiver use no runtime
@@ -79,19 +90,19 @@ library and permit zero imports.
 
 ```sh
 lab="$PWD/experiments/design3"
-for v in c2 d2; do
+for v in c2 e1; do
     python3 -B "$lab/stage.py" --variant "$v" "$work/$v"
     make -C "$work/$v/verif/replay"
 done
 cd "$lab/live"
-bash build.sh "$work/d2" "$work/model"
+bash build.sh "$work/e1" "$work/model"
 cmp image.json "$work/model/image.json"
-node check.cjs "$work/d2/verif/replay/obj_dir/Vreplay_top" \
+node check.cjs "$work/e1/verif/replay/obj_dir/Vreplay_top" \
     "$work/c2/verif/replay/obj_dir/Vreplay_top" > "$work/replays.json"
 cmp validation.json "$work/replays.json"
 cmp stress.json "$work/model/stress.json"
-PYTHONPATH="$work/d2/sw" python3 -B load_warning.py "$work/program.json"
-PYTHONPATH="$work/d2/sw" python3 -B edges.py "$work/edges.json"
+PYTHONPATH="$work/e1/sw" python3 -B load_warning.py "$work/program.json"
+PYTHONPATH="$work/e1/sw" python3 -B edges.py "$work/edges.json"
 cmp warning.json "$work/program.json"
 cmp edges.json "$work/edges.json"
 ```
@@ -103,7 +114,7 @@ the pins after the edge. The only falling-edge register is kept.
 A wide variable shift extracts a window across two adjacent words.
 The emitter rejects an unfamiliar cell, clock, reset or memory
 configuration. It is specific to this circuit. The result has
-5,477 combinational nodes and 326 register groups before C
+5,634 combinational nodes and 332 register groups before C
 optimization. Byte identity depends on compiler and linker versions.
 Recheck the records with the native circuit for any different build.
 
@@ -113,11 +124,11 @@ Recheck the records with the native circuit for any different build.
 | Warning, polling and idle | 40 | 116,320 |
 | Two PIO editors | 60 | 32,640 |
 | Pin lessons | 8 | 18,168 |
-| Total on C2 and separately on D2 | 129 | 427,339 |
+| Total on C2 and separately on E1 | 129 | 427,339 |
 
 The [second test](stress.cjs) drives every bus address, retains
 address and data across idle intervals and changes pins on both half
-cycles. Four seeds add [262,144 clocks on D2](stress.json). Each seed
+cycles. Four seeds add [262,144 clocks on E1](stress.json). Each seed
 also checks that corrupting a single read fails at the correct
 clock. This tests the simulator against the staged design, including
 non-program traffic. It makes no claim that arbitrary host writes
@@ -127,6 +138,6 @@ For an offline browser test use Python with Playwright and Chromium.
 
 ```sh
 python3 -B browser.py --chromium /usr/bin/chromium \
-    --sim "$work/d2/verif/replay/obj_dir/Vreplay_top" \
+    --sim "$work/e1/verif/replay/obj_dir/Vreplay_top" \
     --sim "$work/c2/verif/replay/obj_dir/Vreplay_top"
 ```

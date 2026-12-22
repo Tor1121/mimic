@@ -15,7 +15,7 @@ def source(chip):
     names = json.loads((HERE.parent/"identity.json").read_bytes())["variants"]
     staged = subprocess.check_output(["git","write-tree"],cwd=chip,text=True).strip()
     subprocess.run(["git","diff","--exit-code","--","src","verif/replay"],cwd=chip,check=True)
-    variant, = [key for key in ("c2","d2") if names[key]["tree"] == staged]
+    variant, = [key for key in ("c2","d2","e1") if names[key]["tree"] == staged]
     return variant.upper(), names[variant]["src"]
 
 

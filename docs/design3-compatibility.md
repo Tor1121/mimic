@@ -221,7 +221,7 @@ a result is explicitly stated.
 | 283 | Program | Use sink enables and a pull-up for memory data. Terminate on deselection and walk the image on erase. |
 | 294 | Hardware | **Removed in the two-feature parent** for 48 MHz. The receiver needs its alternate sampling schedule. This experiment demonstrates simultaneous USB and Ethernet traffic on that setting. |
 | 295 | Program | A 1,518-byte receive frame needs at least 759 packed halfwords. Our compact sender and independent RX must fit the 1,024-word total. Separate capacities cannot be added. |
-| 296 | Program | Filter early during capture or before publication. Half-duplex collision handling also needs carrier monitoring, abort, jam and backoff. The duplex demonstration assumes independent directions. |
+| 296 | Program | **Partly removed here.** The [checked receiver](../experiments/design3/overlap/checked_udp.py) checks the destination MAC on pages 9 and 10 before publication. Half-duplex collisions still need carrier monitoring, abort, jam and backoff. |
 | 297 | Program | Prequeue the complete transmission or reserve an abort path with a bounded wait and release. A failed queue cannot reconstruct bytes already sent. |
 | 298 | Hardware | Two arbitrary full frames contain 3,036 bytes. Even perfectly packed data exceeds SRAM by 988 bytes. Continuous input above the sustained drain rate needs more throughput. |
 | 299 | Hardware | Actual reach, line coding tolerances and galvanic isolation depend on the board front end and cable. |
@@ -232,13 +232,13 @@ a result is explicitly stated.
 | ---: | --- | --- |
 | 309 | Program | More low-speed endpoints require another token comparison, data state and descriptor changes. |
 | 310 | Program | A full control OUT data stage needs packet staging, duplicate suppression, status sequencing and a request dispatcher. |
-| 311 | Program | Store the last reply until ACK and track toggles per endpoint. The dedicated report poll exercises a smaller host transaction. |
-| 312 | Program | Combining retry and interrupt IN requires relocating ACK detection, reserving replay storage and checking each deadline. The overlap endpoint uses its own two machines. |
-| 313 | Program | Queue address and endpoint changes until the status exchange completes. Double-buffer token comparisons. |
+| 311 | Program | **Partly removed here.** The [two-chip run](../experiments/design3/bridge) retained DATA0 after a lost ACK, retried it and sent one Ethernet frame. Each extra endpoint needs toggle state and a place to hold the last reply. |
+| 312 | Program | **Partly removed here.** Interrupt IN and retry coexist on one programmed endpoint. Two machines handle USB. A 723-clock peripheral register update after configuration trades endpoint zero for endpoint one. Control service during polling would need additional scheduling. |
+| 313 | Program | Wait for the status ACK before changing programs. The two-chip run implements that sequence once. Supporting further requests during service would require retaining endpoint zero and buffering token comparisons. |
 | 314 | Program | Stage each packet before publication and reserve a queue entry per live request. Drop invalid requests before they can consume a valid one. |
-| 315 | Program | Reserve store slots explicitly and bound unrelated traffic. The demonstrations forbid competing SPI and arbitrary store clients during the live interval. |
+| 315 | Program | Reserve store slots explicitly and bound unrelated traffic. The network receiver in the two-chip run reserves all 1,024 words. There is no competing SPI or arbitrary store traffic during report service. |
 | 316 | Program | Full-rate EOP sampling costs a cycle-sensitive loop or another observer. Check both SE0 duration and the terminal J. The dedicated report receiver rejects a substituted K. |
-| 317 | Program | **Partly removed here.** The [full-speed startup](../experiments/design3/boot) uses four machines and 1,006 store words. It resets one known device, sends SOFs, verifies both descriptors, assigns an address, selects a configuration and sends the first interrupt report over Ethernet. A bad startup requires a new setup. No hub, arbitrary descriptor parser or general host scheduler. |
+| 317 | Program | **Partly removed here.** The [full-speed startup](../experiments/design3/boot) uses four machines and 1,006 store words. It resets one known device, sends SOFs, verifies both descriptors, assigns an address and selects a configuration. The [two-chip run](../experiments/design3/bridge) continues with seven polls, two new network reports and a retry. A bad startup requires a new setup. No hub, arbitrary descriptor parser or general host scheduler. |
 | 318 | Hardware | Supply host power, bias, protection and suitable differential signalling. Digital packet checks cannot certify electrical compliance. |
 | 327 | Program | Select a mixed-ID receiver or the existing error profile. Combining every feature needs a new instruction and machine allocation. |
 | 328 | Program | A reduced-rate FD trial needs a new parser, phase-dependent timing, payload buffering and FD-specific checksums and stuffing. No line-rate result is claimed. |

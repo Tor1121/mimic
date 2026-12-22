@@ -47,6 +47,12 @@ poll or a delay is pending. E1 preserves the remaining count. A second
 IRQ WAIT can overwrite the saved flag. These are explicit implementation
 choices. The captures alone do not determine every internal transition.
 
+Set the controls while the machines are stopped and before entering
+a wait. Turning measured mode on during a legacy IRQ WAIT can reuse
+an old saved flag number. A forced EXEC child with its own delay
+inherits force permission here and preserves the earlier delay.
+The supplied forced children did not distinguish that behaviour.
+
 Here the evidence is digital. No board-level electrical timing, arbitrary
 nested waits or exact restart count has been verified.
 

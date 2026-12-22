@@ -4,8 +4,17 @@ Open [the offline pin viewer](viewer/mimic.html) locally to follow a USB report
 into an Ethernet frame, then follow a [different reply](loop) back to
 the same USB port. Enter new data to [run the circuit](live) locally.
 Edit both ends of a custom protocol under **Write PIO**.
+There, choose **MOV · E1 option off**, then **MOV · enable bit 0**.
+The same program can now release the line and get a reply. Read the
+[Pico measurements](pico/measured) or compare the [two parked pins](merge/MOV.md).
+Under **Capture**, a second chip watches both links. Try a one-clock
+error on TD− with four probes and then with only three.
 For a start at address zero, see the
-[63-packet startup](boot) with a late choice of report. Or switch to **Page loads** to see a machine wait
+[63-packet startup](boot) with a late choice of report. A separate
+[two-chip run](bridge) starts at USB address zero, rejects a damaged
+network report and transfers two new ones. The first ACK disappears
+on the cable. USB retries and the network still sees one copy.
+Switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).
 Try [teaching the chip from its pins](learn). The host leaves
 before a single example arrives. Under the same traffic that
@@ -36,6 +45,7 @@ complete test results with the matching source ID count for submission.
 | `d1` | C2 with [immediate instruction issue](immediate) |
 | `d2` | Same instructions as D1, [parallel selector and watchdog decode](immediate) |
 | `e1` | C2 plus [the measured RP2040 behaviours](measured). The Pico released the counter one clock after IRQ_FORCE in all 16 rounds, as on main, C2 and E1. Direct issue in D1/D2 missed all 16 |
+| `e2` | E1 with a separate [watchdog correction](variants/watchdog.patch) so an abandoned wait cannot delay its handler. The watchdog is a Mimic extension |
 
 See the [differences and costs](../../docs/design3-compatibility.md),
 [Pico comparison](pico), [SDK loader](pico/SDK.md), [USB report sender](report),
@@ -97,10 +107,10 @@ independent. Set only the ones a program needs.
 | 1 | Reverses and inverts reserved MOV operation 3 as in the saved silicon observations |
 | 2 | Ignores a directly forced instruction's delay, keeping normal program delays |
 | 3 | Makes pins 16…31 read zero for programs expecting unconnected inputs. This hides the virtual signals from pin reads, including both match flags |
-| 4 | In B2, C2, D1, D2 and E1, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
+| 4 | In B2, C2, D1, D2, E1 and E2, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
 | 5 | In D1 and D2, executes a directly written instruction on that bus edge and reads instruction memory at the current PC. Ignores the forced delay regardless of bit 2 |
-| 6 | In E1, selects measured MOV PINS, FIFO, INSTR, child stall, forced execution, IRQ wait and delay behaviour |
-| 7 | In E1, treats the later MOV PINDIRS and WAIT JMPPIN encodings as inactive. Leave clear for those two extensions |
+| 6 | In E1 and E2, selects measured MOV PINS, FIFO, INSTR, child stall, forced execution, IRQ wait and delay behaviour. In E2 a watchdog redirect also discards an abandoned delay |
+| 7 | In E1 and E2, treats the later MOV PINDIRS and WAIT JMPPIN encodings as inactive. Leave clear for those two extensions |
 
 Fair arbitration uses bit 0 at **0x6b** on the builds that support it.
 Call `StoreHost.page_fair()` once at setup. With a quiet host a fresh

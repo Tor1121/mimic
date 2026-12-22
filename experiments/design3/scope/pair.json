@@ -1,0 +1,66 @@
+{
+  "clean": {
+    "clocks": 365403,
+    "boot": 80176,
+    "holdoff": 17123,
+    "cursor": 10,
+    "history_start": -1729,
+    "recording": "22564da3e7ba11a579a7da743405b1c431193ea6ac2e22376c19053d0c754359",
+    "result": {
+      "usb": {
+        "address": 11,
+        "endpoint": 1,
+        "toggle": 0,
+        "token": [
+          1736,
+          1872
+        ],
+        "data": [
+          1886,
+          2286
+        ],
+        "ack": [
+          2301,
+          2373
+        ],
+        "report": "7fc3ff018000a601"
+      },
+      "ethernet": {
+        "frame": [
+          2307,
+          5072
+        ],
+        "pulse": [
+          5072,
+          5086
+        ],
+        "ports": [
+          47000,
+          48000
+        ],
+        "fcs": "02b408d5",
+        "report": "7fc3ff018000a601"
+      },
+      "simultaneous_clocks": 66
+    },
+    "input_sha256": "47cbfe5d438f34c8424455d0dd7c0332c249276943ae1a32ed85f4c99777b4e2",
+    "trace_sha256": "0a78c7556b65b18779078c555c43c659f5ab5b718d7001d76dd2204effd7b784"
+  },
+  "flipped": {
+    "clocks": 365403,
+    "boot": 80176,
+    "holdoff": 17123,
+    "cursor": 10,
+    "history_start": -1729,
+    "recording": "58dba37685746aa23cce8fd217a1d154c3ad7358a2748f791aec697cbda4ef76",
+    "result": {
+      "rejected": "Ethernet FCS"
+    },
+    "input_sha256": "819ff6f3295323f2f570f93c486a8a8baa2b8c6a078f9bfc6d010c18cb8bd498",
+    "trace_sha256": "9849a60c90d9ee7fdf1b56ff55367d7a1cb4b7429d2a794805d73f2af40afb07",
+    "changed": [
+      2575,
+      2580
+    ]
+  }
+}

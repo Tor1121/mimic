@@ -5,8 +5,16 @@ const twoEnds = (() => {
   "use strict";
   function requireThat(ok,message) { if(!ok) throw new Error(message); }
   const idle=0x100;   // idle host chip-select
-  function force(base, bit) {
+  const movMode = mode => ["mov-old","mov-release","mov-drive"].includes(mode);
+  function force(base, bit, mode="off") {
     requireThat(Number.isInteger(bit) && bit>=0 && bit<=7,"Choose bit 0 through 7");
+    if (movMode(mode)) {
+      // Keep the visible data zero. Only the hidden enable changes.
+      const tx=mode==="mov-drive"?11:3;
+      requireThat(base.includes("    out pins, 2 side 0"),"Missing SM1 release");
+      base="; TX "+tx+" · OUT shifts two bits, then MOV tests OSR bit 1.\n"+
+        base.slice(base.indexOf(".program")).replace("    out pins, 2 side 0","    mov pins, osr side 0");
+    }
     if (!bit) return base;
     return base.replace("    nop side 0 [3]",
       "    set x, "+(bit-1)+" side 0\nagain:\n    jmp x-- again side 0 [13]\n    nop side 0 [2]");
@@ -19,7 +27,7 @@ const twoEnds = (() => {
                 "Use a 32-bit unsigned TX word.");
     const writes = [];
     function write(addr, data) { writes.push([addr,data>>>0]); }
-    write(0x6a,active==="sticky"?1:0);
+    write(0x6a,active==="sticky"||active==="mov-old"?1:movMode(active)?0x41:0);
     function install(i,program,tx) {
       const mask = 1 << i, reg=0x20+16*i;
       const side = program.sideCount + Number(program.sideOptional);
@@ -45,7 +53,7 @@ const twoEnds = (() => {
       else writes.push(null);
     }
     install(0,prog,value);
-    install(1,asm.assemble(helper),3);
+    install(1,asm.assemble(helper),active==="mov-drive"?11:3);
     requireThat(writes.length===93,"Upload length");
     const mask=active==="off"?1:3;
     return {prog,writes,enable:mask|mask<<8};
@@ -81,9 +89,9 @@ const twoEnds = (() => {
     };
   }
   function run(api,fresh,asm,{a,b,left,right,mode,bit,n,helper}) {
-    requireThat(["off","legacy","sticky"].includes(mode),"Unknown mode");
+    requireThat(["off","legacy","sticky"].includes(mode)||movMode(mode),"Unknown mode");
     requireThat(Number.isInteger(n) && n>=32 && n<=2048,"Choose 32–2,048 clocks");
-    let plans=[],extra=force(helper,bit);
+    let plans=[],extra=force(helper,bit,mode);
     for(const [name,src,word,setting,aux] of [["A",a,left,mode,extra],["B",b,right,"off",helper]]) {
       try { plans.push(make(src,word,setting,aux,asm)); }
       catch(error) { throw Object.assign(new Error(name+" · "+error.message),{side:name,line:error.line}); }

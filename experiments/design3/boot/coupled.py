@@ -5,42 +5,18 @@ from gzip import compress
 from hashlib import sha256
 import json
 from pathlib import Path
-from struct import pack
 import subprocess
 
 import mimic
 from mimic.asm import assemble
 from mimic.drivers.usb_device import Control, UsbDevice
-from mimic.store import MimicStore, StoreBus, StoreHost
+from mimic.store import StoreBus, StoreHost
 
 from startup import arm, DEVICE, CONFIG, ADDRESS
 from examine import inspect
+from tape import Tape
 
 PROGRAMS = assemble((Path(mimic.__file__).resolve().parents[1] / 'examples/usb_device.pio').read_text())
-
-
-class Tape(MimicStore):
-    """Record only bus transactions, pin samples and observable answers."""
-    def __init__(self):
-        super().__init__()
-        self.raw = bytearray()
-
-    def step(self, pads_in=0, bus=None, mid=None):
-        answer = super().step(pads_in, bus, mid)
-        flags, address, data = int(mid is not None), 0, 0
-        if bus:
-            address = bus[1]
-            if bus[0] == "w":
-                flags |= 2
-                data = bus[2]
-            else:
-                flags |= 4
-                if answer is not None:
-                    flags |= 8
-                    data = answer
-        self.raw.extend(pack("<HHBBIHBxxx", pads_in, mid or 0, flags, address, data & 0xFFFFFFFF,
-                             self.pads_out, self.pads_oe))
-        return answer
 
 
 def replay(simulator, trace):

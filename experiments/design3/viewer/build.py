@@ -55,7 +55,7 @@ def maxima(path):
     return table
 
 
-def build(path, second):
+def build(path, second, compiled=None):
     data = json.loads(path.read_bytes())
     packets = decode(data)
     three = json.loads(second.read_bytes())
@@ -112,6 +112,23 @@ def build(path, second):
             assert len(packed) == 16*(396 if key=="recorder" else 130)
     assert source.count("@@PAIR_DATA@@") == 1
     source = source.replace("@@PAIR_DATA@@", json.dumps(pair).replace("<",r"\u003c"))
+    scope = HERE.parent/"scope"
+    for part, filename in [("JS","live.js"),("UI","controls.js"),
+                           ("HTML","controls.html"),("CSS","controls.css")]:
+        token = "@@SCOPE_" + part + "@@"
+        assert source.count(token) == 1
+        source = source.replace(token, (scope/filename).read_text().rstrip())
+    setup = json.loads((scope/"setup.json").read_bytes())
+    assert set(setup) == {"sender","three","four"}
+    for key, count in [("sender",2792),("three",168),("four",301)]:
+        item = setup[key]
+        raw = zlib.decompress(b64decode(item["data"], validate=True))
+        assert sha256(raw).hexdigest() == item["sha256"] and item["clocks"] == count
+        assert len(raw) == 16*count and set(raw[4::16]) <= {0,2,12}
+        assert set(raw[0::16]) == {8 if key == "sender" else 2}
+        assert set(raw[1::16]) == {0} and raw[-12:-10] == b"\x02\x00"
+    assert source.count("@@SCOPE_SETUP@@") == 1
+    source = source.replace("@@SCOPE_SETUP@@", json.dumps(setup).replace("<",r"\u003c"))
     staged = json.loads((learned/"evidence/fair.json").read_bytes())
     raw = zlib.decompress(b64decode(staged["tape"], validate=True))
     assert sha256(raw).hexdigest() == staged["sha256"] and staged["setup"] == 485
@@ -125,7 +142,7 @@ def build(path, second):
     assert source.count(marker) == 1
     programs = {stem:(live/"wires"/(stem+".pio")).read_text() for stem in ("send","answer","force")}
     source = source.replace(marker, json.dumps(programs).replace("<",r"\u003c"))
-    image = json.loads((live/"image.json").read_bytes())
+    image = json.loads((compiled or live/"image.json").read_bytes())
     assert image["source"] == json.loads((live.parent/"identity.json").read_bytes())["variants"][image["variant"].lower()]["src"]
     assert image["core"] == sha256((live/"words.py").read_bytes()).hexdigest()
     blob = zlib.decompress(b64decode(image["model"], validate=True))
@@ -149,6 +166,9 @@ def build(path, second):
         key = "@@" + token + "@@"
         assert source.count(key) == 1
         source = source.replace(key, json.dumps(obj, separators=(",", ":")).replace("<", r"\u003c"))
+    ids = re.findall(r'\bid="([a-zA-Z][a-zA-Z0-9_-]*)"', source)
+    assert len(ids) == len(set(ids)), "Repeated element ID"
+    assert not re.search(r"@@[A-Z_]+@@", source), "Unexpanded viewer field"
     return source
 
 
@@ -159,6 +179,7 @@ if __name__ == "__main__":
     p.add_argument("trace", type=Path)
     p.add_argument("three", type=Path)
     p.add_argument("html", type=Path)
+    p.add_argument("--image", type=Path, help="Use a freshly compiled image")
     a = p.parse_args()
-    out = build(a.trace, a.three)
+    out = build(a.trace, a.three, a.image)
     a.html.write_text(out)
