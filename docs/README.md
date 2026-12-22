@@ -71,3 +71,5 @@ pages above say what is true now.
 
 The FPGA version of the chip and the steps for its board are in
 [../flow/fpga/de10_standard/README.md](../flow/fpga/de10_standard/README.md).
+For a fixed-wiring Pico and FPGA comparison, see the
+[side-by-side bench guide](../verif/side_by_side/README.md).
