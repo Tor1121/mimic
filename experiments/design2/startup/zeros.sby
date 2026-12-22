@@ -1,0 +1,29 @@
+[tasks]
+words
+full
+wrong
+
+[options]
+words: mode prove
+full: mode cover
+wrong: mode bmc
+wrong: expect fail
+depth 12
+
+[engines]
+words: abc pdr
+~words: smtbmc yices
+
+[script]
+read_verilog mimic_sm.v mimic_fifo.v
+wrong: verilog_defines -DWRONG_BIT
+read_verilog -formal zeros.v
+prep -top zeros -flatten
+async2sync
+
+[files]
+mimic_sm.v
+mimic_fifo.v
+mimic_regs.vh
+zeros.v
+cold-words.vh

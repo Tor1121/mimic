@@ -214,3 +214,46 @@ in the control and the counts on each recorded gate row in the
 notebook. It checks both costs from the simulation end times, using 24 bits per instruction
 write and 40 per ordinary transfer. It also tries six deliberate
 errors per route, including a missing write and a wrong end time.
+
+## Can a pause spoil the cold start?
+
+Run the [proofs](check_cold.py) against the same source tree you gave
+the pin test. The command requires the formal tools and both solvers
+used by the repository. Supply `--keep` and a new directory to inspect
+the witnesses. Use the same command on the frozen chip.
+
+```sh
+python3 -B experiments/design2/startup/check_cold.py "$candidate"
+```
+
+The script records the instruction and register values sent by
+`clear_at_power_on`. A mock status port reports busy once in each
+half, then reports the stop position. The script refuses any other
+store traffic. It checks two parts of the circuit separately.
+
+* [Machine and FIFO](zeros.v). From reset, take the driver's one
+  instruction and wrap setting. Allow any machine enable, FIFO pop,
+  pin levels, interrupts and other program words. At PC 0 every
+  accepted push is zero. So is every available queue word. A cover
+  fills the queue, stalls the machine and then pushes and pops on
+  the same edge. A control corrupts the low bit between them.
+* [Store](cold.v). Any number of clocks can separate commands or
+  status polls. A clock may be spent using the core bus instead.
+  The queue may run empty at any time. Its words are zero by the
+  first proof. At the memory port the proof counts actual writes,
+  checks their addresses and data and permits just one refresh read.
+  It cuts the output of the RTL memory array to avoid assuming its
+  initial zeros. Only the response to a read supplies zero. All other
+  cycles may supply any value. The controls write the pointer first
+  or let the memory return a wrong value on a valid read.
+
+The run should show two proofs, two reachable examples and three
+expected failures. The script checks which assertion fails and at
+what step. An unrelated error or an incomplete induction fails the
+run. Read the bounds as steps in these small circuits. The pin test
+measures the full startup time.
+
+**What I did not check.** The proofs start with a correctly loaded
+machine and valid host commands. They do not model serial framing,
+delivery of those writes, SRAM failure or a second memory user. If
+the host or machine stops forever, completion is not guaranteed.

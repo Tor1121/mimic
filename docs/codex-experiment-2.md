@@ -3731,3 +3731,34 @@ a false success message and two file names pointing to the same chip.
 **What I did not check.** These are controls for a new comparison at
 `c4a2562`. The full comparison is running. The replay observes pad
 levels, enables and answers to reads on the RTL model of each chip.
+
+## Can delays in a cold start expose the SRAM?
+
+**The first read always follows a write to the same address.**
+[Two proofs](../experiments/design2/startup/README.md#can-a-pause-spoil-the-cold-start)
+passed on both the frozen source and the candidate. The first followed
+the instruction used by the driver through machine 0 and its real queue.
+It proved that the program stays at PC 0, drives no pins and makes
+only zeros available. The queue can fill and then resume. That example
+was reachable at step 7.
+
+The second proof gave the store any gaps between words and between
+host commands. The SRAM output could have any value except on the
+clock it returned a requested word. The proof checked all capture
+registers for reads and followed every write. The only read is the
+refresh of word zero after it was written. A successful finish requires
+all 1,024 writes of zero in order. With a word always available, the
+solver reached the end at step 1,034. These steps omit the SPI traffic.
+
+My first induction failed because I tracked the stream position only
+when the host selected its register. During a long pause the proof lost
+track of the position. I checked the actual address and stop registers
+on every clock. Induction then passed. Corrupting a queue word failed
+at step 3. Writing the store pointer first failed at step 3 too.
+Allowing a bad SRAM response failed at step 7. All three checks
+require a trace from reset.
+
+**What I did not check.** The two proofs assume the driver has loaded
+the instruction and configuration correctly and has exclusive use
+of the store. They prove safe access through pauses, with no promise
+of completion if the host or machine stops. No hardware changed.

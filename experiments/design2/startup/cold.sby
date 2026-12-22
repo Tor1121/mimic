@@ -1,0 +1,42 @@
+[tasks]
+order proof
+finish witness
+early broken
+noise broken
+
+[options]
+proof: mode prove
+proof: depth 12
+witness: mode cover
+witness: depth 1040
+broken: mode bmc
+broken: expect fail
+broken: depth 12
+
+[engines]
+proof: smtbmc yices
+witness: btor btormc
+broken: smtbmc yices
+
+[script]
+read_verilog mimic_store.v
+proc
+expose -input mimic_store/w:m_dout
+expose mimic_store/w:m_ren mimic_store/w:m_wen mimic_store/w:m_addr mimic_store/w:m_din
+expose mimic_store/w:ahead_q mimic_store/w:pg_data_q mimic_store/w:tx_word_q mimic_store/w:ans_q
+expose mimic_store/w:ptr mimic_store/w:rx_have mimic_store/w:rx_word mimic_store/w:last_rd
+expose mimic_store/w:pg_busy mimic_store/w:pend mimic_store/w:tx_run mimic_store/w:refill
+expose mimic_store/w:rx_run mimic_store/w:rx_addr mimic_store/w:rx_end mimic_store/w:rx_sm
+expose mimic_store/w:rx_wr mimic_store/w:rx_look mimic_store/w:rx_bytes mimic_store/w:rx_poke
+finish: verilog_defines -DALWAYS_READY
+early: verilog_defines -DTOUCH_POINTER
+noise: verilog_defines -DBAD_RESPONSE
+read_verilog -formal cold.v
+prep -top initialization -flatten
+async2sync
+
+[files]
+mimic_store.v
+mimic_regs.vh
+cold.v
+cold-words.vh
