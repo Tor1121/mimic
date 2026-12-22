@@ -1,0 +1,240 @@
+; SPDX-License-Identifier: Apache-2.0
+; SM0 keeps the last eight bytes of a 60-byte Ethernet body. All
+; fifteen words go to SM1, with no intermediate host copy.
+.program capture_reply
+.side_set 3 opt
+idle:
+    jmp pin idle
+seek:
+    jmp pin start
+    jmp seek
+start:
+    set y, 12        side 1
+prefix:
+    set x, 31
+bits:
+    in pins, 1
+    jmp x-- bits
+    push
+    jmp y-- prefix
+    set x, 31
+lower:
+    in pins, 1
+    jmp x-- lower
+    mov osr, isr
+    push
+    set x, 31
+upper:
+    in pins, 1
+    jmp x-- upper
+    mov y, isr
+    push
+    set x, 31
+fcs:
+    in pins, 1
+    jmp x-- fcs
+    in pins, 1
+    mov x, null
+public end:
+    set pins, 5
+
+; SM0 waits for both checksums if and only if length and FCS pass.
+; SM1 asserts IRQ3 on completion. IRQ4 marks any mismatch. IRQ5
+; releases SM1 to the encoder or asks it to flush a partial packet.
+.program reply_verdict
+.side_set 3 opt
+    mov x, !x
+    jmp x-- reject
+    mov isr, osr
+    mov osr, pins
+    out x, 1         side 0
+    jmp !x reject
+wait_result:
+    mov osr, pins
+    out null, 27
+    out x, 1
+    jmp !x wait_result
+    out x, 1
+    jmp !x accept
+reject:
+    irq 7            side 0
+    irq 4
+    irq 5
+dropping:
+    mov x, status
+    jmp !x dropped
+    jmp dropping
+dropped:
+    irq clear 3
+    irq clear 4
+    set pins, 0
+accept:
+    irq clear 3
+    irq 5
+    mov osr, pins
+    out null, 25
+    out x, 1
+    mov osr, isr
+    jmp !x data0
+    set pins, 6
+data0:
+    set pins, 1
+
+; The remaining programs are relocatable fragments for SM1 pages.
+; The host places them back to back and relocates local jumps.
+; Build a 16-bit initial residual. MOV inserts one bit without
+; incrementing the counter. Only 31 bits shift, avoiding a PUSH.
+.program constant16
+    set x, 0
+    mov isr, ::x
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    in null, 16
+    mov y, isr
+
+; Preserve ISR and Y. Always drain queued words first on abort.
+.program get_word
+again:
+    mov x, status
+    jmp !x take
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x again
+    irq clear 5
+    set pins, 9
+take:
+    pull
+
+; Compare a dynamic incoming word with a constant built in ISR.
+; Preserve the running checksum in Y across this comparison.
+.program hold_sum
+    mov x, osr
+    mov osr, y
+    mov y, isr
+    jmp x!=y mismatch
+    jmp restore
+mismatch:
+    irq 4
+restore:
+    mov y, osr
+
+; Word 4 begins with length bytes 00 2e. Leave the changing
+; IP identification in OSR, checksum residual in Y.
+.program ip_size
+    mov isr, y
+    out x, 9
+    jmp !x high
+    irq 4
+high:
+    out x, 7
+    set y, 23
+    jmp x!=y mismatch
+    jmp restore
+mismatch:
+    irq 4
+restore:
+    mov y, isr
+
+; Word 6 begins with the computed IPv4 checksum. The following
+; two bytes are the start of the source address, c0 00.
+.program ip_result
+    out x, 16
+    jmp x!=y mismatch
+    out x, 6
+    jmp !x high
+    jmp mismatch
+high:
+    out x, 10
+    set y, 3
+    jmp x!=y mismatch
+    jmp finish
+mismatch:
+    irq 4
+finish:
+    mov isr, null
+
+; An all-zero checksum means UDP checksum checking was disabled.
+; Reject it even when the sum would otherwise be correct.
+.program require_checksum
+    mov isr, osr
+    out x, 16
+    jmp !x disabled
+    jmp restore
+disabled:
+    irq 4
+restore:
+    mov osr, isr
+
+; Subtract one byte (or one nibble) from the running 16-bit sum.
+; On borrow Y wraps to all ones. One more decrement gives the
+; desired result modulo 65535. No second borrow in the same byte
+; is possible. Rotate right by the same width for the next piece.
+.program subtract
+public width:
+    out x, 8
+    jmp test
+decrement:
+    jmp y-- test
+    jmp y-- test
+test:
+    jmp x-- decrement
+    mov isr, y
+    in y, 16
+    mov isr, isr               ; clear count before inserting a second copy
+    in y, 16
+public rotate:
+    in null, 8
+public save_bits:
+    mov x, osr
+    mov osr, isr
+    out y, 16
+public restore_bits:
+    mov osr, x
+
+; Two application marker bytes 4d 49 in the high half of word 10.
+.program marker
+    mov isr, y
+    out x, 4
+    set y, 13
+    jmp x!=y mismatch
+    out x, 4
+    set y, 4
+    jmp x!=y mismatch
+    out x, 4
+    set y, 9
+    jmp x!=y mismatch
+    out x, 4
+    set y, 4
+    jmp x!=y mismatch
+    jmp restore
+mismatch:
+    irq 4
+restore:
+    mov y, isr
+
+; SM1. Await permission from SM0 before using the USB path.
+.program udp_result
+    jmp !y correct
+    irq 4
+correct:
+    irq 3
+poll:
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x poll
+    mov osr, pins
+    out null, 18
+    out x, 1
+    jmp !x send
+    irq clear 5
+    set pins, 9
+send:
+    mov isr, null
+    irq clear 5
+    set pins, 3

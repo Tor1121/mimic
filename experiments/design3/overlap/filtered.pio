@@ -1,0 +1,218 @@
+; SPDX-License-Identifier: Apache-2.0
+; SM0 sees the wire and keeps the live bytes. SM1 gets each word
+; through its TX link for independent comparison. An extra bit or
+; an early watchdog still leads to the length check, with X != -1.
+.program inspect
+.side_set 3 opt
+idle:
+    jmp pin idle
+seek:
+    jmp pin header
+    jmp seek
+public header:
+    set y, 13       side 1     ; 13 prefix words and the first data word
+word:
+    set x, 31
+skip:
+    in pins, 1
+    jmp x-- skip
+    push
+    jmp y-- word
+    set x, 31
+mirror:
+    in pins, 1
+    jmp x-- mirror
+    mov osr, !isr
+    push
+    set x, 31
+upper:
+    in pins, 1
+    jmp x-- upper
+    mov y, isr
+    push
+    set x, 31
+last:
+    in pins, 1
+    jmp x-- last
+    push
+    set x, 31
+fcs:
+    in pins, 1
+    jmp x-- fcs
+    in pins, 1
+    mov x, null                ; overlong
+public end:
+    set pins, 5                ; common verdict page
+
+; Verify length, FCS and the positive result from SM1. Keep the
+; original CRC owner and result across the page change. On any error
+; have the comparison machine drop its partial packet and re-arm.
+.program verify
+.side_set 3 opt
+    mov x, !x
+    jmp x-- reject
+    mov isr, osr
+    mov osr, pins
+    out x, 1         side 0
+    jmp !x reject
+    out null, 26
+    out x, 2                   ; IRQ3 = all arrived, IRQ4 = mismatch
+    jmp x-- test
+test:
+    jmp !x accept              ; exactly 1
+reject:
+    irq 7            side 0    ; sticky invalid frame
+    irq 4                      ; force abort even for a short packet
+    irq 5
+dropping:
+    mov x, status
+    jmp !x dropped
+    jmp dropping
+dropped:
+    irq clear 3
+    irq clear 4
+    set pins, 0
+accept:
+    irq clear 3                ; reserve IRQ3 for the USB encoder
+    irq 5
+confirm:
+    mov x, status
+    jmp !x ready
+    jmp confirm
+ready:
+    mov osr, pins
+    out null, 25
+    out x, 1                   ; IRQ1, current DATA PID
+    mov osr, isr
+    jmp !x data0
+    set pins, 6
+data0:
+    set pins, 1
+
+; SM1 pages 9..21. One fixed 32-bit header word per page. A MOV
+; inserts the first two bits without incrementing the shift count.
+; Six INs supply the other 30. No word is pushed into the USB queue.
+.program compare_word
+    set x, 0
+    mov isr, ::x
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    mov y, isr
+    mov isr, null
+watch:
+    mov x, status
+    jmp !x take
+    mov osr, pins
+    out null, 19
+    out x, 1                   ; abort requested by SM0
+    jmp !x watch
+    irq clear 5
+    set pins, 9
+take:
+    pull
+    mov x, osr
+    jmp x!=y mismatch
+    set x, 0
+public pass_word:
+    set pins, 10
+mismatch:
+    irq 4
+    set x, 0
+public fail_word:
+    set pins, 10
+
+; SM1 pages 22 and 23. Compare a report word with the inverse
+; supplied immediately after it. A stopped sender cannot leave
+; the program blocked on a PULL.
+.program compare_pair
+    jmp !x first               ; X = 0 on arrival from preceding page
+    wait 1 irq 5               ; X = 1 on verdict wait, including timeout
+    mov osr, pins              ; snapshot IRQ4 before SM0 clears it
+    out null, 18
+    out x, 1
+    jmp !x encode
+    set pins, 9
+encode:
+    set pins, 3
+first:
+    mov x, status
+    jmp !x take
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x first
+    jmp reset
+take:
+    pull
+    mov y, !osr
+second:
+    mov x, status
+    jmp !x check
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x second
+reset:
+    irq clear 5
+    set pins, 9
+check:
+    pull
+    mov x, osr
+    jmp x!=y fail
+    jmp done
+fail:
+    irq 4
+public done:
+    irq 3                      ; first pair substitutes SET X, 0
+    set x, 1                   ; then SET PINS, 23. Second pair wraps.
+
+; On ACK, start comparing the next header. Otherwise convert the
+; retained report again with exactly the same PID.
+.program checked_ack
+    jmp x-- guard
+    jmp sample [1]
+failed:
+    irq 4
+    irq 4
+    mov isr, null
+    irq 5
+    set pins, 3
+guard:
+    jmp x-- failed
+    set x, 1
+    wait 1 gpio 18
+    nop
+    irq clear 2
+    set x, 14
+    wait 1 pin 0 [1]
+    mov osr, pins
+    out pc, 2
+sample:
+    in pins, 2 [2]
+    jmp x-- sample
+    jmp pin low [3]
+    jmp failed
+low:
+    jmp pin last
+    jmp failed
+last:
+    mov x, isr
+    jmp x!=y failed
+    mov isr, null
+    mov osr, pins
+    out x, 2
+    set y, 2
+    jmp x!=y failed
+    irq clear 4
+    irq 5
+    set pins, 9

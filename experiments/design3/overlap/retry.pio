@@ -1,0 +1,159 @@
+; SPDX-License-Identifier: Apache-2.0
+; Preserve all eight report bytes until a correct acknowledgement.
+; SM0 uses X for loop counts and as the bit from the CRC unit. Y
+; retains the high word. ISR protects the low word during calculation.
+.program remember
+.side_set 3 opt
+    in null, 7
+public pid_lo:
+    set x, 7
+    in x, 5
+public pid_hi:
+    set x, 12
+    in x, 4
+    in osr, 16
+    push
+    mov isr, osr
+    in y, 16
+    push
+    mov isr, osr               ; keep low word
+    set x, 31        side 5
+lower:
+    out null, 1
+    jmp x-- lower
+    mov osr, y
+    set x, 31
+upper:
+    out null, 1
+    jmp x-- upper
+    mov osr, isr               ; restore low word, SEND leaves OSR alone
+    mov isr, y       side 7
+    out x, 1                   ; first 5 USB CRC bits
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    set pins, 7
+
+; Finish the remaining 11 bits. The CRC unit holds its state while
+; the page changes. Unroll the send so neither payload register moves.
+.program finish
+.side_set 3 opt
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    push             side 0
+    irq 3
+    set pins, 8
+
+; SM0 page 8. IRQ5 signals completion. Sample IRQ[5:1] together.
+; IRQ4 records a failed attempt. IRQ1 is the PID of the last offer.
+; IRQ2 and IRQ3 must already be clear. Neither can be raised by a NAK.
+.program route
+.side_set 3 opt
+answer:
+    mov x, status
+    jmp !x answer
+    mov isr, osr
+    mov osr, pins
+    irq clear 5
+    out null, 25
+    out pc, 5
+invalid:
+    jmp invalid
+next1:
+    irq 1
+    set pins, 5
+next0:
+    irq clear 1
+    set pins, 0
+same0:
+    mov osr, isr
+    set pins, 1
+same1:
+    mov osr, isr
+    set pins, 6
+public accepted:
+    jmp next1                  ; 16, valid ACK of DATA0
+    jmp next0
+    jmp invalid
+    jmp invalid
+    jmp invalid
+    jmp invalid
+    jmp invalid
+    jmp invalid
+public retry:
+    jmp same0                  ; 24, retry DATA0
+    jmp same1
+    jmp invalid
+    jmp invalid
+    jmp invalid
+    jmp invalid
+    jmp invalid
+    jmp invalid
+
+; SM1. An invalid ACK, even a wrong first pair or a delayed J, asks
+; SM0 to repeat the same packet. Clear the partial ISR on both paths.
+.program decide
+    jmp x-- guard
+    jmp sample [1]             ; K
+failed:
+    irq 4                      ; J instead of K, or a later mismatch
+    irq 4                      ; SE1
+complete:
+    mov isr, null
+    irq 5
+    set pins, 3
+guard:
+    jmp x-- failed             ; 0 at entry, nonzero after a timeout
+    set x, 1
+    wait 1 gpio 18
+    nop                        ; SM2 holds IRQ0 through this ACK
+    irq clear 2
+    set x, 14
+    wait 1 pin 0
+    nop
+    mov osr, pins
+    out pc, 2
+sample:
+    in pins, 2 [2]
+    jmp x-- sample
+    jmp pin low [3]
+    jmp failed
+low:
+    jmp pin last
+    jmp failed
+last:
+    mov x, isr
+    jmp x!=y failed
+    nop
+    mov osr, pins
+    out x, 2
+    set y, 2
+    jmp x!=y failed
+    irq clear 4
+    jmp complete

@@ -1,0 +1,94 @@
+; SPDX-License-Identifier: Apache-2.0
+; Digital full-speed interrupt IN. Two ticks are two 48 MHz clocks.
+; D- first, D+ next, K=1, J=2. Neither machine uses the shared coder.
+; SM1 samples both lines two clocks after seeing the first K, and
+; every four thereafter. The exact token includes SYNC, PID, stuffed
+; bits, address, endpoint and CRC5. Configuration supplies both 16-pair
+; windows and patches the three labelled constants for the tail.
+.program in_match
+discard:
+    wait 1 gpio 26             ; first comparator sees SE0, not Ethernet
+.wrap_target
+public listen:
+    mov isr, osr               ; protect second window
+    .word 0x80a1               ; PULL PEEK with EXTCTRL.TX_PEEK
+    mov y, osr
+    mov osr, isr
+    wait 1 pin 0
+    set x, 14
+head:
+    in pins, 2 [2]
+    jmp x-- head
+    in pins, 2
+    mov x, isr
+    jmp x!=y discard
+    set x, 14
+body:
+    in pins, 2 [1]
+    mov y, osr
+    jmp x-- body
+    in pins, 2
+    mov x, isr
+    jmp x!=y discard
+public count:
+    set x, 1                   ; 0..2 extra symbols and two SE0 samples
+tail:
+    in pins, 2 [2]
+    jmp x-- tail
+    jmp pin check              ; second comparator sees J in the EOP
+    jmp listen
+check:
+public align:
+    in null, 28                ; align 2..4 pairs and discard old bits
+    mov x, isr
+public suffix:
+    set y, 0                   ; exact extra pairs and both SE0s
+    jmp x!=y listen
+    irq wait 0                 ; stop listening while SM2 drives
+.wrap
+
+; SM2. Flag 6 publishes the report only after the last FIFO write.
+; Hold the precomputed NAK in Y permanently. With autopull off, even
+; a NAK halfway through a host write cannot steal a report word.
+.program in_reply
+    jmp quiet                  ; 0 = SE0 where J should be
+    jmp quiet                  ; 1 = K
+    irq set 1                  ; 2 = J. Host compares the ISR
+.wrap_target
+public quiet:                  ; 3 = SE1, also the normal idle entry
+    wait 1 gpio 16             ; IRQ0 without clearing it
+    mov x, status              ; all ones when a packet is ready
+    jmp !x empty
+    irq clear 6
+    pull
+    out x, 8                   ; number of symbols minus one
+    irq set 2                  ; expect a handshake after data only
+    jmp begin
+empty:
+    mov osr, y
+    set x, 15 [2]
+begin:
+    set pindirs, 3
+more:
+    pull ifempty
+    out pins, 2
+    jmp x-- more [1]           ; four clocks per symbol
+    nop                        ; last symbol has no following PULL
+    set pins, 0 [7]
+    set pins, 2 [3]
+    set pindirs, 0
+    irq clear 0
+    wait 1 irq 2               ; timeout returns to quiet after NAK
+    wait 1 pin 0               ; bounded wait for an ACK
+    set x, 15
+ack:
+    in pins, 2 [2]
+    jmp x-- ack
+    jmp pin low [3]            ; first SE0, else fall through to WRAP
+.wrap
+low:
+    jmp pin back [3]           ; second SE0
+    jmp quiet
+back:
+    mov osr, pins              ; sample J on time
+    out pc, 2                  ; only index 2 records a handshake
