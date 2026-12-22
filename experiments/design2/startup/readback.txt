@@ -42,3 +42,48 @@ Netlist e29f9891e3e61ffa535d3e1548e1c91b604a2f2ff95054490f08767178b2603d
 INITIALIZED rises=9104 transfers=18 writes=1024 reads=1
 PASS initialized rises=66668 transfers=172 writes=34 reads=36 bits=5534
 readback.sv:138: $finish called at 1388965450 (1ps)
+
+### reserve/combined/joined-40.json
+MHz 48
+Netlist 6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da
+CONTROL word=34 read=57359 state=57360 miso=57659 duration=5
+readback.sv:138: $finish called at 1201497418 (1ps)
+
+PASS poll rises=58323 transfers=156 writes=35 reads=36 bits=5534
+readback.sv:138: $finish called at 1215097418 (1ps)
+
+MHz 48
+Netlist 6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da
+INITIALIZED rises=9104 transfers=18 writes=1024 reads=1
+PASS initialized rises=66668 transfers=172 writes=34 reads=36 bits=5534
+readback.sv:138: $finish called at 1388965450 (1ps)
+
+### reserve/combined/joined-47.json
+MHz 48
+Netlist b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d
+CONTROL word=34 read=57359 state=57360 miso=57659 duration=5
+readback.sv:122: $finish called at 1201497418 (1ps)
+
+PASS poll rises=58323 transfers=156 writes=35 reads=36 bits=5534
+readback.sv:122: $finish called at 1215097418 (1ps)
+
+MHz 48
+Netlist b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d
+INITIALIZED rises=9104 transfers=18 writes=1024 reads=1
+PASS initialized rises=66668 transfers=172 writes=34 reads=36 bits=5534
+readback.sv:138: $finish called at 1388965450 (1ps)
+
+### reserve/combined/joined-48.json
+MHz 48
+Netlist 308bde23768a207a764702546be97e0fb48bf9aa0d9757b1ba4725834a7eea59
+CONTROL word=34 read=57359 state=57360 miso=57659 duration=5
+readback.sv:138: $finish called at 1201497418 (1ps)
+
+PASS poll rises=58323 transfers=156 writes=35 reads=36 bits=5534
+readback.sv:138: $finish called at 1215097418 (1ps)
+
+MHz 48
+Netlist 308bde23768a207a764702546be97e0fb48bf9aa0d9757b1ba4725834a7eea59
+INITIALIZED rises=9104 transfers=18 writes=1024 reads=1
+PASS initialized rises=66668 transfers=172 writes=34 reads=36 bits=5534
+readback.sv:138: $finish called at 1388965450 (1ps)

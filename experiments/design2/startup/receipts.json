@@ -37,5 +37,44 @@
     ],
     "stored_bits": 5534,
     "forced_unknown_at": 150
+  },
+  {
+    "layout": "reserve/combined/joined-40.json",
+    "transcript_sha256": "e872f638f26a89aefa2caa2192d43bb5e32702e48490f279a23e42baecc0582e",
+    "request": 40,
+    "nl_sha256": "6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da",
+    "sampled_edges_sha256": "50b947c517a4afb2f1e6155e1d283f7100055166430f86d1653703f385670552",
+    "rises": [
+      56422,
+      56422
+    ],
+    "stored_bits": 5534,
+    "forced_unknown_at": 150
+  },
+  {
+    "layout": "reserve/combined/joined-47.json",
+    "transcript_sha256": "3d23a4c0e504021cc2f234c7bc6b01abe6bea3aaa96ca92cf45db6547ec3904f",
+    "request": 47,
+    "nl_sha256": "b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d",
+    "sampled_edges_sha256": "50b947c517a4afb2f1e6155e1d283f7100055166430f86d1653703f385670552",
+    "rises": [
+      56422,
+      56422
+    ],
+    "stored_bits": 5534,
+    "forced_unknown_at": 150
+  },
+  {
+    "layout": "reserve/combined/joined-48.json",
+    "transcript_sha256": "30239b73580611c52b8d0990b9ff5e24e65103f43df9aa24795865b9a6888d8d",
+    "request": 48,
+    "nl_sha256": "308bde23768a207a764702546be97e0fb48bf9aa0d9757b1ba4725834a7eea59",
+    "sampled_edges_sha256": "50b947c517a4afb2f1e6155e1d283f7100055166430f86d1653703f385670552",
+    "rises": [
+      56422,
+      56422
+    ],
+    "stored_bits": 5534,
+    "forced_unknown_at": 150
   }
 ]

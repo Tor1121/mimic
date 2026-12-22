@@ -58,3 +58,39 @@ PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
 PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
 PASS saved bit rises=99822 transfers=243 state=5534
 last_pins.sv:113: $finish called at 2079686360 (1ps)
+### reserve/combined/joined-40.json
+Netlist 6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da
+Commands a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a
+FATAL: last_pins.sv:18: unknown pin after rise 150
+       Time: 3114783  Scope: saved_crc
+FATAL: last_pins.sv:19: unknown state after rise 150
+       Time: 3114783  Scope: saved_crc
+PACKET bytes=65 ok=1 poll=40 writes=34 reads=35
+PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
+PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
+PASS saved bit rises=99822 transfers=243 state=5534
+last_pins.sv:113: $finish called at 2079686360 (1ps)
+### reserve/combined/joined-47.json
+Netlist b07c69514ff263ff9d9126e7b1b0ec21bb8d612dabb1637f5dc831a1da9f5d9d
+Commands a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a
+FATAL: last_pins.sv:18: unknown pin after rise 150
+       Time: 3114783  Scope: saved_crc
+FATAL: last_pins.sv:19: unknown state after rise 150
+       Time: 3114783  Scope: saved_crc
+PACKET bytes=65 ok=1 poll=40 writes=34 reads=35
+PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
+PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
+PASS saved bit rises=99822 transfers=243 state=5534
+last_pins.sv:113: $finish called at 2079686360 (1ps)
+### reserve/combined/joined-48.json
+Netlist 308bde23768a207a764702546be97e0fb48bf9aa0d9757b1ba4725834a7eea59
+Commands a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a
+FATAL: last_pins.sv:18: unknown pin after rise 150
+       Time: 3114783  Scope: saved_crc
+FATAL: last_pins.sv:19: unknown state after rise 150
+       Time: 3114783  Scope: saved_crc
+PACKET bytes=65 ok=1 poll=40 writes=34 reads=35
+PACKET bytes=64 ok=1 poll=39 writes=34 reads=34
+PACKET bytes=65 ok=0 poll=40 writes=34 reads=35
+PASS saved bit rises=99822 transfers=243 state=5534
+last_pins.sv:113: $finish called at 2079686360 (1ps)

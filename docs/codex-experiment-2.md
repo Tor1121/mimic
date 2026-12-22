@@ -3181,8 +3181,8 @@ board simulations. A fourth run drove pad 0 high and every other
 spare pin low from time zero. It completed without an unknown on
 any pin or any of the 5,534 stored bits after the monitor started.
 
-All four cases gave the same replies and times on the ordinary
-40% route and on the 47% route with more hold margin. The
+All four cases gave the same replies and times on each of the
+three ordinary routes and all three with more hold margin. The
 [saved checksums](../experiments/design2/startup/board-runs.tsv)
 cover all 349 requests on each route in each case.
 
@@ -3674,24 +3674,38 @@ Ethernet packet. It cannot establish a cable jitter limit.
 
 ### Does changing the placement affect the startup result?
 
-**All six driven runs passed.** The three original routes each saw
+**All twelve driven runs passed.** Each of the six layouts saw
 a complete 64-byte packet with pad 0 low and again with it high.
 The test checked 5,534 stored bits and all outputs after both edges
 of each clock. The floating-pad control reproduced the same first
 bad sample. The monitor caught the injected X on every route.
+The top three rows are the ordinary routes. The bottom three
+include the extra delay cells.
 
 | Requested density | Routed Verilog SHA-256 prefix | Rises with pad 0 low | Rises with pad 0 high | First X in n0 when open | Injected X caught |
 | ---: | --- | ---: | ---: | --- | --- |
 | 40% | [`edc025a03d15`](../experiments/design2/results/routed-40.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
 | 47% | [`f6e591fd5e14`](../experiments/design2/results/routed-47.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
 | 48% | [`e29f9891e3e6`](../experiments/design2/results/routed-48.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+| 40% | [`6812a5f9936d`](../experiments/design2/reserve/combined/joined-40.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+| 47% | [`b07c69514ff2`](../experiments/design2/reserve/combined/joined-47.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
+| 48% | [`308bde23768a`](../experiments/design2/reserve/combined/joined-48.json) | 56,422 | 56,422 | Fall after 98 | Rise 150 |
 
 The [transcript check](../experiments/design2/startup/README.md#compare-different-routes)
 matched the full netlist hashes. The 72 printed edge observations
 per route were identical, with SHA-256 prefix `50b947c517a4`. A
 wrong netlist, a changed reset edge, two low runs, a wrong injection
 time, an unknown frame bit and an extra fatal error each failed this
-check on all three logs.
+check on all six logs.
+
+There is a separate warning in the equivalence proof. The proof
+cuts the circuit at the stored bits and SRAM. That lets the
+solver try arbitrary input values. On the routed side, the 5,525
+bits it calls undriven are 18 inputs, 16 memory data bits, 2,963
+latches and 2,528 flip-flop values. On the RTL side, 17 inputs,
+16 memory bits, 2,963 latches and 2,543 flip-flop values give
+5,539. Those numbers describe the inputs to the proof. The
+independent pin simulation keeps the circuit connected.
 
 My first 47% compilation ran out of memory under a 540,000 kB limit
 I had set. It supplied no simulation result. I lifted the process
@@ -3702,8 +3716,7 @@ The notebook test found two apparent timing rows for each route.
 I linked the netlist hash instead. A [separate test](../experiments/design2/test_startup.py)
 checks these rows against the complete saved transcripts.
 
-**What I did not check.** These are the original three routes with
-zero-delay gates. The extra hold cells require a separate check.
+**What I did not check.** These six runs use zero-delay gates.
 This test says nothing about the voltage on a physically open pin.
 
 ### Why one edit does not build
@@ -3917,7 +3930,9 @@ runs use 48 MHz. The percentages are placement requests.
 | Original 40%, [`edc025a03d15`](../experiments/design2/results/routed-40.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
 | Original 47%, [`f6e591fd5e14`](../experiments/design2/results/routed-47.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
 | Original 48%, [`e29f9891e3e6`](../experiments/design2/results/routed-48.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
+| Extra hold 40%, [`6812a5f9936d`](../experiments/design2/reserve/combined/joined-40.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
 | Extra hold 47%, [`b07c69514ff2`](../experiments/design2/reserve/combined/joined-47.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
+| Extra hold 48%, [`308bde23768a`](../experiments/design2/reserve/combined/joined-48.json) | 57,359 | 57,360 | 57,659 | 58,323 | 66,668 |
 
 All inputs were driven from the first clock. Both versions read
 the complete 65-byte frame and its good verdict through SPI.
@@ -3927,7 +3942,7 @@ The RTL check followed 60 bits from the read-ahead register to
 MISO. The gate test checked every output, 2,571 flip-flops and
 2,963 latches after each rising and falling edge. Only the separate
 control accepted an X. The 47% test used the extracted netlist
-`b07c69514ff2` while the final physical checks were running.
+`b07c69514ff2`. Its full hash matched the finished build.
 
 **What I did not check.** This is an opt-in program. Other programs
 can still read unwritten SRAM. I did not clear the whole memory,
@@ -3963,18 +3978,18 @@ The host then ran the unmodified store receiver, which fetched word
 rising edges in total, including reset, setup and the entire read.
 
 The cold start passed for 66,668 rising edges on each original
-route and the 47% route with extra hold. Every input was driven
+route and all three with extra hold. Every input was driven
 and all outputs and 5,534 stored bits were checked twice a clock.
 Each run checked 1,024 consecutive writes of zero, one refresh of
 word zero, then the 34 original frame writes and 36 reads. No memory
 value was forced. The [transcripts](../experiments/design2/startup/readback.txt)
-give both tests for all three original layouts. The 40% netlist
+give both tests for all six layouts. The original 40% netlist
 matches build `50691903293`. At 48% the first attempt stopped after
 the control. I reran both cases and used only the complete log.
 
 The [check](../experiments/design2/test_store_receipts.py) matched
-all three pairs of transcripts to the routing records and notebook.
-It rejected 18 deliberate errors, including a missing write, a wrong
+all six pairs of transcripts to the routing records and notebook.
+It rejected 36 deliberate errors, including a missing write, a wrong
 time and a netlist from a different route.
 
 **What I did not check.** A warm reset retains data which this option
@@ -4238,9 +4253,9 @@ The [pin test](../experiments/design2/startup/last_pins.py) sends
 good frames of 65 and 64 bytes and a bad one of 65 bytes. It uses
 the CRC again before reading the first and last results. RTL at
 40 MHz took 82,517 rising edges and 241 SPI transfers. At 48 MHz,
-[RTL and all three original routes](../experiments/design2/startup/saved.txt)
-each took 99,822 edges and 243 transfers. The 47% extra hold
-netlist gave the same results. Every byte and verdict matched. The
+[RTL and all six routes](../experiments/design2/startup/saved.txt)
+each took 99,822 edges and 243 transfers.
+Every byte and verdict matched. The
 [transcript test](../experiments/design2/test_saved_receipts.py)
 checks both short pulses, the writes, the extra reads, the SPI
 counts and the finish time. Changing the netlist checksum or any
@@ -4325,7 +4340,7 @@ I [traced the reset wires](../experiments/design2/startup/README.md#how-long-doe
 to all 5,534 storage cells on each netlist. On the 48% route reset
 takes up to 11,586 ps to reach the last reset input. At 10,416 ps
 it is still on the way to 68 instruction latches in words 16 to 23
-of machine 1. On the three ordinary routes every late destination
+of machine 1. On all six layouts every late destination
 is an instruction latch in machine 1 or 3. The receive program runs
 on machine 0.
 
@@ -4334,6 +4349,9 @@ on machine 0.
 | Original | 40% | 41 | 12,093 | 4,828 | 3,216 | 82 | 82 |
 | Original | 47% | 40 | 12,430 | 4,916 | 3,682 | 399 | 407 |
 | Original | 48% | 35 | 11,586 | 4,551 | 3,447 | 68 | 68 |
+| Extra hold | 40% | 41 | 12,091 | 4,827 | 3,215 | 82 | 82 |
+| Extra hold | 47% | 40 | 12,430 | 4,916 | 3,682 | 399 | 407 |
+| Extra hold | 48% | 35 | 11,586 | 4,553 | 3,447 | 68 | 68 |
 
 The last column rounds each cell delay to the nearest 10 ps. The
 wires keep their original delays. No fast path was late. The
