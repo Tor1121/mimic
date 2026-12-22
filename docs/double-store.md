@@ -83,3 +83,53 @@ make -C "$work/wide/verif/replay"
 REPLAY_LOG="$work/c2.tsv" bash "$d/capture.sh" "$work/c2" 0
 REPLAY_LOG="$work/wide.tsv" bash "$d/capture.sh" "$work/wide" 1
 ```
+
+### 16:13–16:16 · Placement and first grid check
+
+* Pushed the comparison and opened draft #166. The [first grid record](../experiments/double_store/results/early-grid.txt)
+  identifies the input DEF and log. Synthesis saw one wide macro and 2,963
+  latches. Both supply nets failed the initial grid check at step 21,
+  before stripes reached the memory. Step 22 added 19 stripes per rail.
+  Checking that DEF against the wide map found 38 stripes on the correct
+  columns, with 17 stretches crossing empty space. The map traces the
+  connections inside the macro through the four metal layers and vias.
+* Step 23 removed 32 empty pieces from the Metal4 obstruction for the
+  grid check, connected all shapes on both rails, reported zero errors
+  and restored the foundry master. The additional gap controls are
+  running on temporary copies. This is an early grid result only.
+* Step 30 started at 51% for a 40% request. The later 69.16% at minimum
+  estimated congestion is part of that same placement.
+* The installed reader was version 0.29.12. The precheck calls for
+  0.30.8 or newer within 0.30. A first download was blocked. A retry
+  installed 0.30.14 separately under `/workspace/ds-py`, matching the
+  offline image. The checker imports and prints help. Running the
+  physical reader before the final DEF exists refuses the missing input.
+
+### Repeat the layout and audit
+
+[build.sh](../experiments/double_store/build.sh) reproduces the launch
+in a fresh directory with the pinned support checkout. Set PDK_ROOT
+to the directory containing `ihp-sg13cmos5l`. The first build was
+launched manually with the same image and arguments. Save the log,
+exit code and run tree. From the chip directory use the following
+commands for the ordinary build, with `lab` the absolute path to
+`experiments`. The gap check can run before completion. The remaining
+commands need the final views. For the precheck put the support Python
+environment on PATH and the matching layout bindings on PYTHONPATH.
+The executable for the deck runs in the pinned image.
+
+```sh
+set -e
+d="$lab/double_store"
+PYTHONPATH=. python3 -B "$d/gaps.py"
+python3 -B "$lab/design2/measure.py" runs/wokwi
+python3 -B "$lab/design2/corners.py" runs/wokwi
+PYTHONPATH=. python3 -B "$d/physical.py"
+bash "$d/grid.sh"
+bash "$d/precheck.sh" checks
+```
+
+Review each measurement and the original logs. In particular confirm
+the IR and extraction steps each used the 32 verified cuts, the IR step
+restored the master, both rails are connected, LVS completed, and the
+precheck ran the full deck. A missing result remains open.

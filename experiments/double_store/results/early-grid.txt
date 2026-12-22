@@ -1,0 +1,18 @@
+8a360753d134178178a34fc3bea7a316363f462ac6173cb7f004d03ee0ee0c18  src/config_merged.json
+ccdb2b2dca30eaae5d62890d558f252640f8959c3fc20bb5c904d2b091a025fb  runs/wokwi/resolved.json
+29ce940fe64c6fbf02f00a3b04ca6349b816dc307b64f5708f7267034839ff95  runs/wokwi/22-project-extendpowerstripes/tt_um_tor1121_mimic.def
+01be28e4325ba51832e5811be207d3313241e9110516c4ad07beb9197c4c7dc5  runs/wokwi/23-mimic-sramcheckpowergrid/state_out.json
+b0e12dea7a1a6708a8f876ad8ba4e6406215cae9cc65b1a87c951c016d353887  runs/wokwi/23-mimic-sramcheckpowergrid/mimic-sramcheckpowergrid.log
+39f24c070987603ed544c8b0aeef5cba294c41329fbcc1ce18dbeb5982813be9  runs/wokwi/30-openroad-globalplacement/openroad-globalplacement.log
+        1        -   RM_IHPSG13_1P_1024x32_c2_bm_bist
+     2963 8.06E+04   sg13cmos5l_dlhrq_1
+Using the SRAM check master for u_core.u_store.u_sram
+[INFO PSM-0040] All shapes on net VPWR are connected.
+[INFO PSM-0040] All shapes on net VGND are connected.
+Restored the foundry master for u_core.u_store.u_sram
+        "design__power_grid_violation__count__net:VGND": 0,
+        "design__power_grid_violation__count__net:VPWR": 0,
+        "design__power_grid_violation__count": 0
+[INFO GPL-0023] Placement target density:       0.5100
+[INFO GPL-0057] Target density at minimum routing congestion: 0.6916
+u_core.u_store.u_sram (RM_IHPSG13_1P_1024x32_c2_bm_bist at 3.36, 3.78, FS): 38 supply stripes on its columns, 17 stretches of stripe over empty space
