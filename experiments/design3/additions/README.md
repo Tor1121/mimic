@@ -1,5 +1,8 @@
 # What fits at 48 MHz
 
+For the separate 40 MHz programs, see [E1 after the last SPI
+transaction](DISCONNECT.md).
+
 **C2 and D2 each passed all 79 new cases.** The 10 wire comparisons
 matched 41 simulated chips over 823,248 clocks per implementation.
 Another 69 cases checked the stock resource catalogue. No model was

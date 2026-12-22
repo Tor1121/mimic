@@ -3856,3 +3856,239 @@ documentation and README checks completed in the latest local run.
   old and indexed readers have now traversed a common portion of
   a single existing timing image. The alternate reader resolved
   44,120 modules and 203,661 wire endpoints with no fallback.
+
+### 21:50 UTC · One layout in flight
+
+* Pushed `698cce69`. [Run 51178911703](https://github.com/Tor1121/mimic/actions/runs/51178911703)
+  contains the E1 49% pilot and two interface checks that do not
+  build layouts. The separate automatic control job skipped the push.
+  The pilot is waiting for a runner. Its gate requires an independently
+  repeated grid check, both IR rails and the actual LVS output.
+* **Next**, read the assembled configuration with the actual dev4
+  Python package and inspect the step list and all input paths.
+  This requires no placement. Use the selected kit to compare
+  the SRAM supply map against its LEF and GDS before results arrive.
+  Separately add the third log to the offline explorer. Preserve
+  the exact first two file comparison and its previous checks.
+
+### 21:59 UTC · Predictions, staged inputs and verification
+
+* The original `followup.py --read` returned 1 as expected with
+  the third untouched log. C2 misses 39 of 92. E1 misses 20, all
+  at counts 6 or 7. Keeping the low bits and shifting the available
+  side bits toward the top of that field explains all 92. Both
+  filling the vacated positions with zeros and filling them with
+  ones miss 14. This tests a prediction made before the capture.
+  No change to E1. The first main replay took 6,932 clocks.
+* The independent two-frame scheduler proof finished on all four
+  machines in E1 and the earlier E2 proposal. Each fault-free
+  instance also admitted all 12 activity queries. All 13 changes
+  per design produced counterexamples on SM0. The
+  [receipt](../experiments/design3/measured/schedule.json)
+  fixes the input and proof hashes.
+* The local configuration reader first stopped with
+  `ModuleNotFoundError: No module named 'httpx'`. Installing the missing dependencies in
+  an isolated directory let the actual dev4 package register 83
+  steps including optional ones. The full load then passed against
+  the installed kit from its release manifest. Stripe extension
+  and grid are 22–23, repair 49, STA and native IR 61–62,
+  native extraction 74, Netgen and LVS check 76–77. All four
+  package digests and the extracted SRAM LEF digest passed.
+  This did not start another layout.
+* The final grid check on a restored route must follow the original
+  timing path to its recorded digest. That path can refer to a
+  different machine. The initial run still hashes the files directly.
+  In the first new test run 37 passed and one tried creating a file twice
+  (`FileExistsError`). Corrected only the new test fixture. 38 passed,
+  including the stale-path test, missing keys and modified databases.
+  No pilot or physical step has failed here.
+* The first log comparison with the stock delay reader requested
+  more bytes than the ongoing run had written (end of file at
+  8,318,976). Limiting the comparison to the written length
+  matched through 8,335,360 bytes. This comparison uses a previous
+  rc1 route. Keep it separate from layout qualification.
+
+### 22:00–22:06 UTC · Put the pilot first
+
+* Recreated the supply map directly from the installed dev4 SRAM
+  LEF and GDS using `macro_supply.py map --verify`. The map matches.
+  GDS SHA-256 is `1ed0af3f9cc3a3455f4c0beb08394502a875dda3c54bc03123357e397b26e929`,
+  map SHA-256 is `8d644d1cfb7d741ed275dfdbe2d829e9b8fda87b09f1daef857ea626c1bb37b9`.
+  This is a check of the macro itself. The pilot must check the placed instance.
+* Additional review of the 36 old post-route jobs found the three
+  independent grid calls still invoked `Mimic.SRAMCheckPowerGrid`.
+  All 36 on [run 51145561890](https://github.com/Tor1121/mimic/actions/runs/51145561890)
+  were waiting with zero active jobs. Cancelled that batch as a unit,
+  HTTP 202, confirmed 36 cancellations. Use all twelve suites per
+  qualifying dev4 route instead. The separate C2 reserve run still had
+  three running and one waiting. Neither the archives nor the running
+  jobs were changed. The pilot and non-layout digital jobs are queued.
+* The available space on this computer is below the size of a single
+  image after unpacking. Its Docker engine uses the vfs driver, which
+  also needs a full copy to run the image. Leave the current jobs and
+  earlier installation intact. Use the pinned remote runner for the
+  pilot. Tested restore and independent grid validation with synthetic
+  dev4 evidence, including deliberate damage to the archived inputs.
+  16 new and 214 existing layout checks passed. This is a test of
+  the readers only.
+* The [new comparison](../experiments/design3/pico/measured/all.tsv)
+  appends all 92 records to the original 944 without changing a byte.
+  Its digest is `e3974e39591ed4385e97851fd194a0d8624b9ba6800ca0a5b386d7efd07eb5c6`.
+  Five independent circuit replays added 34,666 clocks. The 736
+  individually reported observations include 83 supported unattended
+  differences on main and the tag, 16 on C2, 16 on D2, zero on E1.
+  E1 misses 23 unsupported widths and two host restarts. Its frozen
+  circuit matches 690 of the 715 rows in the three supplied files.
+* [Two-machine trial](../experiments/design3/merge/irqwait).
+  Both auto rows ended at 35000000 on the Pico and E1 in measured
+  mode. Legacy repeats side-set, giving 35000001 for levels and
+  35000100 for direction. The competing SET at t+5 distinguishes
+  them with no further host writes. All eight negative controls
+  caught it. The stopped-machine emulator missed 33 of the other 68
+  new readings. Also tested the three-frame side monitor, with
+  11 activity queries per clean instance. All nine faults were caught.
+* First new schedule record test read the main map for E2 and
+  raised `KeyError: 'e2'`. Use its actual entry in the price
+  experiments. All ten record and cost tests then passed. The new
+  combined comparison and the decision logic passed 73 checks.
+  The first browser comparison used an ambiguous shell variable
+  in the temporary filename. Both exports received the same name,
+  correctly failing the old content assertion. Re-run using distinct
+  paths. Regeneration of the old page in isolation was byte-exact.
+
+### 22:17 UTC · All three Pico files, original programs and hold preparation
+
+* The two browser checks now passed in separate directories. The
+  [combined page](../experiments/design3/measured/pico.html) exported
+  the 1,036 observations byte-for-byte, including subsets of 623,
+  715 and 92. Tested the IRQ WAIT shortcut for the two unattended
+  rows and the separate shift predictions, at widths from 320 to
+  1,320 px. The archived interface still reproduces byte-for-byte.
+  C2 software on E1 with bits 6 and 7 clear reproduced all 715
+  supplied readings in 78,246 clocks. Sixteen offline Pico checks passed.
+  All 68 stopped-emulator readings repeated. The 24 SET/CLEAR pairs,
+  24 SET/WAIT pairs, 36 machine controls, 16 active host races and 32
+  host controls in D3E all agree at the tested alignments.
+* For the one-page report the first rendering hid the minus sign on
+  the cold corner. Use an ASCII hyphen, verify font coverage and read
+  back the rendered text. The historical C2 preview with the actual
+  combined ledger fit one landscape A3 page. Require three checked
+  dev4 layouts to make a new recommendation. An auxiliary query
+  for dev8 metadata from the old manual workflow was stopped before
+  saving anything. All 24 new archive and restored-grid tests passed.
+* Tested the original hold-preparation file comparison on the dev4
+  E1 copy. Exact error: `ValueError: librelane_plugin_mimic.py`.
+  Reported before any further layout. That comparison required
+  byte equality with the old plugin even though the adapted plugin,
+  its Tcl and the config must change. Recreate those three from
+  the clean index and compare both copies against that result. Keep
+  the original byte comparison for RTL and all other design files.
+  This check is outside the pilot.
+* Two independent preparations now reproduce the frozen E1 hardware
+  tree and every flow fingerprint. A synthetic status enabled a
+  file-only inspection. The actual dev4 parser loaded the independent
+  resume configuration, including RestoreObstructions at 49 and
+  HoldReserve at 50, with native IR, extraction and LVS. No database,
+  routing or power tool ran in this check. First test fixture copied
+  the index before creating the Git tree (`fatal: not a tree object`,
+  7 failed and 6 passed). Next two damaged checkers were rejected
+  during fixture construction (`ValueError: Changed checker
+  librelane_plugin_mimic.py` and `ValueError: Changed checker
+  flow/check_power_grid.tcl`). Recalculate the forged receipt from
+  the modified bytes instead. All 13 tests passed including the
+  historical delay test.
+* The E1 serial bridge compilation ended before the runner wrote
+  the first case. Verified the existing binary's inputs and started
+  the case separately. The paired simulation passed in 1,542,615
+  clocks with 83 USB packets, 82 SPI transactions, 193 writes and
+  four reads. The paired run allowed 9,131 clocks of margin between
+  switching and the first Ethernet receive. The 119 instruction
+  replacements took 31,681 clocks total. Wrong clock and data failed
+  at 249, and a wrong MISO bit failed at 328. The independent
+  reader rejected eight transcript, three source and ten bus or pin
+  changes. See [the run log](../experiments/design3/bridge/attempts.md).
+* The [first source survey](../experiments/design3/merge/irqwait/attempts.md)
+  covered the official release and 130 repository PIO files. Two
+  mandatory side writes occurred in a single-writer transmitter.
+  Only the I²C example had an official IRQ WAIT, with its side
+  bit disabled. Also audit randomized test programs because a
+  shared mapping alone cannot establish coincident writes.
+
+### Ranked work while the pilot waits
+
+1. Keep the first E1 placement first. Check all original artifacts
+   on arrival and retain exact tool errors. If the pilot passes,
+   replace the other three E1 placements at 50, 51 and 52 percent.
+   Then check the C2 fallback on fresh dev4 layouts. Use each run's
+   own reports for any hold repair. No circuit edits.
+2. Check E1 against the original host-disconnect captures. A judge
+   can see exactly which I²C and Ethernet outputs the two programs
+   produce with no further SPI traffic. Reuse the compiled E1 core
+   and SPI model. One small reader, 425,765 digital clocks and no
+   new gates. Keep the direct 40 MHz trace comparison separate from
+   the unmodified C2 package run already in progress and from the
+   48 MHz demonstration.
+3. For the long previously routed rc1 simulation, check the private
+   reader against the stock reader through the full log, traces and
+   every path. This costs CPU time only. Keep the unmodified signoff
+   checks in place.
+
+### 22:27 UTC · Two captures and the remaining queue
+
+* 261 unchanged root checks passed, including the SRAM and build
+  checks. The archived bytes recovered from Git agree with all three
+  supplied files. The paper inputs and the searchable table both
+  passed their independent readers.
+* E1 disconnect attempt 1 stopped at `clock 38: MISO got 1 expected 0`.
+  The recorded SPI inputs precede the rising edge, while the GPIO
+  values are the return from the monitor after it has sampled that
+  clock. The first snapshot is already inside CS. Changed the replay
+  driver to follow those two interfaces in order. No DUT or test
+  change. [Attempt 2](../experiments/design3/additions/after.json)
+  matched 197,579 Ethernet and 228,186 I²C clocks. Of these,
+  64,443 and 34,099 respectively followed the host cutoff. No further
+  SPI registers were accessed. Flipping MISO at 8 was detected twice,
+  a transmit bit at 148,007 once and SDA drive at 195,157 once.
+  This checks fixed returning inputs. It does not recompute the
+  external response to Mimic.
+* The remaining 51% C2 hold job in the older rc1 run entered
+  execution by 22:25. Job cancellation had returned HTTP 404 and
+  the service offered only whole-run cancellation with three active
+  jobs to preserve. All four belong to historical rc1. No new rc1
+  requests. The lone dev4 E1 pilot was still queued at 22:25.
+* A randomized main RTL run with retained program history had
+  35 writes to a shared output from the waiting instruction and
+  no coincident writes to that output. The coincident-write control
+  detected the conflict on tick 5. See the [survey and scope](../experiments/design3/merge/irqwait/SURVEY.md).
+
+#### Next checks in order
+
+1. Reject a pair of stale timing archives even when the two corners
+   have matching model files. Check the route, all four installed
+   simulation models and the selected extraction. No change to the
+   flow, clock period or circuit. This can save a long simulation
+   if the wrong files are present.
+2. Recompute the disconnect peers on E1 using the original unedited
+   whole-chip tests in a disposable tree. Prefer compiled RTL to
+   limit wall time while the parallel C2 interpreter runs. One
+   temporary simulator, two examples, no hardware cost.
+
+### 22:29 UTC · Check both delay archives against the same route
+
+* The [runner](../experiments/design3/layout/timing.sh) validates
+  both the original final manifest and the chosen SDF before VVP.
+  It repeats the check with the simulator's model inventory on
+  completion. Reject a shared wrong library even if both timed
+  receipts agree. Also check that the two archived routes match.
+  54 tests and 57 subtests passed on the first run. The installed
+  kit test was skipped because its independent variable was unset.
+  Set it to the pinned dev4 root. All 55 tests and 57 subtests
+  passed, including reads of the original SRAM LEF and all four
+  Verilog models. Artificial E1 archives test the readers while
+  the actual route remains outstanding.
+* Three independent [disconnect record checks](../experiments/design3/additions/check_disconnect.py)
+  passed. The original package tests are running against E1 in a
+  clean tree with compiled RTL. A launch expression had an unmatched
+  brace before invoking the shell. Corrected it before the first
+  run. Also verified that no command to start another layout
+  appears in this update.
