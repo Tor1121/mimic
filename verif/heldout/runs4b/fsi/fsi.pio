@@ -1,0 +1,136 @@
+; DATA = bidirectional 0, inverted at both pad interfaces. CLK = 1.
+; SET controls CRC_EN and CRC_SEND. One tick per system clock.
+.pio_version 1
+
+.program request
+.side_set 1 opt
+    pull                   side 1
+    set pins, 1            side 1
+    set x, 27              side 1
+header:
+    out pins, 1            side 1   ; start through address
+    nop                    side 0 [1]
+    jmp x-- header         side 1
+    out pins, 1            side 1   ; DS
+    pull                   side 0
+    out null, 24           side 0   ; byte in low end of second TX word
+    set x, 6               side 1
+payload:
+    out pins, 1            side 1
+    nop                    side 0 [1]
+    jmp x-- payload        side 1
+    out pins, 1            side 1   ; D0
+    set pins, 3            side 0 [1]
+    set x, 3               side 1
+check:
+    out pins, 1            side 1   ; from CRC unit
+    nop                    side 0 [1]
+    jmp x-- check          side 1
+
+    mov pins, null         side 1   ; first echo clock
+    set pins, 0            side 0 [1]
+    set x, 13              side 1
+echo:
+    nop                    side 1
+    nop                    side 0 [1]
+    jmp x-- echo           side 1
+    nop                    side 1   ; sixteenth
+    nop                    side 0
+    irq 0                  side 0
+    nop                    side 1   ; SM1 consumes IRQ on this tick
+park:
+    jmp park
+
+.program response
+.side_set 1 opt
+    wait 1 irq 0
+    mov pindirs, null      side 1
+    set pins, 1            side 0   ; leading zeros leave CRC zero
+    set x, 6               side 0
+poll:
+    in pins, 1             side 1
+    jmp pin body           side 1   ; same bit through synchronizer
+    nop                    side 0
+    jmp poll               side 0
+body:
+    nop                    side 0 [1]
+    in pins, 1             side 1
+    jmp x-- body           side 1
+    nop                    side 0 [1]
+    in pins, 1             side 1   ; final check bit
+    mov pindirs, !null     side 1   ; data latch still holds idle
+    set pins, 0            side 0
+    set x, 14              side 0
+    push                   side 1
+tail:
+    nop                    side 1
+    nop                    side 0 [1]
+    jmp x-- tail           side 1
+    irq 1                  side 1
+park:
+    jmp park
+
+; Separate reverse-role experiment. CLK is now an input. Only an exact
+; header match followed by a zero residue authorizes a reply.
+.program listen
+    pull
+    mov y, osr
+    set x, 28
+    set pins, 1
+    wait 1 gpio 0
+prefix:
+    wait 0 gpio 1
+    in pins, 1
+    wait 1 gpio 1
+    jmp x-- prefix
+    mov x, isr
+    jmp x!=y refused
+    push
+    set x, 11
+suffix:
+    wait 0 gpio 1
+    in pins, 1
+    wait 1 gpio 1
+    jmp x-- suffix
+    jmp pin valid
+refused:
+    set pins, 0
+    jmp refused
+valid:
+    set pins, 0
+    push
+    irq 0
+park:
+    jmp park
+
+.program acknowledge
+    pull
+    set x, 17
+    wait 1 irq 0
+    set pins, 1
+gap:
+    wait 0 gpio 1
+    wait 1 gpio 1
+    jmp x-- gap
+    out pins, 1
+    mov pindirs, !null
+    set x, 3
+ack_fields:
+    wait 0 gpio 1
+    wait 1 gpio 1
+    out pins, 1
+    jmp x-- ack_fields
+    set pins, 3
+    set x, 3
+checksum:
+    wait 0 gpio 1
+    wait 1 gpio 1
+    out pins, 1
+    jmp x-- checksum
+    wait 0 gpio 1
+    wait 1 gpio 1
+    mov pindirs, null
+    set pins, 0
+    irq 1
+park:
+    jmp park
