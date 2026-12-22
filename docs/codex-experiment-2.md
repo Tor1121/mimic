@@ -3138,6 +3138,46 @@ passed 15 selector and staging tests.
 **What I did not check.** These are choices from the first route.
 The counts alone cannot establish the new margins or their cost.
 
+### Measured cost of the extra hold margin
+
+**The 47% request cleared both timing limits.** Hold rose by 0.142444 ns
+at a cost of 51 cells, 753 µm² and 659 µm of wire. The
+0.001533 ns rise in setup is too small to call an improvement.
+This is a timing result. The other placements and checks are pending.
+
+I rebuilt the original route from its ten placement inputs first.
+All 26 fields in the measurement record and the results at all
+three corners matched. The seven views supplied to the delay step
+matched the original route byte for byte. The selector used that
+route's own timing reports. The memory did not move or change.
+
+| Request | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) | VPWR (mV) | VGND (mV) | Netlist SHA-256 prefix |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 47% | 42,957 | 624,816 | 3,147,559 | +0.974731 | +0.330563 | 0.196099 | 0.206815 | `b07c69514ff2` |
+
+Subtract the ordinary combined build at the same placement.
+
+| Request | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 47% | +51 | +753 | +659 | +0.001533 | +0.142444 |
+
+These are the results of `OpenROAD.STAPostPNR` and the grid and
+voltage drop steps. Routing, antenna, slew, capacitance, fanout,
+timing and grid violation counts were zero. The one disconnected
+input is the unused enable, as on the first route.
+
+The first 47% run stopped during the final design rule check when
+the session was interrupted. The saved netlist passed the latch
+check and both comparisons with RTL. A deliberate change to bit 3
+of machine 0's next program counter failed the comparison. The
+interruption also stopped pin test 37 of 64 and the software replay
+after 2,025 cases. I restarted both suites at the beginning. A partial
+run never counts as a pass. All seven layout inputs and 47 source
+files still matched their original hashes.
+
+**What I did not check.** I have not yet compared the saved timing
+netlist with the final GDS build or completed the other two routes.
+
 ## Can a mistake in either new feature escape the checks?
 
 **Two planted faults needed new tests.** Of 161 edits, one did not
