@@ -22,13 +22,14 @@ chip is.*
 
 **Set the board clock for the protocol.** The board must clock the whole
 chip at **40 MHz for 10 Mbit Ethernet reception** and **48 MHz for
-digital full-speed USB**. These programs cannot run together at one
+full-speed USB**. These programs cannot run together at one
 clock setting. An Ethernet bit takes 100 ns. At 40 MHz the receiver
 samples both edges of four clocks, giving eight samples per bit. The
 full-speed USB program uses four clocks per bit at 12 Mbit/s.
 The [USB tests](../sw/tests/test_usb_full_speed.py) check digital
-signals. They do not establish whether the pads meet USB electrical
-limits.
+signals, and an [FPGA version](../flow/fpga/de10_standard/README.md#december-21-2026)
+worked as a keyboard on a laptop. Neither establishes whether the pads
+meet USB electrical limits.
 
 ## How to read the evidence columns
 

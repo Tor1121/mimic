@@ -13,7 +13,9 @@ December 8, 2026: the self-test and both demonstrations pass, and a
 Windows laptop found the USB device and talked to it. Steps 4 and 5 on
 December 13: the chip sent Ethernet packets to a real network adapter
 over a real cable. The host composed ping replies and the earlier linked
-queues carried 299 of 300.**
+queues carried 299 of 300. On December 21, at 48 MHz, the chip was a
+full-speed USB keyboard on a Windows laptop, and at 40 MHz the store path
+carried 299 of 300 pings ("December 21, 2026", below).**
 
 - *Compiled:* Quartus Prime 19.1 Lite built the project at the first
   attempt on December 7 ("Built", near the end). On December 8 the slide
@@ -157,8 +159,9 @@ For the [Pico W bench session](../../../docs/bench-session.md), select
 `quartus_sh --flow compile de10_mimic -c de10_mimic_48` here. Check the derived
 clock and timing (20.833 ns period, positive setup and hold slack) before
 using `output_files/de10_mimic_48.sof`. Check LEDR0 (lock) and LEDR2 after loading.
-Quartus is unavailable here. This revision has no placement or timing
-result. Even the historical 40 MHz fit below reported only 45.7 MHz.
+On December 21 Quartus placed it with 2.188 ns of setup slack and
+0.120 ns of hold slack over its four corners, and it ran on the board
+("December 21, 2026", below). Check your own build all the same.
 
 - The revision shares the original QSF and selects `MIMIC_48MHZ`.
   Leave the low-speed slew suggestions commented. The wrapper requests
@@ -1117,6 +1120,48 @@ What the session showed:
   reading. With the plug in first there was no trouble. The driver now
   takes sixteen words at a look and keeps no more
   (`sw/tests/test_usb_device.py`).
+
+### December 21, 2026
+
+The same board, Pico and owner, with `main` at commit `c4a25626`. The
+printouts are in [witness/](witness/README.md).
+
+| What | Result |
+| --- | --- |
+| Quartus, revision `de10_mimic_48` | 2.188 ns of setup slack and 0.120 ns of hold slack in the worst of four corners, none negative. The fastest clock of this layout is 53.63 MHz |
+| Link count and self-test at 48 MHz, one ground wire | none of 900 values wrong, `True` |
+| `experiment_demo`: capture history, watchdog, FIFO peek, wide TX words, CRC-24 | all five lines correct |
+| `keyboard_demo`: the chip as a full-speed USB keyboard on a Windows laptop | found at once: one address, no starting over. Windows lists the device and its keyboard as working. The switches typed `a`, `b` and `c` into an editor one at a time and stopped when lowered. Then A, C and E were held together, twice |
+| `eth_ping` with `store=True` at 40 MHz | 5 pings of 5, then **299 of 300**, 99 to 114 ms each, 106 on average |
+
+What the session showed:
+
+- **Full-speed USB works on real wires.** The chip answers packets at
+  12 Mbit/s fast enough for a real computer, through a hub, 33 Ω in each
+  data line and one 1.5 kΩ pull-up. It is one laptop, one hub and one
+  evening. Nobody looked at the signal with an oscilloscope, so this
+  does not show that the levels and edges meet the USB specification,
+  and an FPGA's pins are not the chip's.
+- **The store path works on a real cable.** The chip kept listening while
+  it sent, as it does [in simulation](../../reports/ping-second-reply-2026-12-17.md).
+  One ping a second does not show that overlap by itself. A reply takes
+  about 40 ms longer than on December 13, because the Pico now works out
+  the outgoing checksum.
+- **We do not know why one ping was lost.** It was in the middle of the
+  run. Another frame from the computer may have taken the one free place
+  in the store. There is no recording of the cable to show it.
+
+**A trial version of the chip received Ethernet at 48 MHz.** `main`'s
+receiver needs 40 MHz and full-speed USB needs 48 MHz, so `main` cannot do
+both at one clock setting. The trial, on a branch of its own, changes the
+receiver. Quartus gave it 1.973 ns of setup slack and 0.120 ns of hold
+slack. Over the same wires it answered 5 pings of 5 and then **300 of
+300**. One lost ping in 300 is too few to call either version better.
+The USB keyboard has not been tried on the trial.
+This is [a separate record](witness/2026-12-21-trial-ethernet-48mhz.txt) and
+says nothing about the chip in `main`.
+
+*Not run that evening:* I2C at 400 kbit/s, the debugger and the VGA picture.
 
 ## Tried in simulation
 

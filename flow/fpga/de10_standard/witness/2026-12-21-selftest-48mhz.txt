@@ -1,0 +1,33 @@
+# What: the first run of the chip's Verilog at 48 MHz on hardware: the link count (sw/board/wire_test.py),
+#   the self-test, and the five internal checks of sw/board/experiment_demo.py.
+# When, who: the evening of December 21, 2026 (local time), the project's owner.
+# Set-up: DE10-Standard, revision de10_mimic_48 (48 MHz) built by Quartus Prime Lite from
+#   main at commit c4a25626 (printed afterwards by git on that computer). Quartus: worst setup slack +2.188 ns,
+#   hold +0.120 ns over all four corners, none negative; fastest clock 53.63 MHz in the slow model at 85 C.
+#   A Raspberry Pi Pico W on SPI at 1 MHz over the four wires and ONE ground wire (header pin 12).
+# Code: the files on the Pico are those of the same commit as a Windows checkout holds them.
+# Lines beginning with # are not part of the printout.
+>>> import pico_fpga, wire_test, selftest, experiment_demo
+>>> h = pico_fpga.connect(clk_hz=48000000)
+>>> print(wire_test.count(h))
+({'random': (0, 600), 'few': (0, 100), 'many': (0, 100), 'identity': (0, 100)}, [])
+>>> print(selftest.run(h))
+Mimic version 1: 4 state machines, 32-word program memories
+UART loopback through two state machines: 8 bytes, all correct
+True
+>>> experiment_demo.run(h)
+sha256 9464b458ac77d465 experiment_demo.py
+sha256 6556e19a40857b72 pico_fpga.py
+sha256 0de1d95ef729384c witness.py
+sha256 069d1f60afb3810a mimic/host.py
+sha256 deebe2f15f17ef54 mimic/spi.py
+sha256 698b77c9d71b03e2 mimic/isa.py
+sha256 c03c5eb8e36c397b mimic/regs.py
+sha256 7de57d7c948f03b3 mimic/program.py
+sha256 4747cb6ec23c8e80 mimic/drivers/logic_analyser.py
+history: trigger index 982, 4 marker samples before, 41 samples after: correct
+watchdog: 37 stalled ticks, flag 1: correct
+peek: 89abcdef 89abcdef 89abcdef, levels 1 1 0: correct
+wide TX: 89abcdef 01234567 80000001: correct
+CRC-24: fedcba -> 7979bd, abcdef -> 1f23b8: correct
+True

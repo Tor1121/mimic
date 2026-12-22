@@ -1,0 +1,39 @@
+# What: the chip answering ping through the store (sw/board/eth_ping.py with store=True) on a real cable, for
+#   the first time: the computer's side and the Pico's. The ping of December 13 went through the queues.
+# When, who: December 21, 2026, about 23:50 to midnight local time, the project's owner.
+# Set-up: DE10-Standard, revision de10_mimic with CLOCK at 40 MHz, built by Quartus Prime Lite from main at
+#   commit c4a25626: worst setup slack +4.180 ns, hold +0.119 ns over all four corners. The circuit of steps 4
+#   and 5 of the board page, two ground wires, a short cable to a USB network adapter (ASIX AX88179) on a
+#   Windows laptop. The Pico W is on SPI at 1 MHz.
+# Code: the files on the Pico are those of the same commit as a Windows checkout holds them.
+# The computer is set to Russian: "Reply from 169.254.77.77: bytes=56 time=174ms TTL=128"; "Packets: sent = 5,
+# received = 5, lost = 0"; "minimum, maximum, average". The prompt's folder and the rows of the other network
+# adapters are left out. Of the run of 300 only the statistics were copied; the owner saw that the lost reply
+# was in the middle of the run, not the first. The Pico's lines after the script started were not copied.
+# Lines beginning with # are not part of the printout.
+>>> import pico_fpga, eth_ping, witness
+>>> from mimic import regs as R
+>>> h = pico_fpga.connect(clk_hz=40000000)
+>>> witness.files(("eth_ping.py", "programs.py", "mimic/drivers/ethernet.py"), print)
+sha256 a8a263d7b73475e6 eth_ping.py
+sha256 d5df723088d7120e programs.py
+sha256 6244f8b6b2bae0c2 mimic/drivers/ethernet.py
+>>> print(sum((h.bus.read(R.PINS) >> 6) & 1 for i in range(200)))
+0
+#
+# The computer, with eth_ping.run(h, store=True) running on the Pico.
+> Get-NetAdapter | Format-Table InterfaceDescription, Status, LinkSpeed
+InterfaceDescription                             Status       LinkSpeed
+--------------------                             ------       ---------
+ASIX AX88179 USB 3.0 to Gigabit Ethernet Adapter Up           10 Mbps
+> ping -n 5 -l 56 169.254.77.77
+Ответ от 169.254.77.77: число байт=56 время=174мс TTL=128
+Ответ от 169.254.77.77: число байт=56 время=99мс TTL=128
+Ответ от 169.254.77.77: число байт=56 время=107мс TTL=128
+Ответ от 169.254.77.77: число байт=56 время=100мс TTL=128
+Ответ от 169.254.77.77: число байт=56 время=112мс TTL=128
+    Пакетов: отправлено = 5, получено = 5, потеряно = 0
+    Минимальное = 99мсек, Максимальное = 174 мсек, Среднее = 118 мсек
+> ping -n 300 -l 56 169.254.77.77
+    Пакетов: отправлено = 300, получено = 299, потеряно = 1
+    Минимальное = 99мсек, Максимальное = 114 мсек, Среднее = 106 мсек

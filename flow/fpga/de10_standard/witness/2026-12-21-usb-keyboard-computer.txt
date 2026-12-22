@@ -1,0 +1,22 @@
+# What: the computer's side of 2026-12-21-usb-keyboard-pico.txt: what Windows says of the device (PowerShell)
+#   and what reached a text editor.
+# When, who, set-up: as in that file.
+# The computer is set to Russian. In English the two names are "USB Input Device" and "HID Keyboard Device".
+# The prompt's folder is left out, and so is the last part of each InstanceId, which names a port of the laptop.
+# The two lines beginning "editor:" are not a printout. They were read by the AI from two videos the owner
+# made of the editor and the board's switches together. Each run of one repeated letter is written once. The
+# first video shows six single presses, the second the switches raised one after another; in both the letters
+# stop when the switches go down. The videos are not in the repository.
+# Lines beginning with # are not part of the printout.
+> Get-PnpDevice -PresentOnly | Where-Object InstanceId -like '*VID_1209*' | Format-List FriendlyName, Status, InstanceId
+
+FriendlyName : USB-устройство ввода
+Status       : OK
+InstanceId   : USB\VID_1209&PID_0001\...
+
+FriendlyName : Клавиатура HID
+Status       : OK
+InstanceId   : HID\VID_1209&PID_0001\...
+
+editor: a b c b c a
+editor: a c e

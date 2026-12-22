@@ -24,7 +24,7 @@ For the frozen chip, see [the memory waiver](docs/memory-waiver.md),
 | Is the circuit the model? | [Verification](docs/verification.md) separates random core comparison, eligible protocol replay, ten formal proofs and routed equivalence for every input and state at the cut boundary. Both storage modes use 20 seeds of 5,000 cycles in CI. The release candidate replay compared 90,588,066 clocks with 43 exclusions. Earlier runs covered 68,983,016 clocks with 11 exclusions on the window branch and 58,009,781 for the first 16 held-out runs. The 58 pin tests (27 + 15 store + 4 filter + 12 experiment) passed on RTL and the routed netlist |
 | Would the tests notice a fault? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts and 0 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
 | Witnesses nobody here wrote | Sigrok reads all device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#device-trials-on-december-18), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote). The Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11 and 13). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and the host composed ping replies. The earlier linked queues carried 299 of 300. On a real RP2040, 300 random programs came out as the model says |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11, 13 and 21). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and the host composed ping replies. The earlier linked queues carried 299 of 300. On December 21 it ran at 48 MHz as a [full-speed USB keyboard](flow/fpga/de10_standard/README.md#december-21-2026) on a Windows laptop, and at 40 MHz the store path carried 299 of 300 pings. On a real RP2040, 300 random programs came out as the model says |
 
 <details>
 <summary>Protocol counts through the second batch</summary>
@@ -274,14 +274,16 @@ of the loaded programs from those of the hardware.
   and rearms. [Model and Verilog results](flow/reports/ping-second-reply-2026-12-17.md)
   cover this overlap. For short bursts, [BurstEthernet](docs/program-limits.md#ten-more-limits-in-priority-order)
   kept 15 minimum frames without host service at the minimum gap. It
-  cannot hold a full-size frame. The earlier FPGA trial used linked FIFOs
+  cannot hold a full-size frame. The FPGA answered 299 of 300 pings
+  through the store on December 21. The trial of December 13 used linked FIFOs
   (100 bytes in and 104 out before FCS). Send-only mode allows 144 bytes
   before FCS.
 - **USB.** The [low-speed device](docs/usb-notes.md#december-8-why-a-keyboard-does-not-fit)
   uses one endpoint to read switches and set lights. It worked through
   a hub on one laptop on two days. The full-speed device needs a 48 MHz
-  board clock. Its [keyboard tests](sw/tests/test_usb_keyboard.py) are
-  digital. The driver keeps up to 16 sampled switch changes behind a
+  board clock. Its [keyboard](sw/tests/test_usb_keyboard.py) worked
+  on the FPGA with the same laptop [on December 21](flow/fpga/de10_standard/README.md#december-21-2026).
+  Its electrical signal has not been measured. The driver keeps up to 16 sampled switch changes behind a
   pending report. Pulses between samples can still disappear.
 - **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. With
   `full_dlc=True` the four-machine 11-bit node supports all remote
