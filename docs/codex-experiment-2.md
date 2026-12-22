@@ -4726,3 +4726,58 @@ altered by their tests. The unchanged test for the build of record
 checks the control at `HEAD:src`. Its result cannot certify the
 staged candidate. The three candidate layouts have separate local
 checks.
+
+## What did the later checks on main find?
+
+**The new core job at `21c88f7` does not run directly on
+the frozen candidate.** This revision arrived after the base
+`e25d5a3` was pinned. The hardware on main stayed the same.
+Two checks make assumptions about how the Verilog is written.
+I ran each against the exact candidate before trying a separate
+[copy for the proofs](../experiments/design2/candidate_a/proof_view.py).
+No existing test changed.
+
+* The store test lists every variable declared `reg` in a waveform.
+  It found a repeat after 198 clocks, then reported an unknown
+  register. Five local variables of `u_mrx.sample` have no value
+  while tracking is off. They are `advance`, `acquire`, `outside`,
+  `early` and `late`. Each gets a value before use in the tracking
+  calculation. None is a stored bit of the chip. Giving the five
+  variables default zero values changed only those five of 3,456
+  variables at each of 640 falling edges. This is separate from the
+  [open pad](#the-first-ethernet-sample-after-reset) and the
+  [unwritten memory word](#a-second-unknown-after-the-last-spi-sample).
+* The isolation check stops building its circuit at the new
+  `match_b_q` register. Its list of inputs ends at the original
+  comparator. Its assertion also requires bits 28 through 31 of
+  the signal named `pins` to be zero. That describes the old
+  interface. In the temporary copy I named the original 32-bit
+  vector `pins` and the one with the second result `extended_pins`.
+  The four machines and register read still use the extended one.
+
+**I checked the new bit on the measured source itself.** All
+four machine inputs have the correct 32 connections. An independent
+proof checked the entire `PINS` and `PIN_MATCH_B` reads and the next
+comparison result for arbitrary register contents. The solver
+found both hits and misses. It also gave a counterexample to the
+old claim that bit 30 must always read zero. These checks passed
+for both storage choices with both fill values. The [proof with
+the options off](#can-an-old-program-see-either-extra-circuit)
+still applies.
+
+[Comparing the two forms](../experiments/design2/candidate_a/proof-view.json)
+found identical top-level ports, instance types, parameters and
+wiring after elaboration, including every state input. I compared
+17,170 logic instances with flip-flops and 14,287 with latches.
+These counts precede technology mapping. The later core job passed
+on the temporary copy with eight proofs, 32 expected counterexamples
+and the 198-clock repeat. The four instruction checks, all five
+short jobs and all 31 deliberate instruction faults ran directly on
+the measured source. None of these are part of the 161 hardware
+faults counted earlier.
+
+**What I did not check.** I did not route the temporary copy.
+No cell, area, wire or timing change is claimed. The receipts,
+tag and board comparison all refer to the original hardware.
+A future integration must account for both assumptions in that
+later job.

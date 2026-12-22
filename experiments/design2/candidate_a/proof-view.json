@@ -1,0 +1,42 @@
+{
+  "core": {
+    "controls": 32,
+    "machines": 4,
+    "period": 198,
+    "proofs": 8
+  },
+  "flop": {
+    "circuit_sha256": "3f2e938d8dc5d19ec0e795d3bf665f525742069c7558cea603aad95f2e3c9bb6",
+    "instances": 17170,
+    "pin_proofs": [
+      "zero",
+      "one"
+    ]
+  },
+  "latch": {
+    "circuit_sha256": "0e4c0598dda9e6f18a711566f0a42ae66a788374e3f7eee7acf656b6e462c217",
+    "instances": 14287,
+    "pin_proofs": [
+      "zero",
+      "one"
+    ]
+  },
+  "proof_files": "83d2ffdfea4e0f2949fce89308797ce2f8dc7a8e",
+  "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "tests": "21c88f7e7f1ed4f8cab09aa5172944507686d4cf",
+  "trace": {
+    "falling_edges": 640,
+    "unused": [
+      "acquire",
+      "advance",
+      "early",
+      "late",
+      "outside"
+    ],
+    "variables": 3456
+  },
+  "view": {
+    "mimic_core.v": "2ca9819fd9d6011a7c31298a90a1d28749e8b8bde552925447ef942354b16161",
+    "mimic_mrx.v": "19201a6fa5974688b714d9ef2de9498c022faee1967730c5f36dd41f7ee6cadb"
+  }
+}

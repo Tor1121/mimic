@@ -192,3 +192,54 @@ fails the check.
 **What I did not check.** The comparison cannot replay a test that
 calls no model or deliberately changes the hardware inside a model.
 The full suites ran with all decoders installed.
+
+## Repeat the additional checks from main
+
+The pinned suite at `e25d5a3` predates the program checks at
+`21c88f7`. The [notebook](../../../docs/codex-experiment-2.md#what-did-the-later-checks-on-main-find)
+explains two failures when running the later core job directly.
+Use a full clone with that later commit available. Export the PDK
+variables in [the fault guide](../faults/README.md). The proof
+command makes and discards a temporary copy. It never changes
+either worktree.
+
+```sh
+python3 -B "$a/proof_view.py" > "$work/proof-view.json"
+diff -u "$a/proof-view.json" "$work/proof-view.json"
+```
+
+The command checks all real connections for exact equality, including
+the consumer of every virtual input. It compares the waveform from
+the original and temporary sources and checks that just the five
+unused variables changed. It also proves the actual new pin mapping
+and reads on the measured source. Only then does it run the later
+core job on the copy. The original pin assertion alone would say
+nothing about input 30 while the second comparator is enabled.
+
+To reproduce the direct runs, add the unchanged tests to a separate
+checkout. The first two command groups below should pass. The last
+two invocations show the raw failures separately.
+
+```sh
+recent=21c88f7e7f1ed4f8cab09aa5172944507686d4cf
+git worktree add --detach "$work/recent" "$recent"
+python3 -B "$lab/review.py" --current --patch | git -C "$work/recent" apply --index -
+git -C "$work/recent" write-tree --prefix=src/
+(
+  cd "$work/recent/verif/formal"
+  sh program/run.sh covers sm0 sm1 sm2 sm3 faults
+  yosys -Q -T -s program/store.ys
+)
+```
+
+```sh
+(cd "$work/recent/verif/formal" && python3 program/starvation.py)
+```
+
+```sh
+(cd "$work/recent/verif/formal" && python3 program/isolate.py --faults)
+```
+
+**What I did not check.** This verification copy has no layout
+of its own. The newer job needs the two explicit observations
+above to check this candidate. The tag keeps the measured source.
