@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Save independent evidence on success, a stopped repair or a partial run."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+PRIOR = Path(__file__).resolve().parents[2] / "design2"
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def collect(folder):
+    out = folder / "evidence"
+    chip = folder / "chip"
+    run = chip / "runs" / "wokwi"
+    out.mkdir(exist_ok=True)
+    states = {}
+    for path in sorted(run.glob("*-project-repairrouting/state_*.json")):
+        state = json.loads(path.read_text())
+        states[path.stem] = {key: digest(Path(state[key])) for key in ("odb", "def", "nl", "pnl", "sdc")
+                             if key in state and Path(state[key]).is_file()}
+    (out / "repair.json").write_text(json.dumps(states, indent=2) + "\n")
+    for pattern in ("resolved.json", "error.log", "warning.log", "final/metrics.*", "*/runtime.txt",
+                    "*/state_out.json", "*/state_in.json", "*/trial-metrics.json", "*/*repair*.log",
+                    "*-openroad-globalplacement/openroad-globalplacement.log",
+                    "*-openroad-stapostpnr/*/summary.rpt", "*-mimic-openroad-irdropreport/irdrop.rpt",
+                    "*-magic-drc/reports/drc.magic.rpt", "*-magic-spiceextraction/feedback.txt",
+                    "*-netgen-lvs/reports/lvs.rpt", "*-yosys-synthesis/reports/stat.rpt"):
+        for path in run.glob(pattern):
+            if path.is_file():
+                dest = out / path.relative_to(run)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, dest)
+    if (chip / "flow.log").exists():
+        shutil.copyfile(chip / "flow.log", out / "flow.log")
+    hashes = {str(p.relative_to(run)): digest(p) for p in sorted((run / "final").rglob("*")) if p.is_file()}
+    (out / "final-hashes.json").write_text(json.dumps(hashes, indent=2) + "\n")
+    rc = {}
+    for script in ("measure", "corners"):
+        with (out / (script + ".json")).open("w") as f, (out / (script + ".err")).open("w") as err:
+            rc[script] = subprocess.run([sys.executable, "-B", PRIOR / (script + ".py"), run],
+                                        stdout=f, stderr=err).returncode
+    checks = {
+        "latches": ("verif/netlist/check_latches.py", *run.glob("final/nl/*.nl.v")),
+        "supply": ("verif/layout/macro_supply.py", "check", *run.glob("final/def/*.def")),
+        "macro_drc": ("verif/layout/macro_supply.py", "drc", *run.glob("final/def/*.def"),
+                      *run.glob("*-magic-drc/reports/drc.magic.rpt")),
+        "overlaps": ("verif/layout/macro_supply.py", "overlaps", *run.glob("final/def/*.def"),
+                     *run.glob("*-magic-spiceextraction/feedback.txt")),
+    }
+    for name, args in checks.items():
+        maps = [] if name == "latches" else sorted((chip / "verif/layout").glob("*.supply.json"))
+        with (out / (name + ".log")).open("w") as f:
+            rc[name] = subprocess.run([sys.executable, "-B", *args, *maps], cwd=chip, stdout=f,
+                                      stderr=subprocess.STDOUT).returncode
+    (out / "collection.json").write_text(json.dumps(rc, indent=2) + "\n")
+    print((out / "measure.json").read_text(), rc)
+    return int(any(rc.values()))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    sys.exit(collect(args.folder.resolve()))

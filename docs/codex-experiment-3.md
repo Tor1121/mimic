@@ -137,3 +137,18 @@ layout from a new routed chip. Keep existing tests byte for byte.
   The default sandbox blocked mapping a test user namespace. A private
   network namespace outside it had TAP and ip but lacked ping. Extracted
   the signed distribution package for the network tests.
+* 09:43. Added a branch-specific, read-only job to the existing push
+  workflow for the nominated build. Its three requests are 40, 49 and
+  50%. The extra 172 flops and pin logic may raise the automatic floor.
+  Count only distinct **actual** placements. Confirmed the parsed job
+  definitions for all existing checks remained identical. Dry-running
+  the new preparation on a fresh checkout reproduced both hashes.
+  Diffing the merged settings against the local 40% input showed
+  exactly one change, the density. Stopped a redundant archive listing
+  after identifying both image layers. The complete extraction continues.
+* The SDK runtime scanline variant and exact SPI comparisons expand
+  the initial probe run to 49 tests on 46 chips and 47,579 clocks.
+  The 42 scanline cases account for 12,555 clocks. Incorrect slots
+  fell from nine to zero for the unmodified words and from seven to
+  zero for the SDK's programmed delays. These figures supersede the
+  smaller run. The rehearsed probe still captures 106 observations.
