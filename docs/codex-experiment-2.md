@@ -4018,3 +4018,39 @@ and the candidate source tree `9ee3be2`.
 memory and clock gate responses. It compares digital steps. It cannot
 show how a physical latch behaves during a clock transition, rule out
 every mixture of unknown values or establish timing on silicon.
+
+## Does reset reach the whole layout before the first clock?
+
+**Half a clock is too short to expect every latch to have reset.**
+The first simulation with slow delays on the ordinary 48% route
+reported an unknown stored bit at 10,416 ps, one picosecond before
+the first rising edge. The test had just asserted reset at time
+zero. This is much earlier than release at 2,000,000 ps. The
+zero-delay check cannot expose this interval.
+
+I [traced the reset wires](../experiments/design2/startup/README.md#how-long-does-it-take-to-assert-reset)
+to all 5,534 storage cells on each netlist. On the 48% route reset
+takes up to 11,586 ps to reach the last reset input. At 10,416 ps
+it is still on the way to 68 instruction latches in words 16 to 23
+of machine 1. On the three ordinary routes every late destination
+is an instruction latch in machine 1 or 3. The receive program runs
+on machine 0.
+
+| Layout | Request | Most cells on a path | Last slow (ps) | Last fast (ps) | Last named receiver bit, slow (ps) | Late at 10,416 ps, slow | Late after rounding cell delays |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 40% | 41 | 12,093 | 4,828 | 3,216 | 82 | 82 |
+| Original | 47% | 40 | 12,430 | 4,916 | 3,682 | 399 | 407 |
+| Original | 48% | 35 | 11,586 | 4,551 | 3,447 | 68 | 68 |
+
+The last column rounds each cell delay to the nearest 10 ps. The
+wires keep their original delays. No fast path was late. The
+[records](../experiments/design2/startup/reset-arrivals.json) include
+the netlist and timing file checksums. The first parser expected
+two delays on every wire. It stopped on a tied memory input with
+one value for both directions. The corrected parser accepts either
+form and rejects missing or mismatched reset connections.
+
+**What I did not check.** These are sums from the timing files.
+Counting late reset inputs cannot tell us the exact time of the
+last unknown at Q. The reset assertion paths alone also cannot
+establish a safe release time in silicon.

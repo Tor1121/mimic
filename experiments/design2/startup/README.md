@@ -373,3 +373,33 @@ SPI takes longer than one clock between accesses.
 assumes the specified number of words and a correctly reported packet
 length. It allows permanent pauses and proves safety, with no bound
 on completion time. It excludes page transfers and other store users.
+
+## How long does it take to assert reset?
+
+[Follow reset](reset_paths.py) from the top-level pin to each of
+5,534 storage cells. Give the script the extracted netlist and its
+matching SDF. Either can also be gzip compressed.
+
+```sh
+python3 experiments/design2/startup/reset_paths.py "$netlist" "$slow_sdf" slow
+python3 experiments/design2/startup/reset_paths.py "$netlist" "$fast_sdf" fast
+```
+
+At each sink, trace the wire to its driver. Check that both ends
+connect to the same net in the Verilog. Continue through the falling
+paths of non-inverting buffers, delay cells and the synchronizer's
+asynchronous clear. Stop only at the reset pin. The measurement ends
+at each cell's reset input. The SDF gives zero delay for the falling
+clear-to-Q path used inside this tree.
+
+The [measurements](reset-arrivals.json) give two sums in picoseconds.
+One uses the extracted delays directly. The other rounds each cell
+delay to the nearest 10 ps, leaving wires alone. The second estimates
+what the cell models see. The index of each late bit follows the
+storage-cell order of [the gate monitor](check.py). The receiver column
+uses Q nets retaining the receiver instance name. The full list
+includes all storage bits regardless of name.
+
+This is a propagation calculation for a chip held in reset with the
+clock low. It gives no minimum reset pulse width for a board and no
+bound on the time needed to release reset safely.
