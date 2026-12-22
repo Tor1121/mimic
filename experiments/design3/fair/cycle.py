@@ -73,3 +73,8 @@ if __name__ == "__main__":
     for mode in (False, True):
         check(a.out, mode)
         (a.out / "cycle.vcd").rename(a.out / ("fair.vcd" if mode else "priority.vcd"))
+
+    subprocess.run(["iverilog", "-g2012", "-I", src, "-s", "limit", "-o", "limit",
+                    HERE / "limit.sv", *files], cwd=a.out, check=True)
+    for options in ([], ["+duplicate"]):
+        subprocess.run(["vvp", "limit", *options], cwd=a.out, check=True)

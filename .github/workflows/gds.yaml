@@ -233,7 +233,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        density: [40, 49, 50]
+        include:
+          - {variant: fair, density: 40}
+          - {variant: c2, density: 40}
+          - {variant: c2, density: 49}
+          - {variant: c2, density: 50}
+          - {variant: c2, density: 51}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -252,24 +257,29 @@ jobs:
         run: python -m pip install -r tools3/requirements.txt
       - name: Build the staged circuit at 48 MHz
         timeout-minutes: 337
-        run: bash experiments/design3/layout/build.sh trial tools3 ${{ matrix.density }}
+        run: bash experiments/design3/layout/build.sh trial tools3 ${{ matrix.density }} ${{ matrix.variant }}
       - name: Check timing, latches and memory geometry
         if: always() && hashFiles('trial/chip/flow.log') != ''
         run: python3 -B experiments/design3/layout/collect.py trial
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: d3-${{ matrix.density }}-reports
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-reports
           path: |
             trial/evidence/
             trial/chip/flow.log
             trial/chip/runs/wokwi/*-project-repairrouting/trial-metrics.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-paths
+          path: |
             trial/chip/runs/wokwi/*-openroad-stapostpnr/**/max.rpt
             trial/chip/runs/wokwi/*-openroad-stapostpnr/**/min.rpt
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: d3-${{ matrix.density }}-physical
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-physical
           path: |
             trial/chip/runs/wokwi/final/def/
             trial/chip/runs/wokwi/final/nl/
@@ -278,12 +288,64 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: d3-${{ matrix.density }}-parasitics
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-parasitics
           path: trial/chip/runs/wokwi/final/spef/
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: d3-${{ matrix.density }}-database
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-database
           path: |
             trial/chip/runs/wokwi/final/odb/
             trial/chip/runs/wokwi/final/sdc/
+
+  design3-rtl:
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[route design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [ff, latch, package]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Materialise and verify the indexed C2 source tree
+        run: python3 -B experiments/design3/stage.py --variant c2 trial
+      - name: Install the same tools as the pin tests
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          pip install -r trial/test/requirements.txt
+      - name: Check every clock and every expected case
+        env:
+          SUITE: ${{ matrix.test }}
+        run: |
+          if [[ "$SUITE" == latch ]]; then
+            export PDK_CELLS="$PWD/cells"
+            mkdir "$PDK_CELLS"
+            PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+            for f in sg13cmos5l_stdcell.v sg13cmos5l_udp.v; do
+              curl -fsSL --retry 3 -o "cells/$f" "$PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/$f"
+            done
+          fi
+          if [[ "$SUITE" == package ]]; then
+            python3 -B experiments/design3/checks/pins.py trial evidence pages chip additional features
+          else
+            python3 -B experiments/design3/checks/pins.py trial evidence order lockstep edges two outputs --storage "$SUITE"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: c2-${{ matrix.test }}-checks
+          path: |
+            evidence/*.xml
+            evidence/*.log
+            evidence/receipt.json

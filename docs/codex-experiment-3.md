@@ -482,3 +482,29 @@ Deleting the failed copy required first making its directories writable.
   A package check counted one interval too many for 4,032 samples.
   Count from the first actual sample. Fixed-gap SOF-to-IN scheduling
   and all 2,048 frame encodings take priority over more templates.
+
+### Tight page bounds · 10:34–10:36 UTC
+
+* Two patch files carried trailing blank context. Shortened only
+  those final hunks, refreshed their digests and checked application to
+  the parent and intermediate trees. The first bound and all proof
+  sources remain in `f37bf44`.
+* The [stronger proof and commands](../experiments/design3/fair/README.md)
+  passed on C2. A pointer hit consumes or advances the RX write.
+  Therefore budget 99 per further service, plus a possible transitional
+  clock at handoff as the host stops. The four new bounds are all
+  **298 to grant, 397 to release**, or 6.2083 and 8.2708 µs at
+  48 MHz. All eight abstract witnesses succeeded. The old policy
+  violated the stronger ranking, 101 to 199.
+* The new reset-to-limit bench reached all four releases at 100, 199,
+  298 and 397 clocks using the real store, machines and sequencer.
+  All the programs ask simultaneously while the RX stream invalidates
+  the prefetched host word. A duplicate already queued for the active
+  machine can take **397 to regrant, 496 to final release**. This
+  separate witness uses consecutive writes on the core bus. SPI
+  cannot make them that close.
+* Rank the next link experiment above more fixed templates. Validate
+  the Linux reply's changing IPv4 identification and checksum, then
+  the UDP checksum on eight new bytes, on the receiving chip. Budget
+  32 pages and 16,000 clocks. Check a correct Ethernet FCS on the
+  invalid IP and UDP controls too.

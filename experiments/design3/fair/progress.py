@@ -7,8 +7,8 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 
 EXPOSE = ("pg_busy pg_have pg_jump pg_sm pg_word pend wait_q refill ew "
-          "fair_pages h_bus pg_page pend_page page_pins")
-SHOW = "rank,left,owner,hold,pend,busy,setup,go,word,have,jump,refill,wait_q,id,previous"
+          "fair_pages h_bus pg_page pend_page page_pins rx_have rx_look rx_poke rx_wr rx_addr ptr")
+SHOW = "rank,left,handoff,to_grant,owner,hold,pend,busy,setup,go,word,have,jump,refill,wait_q,id,previous"
 
 
 def prove(chip, folder, name):
@@ -38,9 +38,9 @@ sat -seq 2 -set-assumes -prove-asserts {result} -show {show} -dump_vcd {name}.vc
 """
     if name == "idle":
         for i in range(4):
-            for bound in (400, 500):
+            for bound in (397, 496):
                 job += (f"sat -seq 1 -set-assumes -set id {i} -set rank {bound} "
-                        "-prove rank 0 -falsify -show id,rank,left,hold,pend,owner\n")
+                        "-prove rank 0 -falsify -show id,rank,left,to_grant,hold,pend,owner\n")
     path = folder / (name + ".ys")
     path.write_text(job)
     log = path.with_suffix(".log")

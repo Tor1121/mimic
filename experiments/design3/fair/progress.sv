@@ -17,6 +17,8 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
     wire [1:0] owner, ew;
     wire [5:0] word;
     wire we, setup, go, busy, have, jump, wait_q, refill, fair_pages, h_bus, eng_imem;
+    wire [9:0] rx_addr, ptr;
+    wire rx_poke, rx_have, rx_look, rx_wr;
     wire idle = !setup && !go;
     // Arbitrary host target decode also covers a buffered retry, even if
     // host wires change. Only IMEM_DATA goes to the sequencer for the engine.
@@ -34,12 +36,15 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
         .pg_busy(busy), .pg_have(have), .pg_jump(jump), .pg_sm(owner),
         .pg_word(word), .pend(pend), .wait_q(wait_q), .refill(refill), .ew(ew),
         .fair_pages(fair_pages), .h_bus(h_bus), .eng_imem(eng_imem),
+        .rx_poke(rx_poke), .rx_have(rx_have), .rx_look(rx_look), .rx_wr(rx_wr),
+        .rx_addr(rx_addr), .ptr(ptr),
         .pg_page(pg_page), .pend_page(pend_page), .page_pins(page_pins));
 
     wire [3:0] serving = busy ? 4'b1 << owner : 0;
     // This invariant is established by reset, then preserved even with
     // arbitrary host activity. In particular, a host can queue a duplicate.
     wire shape = !(setup && go) && hold == (pend | serving) && word <= 32 &&
+        (!rx_poke || rx_look) && (!rx_wr || (rx_have && rx_poke)) &&
         (busy || (!have && !hold)) && (!have || word < 32) &&
         (!jump || (busy && word == 32 && idle)) &&
         (!ew[0] || setup) && (!ew[1] || go) &&
@@ -57,18 +62,29 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
     wire [1:0] distance = id - owner;  // modulo four
     wire duplicate = serving[id] && pend[id];
     wire [2:0] turns = duplicate ? 3'd4 : {1'b0, distance};
-    wire [8:0] rank = !hold[id] ? 0 : left + 100*turns;
+    // At a normal jump, the next service needs only 99. If the host
+    // just stopped, an RX write at its pointer can still cost one extra
+    // read on the next service. It must be buffered on the jump edge,
+    // or have been blocked by refill on the preceding instruction write.
+    // A pointer hit in an idle-host step consumes the word or advances
+    // the address, so cannot keep such a write buffered through refill.
+    wire rx_at_ptr = rx_have && (!rx_look || rx_wr) && rx_addr == ptr;
+    wire handoff = rx_at_ptr && (jump ? !refill :
+        (busy && word == 32 && idle && !wait_q && refill));
+    wire [8:0] rank = !hold[id] ? 0 : left + 99*turns + (handoff && turns != 0);
+    wire [8:0] to_grant = pend[id] ? rank - 99 : 0;
 
     wire ask = !hold[id] && pages_en[id] && |page_mask[5*id +: 5];
     wire [4:0] asked_page = (page_pins[5*id +: 5] & ~page_mask[5*id +: 5]) |
                             (page_val[5*id +: 5] & page_mask[5*id +: 5]);
-    reg [8:0] previous;
+    reg [8:0] previous, prev_grant;
     reg [4:0] queued_page, active_page;
     reg release_due, requested, queued, active, enabled, was_reset;
     always @(posedge clk) begin
         second <= 1;
         saved_id <= choose;
         previous <= rank;
+        prev_grant <= to_grant;
         release_due <= jump && serving[id] && !pend[id];
         requested <= ask;
         queued <= pend[id] || ask;
@@ -98,7 +114,9 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
             assume (fair_pages);
 `endif
             assert (!busy || (left >= 1 && left <= 100));
-            assert (rank <= (duplicate ? 500 : 400));
+            assert (rank <= (duplicate ? 496 : 397));
+            assert (to_grant <= (duplicate ? 397 : 298));
+            assert ((to_grant != 0) == pend[id]);
             assert ((rank != 0) == hold[id]);
         end else begin
             assert (enabled == fair_pages);
@@ -110,7 +128,8 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
                 if (pend[id]) assert (pend_page[5*id +: 5] == queued_page);
                 else assert (pg_page == queued_page);
             end
-            if (requested) assert (!duplicate && rank <= 400);
+            if (requested) assert (!duplicate && rank <= 397 && to_grant <= 298);
+            if (prev_grant != 0) assert (to_grant < prev_grant);
             if (previous != 0) assert (rank < previous);
         end
 `endif
