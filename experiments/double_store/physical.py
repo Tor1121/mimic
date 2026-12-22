@@ -9,10 +9,10 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent / "design2"))
 from reserve.completion import count
 from verif.layout.macro_supply import check, magic_drc, overlaps
+from waiver_controls import NAME, exercise
 
 run = Path("runs/wokwi")
 final = run / "final"
-name = "RM_IHPSG13_1P_1024x32_c2_bm_bist"
 
 
 def read(path):
@@ -29,12 +29,13 @@ def require(condition, reason):
 
 
 config = read(run / "resolved.json")
-require(list(config["MACROS"]) == [name], "Unexpected memory")
+require(list(config["MACROS"]) == [NAME], "Unexpected memory")
 require(config["RUN_MAGIC_DRC"] and config["MAGIC_DRC_USE_GDS"], "Require stream DRC")
-maps = [read(Path(f"verif/layout/{name}.supply.json"))]
+maps = [read(Path(f"verif/layout/{NAME}.supply.json"))]
 placement, = (final / "def").glob("*.def")
 gds, = (final / "gds").glob("*.gds")
 design = placement.read_text()
+exercise(design, maps)
 step, = run.glob("*-magic-drc")
 require(digest(Path(read(step / "state_in.json")["gds"])) == digest(gds), "Wrong DRC input")
 report = (step / "reports/drc.magic.rpt").read_text()

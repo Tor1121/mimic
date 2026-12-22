@@ -174,3 +174,28 @@ The repair step discards its temporary route when it exits. I started
 the same container to retain its temporary text reports and logs in
 `provisional-reports/`. A scratch check preserved a later log append
 and skipped the database. Treat these files as diagnostics only.
+
+### 18:34 · First provisional detailed route
+
+Step 45 inserted 599 hold buffers. The [route inputs](../experiments/double_store/results/probe-input.txt)
+record the five saved views and the database after the guide change.
+The state leaving step 46 matched both step 47's input and its guide
+input. The guide output matched the temporary router's input. The
+planner diverted 57 nets around memory and moved one short link.
+Step 46 measured only the typical corner. Its slow and fast fields
+still held the numbers from step 12, before placement.
+
+The original container continues. The first three completed rounds
+reported 73,355, 38,093 and 34,207 violations. At round 2 Metal2 had
+17,819 shorts, 10,332 spacing errors and one minimum-area error.
+Round 3 was still running. These provisional counts cannot determine
+the final antenna or design-rule result.
+
+The step 45 DEF passed the supply check again. I ran the new
+[waiver controls](../experiments/double_store/waiver_controls.py) on
+that DEF using synthetic marker reports. The checker accepted a box
+ending at the wide macro's top right corner (420.00, 340.24) µm.
+It rejected a 1 nm crossing at each edge, a wholly external box,
+both Metal4 and M4 rules inside, a wrong count and an empty report.
+The final reader repeats these controls on the final DEF before
+checking the actual whole-chip report. That report is still pending.

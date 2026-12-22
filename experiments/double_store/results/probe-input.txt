@@ -1,0 +1,25 @@
+89b5985c9b16754af12c7803249d66d606348095301634aa44ddb168c097ff24  runs/wokwi/45-openroad-resizertimingpostgrt/tt_um_tor1121_mimic.def
+a26227608043c6f287a676d94046a1647474fc31d9c72d6223606bb2a4b0b710  runs/wokwi/45-openroad-resizertimingpostgrt/tt_um_tor1121_mimic.odb
+cfd02909be56bdf73907846837369947239dcdfef4b6d0c8ad95faded7b5790c  runs/wokwi/45-openroad-resizertimingpostgrt/tt_um_tor1121_mimic.nl.v
+ca783ef0acf14d957db129924d856b948dc0bc103912e6f35686cc2f9c992307  runs/wokwi/45-openroad-resizertimingpostgrt/tt_um_tor1121_mimic.pnl.v
+2d70ca2af22326c3cb41a5fa2495a9da374cb22c15229a571470f91860afe47c  runs/wokwi/45-openroad-resizertimingpostgrt/resolved.sdc
+781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6  runs/wokwi/45-openroad-resizertimingpostgrt/tt_um_tor1121_mimic.sdc
+fb733357a71876c4c4a220a24ab5054800421409f5b7364abad54d76af6c52d5  runs/wokwi/47-project-repairrouting/state_in.json
+e33762d9147acb0dda8ef21bd1a35c6e2d71c0bb295697cb722932af683f2503  runs/wokwi/47-project-repairrouting/guides/tt_um_tor1121_mimic.odb
+c5da6c6b14fb87f4a5c0f3a1b0dbeba5553e8956ee89317849b5de2bf5fe6ce6  runs/wokwi/47-project-repairrouting/guides/mimic-avoidsram.log
+323f2ebd5d0bc42d7381d2835e352df8fe7056020cb965809756a594f4f70e6a  runs/wokwi/47-project-repairrouting/guides/state_out.json
+[INFO RSZ-0032] Inserted 599 hold buffers.
+[WARNING ORD-0039] .openroad ignored with -python
+Rerouted guides on 57 nets, replacing 1366 boxes with 503.
+Moved 1 short links to horizontal tracks.
+u_core.u_store.u_sram (RM_IHPSG13_1P_1024x32_c2_bm_bist at 3.36, 3.78, FS): 38 supply stripes on its columns, 17 stretches of stripe over empty space
+Accepted the inner box touching the top and right edges
+Rejected left
+Rejected bottom
+Rejected right
+Rejected top
+Rejected outside
+Rejected Metal4
+Rejected M4
+Rejected incomplete count
+Rejected empty report
