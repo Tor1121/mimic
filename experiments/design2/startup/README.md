@@ -91,6 +91,47 @@ errors, including the wrong netlist and a bad reset edge.
 python3 experiments/design2/test_startup.py
 ```
 
+## Repeat the start of the board script
+
+[Replay](board_prefix.py) the first 349 requests on a candidate
+netlist with the SRAM and functional cell models. This needs no
+board or host interpreter. Use the same tool environment and
+`netlist` as above.
+
+```sh
+python3 -B "$here/board_prefix.py" "$netlist" >header.log
+python3 -B "$here/board_prefix.py" "$netlist" --audit header.log
+python3 -B experiments/design2/test_board_prefix.py
+```
+
+The [table](board-prefix.tsv) contains the request number, end time
+in ps rounded to whole ns, bytes sent and bytes received. It comes
+from the run with weak lows. The first three columns were identical
+in all three board runs. A request is either 24 or 40 bits. The
+runner derives its exact end time from the bit count, 1 MHz SPI
+clock and gaps. The simulator writes that time at chip-select
+release. Both the rounded and the exact time must match.
+
+The four modes use the following inputs.
+
+* `open` leaves the unused header positions floating.
+* `low` gives the spare inputs weak lows.
+* `high` gives only pad 0 a weak high.
+* `driven` gives pad 0 a high, gives the other unused inputs lows
+  and drives pad 6 from time zero. It watches all pins and stored
+  bits from one ps before the first clock.
+
+In the first three cases the peer starts driving pad 6 on rising
+edge 107. The [test](../test_board_prefix.py) checks the hashes of
+all original reply bits in those cases. The board log prints 40 bits,
+padding short transfers on the left with zeros. The replay compares
+only the bits actually sent. It requires the time and order of the
+first unknown at the driver and at the sample. To run one case,
+add `--mode open` or another mode. The audit needs all four.
+The [saved checksums](board-runs.tsv) cover the netlist identity,
+each mode, every SPI request, time and reply, the unknowns and the
+finish counts. Compiler messages and local file names are excluded.
+
 ## Read the CRC flag as well
 
 **Write a zero after the flag.** The host can leave chip select low

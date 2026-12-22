@@ -3045,18 +3045,24 @@ or hardware result is inferred from this ranking.
 ## The first Ethernet sample after reset
 
 **The board simulation left an input open.** Header `GPIO[10]` feeds
-`uio_in[0]`. It was Z before rising edge 1. The Ethernet wire on pad 6
-was already driven low. Until the driver selects that wire, the input
-multiplexer selects pad 0. Even with reception off, the sampler still
-runs. The reset holds its registers at zero, then the first sample of
-the open pin puts an X into the circuit.
+`uio_in[0]`. It was Z before rising edge 1. The receiver selects
+pad 0 at reset. Even with reception off, the sampler still runs.
+Reset holds the sample registers at zero. Once reset ends, the
+first sample of the open pin puts an X into the circuit.
+
+The board peer starts driving the Ethernet wire on pad 6 low at
+rise 107. I had placed that change too early. The board test waits
+ten rising edges after releasing reset and then measures a clock
+period before it connects the peer. The separate short gate test
+drives pad 6 low from the start. An open pad 0 still causes the
+error there.
 
 These times count rising edges from one with a 10,417 ps half clock.
 The [test](../experiments/design2/startup/README.md) repeats the first
 four observations on the routed netlist from GDS run `50691903293`,
 attempt 2, commit `33cdce2`. Its SHA-256 starts with `edc025a03d15`,
-the same as the 40% local route. The later events come from watching
-the full board script with the same gates.
+the same as the 40% local route. The board script and a separate
+replay of its first 349 requests give the later observations.
 
 | Edge | Time (ns) | Observation |
 | --- | ---: | --- |
@@ -3064,8 +3070,11 @@ the full board script with the same gates.
 | Fall after rise 98 | 2,041.732 | Internal reset released on rise 98. `n0` captures X on the falling edge. |
 | Rise 99 | 2,052.149 | `n1` becomes X. Its Q is called `b[10]` in the netlist. |
 | Rise 100 | 2,072.983 | `prev` and `seen` become X. |
+| Rise 107 | 2,218.821 | The board peer drives pad 6 low. |
+| Rise 187,999 | 3,916,760.749 | The first X on MISO appears in the reply to `PINS`. |
 | Rise 554,304 | 11,548,359.119 | Transfer 294 sets `CODER_CTRL` to `0x5a0`. `mrx_frame` becomes X. |
-| Rise 645,035 | 13,438,648.773 | Transfer 347 arms reception. The store's `rx_run` becomes X. |
+| Rise 643,003 | 13,396,314.085 | Transfer 346 writes `STREAM_RX`. The store's `rx_run` becomes 1. |
+| Rise 645,035 | 13,438,648.773 | Transfer 347 sets flag 5 to ask for a frame. The store's `rx_run` becomes X. |
 
 Transfer 348 still read `MRX_CLOCK = 2`. On transfer 349 the active
 bit of `STREAM_RX` was X. The board test treated an unknown MISO bit
@@ -3109,6 +3118,47 @@ same replies and no model differences in 9,168,480 clocks.
 gate delays. It checks after each edge has settled. It gives no
 guarantee for an electrically floating pin, a read of unwritten SRAM,
 an arbitrary handover interval or a physical board.
+
+### Which SPI bit was unknown first?
+
+**The first affected read was the pin vector, long before the
+failed check.** The [first 349 requests](../experiments/design2/startup/README.md#repeat-the-start-of-the-board-script)
+contain 12,824 SPI clocks. The table gives masks. A 1 in the mask
+means that bit was X. Status comes first on the wire. The four data
+bytes then arrive least significant byte first.
+
+| Transfer | Read | Unknown status bits | Unknown data bits | Effect on the program |
+| ---: | --- | ---: | ---: | --- |
+| 94 | `PINS` | `0x00` | `0x0000f8bf` | The program tests only pad 6. That bit is known and low. |
+| 348 | `MRX_CLOCK` | `0x01` | `0x00000000` | The RX0 queue indication is unknown. The value 2 still gets through. |
+| 349 | `STREAM_RX` | `0x01` | `0x800003ff` | The run bit and ten address bits are unknown. Treating X as zero gives `0x02f90000`. The program stops. |
+
+The [gate replay](../experiments/design2/startup/board_prefix.sv)
+measured MISO going unknown on rise 187,999. The first bad sample
+came at 3,917,218.821 ns, after rise 188,020. This was bit 9 of
+transfer 94, counting from 1. It reads pad 7. Driving only pad 0
+high still leaves pad 7 open. That control changes the first mask
+to `0x0000f8be` and clears the errors on transfers 348 and 349.
+Driving all spare inputs low removes all three errors.
+
+My first shortened replay started a clock too soon. The monitor
+rejected the first request. I had allowed the ten startup clocks
+but missed the extra edge where the board test measures its clock.
+The corrected replay checks every time and every reply bit, even
+bits the program discards. The three traces match the original
+board simulations. A fourth run drove pad 0 high and every other
+spare pin low from time zero. It completed without an unknown on
+any pin or any of the 5,534 stored bits after the monitor started.
+
+All four cases gave the same replies and times on the ordinary
+40% route and on the 47% route with more hold margin. The
+[saved checksums](../experiments/design2/startup/board-runs.tsv)
+cover all 349 requests on each route in each case.
+
+**What I did not check.** This replay ends at the first check for
+an active receiver. It uses zero-delay cells. The later pings are
+from the original board simulations. I did not change the board
+branch or test a physical header.
 
 ## More hold margin on the two-feature chip
 
