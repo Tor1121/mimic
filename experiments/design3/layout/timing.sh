@@ -105,4 +105,5 @@ simulating=0
 python3 -B "$lab/timed/run.py" "${actual[@]}" --audit "$out" | tee "$out/audit.log"
 python3 -B "$here/timed_receipt.py" "$out" "$corner"
 python3 -B "$lab/timed/binding.py" "${binding[@]}" >"$out/binding.json"
+python3 -B "$lab/timed/word_probe/review.py" "$out" "${delays[0]}" >"$out/word.json"
 echo "timed-$corner" >"$out/finished"

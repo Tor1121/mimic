@@ -124,12 +124,19 @@ the [independent inventory](inventory.md) for delay coverage.
 * The reader checks cell delay readback, every routed-wire log
   assignment, the 16 SRAM output bits and the disabled SRAM test
   clock. Every unsupported conditional path and timing-check block
-  must have exactly one matching warning at its SDF line. Other
-  diagnostics fail the check.
+  must have exactly one matching warning at its SDF line. The
+  original reader rejects other warnings, errors and fatal messages.
+  Icarus also emits two-line `sorry` notices when bits of a vector
+  need different delays. A [separate audit](word_probe/README.md)
+  counts them from the original error stream and checks the exact
+  text against the combined log.
 
 This is a timed digital workload at a 20,834 ps period. Icarus
 ignores conditional paths and timing-check blocks. The memory
-model uses one corner-specific delay envelope for all output bits.
+model uses one delay for all output bits. For known words the old
+least significant bit can select rise or fall for a whole read, even
+when that bit stays unchanged. Individual bit times can lie on either
+side of the corresponding SDF delay.
 The preprocessor removes unsupported SRAM timing checks. Timing
 closure still requires static setup and hold analysis. The reset
 lead time gives the models time to settle. It does not establish a

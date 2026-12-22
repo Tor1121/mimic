@@ -4437,3 +4437,42 @@ native dev4 pilot error has been observed.
 3. Preserve the count of the known simulator notices beside timing
    results. Check the diagnostic separately on dev4 data once
    available. Keep the two tool versions separate.
+
+#### 23:30 UTC · One SRAM under the stock simulator
+
+The first scratch wrapper expanded `$c1` as one variable and got
+`FileExistsError: [Errno 17] File exists: '/workspace/d3/word-probe'`.
+Separate corner directories fixed that. The next compile failed
+with `word.sv:6: error: Dimensions must be constant.` Declared
+the word count before the memory. No change to a supplied model
+or the original timing run.
+
+Using the two independently regenerated **3.1.0rc1 D2 50%** delay
+files, the third trial made 32 reads per setting through the
+original macro with a 20,834 ps clock. Per corner, 23 known word
+changes flipped 240 bits. In 120 cases the bit moved in the
+opposite direction to the delay selected by the old bit zero.
+The 120 notices correspond to bits, not whole transactions.
+
+| Historical 3.1.0rc1 | Rise / fall in ps | Read back in ps | Observed minus individual arc in ps | One outer delay in ps |
+| --- | ---: | ---: | ---: | ---: |
+| Slow | 7221 / 7095 | 7220 / 7100 | −121 to +179 | 7230 |
+| Fast | 2632 / 2597 | 2630 / 2600 | −57 to +33 | 2590 |
+
+When bit zero was held low the simulator still picked the rise
+delay. Held high, it picked fall. Giving both directions the same
+outward-rounded delay had no notices and bounded every arc.
+One 10 ps step inwards failed each bound. These figures describe
+the simulated macro arc, with no claim about the chip's slack
+or a dev4 result. Kept the circuit, models, stimulus and timing
+test unchanged. Added a separate stream and arc review after
+the timing and archive checks.
+
+A fourth run reproduced every byte of both JSON receipts,
+including the notice counts. Both raw files still gave exactly
+16 bit arcs under the stricter triplet reader. The combined
+timing reader checks passed 72 cases and 57 subtests, including
+17 new controls for duplicate arcs, malformed messages, changed
+readback and mismatched log digests. See the
+[probe and commands](../experiments/design3/timed/word_probe).
+No dev4 timing job has used the new diagnostic yet.
