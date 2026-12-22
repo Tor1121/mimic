@@ -1,8 +1,11 @@
 # Experiment 3
 
 Open [the offline pin viewer](viewer/mimic.html) locally to follow a USB report
-into a packet or to inspect four machines competing for pages.
-The [panel demo](panel) carries a live USB report through Ethernet
+into an Ethernet frame, then follow a [different reply](loop) back to
+the same USB port. Or switch to **Page loads** to see a machine wait
+forever, then finish within 397 clocks with [fair arbitration](fair).
+See [the warning display](alarm) for a program that needs both fair
+service and the new PIO controls. The [panel demo](panel) carries a live USB report through Ethernet
 to a continuously scanned display and checks all 2,048 pixels.
 See the [ranked plan and notebook](../../docs/codex-experiment-3.md).
 This branch keeps the original build of record and existing tests unchanged.

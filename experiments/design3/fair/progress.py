@@ -12,9 +12,11 @@ SHOW = "rank,left,handoff,to_grant,owner,hold,pend,busy,setup,go,word,have,jump,
 
 
 def prove(chip, folder, name):
-    extra = {"idle": "", "structure": "-DSTRUCTURE", "priority": "-DPRIORITY"}[name]
-    # Both positive checks are one-step inductions over arbitrary state.
-    result = "-falsify" if name == "priority" else "-verify"
+    extra = {"idle": "", "structure": "-DSTRUCTURE", "priority": "-DPRIORITY",
+             "poll": "-DPOLLING", "occupy": "-DOCCUPY"}[name]
+    # Positive checks are one-step inductions over arbitrary state.
+    negative = name in ("priority", "occupy")
+    result = "-falsify" if negative else "-verify"
     show = "shape,live,hold,busy,word,ew,wait_q,jump,go,setup" if name == "structure" else SHOW
     src = chip / "src"
     job = f"""read_verilog -I{src} {src}/mimic_seq.v {src}/mimic_store.v
@@ -37,7 +39,7 @@ select -assert-any t:$assert
 sat -seq 2 -set-assumes -prove-asserts {result} -show {show} -dump_vcd {name}.vcd
 """
     witnesses = []
-    if name == "idle":
+    if name in ("idle", "poll"):
         for i in range(4):
             # One actual transition, requiring a captured request for
             # the fresh bound. Occupy even the rival slots for a backlog.
@@ -57,6 +59,15 @@ sat -seq 2 -set-assumes -prove-asserts {result} -show {show} -dump_vcd {name}.vc
         trace = "id,hold,pend,owner,ask,host_load,pg_page,queued_page,collision,replacing,on_jump"
     else:
         trace = "id,rank,left,to_grant,hold,pend,owner,ask,duplicate,pg_page,queued_page"
+    if name == "poll":
+        trace += ",h_re,h_addr,status"
+        # Demand a real PAGE_LOAD read on both sides of every example.
+        reads = "-set-at 1 h_re 1 -set-at 2 h_re 1 -set-at 1 h_addr 29 -set-at 2 h_addr 29"
+        witnesses = [f"{reads} {w}" for w in witnesses]
+        # Also allow every harmless store status address under load.
+        witnesses += [f"-set-at 1 h_re 1 -set-at 1 h_addr {a} -set-at 1 hold 15 "
+                      "-set-at 2 h_re 1 -set-at 2 h_addr 29 -set-at 2 status 15"
+                      for a in (27, 30, 31)]
     for wanted in witnesses:
         job += (f"sat -seq 2 -set-assumes {wanted} -prove second 0 -falsify "
                 f"-show {trace}\n")
@@ -67,8 +78,8 @@ sat -seq 2 -set-assumes -prove-asserts {result} -show {show} -dump_vcd {name}.vc
         subprocess.run(["yosys", "-Q", path.name], cwd=folder, check=True,
                        stdout=f, stderr=subprocess.STDOUT)
     output = log.read_text()
-    assert output.count("SUCCESS!") == int(name != "priority")
-    assert output.count("FAIL!") == len(witnesses) + int(name == "priority")
+    assert output.count("SUCCESS!") == int(not negative)
+    assert output.count("FAIL!") == len(witnesses) + int(negative)
     print(name, "OK", len(witnesses), "witnesses", log, flush=True)
 
 
@@ -78,5 +89,5 @@ if __name__ == "__main__":
     p.add_argument("out", type=Path)
     a = p.parse_args()
     a.out.mkdir(exist_ok=False)
-    for case in ("structure", "idle", "priority"):
+    for case in ("structure", "idle", "priority", "poll", "occupy"):
         prove(a.chip.resolve(), a.out.resolve(), case)

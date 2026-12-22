@@ -28,6 +28,34 @@ machine request, the capturing edge must itself be quiet to guarantee
 its page identity. A simultaneous host PAGE_LOAD can replace that page.
 The bound for an existing backlog starts after the last host strobe.
 
+## Watching a load
+
+The same bounds hold when the host watches status as often as every
+clock, proved separately with arbitrary reads from four registers.
+
+| Safe read | Word address |
+| --- | ---: |
+| STORE_PTR | 0x1B |
+| PAGE_LOAD, also `StoreHost.page_busy()` | 0x1D |
+| STREAM_TX | 0x1E |
+| STREAM_RX | 0x1F |
+
+These reads take neither a sequencer slot nor a store memory cycle.
+A PAGE_LOAD read gives the pre-edge active-or-pending mask. Thus a
+read on the very edge that releases a machine can still show its bit.
+A new request can also make the bit high again between samples. The
+bound is for service, independent of how often software can observe it.
+Do not issue a read to replace a pending host write. The usual host
+retry rule applies. STORE_DATA advances the pointer and can request
+refill. PAGE_ORDER at 0x6B uses a shared bus slot even on a read.
+Reading it on every system clock can block the engine. That negative
+control intentionally fails the progress invariant. These are internal
+bus cases. Ordinary SPI transactions are many clocks apart.
+
+The [warning example](../alarm) compares four combinations of page
+policy and output controls, both with bus silence and with status read
+on every clock. It drives the background even while an alarm page loads.
+
 ## Why even the last machine finishes
 
 When idle, choose the lowest requester. At completion, choose the lowest
@@ -116,7 +144,9 @@ The proof runs a reset case and a one-step induction over arbitrary
 host history. The second induction leaves memory data, streams, machine
 requests and unstrobbed host wires arbitrary and checks a freely selected
 machine. There are twelve witnesses for simultaneous requests,
-replacement and retirement, then sixteen for the maximum ranks. Four
+replacement and retirement, then sixteen for the maximum ranks. The separate polling induction
+exercises those sixteen again during status reads, plus the other
+three safe addresses under load. Four
 more exercise particular word transfers. The old priority must
 **fail** the ranking check. Changing the page address, corrupting a
 host load or skipping an offset must each break the transfer proof.

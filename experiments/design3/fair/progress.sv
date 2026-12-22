@@ -10,7 +10,7 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
     reg second = 0;
     wire rst_n = second || live;
     wire [6:0] addr, sw_addr;
-    wire [31:0] data, sw_data;
+    wire [31:0] data, sw_data, status;
     wire [3:0] hold, pend, pages_en;
     wire [19:0] pend_page, page_pins;
     wire [4:0] pg_page;
@@ -44,7 +44,7 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
         .eng_ptr(eng_ptr), .eng_mask(eng_mask), .pg_data(pg_data), .f_page(f_page),
         .m_addr(m_addr), .m_ren(m_ren), .m_wen(m_wen),
 `endif
-        .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata),
+        .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata), .h_rdata(status),
         .c_addr(addr), .c_we(we), .c_wdata(data), .c_rdata(32'b0),
         .seq_idle(idle), .seq_target(target), .seq_setup(setup),
         .seq_addr(sw_addr), .seq_data(sw_data), .tx_full(tx_full), .rx_empty(rx_empty),
@@ -150,7 +150,22 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
             end
         end
 `ifndef STRUCTURE
+`ifdef POLLING
+        // Store status reads take neither the bus nor an SRAM cycle.
+        // STORE_DATA advances ptr. PAGE_ORDER still takes the bus slot.
+        assume (live && !h_we);
+        if (h_re) begin
+            assume (h_addr == 7'h1b || h_addr == 7'h1d ||
+                    h_addr == 7'h1e || h_addr == 7'h1f);
+            assert (!h_bus);
+            if (h_addr == 7'h1d) assert (status == {28'd0, hold});
+        end
+`elsif OCCUPY
+        // A non-window read is enough to block an instruction issue.
+        assume (live && !h_we && h_re && h_addr == 7'h6b);
+`else
         assume (live && !h_we && !h_re);
+`endif
         if (!second) begin
 `ifdef PRIORITY
             assume (!fair_pages);

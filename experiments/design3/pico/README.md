@@ -500,8 +500,15 @@ Table 370 p. 373 describes TXSTALL for a blocking PULL or empty autopull
 OUT. It explicitly includes a nonblocking full PUSH for RXSTALL. On this
 chip an empty nonblocking PULL also sets TXSTALL. The old behaviour is
 covered by `sw/tests/test_defined_behaviour.py`. A program polling that
-flag might see a normal PWM fallback as a stall. Only a board reading
-will tell us whether the flag needs a separate compatibility setting.
+flag might see a normal PWM fallback as a stall.
+
+The [December 22 Pico W measurement](https://github.com/Tor1121/mimic/blob/21c88f7e7f1ed4f8cab09aa5172944507686d4cf/verif/silicon/pio_txstall-2026-12-22.txt)
+resolves the basic running case. After a clear, a loop at 2 MHz for
+1 ms left the flag clear with no pull and with data ready. An empty
+nonblocking pull set it, matching the existing RTL. A blocking empty
+pull also set it. This was a separate probe on SM0. The raw capture
+does not cover the entire set of 26 observations here, particularly
+forced instructions and clear races. Keep the original flag logic.
 
 Bit 31 is EXEC_STALLED, 24 TXSTALL, 16 RXSTALL, bits 15–8 the two FIFO
 levels and the low byte the copied value. The reader compares both

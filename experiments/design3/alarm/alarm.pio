@@ -1,0 +1,39 @@
+; GPIO0 requests a warning. GPIO5 chooses its code.
+; Normal display and alarm patterns share GPIO8..11.
+; One unshared status output (GPIO14) marks the warning interval.
+
+.program mirror
+    mov pins, pins
+
+.program pulse
+    mov pins, !null
+    mov pins, null
+    set pins, 3           ; reload this page on each worker
+
+.program arm
+.side_set 1 opt
+    wait 1 gpio 0
+    jmp pin alternate
+    set pins, 1
+alternate:
+    set pins, 2
+
+.program first
+.side_set 1 opt
+    mov pins, !null side 1
+    set x, 26             ; enable + 1010
+    mov osr, x
+    out pins, 5
+    wait 0 gpio 0
+    out pins, 5 side 0    ; next field has enable clear
+    set pins, 0           ; re-arm
+
+.program second
+.side_set 1 opt
+    mov pins, !null side 1
+    set x, 21             ; enable + 0101
+    mov osr, x
+    out pins, 5
+    wait 0 gpio 0
+    out pins, 5 side 0
+    set pins, 0

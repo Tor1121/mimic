@@ -56,8 +56,12 @@ matter because PDF viewers count the front matter differently.
   p373 names blocking PULL and empty autopull OUT under TXSTALL.
   Legacy RTL and the pinned emulator set TXSTALL on that fallback.
   The [FIFO probe](../experiments/design3/pico/README.md#does-a-nonblocking-pull-set-txstall)
-  compares both predictions on five distinguishing rows. Changing the
-  event qualifier would be cheap, but requires a board observation first.
+  compares both predictions on five distinguishing rows. A new
+  [Pico W capture](https://github.com/Tor1121/mimic/blob/21c88f7e7f1ed4f8cab09aa5172944507686d4cf/verif/silicon/pio_txstall-2026-12-22.txt)
+  confirms TXSTALL on the empty fallback and zero on the no-PULL
+  and data-ready controls. Preserve the existing logic at zero cost.
+  The capture settles the flag on the running instruction. It does
+  not settle the forced, threshold or concurrent-clear variants.
   Six other flag clears and two protected words differ in the emulator.
 
 ### Output arbitration
@@ -126,7 +130,8 @@ clocks each. Adding the SDK
 and FIFO probes brings D2 to 102 checks on 85 simulated chips,
 247,062 clocks. The [decoder comparison](../experiments/design3/immediate/equivalence.txt)
 checks the two implementations with arbitrary state and port values.
-The tests predict what a Pico should do. They are not board captures.
+These replay totals count simulation only. The independent December 22
+TXSTALL capture above supplies one additional silicon observation.
 
 The pinned emulator, version 1.4.4, accepts the fields on readback and
 does not implement their effect. Its four-word TX queue also cannot
