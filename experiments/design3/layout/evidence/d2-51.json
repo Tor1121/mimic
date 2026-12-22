@@ -1,0 +1,104 @@
+{
+  "archive": {
+    "run": 51047489862,
+    "head": "b962950ca254e65b3131ca413b222ac85deff5f2",
+    "artifact": 17580045272,
+    "name": "d3-d2-51-reports",
+    "archive_sha256": "fd67da4f246263dd0b977a43bd6d5bcd44bc4815515e13cbba58f623bf577160"
+  },
+  "variant": "d2",
+  "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+  "staged_tree": "2e0d8c937ed1583a191317cf74f95d00ef755b2b",
+  "requested": 51,
+  "clock_ns": 20.833333,
+  "stage_seconds": 17208,
+  "tool_exit": 0,
+  "reported_checks": {
+    "measure": 0,
+    "corners": 0,
+    "latches": 0,
+    "supply": 0,
+    "macro_drc": 0,
+    "overlaps": 0
+  },
+  "last_step": "76-misc-reportmanufacturability",
+  "phase": "post-route",
+  "sta_sha256": "5e8a3c603c65f27688a4b3381b64e141b7aa907ef7a2ef31843cb54f1cc022a3",
+  "corners": {
+    "nom_slow_1p08V_125C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 1.031272874064401,
+      "hold_ns": 1.0064476203978618
+    },
+    "nom_typ_1p20V_25C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 4.253417738411242,
+      "hold_ns": 0.4890397114574686
+    },
+    "nom_fast_1p32V_m40C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 5.023929858771855,
+      "hold_ns": 0.18466806384537524
+    }
+  },
+  "minima_ns": {
+    "setup": 1.031272874064401,
+    "hold": 0.18466806384537524
+  },
+  "unused_clock_outputs": 13,
+  "metrics": {
+    "request": 51,
+    "initial": 51.0,
+    "least_congested": 65.53,
+    "setup_ns": 1.031272874064401,
+    "hold_ns": 0.18466806384537524,
+    "cells": 44270,
+    "area_um2": 647097,
+    "macro_um2": 79673.7,
+    "wire_um": 3285022,
+    "drc": 0,
+    "antenna": 0,
+    "antenna_pins": 0,
+    "open": 0,
+    "disconnected": 1,
+    "slew": 0,
+    "cap": 0,
+    "fanout": 0,
+    "setup_fail": 0,
+    "hold_fail": 0,
+    "grid": 0,
+    "VPWR_mV": 0.243227,
+    "VPWR_connected": true,
+    "VGND_mV": 0.165702,
+    "VGND_connected": true,
+    "nl_sha256": "85ab5273e6196e4ea4a6b6f000a5190c71e864686c3e30b2562e92db7b22ebe1",
+    "def_sha256": "e688d7ae3f5a63073d5d882348a694da95bb60667c08edbad9d7c2f5d26c6e4f",
+    "design__lvs_error__count": 0,
+    "magic__drc_error__count": 115234,
+    "magic__illegal_overlap__count": 0
+  },
+  "manifest_sha256": "e9f64fff85edc31a2f0dac6fcd450aed7a468b2ae73d68fc567a955c5a3544b1",
+  "reported_views": {
+    "nl": "85ab5273e6196e4ea4a6b6f000a5190c71e864686c3e30b2562e92db7b22ebe1",
+    "def": "e688d7ae3f5a63073d5d882348a694da95bb60667c08edbad9d7c2f5d26c6e4f",
+    "gds": "2ff3dee94a5203ed4af80f2410d78f70394e0408ba145cb29f56aaafa9b6d8aa",
+    "odb": "990e098be9fbcd96144cfb4a0e13d7a8809c6e25cc56ed81ced2f42b9cafee5e",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "spef": "d3f6d2c69f19365774a6bc67c7262c333866a158614bcc700fb79a8b50bda5fc"
+  }
+}

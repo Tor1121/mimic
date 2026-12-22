@@ -1,0 +1,43 @@
+{
+  "variant": "d2",
+  "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+  "files": {
+    "contract.sv": "ecc6b95b831cdc41fa9124172f9c5cfeb9bb594f28ed508359fc214df628bbfc",
+    "extract.py": "433c6ce52e9d43c53f9e4b253cf87a3b4e55817dd5c620f2d1de9508a457f56f",
+    "faults.py": "1df7970aeaeeef3e982ad00664958269be0606cfa5fd78ec48d04cbc4245726d",
+    "prove.py": "c0ed0dea120bbbd0fcee09b50c45cf3cbca1110a6434aa71f84bb58fcb27aa49",
+    "replay.py": "ddb8048bb0b0fd93e0fceb4a3031b84c491d064ce5637175fd75ff75bf4d23b9",
+    "replay.sv": "940baedcdce3cc76dfd5114c4cac7f9f8a759269ef865f3abecd56d90112fa93"
+  },
+  "proof": {
+    "assertions": {
+      "ff": 17,
+      "latch": 19
+    },
+    "witnesses": [
+      "reset",
+      "handoff",
+      "overrides"
+    ],
+    "clocks": 43,
+    "inputs_sha256": "e51c336fc509796874597413e12cbb618e4feaf823646cd82830828a5e998d63",
+    "faults": [
+      "upper_level",
+      "upper_oe_mask",
+      "low_wins_level",
+      "low_wins_oe",
+      "stale_level",
+      "stale_oe",
+      "drop_level",
+      "drop_oe",
+      "keep_old_high",
+      "oe_uses_level",
+      "out_inv_bypass",
+      "oe_inv_bypass",
+      "miso_bypass",
+      "irq_bypass",
+      "dq_bypass",
+      "reset_high"
+    ]
+  }
+}

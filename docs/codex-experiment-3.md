@@ -2992,3 +2992,36 @@ have a SAT witness. The combined step is still running.
   intended, including a missing receipt for the pin tests. New runs
   belong in separate directories. Do not copy a good result over
   the failed one.
+
+### 18:25 UTC · Two ordinary D2 layouts
+
+* [51%](../experiments/design3/layout/evidence/d2-51.json) is a
+  different placement from 50%. 44,270 cells, 647,097 µm², 3,285,022 µm
+  of wire, +1.031273 ns setup and +0.184668 ns hold. Supply drops
+  0.243227/0.165702 mV. 115,234 memory markers. All six original
+  collection checks returned zero. These are the minima over three
+  corners before any additional hold repair. The independent final
+  checks still have to pass.
+* [Four writers](../experiments/design3/merge) exercise the instant
+  two high-priority sticky writes withdraw together. The low-priority
+  data and directions must both be fresh. On C2 and D2 the proof from
+  the four writer ports passed 17 assertions for flip-flops and 19
+  for behavioral latches with no assumptions on the inputs. All 16
+  edits per storage choice were detected twice. All seven 246-clock
+  uncut trials and four fault controls agreed. C2 also completed
+  30,132 clean package clocks. The proof does not establish which
+  masks a physical reference machine generates.
+* The [delay replay](../experiments/design3/timed/attempts.md)
+  wrapper passed 28 scratch tests with tool substitutes, including
+  interrupted runs. Its archive reader passed 35 fixture checks.
+  Diagnostic traces and regenerated delay files now survive a failed
+  check. A substituted saved delay file fails the digest comparison.
+* **Rank the next work.** First run hold repair at all completed D2
+  placements, using the shortest paths from each placement separately.
+  Then use the successful set with the best minimum hold for the
+  full suite. The extra delay cells cost area and can cost setup or
+  even hold at the SRAM. In parallel, derive the expected numbers
+  of delay paths, wire delays and warnings independently from the
+  cell library and routed netlist. That costs no gates. The control
+  forecast matches 94,516 paths, 97,358 wires and 60,367 warnings.
+  Check the new counts against actual simulator annotations.

@@ -1,0 +1,31 @@
+; Level and output-enable backgrounds change on every OUT.
+.program draw_levels
+    pull block
+    out pins, 8
+    out pins, 8
+    out pins, 8
+    out pins, 8
+park: jmp park
+
+.program draw_directions
+    pull block
+    out pindirs, 8
+    out pindirs, 8
+    out pindirs, 8
+    out pindirs, 8
+park: jmp park
+
+; OUT_COUNT is 8. Bit 8 of each shifted field is the write enable.
+; The first field claims the lanes, even across the following delay.
+; The second field has a zero enable and drops the sticky claim.
+.program mask_levels
+    pull block
+    out pins, 9 [1]
+    out pins, 9
+park: jmp park
+
+.program mask_directions
+    pull block
+    out pindirs, 9 [1]
+    out pindirs, 9
+park: jmp park
