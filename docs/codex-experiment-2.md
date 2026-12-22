@@ -4825,3 +4825,28 @@ runs in fresh directories.
 **What I did not check.** I did not add these numbers to the
 full suite at `e25d5a3`. The page checks overlap and the board
 checks use simulation. I did not run either board myself.
+
+### Can another checkout reproduce these tests?
+
+**Yes.** I fetched only the experiment and main histories into
+a new repository. The candidate tree did not exist there. The
+[staging command](../experiments/design2/candidate_a/README.md)
+recreated both trees in the manifest. The [snapshot check](../experiments/design2/test_candidate_snapshot.py)
+compares the hardware, drivers, examples, chip tests, verification
+tree, makefile and delay scripts with those from the full digital
+run at `c4a2562`. All match. The six extra cases at `e25d5a3`
+come from the board log test. The frozen hardware and fault tool
+also match those at `21c88f7`.
+
+The first check I wrote treated every file under `verif/` as a
+test. It stopped on the five layout scripts that changed. The
+new check requires the exact list of modified files. Every other
+file in the patch must be an addition. No existing test changed.
+
+I reran lint, 43 layout helper tests, the four feature lockstep
+tests with both kinds of storage and all six new whole-chip pin
+tests from the new checkout. They passed. Each lockstep and pin
+case had the same name and simulated duration as before.
+
+**What I did not check.** This repeat used RTL. It does not add
+a new placement or another full suite to the counts above.
