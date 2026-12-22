@@ -132,7 +132,7 @@ def _paged(program):
     return cfg
 
 
-def arm(host):
+def arm(host, *, variable_ip=False):
     """Start from reset with request low, USB idle J and sliced RD low."""
     host.manchester_rx_clock(48, follow=True)
     host.coder_config(nrzi=True, stuff=6, pair=RD, manchester=True)
@@ -191,7 +191,11 @@ def arm(host):
     host.load_program(tx, 3)
     host.sm_init(3, cfg)
     host.put(3, TX_WORDS * 4 // 5 - 1)
-    for index, program in pages().items():
+    image = pages()
+    if variable_ip:
+        from varying import install
+        install(image)
+    for index, program in image.items():
         host.store_page(index, program)
     host.store_write(TX_BASE, WAVE)
     host.store_write(TX_BASE+TX_WORDS-1, [0x0555])

@@ -1,0 +1,56 @@
+; SPDX-License-Identifier: Apache-2.0
+; Relocatable pieces of the single-exchange SM1 verifier.
+; All failure exits set IRQ6 and park before the OUT packet can leave.
+
+; Page 14 after loading the initial checksum into Y. Word 4 must
+; begin 00 2e. Leave the two identification bytes in the OSR.
+.program take_id
+    pull
+    out x, 9
+    jmp !x high
+    jmp failed
+high:
+    mov isr, y
+    out x, 7
+    set y, 23
+    jmp x!=y failed
+    mov y, isr
+    set pins, 6
+failed:
+    irq 6
+stop:
+    jmp stop
+
+; Page 15 after restoring the fourth IPv4 field pair into ISR.
+; Preserve the calculated checksum in Y across this comparison.
+.program check_flags
+    pull
+    mov x, osr
+    mov osr, y
+    mov y, isr
+    jmp x!=y failed
+    mov y, osr
+    set pins, 16
+failed:
+    irq 6
+stop:
+    jmp stop
+
+; Page 16. Word 6 must contain the calculated checksum and the
+; first two address bytes c0 00.
+.program check_sum
+    pull
+    out x, 16
+    jmp x!=y failed
+    out x, 6
+    jmp !x high
+    jmp failed
+high:
+    out x, 10
+    set y, 3
+    jmp x!=y failed
+    set pins, 17
+failed:
+    irq 6
+stop:
+    jmp stop

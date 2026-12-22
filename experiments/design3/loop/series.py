@@ -9,7 +9,7 @@ from pathlib import Path
 from mimic import regs
 from mimic.store import StoreBus, StoreHost
 
-from peers import Options, Peers
+from peers import FAULTS, Options, Peers
 from repeatable import setup
 from turn import REQUEST, ANSWER, Tape, bundle, read_words, replay
 
@@ -101,7 +101,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("words", nargs="*", help="space-separated request reply pairs or -")
     ap.add_argument("--stress", action="store_true", help="compress each slot to 12288 clocks")
-    ap.add_argument("--loss", action="store_true", help="omit last ACK and give one extra pulse")
+    ending = ap.add_mutually_exclusive_group()
+    ending.add_argument("--loss", action="store_true", help="omit last ACK and give one extra pulse")
+    ending.add_argument("--fault", choices=FAULTS, default="", help="damage last and pulse again")
     ap.add_argument("--fair", action="store_true")
     ap.add_argument("--sim", type=Path, action="append", default=[])
     ap.add_argument("--wires", type=Path)
@@ -115,7 +117,7 @@ def main():
     else:
         pairs = DEFAULT
     result, tape = run_series(pairs, period=12288 if args.stress else 48000,
-                              fault="no_ack" if args.loss else "", fair=args.fair,
+                              fault="no_ack" if args.loss else args.fault, fair=args.fair,
                               return_traces=bool(args.wires), observe=args.observe)
     for sim in args.sim:
         replay(sim, tape)

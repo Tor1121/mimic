@@ -113,7 +113,9 @@ def _data(report, fault, pid="DATA0"):
         report = report[:-1]
     if fault == "usb_long":
         report += b"!"
-    bits = usb.data("DATA1" if fault == "usb_toggle" else pid, report)
+    if fault == "usb_toggle":
+        pid = "DATA1" if pid == "DATA0" else "DATA0"
+    bits = usb.data(pid, report)
     if fault == "usb_crc":
         bits[-1] ^= 1
     wave = _symbols(bits)
@@ -296,11 +298,14 @@ class Peers:
         fault = self.cfg.fault
         assert not self.packet and not self.burst
         count = 1 if late_in or fault in IN_FAULTS else 2 if fault in RX_FAULTS else 4
-        assert self.count == count, (self.count, count, hex(irq))
+        assert self.count == count, (self.count, count, irq)
         completed = count == 4 and fault not in ACK_FAULTS and not late_ack
-        assert bool(irq & 2) == (bool(self.toggle) ^ completed), (fault, hex(irq))
-        if completed:
-            assert not irq & 64
+        # A single SPI upload can cover several turns. Only the last
+        # interval has an externally read status register.
+        if irq is not None:
+            assert bool(irq & 2) == (bool(self.toggle) ^ completed), (fault, hex(irq))
+            if completed:
+                assert not irq & 64
         assert bool(self.tx) == (count >= 2)
         assert bool(self.overlap) == (count >= 2 and not self.series)
         if self.rx:

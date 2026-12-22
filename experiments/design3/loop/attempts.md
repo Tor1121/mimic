@@ -186,3 +186,96 @@ This schedule gives up the single exchange's preamble/ACK overlap.
   10,813 and 10,876 in the model. Final IRQ = 2, FLEVEL = 0x30000
   and no pending swap. The repeated program takes turns with no
   simultaneous drive.
+
+## 13:09 UTC. After successful repeated transfers
+
+1. **Actual kernel reply to the same chip.** The one-shot program
+   currently expects a constant IPv4 ID. Let the kernel choose it and
+   calculate the required IPv4 checksum from all 16 new bits on chip.
+   Reuse the return path's 4-bit one's-complement subtraction loop.
+   Budget two extra pages and up to four queued words of delay.
+   Keep the fixed address, header and application checks, both mirror
+   checks, nonzero UDP checksum and Ethernet FCS. Change neither
+   endpoint's bytes after receiving the kernel's raw frame. Try two
+   independent application responses. Require an isolated Linux
+   network namespace with only loopback at entry, an ephemeral TAP,
+   no route to any external host and a UDP socket bound to the test
+   interface. Control with a damaged datagram, a bad IP checksum with
+   valid FCS and an independent sweep of headers. The ordinary sandbox
+   lacks /dev/net/tun. No network test attempted at this point.
+2. **One pulse for a series.** After a successful final ACK, wait
+   48,000 clocks before the next poll. Allow one additional program
+   page on SM2. Require data-dependent total intervals to stay over
+   one millisecond. Keep the existing external trigger choice and
+   the stop on any failed round. This test would not supply SOFs.
+3. If a fully checked response with variable ID cannot fit, keep
+   the fixed-header program. Never overwrite the kernel's IP ID or
+   checksums to make an example pass.
+* The same three repeated turns passed at 48,000-clock spacing.
+  External requests at 0, 48,000 and 96,000 gave three IN starts
+  exactly one millisecond apart. Both simulators matched 146,944
+  clocks, including 144,000 with no register access. Replay SHA256
+  `8d614bb749b9992dab9ed0be09b6ac3684395488db7ca04f0fbbb9daea4d8dc2`.
+* Separate replays on candidate-A and B1 matched both the 39,808
+  and 146,944 clock tapes. These demonstrations do not depend on
+  any of the proposed compatibility options.
+* The two assemblers agreed on the variable-ID field fragments.
+  With them installed the single exchange uses 23 pages and 165
+  waveform words, 901 in all. The five affected pages use 22,
+  29, 29, 23 and 12 instructions. The subtraction fragments come
+  from the existing digital receiver and use four nibbles.
+* With C2 and D2, a missing final ACK on the third stress transfer
+  gave IRQ 0x40. A damaged UDP checksum with valid Ethernet FCS gave
+  0x45, and a USB CRC fault gave 0x30. In each case a fourth pulse
+  elicited no drive. Each tape ran for 52,096 clocks. Fair page order
+  passed all three transfers in 39,810 clocks including two extra
+  setup accesses. No fair mode is needed.
+
+### 13:15 UTC. Verification order before package work
+
+1. After the private kernel test, drive C2 over SPI through the
+   compiled package, with the synchronous input filter turned off
+   for writes at 12 MHz and reads at 6 MHz. Cover an exchange with
+   changing IPv4 ID and three repeated transfers after a single SPI
+   setup. Check both Ethernet sample edges and both USB transactions
+   from the external pins only. Budget two cold starts and about
+   47,000 clocks with chip select high. This simulator is two-state.
+2. Keep one-launch mode as the next program change. Compare with the
+   old external pulses. Test rejection and the response window in
+   compiled core replays. Retain the isolated fixed-ID program if the
+   new mode cannot guarantee a one-millisecond minimum.
+* The restricted setup lacks /dev/net/tun. The isolated test with
+  a temporary TAP and loopback only succeeded in a fresh private
+  network namespace. The ordinary UDP socket accepted the first
+  report 7fc3ff018000a601 and sent a403a525a45a66da. The kernel
+  supplied IPv4 ID 0x5f4a and checksum 0x5771. Both C2 and D2
+  matched the whole 12,523-clock record. The second report
+  803c00fe7fff59fe yielded 5bfc5ada5ba59925 with ID 0x752b and
+  checksum 0x4190. Both tests each had one UDP checksum error on
+  a deliberately damaged request and exactly one good RX and TX.
+  The kernel runs while the simulator is paused. Its reply is
+  scheduled 510 chip clocks after Ethernet TX. This measures no
+  Linux turnaround time. During review, renamed a local that hid
+  the pin trace in the independent kernel checker before running it.
+* The third live exchange used IP ID 0x9121. Changing only the IP
+  checksum then supplying a new correct FCS suppressed USB OUT.
+  All three records passed both C2 and D2, 37,569 clocks per build.
+  The saved first compressed record occupies 3,408 bytes. Its
+  checker reconstructed both edges and outputs and rejected all
+  six changed-pin controls. It also checked all three unsummarized
+  traces against their raw tapes.
+
+### 13:18 UTC. Timer design before implementation
+
+1. Place an eight-instruction counter at page 30. Count fifteen
+   groups of 3,200 ticks after the chip accepts the last ACK.
+   Use the external trigger code in the initial active image only.
+   Reload two NOPs in place of the waits on subsequent polls. This
+   costs one more page and one more swap per complete turn. Require
+   exactly one trigger pulse, then three fresh reports with measured
+   IN-to-IN intervals. Verify the longer blocked duration after
+   a lost ACK. Clock the two USB directions together and keep
+   the periodic external pulse version for a fixed cadence.
+2. Do not interleave the page with a SOF sender. Doing so would
+   require a second independent timing owner or a fixed and proved
+   turn length including the kernel peer.

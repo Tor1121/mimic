@@ -70,7 +70,8 @@ clocks to load and settle. At stress spacing the next images were
 ready after 10,854, 10,813 and 10,876 clocks respectively in the
 model. Each round had 64 writes, 278 lookups and 21 page changes.
 One compiled replay checked 39,808 clocks including three final
-register reads on each of C2 and D2.
+register reads on candidate-A, B1, C2 and D2. The same four builds
+matched all 146,944 clocks at one millisecond between requests.
 
 ## How it fits
 
@@ -157,3 +158,52 @@ new one-shot exchange or after a failed repeated transfer. Neither
 stream establishes USB or Ethernet electrical performance. Never
 connect Ethernet cabling directly to logic pins.
 See [the attempt log](attempts.md) for the bounds and failures.
+
+## One chip and a Linux UDP socket
+
+[The Linux test](kernel_turn.py) lets a real UDP socket reply to
+the chosen report. Its application reverses the eight bytes and
+XORs each with 0xa5. The first USB input above produced
+`a403a525a45a66da`. Linux supplied IPv4 identification 0x5f4a and
+header checksum 0x5771. The entire reply, with a new Ethernet FCS,
+was sent to the simulated receive pin unchanged. A second trial
+used different USB bytes and ID 0x752b. The replies reached the
+same USB pair as OUT transactions. With a changed IP checksum
+and recomputed FCS, OUT remained silent.
+
+This one-shot option consumes 901 words, 23 pages and 165 samples.
+It [checks](varying.py) each new identification by subtracting its
+four nibbles from the fixed-header checksum with end-around borrow.
+It retains all other header and application checks. The simulator
+pauses for the socket and schedules the first reply bit 510 clocks
+after TX release. No real-time kernel response is assumed.
+
+Read the [saved result](kernel.json) and its adjacent compressed
+tape without opening any socket. The checker extracts both input
+samples, pin drives and three final status reads. The six controls
+change individual observations and recalculate their hashes to
+exercise the packet decoders.
+
+```sh
+python3 -B "$lab/check_wires.py" "$lab/kernel.json" --controls
+gzip -dc "$lab/b2a68ca0b1717e27e4f5976ba4689c582e5bb844c570f4480ab40a3d147198a3.gz" | "$sim"
+```
+
+A fresh run needs Linux with unprivileged user namespaces,
+`ip` and `/dev/net/tun`. Use only a new network namespace.
+The fixture requires loopback as its sole initial interface. It
+creates a temporary TAP, installs one neighbor and binds the
+socket to the TAP. Each trial repeats the request with a damaged
+last byte first and checks the kernel dropped that datagram.
+
+```sh
+helpers="$(dirname "$lab")"
+paths="$PYTHONPATH:$helpers/report:$helpers/overlap:$helpers/link"
+unshare --user --map-root-user --net --fork --kill-child --pid --mount-proc \
+    env PYTHONPATH="$paths" python3 -B "$lab/kernel_turn.py" \
+    --suite --sim "$sim" --output "$out/kernel"
+python3 -B "$lab/check_wires.py" "$out/kernel/kernel.json" \
+    --tapes "$out/kernel" --controls
+```
+
+The kernel chooses fresh identifiers. Exact wire digests may differ.

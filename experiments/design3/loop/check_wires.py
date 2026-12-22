@@ -9,7 +9,7 @@ from struct import unpack_from
 
 from mimic import regs
 
-from peers import CLOCK, COLUMNS, Options, Peers
+from peers import CLOCK, COLUMNS, Options, Peers, reply_frame
 
 
 def flattened(rows, duration):
@@ -22,6 +22,18 @@ def flattened(rows, duration):
         data.extend(bytes(row[1:]) * (after[0]-row[0]))
     assert len(data) == duration*5
     return bytes(data)
+
+
+def _from_tape(item, tape):
+    data = bytearray()
+    peer = [x for x in item["usb"] if x["driver"] == "peer"]
+    for t in range(item["clocks"]):
+        pos = 16*(item["setup"]+t)
+        pads, mid = unpack_from("<HH", tape, pos)
+        out, oe = unpack_from("<HB", tape, pos-6)
+        external = any(p["start"] <= t < p["stop"] for p in peer)
+        data.extend((mid, pads, out, oe, external))
+    return data
 
 
 def _tape(item, data, tape):
@@ -41,8 +53,15 @@ def _tape(item, data, tape):
 
 
 def _waveform(item, data):
-    peer = Peers(bytes.fromhex(item["request"]), bytes.fromhex(item["reply"]),
-                 Options(fault=item["fault"] or ""))
+    reply, cfg = bytes.fromhex(item["reply"]), Options(fault=item["fault"] or "")
+    service = None
+    if "kernel" in item:
+        kernel = item["kernel"]
+        assert kernel["socket"] == item["request"] and kernel["answer"] == item["reply"]
+        assert kernel["counters"] == dict(InDatagrams=1, OutDatagrams=1, InCsumErrors=1)
+        assert reply_frame(reply, ident=kernel["ip_id"])[:-4].hex() == kernel["response"]
+        service = lambda _: reply_frame(reply, fault=cfg.fault, ident=kernel["ip_id"])
+    peer = Peers(bytes.fromhex(item["request"]), reply, cfg, service=service)
     for i in range(0, len(data), 5):
         mid, pins, out, oe, external = data[i:i+5]
         assert peer.step(out, oe) == (mid, pins)
@@ -57,14 +76,20 @@ def verify(path, tapes=None, *, controls=False):
     assert document["columns"] == COLUMNS and document["cases"]
     total, rejected = 0, 0
     for item in document["cases"]:
-        data = flattened(item["rows"], item["clocks"])
+        if tapes or "rows" not in item:
+            compressed = ((tapes or path.parent)/(item["replay_sha256"]+".gz")).read_bytes()
+            if "gzip_sha256" in item:
+                assert sha256(compressed).hexdigest() == item["gzip_sha256"]
+            raw = gzip.decompress(compressed)
+        else:
+            raw = None
+        data = flattened(item["rows"], item["clocks"]) if "rows" in item else _from_tape(item, raw)
         assert sha256(data).hexdigest() == item["pins_sha256"]
         _waveform(item, data)
-        if tapes:
-            raw = gzip.decompress((tapes / (item["replay_sha256"]+".gz")).read_bytes())
+        if raw is not None:
             _tape(item, data, raw)
         total += item["replay_clocks"]
-        if controls and item["name"] == "clean":
+        if controls and item["name"] in ("clean", "kernel"):
             # Recompute the digest to force the decoders themselves to reject.
             data_k = item["usb"][4]["k"]
             for t, column, bit in (
