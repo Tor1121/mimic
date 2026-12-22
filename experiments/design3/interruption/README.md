@@ -174,11 +174,22 @@ and compares all 24 snapshots at three spacings. The PC alone
 cannot distinguish a retired instruction with no reassertion from
 one whose side-set reappears repeatedly or on release. All four
 proposed behaviours have [different predicted signatures](phase.json).
-This is a model comparison awaiting a physical D3Y capture.
+The [Pico capture](../pico/measured/2026-12-22/pico-2026-12-22-d3y.txt)
+now selects `retire` among these four. [Rows 001–024 beside the
+predictions](../merge/irqwait/comparison.tsv) give 8 mismatches for
+`hold`, 0 for `retire`, 6 for `retire-repeat` and 4 for
+`retire-release`. In particular, the unattended rows 012 and 024
+both end at `35000000`. Another machine's low write survives in each
+case. [The matching six-word program](../merge/irqwait/README.md)
+shows why this changes a legal program with a shared output even
+when the host stays idle. These stationary readings do not measure
+the first instruction clock after release.
 
 ```sh
 python3 -BS family.py > /tmp/d3-family.json
 cmp family.json /tmp/d3-family.json
 python3 -BS phase.py > /tmp/d3-phase.json
 cmp phase.json /tmp/d3-phase.json
+python3 -BS ../merge/irqwait/compare.py > /tmp/d3y-phase.tsv
+cmp ../merge/irqwait/comparison.tsv /tmp/d3y-phase.tsv
 ```

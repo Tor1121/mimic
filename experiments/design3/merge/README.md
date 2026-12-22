@@ -12,7 +12,7 @@ writer-port graphs match both proven C2 graphs exactly.
 E1. [The E2 sweep](RECOVERY.md) verifies the first recovery issue
 for every delay length and both paths to that condition.
 
-## Checked so far, 22 December, 20:20 UTC
+## Checked so far, 22 December, 21:17 UTC
 
 | Evidence | C2 | D2 |
 | --- | --- | --- |
@@ -21,15 +21,17 @@ for every delay length and both paths to that condition.
 | Deliberate faults caught by SAT and by replay per storage choice | 16 of 16 | 16 of 16 |
 | Proof driver CPU time, including all controls | 133.64 s | 138.36 s |
 | Uncut core, 246 clocks per clean case | 7 passed, 4 faults detected | 7 passed, 4 faults detected |
-| Uncut FF package via SPI | [Both 30,132-clock runs checked](wire-c2.json) | Clean passed, changed input pending |
-| Uncut behavioral latch package via SPI | Pending | Pending |
+| Uncut FF package via SPI | [Both 30,132-clock runs checked](wire-c2.json) | [Both 30,132-clock runs checked](wire-d2.json) |
+| Uncut behavioral latch package via SPI | Deferred | Deferred |
 
 The proof receipts cover the writer-port property and fixed
-four-state replay. Combined receipts are pending. Both clean
+four-state replay. Combined latch receipts are deferred. Both clean
 package runs gave the expected change on clock 23,344 and read
 all twelve responses, including the quad FIFO word.
 The core tapes were byte-identical across C2 and D2, including the
-four altered inputs. All checks here are digital and add no hardware.
+four altered inputs. The FF package stimuli and complete captured
+responses also matched byte for byte across C2 and D2. All checks
+here are digital and add no hardware.
 
 ## Try the four programs
 
@@ -98,7 +100,7 @@ a push through SM0 put that word there. The IRQ must give way to the
 read, reappear afterwards and disappear when switched off.
 
 [A separate reviewer](wirecheck.py) predicts the XOR of all 24
-outputs on **every** clock between the good and altered runs. On C2,
+outputs on **every** clock between the good and altered runs. On C2 and D2,
 enables differ for 6,788 clocks and MISO for exactly 106. Each OE read
 has six differing data bits, eight clocks apiece. The first bit of
 the next prefetched word is also visible for five clocks before
@@ -178,6 +180,11 @@ last sampled value.
   fault resets level bit 0 high in the extracted netlist. Each must
   fail the assertion check **and** the fixed replay. With no fault
   selected the instrumented design must pass as well.
+
+[A separate WAIT and side-set proof](SIDE.md) covers arbitrary
+stalls and both planes even on a returning Manchester half for all
+eight E1 and E2 instances. [The observed IRQ WAIT case](irqwait/README.md)
+shows the difference on a shared bit after the two machines park.
 
 The [single-machine proof](../step) checks how ordinary PIO produces
 its mask and data. This proof starts at those ports and accepts even

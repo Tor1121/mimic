@@ -1,0 +1,258 @@
+{
+  "roundtrip-clean": {
+    "clocks": 12391,
+    "sha256": "b881021dae1d34ab5dfe9af384cba08c411b679b4ca7fbb157c5123f290fd2c4",
+    "writes": {
+      "imem": 113,
+      "force": 10,
+      "tx": 10,
+      "store": 797
+    },
+    "hits": {}
+  },
+  "roundtrip-new_report": {
+    "clocks": 12391,
+    "sha256": "159f52f050f86b5f2284e6beb9a827b5b904280f61cc56a596441ebfb159c9b3",
+    "writes": {
+      "imem": 113,
+      "force": 10,
+      "tx": 10,
+      "store": 797
+    },
+    "hits": {}
+  },
+  "roundtrip-new_reply": {
+    "clocks": 12391,
+    "sha256": "fd9804ff759bd33a58062bc8f74575c7914b5c2023dca2742eaefd2597cf83d7",
+    "writes": {
+      "imem": 113,
+      "force": 10,
+      "tx": 10,
+      "store": 797
+    },
+    "hits": {}
+  },
+  "roundtrip-bad_crc": {
+    "clocks": 12391,
+    "sha256": "60c8d2cf474dea5be3549a07a29cfd51c08083afee1a8e704bfaf52515355769",
+    "writes": {
+      "imem": 113,
+      "force": 10,
+      "tx": 10,
+      "store": 797
+    },
+    "hits": {}
+  },
+  "roundtrip-bad_udp": {
+    "clocks": 12391,
+    "sha256": "d783bad5bf5e7a2f61fae64ebc6c7742e898ed188c25ec730b89309dc9953125",
+    "writes": {
+      "imem": 113,
+      "force": 10,
+      "tx": 10,
+      "store": 797
+    },
+    "hits": {}
+  },
+  "roundtrip-lost_ack": {
+    "clocks": 12391,
+    "sha256": "2b1d78409326cb600c9c55601941fbe2c7f17699d4f319835c12c5256d7e9caa",
+    "writes": {
+      "imem": 113,
+      "force": 10,
+      "tx": 10,
+      "store": 797
+    },
+    "hits": {}
+  },
+  "learn-alone": {
+    "clocks": 4775,
+    "sha256": "049959964630c9dbc10094db48f9e3f4718e08e6f8400ff283cbbea8e03e167e",
+    "writes": {
+      "store": 96,
+      "imem": 58,
+      "force": 70
+    },
+    "hits": {}
+  },
+  "learn-fair": {
+    "clocks": 4776,
+    "sha256": "dc432ec5c5b947115e55da76fbb17175b6f222cdbd84cf479d41895a14f4dad2",
+    "writes": {
+      "store": 96,
+      "imem": 58,
+      "force": 70
+    },
+    "hits": {}
+  },
+  "learn-priority": {
+    "clocks": 2708,
+    "sha256": "3b0d507faf54f8b1f8992fbf8a60753ec8a8e5d7fdb3ca871d41c86d17ca3f35",
+    "writes": {
+      "store": 96,
+      "imem": 58,
+      "force": 6
+    },
+    "hits": {}
+  },
+  "warning": {
+    "clocks": 408,
+    "sha256": "a0db63c07499fdae4049812eed81c481761958857070b26ac8d1b52afef6a8da",
+    "writes": {
+      "store": 128,
+      "imem": 11,
+      "force": 4
+    },
+    "hits": {}
+  },
+  "loop-b2a68ca0": {
+    "clocks": 12523,
+    "sha256": "b2a68ca0b1717e27e4f5976ba4689c582e5bb844c570f4480ab40a3d147198a3",
+    "writes": {
+      "imem": 113,
+      "force": 10,
+      "tx": 10,
+      "store": 861
+    },
+    "hits": {}
+  },
+  "loop-bdb76187": {
+    "clocks": 167968,
+    "sha256": "bdb7618704ab130c21bf0be222e28ad0ecb6eb627d1fffb08f1d6483df52fed7",
+    "writes": {
+      "imem": 110,
+      "force": 5,
+      "store": 946
+    },
+    "hits": {}
+  },
+  "boot-fast-host": {
+    "clocks": 42806,
+    "sha256": "e6c7ef2fdc3b1a8de4bcaa5311b29b642d16ffaef797092858c7769f630888bb",
+    "writes": {
+      "imem": 176,
+      "force": 20,
+      "tx": 6,
+      "store": 974
+    },
+    "hits": {
+      "store:c026": 1,
+      "store:c024": 15
+    },
+    "store_locations": [
+      477,
+      484,
+      502,
+      526,
+      550,
+      568,
+      582,
+      600,
+      622,
+      640,
+      664,
+      688,
+      712,
+      728,
+      742,
+      760
+    ]
+  },
+  "boot-fast-device": {
+    "clocks": 40420,
+    "sha256": "ef94133c73cb58fc325c93bb564c37510eaadf23636c3dd26ff3ffd347a22285",
+    "writes": {
+      "store": 72,
+      "imem": 134,
+      "force": 21,
+      "tx": 43
+    },
+    "hits": {}
+  },
+  "boot-late-host": {
+    "clocks": 1258097,
+    "sha256": "a158e3e9643b1c581dac438b9c17eccfd049b4a348d683f313506ddde7c7946e",
+    "writes": {
+      "imem": 176,
+      "force": 16,
+      "tx": 5,
+      "store": 1006
+    },
+    "hits": {
+      "store:c026": 1,
+      "store:c024": 15
+    },
+    "store_locations": [
+      477,
+      504,
+      522,
+      546,
+      570,
+      588,
+      602,
+      620,
+      654,
+      672,
+      696,
+      720,
+      744,
+      760,
+      774,
+      792
+    ]
+  },
+  "boot-late-device": {
+    "clocks": 1255652,
+    "sha256": "6d00e18e53b1a5b55f0cb836bfc6ede058a4ee76d3f67962df85a9c2c858734a",
+    "writes": {
+      "store": 72,
+      "imem": 134,
+      "force": 21,
+      "tx": 43
+    },
+    "hits": {}
+  },
+  "boot-live-host": {
+    "clocks": 1258097,
+    "sha256": "cb21087d7c659f34912b3c63a97fe50ea439a9fa610ae9d0d9a952cefa726c00",
+    "writes": {
+      "imem": 176,
+      "force": 16,
+      "tx": 5,
+      "store": 1006
+    },
+    "hits": {
+      "store:c026": 1,
+      "store:c024": 15
+    },
+    "store_locations": [
+      477,
+      504,
+      522,
+      546,
+      570,
+      588,
+      602,
+      620,
+      654,
+      672,
+      696,
+      720,
+      744,
+      760,
+      774,
+      792
+    ]
+  },
+  "boot-live-device": {
+    "clocks": 1255652,
+    "sha256": "17a1913da38457acc5d4c040dfc9e3735c67b42c27d36c530b59e214deae0121",
+    "writes": {
+      "store": 72,
+      "imem": 134,
+      "force": 21,
+      "tx": 43
+    },
+    "hits": {}
+  }
+}

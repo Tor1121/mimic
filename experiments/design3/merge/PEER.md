@@ -1,10 +1,11 @@
 # A no-pin check of IRQ release time
 
-This supporting experiment has **no Pico reading yet**. The existing
-snapshots of completed waits cannot show the first issue clock.
+This supporting experiment (D3K) has **no Pico reading yet**. The
+[D3Y shared pin result](irqwait/README.md) shows that a peer's write
+survives IRQ WAIT. Its final snapshots of completed waits cannot show
+the first issue clock.
 [The stopped-machine experiment](../interruption/README.md) tests
-release by the host. [The side-set experiment](../pico/measured/FOLLOWUP.md)
-looks for repeated writes. Here a running peer clears the flag, with
+release by the host. Here a running peer clears the flag, with
 no host action between starting the pair and stopping it.
 
 ## The observable

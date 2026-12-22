@@ -1,0 +1,91 @@
+{
+  "src": {
+    "e1": "7239f6f45000627f9e97f9d0e987a4254d120329",
+    "e2": "70c7652aded866a2ab3667f1eb054d1de7b8c089"
+  },
+  "driver": "b8614f3b633b24ba25f76109567e3ff65ee9e4819202e3eaedad09461de7c65a",
+  "cases": {
+    "e1": [
+      {
+        "sm": 0,
+        "mrx": 1,
+        "case": "a195e3d603d08829d3118e2dd5176bb3c4ddf5dfb0419c89b64a861c8e0b6f60",
+        "query": "138856806380e841475f313355577765c0c85e94e8adbc3056bd64e505fed22f"
+      },
+      {
+        "sm": 1,
+        "mrx": 0,
+        "case": "a195e3d603d08829d3118e2dd5176bb3c4ddf5dfb0419c89b64a861c8e0b6f60",
+        "query": "97fa2a14f2c660affbe16c19c00cbd1d0936fba92ff9c06db89a28c114419ad1"
+      },
+      {
+        "sm": 2,
+        "mrx": 0,
+        "case": "a195e3d603d08829d3118e2dd5176bb3c4ddf5dfb0419c89b64a861c8e0b6f60",
+        "query": "0a36e2ea015103cd1ecdbc6a27702468856be5ad4dfa5c44418672d680c094e9"
+      },
+      {
+        "sm": 3,
+        "mrx": 0,
+        "case": "a195e3d603d08829d3118e2dd5176bb3c4ddf5dfb0419c89b64a861c8e0b6f60",
+        "query": "0b7e4bda2c5ee9efbba555efd527278f7eda9b546f662f9f209f5b5b03656e57"
+      }
+    ],
+    "e2": [
+      {
+        "sm": 0,
+        "mrx": 1,
+        "case": "7d25f20dcd077ee69f2c179eefd2b666363e2dded9d7ba096129633cb4379c6d",
+        "query": "138856806380e841475f313355577765c0c85e94e8adbc3056bd64e505fed22f"
+      },
+      {
+        "sm": 1,
+        "mrx": 0,
+        "case": "7d25f20dcd077ee69f2c179eefd2b666363e2dded9d7ba096129633cb4379c6d",
+        "query": "97fa2a14f2c660affbe16c19c00cbd1d0936fba92ff9c06db89a28c114419ad1"
+      },
+      {
+        "sm": 2,
+        "mrx": 0,
+        "case": "7d25f20dcd077ee69f2c179eefd2b666363e2dded9d7ba096129633cb4379c6d",
+        "query": "0a36e2ea015103cd1ecdbc6a27702468856be5ad4dfa5c44418672d680c094e9"
+      },
+      {
+        "sm": 3,
+        "mrx": 0,
+        "case": "7d25f20dcd077ee69f2c179eefd2b666363e2dded9d7ba096129633cb4379c6d",
+        "query": "0b7e4bda2c5ee9efbba555efd527278f7eda9b546f662f9f209f5b5b03656e57"
+      }
+    ]
+  },
+  "witnesses_per_sm0": [
+    "jump-0",
+    "jump-4",
+    "jump-8",
+    "jump-15",
+    "optional-off",
+    "wrap",
+    "poll",
+    "flip-level",
+    "force-level",
+    "flip-dir",
+    "force-dir"
+  ],
+  "edits_e1_sm0": {
+    "sm": 0,
+    "mrx": 1,
+    "case": "7a8a5e8088baac77c1762bd9b0ded7ba5536a185243694336c0b41c68c9cd0d1",
+    "query": "7eca39ebda6aabbf8aaa43269d9deb255ffc579c4d135f784dcdd9f706a4ca6f"
+  },
+  "rejected": [
+    "wait-ignore-v0",
+    "wait-always-v0",
+    "wait-offset",
+    "optional",
+    "clip",
+    "stall",
+    "flip-level",
+    "flip-direction",
+    "flip-polarity"
+  ]
+}

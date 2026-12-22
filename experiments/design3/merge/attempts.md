@@ -704,3 +704,64 @@ Yosys process at a time and no layout jobs.
    Keep failed and successful solver trials here. This is a one-step
    SM check with witness traces, outside the package proof and the
    separate scheduler and reset obligations.
+
+## 21:16 UTC. D2 FF package complete
+
+The pair took 792.41 user and 19.32 system CPU seconds, 158m59s
+elapsed. During the run an optional process-I/O progress query was
+unavailable. Completion and the output files remained observable.
+The altered input reproduced the C2 output digest and the 23,344
+first change. Both D2 captures and their two input files are
+byte-identical to the corresponding C2 files. The separate command
+reader checked 99 legal SPI commands on each trace, both enable
+responses, and the handoff values 0f/33 and 0f/c9. The [wire
+review](wire-d2.json) checked all 30,132 clocks, with 6,788 OE and
+106 MISO differences. All eight false predictions were caught.
+The wire review took 1.98 user and 0.50 system seconds, 18.55 seconds
+elapsed. The two uncut behavioral latch repeats remain deferred.
+
+## 21:19 UTC. First side-query result and cost
+
+The D2 FF comparison is complete. The direct E1 SM0 proof imported
+1,279 cells and 55,015 variables with no initial-state constraints.
+The unrestricted assertion passed. Reading and proving one copy took
+roughly 12 CPU seconds under contention. Detailed witnesses cost more
+than expected. To reduce repeated elaboration, keep the unedited RTL
+proof on all eight instances, retain all witness sequences on SM0
+of each variant, and use a separate single E1 SM0 copy for nine
+selectable one-branch edits. Prove this extra copy correct with
+damage disabled before requiring each single edit to fail. An early
+proposed level fault merely ORed a zero main bit into an already high
+side bit. Replace it with loss of the high side value on that overlap
+before any control run.
+
+## 21:25 UTC. E1 SM0 and all eleven witnesses
+
+The first job passed the unconstrained property. All seven one-frame
+witnesses were present, including V0 off and on, wrapped clipping
+and an inactive optional field. The four reset sequences gave the
+intended paired WAIT attempts, both for disabled forced slots and
+for side-set overlapping Manchester. It took 58.90 user and 4.16
+system seconds, 535.55 elapsed seconds. Reuse this completed job
+after requiring an exact match of generated Verilog and solver
+commands plus a fresh verdict and witness review. Run the remaining
+jobs one at a time. Fingerprint both hardware and queries because
+the parameter numbers live in the latter.
+
+## 21:55 UTC. Review after the environment refresh
+
+The serial side proof finished during the refresh. All eight original
+instances and the disabled-fault control passed. Both SM0 instances
+produced eleven activity traces each. Each of the nine enabled edits
+failed the check. The original session no longer exposes aggregate
+CPU time after the pilot. Verify the completed artifacts against
+the exact case and proof text. Prioritize the new [IRQ WAIT
+observations and program survey](irqwait/attempts.md).
+
+## 22:11 UTC. Receipt verified
+
+Resuming from the completed side jobs regenerated side.json
+byte-for-byte. The resume check validates generated hardware, solver
+commands, verdicts and witnesses. No proof job needed to run again.
+The original D3Y predictions and measured samples are compared
+[separately](irqwait/comparison.tsv).
