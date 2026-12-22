@@ -1,5 +1,12 @@
 # Writing a PIO instruction while the program runs
 
+**The direct-issue prediction failed on hardware.** In all 16
+[Pico W trials](../pico/measured/2026-12-22/raw.txt), SM0_INSTR
+released the counter one clock after IRQ_FORCE. Main and C2 have this
+timing. All four [branch discriminators](../pico/measured/2026-12-22/pico-2026-12-22-extra.txt)
+also selected C2 over D2. [E1](../measured) starts from C2. The D1
+and D2 predictions below stay available for comparison.
+
 Trial D1 adds PIO_COMPAT bit 5 to [C2](../README.md). Select it before
 using `host.sm_exec`. For a program using only this setting, use
 `host.pio_compat(outputs=False, immediate=True)`. This is a separate
@@ -11,8 +18,9 @@ place of its normal instruction. Even a disabled machine with a large
 divider responds that clock. The word's delay is ignored. A taken
 branch changes PC. Otherwise the next ordinary fetch still sees the same
 PC. Reading INSTR returns instruction memory at the current PC, including
-when there is a different word in the shared EXEC latch. These are the
-rules in §3.5.7 pp343–344 and Table 385 on p378 of the RP2040 datasheet.
+when there is a different word in the shared EXEC latch. The experiment
+was motivated by §3.5.7 pp343–344 and Table 385 on p378 of the RP2040
+datasheet. The measured offset above supersedes the timing interpretation.
 
 | On the write edge | Pending work |
 | --- | --- |
@@ -25,8 +33,8 @@ rules in §3.5.7 pp343–344 and Table 385 on p378 of the RP2040 datasheet.
 
 The first, third and fourth rows include predictions for interactions
 the manual leaves implicit. A jump also abandoning an interrupted delay
-or child is a prediction. A genuine board is needed to distinguish those
-cases. See [the interruption and relative timing probes](../pico/BOARD.md).
+or child was a prediction. A forced NOP in the board captures replaced
+a blocked EXEC child. See [the interruption and relative timing probes](../pico/BOARD.md).
 The watchdog and automatic page jumps are extensions. A new wait receives
 its own watchdog budget. A successful NOP over a program wait retains
 the old budget. A direct word never receives an extra divider tick.

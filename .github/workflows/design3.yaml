@@ -9,7 +9,7 @@ permissions:
 # The existing workflows and their tests always run independently.
 jobs:
   design3-routes:
-    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[parallel design3]') || startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]') || contains(github.event.head_commit.message, '[density design3]'))
+    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[measured design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:
@@ -21,15 +21,10 @@ jobs:
           ${{ fromJSON(startsWith(github.event.head_commit.message, '[fair design3]')
           && '[{"variant":"fair","density":47,"plan":"original"},
           {"variant":"fair","density":48,"plan":"original"}]'
-          || startsWith(github.event.head_commit.message, '[probe design3]')
-          && '[{"variant":"d1","density":49,"plan":"preserve"}]'
-          || contains(github.event.head_commit.message, '[density design3]')
-          && '[{"variant":"d2","density":52,"plan":"original"},
-          {"variant":"d2","density":53,"plan":"original"}]'
-          || '[{"variant":"d2","density":40,"plan":"original"},
-          {"variant":"d2","density":49,"plan":"original"},
-          {"variant":"d2","density":50,"plan":"original"},
-          {"variant":"d2","density":51,"plan":"original"}]') }}
+          || '[{"variant":"e1","density":49,"plan":"original"},
+          {"variant":"e1","density":50,"plan":"original"},
+          {"variant":"e1","density":51,"plan":"original"},
+          {"variant":"e1","density":52,"plan":"original"}]') }}
     steps:
       - uses: actions/checkout@v6
         with:

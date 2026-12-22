@@ -1,0 +1,609 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 8833b76..023eba4 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -103,9 +103,9 @@ module mimic_core #(
+     wire [3:0]  sw_off    = sw_rel[3:0];
+     wire        sw_sel_sm = (sw_addr >= A_SM_BASE) && (sw_index < N_SM);
+     wire        sw_imem   = (sw_addr == A_IMEM_DATA);
+
+-    reg [4:0] pio_compat; reg [15:0] input_stage;
++    reg [7:0] pio_compat; reg [15:0] input_stage;
+     wire        loopback = syscfg[SYSCFG_LOOPBACK_LSB];
+     // Loopback reads driven pads directly. A released bidirectional pad reads high.
+     wire [15:0] drv_out = pad_out ^ out_inv;
+     wire [7:0]  drv_oe  = pad_oe ^ oe_inv;
+@@ -267,9 +267,9 @@ module mimic_core #(
+                 .cod_nrzi(cod_ctrl[CODER_NRZI_LSB]), .cod_stuff(cod_ctrl[CODER_STUFF_LSB +: 3]),
+                 .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(cod_ctrl[CODER_MANCH_LSB]),
+                 .cod_lvl(cod_ctrl[CODER_LEVELS_LSB]),
+                 .mrx_valid(mrx_valid), .mrx_bit(mrx_bit), .mrx_take(mrx_take[g]),
+-                .pio_options(pio_compat[2:1]), .force_valid(force_v), .force_instr(bus_wdata[15:0]),
++                .pio_options({pio_compat[7:6], pio_compat[2:1]}), .force_valid(force_v), .force_instr(bus_wdata[15:0]),
+                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
+                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
+                 .cfg_extctrl(r_extctrl), .cfg_wdt_limit(r_wdt_limit),
+                 .pc_o(pc), .mem_instr(mem_instr),
+@@ -544,9 +544,9 @@ module mimic_core #(
+                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
+                 A_PIN_MATCH:         bus_rdata = pin_match;
+                 A_PIN_MATCH_B:       bus_rdata = pin_match_b;
+                 A_MRX_CLOCK:         bus_rdata = {30'd0, mrx_clock};
+-                A_PIO_COMPAT:        bus_rdata = {27'd0, pio_compat};
++                A_PIO_COMPAT:        bus_rdata = {24'd0, pio_compat};
+                 A_PINS:              bus_rdata = pins;
+                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                 A_CRC_REG:           bus_rdata = crc_value;
+                 A_CODER_CTRL:        bus_rdata = {20'd0, cod_ctrl};
+@@ -566,10 +566,10 @@ module mimic_core #(
+     // Only a direct host transaction may enable features. A replay of a
+     // pending sequencer write must never interpret idle inputs as a command.
+     wire wr_compat = h_we && (h_addr == A_PIO_COMPAT);
+     always @(posedge clk or negedge rst_n)
+-        if (!rst_n)         pio_compat <= 5'd0;
+-        else if (wr_compat) pio_compat <= h_wdata[4:0];
++        if (!rst_n)         pio_compat <= 8'd0;
++        else if (wr_compat) pio_compat <= h_wdata[7:0] & PIO_COMPAT_WMASK[7:0];
+
+     // Optional input stage after synchronization. A SET followed by INs
+     // on the same pin now sees the new level after two clocks with the
+     // synchronizer bypassed and four otherwise. Keep sampling while off.
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 323d02b..51c15b8 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -162,6 +162,8 @@ localparam integer PIO_COMPAT_OUTPUTS_LSB = 0;
+ localparam integer PIO_COMPAT_MOV_LSB = 1;
+ localparam integer PIO_COMPAT_IGNORE_DELAY_LSB = 2;
+ localparam integer PIO_COMPAT_PAD_INPUTS_LSB = 3;
+ localparam integer PIO_COMPAT_INPUT_STAGE_LSB = 4;
+-localparam [31:0] PIO_COMPAT_WMASK = 32'h0000001F;
++localparam integer PIO_COMPAT_MEASURED_LSB = 6;
++localparam integer PIO_COMPAT_V0_LSB = 7;
++localparam [31:0] PIO_COMPAT_WMASK = 32'h000000DF;
+ localparam [31:0] EXECCTRL_OUT_WMASK = 32'h00FE0000;
+diff --git a/src/mimic_sm.v b/src/mimic_sm.v
+index b16e1d5..871b22a 100644
+--- a/src/mimic_sm.v
++++ b/src/mimic_sm.v
+@@ -34,9 +34,9 @@ module mimic_sm #(
+     input  wire        mrx_bit,        // ... and this is it
+     output wire        mrx_take,       // a coded IN of this machine takes it
+     input  wire        force_valid,
+     input  wire [15:0] force_instr,
+-    input  wire [1:0]  pio_options,     // bit 0: MOV op 3, bit 1: ignore host-injected delay
++    input  wire [3:0]  pio_options,     // {V0, MEASURED, IGNORE_DELAY, MOV}
+     // configuration registers (RP2040 layouts; EXTCTRL is Mimic-specific)
+     input  wire [31:0] cfg_clkdiv,
+     input  wire [31:0] cfg_execctrl,
+     input  wire [31:0] cfg_shiftctrl,
+@@ -100,15 +100,15 @@ module mimic_sm #(
+     reg [4:0]  pc;
+     reg [31:0] x, y, isr, osr;
+     reg [5:0]  isr_cnt, osr_cnt;     // 0..32
+     reg [4:0]  delay;
+-    reg        exec_valid;
+-    reg [15:0] exec_instr;
++    reg        exec_valid; reg [15:0] exec_instr;
+     reg        forced;               // exec_instr was written by the host
+-    reg        phase;                // first half of a two-phase instruction is done
++    reg        phase;                // IRQ raised, waiting for a clear
++    reg [2:0]  wait_index;           // resolved before PC advances
++    reg        child_blocked;        // the child actually tried to issue
+     reg [23:0] wdt_cnt;
+-    reg [15:0] div_cnt;
+-    reg [7:0]  div_frac;
++    reg [15:0] div_cnt; reg [7:0] div_frac;
+
+     // -------------------------------------------------------- configuration
+     wire [3:0] status_n     = cfg_execctrl[3:0];
+     wire       status_sel   = cfg_execctrl[4];
+@@ -218,21 +218,21 @@ module mimic_sm #(
+
+     // ------------------------------------------------- what runs this cycle
+     wire tick     = (div_cnt == 16'd0);
+     wire active   = forced | (en & tick);
+-    wire do_delay = active & ~forced & (delay != 5'd0);
+-    wire evaluate = active & ~do_delay;
++    wire measured = (SUPPORT_COMPAT != 0) && pio_options[2];
++    wire v0       = (SUPPORT_COMPAT != 0) && pio_options[3];
++    wire poll_irq = active & ~forced & measured & phase;
++    wire do_delay = active & ~forced & ~poll_irq & (delay != 5'd0);
++    wire evaluate = active & ~do_delay & ~poll_irq;
+
+     wire [15:0] instr = exec_valid ? exec_instr : mem_instr;
+     wire [2:0]  op  = instr[15:13];
+     wire [4:0]  ds  = instr[12:8];
+     wire [7:0]  arg = instr[7:0];
+     wire [4:0]  idx = arg[4:0];
+     wire [2:0]  hi  = arg[7:5];
+-    // Opt-in blocking PULL PEEK uses the existing head-to-OSR path.
+-    // The instruction reads the FIFO head even when autopull has filled
+-    // the OSR already. Later OUTs still obey the normal refill rule.
+-    wire        peek = cfg_extctrl[31] && arg == 8'hA1;
++    wire        peek = cfg_extctrl[31] && arg == 8'hA1;  // PULL PEEK, even after autofill
+
+     localparam [2:0] OP_JMP = 3'd0, OP_WAIT = 3'd1, OP_IN = 3'd2, OP_OUT = 3'd3,
+                      OP_PUSHPULL = 3'd4, OP_MOV = 3'd5, OP_IRQ = 3'd6, OP_SET = 3'd7;
+
+@@ -394,19 +394,18 @@ module mimic_sm #(
+     reg        wp, wd, w_setmap;          // pin write: levels / directions / SET mapping
+     reg        cod_rearm;
+     wire       fl_go = flip_due & ~cod_rearm & ~(wp | wd);
+     wire [15:0] exec_new_instr = res[15:0];
+-    reg        push, pop_instr;
+-    reg [31:0] push_data;
++    reg        push, pop_instr; reg [31:0] push_data;
+     reg        txstall_r, rxstall_r;
+     reg        crc_step_r, crc_sent_r;
+     reg        cod_rx_level_n, cod_tx_level_n, cod_tx_flip_n;
+     reg [2:0]  cod_rx_run_n, cod_tx_run_n;
+
+     always @* begin
+         load_x = 1'b0;  load_y = 1'b0;  isr_n = isr;  isr_cnt_n = isr_cnt;
+         osr_e = osr;  osr_cnt_e = osr_cnt;  osr_written = 1'b0;
+-        stall = 1'b0;  phase_n = 1'b0;  wait_stall = 1'b0;
++        stall = 1'b0;  phase_n = measured & forced & phase;  wait_stall = 1'b0;
+         jump = 1'b0;  jump_addr = 5'd0;  take = 1'b0;  lvl = 1'b0;
+         exec_new = 1'b0;
+         wp = 1'b0;  wd = 1'b0;  w_setmap = 1'b0;
+         push = 1'b0;  push_data = isr;  pop_instr = 1'b0;
+@@ -415,10 +414,11 @@ module mimic_sm #(
+         crc_step_r = 1'b0;  crc_sent_r = 1'b0;
+         cod_rx_level_n = cod_rx_level;  cod_rx_run_n = cod_rx_run;
+         cod_tx_level_n = cod_tx_level;  cod_tx_run_n = cod_tx_run;
+         cod_tx_flip_n = cod_tx_flip;  cod_rearm = 1'b0;
+-
+-        if (evaluate) begin
++        if (poll_irq) begin
++            stall = 1'b1;  phase_n = irq[wait_index];  wait_stall = phase_n;
++        end else if (evaluate) begin
+             case (op)
+             OP_JMP: begin
+                 case (hi)
+                     3'd0: take = 1'b1;
+@@ -438,9 +438,9 @@ module mimic_sm #(
+                 case (arg[6:5])
+                     2'd2:    lvl = irq[irqn];
+                     default: lvl = pin_bit;
+                 endcase
+-                stall = (lvl != arg[7]);
++                stall = (lvl != arg[7]) && !(v0 && arg[6:5] == 2'd3);
+                 wait_stall = stall;
+                 // WAIT 1 IRQ clears the flag when it sees it
+                 if (arg[6:5] == 2'd2 && lvl && arg[7])
+                     irq_clr[irqn] = 1'b1;
+@@ -505,10 +505,10 @@ module mimic_sm #(
+                 end
+             end
+
+             OP_PUSHPULL: begin
+-                if (idx != 5'd0 && !peek) begin
+-                    // reserved encoding: no-op
++                if (idx != 5'd0 && !peek && (!measured || cfg_extctrl[31])) begin
++                    // With TX_PEEK enabled, only A1 adds a transfer.
+                 end else if (arg[7]) begin                       // PULL
+                     if ((arg[6] && osr_cnt < pull_thresh) || (autopull && osr_cnt == 6'd0 && !peek)) begin
+                         // ifempty and not empty, or autopull and the OSR is untouched
+                         // (the barrier of the RP2040 datasheet): nothing to do
+@@ -544,9 +544,9 @@ module mimic_sm #(
+                 case (hi)
+                     3'd0: wp = 1'b1;
+                     3'd1: load_x = 1'b1;
+                     3'd2: load_y = 1'b1;
+-                    3'd3: wd = 1'b1;
++                    3'd3: wd = !v0;
+                     3'd4: exec_new = 1'b1;
+                     3'd5: begin jump = 1'b1; jump_addr = res[4:0]; end
+                     3'd6: begin isr_n = res; isr_cnt_n = 6'd0; end
+                     3'd7: begin osr_e = res; osr_cnt_e = 6'd0; osr_written = 1'b1; end
+@@ -557,17 +557,17 @@ module mimic_sm #(
+                 if (arg[7]) begin
+                     // reserved encoding: no-op
+                 end else if (arg[6]) begin
+                     irq_clr[irqn] = 1'b1;
+-                end else if (phase) begin
++                end else if (phase && !measured) begin
+                     // flag was raised on the first cycle; wait until it is cleared
+                     if (irq[irqn]) begin
+                         stall = 1'b1;  phase_n = 1'b1;  wait_stall = 1'b1;
+                     end
+                 end else begin
+                     irq_set[irqn] = 1'b1;
+                     if (arg[5]) begin
+-                        stall = 1'b1;  phase_n = 1'b1;  wait_stall = 1'b1;
++                        stall = !measured;  phase_n = 1'b1;  wait_stall = !measured;
+                     end
+                 end
+             end
+
+@@ -662,10 +662,14 @@ module mimic_sm #(
+     wire [4:0] osr_sel = out_shiftdir ? sel : sel - idx;
+     wire raw_enable = osr[osr_sel] & ((idx == 0) || (sel < idx));
+     wire special_enable = (sel == 0) ? (cod_out ? tx_lvl : crc_send_bit)
+                                      : ((sel == 1) & cod_out & ~tx_lvl);
+-    assign allow_write = !cfg_execctrl[18] || op != OP_OUT ||
+-                         (raw_out ? raw_enable : special_enable);
++    // MOV uses the post-operation value, before OUT_BASE alignment.
++    // MOV PINDIRS (when enabled) and side-set do not use this gate.
++    wire mov_pins = measured && op == OP_MOV && hi == 3'd0;
++    assign allow_write = !cfg_execctrl[18] ||
++                         (mov_pins ? mov_val[sel] : op != OP_OUT ||
++                          (raw_out ? raw_enable : special_enable));
+
+     // One retained main write per machine, before pin mapping and before
+     // either priority merge. A transparent OUT relinquishes the write on
+     // that same edge. Side-set is a separate, non-sticky write. Automatic
+@@ -759,9 +763,9 @@ module mimic_sm #(
+     wire hi_equal = wdt_cnt[23:12] == cfg_wdt_limit[23:12];
+     wire hi_late  = wdt_cnt[23:12] > cfg_wdt_limit[23:12];
+     wire lo_due   = wdt_cnt[11:0] >= cfg_wdt_limit[11:0];
+     wire wdt_due  = cfg_extctrl[30] ? (hi_equal ? lo_due : hi_late) : wdt_cnt[wdt_log2];
+-    assign wdt_fire = evaluate & stall & wait_stall & wdt_en & wdt_due;
++    assign wdt_fire = (evaluate | poll_irq) & stall & wait_stall & wdt_en & wdt_due;
+
+     // ------------------------------------------------------- state update
+     wire [8:0]  frac_sum = {1'b0, div_frac} + {1'b0, div_fracval};
+     wire [15:0] div_m1   = div_int - 16'd1;
+@@ -775,8 +779,26 @@ module mimic_sm #(
+     reg         sync_prev;
+     wire        in0_driven = (in_base[4:3] == 2'b00) & pad_oe[in_base[2:0]];
+     wire        edge_sync  = edgesync & (in_pins[0] ^ sync_prev) & ~in0_driven;
+
++    // A single instruction slot serves host injection and both EXECs.
++    // In MEASURED mode IRQ WAIT retires on the raising edge. The wait
++    // and delay belong to the normal stream and survive a force. Even
++    // the final poll consumes a tick with no side-set or delay decrement.
++    always @(posedge clk or negedge rst_n) begin
++        if (!rst_n) begin
++            wait_index <= 3'd0;
++            child_blocked <= 1'b0;
++        end else begin
++            if (measured && evaluate && op == OP_IRQ && hi == 3'd1)
++                wait_index <= irqn;
++            if (restart || force_valid)
++                child_blocked <= 1'b0;
++            else if (evaluate)
++                child_blocked <= exec_valid & stall & ~wdt_fire;
++        end
++    end
++
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+             pc <= 5'd0;  isr <= 32'd0;  osr <= 32'd0;
+             isr_cnt <= 6'd0;  osr_cnt <= 6'd32;  delay <= 5'd0;
+@@ -804,9 +826,9 @@ module mimic_sm #(
+
+             if (do_delay)
+                 delay <= delay - 5'd1;
+
+-            if (evaluate) begin
++            if (evaluate || poll_irq) begin
+                 isr <= isr_n;  isr_cnt <= isr_cnt_n;
+                 cod_rx_level <= cod_rx_level_n;  cod_rx_run <= cod_rx_run_n;
+                 cod_tx_level <= cod_tx_level_n;  cod_tx_run <= cod_tx_run_n;
+                 cod_tx_flip <= cod_tx_flip_n;
+@@ -828,17 +850,17 @@ module mimic_sm #(
+                         else if (wdt_cnt != 24'hFFFFFF)
+                             wdt_cnt <= wdt_cnt + 24'd1;
+                     end
+                 end else begin
+-                    phase <= 1'b0;
++                    phase <= phase_n;
+                     wdt_cnt <= 24'd0;
+                     exec_valid <= exec_new;
+                     if (exec_new)
+                         exec_instr <= exec_new_instr;
+-                    forced <= 1'b0;
+-                    // the delay of an instruction that EXECs another is ignored;
+-                    // the executed instruction's own delay applies
+-                    delay <= (exec_new || (forced && ignore_forced_delay)) ? 5'd0 : delay_field;
++                    // A child of a forced parent inherits its issue permission.
++                    forced <= measured && forced && exec_new;
++                    if (!(measured && forced))
++                        delay <= (exec_new || (forced && ignore_forced_delay)) ? 5'd0 : delay_field;
+                     if (jump)
+                         pc <= jump_addr;
+                     else if (!exec_valid)
+                         pc <= (pc == wrap_top) ? wrap_bottom : pc + 5'd1;
+@@ -870,17 +892,18 @@ module mimic_sm #(
+
+             if (force_valid) begin
+                 exec_instr <= force_instr;
+                 exec_valid <= 1'b1;  forced <= 1'b1;
+-                phase <= 1'b0;  delay <= 5'd0;  wdt_cnt <= 24'd0;
++                if (!measured) begin phase <= 1'b0; delay <= 5'd0; end
++                wdt_cnt <= 24'd0;
+             end
+         end
+     end
+
+     // ------------------------------------------------------------ outputs
+     assign pc_o         = pc;
+-    assign cur_instr    = instr;
+-    assign exec_stalled = forced;
++    assign cur_instr    = measured ? mem_instr : instr;
++    assign exec_stalled = forced | (measured & child_blocked);
+     assign dbg_x        = x;
+     assign dbg_y        = y;
+     assign dbg_isr      = isr;
+     assign dbg_osr      = osr;
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index d926319..fae75eb 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -175,9 +175,9 @@ class Host:
+         self._rx48 = False
+         self._pio_options = 0
+
+     def pio_compat(self, outputs=True, mov=False, ignore_delay=False, pad_inputs=False,
+-                   input_stage=False):
++                   input_stage=False, *, measured=False, v0=False):
+         """Choose the block-wide options before loading programs.
+
+         outputs enables EXECCTRL[23:17]. Turning it off clears those fields.
+         mov makes reserved MOV operation 3 both invert and reverse.
+@@ -185,14 +185,22 @@ class Host:
+         pad_inputs makes unavailable GPIO inputs read zero instead of virtual
+         signals. Leave this off for programs using the CRC or match inputs.
+         input_stage delays the PIO inputs by one more core clock for
+         RP2040 feedback timing. Leave it off for the original wire programs.
++        measured selects MOV PINS gating, ordinary FIFO transfers with
++        nonzero low bits (unless TX_PEEK), PC-based INSTR readback,
++        EXEC child status and the measured interrupt and delay rules.
++        v0 ignores MOV PINDIRS and WAIT JMPPIN. Leave this clear for
++        programs that use these extensions. Change modes at reset or
++        with every machine stopped and restarted.
+         """
+         value = (int(bool(outputs)) << R.PIO_COMPAT_OUTPUTS_LSB |
+                  int(bool(mov)) << R.PIO_COMPAT_MOV_LSB |
+                  int(bool(ignore_delay)) << R.PIO_COMPAT_IGNORE_DELAY_LSB |
+                  int(bool(pad_inputs)) << R.PIO_COMPAT_PAD_INPUTS_LSB |
+-                 int(bool(input_stage)) << R.PIO_COMPAT_INPUT_STAGE_LSB)
++                 int(bool(input_stage)) << R.PIO_COMPAT_INPUT_STAGE_LSB |
++                 int(bool(measured)) << R.PIO_COMPAT_MEASURED_LSB |
++                 int(bool(v0)) << R.PIO_COMPAT_V0_LSB)
+         self.bus.write(R.PIO_COMPAT, value)
+         self._pio_options = value
+
+     # ---- programs ---------------------------------------------------------
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index e602542..36652ea 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -71,8 +71,10 @@ class SM:
+     exec_valid: bool = False
+     exec_instr: int = 0
+     forced: bool = False        # exec_instr came from the host and runs regardless of the divider
+     phase: bool = False         # first half of a two-phase instruction already done
++    wait_index: int = 0
++    child_blocked: bool = False
+     wdt_cnt: int = 0
+     # clock divider
+     div_cnt: int = 0
+     div_frac: int = 0
+@@ -600,16 +602,19 @@ class Mimic:
+                 sm.delay = 0
+                 sm.phase = False
+                 sm.exec_valid = False
+                 sm.forced = False
++                sm.child_blocked = False
+                 sm.wdt_cnt = 0
+             forced = host.get("force_instr")
+             if forced is not None and forced[0] == i:
+                 sm.exec_instr = forced[1]
+                 sm.exec_valid = True
+                 sm.forced = True
+-                sm.phase = False
+-                sm.delay = 0
++                sm.child_blocked = False
++                if not self.measured:
++                    sm.phase = False
++                    sm.delay = 0
+                 sm.wdt_cnt = 0
+             for name in ("clkdiv", "execctrl", "pinctrl", "extctrl", "wdt_limit"):
+                 w = host.get((name, i))
+                 if w is not None:
+@@ -696,8 +701,16 @@ class Mimic:
+         self.cycle += 1
+         return rdata
+
+     # ------------------------------------------------- state machine: 1 cycle
++    @property
++    def measured(self):
++        return bool(self.pio_compat & (1 << R.PIO_COMPAT_MEASURED_LSB))
++
++    @property
++    def v0(self):
++        return bool(self.pio_compat & (1 << R.PIO_COMPAT_V0_LSB))
++
+     def _eval(self, sm, fifo, pins, irq, tick, enabled):
+         e = _Effects()
+         active = sm.forced or (enabled and tick)
+         if not active:
+@@ -705,16 +718,31 @@ class Mimic:
+
+         osr, osr_cnt = sm.osr, sm.osr_cnt
+         osr_written = False
+
+-        if not sm.forced and sm.delay > 0:
++        if self.measured and sm.phase and not sm.forced:
++            # IRQ WAIT has retired. Poll the resolved flag without
++            # executing the following word, even on the release tick.
++            e.stalled = True
++            waiting = bool(irq & (1 << sm.wait_index))
++            due = sm.wdt_cnt >= sm.wdt_limit if sm.wdt_exact else (sm.wdt_cnt >> sm.wdt_log2) & 1
++            if waiting and self.cod_levels:
++                e.nxt.update(cod_rx_level=self.cod_idle, cod_rx_run=0)
++            if waiting and sm.wdt_en and due:
++                e.wdt_fire = True
++                e.nxt.update(pc=sm.wdt_vec, phase=False, exec_valid=False,
++                             forced=False, wdt_cnt=0)
++            else:
++                e.nxt.update(phase=waiting, wdt_cnt=min(sm.wdt_cnt + 1, 0xFFFFFF) if waiting else 0)
++        elif not sm.forced and sm.delay > 0:
+             e.nxt["delay"] = sm.delay - 1
+         else:
+             instr = sm.exec_instr if sm.exec_valid else \
+                 self.imem[sm.index][sm.pc]
+             e.evaluated = True
+             e.instr = instr
+             r = self._execute(sm, fifo, pins, irq, instr, e)
++            e.nxt["child_blocked"] = sm.exec_valid and e.stalled and not e.wdt_fire
+             osr, osr_cnt, osr_written = r
+
+         # line coder, Manchester: one tick after a coded OUT the pair is
+         # inverted, whatever the machine does in that tick (a delay, a stall,
+@@ -759,9 +787,9 @@ class Mimic:
+         x, y, isr, osr = sm.x, sm.y, sm.isr, sm.osr
+         isr_cnt, osr_cnt = sm.isr_cnt, sm.osr_cnt
+         osr_written = False
+         stall = False
+-        phase_next = False
++        phase_next = self.measured and sm.forced and sm.phase
+         wait_stall = False      # stalled on WAIT or IRQ wait: counts for the watchdog
+         jump = None
+         exec_new = None
+         w_pins = w_dirs = None  # (data, base, count)
+@@ -808,9 +836,9 @@ class Mimic:
+                     n = (idx + sm.in_base) & 31
+                 else:
+                     n = (sm.jmp_pin + (idx & 3)) & 31
+                 level = (pins >> n) & 1
+-            stall = wait_stall = level != pol
++            stall = wait_stall = level != pol and not (self.v0 and src == 3)
+
+         elif op == isa.OP_IN:
+             n = idx or 32
+             src = (in_pins, x, y, 0, 0, self._status(sm, fifo, irq, e, hi == 5), isr, osr)[hi]
+@@ -939,9 +967,9 @@ class Mimic:
+                     exec_new = data & 0xFFFF
+
+         elif op == isa.OP_PUSHPULL:
+             peek = arg == isa.PULL_PEEK and _bits(sm.extctrl, R.EXTCTRL_TX_PEEK_LSB, 1)
+-            if idx and not peek:
++            if idx and not peek and (not self.measured or _bits(sm.extctrl, R.EXTCTRL_TX_PEEK_LSB, 1)):
+                 pass                                   # reserved encoding: no-op
+             elif arg & 0x80:                           # PULL
+                 ifempty, block = arg & 0x40, arg & 0x20
+                 if (ifempty and osr_cnt < sm.pull_thresh) or (sm.autopull and osr_cnt == 0 and not peek):
+@@ -984,9 +1012,10 @@ class Mimic:
+                 x = val
+             elif hi == isa.MOVD_Y:
+                 y = val
+             elif hi == isa.MOVD_PINDIRS:
+-                w_dirs = (val, sm.out_base, sm.out_count)
++                if not self.v0:
++                    w_dirs = (val, sm.out_base, sm.out_count)
+             elif hi == isa.MOVD_EXEC:
+                 exec_new = val & 0xFFFF
+             elif hi == isa.MOVD_PC:
+                 jump = val & 0x1F
+@@ -1001,16 +1030,20 @@ class Mimic:
+             else:
+                 n = isa.irq_index(idx, sm.index)
+                 if arg & 0x40:
+                     e.irq_clr |= 1 << n
+-                elif sm.phase:
++                elif sm.phase and not self.measured:
+                     # flag already raised by us; wait for someone to clear it
+                     if (irq >> n) & 1:
+                         stall = phase_next = wait_stall = True
+                 else:
+                     e.irq_set |= 1 << n
+                     if arg & 0x20:
+-                        stall = phase_next = wait_stall = True
++                        phase_next = True
++                        if self.measured:
++                            nxt["wait_index"] = n
++                        else:
++                            stall = wait_stall = True
+
+         else:                                          # SET
+             if hi == isa.SET_PINS:
+                 w_pins = (idx, sm.set_base, sm.set_count)
+@@ -1024,9 +1057,10 @@ class Mimic:
+         # ---- pin writes of the instruction, then side-set on top -----------
+         e.w_used = w_pins is not None or w_dirs is not None
+         if e.w_used and not stall:
+             data, base, count = w_pins or w_dirs
+-            allow = op != isa.OP_OUT or not sm.inline_out or (data >> sm.enable_bit) & 1
++            qualified = op == isa.OP_OUT or (self.measured and op == isa.OP_MOV and hi == isa.MOVD_PINS)
++            allow = not qualified or not sm.inline_out or (data >> sm.enable_bit) & 1
+             mask = rotl32(_mask(count), base) if allow else 0
+             value = rotl32(data, base) & mask
+             if w_dirs:
+                 e.dirs_mask, e.dirs_val = mask, value
+@@ -1098,22 +1132,23 @@ class Mimic:
+                     nxt["wdt_cnt"] = min(sm.wdt_cnt + 1, 0xFFFFFF)
+                 else:
+                     nxt["wdt_cnt"] = 0
+         else:
+-            nxt["phase"] = False
++            nxt["phase"] = phase_next
+             nxt["wdt_cnt"] = 0
+             was_exec = sm.exec_valid
+             if exec_new is not None:
+                 nxt["exec_valid"] = True
+                 nxt["exec_instr"] = exec_new
+             else:
+                 nxt["exec_valid"] = False
+-            nxt["forced"] = False
++            nxt["forced"] = self.measured and sm.forced and exec_new is not None
+             # the delay of an instruction that EXECs another is ignored; the
+             # executed instruction's own delay applies. Host forcing has a
+             # separate opt-in rule (RP2040 datasheet, section 3.5.7).
+             skip = sm.forced and self.pio_compat & (1 << R.PIO_COMPAT_IGNORE_DELAY_LSB)
+-            nxt["delay"] = 0 if exec_new is not None or skip else delay
++            if not (self.measured and sm.forced):
++                nxt["delay"] = 0 if exec_new is not None or skip else delay
+             if jump is not None:
+                 nxt["pc"] = jump
+             elif not was_exec:
+                 nxt["pc"] = sm.wrap_bottom if sm.pc == sm.wrap_top else (sm.pc + 1) & 0x1F
+@@ -1155,15 +1190,15 @@ class Mimic:
+             sm, f = self.sm[i], self.fifo[i]
+             if off == R.SM_CLKDIV:
+                 return sm.clkdiv
+             if off == R.SM_EXECCTRL:
+-                return sm.execctrl | (int(sm.forced) << 31)
++                return sm.execctrl | (int(sm.forced or (self.measured and sm.child_blocked)) << 31)
+             if off == R.SM_SHIFTCTRL:
+                 return sm.shiftctrl
+             if off == R.SM_ADDR:
+                 return sm.pc
+             if off == R.SM_INSTR:
+-                return sm.exec_instr if sm.exec_valid else \
++                return sm.exec_instr if sm.exec_valid and not self.measured else \
+                     self.imem[sm.index][sm.pc]
+             if off == R.SM_PINCTRL:
+                 return sm.pinctrl
+             if off == R.SM_RXF:
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index be7a460..e21d70a 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -105,9 +105,9 @@ EXECCTRL_STATUS_N_LSB = 0          # [3:0]
+ EXECCTRL_STATUS_SEL_LSB = 4        # 0: TX level < N, 1: RX level < N
+ EXECCTRL_WRAP_BOTTOM_LSB = 7       # [11:7]
+ EXECCTRL_WRAP_TOP_LSB = 12         # [16:12]
+ EXECCTRL_OUT_STICKY_LSB = 17       # bits 23..17 require PIO_COMPAT.OUTPUTS
+-EXECCTRL_INLINE_OUT_EN_LSB = 18    # qualify an OUT write with one of its bits
++EXECCTRL_INLINE_OUT_EN_LSB = 18    # qualify OUT, also MOV PINS with MEASURED
+ EXECCTRL_OUT_EN_SEL_LSB = 19       # [23:19] index in the shifted field
+ EXECCTRL_JMP_PIN_LSB = 24          # [28:24]
+ EXECCTRL_SIDE_PINDIR_LSB = 29
+ EXECCTRL_SIDE_EN_LSB = 30
+@@ -220,9 +220,11 @@ PIO_COMPAT_OUTPUTS_LSB = 0
+ PIO_COMPAT_MOV_LSB = 1
+ PIO_COMPAT_IGNORE_DELAY_LSB = 2
+ PIO_COMPAT_PAD_INPUTS_LSB = 3
+ PIO_COMPAT_INPUT_STAGE_LSB = 4
+-PIO_COMPAT_WMASK = 0x1F
++PIO_COMPAT_MEASURED_LSB = 6
++PIO_COMPAT_V0_LSB = 7
++PIO_COMPAT_WMASK = 0xDF
+ EXECCTRL_OUT_WMASK = 0x00FE0000
+
+
+ def verilog_header():

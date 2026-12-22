@@ -32,9 +32,10 @@ complete test results with the matching source ID count for submission.
 | `b1` (default) | [Output controls](pio/compat.patch) and PIO_COMPAT bits 0…3 |
 | `b2` | B1 with [input timing](variants/feedback.patch) |
 | `fair` | [Fair page arbitration](fair) alone |
-| `c2` | B2 and fair pages |
+| `c2` | B2 and fair pages. Keep as the fallback |
 | `d1` | C2 with [immediate instruction issue](immediate) |
 | `d2` | Same instructions as D1, [parallel selector and watchdog decode](immediate) |
+| `e1` | C2 plus [the measured RP2040 behaviours](measured). The Pico released the counter one clock after IRQ_FORCE in all 16 rounds, as on main, C2 and E1. Direct issue in D1/D2 missed all 16 |
 
 See the [differences and costs](../../docs/design3-compatibility.md),
 [Pico comparison](pico), [SDK loader](pico/SDK.md), [USB report sender](report),
@@ -98,6 +99,8 @@ independent. Set only the ones a program needs.
 | 3 | Makes pins 16…31 read zero for programs expecting unconnected inputs. This hides the virtual signals from pin reads, including both match flags |
 | 4 | In B2, C2, D1 and D2, adds the missing input clock for two-clock bypass or four-clock synchronized feedback |
 | 5 | In D1 and D2, executes a directly written instruction on that bus edge and reads instruction memory at the current PC. Ignores the forced delay regardless of bit 2 |
+| 6 | In E1, selects measured MOV PINS, FIFO, INSTR, child stall, forced execution, IRQ wait and delay behaviour |
+| 7 | In E1, treats the later MOV PINDIRS and WAIT JMPPIN encodings as inactive. Leave clear for those two extensions |
 
 Fair arbitration uses bit 0 at **0x6b** on the builds that support it.
 Call `StoreHost.page_fair()` once at setup. With a quiet host a fresh

@@ -3253,3 +3253,131 @@ The two board reruns use the named recovery callback tested locally.
   improvements and the remaining D2 placements continue in parallel.
   Verified all fifteen parent archives exist and checked the revised
   matrix with actionlint.
+
+### 19:19 UTC · Both packages and a new way to get the fourth wire
+
+* Pushed [the C2 check](https://github.com/Tor1121/mimic/actions/runs/51145561890)
+  from `d92ecf6`. All 36 requested jobs were present. The first
+  D2 sample-to-store induction passed. Coverage and program damage
+  checks are running. Rechecked main, the tag and both reference
+  branches read-only. They still point to the recorded objects.
+* [Two complete D2 packages](../experiments/design3/scope/pair.json)
+  on one 48 MHz clock, with 2,500 ps delay to the listener. No
+  register taps. In each run 80,176 setup clocks, 17,123 more
+  before the challenge, 365,403 clocks including full SPI readback.
+  Next word 10. Every recorded clock matched, starting 1,729
+  before the request. Both decoders recovered `7fc3ff018000a601`.
+  ACK overlapped the frame for 66 clocks. The first model sketch
+  compared post-edge outputs and pre-edge inputs, so do not use
+  its 65 for an aligned package measurement. The package test
+  deliberately inverted the positive wire for one whole Manchester
+  bit at [2575, 2580). Cell widths still passed. FCS rejected it.
+* **First.** A new approach to the fourth probe. A judge could
+  now short the unobserved negative probe high for one clock and
+  the three-wire recorder would miss it. Capture both pairs for
+  **4,096 consecutive clocks**, including history. The earlier
+  counter needed at least nine instructions per two writes. Move
+  address generation to the other two machines. Feed back five
+  low address wires, use a cyclic Gray code on five IRQ flags for
+  the high bits and one fixed flag for addressed write. That leaves
+  four instructions per four samples including the stop check.
+  Cost all four machines, five short jumpers and the whole store.
+  Test raw wrap positions and wire timing at the packages before
+  claiming an advantage. This is a program, with zero layout cost.
+* **Second.** If collecting two pairs is feasible, demonstrate
+  exactly what a single-probe analysis cannot see. Invert only the
+  negative line for one clock, then separately change an entire
+  bit coherently. Require different diagnoses without sender data.
+* **Third.** Retain the simpler three-wire version for long history,
+  fewer pins and the single-clock edge trigger. Prefer its direct
+  probes to driving any part of an address through host SPI pins.
+
+### 19:25 UTC · Four inputs at one clock per sample
+
+* The C2 three-wire package runs reproduce the D2 receipt exactly.
+  Repeated the original D2 model example on D2 packages with the
+  same 7,109 clocks and report. Both copies of `010fffffff000ba0`
+  survived and the aligned overlap was 66 clocks. The earlier 65
+  arose from mixing before-edge and after-edge values.
+* The [four-wire program](../experiments/design3/scope/quad.pio)
+  uses 1, 9, 18 and 32 words. A first model run stored random
+  levels at every clock of [4618, 8714), in order after more than
+  two full laps. The first package command came before the compiler
+  had linked the new harness. It produced a stimulus but could not
+  open its executable. Requiring an executable before starting a
+  fresh output directory fixed the launcher.
+* First D2 package capture with **both** pairs. The 4,096 samples
+  match exactly. Cursor 20, from 679 clocks before the request.
+  The captured ACK [1251, 1323) overlaps the 576-bit transmission
+  [1257, 4022) by 66 clocks. The last positive pulse ends at 4036.
+  These clock numbers are relative to the frozen window. Three-wire
+  capture has more history and five fewer feedback wires. The
+  Ethernet input levels here are driven digital levels resolved
+  low at idle. Both versions still need external bias and physical
+  line interfaces on a board.
+* Next prioritize proving that the extra address and trigger
+  logic is safe for every bank and phase. Then let a judge try
+  wire faults and varying request times in an offline browser.
+  Budget one extra viewer panel and two instances of the existing
+  compiled core. Compare every browser capture to native replay
+  and the complete package evidence.
+
+### 19:42 UTC · Real RP2040 result and revised ranking, before building
+
+* Preserve [the two original captures](../experiments/design3/pico/measured/2026-12-22)
+  as bytes. `raw.txt` is 14,160 bytes (CRLF) and the second file 4,457
+  (LF). The comparison target for the probes is d92ecf66. The write to
+  SM0_INSTR releases the counter **one clock after** IRQ_FORCE in 16/16
+  rounds. Main and C2 have the observed timing. The direct issue
+  hypothesis in D1/D2 is false for this test.
+* Stop new D2 routes. GitHub accepted a cancellation of run 51140592160
+  and then reported **cancelled** for both queued 52 and 53 and both
+  reserve jobs. The interface checks shared that run and have to be
+  submitted separately. All C2 layouts and checks continue.
+* **1 · E1 on C2.** A judge can play a program that gives up a bus
+  with MOV PINS, reads FIFO words with nonzero spare bits, or mixes
+  injected words, EXEC children, IRQ waits and delays. Start from
+  4554bf95. Keep the single next-clock issue slot. The cost to try
+  is one MOV selector, one stored child stall and one 3-bit IRQ number
+  per machine, enables for delay and the slot, and a block option.
+  Test against the data and prove C2 unchanged with that option off.
+* **2 · Reserved words.** One independent strap bit and two small
+  decode inhibits let a loader request the observed RP2040 treatment
+  of MOV PINDIRS and WAIT JMPPIN. With this bit clear the existing
+  direction extension must remain independent of INLINE_OUT_EN.
+  Preserve the explicit PEEK extension.
+* **3 · Restart.** The two-PC control establishes odd parity only.
+  Price a suppressed issue separately and design a longer-period
+  measurement before committing the chip to an exact latency.
+* Earlier capture work reached an exact offline reproduction of the
+  four-probe package trace in two compiled cores. The first uploader
+  found a name collision in the two different `decode.py` modules.
+  Sharing only the model's clock recorder fixed that dependency.
+  All four native replays accepted all three uploads. The live run
+  matches SHA-256 08dc1724… over all 4,096 samples, the position of
+  both checksums and the 66 clocks of overlap. The new measurements
+  take priority over building the display.
+
+### 19:48 UTC · E1 first match and launch
+
+* E1 v1 staged and linted. Its model reproduced 62/62 interruption
+  observations, 50/50 interactions, 105/106 basic rows and 287/289
+  edges. The three differences here are side7, small-6 and small-7,
+  which select counts above five. No attempt to infer a general
+  over-range circuit from those few words. A second interpreter that
+  only saw the stimulus agrees on all 62 plus the 30 branch rows.
+* Before submitting a job, checking the inherited fault locations
+  caught shifted line numbers. The first attempt to preserve them
+  missed one at line 361. A second retained all 17 sites checked in
+  the instruction decoder and pin paths, with identical Verilog
+  tokens and the same model. Trimming patch context whitespace first
+  left an extra blank line at EOF. Four lines of context preserve clean
+  whitespace and the exact same tree on restaging. No test changed.
+* [E1](../experiments/design3/measured) staged tree
+  `7b1f0c7a9351f63507c05f35999b32d04a915a90`, src
+  `7239f6f45000627f9e97f9d0e987a4254d120329`. The incremental state
+  budget is 18 bits (2 block controls, 4 × 3 IRQ bits and 4 blocked
+  flags). Bit 5 reads zero. Bits 6 and 7 are separately switchable.
+  Launch 49, 50, 51 and 52 with the original placer. Requeue the
+  two interface-only checks lost to the D2 cancellation. The
+  101-row instruction and program-limit audit still passes.

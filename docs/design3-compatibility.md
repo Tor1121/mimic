@@ -30,8 +30,8 @@ matter because PDF viewers count the front matter differently.
 | 146 | MOV PINDIRS and WAIT JMPPIN are additional encodings. IN source 5 reads STATUS here, while §3.4.4 pp324–325 reserves that source. The SDK assembler accepts IN STATUS, 8 as 0x40a8 even in the RP2040 dialect. The C helper marks this source invalid. Use the documented MOV STATUS for portability. | No extra cost for a valid RP2040 program. Reject the reserved encodings in a strict loader if wanted. Turning them off in hardware needs decode gates and would remove existing functions. |
 | 147–152 | The watchdog, divider edge sync, line coder, serial CRC, adjacent FIFO links and direct register reads extend the PIO block. The full RP2040 has DMA requests and a separate DMA CRC sniffer (p95 and Table 146 p118). Ordinary shift, pin and FIFO semantics remain selectable. | Leave the optional controls off. Reading debug registers needs no injected instruction. Relying on an extension when going in the other direction can cost another machine, a host loop or several PIO instructions. |
 | 153 | OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL use bits 17, 18 and 23…19 of EXECCTRL, as in Table 382 p376. Enable with PIO_COMPAT bit 0. | 4 × (7 configuration bits + 32 data bits + valid, SET-map and direction bits), shared mapping, 32-way enables and four global options. The FF-form comparison counts **172 additional state bits** for the whole patch. This count is independent of the final placed area. |
-| 154 | Neighbouring IRQ blocks and indexed RX FIFO moves are later-generation features. Section 3.4.9 p330 assigns bits 2…0 and 4. Mimic ignores IRQ index bit 3, uses local flags and adds the machine ID modulo four on a relative access. Probe bit 3 on silicon. Nonzero PUSH/PULL indices fall through except for explicitly enabled extensions such as PEEK. | No RP2040 feature is missing here. Exact later-chip support needs actual neighbours, IRQ exchange wiring and indexed access to the receive memory. A local flag or a host queue is only a source-level substitute. |
-| 155 | Bit 2 ignores the delay of a host instruction (§3.5.7 pp343–344). A legacy Manchester setup relies on counting it. Bit 2 alone still starts the instruction one clock after the bus write. [D1 or D2 bit 5](../experiments/design3/immediate) also executes on that edge and reads the instruction at PC (Table 385 p378). | One local delay inhibit per machine for bit 2. Immediate issue adds one global bit, four 16-bit selects, host decode and interruption control. It reuses the EXEC latch. No change to page-engine timing. |
+| 154 | Neighbouring IRQ blocks and indexed RX FIFO moves are later-generation features. Section 3.4.9 p330 assigns bits 2…0 and 4. Mimic ignores IRQ index bit 3, uses local flags and adds the machine ID modulo four on a relative access. The observed IRQ index row is 9. C2 skips nonzero PUSH/PULL indices except for PEEK. E1 bit 6 performs the ordinary transfer on all 31 tested values when TX_PEEK is off. | No RP2040 feature is missing here. Exact later-chip support needs actual neighbours, IRQ exchange wiring and indexed access to the receive memory. A local flag or a host queue is only a source-level substitute. |
+| 155 | Bit 2 ignores the delay of a host instruction (§3.5.7 pp343–344). A legacy Manchester setup relies on counting it. Bit 2 alone still starts the instruction one clock after the bus write. [D1 or D2 bit 5](../experiments/design3/immediate) also executes on that edge and reads the instruction at PC (Table 385 p378). The measured issue offset rules out this same-edge timing. E1 bit 6 retains the PC readback independently. | One local delay inhibit per machine for bit 2. Immediate issue adds one global bit, four 16-bit selects, host decode and interruption control. It reuses the EXEC latch. No change to page-engine timing. |
 | 145, 187–222 | §3.5.6.1 p342 specifies two clocks from SET to IN with synchronizers bypassed and four with them active. Bit 4 on B2, C2, D1 and D2 gives those numbers for zero-delay loopback. The legacy numbers are one and three. | One mode bit, 16 flip-flops and a vector selection. All 144 loopback observations under the two settings passed. The [optional physical probe](../experiments/design3/pico/README.md#optional-physical-feedback-check) measures additional board propagation. |
 | 157–185 | IN and MOV source 4 already match the archived zero-source probes. PIO_COMPAT bit 1 makes MOV operation 3 both reverse and invert. X = 21 gives 0x57ffffff. The normal assembler emits neither reserved choice. | Split two operator enables on the existing MOV path. The archived `verif/silicon/pio_reserved-2026-12-13.txt` is the evidence for these specific inputs. The datasheet leaves the fields reserved. No blanket claim about undocumented opcodes. |
 
@@ -69,7 +69,7 @@ matter because PDF viewers count the front matter differently.
 * OUT supplies a **zero-extended shifted result** (§3.4.5 p326).
   This design selects the inline bit there, before OUT_COUNT and
   rotation. Table 382 specifies the selector but leaves the interaction
-  with the width implicit. Probe this on silicon. The bit may lie
+  with the width implicit. The capture includes selectors outside the mask. The bit may lie
   outside the output window and remains data if in the visible field. An index outside the instruction's
   bit count reads zero. A left shift by n selects OSR bit
   `(32 − n + index) mod 32` when the index is in range. Right shift
@@ -85,9 +85,12 @@ matter because PDF viewers count the front matter differently.
   maps the remembered logical value. An overlapping side-set wins
   that clock and is never retained. A stall, delay or divider gap
   preserves the previous write. SM_RESTART clears it (Table 368, p372).
-* The explicit interpretation to verify on silicon is one main write
-  slot shared by levels and directions, SET and MOV unconditional, inline
-  applied to OUT PINS and OUT PINDIRS, and retention through disable.
+* C2 predicted unconditional SET and MOV. The three MOV PINS rows
+  disprove the MOV prediction. E1 bit 6 applies the inline selector
+  to MOV PINS as well as OUT PINS and OUT PINDIRS. Side-set is
+  separate. All 20 direction and side-set interactions agreed with C2.
+  With bit 7 clear MOV PINDIRS remains an unconditional extension.
+  Bit 7 inhibits that opcode and WAIT JMPPIN for the RP2040 probes.
   The datasheet describes the priority and transparency but leaves parts
   of that interaction implicit. The SDK clears sticky mode around forced
   SET helpers and then restores the map and mode. Our host does the same.
@@ -118,14 +121,15 @@ The [single board command](../experiments/design3/pico/BOARD.md)
 saves the transcript, board and firmware details, checks 416 observations
 and runs 16 timing rounds. Run the [restart and forced NOP
 checks](../experiments/design3/pico/TIMING.md) separately.
-Relative to forcing an IRQ directly,
-the injected word costs one more clock in B1 and C2. Bit 5 on D1 or D2
-removes that extra clock. Include `--interruptions` to distinguish
-the two predictions. Of 62 observations, 21 discriminate. For 18
-stopped cases in the pinned emulator, seven disagree with immediate
-issue, including PC advance after a forced word, stale stall after a
-restart, and execution of a forced EXEC child while stopped. That
-comparison does not decide which behaviour silicon implements.
+The [Pico W capture](../experiments/design3/pico/measured/2026-12-22/raw.txt)
+has now settled the relative timing. SM0_INSTR released the counter
+one clock after IRQ_FORCE in all 16 rounds. Main, C2 and [E1](../experiments/design3/measured)
+keep that offset. The same-edge hypothesis in D1 and D2 failed. Of 62
+interruption rows, 31 differ from C2 and 18 from D2. Of the four
+[interaction rows](../experiments/design3/pico/measured/2026-12-22/pico-2026-12-22-extra.txt)
+that distinguish C2 and D2, all four agree with C2. The two-clock and
+four-clock feedback predictions agree on 72/72 observations. One and
+three clocks miss 12. The restart test resolves only odd parity.
 
 The [full probe record](../experiments/design3/pico/replay.tsv) includes
 D1 and D2. Both passed 94 checks on 81 simulated chips, 244,659 replay
@@ -260,7 +264,7 @@ a result is explicitly stated.
 | 366 | Hardware | The parent adds a second registered match. General arithmetic, a third independent comparison, another scratch register or arbitrary edge capture need more datapath and feedback. A third mask and value alone require 32 bits. |
 | 367 | Hardware | The CRC engine can change seeds and polynomials, with only one live accumulation. A second live 32-bit state costs at least 32 bits and update logic. The archived dual design missed setup by 2.95–3.99 ns. Our bridge orders the checks. |
 | 368 | Hardware | Simultaneous independent hardware coding policies require a second configuration and routing. Precompute a known frame or synthesize waveform timing on another machine. Stuff bits still consume time. |
-| 369 | Hardware | **Partly removed here.** All three output fields, reserved MOV op 3 and forced-delay treatment are selectable. D1 and D2 also remove the extra clock before forced issue with bit 5. Neighbouring IRQ blocks and indexed RX FIFO reads remain outside the RP2040 target. The board probes above distinguish the cases that the reference leaves open. |
+| 369 | Hardware | **Partly removed here.** All three output fields, reserved MOV op 3 and forced-delay treatment are selectable. C2 and E1 keep the measured one-clock issue offset. D1 and D2 failed that test. Neighbouring IRQ blocks and indexed RX FIFO reads remain outside the RP2040 target. The board probes above distinguish the cases that the reference leaves open. |
 | 370 | Hardware | A faster guaranteed rate requires new placement, extraction and checks at the relevant corners. The target stays 20.833333 ns. |
 | 371 | Hardware | Releasing one of the seven dedicated PIO outputs or accepting 5 V takes a new pad cell or external level translation. A program cannot control a pad before reset releases. |
 | 372 | Program | Allocate whole pin windows and stop writers before remapping. Sticky mode extends ownership past disable. Clear it or restart the writer first. No interlock prevents bad allocations. |
