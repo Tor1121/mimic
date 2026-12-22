@@ -257,3 +257,76 @@ measures the full startup time.
 machine and valid host commands. They do not model serial framing,
 delivery of those writes, SRAM failure or a second memory user. If
 the host or machine stops forever, completion is not guaranteed.
+
+## Keep the verdict without another instruction
+
+**Use [SavedEthernet](last_read.py) for a new reader.** It leaves room
+for read-ahead without clearing the store at startup. A program and
+its driver have to agree on where the verdict lives. Keep the usual
+driver with the usual program if another reader needs the flag in
+memory.
+
+The input shift register holds the last bits of a frame. The push
+at instruction 17 writes them and clears that register. The previous
+instruction 18 read two pins into it. That put the verdict in bit 14
+of the next stored half-word. Instead, instruction 18 now copies the
+pins into the **output** shift register. The input base is pin 24,
+so the low bit of the copy is `CRC_OK`. The next push writes zero.
+The program then releases the CRC unit and waits for a new request.
+
+The host waits for both pushes and reads the verdict once from
+`SM_DBG_OSR` on machine 0. Do this before rearming or writing the
+output shift register. Next, stop the stream and read only complete
+bytes from the store. For an odd number of bytes the last byte comes
+from the high part of the partial word. No new register is needed.
+
+For `n` bits, write `n = 16q + r` with `0 <= r < 16`. The machine
+writes `q + 2` words. The host asks for `q` if `r < 8`, otherwise
+`q + 1`. Even the next word fetched is therefore in the written
+part of this frame. A partial byte still makes the result invalid.
+
+The shorter [residue reader](last_read.py) is a control. The expected
+CRC value after a correct frame is `0xc704dd7b`. Start another CRC
+before polling and that value becomes `0xffffffff`. The frame is
+still good. Only the reader that relied on the live CRC gets it wrong.
+
+Run from the experiment branch with the candidate tree, routed
+netlist, memory models and replay binary as above.
+
+```sh
+here="$PWD/experiments/design2/startup"
+PYTHONPATH="$candidate/sw:$candidate/sw/tests:$candidate/verif/replay" \
+  python3 -B -m pytest -q -p recorder "$here/check_last_read.py"
+python3 -B "$here/prove_saved.py" "$candidate"
+python3 -B "$here/last_pins.py" "$candidate"
+python3 -B "$here/last_pins.py" "$candidate" "$netlist"
+```
+
+For the earlier chip use its source and replay binary with
+`-k '40 or replacement or every_tail'` on the first command and
+`--clock 40` on the third. The proof also accepts the earlier chip.
+The receive program is the same at both rates.
+
+* [Host tests](check_last_read.py) check every bit count from zero
+  through overflow, both verdicts and the case where one push is
+  still due. Separate runs observe the model's memory addresses and
+  replay the unmodified model against Verilog.
+* [The proof](saved.v) uses the two images and settings actually
+  loaded by the drivers. It gives the two machines identical but free
+  pins, flags, incoming bits, valid signals and queue backpressure.
+  The packet pushes and CRC steps must stay on the same clocks.
+  The last push must carry the old verdict or the new zero, respectively.
+  The new register must hold the same verdict until the next arm.
+* [The pin test](last_pins.py) sends three frames. It starts another
+  CRC after the first and last. A [monitor](last_pins.sv) checks the
+  SPI bits and the memory accesses. From 1 ns after reset assertion,
+  before the first clock, any unknown on a pin or in monitored state
+  fails the run. The first two runs must fail on purpose. One forces
+  a pin unknown, the other a copy of a state bit. Each pulse starts
+  100 ps after edge 150 and lasts at most 100 ps.
+
+**What I did not check.** The proof models a configured, enabled
+receiver with no forced instruction or restart. The SPI test covers
+a specific forced use of the CRC pins between frames. A forced write
+to the output shift register would destroy the saved bit. The memory
+outside the received frame still has no initial value.

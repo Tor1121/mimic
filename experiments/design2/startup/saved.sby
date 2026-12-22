@@ -1,0 +1,32 @@
+[tasks]
+same
+free
+wrong
+
+[options]
+same: mode prove
+same: depth 5
+free: mode cover
+free: depth 48
+wrong: mode bmc
+wrong: depth 48
+wrong: expect fail
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog mimic_sm.v
+chparam -set SM_ID 0 -set MRX 1 mimic_sm
+proc
+expose mimic_sm/w:div_cnt mimic_sm/w:wdt_cnt
+wrong: verilog_defines -DZERO
+read_verilog -formal saved.v
+prep -top saved -flatten
+async2sync
+
+[files]
+mimic_sm.v
+mimic_regs.vh
+saved.v
+images.vh

@@ -3815,3 +3815,69 @@ from the report.
 did not insert the extra delays, run GDS and pin checks on this
 route or measure the other two densities with this repair. One
 passing setup result cannot qualify the second CRC.
+
+## Keep the last CRC result in the machine
+
+**One changed instruction avoids reading an unwritten word.** The
+[saved verdict](../experiments/design2/startup/README.md#keep-the-verdict-without-another-instruction)
+uses 21 instructions and 761 words, the same as the ordinary receiver.
+It works without clearing the store. The packet still fits in 1,518
+bytes including the frame check sequence. Chip area, timing, wires
+and the register map are unchanged.
+
+My first try read the live CRC instead of the last stored word. The
+[reuse test](../experiments/design2/startup/check_last_read.py) showed
+why that loses a good frame. Once another calculation starts, the
+CRC register reads `0xffffffff` instead of `0xc704dd7b`. This happens
+at both clock rates.
+
+The new instruction at address 18 saves the verdict in bit zero of
+machine 0's output shift register. The usual push then writes zero at
+the end of the frame. A new reader asks for the saved bit and stops
+reading the store after the last complete byte. The next word that
+the chip fetches on its own has already been written, even when the
+frame ends part way through a byte.
+
+| Frame including check (bytes) | Ordinary poll | Poll with extra word | Poll with saved bit | Words the new reader asks for | Words written |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 40 | 41 | 39 | 32 | 34 |
+| 65 | 40 | 41 | 40 | 33 | 34 |
+
+Each poll count is in SPI transfers. Each transfer saved here takes
+8.4 µs at 5 MHz with the gaps in the pin test. The saved bit survives
+another CRC calculation. Rearming the receiver or using the output
+shift register for something else can overwrite it.
+
+All 20 checks passed on the candidate. Verilog replayed 12 chips for
+726,262 clocks. Six models used a memory probe and were excluded
+from replay. Two tests checked the code and the host, including
+all 12,146 possible bit counts and both verdicts. On the frozen
+chip the nine applicable checks passed. Five chips replayed 235,776
+clocks. No existing programs or tests changed.
+
+The [machine proof](../experiments/design2/startup/prove_saved.py)
+compares the two assembled images from reset. It allows arbitrary
+incoming bits, flags and queue stalls. Both images visit the
+same addresses on the same clocks, take the same incoming
+bits, drive the same CRC controls and push identical data until the
+last push. The new zero and saved bit replace the old stored verdict.
+The proof reaches a full queue followed by a CRC change at step 29.
+Replacing the new instruction with a move of zero breaks the saved
+bit assertion at step 26.
+
+The [pin test](../experiments/design2/startup/last_pins.py) sends
+good frames of 65 and 64 bytes and a bad one of 65 bytes. It uses
+the CRC again before reading the first and last results. RTL at
+40 MHz took 82,517 rising edges and 241 SPI transfers. At 48 MHz,
+RTL and the 47% extra hold netlist both took 99,822 edges and
+243 transfers. Every byte and verdict matched. The monitor watches
+changes from 1 ns after reset assertion, before the first clock.
+Both controls caught a short X 100 ps after rising edge 150, one
+on an output and one in a copy of stored state. The ordinary run
+had no unknown on any pin or any of the 5,534 gate storage bits.
+
+**What I did not check.** The proof covers an enabled machine with
+the driver's settings. It does not model a host forcing instructions
+into it. The routed simulation uses functional cells, the SRAM model
+and no wire delays. These are separate driver and program trials.
+The shipped reader and the board image have not changed.
