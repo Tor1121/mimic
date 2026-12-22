@@ -351,3 +351,27 @@ on real Metal4. Missing or repeated entries and a different DEF also
 failed. The first combined invocation used a nonexistent test filename.
 Corrected it to test_margin_decision.py. All 149 tests passed.
 Started generating the reference top-level LEF for a local precheck.
+
+22:40–23:11. Reference precheck, same dev4 PDK and top-level files.
+
+* First run passed eight of ten. The local installation had unpacked
+  only the five-layer directory. DRC reported `Error reading default
+  DRC rules` for `sg13g2_tech_default.json` with `No such file or directory`.
+  The Verilog reader reported the submission .v file `not found or is
+  a directory`. A symlink led outside its input mount. Restored the
+  shared rules from the verified common archive and used file copies.
+  Added a check for the shared rule digest. CI unpacks the full archive.
+* Second run passed DRC and syntax but moving the previous report directory
+  left the pin-label check without an output directory. It reported
+  `Unable to open file` on `reports/drc_pin_label.xml (errno=2)`.
+  Restored that directory. The local repeat wrapper first stopped at
+  `top: unbound variable`. Set the same top name and verified the
+  [four inputs](../experiments/two_crc/evidence/dev4/reference-precheck.sha256).
+* Third full invocation [passed all ten](../experiments/two_crc/evidence/dev4/reference-precheck.xml)
+  in one run. Local precheck used the installed support environment
+  with the dev4 image's KLayout 0.30.12 executable. This is the saved
+  reference. Require a separate report per actual layout.
+
+23:11. The 50% pilot has spent 78 minutes in global routing, including
+16 clock-net spacing relaxations by the router. No new placements
+released. The preliminary rc1 job remains in progress.

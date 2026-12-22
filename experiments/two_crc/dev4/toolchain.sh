@@ -17,5 +17,8 @@ verify_dev4_pdk() (
         echo "Incorrect dev4 PDK tree: $actual" >&2
         exit 1
     }
+    # The five-layer DRC deck reads its defaults from the shared rules.
+    defaults=ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json
+    echo "07930b016cdffe14c2cb82b47fbec193643347607db6d44aa1abfdece056cd2f  $defaults" | sha256sum -c --quiet -
     printf '%s\n' "$pdk_ref"
 )
