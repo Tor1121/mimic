@@ -55,5 +55,7 @@ The separate [side-set and branch probe](README.md#side-set-and-branch-interacti
 checks simultaneous direction and data writes and branches during EXEC.
 The [FIFO debug probe](README.md#does-a-nonblocking-pull-set-txstall) compares
 an empty nonblocking PULL with a blocking wait and a MOV from X.
+[Two separate timing probes](TIMING.md) compare stopped program counters
+after a single-machine restart and after a NOP interrupts a delay.
 [Actual layered video](README.md#repeat-the-actual-line-on-a-pico) needs the
 pinned program files and runs separately.

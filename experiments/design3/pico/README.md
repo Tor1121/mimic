@@ -8,6 +8,8 @@ capture is still needed.
   generated defaults, placement, float divider and host IRQ limitations.
 * The [FIFO debug probe](#does-a-nonblocking-pull-set-txstall) tests
   the empty nonblocking PULL used by PWM and serial targets.
+* [Run both original timing probes](TIMING.md) to check instruction
+  issue on a restart edge and the old delay after forcing a NOP.
 * Add `--interruptions` for [62 more non-driving observations](#optional-interruption-tests)
   on forced instructions, pending EXEC children and delays.
 * An independent [side-set and branch probe](#side-set-and-branch-interactions)
