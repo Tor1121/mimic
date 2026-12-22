@@ -222,8 +222,11 @@ and [signature verification](../verif/heldout/draw4/verification.txt).
 
 **1 of 4 Speaks it · 0 Speaks part of it · 0 Does not fit · 3 Not done.**
 The only submission with all three named strict readings and a
-successful wrong-program comparison was XMP. The independent fresh
-review is pending. The results below score only the deliveries.
+successful wrong-program comparison was XMP.
+The [independent review](../verif/heldout/draw4/REVIEW.md)
+agrees with all eight verdicts. Complete chat records and exact start
+times are unavailable, so the writers’ isolation cannot be certified.
+The results below score only the deliveries.
 
 Inputs are decimal tuples in [seed order](../verif/heldout/draw4/checks/seeds.tsv).
 Each report preserves the writer's measurements and misses. A blank

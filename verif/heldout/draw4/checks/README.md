@@ -4,7 +4,9 @@ Start with the [eight original heads](../ORGANISER.md), the
 [registration and draw](../README.md), and the two result pages for
 [infrared](../../../../docs/held-out-4.md#results) and
 [wire protocols](../../../../docs/held-out-4b.md#results).
-The separate fresh review has yet to run.
+The [independent review](../REVIEW.md)
+agrees with all eight verdicts. Complete chat records and exact start
+times are unavailable, so the writers’ isolation cannot be certified.
 
 ## Inputs and provenance
 

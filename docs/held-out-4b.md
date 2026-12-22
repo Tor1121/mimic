@@ -210,7 +210,10 @@ and [signature verification](../verif/heldout/draw4/verification.txt).
 
 **3 of 4 Speaks it · 0 Speaks part of it · 0 Does not fit · 1 Not done.**
 All three programs passed every delivered test. The fourth writer stopped
-at an incomplete reference. The separate fresh review is pending.
+at an incomplete reference.
+The [independent review](../verif/heldout/draw4/REVIEW.md)
+agrees with all eight verdicts. Complete chat records and exact start
+times are unavailable, so the writers’ isolation cannot be certified.
 
 In each row, the three hexadecimal bytes are in [seed order](../verif/heldout/draw4/checks/seeds.tsv).
 The first list is both the requested data and DSView's reading. The second
