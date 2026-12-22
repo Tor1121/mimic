@@ -18,16 +18,20 @@ chip can also receive a 10 Mbit/s Ethernet frame at the clock rate
 used for digital full-speed USB. Both settings are off after reset.
 The other hardware trials remain outside the candidate.
 
-The [combined build](#the-same-two-features-at-three-densities) gives
+**Choose 47% with the extra hold pass.** This gives +0.974731 ns
+slow setup and +0.330563 ns fast hold. All three
+[finished layouts](#measured-cost-of-the-extra-hold-margin) clear
++0.50 ns setup and +0.30 ns hold. The weakest gives +0.762844 ns
+and +0.302820 ns, both at 48%. These are local builds. Follow
+[the two passes](../experiments/design2/reserve/README.md#routing-the-two-feature-candidate-with-the-same-hold-target)
+to reproduce them.
+
+The [ordinary combined build](#the-same-two-features-at-three-densities) gives
 at least **+0.836076 ns setup** and **+0.179285 ns hold** at 48 MHz.
 All three layouts passed the physical and routed pin checks.
-The original minimum was +0.15 ns fast hold. **The new target is
-+0.30 ns fast hold and +0.50 ns slow setup on every layout.**
-None of those three first routes meets the new hold target. The
-[next three routes](#more-hold-margin-on-the-two-feature-chip) try
-the [extra margin from the frozen chip](#more-hold-margin-on-the-frozen-chip).
-The January 2 decision also requires clean checks and unchanged
-programs, tests and proofs.
+The original minimum was +0.15 ns fast hold. None of those first
+routes meets the new hold target. The [second pass](#more-hold-margin-on-the-two-feature-chip)
+builds on the [extra margin from the frozen chip](#more-hold-margin-on-the-frozen-chip).
 
 The [fault campaign](#can-a-mistake-in-either-new-feature-escape-the-checks)
 now accounts for every single edit offered on changed hardware lines.
@@ -3220,13 +3224,14 @@ The counts alone cannot establish the new margins or their cost.
 
 ### Measured cost of the extra hold margin
 
-**Both the 47% and 48% routes cleared the timing limits and
-passed the physical checks.** At 47% hold rose by 0.142444 ns
+**All three routes cleared the timing limits and passed the
+physical checks.** At 40% hold rose by 0.131354 ns at a cost of
+111 cells, 1,666 µm² and 1,857 µm of wire. At 47% hold rose by 0.142444 ns
 at a cost of 51 cells, 753 µm² and 659 µm of wire. At 48%
 hold rose by 0.123534 ns at a cost of 156 cells, 2,308 µm²
 and 2,871 µm of wire. Hold clears the target there by just
-2.820 ps. Neither setup change exceeds 0.5 ns. The build
-at the 40% request is still running.
+2.820 ps. All three setup changes are smaller than 0.5 ns.
+I would treat setup as unchanged.
 
 I first rebuilt each ordinary route from its ten placement inputs.
 All 26 fields in the measurement record and the results at all
@@ -3236,6 +3241,7 @@ route's own timing reports. The memory did not move or change.
 
 | Request | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) | VPWR (mV) | VGND (mV) | Netlist SHA-256 prefix |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 40% | 42,456 | 616,729 | 3,122,972 | +0.835970 | +0.321857 | 0.209446 | 0.192775 | `6812a5f9936d` |
 | 47% | 42,957 | 624,816 | 3,147,559 | +0.974731 | +0.330563 | 0.196099 | 0.206815 | `b07c69514ff2` |
 | 48% | 42,756 | 621,214 | 3,113,960 | +0.762844 | +0.302820 | 0.304370 | 0.308233 | `308bde23768a` |
 
@@ -3243,6 +3249,7 @@ Subtract the ordinary combined build at the same placement.
 
 | Request | Cells | Area (µm²) | Wire (µm) | Slow setup (ns) | Fast hold (ns) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
+| 40% | +111 | +1,666 | +1,857 | -0.000107 | +0.131354 |
 | 47% | +51 | +753 | +659 | +0.001533 | +0.142444 |
 | 48% | +156 | +2,308 | +2,871 | -0.102753 | +0.123534 |
 
@@ -3308,6 +3315,15 @@ register value.
 
 ### Which routes finished all the checks?
 
+**All three finished.** On the 40% request, the placer started at
+46%. Of 133 selected pins, 123 were data and ten were gate inputs.
+Sharing delays among loads took 47 short, 34 middle and 30 long
+cells. Routing violations fell from 594 to 360, 328, 28 and zero.
+I stopped the first comparison with RTL while loading the cell
+descriptions to avoid running out of memory. I started it again
+from the beginning. Both fill values passed. A deliberate change
+to the logic of machine 0 made the comparison fail.
+
 **The third 47% run finished.** The rule checker found 115,235
 boxes inside the unchanged SRAM. We checked the location of
 every box and found none outside. The overlap report was empty.
@@ -3324,6 +3340,7 @@ extra delay. Inside and outside refer to the memory outline.
 
 | Request | Start | Positions | Pins | Inside | Outside | Overlaps | Latches | Prechecks | Pin tests |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [40%](../experiments/design2/reserve/combined/joined-40.json) | 46% | 42,232 | 133 | 115,236 | 0 | 0 | 2,963 | 10 | 64 |
 | [47%](../experiments/design2/reserve/combined/joined-47.json) | 47% | 42,806 | 87 | 115,235 | 0 | 0 | 2,963 | 10 | 64 |
 | [48%](../experiments/design2/reserve/combined/joined-48.json) | 48% | 42,491 | 340 | 115,234 | 0 | 0 | 2,963 | 10 | 64 |
 
@@ -3343,9 +3360,10 @@ the interrupted runs with the finished one. Changing a pin count,
 the placement checksum, the ground connection or a wire length
 made the check fail.
 
-**What I did not check.** These are local results for two
-placements. I have not finished the third placement or tested
-the extra pass in a server build.
+**What I did not check.** I have not tested the extra pass in a
+server build. The normal build ends before this pass. The rule
+count above excludes no boxes. Only boxes inside the unchanged
+memory are accepted.
 
 ### How many paths came close to the limit?
 
@@ -3365,8 +3383,14 @@ count endpoints with less than 1 ns setup slack.
 
 | Request | Hold <300 ps before | After | After <310 ps | After <330 ps | Of those, selected | Setup <1 ns before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [40%](../experiments/design2/reserve/paths-40.json) | 86 | 0 | 0 | 3 | 0 | 2 | 2 |
 | [47%](../experiments/design2/reserve/paths-47.json) | 54 | 0 | 0 | 0 | 0 | 2 | 2 |
 | [48%](../experiments/design2/reserve/paths-48.json) | 229 | 0 | 5 | 22 | 3 | 2 | 4 |
+
+At 40% the worst hold pin `_51000_/D` went from +0.190503 to
++0.430013 ns. The new worst pin `_50390_/D` went from +0.332192
+to +0.321857 ns without extra delay. The same setup pin
+`_50076_/D` still sets the limit.
 
 The 48% route took two risks with setup. These two pins needed
 delay for hold and had less than 1.2 ns of setup slack. The
@@ -3551,9 +3575,15 @@ and all three fell below the new hold threshold. The tests also
 reject a missing density, a duplicate, a partial build and slacks
 just below the limits.
 
-**What I did not check.** This tests how to read the results. It
-does not give the cost of the extra delay cells until the new routes
-have finished.
+**Choose the 47% request.** Running the check on all three
+[complete records](../experiments/design2/reserve/combined)
+picks it for both hold and setup. It also needed the fewest
+extra cells. The 40% route still has the smallest total area and
+the 48% route the shortest wire.
+
+**What I did not check.** This compares these three placements
+only. A different placement or a change to the timing libraries
+would need fresh measurements.
 
 ### One instruction catches a false frame
 

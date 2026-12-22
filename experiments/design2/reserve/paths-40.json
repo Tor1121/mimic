@@ -1,0 +1,71 @@
+{
+  "request": 40,
+  "hold_limits_ns": [
+    0.3,
+    0.31,
+    0.33
+  ],
+  "setup_limits_ns": [
+    0.5,
+    1.0
+  ],
+  "before": {
+    "hold_below": [
+      86,
+      93,
+      133
+    ],
+    "setup_below": [
+      0,
+      2
+    ],
+    "delayed_below_guard": 133,
+    "worst_hold": {
+      "pin": "_51000_/D",
+      "delay": "long",
+      "slack_ns": 0.190503,
+      "same_pin_other_route_ns": 0.430013
+    },
+    "worst_setup": {
+      "pin": "_50076_/D",
+      "delay": null,
+      "slack_ns": 0.836076,
+      "same_pin_other_route_ns": 0.83597
+    },
+    "nl_sha256": "edc025a03d15d5f30ed0b7efbf98d014a7fca37da48d7d641584524918135d93",
+    "report_hashes": [
+      "7056927c23eee3bad00592018f9a3ad9e18fb32d495ef1dc3aa63a7e1bb83a21",
+      "a1dfac556fac337e5c47c49b7c3f88b4e1c01ad22237bc5d5efe9661be4e9d88"
+    ]
+  },
+  "after": {
+    "hold_below": [
+      0,
+      0,
+      3
+    ],
+    "setup_below": [
+      0,
+      2
+    ],
+    "delayed_below_guard": 0,
+    "worst_hold": {
+      "pin": "_50390_/D",
+      "delay": null,
+      "slack_ns": 0.321857,
+      "same_pin_other_route_ns": 0.332192
+    },
+    "worst_setup": {
+      "pin": "_50076_/D",
+      "delay": null,
+      "slack_ns": 0.83597,
+      "same_pin_other_route_ns": 0.836076
+    },
+    "nl_sha256": "6812a5f9936d6d99233e094c24964612de680e79f584c8c596e6eba80c0850da",
+    "report_hashes": [
+      "566372848bdbac94c987c2449fe1517b4e8bdf578bf6239eb87d9401f6440078",
+      "805877de24fa86f6d91e2a171d7944818ce2622668d164fae330ddbfd2c428ec"
+    ]
+  },
+  "both_limits": []
+}
