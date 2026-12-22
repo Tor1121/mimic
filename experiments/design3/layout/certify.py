@@ -125,8 +125,16 @@ def verify_physical(folder, row):
     number = count(log.read_text(), report.read_text(), row[FIELD], rules["boxes"])
     require(number == boxes(report.read_text()).total(), "Inconsistent box counts")
     require(f"{number} inside a macro's outline, 0 outside" in (folder/"boxes.log").read_text(), "Outside marker")
-    require("0 overlap entries," in (folder/"overlaps.log").read_text().splitlines()[0]
-            and (folder/"overlaps.log").read_text().startswith("0 "), "Overlap")
+    entries = 0
+    if row["variant"] == "two-dev4":
+        audit = load(folder/"overlaps.json")
+        entries = audit["entries"]
+        require(audit == load(folder/"verified.json")["overlaps"]
+                and audit["feedback_sha256"] == digest(folder/"feedback.txt")
+                and audit["def_sha256"] == row["def_sha256"]
+                and entries == row["magic__illegal_overlap__count"], "Different overlap evidence")
+        row["overlaps"] = audit
+    require((folder/"overlaps.log").read_text().startswith(f"{entries} overlap entries,"), "Overlap")
     latch = (folder/"latches.log").read_text().splitlines()
     require("2963 latches" in latch and "PASS" in latch, "Latch count")
     empty, = re.findall(r": 22 supply stripes on its columns, (\d+) stretches of stripe over empty space",
@@ -134,7 +142,7 @@ def verify_physical(folder, row):
     row["drc_report"] = rules
     row["grid_recheck"] = load(folder.parent/"grid.json")
     return dict(supply_stripes=22, over_empty_space=int(empty), latches=2963,
-                magic_inside=number, magic_outside=0, overlap_entries=0)
+                magic_inside=number, magic_outside=0, overlap_entries=entries)
 
 
 def require_inspection(record):

@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        density: [50, 51, 52]
+        density: [51, 52]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -30,6 +30,7 @@ jobs:
           python-version: '3.11'
       - name: Replay both failing SRAM connections
         run: |
+          python3 -B experiments/two_crc/dev4/test_overlaps.py
           python3 -B experiments/design3/stage.py --variant two-dev4 check-rim
           python3 -B experiments/two_crc/guides/check_pins.py check-rim/verif/layout/obstacle.py experiments/two_crc/evidence/50-guides.json
           python3 -B -m unittest discover -s check-rim/verif/layout
@@ -100,7 +101,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        density: [50, 51, 52]
+        density: [51, 52]
     env:
       PDK_ROOT: ${{ github.workspace }}/process
       LAB: ${{ github.workspace }}/experiments/design3
@@ -177,3 +178,55 @@ jobs:
             second/chip/runs/wokwi/final/pnl/
             second/chip/runs/wokwi/final/vh/
             second/chip/runs/wokwi/final/json_h/
+
+  precheck:
+    needs: [route, hold]
+    if: always() && !cancelled() && needs.route.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        density: [51, 52]
+        prefix: [two-dev4, held-two-dev4]
+    env:
+      PDK_ROOT: ${{ github.workspace }}/process
+      LAB: ${{ github.workspace }}/experiments/design3
+      PREFIX: ${{ github.workspace }}/downloads/${{ matrix.prefix }}-${{ matrix.density }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ matrix.prefix }}-${{ matrix.density }}-*
+          path: downloads
+      - name: Verify archived views, feedback and dev4 PDK
+        run: |
+          python3 -m pip install --retries 3 -r tools3/requirements.txt
+          bash "$LAB/layout/install_pdk.sh" "$PDK_ROOT" two-dev4
+          source experiments/two_crc/dev4/toolchain.sh
+          verify_dev4_pdk
+          bash "$LAB/layout/unpack.sh" two-dev4 "${{ matrix.density }}" precheck tools3 "$PREFIX"
+          python3 -m pip install --retries 3 -r trial/chip/tt/precheck/requirements.txt
+      - uses: rikhuijzer/cache-install@c46c673b14b0780c6749d7a45f26ebc07c8c7388
+        with:
+          key: nix-${{ hashFiles('trial/chip/tt/precheck/default.nix') }}
+          nix_file: trial/chip/tt/precheck/default.nix
+      - name: Require all ten prechecks on this layout
+        run: bash "$LAB/layout/post.sh" trial precheck precheck
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.prefix }}-${{ matrix.density }}-precheck
+          path: precheck/

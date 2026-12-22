@@ -268,6 +268,15 @@ def restore(work, reports, physical=None, database=None, paths=None, capture=Non
                 source=(folder/"stage.txt").read_text().splitlines()[-1].split()[-1],
                 verified_sha256=verified, reported_checks=load(folder/"collection.json"),
                 timing=m, corners=details)
+    if variant == "two-dev4":
+        sys.path.insert(0, str(HERE.parents[1]/"two_crc/dev4"))
+        from overlaps import inspect as check_overlaps
+        check = load(folder/"dev4.json")
+        require(check["librelane"] == "3.1.0.dev4" and check["held"] == delayed
+                and check["odb"] == verified["odb"] and check["initial"] == m["initial"],
+                "Different dev4 route")
+        info["overlaps"] = check_overlaps(work/"chip", run, archived=True)
+        require(info["overlaps"] == check["overlaps"], "Different extraction feedback")
     receipt = guide_plan(work, folder, info["reported_checks"], capture)
     if receipt:
         info["guide_plan"] = receipt

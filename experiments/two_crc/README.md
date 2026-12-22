@@ -61,8 +61,14 @@ lab=experiments/design3/layout
 bash "$lab/build.sh" trial tools3 50 two-dev4
 bash "$lab/grid.sh" trial
 python3 -B "$lab/collect.py" trial
-python3 -B experiments/two_crc/dev4/verify.py trial
+python3 -B experiments/two_crc/dev4/verify.py trial > trial/evidence/dev4.json
 ```
+
+Treat the raw Magic overlap count as a warning on dev4. Every route
+must pass `verif/layout/macro_supply.py overlaps` using its own extraction
+feedback, DEF and verified map. The receipt preserves the count and
+binds those inputs to the timed layout. The independent precheck must
+pass all ten cases on both the ordinary and held layouts.
 
 For the hold pass, use `install_pdk.sh "$PDK_ROOT" two-dev4` in the
 archive workflow. Use a fresh directory. Both passes verify the image,

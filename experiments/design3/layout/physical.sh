@@ -28,7 +28,12 @@ entries=("$run"/*-magic-spiceextraction/feedback.txt)
 test "${#entries[@]}" == 1
 test -f "${entries[0]}"
 python3 -B verif/layout/macro_supply.py overlaps "$run"/final/def/*.def "${entries[0]}" "$map" | tee "$out/overlaps.log"
-grep -q '^0 overlap entries,' "$out/overlaps.log"
+if [[ $(cat "$work/evidence/variant.txt") == two-dev4 ]]; then
+    python3 -B "$here/../../two_crc/dev4/overlaps.py" "$work" | tee "$out/overlaps.json"
+    cp "${entries[0]}" "$out/feedback.txt"
+else
+    grep -q '^0 overlap entries,' "$out/overlaps.log"
+fi
 mode=$(python3 -B "$here/rules.py" prepare "$work" "$out")
 case "$mode" in
     repeat)

@@ -11,7 +11,8 @@
     "variants/parallel.patch": "8fb65285ea2cd9ed4d1932db132aafc84d6f58feb8eed366d7c6c4fb707eb682",
     "../two_crc/c2.patch": "a1268d3951f620f045bb9d1b5c4547cb7ecda90d17499207e89fa7da0b1572ea",
     "../two_crc/guides/rim.patch": "1b2108922552fb00cb9cc01cf3a6c55fa761e908a65164e89de17ed6a195f05d",
-    "../two_crc/dev4/flow.patch": "132ecf023d411bf192e0d42cf7d0c68b8a3e12850101e72509429faab609e625"
+    "../two_crc/dev4/flow.patch": "132ecf023d411bf192e0d42cf7d0c68b8a3e12850101e72509429faab609e625",
+    "../two_crc/dev4/overlaps.patch": "519eae6dc47f84fcaa396c0ac48f2e26235efa3578c85c93ece3aa8095bde2cb"
   },
   "variants": {
     "b2": {
@@ -81,15 +82,16 @@
       ]
     },
     "two-dev4": {
-      "tree": "9f8d65487c9d92ca38c028d154d1d2a8d6b6c354",
-      "src": "63878ae27fa664910442adbcc19e4ae98f2f3d28",
+      "tree": "1784d19d1207bbbd7711b279761edfe31a004d98",
+      "src": "5416af3569cc1684af18a8d7bc3ecdcbaec5ad90",
       "patches": [
         "pio/compat.patch",
         "variants/feedback.patch",
         "fair/order.patch",
         "../two_crc/c2.patch",
         "../two_crc/guides/rim.patch",
-        "../two_crc/dev4/flow.patch"
+        "../two_crc/dev4/flow.patch",
+        "../two_crc/dev4/overlaps.patch"
       ]
     }
   }

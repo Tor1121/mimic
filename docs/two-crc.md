@@ -316,3 +316,38 @@ placed all 12 entries on the nine gaps. The pilot has yet to produce
 its own extraction. Keep the other densities and extra hold pass on
 hold pending resolution of the overlap checker. The preliminary 51%
 rc1 route remains active.
+
+### December 22, 22:34 UTC · dev4 overlap decision
+
+The accepted procedure keeps the original SRAM LEF, keeps the raw
+Magic count and uses the placed geometry to judge every entry. The
+earlier hard stop remains recorded above. The pilot is still in step
+41 with the original configuration. Keep its routing work, then replay
+the affected checks with the new setting.
+
+22:35. Staged tree 1784d19d, src 5416af35. Compared the merged config
+with the pilot. The only change is `ERROR_ON_ILLEGAL_OVERLAPS: false`.
+The post-stripe check, IR, LVS, antenna and other settings are identical.
+Every ordinary and held route must pass `macro_supply.py overlaps`
+with its own extraction feedback and final DEF. Check the entry count
+against both extraction and final metrics. Recheck on archive restore
+and retain hashes of the feedback, extraction state, DEF and metal map.
+The workflow includes ten prechecks for both passes at each remaining
+density. The pilot will be checked locally.
+
+22:35:58–22:37:53. Replayed Magic extraction through the LVS checker
+on the saved reference using the new config. Exit 0. The original LEF
+was supplied. Magic warned `12 Magic Illegal Overlap errors found.`
+The new extraction's feedback matched the earlier file byte for byte.
+The geometry check on its own DEF and feedback passed all 12 entries
+on nine gaps. The LVS report was identical, with zero differences.
+[Reference replay evidence](../experiments/two_crc/evidence/dev4/reference-geometry.json).
+This establishes the procedure only. No credit toward pilot sign-off.
+
+22:38–22:40. The first direct test invocation lacked a main entry point.
+Added it and ran the three new tests. Mutating the first box rejected
+a different kind, a box outside the SRAM, one between stripes and one
+on real Metal4. Missing or repeated entries and a different DEF also
+failed. The first combined invocation used a nonexistent test filename.
+Corrected it to test_margin_decision.py. All 149 tests passed.
+Started generating the reference top-level LEF for a local precheck.

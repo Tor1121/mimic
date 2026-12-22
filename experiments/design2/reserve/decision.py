@@ -38,7 +38,17 @@ def checks_pass(r):
     if r["scope"] != "gds" or r["librelane_status"] != 0:
         return False
     errors = ("drc", "open", "antenna", "antenna_pins", "slew", "cap", "fanout", "setup_fail",
-              "hold_fail", "grid", "design__lvs_error__count", "magic__illegal_overlap__count")
+              "hold_fail", "grid", "design__lvs_error__count")
+    entries = r["magic__illegal_overlap__count"]
+    if r.get("variant") == "two-dev4":
+        audit = r.get("overlaps", {})
+        if (type(entries) is not int or entries < 0 or audit.get("entries") != entries
+                or audit.get("def_sha256") != r["def_sha256"]
+                or any(not re.fullmatch(r"[0-9a-f]{64}", audit.get(key, ""))
+                       for key in ("feedback_sha256", "map_sha256", "extraction_sha256"))):
+            return False
+    elif entries != 0:
+        return False
     if any(r[name] != 0 for name in errors):
         return False
     # Require positive evidence of the known boxes inside this SRAM.
@@ -56,7 +66,7 @@ def checks_pass(r):
     c = r["checks"]
     expected = dict(latches=2963, routed_gate=64, precheck=10, supply_stripes=22,
                     equivalent_zero=True, equivalent_one=True, mutant_rejected=True,
-                    magic_outside=0, overlap_entries=0, magic_inside=r["magic__drc_error__count"])
+                    magic_outside=0, overlap_entries=entries, magic_inside=r["magic__drc_error__count"])
     if any(c.get(k) != v for k, v in expected.items()):
         return False
     if not r["VPWR_connected"] or not r["VGND_connected"] or r["disconnected"] != 1:

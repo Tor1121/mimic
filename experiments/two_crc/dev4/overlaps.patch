@@ -1,0 +1,9 @@
+diff --git a/src/config.json b/src/config.json
+index a24c7fe4536f4510adc31d40c992b76b328af771..13122030558fce2c6b6492460a6d7488bb9c6827 100644
+--- a/src/config.json
++++ b/src/config.json
+@@ -206,2 +206,4 @@
+   "RUN_IRDROP_REPORT": true,
++  "//": "Check every Magic feedback box against the routed DEF and SRAM metal in macro_supply.py overlaps.",
++  "ERROR_ON_ILLEGAL_OVERLAPS": false,
+   "meta": {
